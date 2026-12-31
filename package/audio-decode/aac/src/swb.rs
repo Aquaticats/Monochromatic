@@ -74,22 +74,22 @@ const SHORT_8: &[u16] = &[
 pub fn swb_offsets(long: bool, fs_index: u8) -> &'static [u16] {
     if long {
         match fs_index {
-            0 | 1 => LONG_96,
-            2 => LONG_64,
-            3 | 4 => LONG_48,
-            5 => LONG_32,
-            6 | 7 => LONG_24,
-            8..=10 => LONG_16,
-            _ => LONG_8,
+            0 | 1 => return LONG_96,
+            2 => return LONG_64,
+            3 | 4 => return LONG_48,
+            5 => return LONG_32,
+            6 | 7 => return LONG_24,
+            8..=10 => return LONG_16,
+            _ => return LONG_8,
         }
     } else {
         match fs_index {
-            0 | 1 => SHORT_96,
-            2 => SHORT_64,
-            3..=5 => SHORT_48,
-            6 | 7 => SHORT_24,
-            8..=10 => SHORT_16,
-            _ => SHORT_8,
+            0 | 1 => return SHORT_96,
+            2 => return SHORT_64,
+            3..=5 => return SHORT_48,
+            6 | 7 => return SHORT_24,
+            8..=10 => return SHORT_16,
+            _ => return SHORT_8,
         }
     }
 }
@@ -100,9 +100,9 @@ mod tests {
 
     fn check(table: &[u16], end: u16) {
         assert_eq!(table[0], 0, "must start at 0");
-        assert_eq!(*table.last().unwrap(), end, "must end at {end}");
+        assert_eq!(*table.last().expect("table has entries"), end, "must end at {end}");
         assert!(
-            table.windows(2).all(|w| w[1] > w[0]),
+            table.windows(2).all(|w| return w[1] > w[0]),
             "offsets must be strictly increasing"
         );
     }

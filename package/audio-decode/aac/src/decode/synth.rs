@@ -46,7 +46,7 @@ pub struct Windows {
 impl Windows {
     pub fn new(frame_len: usize) -> Self {
         let short = frame_len / 8;
-        Self {
+        return Self {
             long_sine: dsp::sine_window(2 * frame_len)[..frame_len].to_vec(),
             long_kbd: dsp::kbd_window(2 * frame_len, 4.0)[..frame_len].to_vec(),
             short_sine: dsp::sine_window(2 * short)[..short].to_vec(),
@@ -55,16 +55,16 @@ impl Windows {
     }
     fn long(&self, kbd: bool) -> &[f32] {
         if kbd {
-            &self.long_kbd
+            return &self.long_kbd
         } else {
-            &self.long_sine
+            return &self.long_sine
         }
     }
     fn short(&self, kbd: bool) -> &[f32] {
         if kbd {
-            &self.short_kbd
+            return &self.short_kbd
         } else {
-            &self.short_sine
+            return &self.short_sine
         }
     }
 }
@@ -75,12 +75,10 @@ impl Windows {
 /// writing `2·len` outputs.
 #[inline]
 pub fn fmul_window(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f32], len: usize) {
-    let (dst, src0, src1, win) = (
-        &mut dst[..2 * len],
-        &src0[..len],
-        &src1[..len],
-        &win[..2 * len],
-    );
+    let dst_slice = &mut dst[..2 * len];
+    let src0_slice = &src0[..len];
+    let src1_slice = &src1[..len];
+    let win_slice = &win[..2 * len];
     // The mirrored halves defeat the auto-vectoriser (reversed writes into two
     // halves of one buffer), so the overlap window has explicit twins: SSE on
     // x86-64 (baseline, no detection) and NEON on aarch64, four samples per op
@@ -91,21 +89,21 @@ pub fn fmul_window(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f32], len
         crate::prof::count(crate::prof::Kernel::FmulWindow, true, len);
         // SAFETY: SSE2 is baseline on x86-64; the slices are re-bounded above to
         // exactly the lengths `fmul_window_sse` reads and writes.
-        unsafe { fmul_window_sse(dst, src0, src1, win, len) };
+        unsafe { fmul_window_sse(dst_slice, src0_slice, src1_slice, win_slice, len) };
         return;
     }
     #[cfg(all(feature = "simd", target_arch = "aarch64"))]
     {
         crate::prof::count(crate::prof::Kernel::FmulWindow, true, len);
         // SAFETY: NEON is baseline on aarch64; bounds as above.
-        unsafe { fmul_window_neon(dst, src0, src1, win, len) };
+        unsafe { fmul_window_neon(dst_slice, src0_slice, src1_slice, win_slice, len) };
         return;
     }
     // On SIMD targets a twin above returns first; this is the scalar fallback.
     #[allow(unreachable_code)]
     {
         crate::prof::count(crate::prof::Kernel::FmulWindow, false, len);
-        fmul_window_scalar(dst, src0, src1, win, len, 0);
+        fmul_window_scalar(dst_slice, src0_slice, src1_slice, win_slice, len, 0);
     }
 }
 
@@ -138,6 +136,8 @@ fn fmul_window_scalar(
 /// `src1[len-4-t..len-t]` and `win/dst[2len-4-t..2len-t]`.
 #[cfg(all(feature = "simd", target_arch = "x86_64"))]
 unsafe fn fmul_window_sse(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f32], len: usize) {
+    // SAFETY: the caller meets this function's # Safety contract: feature check and listed slice bounds.
+    unsafe {
     use std::arch::x86_64::*;
     let (d, s0p, s1p, w) = (dst.as_mut_ptr(), src0.as_ptr(), src1.as_ptr(), win.as_ptr());
     let mut t = 0;
@@ -159,6 +159,7 @@ unsafe fn fmul_window_sse(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f3
     }
     fmul_window_scalar(dst, src0, src1, win, len, t);
 }
+}
 
 /// NEON twin of [`fmul_window`].
 ///
@@ -167,32 +168,39 @@ unsafe fn fmul_window_sse(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f3
 #[cfg(all(feature = "simd", target_arch = "aarch64"))]
 #[target_feature(enable = "neon")]
 unsafe fn fmul_window_neon(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f32], len: usize) {
-    use std::arch::aarch64::*;
-    /// Reverse the four lanes.
-    ///
-    /// # Safety
-    ///
-    /// NEON must be available (baseline on aarch64);
-    /// register-only,
-    /// no memory.
-    #[inline(always)]
-    unsafe fn rev4(v: float32x4_t) -> float32x4_t {
-        let r = vrev64q_f32(v);
-        vextq_f32::<2>(r, r)
+    // SAFETY: the caller meets this function's # Safety contract: NEON is
+    // baseline on aarch64 and every pointer offset stays within the listed slices.
+    unsafe {
+        use std::arch::aarch64::*;
+        /// Reverse the four lanes.
+        ///
+        /// # Safety
+        ///
+        /// NEON must be available (baseline on aarch64);
+        /// register-only,
+        /// no memory.
+        #[inline(always)]
+        unsafe fn rev4(v: float32x4_t) -> float32x4_t {
+            // SAFETY: NEON is baseline on aarch64 and the operations touch registers only.
+            unsafe {
+                let r = vrev64q_f32(v);
+                return vextq_f32::<2>(r, r);
+            }
+        }
+        let (d, s0p, s1p, w) = (dst.as_mut_ptr(), src0.as_ptr(), src1.as_ptr(), win.as_ptr());
+        let mut t = 0;
+        while t + 4 <= len {
+            let s0 = vld1q_f32(s0p.add(t));
+            let wi = vld1q_f32(w.add(t));
+            let s1 = rev4(vld1q_f32(s1p.add(len - 4 - t)));
+            let wj = rev4(vld1q_f32(w.add(2 * len - 4 - t)));
+            vst1q_f32(d.add(t), vsubq_f32(vmulq_f32(s0, wj), vmulq_f32(s1, wi)));
+            let hi = vaddq_f32(vmulq_f32(s0, wi), vmulq_f32(s1, wj));
+            vst1q_f32(d.add(2 * len - 4 - t), rev4(hi));
+            t += 4;
+        }
+        fmul_window_scalar(dst, src0, src1, win, len, t);
     }
-    let (d, s0p, s1p, w) = (dst.as_mut_ptr(), src0.as_ptr(), src1.as_ptr(), win.as_ptr());
-    let mut t = 0;
-    while t + 4 <= len {
-        let s0 = vld1q_f32(s0p.add(t));
-        let wi = vld1q_f32(w.add(t));
-        let s1 = rev4(vld1q_f32(s1p.add(len - 4 - t)));
-        let wj = rev4(vld1q_f32(w.add(2 * len - 4 - t)));
-        vst1q_f32(d.add(t), vsubq_f32(vmulq_f32(s0, wj), vmulq_f32(s1, wi)));
-        let hi = vaddq_f32(vmulq_f32(s0, wi), vmulq_f32(s1, wj));
-        vst1q_f32(d.add(2 * len - 4 - t), rev4(hi));
-        t += 4;
-    }
-    fmul_window_scalar(dst, src0, src1, win, len, t);
 }
 
 /// The indexed form `fmul_window` replaced,
@@ -211,7 +219,7 @@ fn fmul_window_reference(dst: &mut [f32], src0: &[f32], src1: &[f32], win: &[f32
 }
 
 fn is_long_end(s: WindowSequence) -> bool {
-    matches!(s, WindowSequence::OnlyLong | WindowSequence::LongStop)
+    return matches!(s, WindowSequence::OnlyLong | WindowSequence::LongStop)
 }
 
 /// The inputs to one channel's synthesis.
@@ -328,10 +336,10 @@ fn irregular_overlap(
     seq: WindowSequence,
 ) {
     let half = l / 2;
-    let zeros = [0f32; 1024];
-    let zeros = &zeros[..l];
-    let mut prev = [0f32; 1024];
-    let prev = &mut prev[..l];
+    let zeros_array = [0f32; 1024];
+    let zeros = &zeros_array[..l];
+    let mut prev_array = [0f32; 1024];
+    let prev = &mut prev_array[..l];
     if prev_long {
         // Previous ONLY_LONG / LONG_STOP: `saved` is its unwindowed right half,
         // falling on the long slope across the whole frame.
@@ -397,8 +405,8 @@ pub fn imdct_and_window(
 
     // Short-window scratch: a stack array (sh <= 128), not a zeroed heap `vec!`
     // per call - and only the eight-short path writes and reads it.
-    let mut temp = [0f32; 128];
-    let temp = &mut temp[..sh];
+    let mut temp_array = [0f32; 128];
+    let temp = &mut temp_array[..sh];
     // The overlap slope type on each side of the frame boundary: the previous
     // frame's RIGHT slope is long for ONLY_LONG / LONG_STOP, short for
     // LONG_START / EIGHT_SHORT; this frame's LEFT slope is long for
@@ -490,15 +498,15 @@ pub fn imdct_and_window_eld(
 ) {
     let n2 = n / 2;
     let n4 = n / 4;
-    let mut i = 0;
-    while i < n2 {
-        let t = coeffs[i];
-        coeffs[i] = -coeffs[n - 1 - i];
-        coeffs[n - 1 - i] = t;
-        let t = -coeffs[i + 1];
-        coeffs[i + 1] = coeffs[n - 2 - i];
-        coeffs[n - 2 - i] = t;
-        i += 2;
+    let mut index = 0;
+    while index < n2 {
+        let first = coeffs[index];
+        coeffs[index] = -coeffs[n - 1 - index];
+        coeffs[n - 1 - index] = first;
+        let second = -coeffs[index + 1];
+        coeffs[index + 1] = coeffs[n - 2 - index];
+        coeffs[n - 2 - index] = second;
+        index += 2;
     }
     dsp::imdct_half(&coeffs[..n], &mut buf[..n], OUT_NORM);
     // Even outputs change sign (the float reference's (USE_FIXED + 1) factor is 1).
@@ -558,7 +566,7 @@ pub fn ltp_analysis(w: &Windows, s: &SynthIn, input: &mut [f32]) -> Vec<f32> {
     }
     // Our coefficient domain: synthesis output = imdct(c)/32768, so the inverse is
     // 32768 · mdct(time).
-    dsp::mdct_fast(input).iter().map(|v| v * 32768.0).collect()
+    return dsp::mdct_fast(input).iter().map(|v| return v * 32768.0).collect()
 }
 
 /// The LTP history update after synthesis (`saved_ltp` derivation + shift).
@@ -607,16 +615,16 @@ mod fmul_window_twin {
     #[test]
     fn fmul_window_matches_reference() {
         for len in [1usize, 2, 3, 7, 32, 60, 64, 120, 128, 240, 480, 512] {
-            let src0: Vec<f32> = (0..len).map(|i| (i as f32 * 0.7).sin() * 1000.0).collect();
-            let src1: Vec<f32> = (0..len).map(|i| (i as f32 * 1.3).cos() * 900.0).collect();
-            let win: Vec<f32> = (0..2 * len).map(|i| (i as f32 * 0.01).sin()).collect();
+            let src0: Vec<f32> = (0..len).map(|i| return (i as f32 * 0.7).sin() * 1000.0).collect();
+            let src1: Vec<f32> = (0..len).map(|i| return (i as f32 * 1.3).cos() * 900.0).collect();
+            let win: Vec<f32> = (0..2 * len).map(|i| return (i as f32 * 0.01).sin()).collect();
             let (mut got, mut want) = (vec![0f32; 2 * len], vec![0f32; 2 * len]);
             super::fmul_window(&mut got, &src0, &src1, &win, len);
             super::fmul_window_reference(&mut want, &src0, &src1, &win, len);
             assert!(
                 got.iter()
                     .zip(&want)
-                    .all(|(a, b)| a.to_bits() == b.to_bits()),
+                    .all(|(a, b)| return a.to_bits() == b.to_bits()),
                 "len={len}"
             );
         }
@@ -651,17 +659,17 @@ mod iso_filterbank {
     fn imdct(spec: &[f32]) -> Vec<f64> {
         let n = 2 * spec.len();
         let n0 = n as f64 / 4.0 + 0.5; // (N/2 + 1)/2
-        (0..n)
+        return (0..n)
             .map(|i| {
                 let acc: f64 = spec
                     .iter()
                     .enumerate()
                     .map(|(k, &x)| {
-                        f64::from(x)
+                        return f64::from(x)
                             * (2.0 * PI / n as f64 * (i as f64 + n0) * (k as f64 + 0.5)).cos()
                     })
                     .sum();
-                2.0 / n as f64 * acc
+                return 2.0 / n as f64 * acc
             })
             .collect()
     }
@@ -672,7 +680,7 @@ mod iso_filterbank {
             term *= x / 2.0 / f64::from(k);
             sum += term * term;
         }
-        sum
+        return sum
     }
 
     /// The rising half (`n < N/2`) of the length-`N` window of one shape.
@@ -680,20 +688,20 @@ mod iso_filterbank {
         let half = n_win / 2;
         if !kbd {
             return (0..half)
-                .map(|n| (PI / n_win as f64 * (n as f64 + 0.5)).sin())
+                .map(|n| return (PI / n_win as f64 * (n as f64 + 0.5)).sin())
                 .collect();
         }
         let alpha = if n_win <= 256 { 6.0 } else { 4.0 };
         let q = n_win as f64 / 4.0;
         let k: Vec<f64> = (0..=half)
-            .map(|p| bessel_i0(PI * alpha * (1.0 - ((p as f64 - q) / q).powi(2)).sqrt()))
+            .map(|p| return bessel_i0(PI * alpha * (1.0 - ((p as f64 - q) / q).powi(2)).sqrt()))
             .collect();
         let total: f64 = k.iter().sum();
         let mut acc = 0.0;
-        (0..half)
+        return (0..half)
             .map(|n| {
                 acc += k[n];
-                (acc / total).sqrt()
+                return (acc / total).sqrt()
             })
             .collect()
     }
@@ -742,18 +750,18 @@ mod iso_filterbank {
             };
             *zn = y[n] * win;
         }
-        z
+        return z
     }
 
     fn coeffs(seed: u32) -> Vec<f32> {
         // Deterministic, broadband, decaying with frequency; peaks O(0.5) after
         // the 1/32768 output scale.
         let mut s = seed;
-        (0..1024)
+        return (0..1024)
             .map(|k| {
                 s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 let u = (s >> 8) as f32 / (1u32 << 24) as f32 - 0.5;
-                u * 4.0e6 / (1.0 + (k % 128) as f32 / 16.0)
+                return u * 4.0e6 / (1.0 + (k % 128) as f32 / 16.0)
             })
             .collect()
     }
@@ -796,7 +804,7 @@ mod iso_filterbank {
                             let err = (0..l)
                                 .map(|n| {
                                     let want = (zb[n] + za[n + l]) / 32768.0;
-                                    (f64::from(out[n]) - want).abs()
+                                    return (f64::from(out[n]) - want).abs()
                                 })
                                 .fold(0f64, f64::max);
                             let regular = matches!(prev, OnlyLong | LongStop)

@@ -77,7 +77,7 @@ pub(crate) struct Sce {
 
 impl Sce {
     fn new(object_type: u8) -> Self {
-        Self {
+        return Self {
             ics: Ics::default(),
             data: ChannelData::default(),
             saved: vec![0.0; 1536],
@@ -118,7 +118,7 @@ pub(crate) struct Element {
 
 impl Element {
     fn new(object_type: u8) -> Self {
-        Self {
+        return Self {
             ch: [Sce::new(object_type), Sce::new(object_type)],
             coup: Coupling::default(),
             present: false,
@@ -187,7 +187,7 @@ impl Decoder {
     /// A packet without a header has no observation.
     #[must_use]
     pub fn observed_sbr_phase(&self) -> Option<SbrPhase> {
-        self.observed_sbr
+        return self.observed_sbr
     }
 
     /// Monochromatic:
@@ -243,7 +243,7 @@ impl Decoder {
         self.tags_mapped = 0;
         self.rng = INITIAL_RNG;
         self.locked = false;
-        true
+        return true
     }
 
 
@@ -258,8 +258,8 @@ impl Decoder {
     #[must_use]
     pub fn new(sample_rate: u32) -> Self {
         // Cannot fail: AAC-LC stereo at 44.1 kHz is always a supported configuration.
-        Self::with_stream_config(StreamConfig::lc(2, sample_rate, 0))
-            .unwrap_or_else(|_| Self::with_stream_config(StreamConfig::lc(2, 44100, 0)).unwrap())
+        return Self::with_stream_config(StreamConfig::lc(2, sample_rate, 0))
+            .unwrap_or_else(|_| return Self::with_stream_config(StreamConfig::lc(2, 44100, 0)).unwrap())
     }
 
     /// A decoder for a fully parsed configuration.
@@ -323,7 +323,7 @@ impl Decoder {
             _ => return Err(Error::unsupported("unsupported AAC transform length")),
         };
         let mut d = Self {
-            windows: windows.get_or_init(|| synth::Windows::new(win_len)),
+            windows: windows.get_or_init(|| return synth::Windows::new(win_len)),
             syntax,
             partial: false,
             ld_sine: if low {
@@ -336,7 +336,7 @@ impl Decoder {
             } else {
                 Vec::new()
             },
-            elements: (0..4).map(|_| (0..16).map(|_| None).collect()).collect(),
+            elements: (0..4).map(|_| return (0..16).map(|_| return None).collect()).collect(),
             oc: OutputConfig::default(),
             chan_config: cfg.channel_config,
             tags_mapped: 0,
@@ -362,13 +362,13 @@ impl Decoder {
             cfg,
         };
         d.configure_initial()?;
-        Ok(d)
+        return Ok(d)
     }
 
     /// The configuration this decoder runs.
     #[must_use]
     pub fn stream_config(&self) -> &StreamConfig {
-        &self.cfg
+        return &self.cfg
     }
 
     fn configure_initial(&mut self) -> Result<()> {
@@ -376,7 +376,7 @@ impl Decoder {
             layout::pce_layout(p)
         } else if self.cfg.channel_config != 0 {
             layout::default_layout(self.cfg.channel_config, false)
-                .ok_or_else(|| Error::unsupported("aac: unsupported channel configuration"))?
+                .ok_or_else(|| return Error::unsupported("aac: unsupported channel configuration"))?
         } else {
             return Ok(()); // layout learned from an in-band PCE
         };
@@ -384,7 +384,7 @@ impl Decoder {
         // as stereo, and so do we.
         let mono = map
             .iter()
-            .map(|t| 1 + usize::from(t.syn_ele == TYPE_CPE) * usize::from(t.pos != 5))
+            .map(|t| return 1 + usize::from(t.syn_ele == TYPE_CPE) * usize::from(t.pos != 5))
             .sum::<usize>()
             <= 1;
         if !mono {
@@ -393,7 +393,7 @@ impl Decoder {
             self.ps_state = Some(true);
         }
         self.output_configure(map);
-        Ok(())
+        return Ok(())
     }
 
     /// Positions for elements discovered in arrival order:
@@ -401,27 +401,26 @@ impl Decoder {
     /// standard configuration takes that configuration's positions.
     fn discovered_layout(rows: Vec<Tag>) -> Vec<Tag> {
         for cc in [1u8, 2, 3, 4, 5, 6, 7] {
-            if let Some(std_rows) = layout::default_layout(cc, false) {
-                if std_rows.len() == rows.len()
+            if let Some(std_rows) = layout::default_layout(cc, false)
+                && std_rows.len() == rows.len()
                     && std_rows
                         .iter()
                         .zip(&rows)
-                        .all(|(a, b)| a.syn_ele == b.syn_ele)
+                        .all(|(a, b)| return a.syn_ele == b.syn_ele)
                 {
                     return std_rows
                         .iter()
                         .zip(&rows)
-                        .map(|(a, b)| Tag {
+                        .map(|(a, b)| return Tag {
                             syn_ele: b.syn_ele,
                             id: b.id,
                             pos: a.pos,
                         })
                         .collect();
                 }
-            }
         }
-        rows.into_iter()
-            .map(|r| Tag {
+        return rows.into_iter()
+            .map(|r| return Tag {
                 pos: if r.syn_ele == TYPE_LFE {
                     layout::POS_LFE
                 } else if r.syn_ele == TYPE_CCE {
@@ -435,7 +434,7 @@ impl Decoder {
     }
 
     pub(crate) fn ps_on(&self) -> bool {
-        self.ps_state == Some(true)
+        return self.ps_state == Some(true)
     }
 
     fn output_configure(&mut self, map: Vec<Tag>) {
@@ -453,21 +452,21 @@ impl Decoder {
     /// Whether an SBR fill payload has been seen (implicit HE-AAC signalling).
     #[must_use]
     pub fn saw_sbr(&self) -> bool {
-        self.saw_sbr
+        return self.saw_sbr
     }
 
     /// The output channel count of the current configuration.
     #[must_use]
     pub fn channels(&self) -> usize {
-        self.oc.channels()
+        return self.oc.channels()
     }
 
     fn instance(&self, ty: u8, iid: u8) -> Option<(usize, usize)> {
         let (t, i) = (ty as usize, iid as usize);
         if self.elements[t][i].is_some() {
-            Some((t, i))
+            return Some((t, i))
         } else {
-            None
+            return None
         }
     }
 
@@ -478,7 +477,7 @@ impl Decoder {
         if let Some(rows) = self.discovery.as_mut() {
             let t = ty as usize;
             if self.oc.tag_to_instance[t][tag as usize].is_none() {
-                let iid = rows.iter().filter(|r| r.syn_ele == ty).count() as u8;
+                let iid = rows.iter().filter(|r| return r.syn_ele == ty).count() as u8;
                 rows.push(Tag {
                     syn_ele: ty,
                     id: tag,
@@ -524,10 +523,10 @@ impl Decoder {
         let cc = self.chan_config;
         let tm = self.tags_mapped;
         let tags_per =
-            |c: u8| -> usize { [0, 1, 1, 2, 3, 3, 4, 5, 0, 0, 0, 5, 5, 16, 5, 0][c as usize & 15] };
+            |c: u8| -> usize { return [0, 1, 1, 2, 3, 3, 4, 5, 0, 0, 0, 5, 5, 16, 5, 0][c as usize & 15] };
         let hit = |s: &mut Self, t: usize, i: usize| -> Option<(usize, usize)> {
             s.tags_mapped += 1;
-            s.instance(t as u8, i as u8)
+            return s.instance(t as u8, i as u8)
         };
         // The fall-through cascade of the reference's switch on chan_config.
         let level = match cc {
@@ -583,12 +582,12 @@ impl Decoder {
         if level <= 8 && tm == 0 && ty == TYPE_SCE {
             return hit(self, TYPE_SCE as usize, 0);
         }
-        None
+        return None
     }
 
     fn el(&mut self, at: (usize, usize)) -> &mut Element {
         // Cannot fail: `at` comes from `get_che`, which returns only allocated slots (`instance`).
-        self.elements[at.0][at.1].as_mut().unwrap()
+        return self.elements[at.0][at.1].as_mut().unwrap()
     }
 
     /// Decode one access unit (`raw_data_block` or `er_raw_data_block`).
@@ -600,7 +599,7 @@ impl Decoder {
     /// The decoder stays usable:
     /// feed the next access unit.
     pub fn decode(&mut self, au: &[u8], pts: Option<i64>) -> Result<DecodedAudio> {
-        Ok(self.decode_block(au, pts)?.0)
+        return Ok(self.decode_block(au, pts)?.0)
     }
 
     /// Decode one block and report how many bytes it occupied (byte-aligned
@@ -612,7 +611,7 @@ impl Decoder {
     /// As [`decode`](Self::decode).
     pub fn decode_block(&mut self, au: &[u8], pts: Option<i64>) -> Result<(DecodedAudio, usize)> {
         let consumed = self.advance(au)?;
-        Ok((self.collect_output(pts), consumed))
+        return Ok((self.collect_output(pts), consumed))
     }
 
     /// Monochromatic:
@@ -647,7 +646,7 @@ impl Decoder {
         self.restore_sbr = None;
         result?;
         self.partial = false;
-        Ok(r.position().div_ceil(8))
+        return Ok(r.position().div_ceil(8))
     }
 
     #[warn(
@@ -683,7 +682,7 @@ impl Decoder {
                 *p += 1;
                 at = Some(
                     self.get_che(elem_type8, elem_id8)
-                        .ok_or_else(|| Error::invalid("aac: channel element is not allocated"))?,
+                        .ok_or_else(|| return Error::invalid("aac: channel element is not allocated"))?,
                 );
                 // Cannot fail: `at` was set on the line above.
                 self.el(at.unwrap()).present = true;
@@ -772,7 +771,7 @@ impl Decoder {
         if audio_found {
             self.locked = true;
         }
-        Ok(())
+        return Ok(())
     }
 
     #[warn(
@@ -784,12 +783,12 @@ impl Decoder {
         self.tags_mapped = 0;
         let cc = self.chan_config;
         let rows = layout::default_layout(cc, false)
-            .ok_or_else(|| Error::unsupported("aac: unknown ER channel configuration"))?;
+            .ok_or_else(|| return Error::unsupported("aac: unknown ER channel configuration"))?;
         let sx = self.syntax;
         for row in rows {
             let at = self
                 .get_che(row.syn_ele, row.id)
-                .ok_or_else(|| Error::invalid("aac: channel element is not allocated"))?;
+                .ok_or_else(|| return Error::invalid("aac: channel element is not allocated"))?;
             self.el(at).present = true;
             if !sx.eld() {
                 r.skip(4)?;
@@ -810,7 +809,7 @@ impl Decoder {
         // low-delay filterbank); the core is output at the core rate.
         self.spectral_to_sample();
         self.locked = true;
-        Ok(())
+        return Ok(())
     }
 
     #[warn(
@@ -893,7 +892,7 @@ impl Decoder {
             &c0.data,
             &mut c1.data,
         );
-        Ok(())
+        return Ok(())
     }
 
     #[warn(
@@ -982,7 +981,7 @@ impl Decoder {
             targets,
             gains,
         };
-        Ok(())
+        return Ok(())
     }
 
     /// `extension_payload` inside a fill element.
@@ -1042,7 +1041,7 @@ impl Decoder {
                 let el = self.el(at);
                 el.sbr_payload = Some((payload, bits, ext == EXT_SBR_DATA_CRC));
                 let _ = prev_type;
-                Ok(cnt)
+                return Ok(cnt)
             }
             EXT_DYNAMIC_RANGE => {
                 // Parsed for its length; DRC is metadata and not applied (as
@@ -1078,18 +1077,18 @@ impl Decoder {
                 }
                 r.skip(8 * bands)?;
                 n += bands;
-                Ok(n)
+                return Ok(n)
             }
             _ => {
                 let _ = start;
                 r.skip(8 * cnt - 4)?;
-                Ok(cnt)
+                return Ok(cnt)
             }
         }
     }
 
     fn frame_samples(&self) -> usize {
-        self.syntax.frame_len
+        return self.syntax.frame_len
     }
 
     /// `spectral_to_sample`:
@@ -1238,7 +1237,7 @@ impl Decoder {
             kbd: sce.ics.info.window_shape_kbd,
             prev_kbd: sce.ics.prev_kbd,
         };
-        let mut pred_freq = synth::ltp_analysis(&self.windows, &si, &mut pred_time);
+        let mut pred_freq = synth::ltp_analysis(self.windows, &si, &mut pred_time);
         if sce.data.tns.present {
             tools::apply_tns(&mut pred_freq, &sce.data.tns, &sce.ics, false);
         }
@@ -1295,7 +1294,7 @@ impl Decoder {
                     prev_kbd: sce.ics.prev_kbd,
                 };
                 synth::imdct_and_window(
-                    &self.windows,
+                    self.windows,
                     n,
                     &si,
                     &mut self.buf,
@@ -1305,7 +1304,7 @@ impl Decoder {
                 if sx.aot == aot::AAC_LTP {
                     let (seq, kbd) = (sce.ics.info.window_sequence, sce.ics.info.window_shape_kbd);
                     synth::ltp_update(
-                        &self.windows,
+                        self.windows,
                         seq,
                         kbd,
                         &self.buf,
@@ -1326,24 +1325,24 @@ impl Decoder {
     /// downsampled SBR.
     pub(crate) fn sbr_ext_rate(&self) -> u32 {
         if self.cfg.sbr || self.cfg.ext_rate_signalled {
-            self.cfg.ext_sample_rate
+            return self.cfg.ext_sample_rate
         } else {
-            2 * self.cfg.sample_rate
+            return 2 * self.cfg.sample_rate
         }
     }
 
     /// SBR is reconstructed for this stream (ELD's low-delay SBR is not).
     pub(crate) fn sbr_active(&self) -> bool {
-        self.sbr_state == Some(true) && !self.syntax.eld()
+        return self.sbr_state == Some(true) && !self.syntax.eld()
     }
 
     /// Output samples per channel for this frame (doubled by dual-rate SBR).
     pub(crate) fn output_len(&self) -> usize {
         let n = self.frame_samples();
         if self.sbr_active() && self.sbr_ext_rate() > self.cfg.sample_rate {
-            2 * n
+            return 2 * n
         } else {
-            n
+            return n
         }
     }
 
@@ -1351,9 +1350,9 @@ impl Decoder {
     #[must_use]
     pub fn output_sample_rate(&self) -> u32 {
         if self.output_len() > self.frame_samples() {
-            self.cfg.sample_rate * 2
+            return self.cfg.sample_rate * 2
         } else {
-            self.cfg.sample_rate
+            return self.cfg.sample_rate
         }
     }
 
@@ -1365,9 +1364,9 @@ impl Decoder {
         // A missing element is silence: the zero fill stands for it.
         let mut samples = vec![0f32; n * nch];
         let chan = |&(ty, iid, sub): &(u8, u8, u8)| -> Option<&[f32]> {
-            self.elements[ty as usize][iid as usize]
+            return self.elements[ty as usize][iid as usize]
                 .as_ref()
-                .map(|e| &e.ch[sub as usize].output[..n])
+                .map(|e| return &e.ch[sub as usize].output[..n])
         };
         // Whole-slice interleaves (no per-sample push / capacity check), with
         // the common layouts spelled out so they vectorise.
@@ -1379,7 +1378,7 @@ impl Decoder {
             }
             [a, b] => {
                 if let (Some(a), Some(b)) = (chan(a), chan(b)) {
-                    for ((d, &l), &r) in samples.chunks_exact_mut(2).zip(a).zip(b) {
+                    for ((d, &l), &r) in samples.as_chunks_mut::<2>().0.iter_mut().zip(a).zip(b) {
                         d[0] = l;
                         d[1] = r;
                     }
@@ -1403,7 +1402,7 @@ impl Decoder {
                 }
             }
         }
-        DecodedAudio {
+        return DecodedAudio {
             sample_rate: self.output_sample_rate(),
             channels: outs.len() as u16,
             samples,

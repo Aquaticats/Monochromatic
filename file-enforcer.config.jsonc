@@ -328,8 +328,7 @@
       "manifests": [
         "package/{[!g]*,g,g[!a]*,ga,ga[!m]*,gam,gam[!e]*,game?*}/*/Cargo.toml",
         "package/{[!g]*,g,g[!a]*,ga,ga[!m]*,gam,gam[!e]*,game?*}/*/*/Cargo.toml",
-        // Resolve the local AAC and MP3 decoders by their imported paths.
-        "package/audio-decode/core-rust/src/vendor/rusty-aac-decoder/Cargo.toml",
+        // Resolve the local MP3 decoder by its imported path.
         "package/audio-decode/core-rust/src/vendor/rusty-mp3-decoder/Cargo.toml",
       ],
     },

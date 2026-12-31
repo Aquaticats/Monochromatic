@@ -51,7 +51,7 @@ pub struct Tag {
 }
 
 const fn t(syn_ele: u8, id: u8, pos: u8) -> Tag {
-    Tag { syn_ele, id, pos }
+    return Tag { syn_ele, id, pos }
 }
 
 /// Element rows per `channelConfiguration` (ISO Table 1.19 / 23003-3).
@@ -96,7 +96,7 @@ pub fn default_layout(cc: u8, strict_71_wide: bool) -> Option<Vec<Tag>> {
     if cc == 7 && !strict_71_wide {
         v[2].pos = b;
     }
-    Some(v)
+    return Some(v)
 }
 
 /// The rows a PCE describes,
@@ -154,7 +154,7 @@ pub fn pce_layout(p: &Pce) -> Vec<Tag> {
         }
         return out;
     }
-    rows
+    return rows
 }
 
 /// The PCE height extension carried in the comment field (ISO 14496-3,
@@ -200,7 +200,7 @@ fn height_extension(c: &[u8], n: usize) -> Option<Vec<u8>> {
         }
         heights.push(h);
     }
-    Some(heights)
+    return Some(heights)
 }
 
 // AVChannel numbers (bit index in the channel mask).
@@ -295,9 +295,9 @@ const E2C_ZERO: E2c = E2c {
 
 fn bit(ch: i16) -> u64 {
     if ch < 0 {
-        u64::MAX
+        return u64::MAX
     } else {
-        1u64 << ch
+        return 1u64 << ch
     }
 }
 
@@ -325,7 +325,7 @@ fn count_paired_channels(map: &[Tag], pos: u8, current: usize) -> i32 {
     if sce_parity && pos == POS_FRONT && first_cpe {
         return -1;
     }
-    n
+    return n
 }
 
 fn assign_pair(
@@ -347,7 +347,7 @@ fn assign_pair(
         if e2c[off].av_position != u64::MAX {
             *layout |= e2c[off].av_position;
         }
-        1
+        return 1
     } else {
         e2c[off] = E2c {
             av_position: left,
@@ -367,7 +367,7 @@ fn assign_pair(
         if right != u64::MAX {
             *layout |= right;
         }
-        2
+        return 2
     }
 }
 
@@ -450,7 +450,7 @@ fn assign_channels(
         return Err(());
     }
     *current = i;
-    Ok(())
+    return Ok(())
 }
 
 /// FFmpeg's `sniff_channel_order`:
@@ -505,7 +505,7 @@ fn sniff_channel_order(map: &mut [Tag]) -> u64 {
             pos: e2c[k].aac_position,
         };
     }
-    layout
+    return layout
 }
 
 /// The resolved output configuration.
@@ -558,12 +558,12 @@ impl OutputConfig {
             oc.tag_to_instance[ty][(r.id & 15) as usize] = Some(iid);
         }
         oc.map = map;
-        oc
+        return oc
     }
 
     #[must_use]
     pub fn channels(&self) -> usize {
-        self.outputs.len()
+        return self.outputs.len()
     }
 }
 
@@ -572,7 +572,7 @@ mod tests {
     use super::*;
 
     fn order(cc: u8) -> Vec<(u8, u8, u8)> {
-        OutputConfig::configure(default_layout(cc, false).unwrap(), false).outputs
+        return OutputConfig::configure(default_layout(cc, false).expect("fixture channel count has a layout"), false).outputs
     }
 
     /// 5.1 (config 6):

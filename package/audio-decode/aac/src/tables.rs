@@ -270,7 +270,7 @@ pub static SCALEFACTOR_BOOK: HuffBook = HuffBook::new(SF_CODES, SF_BITS);
 
 /// Spectral codebook for codebook number `cb` (1..=11).
 pub fn spectral_book(cb: u8) -> &'static HuffBook {
-    &SPECTRAL_BOOKS[cb as usize]
+    return &SPECTRAL_BOOKS[cb as usize]
 }
 
 #[cfg(test)]

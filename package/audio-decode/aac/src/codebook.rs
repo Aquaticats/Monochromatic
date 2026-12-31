@@ -142,7 +142,7 @@ pub fn decode_tuple(
     out: &mut [i32],
 ) -> Result<()> {
     let idx = book.decode(r)?;
-    apply_index(cb, idx, r, out)
+    return apply_index(cb, idx, r, out)
 }
 
 /// Turn a decoded codebook `idx` into quantized coefficients,
@@ -184,7 +184,7 @@ pub fn apply_index(cb: &Codebook, idx: u16, r: &mut BitReader, out: &mut [i32]) 
         };
     }
 
-    finish_tuple(cb, r, out)
+    return finish_tuple(cb, r, out)
 }
 
 /// The unpacked tuple for every codebook index of spectral book `cbn` (1..=11):
@@ -193,7 +193,7 @@ pub fn apply_index(cb: &Codebook, idx: u16, r: &mut BitReader, out: &mut [i32]) 
 /// up instead of dividing it out of the index digit by digit.
 pub fn tuple_table(cbn: u8) -> &'static [[i8; 4]] {
     static T: [std::sync::OnceLock<Vec<[i8; 4]>>; 12] = [const { std::sync::OnceLock::new() }; 12];
-    T[cbn as usize].get_or_init(|| {
+    return T[cbn as usize].get_or_init(|| {
         let cb = &CODEBOOKS[cbn as usize];
         let modulo = if cb.unsigned {
             u32::from(cb.lav) + 1
@@ -201,7 +201,7 @@ pub fn tuple_table(cbn: u8) -> &'static [[i8; 4]] {
             2 * u32::from(cb.lav) + 1
         };
         let n = modulo.pow(u32::from(cb.dim));
-        (0..n)
+        return (0..n)
             .map(|idx| {
                 let (mut v, mut t) = (idx, [0i8; 4]);
                 for d in (0..cb.dim as usize).rev() {
@@ -223,7 +223,7 @@ pub fn tuple_table(cbn: u8) -> &'static [[i8; 4]] {
                     let narrow = signed as i8;
                     t[d] = narrow;
                 }
-                t
+                return t
             })
             .collect()
     })
@@ -255,7 +255,7 @@ pub fn finish_tuple(cb: &Codebook, r: &mut BitReader, out: &mut [i32]) -> Result
             }
         }
     }
-    Ok(())
+    return Ok(())
 }
 
 /// Escape sequence (ISO 14496-3 §4.6.3.3):
@@ -278,7 +278,7 @@ fn read_escape(r: &mut BitReader) -> Result<i32> {
         reason = "bits <= 28 (n <= 24 above), so the value is below 2^29"
     )]
     let value = ((1u32 << bits) + word) as i32;
-    Ok(value)
+    return Ok(value)
 }
 
 #[cfg(test)]
@@ -302,7 +302,7 @@ mod tests {
                 let zeros = [0u8; 8];
                 let mut r = BitReader::new(&zeros);
                 let mut want = [0i32; 4];
-                apply_index(cb, idx as u16, &mut r, &mut want).unwrap();
+                apply_index(cb, idx as u16, &mut r, &mut want).expect("fixture codeword applies");
                 for d in 0..cb.dim as usize {
                     assert_eq!(i32::from(t[d]), want[d], "book {cbn} idx {idx}");
                 }
@@ -315,7 +315,7 @@ mod tests {
         // cb5: dim2, signed, lav4 → modulo 9. index 56 → digits (6,2) → (2,-2).
         let mut r = BitReader::new(&[]); // signed → no extra bits
         let mut out = [0i32; 4];
-        apply_index(&CODEBOOKS[5], 56, &mut r, &mut out).unwrap();
+        apply_index(&CODEBOOKS[5], 56, &mut r, &mut out).expect("fixture codeword applies");
         assert_eq!(&out[..2], &[2, -2]);
     }
 
@@ -325,7 +325,7 @@ mod tests {
         // The non-zero value reads one sign bit (1 → negative).
         let mut r = BitReader::new(&[0x80]);
         let mut out = [0i32; 4];
-        apply_index(&CODEBOOKS[7], 24, &mut r, &mut out).unwrap();
+        apply_index(&CODEBOOKS[7], 24, &mut r, &mut out).expect("fixture codeword applies");
         assert_eq!(&out[..2], &[-3, 0]);
     }
 
@@ -335,7 +335,7 @@ mod tests {
         // 0011 → 16+3 = 19. bits: 0 0 0 0011 → 0000_0110 = 0x06.
         let mut r = BitReader::new(&[0x06]);
         let mut out = [0i32; 4];
-        apply_index(&CODEBOOKS[11], 277, &mut r, &mut out).unwrap();
+        apply_index(&CODEBOOKS[11], 277, &mut r, &mut out).expect("fixture codeword applies");
         assert_eq!(&out[..2], &[19, 5]);
     }
 
@@ -345,7 +345,7 @@ mod tests {
         // 000101 (=5) → 64+5 = 69. bits: 0 110 000101 → 0110_0001 0100_0000.
         let mut r = BitReader::new(&[0x61, 0x40]);
         let mut out = [0i32; 4];
-        apply_index(&CODEBOOKS[11], 272, &mut r, &mut out).unwrap();
+        apply_index(&CODEBOOKS[11], 272, &mut r, &mut out).expect("fixture codeword applies");
         assert_eq!(&out[..2], &[69, 0]);
     }
 
@@ -363,13 +363,14 @@ mod tests {
         // cb1 (dim4, signed, lav1). codeword 0 (1 bit) → index 40 → (0,0,0,0).
         let mut r = BitReader::new(&[0x00]);
         let mut out = [9i32; 4];
-        decode_tuple(&CODEBOOKS[1], spectral_book(1), &mut r, &mut out).unwrap();
+        decode_tuple(&CODEBOOKS[1], spectral_book(1), &mut r, &mut out).expect("fixture codeword applies");
         assert_eq!(out, [0, 0, 0, 0]);
 
         // codeword 0x011 (5 bits, 10001) → index 13 → digits (0,1,1,1) → (-1,0,0,0).
-        let mut r = BitReader::new(&[0x88]); // 1000_1000
-        let mut out = [9i32; 4];
-        decode_tuple(&CODEBOOKS[1], spectral_book(1), &mut r, &mut out).unwrap();
-        assert_eq!(out, [-1, 0, 0, 0]);
+        let mut r2 = BitReader::new(&[0x88]); // 1000_1000
+        let mut out2 = [9i32; 4];
+        decode_tuple(&CODEBOOKS[1], spectral_book(1), &mut r2, &mut out2)
+            .expect("fixture codeword decodes");
+        assert_eq!(out2, [-1, 0, 0, 0]);
     }
 }

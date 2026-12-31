@@ -41,7 +41,7 @@ use std::sync::OnceLock;
     reason = "syntax-bounded values are far below 2^63"
 )]
 const fn sx64(v: usize) -> i64 {
-    v as i64
+    return v as i64
 }
 
 /// A syntax-bounded count or position as `i32` (see [`sx64`]).
@@ -51,7 +51,7 @@ const fn sx64(v: usize) -> i64 {
     reason = "syntax-bounded values are far below 2^31"
 )]
 const fn sx32(v: usize) -> i32 {
-    v as i32
+    return v as i32
 }
 
 /// A value the caller has made non-negative,
@@ -62,7 +62,7 @@ const fn sx32(v: usize) -> i32 {
     reason = "callers clamp or check `v >= 0`; magnitudes are syntax-bounded"
 )]
 const fn ux(v: i64) -> usize {
-    v as usize
+    return v as usize
 }
 
 /// `t_HFAdj`:
@@ -115,7 +115,7 @@ impl SbrBook {
                     .for_each(|e| *e = i as u16 + 1);
             }
         }
-        Self { entries, lut }
+        return Self { entries, lut }
     }
 
     #[warn(
@@ -137,7 +137,7 @@ impl SbrBook {
                 return Ok(v);
             }
         }
-        Err(crate::Error::invalid("sbr: invalid Huffman codeword"))
+        return Err(crate::Error::invalid("sbr: invalid Huffman codeword"))
     }
 }
 
@@ -156,7 +156,7 @@ struct Books {
 
 fn books() -> &'static Books {
     static B: OnceLock<Books> = OnceLock::new();
-    B.get_or_init(|| Books {
+    return B.get_or_init(|| return Books {
         env_1_5_t: SbrBook::new(&HUFF_ENV_1_5DB_T),
         env_1_5_f: SbrBook::new(&HUFF_ENV_1_5DB_F),
         bal_1_5_t: SbrBook::new(&HUFF_ENV_BAL_1_5DB_T),
@@ -212,7 +212,7 @@ pub struct SbrChannel {
 
 impl SbrChannel {
     fn new() -> Self {
-        Self {
+        return Self {
             bs_num_env: 0,
             bs_freq_res: [0; 7],
             t_env: [0; 7],
@@ -357,7 +357,7 @@ impl SbrChannelState {
             xs: None,
         };
         s.turnoff();
-        s
+        return s
     }
 
     /// Pure-upsampling mode until the next valid header.
@@ -377,7 +377,7 @@ impl SbrChannelState {
 // ---------------------------------------------------------------------------
 
 fn lrintf(x: f32) -> i32 {
-    x.round_ties_even() as i32
+    return x.round_ties_even() as i32
 }
 
 fn make_bands(start: i32, stop: i32, num_bands: usize) -> Vec<i32> {
@@ -392,7 +392,7 @@ fn make_bands(start: i32, stop: i32, num_bands: usize) -> Vec<i32> {
         previous = present;
     }
     bands[num_bands - 1] = stop - previous;
-    bands
+    return bands
 }
 
 impl SbrChannelState {
@@ -486,7 +486,7 @@ impl SbrChannelState {
             }
             if two_regions {
                 let invwarp = if sp.alter_scale != 0 {
-                    0.769_230_77f32
+                    0.769_230_8_f32
                 } else {
                     1.0
                 };
@@ -497,7 +497,7 @@ impl SbrChannelState {
                 let nb1 = num_bands_1 as usize;
                 let mut vk1 = make_bands(k1, k2, nb1);
                 // Cannot fail: `num_bands_1 > 0` was checked above, so `vk1` is non-empty.
-                let vdk1_min = *vk1.iter().min().unwrap();
+                let vdk1_min = *vk1.iter().min().expect("vk1 has entries");
                 if vdk1_min < vdk0_max {
                     vk1.sort_unstable();
                     let change = (vdk0_max - vk1[0]).min((vk1[nb1 - 1] - vk1[0]) >> 1);
@@ -527,7 +527,7 @@ impl SbrChannelState {
                 self.n_master = nb0;
             }
         }
-        true
+        return true
     }
 
     fn calc_patches(&mut self) -> bool {
@@ -587,7 +587,7 @@ impl SbrChannelState {
         if self.num_patches > 1 && self.patch_num_subbands[self.num_patches - 1] < 3 {
             self.num_patches -= 1;
         }
-        true
+        return true
     }
 
     fn make_f_tablelim(&mut self) {
@@ -605,7 +605,7 @@ impl SbrChannelState {
                 lim.extend_from_slice(&borders[1..np]);
             }
             lim.sort_unstable();
-            let is_border = |v: usize| borders[..=np].contains(&v);
+            let is_border = |v: usize| return borders[..=np].contains(&v);
             // Merge bands narrower than the limiter resolution, keeping patch
             // borders where possible.
             let mut n_lim = (self.n[0] + np).saturating_sub(1);
@@ -675,7 +675,7 @@ impl SbrChannelState {
         self.make_f_tablelim();
         self.data[0].f_indexnoise = 0;
         self.data[1].f_indexnoise = 0;
-        true
+        return true
     }
 
     fn sbr_reset(&mut self) {
@@ -737,7 +737,7 @@ impl SbrChannelState {
         if self.bs_limiter_bands != old_lim && !self.reset {
             self.make_f_tablelim();
         }
-        Ok(())
+        return Ok(())
     }
 
     #[warn(
@@ -867,7 +867,7 @@ impl SbrChannelState {
         } else if class == VARFIX && bs_pointer > 1 {
             d.e_a[1] = sx32(bs_pointer) - 1;
         }
-        Ok(true)
+        return Ok(true)
     }
 
     fn copy_grid(&mut self) {
@@ -897,7 +897,7 @@ impl SbrChannelState {
         for i in 0..d.bs_num_noise {
             d.bs_df_noise[i] = r.read_bool()?;
         }
-        Ok(())
+        return Ok(())
     }
 
     #[warn(
@@ -912,7 +912,7 @@ impl SbrChannelState {
         for i in 0..n_q {
             d.bs_invf_mode[0][i] = r.read_u8(2)?;
         }
-        Ok(())
+        return Ok(())
     }
 
     #[warn(
@@ -965,7 +965,7 @@ impl SbrChannelState {
             }
         }
         d.env_facs_q[0] = d.env_facs_q[d.bs_num_env];
-        Ok(true)
+        return Ok(true)
     }
 
     #[warn(
@@ -1005,7 +1005,7 @@ impl SbrChannelState {
             }
         }
         d.noise_facs_q[0] = d.noise_facs_q[d.bs_num_noise];
-        Ok(true)
+        return Ok(true)
     }
 
     #[warn(
@@ -1022,7 +1022,7 @@ impl SbrChannelState {
                 d.bs_add_harmonic[i] = r.read_bool()?;
             }
         }
-        Ok(())
+        return Ok(())
     }
 
     /// `sbr_data()`;
@@ -1107,7 +1107,7 @@ impl SbrChannelState {
                 if id == 2 && ps_allowed {
                     let ps = self
                         .ps
-                        .get_or_insert_with(|| Box::new(super::ps::PsState::new()));
+                        .get_or_insert_with(|| return Box::new(super::ps::PsState::new()));
                     bits_left -= sx64(ps.read_data(r, ux(bits_left), 2 * nts));
                 } else {
                     r.skip(ux(bits_left))?;
@@ -1118,7 +1118,7 @@ impl SbrChannelState {
                 r.skip(ux(bits_left))?;
             }
         }
-        Ok(true)
+        return Ok(true)
     }
 
     /// `sbr_extension_data()` from a fill element payload (after its 4-bit
@@ -1159,13 +1159,13 @@ impl SbrChannelState {
             if self.start {
                 return self.read_data(&mut r, id_aac, nts, ps_allowed);
             }
-            Ok(true)
+            return Ok(true)
         })();
         match res {
-            Ok(true) if r.position() <= bits => header,
+            Ok(true) if r.position() <= bits => return header,
             _ => {
                 self.turnoff();
-                false
+                return false
             }
         }
     }
@@ -1177,7 +1177,7 @@ impl SbrChannelState {
 
 #[inline]
 fn exp2i(x: i32) -> f32 {
-    2f32.powi(x)
+    return 2f32.powi(x)
 }
 
 /// 2^(q/2) for the 1.5 dB resolution:
@@ -1190,7 +1190,7 @@ fn exp2_half(q: i32, base: i32) -> f32 {
     } else {
         1.0
     };
-    (f64::from(exp2i((q >> 1) + base)) * odd) as f32
+    return (f64::from(exp2i((q >> 1) + base)) * odd) as f32
 }
 
 impl SbrChannelState {
@@ -1270,7 +1270,7 @@ struct Work {
 
 impl Work {
     fn new() -> Self {
-        Self {
+        return Self {
             x_low: vec![[[0.0; 2]; 40]; 32],
             x_low_rows: 0,
             x_high: vec![[[0.0; 2]; 40]; 64],
@@ -1378,7 +1378,7 @@ fn hf_sums_scalar(x: &[Cpx; 40]) -> [f32; 5] {
         r2 += x[i][0] * x[i + 2][0] + x[i][1] * x[i + 2][1];
         i2 += x[i][0] * x[i + 2][1] - x[i][1] * x[i + 2][0];
     }
-    [r0, r1, i1, r2, i2]
+    return [r0, r1, i1, r2, i2]
 }
 
 /// AVX twin of [`hf_sums_scalar`] for eight bands at once:
@@ -1406,6 +1406,8 @@ fn hf_sums_scalar(x: &[Cpx; 40]) -> [f32; 5] {
 #[cfg(all(feature = "simd", target_arch = "x86_64"))]
 #[target_feature(enable = "avx")]
 unsafe fn hf_sums_avx(rows: &[[Cpx; 40]], out: &mut [[f32; 5]]) {
+    // SAFETY: the caller meets this function's # Safety contract: feature check and listed slice bounds.
+    unsafe {
     use std::arch::x86_64::*;
     /// The band each lane holds after the even/odd split below.
     const LANE_BAND: [usize; 8] = [0, 1, 4, 5, 2, 3, 6, 7];
@@ -1416,14 +1418,14 @@ unsafe fn hf_sums_avx(rows: &[[Cpx; 40]], out: &mut [[f32; 5]]) {
     // 4-aligned).
     let slot = |i: usize| {
         let pair = |a: usize, b: usize| {
-            _mm_castsi128_ps(_mm_unpacklo_epi64(
+            return _mm_castsi128_ps(_mm_unpacklo_epi64(
                 _mm_loadu_si64(base.add(8 * (40 * a + i))),
                 _mm_loadu_si64(base.add(8 * (40 * b + i))),
             ))
         };
         let lo = _mm256_set_m128(pair(2, 3), pair(0, 1));
         let hi = _mm256_set_m128(pair(6, 7), pair(4, 5));
-        (
+        return (
             _mm256_shuffle_ps::<0b10_00_10_00>(lo, hi),
             _mm256_shuffle_ps::<0b11_01_11_01>(lo, hi),
         )
@@ -1470,6 +1472,7 @@ unsafe fn hf_sums_avx(rows: &[[Cpx; 40]], out: &mut [[f32; 5]]) {
         ];
     }
 }
+}
 
 #[inline]
 fn sum_square(row: &[Cpx; 40], lo: usize, hi: usize) -> f32 {
@@ -1486,7 +1489,7 @@ fn sum_square(row: &[Cpx; 40], lo: usize, hi: usize) -> f32 {
         s0 += row[i][0] * row[i][0];
         s1 += row[i][1] * row[i][1];
     }
-    s0 + s1
+    return s0 + s1
 }
 
 impl SbrChannelState {
@@ -1586,7 +1589,7 @@ impl SbrChannelState {
             wk.x_high[k] = [[0.0; 2]; 40];
             k += 1;
         }
-        true
+        return true
     }
 
     fn mapping(&mut self, wk: &mut Work, ch: usize) -> bool {
@@ -1626,14 +1629,14 @@ impl SbrChannelState {
                 }
             }
             for i in 0..ilim {
-                let present = (table[i]..table[i + 1]).any(|m| d.s_indexmapped[e + 1][m - kx]);
+                let present = (table[i]..table[i + 1]).any(|m| return d.s_indexmapped[e + 1][m - kx]);
                 for m in table[i]..table[i + 1] {
                     wk.s_mapped[e][m - kx] = present;
                 }
             }
         }
         d.s_indexmapped[0] = d.s_indexmapped[d.bs_num_env];
-        true
+        return true
     }
 
     fn env_estimate(&self, wk: &mut Work, ch: usize) {
@@ -1901,9 +1904,9 @@ pub fn apply(
     let ps_on = dec.ps_on();
     let sbr = el
         .sbr
-        .get_or_insert_with(|| Box::new(SbrChannelState::new(ty)));
+        .get_or_insert_with(|| return Box::new(SbrChannelState::new(ty)));
     let header = el.sbr_payload.take().is_some_and(|(payload, bits, crc)| {
-        sbr.decode_extension(&payload, bits, crc, ty, nts, ps_on, 2 * core_rate)
+        return sbr.decode_extension(&payload, bits, crc, ty, nts, ps_on, 2 * core_rate)
     });
     let downsampled = ext_rate < sbr.sample_rate;
     let nch = if ty == TYPE_CPE { 2 } else { 1 };
@@ -1922,29 +1925,29 @@ pub fn apply(
     // Monochromatic: only restore a validated header that rebuilt the
     // frequency tables. Keep upstream synthesis for every other packet.
     let observed = (sbr.start && header).then(|| {
-        if let Some(phase) = saved.filter(|p| sbr.reset && p.spectrum == sbr.spectrum) {
+        if let Some(phase) = saved.filter(|p| return sbr.reset && p.spectrum == sbr.spectrum) {
             for (channel, (noise, sine)) in sbr.data.iter_mut().zip(phase.positions) {
                 channel.f_indexnoise = noise;
                 channel.f_indexsine = sine;
             }
         }
-        SbrPhase {
+        return SbrPhase {
             spectrum: sbr.spectrum,
             positions: sbr
                 .data
                 .each_ref()
-                .map(|channel| (channel.f_indexnoise, channel.f_indexsine)),
+                .map(|channel| return (channel.f_indexnoise, channel.f_indexsine)),
         }
     });
     if sbr.start {
         sbr.dequant(ty);
         sbr.ready_for_dequant = false;
     }
-    let mut wk = sbr.wk.take().unwrap_or_else(|| Box::new(Work::new()));
+    let mut wk = sbr.wk.take().unwrap_or_else(|| return Box::new(Work::new()));
     let mut xs = sbr
         .xs
         .take()
-        .unwrap_or_else(|| Box::new([vec![[[0f32; 2]; 64]; 38], vec![[[0f32; 2]; 64]; 38]]));
+        .unwrap_or_else(|| return Box::new([vec![[[0f32; 2]; 64]; 38], vec![[[0f32; 2]; 64]; 38]]));
     for ch in 0..nch {
         let yp = sbr.data[ch].ypos;
         {
@@ -1979,7 +1982,7 @@ pub fn apply(
         // has not started.
         let top = sbr.kx[1] + sbr.m[1];
         let [x0, x1] = &mut *xs;
-        match sbr.ps.as_mut().filter(|p| p.started()) {
+        match sbr.ps.as_mut().filter(|p| return p.started()) {
             Some(ps) => {
                 let _prof = crate::prof::scope(crate::prof::Stage::DecPs);
                 ps.apply(x0, x1, top);
@@ -2000,7 +2003,7 @@ pub fn apply(
         );
     }
     sbr.xs = Some(xs);
-    observed
+    return observed
 }
 
 #[cfg(test)]
@@ -2020,11 +2023,11 @@ mod tests {
         let mut rnd = || {
             seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             let e = (seed >> 24) as i32 - 128;
-            (seed as i32 as f32) * 2f32.powi(e / 10 - 31)
+            return (seed as i32 as f32) * 2f32.powi(e / 10 - 31)
         };
         for _ in 0..200 {
             let rows: Vec<[Cpx; 40]> = (0..8)
-                .map(|_| std::array::from_fn(|_| [rnd(), rnd()]))
+                .map(|_| return std::array::from_fn(|_| return [rnd(), rnd()]))
                 .collect();
             let mut got = [[0f32; 5]; 8];
             // SAFETY: AVX checked above; eight rows and eight outputs.
@@ -2054,7 +2057,7 @@ mod tests {
             let kraft: f64 = book
                 .entries
                 .iter()
-                .map(|e| 0.5f64.powi(i32::from(e.1)))
+                .map(|e| return 0.5f64.powi(i32::from(e.1)))
                 .sum();
             assert!((kraft - 1.0).abs() < 1e-9, "kraft {kraft}");
         }

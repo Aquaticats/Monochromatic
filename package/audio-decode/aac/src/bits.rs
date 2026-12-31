@@ -19,13 +19,13 @@ pub struct BitReader<'a> {
 impl<'a> BitReader<'a> {
     #[must_use]
     pub fn new(data: &'a [u8]) -> Self {
-        BitReader { data, pos: 0 }
+        return BitReader { data, pos: 0 }
     }
 
     /// Total bits remaining.
     #[must_use]
     pub fn bits_left(&self) -> usize {
-        (self.data.len() * 8).saturating_sub(self.pos)
+        return (self.data.len() * 8).saturating_sub(self.pos)
     }
 
     /// Read a single bit.
@@ -41,7 +41,7 @@ impl<'a> BitReader<'a> {
         let shift = 7 - (self.pos % 8);
         let bit = (self.data[byte] >> shift) & 1;
         self.pos += 1;
-        Ok(u32::from(bit))
+        return Ok(u32::from(bit))
     }
 
     /// Read `n` bits (0..=32) into a `u32`,
@@ -77,7 +77,7 @@ impl<'a> BitReader<'a> {
             reason = "a 64-bit window shifted right by 64 - n (n <= 32) fits in u32"
         )]
         let out = (v >> (64 - n)) as u32;
-        Ok(out)
+        return Ok(out)
     }
 
     /// The 64 bits starting at the current position,
@@ -92,15 +92,15 @@ impl<'a> BitReader<'a> {
         // `memcpy` call, which every Huffman peek used to pay).
         if let Some(w) = self.data.get(byte..byte + 8) {
             // Cannot fail: `get(byte..byte + 8)` returned exactly eight bytes.
-            let w: [u8; 8] = w.try_into().expect("an 8-byte slice");
-            return u64::from_be_bytes(w) << (self.pos % 8);
+            let bytes: [u8; 8] = w.try_into().expect("an 8-byte slice");
+            return u64::from_be_bytes(bytes) << (self.pos % 8);
         }
         let mut buf = [0u8; 8];
         let end = (byte + 8).min(self.data.len());
         if byte < end {
             buf[..end - byte].copy_from_slice(&self.data[byte..end]);
         }
-        u64::from_be_bytes(buf) << (self.pos % 8)
+        return u64::from_be_bytes(buf) << (self.pos % 8)
     }
 
     /// Look at the next `n` (<= 32) bits without consuming them;
@@ -117,14 +117,14 @@ impl<'a> BitReader<'a> {
             reason = "a 64-bit window shifted right by 64 - n (n <= 32) fits in u32"
         )]
         let out = (self.peek_window() >> (64 - n)) as u32;
-        out
+        return out
     }
 
     /// The whole byte slice being read (for decoders that keep their own bit
     /// cache over it and hand the position back with `set_position`).
     #[inline]
     pub(crate) fn data(&self) -> &'a [u8] {
-        self.data
+        return self.data
     }
 
     /// The 64 bits starting at bit `pos` of `data`,
@@ -136,21 +136,21 @@ impl<'a> BitReader<'a> {
         let byte = pos / 8;
         if let Some(w) = data.get(byte..byte + 8) {
             // Cannot fail: `get(byte..byte + 8)` returned exactly eight bytes.
-            let w: [u8; 8] = w.try_into().expect("an 8-byte slice");
-            return u64::from_be_bytes(w) << (pos % 8);
+            let bytes: [u8; 8] = w.try_into().expect("an 8-byte slice");
+            return u64::from_be_bytes(bytes) << (pos % 8);
         }
         let mut buf = [0u8; 8];
         let end = (byte + 8).min(data.len());
         if byte < end {
             buf[..end - byte].copy_from_slice(&data[byte..end]);
         }
-        u64::from_be_bytes(buf) << (pos % 8)
+        return u64::from_be_bytes(buf) << (pos % 8)
     }
 
     /// Absolute bit position from the start of the data.
     #[must_use]
     pub fn position(&self) -> usize {
-        self.pos
+        return self.pos
     }
 
     /// Seek to an absolute bit position (clamped to the end of the data).
@@ -164,7 +164,7 @@ impl<'a> BitReader<'a> {
         for _ in 0..n {
             v = (v << 1) | self.read_bit()?;
         }
-        Ok(v)
+        return Ok(v)
     }
 
     /// Read `n` (<= 8) bits as a `u8`:
@@ -177,7 +177,7 @@ impl<'a> BitReader<'a> {
     pub fn read_u8(&mut self, n: u32) -> Result<u8> {
         debug_assert!(n <= 8);
         // An `n`-bit read is below 2^n <= 256; the mask makes that local.
-        Ok((self.read_bits(n)? & 0xFF) as u8)
+        return Ok((self.read_bits(n)? & 0xFF) as u8)
     }
 
     /// Read `n` (<= 16) bits as a `u16`:
@@ -190,7 +190,7 @@ impl<'a> BitReader<'a> {
     pub fn read_u16(&mut self, n: u32) -> Result<u16> {
         debug_assert!(n <= 16);
         // An `n`-bit read is below 2^n <= 65536; the mask makes that local.
-        Ok((self.read_bits(n)? & 0xFFFF) as u16)
+        return Ok((self.read_bits(n)? & 0xFFFF) as u16)
     }
 
     /// Read `n` (<= 31) bits as a non-negative `i32`:
@@ -210,7 +210,7 @@ impl<'a> BitReader<'a> {
             reason = "masked to 31 bits, so the value is below 2^31"
         )]
         let out = v as i32;
-        Ok(out)
+        return Ok(out)
     }
 
     /// Read one bit as a bool.
@@ -219,7 +219,7 @@ impl<'a> BitReader<'a> {
     ///
     /// Returns [`Error::InvalidData`] when no bits remain.
     pub fn read_bool(&mut self) -> Result<bool> {
-        Ok(self.read_bit()? != 0)
+        return Ok(self.read_bit()? != 0)
     }
 
     /// Skip `n` bits.
@@ -233,7 +233,7 @@ impl<'a> BitReader<'a> {
             return Err(Error::invalid("aac: skip past end of data"));
         }
         self.pos += n;
-        Ok(())
+        return Ok(())
     }
 
     /// Advance to the next byte boundary.
@@ -253,21 +253,21 @@ mod tests {
     fn reads_bits_msb_first() {
         // 0b1011_0010, 0b1100_0001
         let mut r = BitReader::new(&[0xB2, 0xC1]);
-        assert_eq!(r.read_bits(4).unwrap(), 0b1011);
-        assert_eq!(r.read_bits(4).unwrap(), 0b0010);
-        assert_eq!(r.read_bits(3).unwrap(), 0b110);
-        assert_eq!(r.read_bit().unwrap(), 0);
-        assert_eq!(r.read_bits(4).unwrap(), 0b0001);
+        assert_eq!(r.read_bits(4).expect("fixture bits are readable"), 0b1011);
+        assert_eq!(r.read_bits(4).expect("fixture bits are readable"), 0b0010);
+        assert_eq!(r.read_bits(3).expect("fixture bits are readable"), 0b110);
+        assert_eq!(r.read_bit().expect("fixture bit is readable"), 0);
+        assert_eq!(r.read_bits(4).expect("fixture bits are readable"), 0b0001);
         assert_eq!(r.bits_left(), 0);
     }
 
     #[test]
     fn skip_and_align() {
         let mut r = BitReader::new(&[0xFF, 0x0F]);
-        r.skip(4).unwrap();
+        r.skip(4).expect("fixture has four bits");
         r.byte_align(); // jump to bit 8
-        assert_eq!(r.read_bits(4).unwrap(), 0x0);
-        assert_eq!(r.read_bits(4).unwrap(), 0xF);
+        assert_eq!(r.read_bits(4).expect("fixture bits are readable"), 0x0);
+        assert_eq!(r.read_bits(4).expect("fixture bits are readable"), 0xF);
     }
 
     /// The word-at-a-time reader must agree with the bit loop on every width and
@@ -276,7 +276,7 @@ mod tests {
     #[test]
     fn fast_read_matches_bit_loop() {
         let data: Vec<u8> = (0..37u32)
-            .map(|i| (i.wrapping_mul(97) ^ 0x5A) as u8)
+            .map(|i| return (i.wrapping_mul(97) ^ 0x5A) as u8)
             .collect();
         let mut seed = 12345u32;
         let mut a = BitReader::new(&data);
@@ -284,11 +284,14 @@ mod tests {
         loop {
             seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
             let n = (seed >> 27) + 1; // 1..=32
-            let (x, y) = (a.read_bits(n), b.read_bits_slow(n));
-            match (x, y) {
-                (Ok(x), Ok(y)) => assert_eq!(x, y, "n={n} pos={}", a.position()),
+            let fast = a.read_bits(n);
+            let slow = b.read_bits_slow(n);
+            match (fast, slow) {
+                (Ok(got), Ok(want)) => assert_eq!(got, want, "n={n} pos={}", a.position()),
                 (Err(_), Err(_)) => break,
-                (x, y) => panic!("disagree at end: {x:?} vs {y:?}"),
+                (fast_result, slow_result) => {
+                    panic!("disagree at end: {fast_result:?} vs {slow_result:?}")
+                }
             }
         }
     }

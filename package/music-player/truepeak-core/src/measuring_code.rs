@@ -29,11 +29,16 @@ use std::fs;
 /// ```
 use std::path::Path;
 
-/// The local decoder is a path dependency.
-/// Cargo.lock records its version
+/// The local decoder packages are path dependencies.
+/// Cargo.lock records their versions
 /// without a revision or checksum.
-/// Both apps use this source tree.
-pub const DECODER_SOURCE_DIR: &str = "../../audio-decode/core-rust/src";
+/// Both apps use these source trees:
+/// the shared reader and transport,
+/// and the AAC decoder package it depends on.
+pub const DECODER_SOURCE_DIRS: &[&str] = &[
+    "../../audio-decode/core-rust/src",
+    "../../audio-decode/aac/src",
+];
 
 /// The production source files whose code can change a measured level.
 /// What:
@@ -357,10 +362,52 @@ fn add_source(
 }
 
 /// What:
-/// Fold both source trees into the same measurement identity.
+/// Fold the meter and every decoder source tree into one measurement identity.
 /// Why:
 /// The app's locked packages can be identical after a local decoder edit.
 /// Neither the absolute checkout location nor Git metadata enters the identity.
+/// Each decoder crate has its own domain,
+/// so identically named files in different crates stay distinct.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function measuringCodeIdOfDirs(root: string, decoderSrcs: readonly string[]): bigint { ... }
+/// ```
+pub fn measuring_code_id_of_dirs(
+    root: &Path,
+    decoder_srcs: &[&Path],
+) -> u64 {
+    let mut hash = fold_bytes(FNV_OFFSET, b"truepeak.measuring-code.v1\0");
+    let mut sorted: Vec<&str> = MEASURING_SOURCES.to_vec();
+    sorted.sort_unstable();
+    for relative in sorted {
+        hash = add_source(hash, root, relative);
+    }
+    for (index, decoder_src) in decoder_srcs.iter().enumerate() {
+        let domain: &[u8] = if index == 0 {
+            b"monochromatic-audio-decode"
+        } else {
+            b"monochromatic-audio-decode-aac"
+        };
+        hash = fold_part(hash, domain);
+        let files = decoder_sources(decoder_src).unwrap_or_else(|error| {
+            panic!(
+                "cannot enumerate decoder sources in {}: {error}",
+                decoder_src.display()
+            )
+        });
+        for relative in files {
+            hash = add_source(hash, decoder_src, &relative);
+        }
+    }
+    return hash;
+}
+
+/// What:
+/// Fold one decoder source tree and the meter into one measurement identity.
+/// Why:
+/// Tests isolate one decoder tree at a time while the app build folds every
+/// package the decoder stack ships.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -370,24 +417,7 @@ pub fn measuring_code_id(
     root: &Path,
     decoder_src: &Path,
 ) -> u64 {
-    let mut hash = fold_bytes(FNV_OFFSET, b"truepeak.measuring-code.v1\0");
-    let mut sorted: Vec<&str> = MEASURING_SOURCES.to_vec();
-    sorted.sort_unstable();
-    for relative in sorted {
-        hash = add_source(hash, root, relative);
-    }
-    // A separate domain distinguishes identically named files in different crates.
-    hash = fold_part(hash, b"monochromatic-audio-decode");
-    let files = decoder_sources(decoder_src).unwrap_or_else(|error| {
-        panic!(
-            "cannot enumerate decoder sources in {}: {error}",
-            decoder_src.display()
-        )
-    });
-    for relative in files {
-        hash = add_source(hash, decoder_src, &relative);
-    }
-    return hash;
+    return measuring_code_id_of_dirs(root, &[decoder_src]);
 }
 
 /// What:

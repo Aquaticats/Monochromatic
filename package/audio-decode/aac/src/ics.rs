@@ -23,16 +23,16 @@ impl WindowSequence {
     #[cfg(test)]
     fn from_bits(v: u32) -> Self {
         match v {
-            0 => Self::OnlyLong,
-            1 => Self::LongStart,
-            2 => Self::EightShort,
-            _ => Self::LongStop,
+            0 => return Self::OnlyLong,
+            1 => return Self::LongStart,
+            2 => return Self::EightShort,
+            _ => return Self::LongStop,
         }
     }
 
     #[cfg(test)]
     pub fn is_short(self) -> bool {
-        self == Self::EightShort
+        return self == Self::EightShort
     }
 }
 
@@ -99,7 +99,7 @@ pub fn parse_ics_info(r: &mut BitReader, fs_index: u8) -> Result<IcsInfo> {
 
     let num_swb = swb_offsets(!window_sequence.is_short(), fs_index).len() - 1;
 
-    Ok(IcsInfo {
+    return Ok(IcsInfo {
         window_sequence,
         window_shape_kbd,
         max_sfb,
@@ -119,7 +119,7 @@ mod tests {
         // ics_reserved(0) ws(00=OnlyLong) shape(0) max_sfb(49=110001) pred(0)
         // bits: 0 00 0 110001 0 → 0000 1100 010. = 0x0C 0x40
         let mut r = BitReader::new(&[0x0C, 0x40]);
-        let info = parse_ics_info(&mut r, 4).unwrap();
+        let info = parse_ics_info(&mut r, 4).expect("fixture ICS parses");
         assert_eq!(info.window_sequence, WindowSequence::OnlyLong);
         assert!(!info.window_shape_kbd);
         assert_eq!(info.max_sfb, 49);
@@ -135,7 +135,7 @@ mod tests {
         // sfg(1111111 → one group of 8)
         // bits: 0 10 1 1101 1111111 → 0101 1101 1111 111. = 0x5D 0xFE
         let mut r = BitReader::new(&[0x5D, 0xFE]);
-        let info = parse_ics_info(&mut r, 3).unwrap();
+        let info = parse_ics_info(&mut r, 3).expect("fixture ICS parses");
         assert_eq!(info.window_sequence, WindowSequence::EightShort);
         assert!(info.window_shape_kbd);
         assert_eq!(info.max_sfb, 13);
@@ -151,13 +151,13 @@ mod tests {
         // ics_reserved(0) ws(10) shape(0) max_sfb(0000) sfg(0101010)
         // bits: 0 10 0 0000 0101010 → 0100 0000  0101 0100 = 0x40 0x54
         let mut r = BitReader::new(&[0x40, 0x54]);
-        let info = parse_ics_info(&mut r, 3).unwrap();
+        let info = parse_ics_info(&mut r, 3).expect("fixture ICS parses");
         assert_eq!(info.num_windows, 8);
         // 0,1,0,1,0,1,0 grouping bits → groups: [1,2,2,2,1] (sum 8).
         assert_eq!(
             info.window_group_length
                 .iter()
-                .map(|&x| x as usize)
+                .map(|&x| return x as usize)
                 .sum::<usize>(),
             8
         );

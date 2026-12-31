@@ -81,14 +81,14 @@ fn build(cbn: u8) -> FastBook {
     let n = FAST_BITS;
     let mut lut = vec![KIND_SLOW; 1 << n];
     for (sym, t) in tuples.iter().enumerate() {
-        let (code, len) = book.code(sym);
-        let len = u32::from(len);
+        let (code, raw_len) = book.code(sym);
+        let len = u32::from(raw_len);
         if len == 0 || len > n {
             continue; // longer codes: the generic decoder (entry stays SLOW)
         }
         let dim = cb.dim as usize;
         let nz = if cb.unsigned {
-            t[..dim].iter().map(|&v| u32::from(v != 0)).sum::<u32>()
+            t[..dim].iter().map(|&v| return u32::from(v != 0)).sum::<u32>()
         } else {
             0
         };
@@ -117,7 +117,7 @@ fn build(cbn: u8) -> FastBook {
                 if cb.esc
                     && vals[..dim]
                         .iter()
-                        .any(|v| v.unsigned_abs() == u32::from(cb.lav))
+                        .any(|v| return v.unsigned_abs() == u32::from(cb.lav))
                 {
                     e |= ESC;
                 }
@@ -146,14 +146,14 @@ fn build(cbn: u8) -> FastBook {
             lut[base + suffix as usize] = e;
         }
     }
-    FastBook { lut }
+    return FastBook { lut }
 }
 
 /// The fast table for spectral book `cbn` (1..=11),
 /// built on first use.
 pub fn fast_book(cbn: u8) -> &'static FastBook {
     static T: [OnceLock<FastBook>; 12] = [const { OnceLock::new() }; 12];
-    T[cbn as usize].get_or_init(|| build(cbn))
+    return T[cbn as usize].get_or_init(|| return build(cbn))
 }
 
 /// The generic decode of one tuple (the oracle path,
@@ -172,14 +172,14 @@ fn slow_tuple(cbn: u8, cb: Codebook, r: &mut BitReader, e: u32, out: &mut [i32])
     };
     let t = tab
         .get(sym)
-        .ok_or_else(|| crate::Error::invalid("aac: bad spectral codeword"))?;
+        .ok_or_else(|| return crate::Error::invalid("aac: bad spectral codeword"))?;
     let mut tuple = [0i32; 4];
     for (o, &v) in tuple.iter_mut().zip(t) {
         *o = i32::from(v);
     }
     finish_tuple(&cb, r, &mut tuple)?;
     out.copy_from_slice(&tuple[..out.len()]);
-    Ok(())
+    return Ok(())
 }
 
 /// Book 11 after a FULL entry flagged ESC:
@@ -201,7 +201,7 @@ fn escapes(r: &mut BitReader, out: &mut [i32]) -> Result<()> {
     };
     finish_tuple(&esc_only, r, &mut t)?;
     out.copy_from_slice(&t[..2]);
-    Ok(())
+    return Ok(())
 }
 
 /// A 64-bit bit cache over the reader's bytes for one run of tuples:
@@ -240,7 +240,7 @@ impl<'a> Cache<'a> {
             limit: data.len() * 8,
         };
         c.load();
-        c
+        return c
     }
 
     #[inline(always)]
@@ -262,7 +262,7 @@ impl<'a> Cache<'a> {
         if self.pos > self.limit {
             return Err(crate::Error::invalid("aac: skip past end of data"));
         }
-        Ok(())
+        return Ok(())
     }
 
     /// Hand the position to the generic reader,
@@ -275,7 +275,7 @@ impl<'a> Cache<'a> {
         let out = f(&mut r)?;
         self.pos = r.position();
         self.load();
-        Ok(out)
+        return Ok(out)
     }
 }
 
@@ -308,17 +308,17 @@ fn tuple<const DIM: usize>(
                 *v = x;
             }
             if e & ESC != 0 {
-                c.via_reader(|r| escapes(r, &mut o))?;
+                c.via_reader(|r| return escapes(r, &mut o))?;
             }
         }
     } else {
-        c.via_reader(|r| slow_tuple(cbn, cb, r, e, &mut o))?;
+        c.via_reader(|r| return slow_tuple(cbn, cb, r, e, &mut o))?;
     }
-    Ok(o)
+    return Ok(o)
 }
 
 fn lut_of(fb: &FastBook) -> &[u32; 1 << FAST_BITS] {
-    fb.lut[..].try_into().expect("a full window table")
+    return fb.lut[..].try_into().expect("a full window table")
 }
 
 /// Decode `out.len() / DIM` tuples of spectral book `cbn` into `out`.
@@ -332,11 +332,11 @@ pub fn decode_run<const DIM: usize>(
     let cb = CODEBOOKS[cbn as usize];
     let lut = lut_of(fb);
     let mut c = Cache::new(r);
-    for o in out.chunks_exact_mut(DIM) {
+    for o in out.as_chunks_mut::<DIM>().0 {
         o.copy_from_slice(&tuple::<DIM>(cbn, cb, lut, &mut c)?);
     }
     r.set_position(c.pos);
-    Ok(())
+    return Ok(())
 }
 
 /// Use the raw bits packed by the fast Huffman table as signed indices.
@@ -350,11 +350,17 @@ struct SignedPowers {
 
 fn signed_powers() -> &'static SignedPowers {
     static POWERS: OnceLock<SignedPowers> = OnceLock::new();
-    POWERS.get_or_init(|| {
+    return POWERS.get_or_init(|| {
         let table = crate::dsp::pow43_table();
-        SignedPowers {
-            pairs: std::array::from_fn(|i| crate::dsp::dequant_with(table, i as u8 as i8 as i32)),
-            quads: std::array::from_fn(|i| crate::dsp::dequant_with(table, (i as i32) << 28 >> 28)),
+        return SignedPowers {
+            pairs: std::array::from_fn(|i| {
+                let byte = u8::try_from(i).expect("pair index fits in u8");
+                return crate::dsp::dequant_with(table, i32::from(byte.cast_signed()));
+            }),
+            quads: std::array::from_fn(|i| {
+                let nibble = i32::try_from(i).expect("quad index fits in i32");
+                return crate::dsp::dequant_with(table, nibble << 28 >> 28);
+            }),
         }
     })
 }
@@ -369,9 +375,9 @@ pub struct SmallPow43([f32; 32]);
 impl SmallPow43 {
     pub fn get() -> &'static Self {
         static T: OnceLock<SmallPow43> = OnceLock::new();
-        T.get_or_init(|| {
+        return T.get_or_init(|| {
             let t = crate::dsp::pow43_table();
-            Self(std::array::from_fn(|i| t[i]))
+            return Self(std::array::from_fn(|i| return t[i]))
         })
     }
 
@@ -386,9 +392,9 @@ impl SmallPow43 {
         if a < 32 {
             #[allow(clippy::cast_sign_loss, reason = "isolating the sign bit")]
             let sign = (q as u32) & 0x8000_0000;
-            f32::from_bits(self.0[a as usize].to_bits() | sign)
+            return f32::from_bits(self.0[a as usize].to_bits() | sign)
         } else {
-            crate::dsp::dequant_with(pow43, q)
+            return crate::dsp::dequant_with(pow43, q)
         }
     }
 }
@@ -415,7 +421,7 @@ pub fn decode_run_dequant<const DIM: usize>(
     let lut = lut_of(fb);
     let mut c = Cache::new(r);
     let signed = signed_powers();
-    for o in out.chunks_exact_mut(DIM) {
+    for o in out.as_chunks_mut::<DIM>().0 {
         if c.valid < FAST_BITS {
             c.load();
         }
@@ -443,7 +449,7 @@ pub fn decode_run_dequant<const DIM: usize>(
         }
     }
     r.set_position(c.pos);
-    Ok(())
+    return Ok(())
 }
 
 #[cfg(test)]
@@ -475,8 +481,8 @@ mod tests {
                 ] {
                     // codeword, then 32 tail bits, then zero padding.
                     let mut bits: Vec<u8> =
-                        (0..len).rev().map(|b| ((code >> b) & 1) as u8).collect();
-                    bits.extend((0..32).rev().map(|b| ((tail >> b) & 1) as u8));
+                        (0..len).rev().map(|b| return ((code >> b) & 1) as u8).collect();
+                    bits.extend((0..32).rev().map(|b| return ((tail >> b) & 1) as u8));
                     let mut bytes = vec![0u8; bits.len().div_ceil(8) + 8];
                     for (k, &b) in bits.iter().enumerate() {
                         bytes[k / 8] |= b << (7 - k % 8);
@@ -530,7 +536,7 @@ mod tests {
             let mut seed = 0x1234_5678u32;
             for sym in 0..tuple_table(cbn).len() {
                 let (code, len) = book.code(sym);
-                bits.extend((0..len).rev().map(|b| ((code >> b) & 1) as u8));
+                bits.extend((0..len).rev().map(|b| return ((code >> b) & 1) as u8));
                 for _ in 0..12 {
                     seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                     bits.push((seed >> 31) as u8);

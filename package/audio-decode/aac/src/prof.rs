@@ -205,12 +205,16 @@ mod imp {
 
     pub struct Scope;
 
+    impl Drop for Scope {
+        fn drop(&mut self) {}
+    }
+
     #[inline(always)]
     pub fn bump(_: Counter, _: usize) {}
 
     #[inline(always)]
     pub fn scope(_: Stage) -> Scope {
-        Scope
+        return Scope
     }
 
     #[inline(always)]

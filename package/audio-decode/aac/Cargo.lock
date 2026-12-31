@@ -3,11 +3,16 @@
 version = 4
 
 [[package]]
-name = "rusty-aac-decoder"
-version = "2.3.1"
+name = "monochromatic-audio-decode-aac"
+version = "0.1.0"
 dependencies = [
+ "monochromatic-speed-comparison-in-turns",
  "rusty_aac",
 ]
+
+[[package]]
+name = "monochromatic-speed-comparison-in-turns"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "rusty_aac"

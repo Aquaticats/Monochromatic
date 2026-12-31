@@ -154,7 +154,7 @@ pub struct PredState {
 
 impl Default for PredState {
     fn default() -> Self {
-        Self {
+        return Self {
             r0: 0.0,
             r1: 0.0,
             cor0: 0.0,
@@ -167,16 +167,16 @@ impl Default for PredState {
 
 #[inline]
 fn flt16_round(x: f32) -> f32 {
-    f32::from_bits((x.to_bits().wrapping_add(0x0000_8000)) & 0xFFFF_0000)
+    return f32::from_bits((x.to_bits().wrapping_add(0x0000_8000)) & 0xFFFF_0000)
 }
 #[inline]
 fn flt16_even(x: f32) -> f32 {
     let i = x.to_bits();
-    f32::from_bits(i.wrapping_add(0x0000_7FFF).wrapping_add(i & 1) & 0xFFFF_0000)
+    return f32::from_bits(i.wrapping_add(0x0000_7FFF).wrapping_add(i & 1) & 0xFFFF_0000)
 }
 #[inline]
 fn flt16_trunc(x: f32) -> f32 {
-    f32::from_bits(x.to_bits() & 0xFFFF_0000)
+    return f32::from_bits(x.to_bits() & 0xFFFF_0000)
 }
 
 #[inline]
