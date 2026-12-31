@@ -22,3 +22,8 @@ pub mod wave;
 // Why: Both apps use the same floating-point decoding and reset policy.
 // In TypeScript, `export * as opus from "./opus"`.
 pub mod opus;
+
+// What: Export the sequential Ogg Opus packet reader.
+// Why: Check the container clock and the codec independently on identical packets.
+// In TypeScript, `export * as ogg from "./ogg"`.
+pub mod ogg;

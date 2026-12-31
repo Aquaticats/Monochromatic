@@ -3,13 +3,20 @@
 Music Player's Rust audio library adapts the following sources from FFmpeg `n9.1`
 (commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`).
 The Rust translations started on 2026-12-31.
-The original files grant the GNU Lesser General Public License version 2.1 or later.
+Except for `oggdec.c`,
+the original FFmpeg files grant the GNU Lesser General Public License version 2.1 or later.
 The port uses the version 3 or later option.
 
 - `libavformat/matroskadec.c`,
   copyright (c) 2003-2008 The FFmpeg Project.
 - `libavformat/matroska.c`,
   copyright (c) 2003-2004 The FFmpeg project.
+- `libavformat/oggdec.c`,
+  copyright (C) 2005 Michael Ahlberg and Måns Rullgård,
+  Ogg bitstream support by Luca Barbato,
+  with the [original MIT permission notice](LICENSES/oggdec-MIT.txt).
+- `libavformat/oggparseopus.c`,
+  copyright (c) 2012 Nicolas George.
 - `libavformat/wavdec.c`,
   copyright (c) 2001,
   2002 Fabrice Bellard and (c) 2009 Daniel Verkamp.
