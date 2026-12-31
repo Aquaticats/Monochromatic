@@ -845,11 +845,14 @@ impl Fixture {
     }
 
     /// Builds one git command inside the fixture repository with isolated git configuration.
+    /// The fixture's Git is the one this test binary was started with,
+    /// so a test about the wrapper finds it:
+    /// the empty home gives plain `git` the real Git first on `PATH`.
     fn git_command(
         &self,
         args: &[&str],
     ) -> Command {
-        let original_path: OsString = std::env::var_os("PATH").expect("PATH exists for git");
+        let original_path: OsString = monochromatic_empty_home::real_search_path();
         let mut command = self.isolated_command("git", original_path);
         command
             .args(args)
@@ -917,9 +920,10 @@ impl Fixture {
         self.git(&["symbolic-ref", "HEAD", "refs/heads/feature"]);
     }
 
-    /// Builds a PATH with the fixture bin folder first and the caller's PATH after it.
+    /// Builds a PATH with the fixture bin folder first and the PATH of the start after it,
+    /// so the fixture's programs find the wrapper the empty home moved behind the real Git.
     fn path_with_stand_in(&self) -> OsString {
-        let original_path: OsString = std::env::var_os("PATH").expect("PATH exists for the test");
+        let original_path: OsString = monochromatic_empty_home::real_search_path();
         let mut path: OsString = OsString::from(self.bin.as_os_str());
         path.push(":");
         path.push(original_path);

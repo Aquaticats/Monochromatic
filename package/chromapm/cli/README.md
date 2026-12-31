@@ -40,6 +40,8 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `catalog-specifiers --folder <folder> [<manifest>...]` judges the manifest bytes a caller sends on standard
   input against the `pnpm-workspace.yaml` bytes it sends there too,
   and prints one JSON object per finding.
+- `leaves-out` prints the NUL-terminated relative paths of package and build state a copy may leave out,
+  with no network and no Git command.
 
 Every command that reads a plan,
 a lock or a store takes `--global` to act on the machine-wide pair instead of a checkout's,
@@ -1634,10 +1636,60 @@ llama-cpu-cli \
   (see "Old copies of this repository's tools").
   It starts no compiler on this computer without `--compile-on-this-computer`
   (see "No compiler starts unless the command asks").
+  On Linux,
+  when the data folder is another one than the account's default one,
+  as in a test with a home of its own,
+  a run for all tools first looks into the account's default folder.
+  A tool that stands there complete at the locked version is used from there:
+  nothing is downloaded or copied for it,
+  the links and launchers lead to the account's copy,
+  and one line names these tools.
+  Only what is missing there is installed into the run's own data folder.
+  chromapm itself only reads the account's folder.
 - `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--global]`:
   the same run as `install` with tools,
   with at least one tool required on its command line,
   so a bare `add` is a usage error (status 2) (see "Adding a tool with install").
+- `chromapm leaves-out --folder <folder> --tracked-paths <file>`:
+  prints NUL-terminated paths relative to `<folder>` on standard output,
+  one for each file or folder a copy may leave out,
+  and nothing when there is none.
+  It reads only and uses no network.
+  It names package-manager and build-tool state:
+  the stores and caches `.pnpm-store`,
+  `.gradle`,
+  `.kotlin`,
+  `.zig-cache` and every nested `.cache`,
+  `incremental` and `zig-global-cache` below a `target` folder,
+  and the Cargo profile `incremental` folders,
+  local package build folders and lock-dropped package and unit folders.
+  A Cargo `target` folder stays in the copy and only the parts named inside it are left out.
+  It leaves the root `.cache`,
+  other checkouts and every tracked path and its folders alone;
+  a cache inside a run record still matches the cache rule,
+  while run records themselves stay the wrapper's own leave-out;
+  the wrapper leaves its own stage and trash out itself,
+  whatever this command answers;
+  the tracked paths come from the caller's file
+  (`git ls-files -z --full-name`),
+  because chromapm asks Git nothing.
+  A tracked `Cargo.toml` that cannot be read or parsed leaves nothing out for its package,
+  and a tracked `Cargo.lock` that cannot be read or parsed counts as no lock;
+  the rest of the answer stands.
+  Three differences from the wrapper's own rules stand:
+  a new worktree keeps its Cargo `target` folder filled and only filters it,
+  so the command never names a whole `target` folder,
+  while the wrapper's file-by-file copy still skips a Cargo `target` folder beside `Cargo.toml`
+  because that route cannot use copied build state;
+  the wrapper's snapshot rule keeps local package and lock-dropped build folders
+  because its Cargo repair cleans them after the add,
+  while this command names them with the clone leave-outs;
+  and the stale unit folders of two fingerprints of one key are left in here
+  because the prewarm worker keeps that comparison.
+  Leaving one in only costs space.
+  It exits 0,
+  or exits 1 with one `chromapm leaves-out: <reason>` line on standard error
+  when a folder or tracked-paths file it needs cannot be read.
 - `chromapm list`:
   compares the installed tools with the lock.
   Exits 1 on drift.
@@ -5997,6 +6049,7 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   see "No compiler starts unless the command asks"),
   `list` found drift,
   `outdated` found a tool that would move,
+  `leaves-out` could not read a folder or tracked-paths file it needs,
   or the only product a verb had,
   the report on standard output,
   did not reach that stream whole.
