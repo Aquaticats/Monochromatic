@@ -137,7 +137,7 @@ The measure policy asks Compose to measure each child once per frame and reads n
 
 `SlintFlexboxLayoutPerformanceTest` changes cell 0's width from 20 to 30 in a 120 wide wrapping row of
 twelve 10 high cells.
-On the rented 2-vCPU Beam machine on 2026-12-31 it measured:
+On the rented 2-vCPU machine on 2026-12-31 it measured:
 0 cell compositions,
 1 child measure (the changed cell;
 Compose reused the eleven unchanged placeables),
