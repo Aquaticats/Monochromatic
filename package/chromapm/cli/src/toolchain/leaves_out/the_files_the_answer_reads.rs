@@ -24,10 +24,9 @@ use std::path::{
 
 /// Imports the shared state the reads fill.
 use super::LeavesOut;
-/// Imports the lock record built by the parser.
-use super::PackageLock;
-/// Imports the path helpers.
+/// Imports the lock record built by the parser and the path helpers.
 use super::shared::{
+    PackageLock,
     file_name_bytes,
     parent_bytes,
     path_of,

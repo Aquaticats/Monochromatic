@@ -27,12 +27,11 @@ use std::path::PathBuf;
 
 /// Imports the shared state of one run.
 use super::LeavesOut;
-/// Imports the lock record of one workspace.
-use super::PackageLock;
-/// Imports the names and helpers the scans share.
+/// Imports the lock record of one workspace and the names and helpers the scans share.
 use super::shared::{
     CACHE_NAMES,
     ListedEntry,
+    PackageLock,
     TARGET_CACHE_NAMES,
     file_name_bytes,
     holds_git_marker,

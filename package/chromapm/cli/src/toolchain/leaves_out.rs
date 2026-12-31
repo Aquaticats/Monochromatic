@@ -37,13 +37,10 @@ mod the_files_the_answer_reads;
 
 /// Imports the path helpers and the shared names used here.
 use self::shared::{
-    CACHE_NAMES,
     ListedEntry,
     PackageLock,
-    TARGET_CACHE_NAMES,
     file_name_bytes,
     holds_git_marker,
-    is_named,
     is_run_record,
     is_wrappers_private,
     listed_entries,
