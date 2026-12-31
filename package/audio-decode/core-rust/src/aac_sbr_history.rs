@@ -9,7 +9,7 @@
 //!     A fresh SBR decoder starts its noise and sinusoid sequence at zero.
 //!     The two HE-AAC player fixtures repeat their in-band SBR header every ten packets,
 //!     and without the earlier positions a seek produces different high-frequency noise than uninterrupted playback.
-//!     The imported decoder in `src/vendor/rusty-aac-decoder` exposes those positions for one packet at a time,
+//!     The imported decoder in `package/audio-decode/aac` exposes those positions for one packet at a time,
 //!     so this file remembers the last few reliable ones and restores the matching phase on a seek.
 //!     The MP4 caller gives packets stable indices,
 //!     and the mechanism follows the imported decoder's `restore_sbr_phase` and `observed_sbr_phase`
@@ -57,7 +57,7 @@ use super::Decoder;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No Node module defines this; it is a plain value type inside src/vendor/rusty-aac-decoder.
+/// // No Node module defines this; it is a plain value type inside package/audio-decode/aac.
 /// type SbrPhase = { spectrum: unknown; positions: [[number, number], [number, number]] };
 /// ```
 use rusty_aac_decoder::decode::SbrPhase;
