@@ -39,8 +39,6 @@ use crate::rust_module_target_scan::{
 };
 /// Import JSON serialization so fixture tests compare scope shapes directly.
 use serde::Serialize;
-/// Import ordering for the JavaScript-compatible string sort.
-use std::cmp::Ordering;
 /// Import ordered maps and sets for stable traversal.
 use std::collections::BTreeMap;
 /// Import path type for resolution inputs.

@@ -217,6 +217,22 @@
       },
     },
   },
+  // The JavaScript text rules crate was written with the two layout rules on and needs no allow list.
+  // Its name does not begin with `layout-` for the same reason as the block below.
+  {
+    "name": "folder-and-file-order-of-javascript-text",
+    "files": [
+      "package/javascript-text/core-rust/**/*.rs",
+    ],
+    "rules": {
+      "rust/folder-uses-links": {
+        "severity": "error",
+      },
+      "rust/file-order-in-folder": {
+        "severity": "error",
+      },
+    },
+  },
   // The crate that lets programs take turns was written with the two layout rules on and needs no allow list.
   // Its name does not begin with `layout-`: the Git wrapper's tests read every block of that name over a `core-rust`
   // folder as a package lifted out of the wrapper, which has allow lists of its own.
