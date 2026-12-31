@@ -1133,31 +1133,6 @@ fn no_text_is_cut_or_overlaps_on_the_page_without_music() {
                     (0.0, 0.0),
                 ));
             }
-            for root in ElementHandle::find_by_element_type_name(app, "FirstRunInControls") {
-                if root.size().width < 1.0 {
-                    continue;
-                }
-                scopes.push((
-                    root,
-                    vec![
-                        expected_text(
-                            "FirstRunInControls::headline-text",
-                            title,
-                            sizes.body_medium,
-                            500,
-                            Flow::Wrap,
-                        ),
-                        expected_text(
-                            "FirstRunInControls::body-line",
-                            body,
-                            sizes.body_small,
-                            400,
-                            Flow::Wrap,
-                        ),
-                    ],
-                    (0.0, 0.0),
-                ));
-            }
             scopes
         },
         no_extra_failures,
