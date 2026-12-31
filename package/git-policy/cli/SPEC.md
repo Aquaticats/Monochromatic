@@ -4186,6 +4186,12 @@ with the same force:
   A foreign program beside the service is refused at once,
   with no wait,
   naming the foreign program alone and saying nothing that asks the person to stop the service.
+  A process that ended after the listing,
+  or that lost a process above it while its owner was looked for,
+  is no foreign program:
+  the removal looks at the folder again within the same bound
+  (`WhoseProcess::EndedMeanwhile` in `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_own_service_identity.rs`),
+  and refuses only when such a process is still listed when the bound ends.
   The ordinary removal and the second look a service's ZFS clone removal uses ask this same look;
   a typed removal of a bound ZFS clone does not ask it.
   The same reading serves both routes,

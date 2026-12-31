@@ -20,3 +20,9 @@ slow-timeout = { period = "60s", terminate-after = 15 }
 [[profile.default.overrides]]
 filter = 'test(zfs_slot_state_guest::the_slots_class_and_the_move_refusal_on_a_real_pool)'
 slow-timeout = { period = "60s", terminate-after = 15 }
+
+# The four tests that take a minute start first. Started in the order of their names, one of them still ran when the other
+# 16,000 had ended, and the machine waited for it (push check of 2026-12-31, run 52985450548).
+[[profile.default.overrides]]
+filter = 'test(/::(a_disk_that_fills_during_a_commit_leaves_a_recoverable_repository|storage_that_fails_during_a_commit_leaves_a_recoverable_repository|a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip|a_push_over_http_waits_past_the_old_low_speed_cutoff_and_lands)$/)'
+priority = 100

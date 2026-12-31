@@ -197,8 +197,10 @@ fn read_the_sizes_where_nothing_is_fetched(
     // The cell is not cleared here: the runner clears it with a compare-exchange when the child it published is
     //  gone (`child_watch_one_shot_run.rs`, the `StepBound::EndAt` arm), so a store here would erase an abandon
     //  marker for nothing, and it can name no process the runner has not already dealt with.
-    #[cfg(test)]
-    note_the_answer_was_sent();
     let _sent: Result<(), std::sync::mpsc::SendError<ReadAnswer>> =
         sender.send((began.elapsed(), sizes));
+    // The note follows the send: a control that saw it before the send abandoned a read whose answer was not there yet
+    //  (push check run 52988538086 of 2026-12-31).
+    #[cfg(test)]
+    note_the_answer_was_sent();
 }

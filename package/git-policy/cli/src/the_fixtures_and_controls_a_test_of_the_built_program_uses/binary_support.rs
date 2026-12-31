@@ -353,6 +353,30 @@ pub fn give_service_environment(
     }
 }
 
+/// The switch a control sets to shorten the wait for a held reference lock.
+const REFERENCE_LOCK_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS";
+
+/// The whole milliseconds a control gives that wait.
+const CONTROL_REFERENCE_LOCK_WAIT_MILLIS: &str = "200";
+
+/// What:
+///  Shorten the wait for a held reference lock for one control's service.
+/// Why:
+///  A control that holds the lock on purpose has the whole shipping wait before its commit is held,
+///  and one that repeats its scenario to meet a race has it in every round.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// shortenReferenceLockWait(fixture);
+/// ```
+pub fn shorten_reference_lock_wait(fixture: &Fixture) {
+    give_service_environment(
+        fixture,
+        REFERENCE_LOCK_WAIT_VARIABLE,
+        CONTROL_REFERENCE_LOCK_WAIT_MILLIS,
+    );
+}
+
 /// The words a notice of a backup push that did not finish carries.
 ///  A push the network,
 /// the LFS server,

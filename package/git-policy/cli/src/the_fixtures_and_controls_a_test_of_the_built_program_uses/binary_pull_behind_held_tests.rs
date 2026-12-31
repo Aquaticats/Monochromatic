@@ -14,6 +14,7 @@ use super::super::commit::{
     run_commit,
     wrapped_commit,
 };
+use crate::support::shorten_reference_lock_wait;
 use crate::support_running_a_command_and_reading_the_answer::git;
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use super::super::dead_index_lock::run_in_the_first_process_namespace;
@@ -29,9 +30,6 @@ use std::path::{
     PathBuf,
 };
 
-/// The switch a control sets to shorten the wait for a held reference lock.
-const REFERENCE_LOCK_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAIT_MS";
-
 /// How often the control of the moved branch runs its scenario.
 /// Why:
 ///  A merge the branch already holds was once called a failure,
@@ -42,18 +40,6 @@ const REFERENCE_LOCK_WAIT_VARIABLE: &str = "CLI_GIT_TEST_ONLY_REFERENCE_LOCK_WAI
 ///  `doc/where-the-tests-spend-their-time.md`),
 ///  so three times the former twenty rounds find it no less often.
 const ROUNDS_THAT_MEET_THE_RACE_OF_A_MOVED_BRANCH: usize = 60;
-
-/// The whole milliseconds the controls of this file give that wait.
-const CONTROL_REFERENCE_LOCK_WAIT_MILLIS: &str = "200";
-
-/// Shorten the wait for a held reference lock for this control's service.
-fn shorten_reference_lock_wait(fixture: &Fixture) {
-    crate::support::give_service_environment(
-        fixture,
-        REFERENCE_LOCK_WAIT_VARIABLE,
-        CONTROL_REFERENCE_LOCK_WAIT_MILLIS,
-    );
-}
 
 /// What:
 ///  A pull typed while an earlier commit of its branch is held waits behind that commit and lands after it,

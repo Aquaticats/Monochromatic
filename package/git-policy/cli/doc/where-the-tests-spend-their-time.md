@@ -246,7 +246,7 @@ and three of the runs were red in four tests that depend on who is quicker.
 - `a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing` read its log once;
   mended in `ec7480a52a6`.
 - `a_service_killed_at_each_point_of_an_amend_lands_it_exactly_once` met a killed service's address that was still taken;
-  the mend is under way.
+  mended in `a2d9f0572ad`.
 - `every_pointer_is_found_beside_large_files_in_every_form` asked for deltas that Git chooses by thread timing;
   the fixture now packs with one thread.
 - `a_taker_stays_when_the_makers_branch_is_deleted_before_another_landing` removed a worktree
@@ -256,5 +256,37 @@ and three of the runs were red in four tests that depend on who is quicker.
 The last two do not need 32 tests at once to be red,
 only a moment of bad luck,
 which comes more often then.
-Two for each processor comes back when ten whole runs at it are green on a machine like GitHub's,
+Two for each processor was to come back when ten whole runs at it are green on a machine like GitHub's,
 with 16 processors and 32 GiB.
+
+### Two for each processor since 2026-12-31
+
+The owner decided on 2026-12-31 that the two steps left open here are made together:
+the control `a_merge_lands_after_an_earlier_held_commit_of_its_branch` gets the short wait for a held reference lock
+that the pull controls have,
+and keeps its twenty rounds;
+and two tests run for each processor once ten whole runs are green.
+
+In twelve of fourteen runs of 2026-12-30 that control was the last test to end.
+It took 147 s to 151 s there and takes 20 s now.
+The four tests that still take a minute start first,
+by the priority in `.config/nextest.toml`.
+
+A first round of ten runs was green eight times and showed two causes that need no 32 tests at once,
+only a moment of bad luck:
+
+- `a_removal_beside_the_copy_of_many_package_folders_goes_through_and_the_copy_starts_no_further_folder` was red twice.
+  It found a defect of the wrapper itself:
+  a process that ended after the listing counted as a foreign program,
+  so the removal was refused.
+  Mended by `WhoseProcess::EndedMeanwhile`.
+- `the_abandon_frees_the_answered_map_off_the_adding_thread` was red once.
+  The size read noted its answer before it sent it;
+  the note now follows the send.
+
+The ten runs after both repairs were green,
+each with 16,462 tests in 165.9 s to 177.5 s
+(runs 52989948086 to 52991818411).
+Two runs of the same day with one test for each processor took 368.7 s and 373.2 s
+(runs 52983124824 and 52979239801),
+and all of these runs start each test with an empty home.
