@@ -539,7 +539,7 @@ export component FolderPickerPane inherits Rectangle {
                             root.select-folder(entry.name);
                         }
                         // The full name only while the name is cut; the accessible label is always the full name.
-                        if name-label.preferred-height > name-label.height : Tooltip {
+                        if name-measure.preferred-height > name-label.height : Tooltip {
                             Tip {
                                 text: entry.name;
                             }
@@ -564,10 +564,9 @@ export component FolderPickerPane inherits Rectangle {
                     height: parent.height;
                     alignment: center;
                     name-label := Text {
-                        // The row height caps the name at two lines at the default size and at two growing lines at a
-                        // larger size; preferred-height keeps the natural height so the tooltip shows only when cut.
+                        // Two lines at most, then an ellipsis on the second (D207).
                         width: parent.width;
-                        max-height: parent.height;
+                        max-lines: 2;
                         wrap: word-wrap;
                         overflow: elide;
                         text: name-row.entry.section-start ? "" : name-row.entry.name;
@@ -579,6 +578,20 @@ export component FolderPickerPane inherits Rectangle {
                         vertical-alignment: center;
                         color: name-row.selected ? Theme.primary : Theme.on-surface;
                     }
+                }
+                // Invisible copy of the name at the same width with no line limit, whose natural height tells whether
+                // the two lines of the drawn name leave any of the name out for the tooltip.
+                name-measure := Text {
+                    x: 4px;
+                    y: 0px;
+                    width: parent.width - 8px;
+                    height: parent.height;
+                    text: name-row.entry.section-start ? "" : name-row.entry.name;
+                    font-size: Sp.of(TextSize.folder-name / 1px);
+                    font-weight: name-row.selected ? 500 : 400;
+                    wrap: word-wrap;
+                    color: transparent;
+                    accessible-role: none;
                 }
                 // Keyboard ring around the 48 px target of the folder under the ring, flush outside it. The names column
                 // keeps 8 px of margin around a ringed name when it scrolls it into view, which is more than the 3 px the
