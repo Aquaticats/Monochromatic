@@ -24,8 +24,7 @@
 use super::*;
 
 /// What:
-///     `matroska_pcm_matches_the_original_samples_and_cost`
-///     builds one Matroska file for each supported raw PCM width,
+///     `matroska_pcm_matches_the_original_samples_and_cost` builds one Matroska file for each supported raw PCM width,
 ///     decodes each with both players and times the shared player against the control.
 /// Why:
 ///     A listener must hear exactly the same samples as before at the same speed;
