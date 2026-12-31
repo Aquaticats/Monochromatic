@@ -176,7 +176,7 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
     let mut upkept_repositories: Vec<PathBuf> = Vec::new();
     // What: the kinds this look takes first because a person or a program waits for them,
     // and the kinds it takes only afterward.
-    // Why:  a relink, a snapshot ahead and a push must not wait behind housekeeping.
+    // Why:  a relink and a push must not wait behind housekeeping.
     // In TS: `const priorityKinds = kinds.filter(isWaited); const otherKinds = kinds.filter((k) => !isWaited(k));`
     let (priority_kinds, other_kinds): (Vec<WorkKind>, Vec<WorkKind>) =
         kinds_in_waiting_order(kinds);
@@ -253,7 +253,6 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
             deletions,
             sweeps,
             reviews,
-            ahead,
             upkeep,
         } = claims_by_kind(acceptable);
         // The pushes of this round's branches run beside each other, and each branch is settled, and its notice written,
@@ -269,19 +268,6 @@ pub(crate) async fn drain_pending_awaiting<H: WorkHandlers + Sync + ?Sized>(
         )
         .await;
         match pushed {
-            Some(back) => held = back,
-            None => break 'round,
-        }
-        // A snapshot ahead is the one kind of work a person's own command waits for, so it runs before the upkeep
-        //  and before every kind that frees space.
-        match crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_drains_a_snapshot_ahead::drain_a_snapshot_ahead(
-            held,
-            work_dir.as_path(),
-            ahead,
-            handlers,
-        )
-        .await
-        {
             Some(back) => held = back,
             None => break 'round,
         }

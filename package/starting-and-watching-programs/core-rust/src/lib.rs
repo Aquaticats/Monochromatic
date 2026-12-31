@@ -25,6 +25,10 @@ pub mod a_start_that_is_tried_again_and_output_that_outlives_the_command;
 /// in a child the reader stops waiting for at a ceiling.
 pub mod holding_a_child_waiting_for_it_and_reading_an_open_file_through_it;
 
+/// Names a signal from its number,
+/// the way Node's child process reports `signalCode`.
+pub mod naming_a_signal_from_its_number;
+
 /// Waits for a step whose ceiling's SIGKILL did not end it,
 /// reaps it there,
 /// and says once,

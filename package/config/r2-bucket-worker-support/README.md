@@ -1,13 +1,13 @@
 # r2-bucket-worker-support
 
-The parts two Cloudflare Workers in this repository share,
-each serving files from an R2 bucket with a write secret:
+The parts Cloudflare Workers in this repository share:
 
 - `package/config/lfs-r2-worker` serves the repository's Git LFS objects.
 - `package/config/flatpak-r2-worker` serves the desktop music player's Flatpak repository.
+- `package/cloudflare-worker/rand` serves random values over HTTP.
 
 Nothing here serves requests by itself.
-It holds what would otherwise be copied between the two Workers:
+It holds what would otherwise be copied between the Workers:
 
 - `ObjectStore`,
   `StoredObjectHead`,
@@ -28,7 +28,8 @@ It holds what would otherwise be copied between the two Workers:
   `flushOnExit` and `createWorkerFetch`:
   the console-only root logger,
   built lazily so no sink check runs in workerd's global scope,
-  and the request wrapper that schedules the log flush through `waitUntil` and rethrows an unexpected failure.
+  and the request wrapper that takes the root logger from its caller,
+  schedules the log flush through `waitUntil` and rethrows an unexpected failure.
 
 The source imports workspace packages by their `/ts` subpath,
 so the Workers' neutral builds bundle it into their own `dist`.

@@ -1,12 +1,12 @@
 //! What:
-//!  The pools of snapshots the wrapper made ahead of an add,
+//!  The pools of snapshots an earlier release made ahead of an add,
 //! and every pool a clear took and a kill left,
 //!  taken out of the administrative directory of a worktree that is being removed,
 //! before anything irreversible happens to
 //!  that worktree.
 //! Why:
 //!  A worktree that was the source of one `git worktree add` holds `<admin>/monochromatic-git-policy-cli/ahead`,
-//!  a pool whose members are subvolumes of that worktree (`worktree_snapshot_ahead.rs`).
+//!  a pool whose members are subvolumes of that worktree.
 //! A removal destroys the worktree's own subvolume in one step and empties the administrative directory after it,
 //! and that emptying refuses a nested subvolume,
 //! because a tree that holds one holds data that is not part of the tree being removed
@@ -17,14 +17,13 @@
 //! and the sweep after a merge reported that state as a worktree left in place.
 //! Nothing else takes a pool:
 //! the sweep of the repository scratch directory cannot reach a folder inside a worktree's administrative directory,
-//! and a fill names only a worktree that still exists.
+//! and this release no longer fills one.
 //! The pool is the wrapper's own cache of the worktree being removed,
 //! exactly as the shadow pool of a removed worktree is (`worktree_removal_clears_the_pool.rs`),
-//! and an add that finds no pool makes its own copy,
 //! so nothing an add needs is lost with it.
 //! What is taken is what this program wrote,
 //! never a guess about the volumes:
-//! the pool a fill reads,
+//! the pool an earlier release filled,
 //! and a pool a clear renamed to `removing-<identity>` and a kill left before it emptied it.
 //! That second name is a record this program keeps of a pool it was taking,
 //! and it is what makes an interrupted take resumable:
@@ -36,8 +35,8 @@
 //! and the service's own work queue,
 //! none of which a removal may delete.
 //! A pool is taken out of its own name with one rename before anything of it is taken:
-//! a fill makes a member in the pool's own name,
-//! so after the rename it finds no pool and makes its own,
+//! an earlier release's service made a member in the pool's own name,
+//! so after the rename it finds no pool,
 //! while the members this clear was given stand under a name nothing else reads.
 //! Every member is then taken out of the pool with one more rename and a durable record of the commit service's delete
 //! (`worktree_remove_hand_over.rs`,
@@ -68,12 +67,30 @@ use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::wo
     take_the_pool_out_of_its_name,
 };
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_leaves_a_subvolume_for_the_service::leave_a_subvolume_for_the_service;
-use crate::extra_working_folders_for_one_project::the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over::worktree_snapshot_ahead::POOL_FOLDER;
 use std::io::ErrorKind;
 use std::path::{
     Path,
     PathBuf,
 };
+
+/// The name of the folder an earlier release kept its snapshots ahead in,
+/// inside the data folder.
+const POOL_FOLDER: &str = "ahead";
+
+/// What:
+///  The folder an earlier release kept its snapshots ahead in:
+/// `<git-dir>/monochromatic-git-policy-cli/ahead`.
+/// Why:
+///   An old release left its pool there,
+/// and a removal still takes the folder out before the worktree goes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const pool = (gitDir: string) => join(gitDir, 'monochromatic-git-policy-cli', 'ahead');
+/// ```
+pub(crate) fn pool_folder(git_dir: &Path) -> PathBuf {
+    return git_dir.join(DATA_FOLDER.current).join(POOL_FOLDER);
+}
 
 /// What:
 ///  The one call that takes one member of the pool out of it,
@@ -120,9 +137,9 @@ pub(crate) type TakeAMember<'a> = dyn TheMemberTaker + 'a;
 /// and the answer is the words for that refusal.
 ///  What is taken is named by what this program wrote there,
 /// never by a guess about the volumes:
-/// the pool a fill reads,
+/// the pool an earlier release filled,
 ///  and a pool a clear renamed to `removing-<identity>` and was killed before emptying.
-/// Both are a directory of the data folder the fill and the clear own,
+/// Both are a directory of the data folder this program owns,
 /// and every other entry of that folder is left where it is,
 ///  because the same folder holds what a person reads:
 /// the notices of a push that failed,
@@ -204,8 +221,8 @@ fn clear_the_pools_ahead_in(
     common_dir: &Path,
     folder: &Path,
 ) -> Result<(), String> {
-    // The pool a fill reads is taken out of its name first, so a fill that comes afterwards makes a pool of its own
-    // instead of writing into the tree this clear was given.
+    // The pool an earlier release filled is taken out of its name first, so nothing that reads it finds the tree
+    // this clear was given.
     let mut taken: Vec<PathBuf> = Vec::new();
     if let Some(moved) =
         take_the_pool_out_of_its_name(folder.join(POOL_FOLDER).as_path(), REMOVING_PREFIX)?
@@ -231,7 +248,7 @@ fn clear_the_pools_ahead_in(
 }
 
 /// What:
-///  The pools a clear renamed to a name no fill reads and a kill left behind,
+///  The pools a clear renamed to a name no reader has and a kill left behind,
 /// in the data folder `folder`.
 /// Why:
 ///   The rename comes before every deletion,
@@ -372,9 +389,8 @@ fn leave_a_member_to_the_service(
 /// then remove the folder itself,
 /// with the two calls a control replaces.
 /// Why:
-///   The deletion is given a name no fill reads,
-/// so a member that appears afterwards is made in a pool of its own,
-/// and one that cannot go is the reason the whole removal refuses.
+///   The deletion is given a name no reader has,
+/// and a member that cannot go is the reason the whole removal refuses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

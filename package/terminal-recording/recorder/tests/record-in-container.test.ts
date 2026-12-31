@@ -36,6 +36,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
+  RECORDING_IMAGE_REPOSITORY,
   recordingContainerName,
 } from '../dist/final/node/index.mjs';
 
@@ -261,8 +262,9 @@ await describe({
         expect(first.code,).toBe(0,);
         expect(first.stdout,).toContain('recorded:',);
         expect(first.stdout,).toContain(
-          'image: localhost/monochromatic/terminal-recording:latest@sha256:',
+          `image: ${RECORDING_IMAGE_REPOSITORY}:`,
         );
+        expect(first.stdout,).toContain('@sha256:',);
         const second = await runCli({
           cacheRoot,
           args: [
@@ -298,8 +300,9 @@ await describe({
         expect(headerRecord.env?.TERM,).toBe('xterm-256color',);
         const imageReference = headerRecord.env?.RECORDING_IMAGE ?? '';
         expect(imageReference,).toContain(
-          'localhost/monochromatic/terminal-recording:latest@sha256:',
+          `${RECORDING_IMAGE_REPOSITORY}:`,
         );
+        expect(imageReference,).toContain('@sha256:',);
         expect(castText,).toContain('recorder@recording:~$ ',);
         expect(castText,).toContain('Record a terminal scenario',);
         expect(castText,).not.toContain(homedir(),);

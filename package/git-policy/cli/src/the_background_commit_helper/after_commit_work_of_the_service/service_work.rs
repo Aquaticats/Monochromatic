@@ -333,22 +333,6 @@ impl WorkHandlers for GitHandlers {
         return super::service_work_worktree_upkeep::subvolume_delete_awaiting(item);
     }
 
-    #[cfg(target_os = "linux")]
-    fn snapshot_ahead(
-        &self,
-        item: &WorkItem,
-    ) -> Verdict {
-        return super::service_work_worktree_upkeep::snapshot_ahead(item);
-    }
-
-    #[cfg(target_os = "linux")]
-    fn snapshot_ahead_awaiting<'a>(
-        &'a self,
-        item: &'a WorkItem,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Verdict> + Send + 'a>> {
-        return super::service_work_worktree_upkeep::snapshot_ahead_awaiting(item);
-    }
-
     fn maintenance(
         &self,
         item: &WorkItem,

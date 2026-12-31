@@ -60,6 +60,9 @@ One folder for each thing a caller asks this library:
   holds the watch a caller starts,
   which prints a notice while a wait lasts,
   and the two one-shot runs of a whole step that use it.
+- `src/naming_a_signal_from_its_number/`:
+  names a signal from its number,
+  the way Node's child process reports `signalCode`.
 - `src/starting_a_background_server_apart_from_the_command_that_needs_it/`:
   starts a server that keeps running after the command that needed it has ended.
   A caller fills in the program,

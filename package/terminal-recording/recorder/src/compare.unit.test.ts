@@ -435,7 +435,7 @@ await describe({
           },
         },),
         it({
-          name: 'matches casts whose recording image differs only in digest',
+          name: 'matches casts whose recording image differs only in digest or tag',
           fn: async () => {
             const leftImage = `localhost/monochromatic/terminal-recording:latest@sha256:${'a'.repeat(SHA256_HEX_LENGTH)}`;
             const rightImage = `localhost/monochromatic/terminal-recording:latest@sha256:${'b'.repeat(SHA256_HEX_LENGTH)}`;
@@ -444,6 +444,12 @@ await describe({
               right: castText({ output: 'same', image: rightImage, },),
             },);
             expect(result.equal,).toBe(true,);
+            const rebuildImage = `localhost/monochromatic/terminal-recording:${'c'.repeat(SHA256_HEX_LENGTH)}@sha256:${'d'.repeat(SHA256_HEX_LENGTH)}`;
+            const rebuildResult = compareCasts({
+              left: castText({ output: 'same', image: leftImage, },),
+              right: castText({ output: 'same', image: rebuildImage, },),
+            },);
+            expect(rebuildResult.equal,).toBe(true,);
           },
         },),
         it({
