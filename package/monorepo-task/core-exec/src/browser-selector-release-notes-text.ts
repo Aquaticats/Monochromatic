@@ -19,7 +19,7 @@ export const BROWSER_SELECTOR_NOTES_TEXT: string = `${
   [
     'Browser Selector @VERSION@, a **pre-release**, built by CI from commit @SHA@ ([workflow run](@RUN_URL@)). Source: [@TAG@](https://github.com/@REPO@/tree/@TAG@).',
     '',
-    'Browser Selector is a Slint picker for links and local web pages on Linux. It opens one window per request; click a browser or profile to open the target, or use the arrow keys and Enter, or Escape to close.',
+    'Browser Selector is for Linux computers with more than one browser or browser profile: when you open a link or a local web page, it asks which one should open it. One window opens per request; click a browser or profile to open the target, or use the arrow keys and Enter, or Escape to close.',
     '',
     '## Downloads',
     '',

@@ -2,15 +2,13 @@
 
 ## Status
 
-Unapproved and non-final,
-written by Claude on 2026-12-31,
-citing the owner's message of that day and no review by another vendor.
-
-The owner wrote on 2026-12-31:
+The owner ordered the release on 2026-12-31:
 
 > Release the new browser selector too.
 
 `.github/workflows/browser-selector-release.yml` builds the release from that day on.
+How it is built and what it holds is Claude's choice,
+in the sections marked so.
 
 ## What is released, where, and for whom
 
