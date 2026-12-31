@@ -52,15 +52,23 @@
 ///  and the three steps that publish,
 ///  read and release one.
 use crate::converting_the_main_checkout::single_owner_claim_files::{
-    claim_purpose_of,
     generations,
     path_of,
     publish_new,
-    purpose_note_path,
     read_record,
-    remove_purpose_note,
     rewrite_as_owned,
     rewrite_as_released,
+};
+/// The note beside a claim:
+///  a taker's two steps over it,
+///  its purpose reader,
+///  and its removal.
+use crate::converting_the_main_checkout::single_owner_claim_purpose_note::{
+    claim_purpose_of,
+    ensure_purpose_note_after_claim,
+    publish_purpose_note_before_claim,
+    purpose_note_path,
+    remove_purpose_note,
     write_purpose_note,
 };
 /// Whether the owner a claim names still runs,
@@ -289,20 +297,24 @@ pub(crate) fn take_claim_with_purpose_seamed(
             }
         };
         let path: PathBuf = path_of(directory, prefix, target);
+        let note_created: bool =
+            publish_purpose_note_before_claim(directory, path.as_path(), &record, purpose)?;
         match publish_new(directory, path.as_path(), &record) {
             Ok(()) => {}
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => return Err(MigrateError::io("create the claim", path.as_path(), &error)),
+            Err(error) => {
+                if note_created {
+                    let _note: std::io::Result<()> = remove_purpose_note(path.as_path());
+                }
+                return Err(MigrateError::io("create the claim", path.as_path(), &error));
+            }
         }
         after_publishing_claim();
-        let note_path: PathBuf = purpose_note_path(path.as_path());
-        if let Err(error) = write_purpose_note(directory, path.as_path(), &record, purpose) {
+        if let Err(error) =
+            ensure_purpose_note_after_claim(directory, path.as_path(), &record, purpose)
+        {
             let _withdrawn: std::io::Result<()> = std::fs::remove_file(&path);
-            return Err(MigrateError::io(
-                "write the claim's purpose note",
-                note_path.as_path(),
-                &error,
-            ));
+            return Err(error);
         }
         // A command that read an older generation may have published one below the newest after the others were removed;
         // a newer generation than this one means this claim lost.

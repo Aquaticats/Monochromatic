@@ -47,6 +47,12 @@
     "file": "single_owner_claim_liveness",
     "why": "Whether the owner a claim names still runs decides whether a conversion may take the item over, which that folder's claim asks."
   },
+  "native/lock/single_owner_claim_purpose_note.rs": {
+    "crate": "cli",
+    "folder": "converting_the_main_checkout",
+    "file": "single_owner_claim_purpose_note",
+    "why": "The note beside a claim names its purpose for a waiting removal, and its writers and reader keep a reader from meeting a live owner without it."
+  },
   "native/lock/single_owner_claim_record.rs": {
     "crate": "cli",
     "folder": "converting_the_main_checkout",

@@ -44,10 +44,9 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     OwnerClaim,
     take_claim_with_purpose,
 };
-use crate::converting_the_main_checkout::single_owner_claim_files::{
-    claim_purpose_of,
-    read_record,
-};
+use crate::converting_the_main_checkout::single_owner_claim_files::read_record;
+/// The reader that names the purpose of the note beside a claim.
+use crate::converting_the_main_checkout::single_owner_claim_purpose_note::claim_purpose_of;
 use crate::converting_the_main_checkout::single_owner_claim_record::{
     ClaimPurpose,
     ClaimRecord,
@@ -381,7 +380,16 @@ pub(crate) fn take_the_claim_for_the_order(
 ) -> Result<TheClaimTheOrderTook, RemovalStop> {
     let home: PathBuf = home_folder(common_dir);
     a_record_home_or_its_stop(open_or_create_home(common_dir), slot, home.as_path())?;
-    let mut last_removal_holder: Option<ClaimPurpose> = None;
+    // What: the removal purpose last seen on the newest claim,
+    //       with the owner and claim file it belonged to.
+    // Why:  an installed release removes its note before it marks its claim released,
+    //       so the same owner standing without a note is looked at again rather than refused.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let lastRemovalHolder: { purpose: ClaimPurpose; pid: number; path: string } | undefined;
+    // ```
+    let mut last_removal_holder: Option<(ClaimPurpose, i64, PathBuf)> = None;
     loop {
         let taken: Result<
             ClaimOutcome,
@@ -389,7 +397,7 @@ pub(crate) fn take_the_claim_for_the_order(
         > = take_the_slot_claim_over_a_try_to_settle_with_purpose(home.as_path(), slot, purpose);
         match taken {
             Ok(ClaimOutcome::Held(claim)) => {
-                if let (Some(by), Some(gone)) = (last_removal_holder, removed)
+                if let (Some((by, _, _)), Some(gone)) = (last_removal_holder, removed)
                     && gone.is_gone()
                 {
                     let mut held: RemovalClaim = RemovalClaim {
@@ -422,11 +430,17 @@ pub(crate) fn take_the_claim_for_the_order(
                         });
                     }
                 };
-                let is_a_removal: bool = matches!(
+                let holder_purpose: ClaimPurpose = if matches!(
                     holder_purpose,
                     ClaimPurpose::Removal | ClaimPurpose::ServiceRemoval
-                );
-                if !is_a_removal {
+                ) {
+                    holder_purpose
+                } else if let Some(by) = match &last_removal_holder {
+                    Some((by, pid, path)) if *pid == owner.pid && *path == owner.path => Some(*by),
+                    _other => None,
+                } {
+                    by
+                } else {
                     return Err(RemovalStop::TheSlotIsClaimed {
                         slot: String::from(slot),
                         pid: owner.pid,
@@ -434,7 +448,7 @@ pub(crate) fn take_the_claim_for_the_order(
                         forced_act_since: owner.forced_act_since,
                         waited: None,
                     });
-                }
+                };
                 let Some(waiting) = wait else {
                     return Err(RemovalStop::TheSlotIsClaimed {
                         slot: String::from(slot),
@@ -444,7 +458,7 @@ pub(crate) fn take_the_claim_for_the_order(
                         waited: None,
                     });
                 };
-                last_removal_holder = Some(holder_purpose);
+                last_removal_holder = Some((holder_purpose, owner.pid, owner.path.clone()));
                 let blocked_by: String =
                     format!("{} (process {})", holder_purpose.holder_words(), owner.pid);
                 if waiting.another_try(slot, blocked_by.as_str()) {
