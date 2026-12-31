@@ -226,7 +226,10 @@ impl Layer12Header {
     /// is the distance to the next header).
     #[must_use]
     pub fn frame_size(&self) -> Option<usize> {
-        return (!self.is_free_format()).then(|| return self.size_at(self.bitrate_kbps));
+        if self.is_free_format() {
+            return None;
+        }
+        return Some(self.size_at(self.bitrate_kbps));
     }
 
     /// The smallest distance the free-format search accepts to the next header:

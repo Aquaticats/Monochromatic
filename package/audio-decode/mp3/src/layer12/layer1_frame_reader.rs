@@ -30,7 +30,7 @@ pub(super) fn read_layer1(
         }
     }
     // "1111" is forbidden (2.4.2.5): no encoder writes it, damage does.
-    if alloc.iter().flatten().any(|&a| return a == 15) {
+    if alloc[0].contains(&15) || alloc[1].contains(&15) {
         return false;
     }
     // Layer I sends no code at all for a silent subband. Collect the

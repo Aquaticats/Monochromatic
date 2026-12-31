@@ -94,11 +94,15 @@ pub(super) fn read_layer2(
             for (ch, allocation) in alloc.iter().enumerate().take(channel_count) {
                 let b = usize::from(allocation[i]);
                 let classes = table.rows[i].classes;
-                if let Some(&q) = b.checked_sub(1).and_then(|k| return classes.get(k)) {
-                    let scales = [scale[0][i][part], scale[1][i][part]];
-                    fields[n] = Field::new(usize::from(q), scales, i * SUBBAND_LINES, ch, shared);
-                    n += 1;
-                }
+                let Some(index) = b.checked_sub(1) else {
+                    continue;
+                };
+                let Some(&q) = classes.get(index) else {
+                    continue;
+                };
+                let scales = [scale[0][i][part], scale[1][i][part]];
+                fields[n] = Field::new(usize::from(q), scales, i * SUBBAND_LINES, ch, shared);
+                n += 1;
             }
         }
         for gr in 0..4 {

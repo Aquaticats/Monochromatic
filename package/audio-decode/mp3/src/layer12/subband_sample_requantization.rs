@@ -157,6 +157,26 @@ static GROUPED_3: [[i8; 4]; 32] = grouped(3);
 static GROUPED_5: [[i8; 4]; 128] = grouped(5);
 static GROUPED_9: [[i8; 4]; 1024] = grouped(9);
 
+fn per_level_scale(
+    q: usize,
+    bits: u32,
+    grouped: bool,
+    scale: u8,
+) -> f64 {
+    let (oct, third) = (u32::from(scale / 3), usize::from(scale % 3));
+    if grouped {
+        return per_level(
+            i64::from(L2_MULT[(QUANT_STEPS[q] >> 2) as usize][third]),
+            oct,
+        );
+    }
+    return per_level(L1_MULT[bits as usize - 2][third], oct + bits - 1);
+}
+
+fn level_byte(level: i8) -> u8 {
+    return level.to_le_bytes()[0];
+}
+
 impl Field {
     /// For qindex `q`,
     /// the scalefactors in `scales` and the samples at `at`.
@@ -175,17 +195,10 @@ impl Field {
             _ => &GROUPED_9,
         };
         let grouped = !levels.is_empty();
-        let scale = scales.map(|s| {
-            let (oct, third) = (u32::from(s / 3), usize::from(s % 3));
-            if grouped {
-                return per_level(
-                    i64::from(L2_MULT[(QUANT_STEPS[q] >> 2) as usize][third]),
-                    oct,
-                );
-            } else {
-                return per_level(L1_MULT[bits as usize - 2][third], oct + bits - 1);
-            }
-        });
+        let scale = [
+            per_level_scale(q, bits, grouped, scales[0]),
+            per_level_scale(q, bits, grouped, scales[1]),
+        ];
         return Self {
             at,
             ch,
@@ -217,7 +230,10 @@ impl Field {
             return [i32::from(a), i32::from(b), i32::from(c)];
         }
         let mask = (1 << self.bits) - 1;
-        return [2, 1, 0].map(|m| return ((v >> (m * self.bits)) & mask) as i32 - self.zero);
+        let first = ((v >> (2 * self.bits)) & mask) as i32 - self.zero;
+        let second = ((v >> self.bits) & mask) as i32 - self.zero;
+        let third = (v & mask) as i32 - self.zero;
+        return [first, second, third];
     }
 }
 
@@ -234,7 +250,7 @@ fn read_twelfth_plain(
         for ch in f.ch..=f.ch + usize::from(f.shared) {
             let Some(out) = half[ch & 1]
                 .get_mut(f.at + v..)
-                .and_then(|o| return o.first_chunk_mut::<3>())
+                .and_then(<[f32]>::first_chunk_mut::<3>)
             else {
                 return;
             };
@@ -292,7 +308,7 @@ unsafe fn read_twelfth_avx2(
             br.skip(f.width);
             let levels = if let Some(levels) = f.levels.get(word as usize) {
                 _mm256_cvtepi32_pd(_mm_cvtepi8_epi32(_mm_cvtsi32_si128(i32::from_le_bytes(
-                    levels.map(|x| return x.to_le_bytes()[0]),
+                    levels.map(level_byte),
                 ))))
             } else {
                 let all = _mm256_set1_epi64x(word as i64);
@@ -305,8 +321,7 @@ unsafe fn read_twelfth_avx2(
             };
             for ch in f.ch..=f.ch + usize::from(f.shared) {
                 let destination = half[ch & 1].get_mut(f.at + v..);
-                let Some(out_slot) = destination.and_then(|o| return o.first_chunk_mut::<3>())
-                else {
+                let Some(out_slot) = destination.and_then(<[f32]>::first_chunk_mut::<3>) else {
                     return;
                 };
                 let scaled = _mm256_mul_pd(levels, _mm256_set1_pd(f.scale[ch & 1]));

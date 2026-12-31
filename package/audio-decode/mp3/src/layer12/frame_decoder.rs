@@ -131,7 +131,7 @@ impl Layer12Decode {
         let payload = frame.get(start..).unwrap_or(&[]);
         let mut br = BitReader::new(payload);
         let channels = header.channels();
-        let over = |reader: &BitReader<'_>| return reader.bit_pos() > payload.len() * 8;
+        let payload_bits = payload.len() * 8;
         let pcm = match header.layer {
             Layer::I => {
                 let mut sb: SbSamples = [[[0.0; SUBBANDS]; 12]; 2];
@@ -139,7 +139,7 @@ impl Layer12Decode {
                     self.reset();
                     return Err(Error::invalid("mpa frame: forbidden Layer I allocation"));
                 }
-                if over(&br) {
+                if br.bit_pos() > payload_bits {
                     return Err(self.too_short());
                 }
                 self.synthesize_blocks(&sb, header)
@@ -148,7 +148,7 @@ impl Layer12Decode {
                 let kbps = header.effective_bitrate_kbps(frame.len());
                 let mut time: Halves = [[[0.0; GRANULE_LINES]; 2]; 2];
                 read_layer2(&mut br, header, kbps, &mut time);
-                if over(&br) {
+                if br.bit_pos() > payload_bits {
                     return Err(self.too_short());
                 }
                 self.synthesize_halves(&time, channels)
