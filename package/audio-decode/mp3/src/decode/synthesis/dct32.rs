@@ -35,6 +35,13 @@ fn dct2<F: Four>(x: [F; 2]) -> [F; 2] {
 // these bounded arrays, including the transposition into the next stage.
 macro_rules! stage {
     ($name:ident, $next:ident, $n:literal, $scale:expr) => {
+        #[cfg_attr(
+            dylint_lib = "monochromatic_lint_closure",
+            expect(
+                avoidable_closure,
+                reason = "std::array::from_fn over these fixed-size arrays is unrolled into registers; a loop was not measured as fast on AArch64"
+            )
+        )]
         #[inline(always)]
         fn $name<F: Four>(x: [F; $n]) -> [F; $n] {
             const HALF: usize = $n / 2;
@@ -96,6 +103,13 @@ stage!(
 /// The target supplies the decoder's baseline SIMD lane type.
 #[inline]
 #[cfg(any(test, target_arch = "aarch64"))]
+#[cfg_attr(
+    dylint_lib = "monochromatic_lint_closure",
+    expect(
+        avoidable_closure,
+        reason = "std::array::from_fn over the fixed-size band array is unrolled into registers; a loop was not measured as fast on AArch64"
+    )
+)]
 pub(super) fn four<F: Four>(
     time: &[f32; GRANULE_LINES],
     start: usize,
@@ -117,6 +131,13 @@ pub(super) fn four<F: Four>(
 /// Each vector gathers a single
 /// subband at four consecutive time positions before the same transform.
 #[inline]
+#[cfg_attr(
+    dylint_lib = "monochromatic_lint_closure",
+    expect(
+        avoidable_closure,
+        reason = "std::array::from_fn over the fixed-size band array is unrolled into registers; a loop was not measured as fast on AArch64"
+    )
+)]
 pub(super) fn layer1<F: Four>(
     time: &[[f32; 32]; 4],
     output: &mut [[f32; 32]; 4],
