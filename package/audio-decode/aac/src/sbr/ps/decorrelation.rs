@@ -34,12 +34,12 @@ impl PsState {
             self.peak_decay_nrg = [0.0; 34];
             self.power_smooth = [0.0; 34];
             self.peak_decay_diff_smooth = [0.0; 34];
-            self.delay
-                .iter_mut()
-                .for_each(|d| *d = [[0.0; 2]; QMF_SLOTS + MAX_DELAY]);
-            self.ap_delay
-                .iter_mut()
-                .for_each(|d| *d = [[[0.0; 2]; QMF_SLOTS + MAX_AP_DELAY]; AP_LINKS]);
+            for d in &mut self.delay {
+                *d = [[0.0; 2]; QMF_SLOTS + MAX_DELAY];
+            }
+            for d in &mut self.ap_delay {
+                *d = [[[0.0; 2]; QMF_SLOTS + MAX_AP_DELAY]; AP_LINKS];
+            }
         }
         let mut power = [[0f32; 32]; 34];
         for k in 0..NR_BANDS[i34] {

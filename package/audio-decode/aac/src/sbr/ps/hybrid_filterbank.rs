@@ -115,39 +115,52 @@ impl PsState {
     }
 }
 
+#[inline]
+fn add_cpx(
+    a: Cpx,
+    b: Cpx,
+) -> Cpx {
+    return [a[0] + b[0], a[1] + b[1]];
+}
+
+#[inline]
+fn sum_bands(
+    inp: &[[Cpx; 32]],
+    range: std::ops::Range<usize>,
+    n: usize,
+) -> Cpx {
+    let mut s = [0f32; 2];
+    for i in range {
+        s = add_cpx(s, inp[i][n]);
+    }
+    return s;
+}
+
 pub(super) fn hybrid_synthesis(
     out: &mut [[Cpx; 64]],
     inp: &[[Cpx; 32]],
     is34: bool,
     len: usize,
 ) {
-    let add = |a: Cpx, b: Cpx| return [a[0] + b[0], a[1] + b[1]];
     for n in 0..len {
         let o = &mut out[n];
         if is34 {
-            let sum = |range: std::ops::Range<usize>| {
-                let mut s = [0f32; 2];
-                for i in range {
-                    s = add(s, inp[i][n]);
-                }
-                return s;
-            };
-            o[0] = sum(0..12);
-            o[1] = sum(12..20);
-            o[2] = sum(20..24);
-            o[3] = sum(24..28);
-            o[4] = sum(28..32);
+            o[0] = sum_bands(inp, 0..12, n);
+            o[1] = sum_bands(inp, 12..20, n);
+            o[2] = sum_bands(inp, 20..24, n);
+            o[3] = sum_bands(inp, 24..28, n);
+            o[4] = sum_bands(inp, 28..32, n);
             for i in 5..64 {
                 o[i] = inp[i + 27][n];
             }
         } else {
             let mut s = inp[0][n];
             for slot in inp.iter().take(6).skip(1) {
-                s = add(s, slot[n]);
+                s = add_cpx(s, slot[n]);
             }
             o[0] = s;
-            o[1] = add(inp[6][n], inp[7][n]);
-            o[2] = add(inp[8][n], inp[9][n]);
+            o[1] = add_cpx(inp[6][n], inp[7][n]);
+            o[2] = add_cpx(inp[8][n], inp[9][n]);
             for i in 3..64 {
                 o[i] = inp[i + 7][n];
             }

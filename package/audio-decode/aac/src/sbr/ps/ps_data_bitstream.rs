@@ -234,20 +234,20 @@ impl PsState {
                 }
             }
             let limit = 7 + 8 * sx32(self.iid_quant);
-            if self.enable_iid
-                && self.iid_par[n][..self.nr_iid_par]
-                    .iter()
-                    .any(|&v| return i32::from(v).abs() > limit)
-            {
-                return Ok(false);
+            if self.enable_iid {
+                for &v in &self.iid_par[n][..self.nr_iid_par] {
+                    if i32::from(v).abs() > limit {
+                        return Ok(false);
+                    }
+                }
             }
             // (The reference bounds this check by the IID band count.)
-            if self.enable_icc
-                && self.icc_par[n][..self.nr_iid_par]
-                    .iter()
-                    .any(|&v| return !(0..=7).contains(&v))
-            {
-                return Ok(false);
+            if self.enable_icc {
+                for &v in &self.icc_par[n][..self.nr_iid_par] {
+                    if !(0..=7).contains(&v) {
+                        return Ok(false);
+                    }
+                }
             }
             self.num_env += 1;
             self.border_position[self.num_env] = sx32(self.slots) - 1;

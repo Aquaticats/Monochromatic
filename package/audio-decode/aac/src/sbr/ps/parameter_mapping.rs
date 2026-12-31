@@ -20,34 +20,38 @@ fn map_idx_10_to_20(
     }
 }
 
+#[inline]
+fn to_i8(v: i32) -> i8 {
+    return v as i8;
+}
+
 fn map_idx_34_to_20(
     out: &mut [i8; MAX_PAR],
     p: &[i8; MAX_PAR],
     full: bool,
 ) {
     let idx = p.map(i32::from);
-    let o = |v: i32| return v as i8;
-    out[0] = o((2 * idx[0] + idx[1]) / 3);
-    out[1] = o((idx[1] + 2 * idx[2]) / 3);
-    out[2] = o((2 * idx[3] + idx[4]) / 3);
-    out[3] = o((idx[4] + 2 * idx[5]) / 3);
-    out[4] = o((idx[6] + idx[7]) / 2);
-    out[5] = o((idx[8] + idx[9]) / 2);
-    out[6] = o(idx[10]);
-    out[7] = o(idx[11]);
-    out[8] = o((idx[12] + idx[13]) / 2);
-    out[9] = o((idx[14] + idx[15]) / 2);
-    out[10] = o(idx[16]);
+    out[0] = to_i8((2 * idx[0] + idx[1]) / 3);
+    out[1] = to_i8((idx[1] + 2 * idx[2]) / 3);
+    out[2] = to_i8((2 * idx[3] + idx[4]) / 3);
+    out[3] = to_i8((idx[4] + 2 * idx[5]) / 3);
+    out[4] = to_i8((idx[6] + idx[7]) / 2);
+    out[5] = to_i8((idx[8] + idx[9]) / 2);
+    out[6] = to_i8(idx[10]);
+    out[7] = to_i8(idx[11]);
+    out[8] = to_i8((idx[12] + idx[13]) / 2);
+    out[9] = to_i8((idx[14] + idx[15]) / 2);
+    out[10] = to_i8(idx[16]);
     if full {
-        out[11] = o(idx[17]);
-        out[12] = o(idx[18]);
-        out[13] = o(idx[19]);
-        out[14] = o((idx[20] + idx[21]) / 2);
-        out[15] = o((idx[22] + idx[23]) / 2);
-        out[16] = o((idx[24] + idx[25]) / 2);
-        out[17] = o((idx[26] + idx[27]) / 2);
-        out[18] = o((idx[28] + idx[29] + idx[30] + idx[31]) / 4);
-        out[19] = o((idx[32] + idx[33]) / 2);
+        out[11] = to_i8(idx[17]);
+        out[12] = to_i8(idx[18]);
+        out[13] = to_i8(idx[19]);
+        out[14] = to_i8((idx[20] + idx[21]) / 2);
+        out[15] = to_i8((idx[22] + idx[23]) / 2);
+        out[16] = to_i8((idx[24] + idx[25]) / 2);
+        out[17] = to_i8((idx[26] + idx[27]) / 2);
+        out[18] = to_i8((idx[28] + idx[29] + idx[30] + idx[31]) / 4);
+        out[19] = to_i8((idx[32] + idx[33]) / 2);
     }
 }
 
@@ -107,32 +111,38 @@ fn map_idx_20_to_34(
     out[0] = p[0];
 }
 
+#[inline]
+fn half_sum(
+    a: f32,
+    b: f32,
+) -> f32 {
+    return (a + b) * 0.5;
+}
+
 pub(super) fn map_val_34_to_20(par: &mut [f32; MAX_PAR]) {
-    let h = |a: f32, b: f32| return (a + b) * 0.5;
     par[0] = (2.0 * par[0] + par[1]) * 0.333_333_33;
     par[1] = (par[1] + 2.0 * par[2]) * 0.333_333_33;
     par[2] = (2.0 * par[3] + par[4]) * 0.333_333_33;
     par[3] = (par[4] + 2.0 * par[5]) * 0.333_333_33;
-    par[4] = h(par[6], par[7]);
-    par[5] = h(par[8], par[9]);
+    par[4] = half_sum(par[6], par[7]);
+    par[5] = half_sum(par[8], par[9]);
     par[6] = par[10];
     par[7] = par[11];
-    par[8] = h(par[12], par[13]);
-    par[9] = h(par[14], par[15]);
+    par[8] = half_sum(par[12], par[13]);
+    par[9] = half_sum(par[14], par[15]);
     par[10] = par[16];
     par[11] = par[17];
     par[12] = par[18];
     par[13] = par[19];
-    par[14] = h(par[20], par[21]);
-    par[15] = h(par[22], par[23]);
-    par[16] = h(par[24], par[25]);
-    par[17] = h(par[26], par[27]);
+    par[14] = half_sum(par[20], par[21]);
+    par[15] = half_sum(par[22], par[23]);
+    par[16] = half_sum(par[24], par[25]);
+    par[17] = half_sum(par[26], par[27]);
     par[18] = (par[28] + par[29] + par[30] + par[31]) * 0.25;
-    par[19] = h(par[32], par[33]);
+    par[19] = half_sum(par[32], par[33]);
 }
 
 pub(super) fn map_val_20_to_34(par: &mut [f32; MAX_PAR]) {
-    let h = |a: f32, b: f32| return (a + b) * 0.5;
     par[33] = par[19];
     par[32] = par[19];
     par[31] = par[18];
@@ -162,10 +172,10 @@ pub(super) fn map_val_20_to_34(par: &mut [f32; MAX_PAR]) {
     par[7] = par[4];
     par[6] = par[4];
     par[5] = par[3];
-    par[4] = h(par[2], par[3]);
+    par[4] = half_sum(par[2], par[3]);
     par[3] = par[2];
     par[2] = par[1];
-    par[1] = h(par[0], par[1]);
+    par[1] = half_sum(par[0], par[1]);
 }
 
 type ParRows = [[i8; MAX_PAR]; MAX_ENV];

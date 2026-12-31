@@ -111,20 +111,23 @@ impl PsState {
                     self.h[3][0][e][b],
                 ];
                 let mut h1 = [0f32; 4];
-                let step0: [f32; 4] =
-                    std::array::from_fn(|j| return (self.h[j][0][e + 1][b] - h0[j]) * width);
+                let mut step0 = [0f32; 4];
+                for j in 0..4 {
+                    step0[j] = (self.h[j][0][e + 1][b] - h0[j]) * width;
+                }
                 let mut step1 = [0f32; 4];
                 if ipdopd {
                     let neg = (is34 && (9..=13).contains(&k)) || (!is34 && k <= 1);
-                    h1 = std::array::from_fn(|j| {
-                        if neg {
-                            return -self.h[j][1][e][b];
+                    for j in 0..4 {
+                        h1[j] = if neg {
+                            -self.h[j][1][e][b]
                         } else {
-                            return self.h[j][1][e][b];
-                        }
-                    });
-                    step1 =
-                        std::array::from_fn(|j| return (self.h[j][1][e + 1][b] - h1[j]) * width);
+                            self.h[j][1][e][b]
+                        };
+                    }
+                    for j in 0..4 {
+                        step1[j] = (self.h[j][1][e + 1][b] - h1[j]) * width;
+                    }
                 }
                 if len == 0 {
                     continue;
