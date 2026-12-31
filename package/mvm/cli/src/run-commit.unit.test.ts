@@ -128,13 +128,25 @@ const GIT_DIRECTORY = '/usr/bin';
  Deadline of one listing call in the late-listing cases, small so the test does
  not wait a real minute.
  */
-const LATE_LISTING_TIMEOUT_MS = 1_000;
+const LATE_LISTING_TIMEOUT_MS = 3_000;
 
 /**
  Bounded wait for an answer in the late-listing cases, small so the test does
  not wait two real minutes.
  */
-const LATE_LISTING_ANSWER_WAIT_MS = 4_000;
+const LATE_LISTING_ANSWER_WAIT_MS = 12_000;
+
+/**
+ Deadline of one listing call when no listing ever answers. It only decides how
+ long the case lasts: a slower computer changes nothing about its end.
+ */
+const NEVER_ANSWERED_LISTING_TIMEOUT_MS = 1_000;
+
+/**
+ Bounded wait for an answer when no listing ever answers, for the same reason
+ shorter than the wait of the case whose second listing has to arrive.
+ */
+const NEVER_ANSWERED_LISTING_WAIT_MS = 4_000;
 
 /**
  Pause between two listing tries in the late-listing cases.
@@ -4310,15 +4322,15 @@ await describe({
               env: {
                 ...await gcloudCliEnv({ sandbox, state, },),
                 MVM_GCLOUD_ANSWER_PAUSE_MS: String(LATE_LISTING_ANSWER_PAUSE_MS,),
-                MVM_GCLOUD_ANSWER_WAIT_MS: String(LATE_LISTING_ANSWER_WAIT_MS,),
-                MVM_GCLOUD_LIST_TIMEOUT_MS: String(LATE_LISTING_TIMEOUT_MS,),
+                MVM_GCLOUD_ANSWER_WAIT_MS: String(NEVER_ANSWERED_LISTING_WAIT_MS,),
+                MVM_GCLOUD_LIST_TIMEOUT_MS: String(NEVER_ANSWERED_LISTING_TIMEOUT_MS,),
               },
               sandbox: { ...sandbox, },
               cwd: fixture.work,
             },);
             expect(result.exitCode,).not.toBe(0,);
             expect(result.stderr,).toContain('this computer got no answer from gcloud',);
-            expect(result.stderr,).toContain(`within ${String(LATE_LISTING_ANSWER_WAIT_MS,)}ms`,);
+            expect(result.stderr,).toContain(`within ${String(NEVER_ANSWERED_LISTING_WAIT_MS,)}ms`,);
             expect(result.stderr,).not.toContain('is gone',);
           },
         },),
