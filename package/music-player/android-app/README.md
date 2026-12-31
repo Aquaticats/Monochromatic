@@ -1562,9 +1562,11 @@ after it,
 and backgrounds and containers still span the band.
 A window with no crease keeps the ordinary insets.
 Beside the crease only text dodges it (D130):
-a track row's box (the current row's fill,
+a track row's box (the current row's fill and 4 dp accent bar,
 the state layers and the ring) spans the pane from edge to edge,
-and its text starts in the column of the subfolder headings and the title bar
+and its text starts in the column of the subfolder headings and the title bar;
+the bar sits 8 dp left of the text,
+so it stays clear of the text at every width and text size
 ([`core/TrackRowGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackRowGeometry.kt)).
 
 The same split carries the tabletop band.
