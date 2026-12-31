@@ -1461,7 +1461,7 @@ fn a_long_title_at_32_px_ends_in_an_ellipsis_inside_the_pane() {
             x + width
         );
         assert!(
-            height <= 2.0 * line_height + 0.6,
+            height <= (2.0 * line_height).ceil() + 0.01,
             "the title takes at most two lines of {line_height} px, not {height}"
         );
     }
