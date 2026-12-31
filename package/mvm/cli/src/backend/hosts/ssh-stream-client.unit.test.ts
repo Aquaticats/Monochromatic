@@ -123,105 +123,103 @@ await describe({
          */
         const lines: string[] = [];
         /**
-         Resolved when the next line arrives.
+         Next line arrival and next quiet-period timer, both awaited in turn.
          */
-        let lineArrived = Promise.withResolvers<void>();
+        const arrival = {
+          line: Promise.withResolvers<void>(),
+          timer: Promise.withResolvers<void>(),
+        };
         /**
          Quiet-period timer handlers the call scheduled, in order.
          */
         const quietHandlers: (() => void)[] = [];
         /**
-         Resolved when the call schedules a quiet-period timer.
-         */
-        let timerScheduled = Promise.withResolvers<void>();
-        /**
          Real timer used by the test harness and other programs, restored after.
          */
         const realSetTimeout = globalThis.setTimeout;
-        try {
-          globalThis.setTimeout = (function captureQuietTimer(
-            callback: (...args: unknown[]) => void,
-            delay?: number,
-            ...args: unknown[]
-          ): ReturnType<typeof setTimeout> {
-            if (delay !== QUIET_WAIT_MS)
-              return realSetTimeout(callback, delay, ...args,);
-            quietHandlers.push(function runScheduledTimer(): void {
-              callback(...args,);
-            },);
-            timerScheduled.resolve();
-            return 0 as unknown as ReturnType<typeof setTimeout>;
-          }) as typeof setTimeout;
-          /**
-           What the call answered.
-           */
-          const answerPromise = runHostSshStream({
-            args: [],
-            folder: folder.path,
-            leading: [program,],
-            onStdoutLine: function keep(line: string,): void {
-              lines.push(line,);
-              lineArrived.resolve();
-            },
-            pipeQuietWaitMs: QUIET_WAIT_MS,
-            program: process.execPath,
-          },);
-          await timerScheduled.promise;
-          for (let index = 0; index < LATE_LINES.length; index += 1) {
-            lineArrived = Promise.withResolvers<void>();
+        await using _restoreTimer = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            globalThis.setTimeout = realSetTimeout;
             await writeFile(
-              join(
-                signals,
-                `line-${String(index,)}`,
-              ),
+              join(signals, 'end',),
               '',
             );
-            await lineArrived.promise;
-            /**
-             Quiet-period timer that was waiting when this line arrived.
-             */
-            const quietHandler = quietHandlers.shift();
-            expect(quietHandler,).toBeDefined();
-            timerScheduled = Promise.withResolvers<void>();
-            quietHandler?.();
-            await new Promise(function realImmediate(resolve,) {
-              setImmediate(resolve,);
-            },);
-            /**
-             Whether the call began its quiet wait anew or ended on this line.
-             */
-            const nextEvent = await Promise.race([
-              timerScheduled.promise.then(function waitBegun(): string {
-                return 'timer';
-              },),
-              answerPromise.then(function ended(): string {
-                return 'ended';
-              },),
-            ],);
-            expect(nextEvent,).toBe('timer',);
-          }
+          },
+        };
+        globalThis.setTimeout = (function captureQuietTimer(
+          scheduled: () => void,
+          delay?: number,
+        ): ReturnType<typeof setTimeout> {
+          if (delay !== QUIET_WAIT_MS)
+            return realSetTimeout(scheduled, delay,);
+          quietHandlers.push(scheduled,);
+          arrival.timer.resolve();
+          return 0 as unknown as ReturnType<typeof setTimeout>;
+        }) as typeof setTimeout;
+        /**
+         What the call answered.
+         */
+        const answerPromise = runHostSshStream({
+          args: [],
+          folder: folder.path,
+          leading: [program,],
+          onStdoutLine: function keep(line: string,): void {
+            lines.push(line,);
+            arrival.line.resolve();
+          },
+          pipeQuietWaitMs: QUIET_WAIT_MS,
+          program: process.execPath,
+        },);
+        await arrival.timer.promise;
+        for (const index of LATE_LINES.keys()) {
+          arrival.line = Promise.withResolvers<void>();
+          // oxlint-disable-next-line no-await-in-loop -- the next line waits for the quiet period of the line before it
           await writeFile(
-            join(signals, 'end',),
+            join(
+              signals,
+              `line-${String(index,)}`,
+            ),
             '',
           );
+          // oxlint-disable-next-line no-await-in-loop -- the next line waits for the quiet period of the line before it
+          await arrival.line.promise;
           /**
-           What the call answered.
+           Quiet-period timer that was waiting when this line arrived.
            */
-          const answer = await answerPromise;
-          expect(answer.status,)
-            .toBe(0,);
-          expect(lines,)
-            .toEqual(LATE_LINES,);
-        }
-        finally {
-          globalThis.setTimeout = realSetTimeout;
-          await writeFile(
-            join(signals, 'end',),
-            '',
-          ).catch(function alreadyGone(): void {
-            // The writer may already have ended on an earlier failure.
+          const quietHandler = quietHandlers.shift();
+          expect(quietHandler,).toBeDefined();
+          arrival.timer = Promise.withResolvers<void>();
+          quietHandler?.();
+          // oxlint-disable-next-line no-await-in-loop -- the next line waits for the quiet period of the line before it
+          await new Promise(function realImmediate(resolve,) {
+            setImmediate(resolve,);
           },);
+          /**
+           Whether the call began its quiet wait anew or ended on this line.
+           */
+          // oxlint-disable-next-line no-await-in-loop -- the next line waits for the quiet period of the line before it
+          const nextEvent = await Promise.race([
+            arrival.timer.promise.then(function waitBegun(): string {
+              return 'timer';
+            },),
+            answerPromise.then(function ended(): string {
+              return 'ended';
+            },),
+          ],);
+          expect(nextEvent,).toBe('timer',);
         }
+        await writeFile(
+          join(signals, 'end',),
+          '',
+        );
+        /**
+         What the call answered.
+         */
+        const answer = await answerPromise;
+        expect(answer.status,)
+          .toBe(0,);
+        expect(lines,)
+          .toEqual(LATE_LINES,);
       },
     },),
   ],
