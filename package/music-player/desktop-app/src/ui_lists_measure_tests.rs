@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use music_player::command::Update;
 use music_player::track_measure::TrackMeasure;
+use slint::ComponentHandle;
 
 use crate::ui_screen::{
     apply_update,
@@ -18,7 +19,7 @@ use crate::ui_test_support::{
     fresh_window_at,
     settle,
 };
-use crate::ui_window_thread_cost_tests::cost_of;
+use super::ui_window_thread_cost_tests::cost_of;
 
 const FOLDER: &str = "Aster Vale";
 const PHRASES: [&str; 6] = [
