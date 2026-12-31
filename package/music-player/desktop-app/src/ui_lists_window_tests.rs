@@ -1198,10 +1198,7 @@ fn the_line_under_the_song_title_stays_when_another_folder_opens_during_playback
         peak_dbtp: Some(-27.1),
         peak_exact: true,
     };
-    crate::ui_screen::apply_update(
-        &app,
-        &Update::Measures(vec![(playing_path, measure)]),
-    );
+    crate::ui_screen::apply_update(&app, &Update::Measures(vec![(playing_path, measure)]));
     settle();
     assert_eq!(deck_line(&app), "1 of 2 \u{2212}27.1 dBTP");
     let folder_row = elements(&app, "FolderPickerPane::name-touch")

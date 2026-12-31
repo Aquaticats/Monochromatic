@@ -37,19 +37,23 @@ use music_player::page_index::PageIndex;
 /// ```
 use music_player::pagination::PageEntry;
 /// What:
-///      `use music_player::player_content::{PlayerContentInput, build_player_content};`.
+///      `use music_player::player_content::{PlayerContentInput, build_player_content, page_folder_for, subtitle_for};`.
 ///  The deck and row builder the player,
-///  the search page and this projection share.
+///  the search page and this projection share,
+///  with the folder layout and the place line it builds.
 /// Why:
-///       One builder keeps the deck's wording identical wherever it is drawn.
+///       One builder keeps the deck's wording identical wherever it is drawn,
+///  and looking the playing track up in its own folder uses the same folder layout and place text.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { buildPlayerContent } from "music-player/player_content";
+/// import { buildPlayerContent, pageFolderFor, subtitleFor } from "music-player/player_content";
 /// ```
 use music_player::player_content::{
     PlayerContentInput,
     build_player_content,
+    page_folder_for,
+    subtitle_for,
 };
 /// What:
 ///      `use music_player::template_model::DEFAULT_PLAYING_TEMPLATE;`.
@@ -79,6 +83,18 @@ use music_player::title_prefix::{
     shared_prefix_len,
 };
 /// What:
+///      `use music_player::track_entries::TrackListEntry;`.
+///  One entry of a track list:
+///      a playable row or a subfolder header.
+/// Why:
+///       The playing track's row place is counted over the selected page's row entries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { TrackListEntry } from "music-player/track_entries";
+/// ```
+use music_player::track_entries::TrackListEntry;
+/// What:
 ///      `use music_player::track_entries::deck_folder_label;`.
 ///  The deck's folder label for one track.
 /// Why:
@@ -102,6 +118,18 @@ use music_player::track_entries::deck_folder_label;
 use music_player::track_measure::lookup_for_positions;
 /// Import the supporting-line trait so the folder prefix wrapper can wrap the template's maker.
 use music_player::track_supporting_line::SupportingLine;
+/// What:
+///      `use search_core::folder_index::FolderListItem;`.
+///  One row of a folder's flat list:
+///      a track row or a subfolder header.
+/// Why:
+///       Looking the playing track up in its own folder counts its track rows and skips the headers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { FolderListItem } from "search_core/folder_index";
+/// ```
+use search_core::folder_index::FolderListItem;
 /// What:
 ///      `use search_core::track_entries::track_title_for;`.
 ///  The shared title of one track's file name.
@@ -251,6 +279,99 @@ fn deck_title_of(
     return display_title(&stem, prefix, folder).to_string();
 }
 
+/// What:
+/// `playing_row_position_in_entries` gives the zero-based place of queue index `current_index`
+/// among the track rows of `entries`,
+/// headers left out.
+/// Why:
+/// when the playing track's folder is the selected page its rows are already built,
+/// so its place costs no second folder index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const playingRowPositionInEntries = (entries: TrackListEntry[], currentIndex: number): number | null => {
+///   let rowsSeen = 0;
+///   for (const entry of entries) {
+///     if (entry.kind !== "row") continue;
+///     if (entry.row.indexInLibrary === currentIndex) return rowsSeen;
+///     rowsSeen += 1;
+///   }
+///   return null;
+/// };
+/// ```
+fn playing_row_position_in_entries(
+    entries: &[TrackListEntry],
+    current_index: usize,
+) -> Option<usize> {
+    let mut row_position: Option<usize> = None;
+    let mut rows_seen: usize = 0;
+    for entry in entries {
+        // What: `if let TrackListEntry::RowEntry(row) = entry` takes the row out of a track-row entry.
+        // Why:  headers are not track rows, so only a row can be the playing track.
+        if let TrackListEntry::RowEntry(row) = entry {
+            if row.index_in_library == current_index {
+                row_position = Some(rows_seen);
+                break;
+            }
+            rows_seen += 1;
+        }
+    }
+    return row_position;
+}
+
+/// What:
+/// `playing_row_position_in_page` gives the zero-based place of queue index `current_index`
+/// among the track rows of `page`'s folder,
+/// headers left out.
+/// Why:
+/// Android's `playingPlaceOf` reads the playing track's own folder,
+/// so the line under the title keeps its place while another folder is shown (D6).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const playingRowPositionInPage = (page: PageGroup, names: string[], currentIndex: number): number | null => {
+///   const items = page.indices.map((index) => ({ index, name: names[index] ?? "" }));
+///   const folder = pageFolderFor(page.label, items);
+///   let rowsSeen = 0;
+///   for (const item of folder.items) {
+///     if (item.kind !== "track") continue;
+///     if (item.row.indexInLibrary === currentIndex) return rowsSeen;
+///     rowsSeen += 1;
+///   }
+///   return null;
+/// };
+/// ```
+fn playing_row_position_in_page(
+    page: &PageGroup,
+    names: &[String],
+    current_index: usize,
+) -> Option<usize> {
+    let mut page_items: Vec<PageEntry> = Vec::with_capacity(page.indices().len());
+    for position in page.indices() {
+        // What: `PageEntry { index, name }` is one page track with its queue position and display path.
+        // Why:  `page_folder_for` builds the same flat folder list the playing folder's rows use.
+        page_items.push(PageEntry {
+            index: *position as usize,
+            name: names.get(*position as usize).cloned().unwrap_or_default(),
+        });
+    }
+    let folder = page_folder_for(&page.label, &page_items);
+    let mut row_position: Option<usize> = None;
+    let mut rows_seen: usize = 0;
+    for item in &folder.items {
+        // What: `if let FolderListItem::TrackItem(row) = item` takes a track row out of a folder list item.
+        // Why:  subfolder headers are skipped so the count matches the rows the list shows.
+        if let FolderListItem::TrackItem(row) = item {
+            if row.index_in_library == current_index {
+                row_position = Some(rows_seen);
+                break;
+            }
+            rows_seen += 1;
+        }
+    }
+    return row_position;
+}
+
 /// A supporting-line maker that gives a repeated song's row its folder.
 /// What:
 ///     `inner` is the template's own maker and `folders` answers each queue index's folder override.
@@ -354,20 +475,17 @@ pub fn view(
         }
         None => Vec::new(),
     };
-    let mut playing_position: Option<usize> = None;
-    for (position, item) in page_items.iter().enumerate() {
-        if Some(item.index) == state.current_index {
-            playing_position = Some(position);
-            break;
-        }
-    }
-    let playing_count = page_items.len();
-    let mut playing_name: Option<String> = None;
-    if let Some(position) = playing_position
-        && let Some(item) = page_items.get(position)
-    {
-        playing_name = Some(item.name.clone());
-    }
+    let playing_page_position: Option<usize> = match state.current_index {
+        Some(index) => all_pages.page_of_index(index),
+        None => None,
+    };
+    let playing_count: usize = match playing_page_position {
+        Some(position) => match all_pages.page(position) {
+            Some(page) => page.indices().len(),
+            None => 0,
+        },
+        None => 0,
+    };
     let mut positions: Vec<usize> = Vec::with_capacity(page_items.len());
     for item in &page_items {
         positions.push(item.index);
@@ -406,6 +524,31 @@ pub fn view(
         Some(page) => page.identity.clone(),
         None => String::new(),
     };
+    let playing_position: Option<usize> = match (state.current_index, playing_page_position) {
+        (Some(index), Some(page_position)) => {
+            if page_position == selected {
+                playing_row_position_in_entries(&content.entries, index)
+            } else {
+                match all_pages.page(page_position) {
+                    Some(page) => playing_row_position_in_page(page, &state.names, index),
+                    None => None,
+                }
+            }
+        }
+        _ => None,
+    };
+    let playing_name: Option<String> = match state.current_index {
+        Some(index) => state.names.get(index).cloned(),
+        None => None,
+    };
+    let playing_measure = match state.current_index {
+        Some(index) => match state.paths.get(index) {
+            Some(path) => state.measures.get(path),
+            None => None,
+        },
+        None => None,
+    };
+    let place_line: String = subtitle_for(playing_position, playing_count);
     let deck_subtitle = match (playing_position, playing_name) {
         (Some(position), Some(name)) => {
             let template = state
@@ -414,18 +557,13 @@ pub fn view(
                 .unwrap_or(DEFAULT_PLAYING_TEMPLATE);
             match playing_subtitle(
                 template,
-                &playing_track(
-                    &name,
-                    position + 1,
-                    playing_count,
-                    input.measures.get(&name),
-                ),
+                &playing_track(&name, position + 1, playing_count, playing_measure),
             ) {
                 Some(subtitle) => subtitle,
-                None => content.deck.subtitle.clone(),
+                None => place_line,
             }
         }
-        _ => content.deck.subtitle.clone(),
+        _ => place_line,
     };
     let deck_title = deck_title_of(state, &all_pages);
     let deck_folder = deck_folder_label(
