@@ -129,6 +129,13 @@ and the harness entry sets the environment as it loads.
 It works for a file started by the unit test program,
 and for one started by hand with `node`.
 
+`git` is the real Git in every such file,
+also where this repository's Git wrapper stands first on `PATH`:
+the wrapper would start a commit service with the empty home,
+which outlives the test and installs every tool again
+([issue 7386](https://github.com/Aquaticats/Monochromatic/issues/7386)).
+A test about the wrapper sets `process.env.PATH = realSearchPath()` and works only in repositories of its own.
+
 The harness export `realHomePath(relativePath)` returns a path in the real home,
 so a test that needs something real there names it in its file with that one call;
 the folder itself is not copied or changed.

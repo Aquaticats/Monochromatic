@@ -17,7 +17,9 @@ name: cache-prune
 
 on:
   schedule:
-  - cron: '41 4 * * *'
+  # Every three hours, because one family can store a new copy with every push: on 2026-12-31 thirteen hours left 12 copies
+  # of the Android app's Gradle build cache, 2.4 GB, and all caches together were over the 10 GB cap. A run takes 20 seconds.
+  - cron: '41 */3 * * *'
   workflow_dispatch:
     inputs:
       dry-run:

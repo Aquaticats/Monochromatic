@@ -14,35 +14,16 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Replace Symphonia in both apps, 2026-12-31T09:21:52-05:00
+## Embedded audio, 2026-12-31T13:31:34-05:00
 
-[D202 through D204](../../package/music-player/design/decisions.md) define source choice,
-per-case speed parity and in-process playback.
-The owner explicitly allows reading Symphonia and other implementations.
-Codex implemented the changes and is running the checks.
-No owner review of this revision is recorded.
-
-- `4fd13a0f72e` routed MP3 and Ogg Vorbis through the [shared probe](../../package/audio-decode/core-rust/src/playback.rs).
-- `884c2bb6480` connected Matroska AAC,
-  Vorbis and FLAC and retired the MP4 packet adapter.
-  Both apps call `Opened::open`.
-  The [standalone check](../planning/music-player-without-symphonia.md)
-  plays and rewinds all 39 playable fixtures on complete and held handles.
-  All 153 shared tests and 118 targeted desktop tests passed.
-- Verify the [speed comparisons](../../package/audio-decode/core-rust.bench) on Ryzen,
-  Apple M1 and each Tensor G1 cluster.
-  Check 8 kHz MP3 playback on Pixel,
-  Microsoft ADPCM on ARM and 24-bit ALAC with the default x86 build flags.
-  The AAC history change in `46c03200a9e` passed each Tensor G1 cluster's Matroska checks.
-- Finish AIFF,
-  fragmented MP4,
-  and remaining fallback inputs.
-  Keep seeks,
-  reads,
-  peak scanning and cancellation consistent across both players.
-- Replace the [metadata reader](../../package/audio-file-facts/core-rust/src/reading.rs)
-  and check every File details row before retiring the remaining Symphonia dependencies.
-  A release needs a separate decision.
+The [shared Rust reader](../../package/audio-decode/core-rust/README.md) runs in both apps on `main`.
+Codex implemented playback,
+peak scanning and [File details](../../package/audio-file-facts/core-rust/README.md) under
+[decisions D202 to D204](../../package/music-player/design/decisions.md).
+The [library pass](../../package/audio-decode/core-rust/fixture-audit.md) decoded all 4,431 local files.
+The [timing record](../../package/audio-decode/core-rust.bench/README.md) distinguishes the device revisions.
+The owner said “No need to recheck.”
+No release was requested or published.
 
 ## Before 1.0
 
@@ -149,11 +130,12 @@ What they changed since 0.2.0 also belongs into the changelog of the next plain 
 
 ## The fork of Symphonia
 
-Both apps take Symphonia from a fork of our own,
+Release `0.2.1-alpha.6` took Symphonia from a fork of our own,
 [`Aquaticat/Symphonia`](https://github.com/Aquaticat/Symphonia),
 with every fix we know of
 ([D195](../../package/music-player/design/decisions.md)),
-since 2026-12-28.
+on 2026-12-28.
+On `main` the old reader remains a benchmark control.
 The faults it mends stand in [the troubleshooting pages](../troubleshooting/README.md#symphonia).
 What is left of that:
 

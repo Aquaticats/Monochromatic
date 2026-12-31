@@ -2,12 +2,11 @@
  Sharding for the Oxlint package check: how many matrix jobs a run starts from the measured package times. Which
  packages each shard lints, how a shard is named and how the shards' record states join are the per-package modules'.
 
- The measurements come from GitHub Actions job log of run 50496832081 on 2026-12-19: its 206 selected packages finished
- one after another between 14:12:44.762Z and 14:40:45.212Z, which is 1,680.5 seconds of package work, and the job
- spent 81.8 seconds from its start until the first package's work began. The round-robin assignment over that measured
- list gives a largest shard of 508.1 seconds, so four shards fit under ten minutes of work and leave room under the
- job's 30-minute limit. The second run, 50503325331, finished 189 of its 205 selected packages in 1,737.8 seconds before
- the 30-minute limit ended the job, a mean of 9.2 seconds per package against the first run's 8.2.
+ The measurements come from two trial runs of 2026-12-31 that took every package on one machine with four processors:
+ run 53010415521 linted all of them in 635 seconds with nothing kept from earlier runs, and run 53015007846 built what the
+ lint reads in 83 seconds. With the kept results of the slowest rule the same lint took 192 seconds. The sizing takes the
+ slower case, so a run after a change of the lock file fits as well. One machine is enough for every selection then, which
+ the kept results need: only a run on one machine stores them.
 
  @module
  */
@@ -31,29 +30,29 @@ export { mergePackageRecordStates as mergeOxlintRecordStates, } from './ci-push-
 //region The measured shard sizing
 
 /**
- The wall time one shard aims for, which is a third of the job's 30-minute limit.
+ The wall time one shard aims for, which is half of the job's 30-minute limit.
 
  The package work one shard gets is this target less {@link OXLINT_MEASURED_SETUP_MILLISECONDS}.
  */
-export const OXLINT_SHARD_TARGET_MILLISECONDS: number = 600_000;
+export const OXLINT_SHARD_TARGET_MILLISECONDS: number = 900_000;
 
 /**
- The time one shard spends before its first package starts, measured from run 50496832081's job log.
+ The time one shard spends before the step that lints, measured from run 53010415521.
  */
-export const OXLINT_MEASURED_SETUP_MILLISECONDS: number = 82_000;
+export const OXLINT_MEASURED_SETUP_MILLISECONDS: number = 48_000;
 
 /**
- The package work of run 50496832081's whole 206-package selection, measured from its job log.
+ The work of the whole selection: the builds of run 53015007846 and the lint of run 53010415521.
  */
-export const OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS: number = 1_680_500;
+export const OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS: number = 718_000;
 
 /**
- The number of packages run 50496832081 selected, from its job log's first lint line.
+ The number of packages both runs selected, from the first line of the lint.
  */
-const OXLINT_MEASURED_PACKAGE_COUNT: number = 206;
+const OXLINT_MEASURED_PACKAGE_COUNT: number = 225;
 
 /**
- The mean package work per package from run 50496832081's job log.
+ The mean work of one package in those runs.
  */
 export const OXLINT_MEASURED_PACKAGE_MILLISECONDS: number = Math.round(
   OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS
@@ -77,7 +76,7 @@ export const OXLINT_MEASURED_PACKAGE_MILLISECONDS: number = Math.round(
 
  @example
  ```ts
- shardCountOf({ packages: '*' }); // 4
+ shardCountOf({ packages: '*' }); // 1
  ```
  */
 export function shardCountOf({ packages, }: { readonly packages: string; },): number {

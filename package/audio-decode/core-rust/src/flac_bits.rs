@@ -142,12 +142,17 @@ impl<'packet> Bits<'packet> {
         // Specialize once per partition. Nonzero remainders keep the regular
         // bit reader without paying for a table branch on every sample.
         if k == 0 {
-            return self.rice_codes::<true>(0, out);
+            return self.rice_codes::<true, false>(0, out);
         }
-        return self.rice_codes::<false>(k, out);
+        // At 16 to 24 remainder bits a pair always uses more than half a word
+        // and normally fits in one refill. A single code still handles long unary runs.
+        if (16..=24).contains(&k) {
+            return self.rice_codes::<false, true>(k, out);
+        }
+        return self.rice_codes::<false, false>(k, out);
     }
 
-    fn rice_codes<const UNARY_ONLY: bool>(
+    fn rice_codes<const UNARY_ONLY: bool, const PAIRS: bool>(
         &mut self,
         k: u8,
         out: &mut [i64],
@@ -174,6 +179,26 @@ impl<'packet> Bits<'packet> {
                     let count = (u64::BITS - left) / u8::BITS;
                     bytes = &bytes[count as usize..];
                     left += count * u8::BITS;
+                }
+                if PAIRS && output.len() >= 2 {
+                    let first = window.leading_zeros();
+                    let first_bits = first + 1 + u32::from(k);
+                    let after = window.wrapping_shl(first_bits);
+                    let second = after.leading_zeros();
+                    let used = first_bits + second + 1 + u32::from(k);
+                    if used <= left && used < u64::BITS {
+                        // Each quotient fits in five bits when both complete codes
+                        // fit here. With at most 24 remainder bits neither folded
+                        // value can reach the reserved all-ones residual.
+                        let a = (first << k) | ((window >> (u64::BITS - first_bits)) as u32 & mask);
+                        let b = (second << k) | ((window >> (u64::BITS - used)) as u32 & mask);
+                        output[0] = i64::from(a >> 1) ^ -i64::from(a & 1);
+                        output[1] = i64::from(b >> 1) ^ -i64::from(b & 1);
+                        output = &mut output[2..];
+                        left -= used;
+                        window <<= used;
+                        continue;
+                    }
                 }
                 if UNARY_ONLY && output.len() >= BYTE_BITS {
                     let prefix = (window >> (u64::BITS - u8::BITS)) as u8;
