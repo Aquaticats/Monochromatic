@@ -1,20 +1,57 @@
-//! AAC spectral + scalefactor Huffman codebook tables (ISO 14496-3 Tables
-//! 4.A.2–4.A.13 and the scalefactor codebook).
+//! What:
+//!     The fixed Huffman codebooks of AAC spectral and scalefactor decoding:
+//!     eleven spectral books and one differential scalefactor book.
+//!     Each book is two parallel arrays,
+//!     one of codewords and one of their bit lengths,
+//!     where entry `i` is the next codeword to read for symbol `i`.
+//!     For example a one-bit code is `0` at length 1,
+//!     so the next bit alone selects that symbol and no longer code starts with it.
+//! Why:
+//!     The encoder and decoder must agree on every codeword,
+//!     because a different table would turn the same bits into different spectral coefficients and change the sound.
+//!     The values are transcribed from ISO/IEC 14496-3 Tables 4.A.2 through
+//!     4.A.13 and checked in the test below for entry count,
+//!     prefix freedom and Kraft sum,
+//!     so a transcription error fails the build's tests instead of silently mis-decoding a song.
+//!     Every spectral book is a complete prefix code whose Kraft sum is 1,
+//!     meaning the probabilities of all leaves fill the code tree exactly.
 //!
-//! These are fixed standard data — the exact codeword/length pairs every AAC
-//! decoder must use.
-//! They were transcribed from the ISO reference values and
-//! each is checked in-tree (`codebooks_are_structurally_valid`) for entry
-//! count,
-//! prefix-freedom,
-//! and Kraft sum,
-//! so a corrupted table fails the build's
-//! tests rather than silently mis-decoding.
-//! All twelve are complete prefix
-//! codes (Kraft = 1).
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export interface HuffBook { codewords: Uint32Array; bitLengths: Uint8Array; }
+//! export const SPECTRAL_BOOKS: HuffBook[] = [/* ... */];
+//! export const SCALEFACTOR_BOOK: HuffBook = { /* ... */ };
+//! ```
 
+/// What:
+///     `HuffBook` is this package's read-only lookup structure for one Huffman table,
+///     built from a codeword array and a length array;
+///     its sibling `HashMap<u32, T>` would allocate per entry and hash on every symbol,
+///     while a table-driven prefix decoder needs direct indexing.
+/// Why:
+///     Both the spectral books and the scalefactor book share one type,
+///     so the decoder can take any book by reference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { HuffBook } from '../huffman.ts';
+/// ```
 use crate::huffman::HuffBook;
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 1
+///     (81 entries),
+///     entry `i` paired with `BITS1[i]` in ISO/IEC 14496-3 Table 4.A.2.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES1: readonly number[] = [/* 81 codewords */];
+/// ```
 static CODES1: &[u32] = &[
     0x7f8, 0x1f1, 0x7fd, 0x3f5, 0x068, 0x3f0, 0x7f7, 0x1ec, 0x7f5, 0x3f1, 0x072, 0x3f4, 0x074,
     0x011, 0x076, 0x1eb, 0x06c, 0x3f6, 0x7fc, 0x1e1, 0x7f1, 0x1f0, 0x061, 0x1f6, 0x7f2, 0x1ea,
@@ -24,12 +61,40 @@ static CODES1: &[u32] = &[
     0x1e8, 0x075, 0x010, 0x073, 0x1f4, 0x06e, 0x3f7, 0x7f6, 0x1e0, 0x7f9, 0x3f2, 0x066, 0x1f5,
     0x7ff, 0x1f7, 0x7f4,
 ];
+/// What:
+///     The bit length of each entry of `CODES1`,
+///     81 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.2.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS1: readonly number[] = [/* 81 lengths */];
+/// ```
 static BITS1: &[u8] = &[
     11, 9, 11, 10, 7, 10, 11, 9, 11, 10, 7, 10, 7, 5, 7, 9, 7, 10, 11, 9, 11, 9, 7, 9, 11, 9, 11,
     9, 7, 9, 7, 5, 7, 9, 7, 9, 7, 5, 7, 5, 1, 5, 7, 5, 7, 9, 7, 9, 7, 5, 7, 9, 7, 9, 11, 9, 11, 9,
     7, 9, 11, 9, 11, 10, 7, 9, 7, 5, 7, 9, 7, 10, 11, 9, 11, 10, 7, 9, 11, 9, 11,
 ];
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 2
+///     (81 entries),
+///     entry `i` paired with `BITS2[i]` in ISO/IEC 14496-3 Table 4.A.3.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES2: readonly number[] = [/* 81 codewords */];
+/// ```
 static CODES2: &[u32] = &[
     0x1f3, 0x06f, 0x1fd, 0x0eb, 0x023, 0x0ea, 0x1f7, 0x0e8, 0x1fa, 0x0f2, 0x02d, 0x070, 0x020,
     0x006, 0x02b, 0x06e, 0x028, 0x0e9, 0x1f9, 0x066, 0x0f8, 0x0e7, 0x01b, 0x0f1, 0x1f4, 0x06b,
@@ -39,12 +104,40 @@ static CODES2: &[u32] = &[
     0x065, 0x031, 0x002, 0x026, 0x0ed, 0x025, 0x06a, 0x1fb, 0x072, 0x1fe, 0x069, 0x02e, 0x0f6,
     0x1ff, 0x06d, 0x1f6,
 ];
+/// What:
+///     The bit length of each entry of `CODES2`,
+///     81 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.3.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS2: readonly number[] = [/* 81 lengths */];
+/// ```
 static BITS2: &[u8] = &[
     9, 7, 9, 8, 6, 8, 9, 8, 9, 8, 6, 7, 6, 5, 6, 7, 6, 8, 9, 7, 8, 8, 6, 8, 9, 7, 9, 8, 6, 7, 6, 5,
     6, 7, 6, 8, 6, 5, 6, 5, 3, 5, 6, 5, 6, 8, 6, 7, 6, 5, 6, 8, 6, 8, 9, 7, 9, 8, 6, 8, 8, 7, 9, 8,
     6, 7, 6, 4, 6, 8, 6, 7, 9, 7, 9, 7, 6, 8, 9, 7, 9,
 ];
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 3
+///     (81 entries),
+///     entry `i` paired with `BITS3[i]` in ISO/IEC 14496-3 Table 4.A.4.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES3: readonly number[] = [/* 81 codewords */];
+/// ```
 static CODES3: &[u32] = &[
     0x0000, 0x0009, 0x00ef, 0x000b, 0x0019, 0x00f0, 0x01eb, 0x01e6, 0x03f2, 0x000a, 0x0035, 0x01ef,
     0x0034, 0x0037, 0x01e9, 0x01ed, 0x01e7, 0x03f3, 0x01ee, 0x03ed, 0x1ffa, 0x01ec, 0x01f2, 0x07f9,
@@ -54,6 +147,20 @@ static CODES3: &[u32] = &[
     0x1ffb, 0x3ffa, 0xffff, 0x00f1, 0x03f0, 0x3ffc, 0x01ea, 0x03ee, 0x3ffb, 0x0ff6, 0x0ffa, 0x7ffc,
     0x07f2, 0x0ff5, 0xfffe, 0x03f4, 0x07f7, 0x7ffb, 0x0ff7, 0x0ff9, 0x7ffa,
 ];
+/// What:
+///     The bit length of each entry of `CODES3`,
+///     81 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.4.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS3: readonly number[] = [/* 81 lengths */];
+/// ```
 static BITS3: &[u8] = &[
     1, 4, 8, 4, 5, 8, 9, 9, 10, 4, 6, 9, 6, 6, 9, 9, 9, 10, 9, 10, 13, 9, 9, 11, 11, 10, 12, 4, 6,
     10, 6, 7, 10, 10, 10, 12, 5, 7, 11, 6, 7, 10, 9, 9, 11, 9, 10, 13, 8, 9, 12, 10, 11, 12, 8, 10,
@@ -61,6 +168,20 @@ static BITS3: &[u8] = &[
     15,
 ];
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 4
+///     (81 entries),
+///     entry `i` paired with `BITS4[i]` in ISO/IEC 14496-3 Table 4.A.5.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES4: readonly number[] = [/* 81 codewords */];
+/// ```
 static CODES4: &[u32] = &[
     0x007, 0x016, 0x0f6, 0x018, 0x008, 0x0ef, 0x1ef, 0x0f3, 0x7f8, 0x019, 0x017, 0x0ed, 0x015,
     0x001, 0x0e2, 0x0f0, 0x070, 0x3f0, 0x1ee, 0x0f1, 0x7fa, 0x0ee, 0x0e4, 0x3f2, 0x7f6, 0x3ef,
@@ -70,12 +191,40 @@ static CODES4: &[u32] = &[
     0x3f8, 0x06c, 0x068, 0x1f5, 0x3ee, 0x1f2, 0x7f4, 0x7f7, 0x3f1, 0xffe, 0x3ed, 0x1f1, 0x7f5,
     0x7fe, 0x3f5, 0x7fc,
 ];
+/// What:
+///     The bit length of each entry of `CODES4`,
+///     81 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.5.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS4: readonly number[] = [/* 81 lengths */];
+/// ```
 static BITS4: &[u8] = &[
     4, 5, 8, 5, 4, 8, 9, 8, 11, 5, 5, 8, 5, 4, 8, 8, 7, 10, 9, 8, 11, 8, 8, 10, 11, 10, 11, 4, 5,
     8, 4, 4, 8, 8, 8, 10, 4, 4, 8, 4, 4, 7, 8, 7, 9, 8, 8, 10, 7, 7, 9, 10, 9, 10, 8, 8, 11, 8, 7,
     10, 11, 10, 12, 8, 7, 10, 7, 7, 9, 10, 9, 11, 11, 10, 12, 10, 9, 11, 11, 10, 11,
 ];
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 5
+///     (81 entries),
+///     entry `i` paired with `BITS5[i]` in ISO/IEC 14496-3 Table 4.A.6.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES5: readonly number[] = [/* 81 codewords */];
+/// ```
 static CODES5: &[u32] = &[
     0x1fff, 0x0ff7, 0x07f4, 0x07e8, 0x03f1, 0x07ee, 0x07f9, 0x0ff8, 0x1ffd, 0x0ffd, 0x07f1, 0x03e8,
     0x01e8, 0x00f0, 0x01ec, 0x03ee, 0x07f2, 0x0ffa, 0x0ff4, 0x03ef, 0x01f2, 0x00e8, 0x0070, 0x00ec,
@@ -85,12 +234,40 @@ static CODES5: &[u32] = &[
     0x01f1, 0x03ed, 0x07f7, 0x0ff6, 0x07f0, 0x03e9, 0x01ed, 0x00f1, 0x01ea, 0x03ec, 0x07f8, 0x0ff9,
     0x1ffc, 0x0ffc, 0x0ff5, 0x07ea, 0x03f3, 0x03f2, 0x07f5, 0x0ffb, 0x1ffe,
 ];
+/// What:
+///     The bit length of each entry of `CODES5`,
+///     81 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.6.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS5: readonly number[] = [/* 81 lengths */];
+/// ```
 static BITS5: &[u8] = &[
     13, 12, 11, 11, 10, 11, 11, 12, 13, 12, 11, 10, 9, 8, 9, 10, 11, 12, 12, 10, 9, 8, 7, 8, 9, 10,
     11, 11, 9, 8, 5, 4, 5, 8, 9, 11, 10, 8, 7, 4, 1, 4, 7, 8, 11, 11, 9, 8, 5, 4, 5, 8, 9, 11, 11,
     10, 9, 8, 7, 8, 9, 10, 11, 12, 11, 10, 9, 8, 9, 10, 11, 12, 13, 12, 12, 11, 10, 10, 11, 12, 13,
 ];
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 6
+///     (81 entries),
+///     entry `i` paired with `BITS6[i]` in ISO/IEC 14496-3 Table 4.A.7.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES6: readonly number[] = [/* 81 codewords */];
+/// ```
 static CODES6: &[u32] = &[
     0x7fe, 0x3fd, 0x1f1, 0x1eb, 0x1f4, 0x1ea, 0x1f0, 0x3fc, 0x7fd, 0x3f6, 0x1e5, 0x0ea, 0x06c,
     0x071, 0x068, 0x0f0, 0x1e6, 0x3f7, 0x1f3, 0x0ef, 0x032, 0x027, 0x028, 0x026, 0x031, 0x0eb,
@@ -100,12 +277,40 @@ static CODES6: &[u32] = &[
     0x0ed, 0x06a, 0x070, 0x069, 0x074, 0x0f1, 0x3fa, 0x7ff, 0x3f9, 0x1f6, 0x1ed, 0x1f8, 0x1e9,
     0x1f5, 0x3fb, 0x7fc,
 ];
+/// What:
+///     The bit length of each entry of `CODES6`,
+///     81 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.7.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS6: readonly number[] = [/* 81 lengths */];
+/// ```
 static BITS6: &[u8] = &[
     11, 10, 9, 9, 9, 9, 9, 10, 11, 10, 9, 8, 7, 7, 7, 8, 9, 10, 9, 8, 6, 6, 6, 6, 6, 8, 9, 9, 7, 6,
     4, 4, 4, 6, 7, 9, 9, 7, 6, 4, 4, 4, 6, 7, 9, 9, 7, 6, 4, 4, 4, 6, 7, 9, 9, 8, 6, 6, 6, 6, 6, 8,
     9, 10, 9, 8, 7, 7, 7, 7, 8, 10, 11, 10, 9, 9, 9, 9, 9, 10, 11,
 ];
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 7
+///     (64 entries),
+///     entry `i` paired with `BITS7[i]` in ISO/IEC 14496-3 Table 4.A.8.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES7: readonly number[] = [/* 64 codewords */];
+/// ```
 static CODES7: &[u32] = &[
     0x000, 0x005, 0x037, 0x074, 0x0f2, 0x1eb, 0x3ed, 0x7f7, 0x004, 0x00c, 0x035, 0x071, 0x0ec,
     0x0ee, 0x1ee, 0x1f5, 0x036, 0x034, 0x072, 0x0ea, 0x0f1, 0x1e9, 0x1f3, 0x3f5, 0x073, 0x070,
@@ -113,12 +318,40 @@ static CODES7: &[u32] = &[
     0x7fb, 0x1ed, 0x0ef, 0x1ea, 0x1f2, 0x3f3, 0x3f8, 0x7f9, 0x7fc, 0x3ee, 0x1ec, 0x1f4, 0x3f4,
     0x3f7, 0x7f8, 0xffd, 0xffe, 0x7f6, 0x3f0, 0x3f2, 0x3f6, 0x7fa, 0x7fd, 0xffc, 0xfff,
 ];
+/// What:
+///     The bit length of each entry of `CODES7`,
+///     64 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.8.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS7: readonly number[] = [/* 64 lengths */];
+/// ```
 static BITS7: &[u8] = &[
     1, 3, 6, 7, 8, 9, 10, 11, 3, 4, 6, 7, 8, 8, 9, 9, 6, 6, 7, 8, 8, 9, 9, 10, 7, 7, 8, 8, 9, 9,
     10, 10, 8, 8, 9, 9, 10, 10, 10, 11, 9, 8, 9, 9, 10, 10, 11, 11, 10, 9, 9, 10, 10, 11, 12, 12,
     11, 10, 10, 10, 11, 11, 12, 12,
 ];
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 8
+///     (64 entries),
+///     entry `i` paired with `BITS8[i]` in ISO/IEC 14496-3 Table 4.A.9.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES8: readonly number[] = [/* 64 codewords */];
+/// ```
 static CODES8: &[u32] = &[
     0x00e, 0x005, 0x010, 0x030, 0x06f, 0x0f1, 0x1fa, 0x3fe, 0x003, 0x000, 0x004, 0x012, 0x02c,
     0x06a, 0x075, 0x0f8, 0x00f, 0x002, 0x006, 0x014, 0x02e, 0x069, 0x072, 0x0f5, 0x02f, 0x011,
@@ -126,12 +359,40 @@ static CODES8: &[u32] = &[
     0x1f9, 0x0ef, 0x068, 0x033, 0x06b, 0x06e, 0x0ee, 0x0f9, 0x3fc, 0x1f8, 0x074, 0x073, 0x0ed,
     0x0f0, 0x0f6, 0x1f6, 0x1fd, 0x3fd, 0x0f3, 0x0f4, 0x0f7, 0x1f7, 0x1fb, 0x1fc, 0x3ff,
 ];
+/// What:
+///     The bit length of each entry of `CODES8`,
+///     64 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.9.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS8: readonly number[] = [/* 64 lengths */];
+/// ```
 static BITS8: &[u8] = &[
     5, 4, 5, 6, 7, 8, 9, 10, 4, 3, 4, 5, 6, 7, 7, 8, 5, 4, 4, 5, 6, 7, 7, 8, 6, 5, 5, 6, 6, 7, 8,
     8, 7, 6, 6, 6, 7, 7, 8, 9, 8, 7, 6, 7, 7, 8, 8, 10, 9, 7, 7, 8, 8, 8, 9, 9, 10, 8, 8, 8, 9, 9,
     9, 10,
 ];
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 9
+///     (169 entries),
+///     entry `i` paired with `BITS9[i]` in ISO/IEC 14496-3 Table 4.A.10.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES9: readonly number[] = [/* 169 codewords */];
+/// ```
 static CODES9: &[u32] = &[
     0x0000, 0x0005, 0x0037, 0x00e7, 0x01de, 0x03ce, 0x03d9, 0x07c8, 0x07cd, 0x0fc8, 0x0fdd, 0x1fe4,
     0x1fec, 0x0004, 0x000c, 0x0035, 0x0072, 0x00ea, 0x00ed, 0x01e2, 0x03d1, 0x03d3, 0x03e0, 0x07d8,
@@ -149,6 +410,20 @@ static CODES9: &[u32] = &[
     0x1fe7, 0x0fcc, 0x0fd6, 0x0fdf, 0x1fde, 0x1fda, 0x1fe5, 0x1ff2, 0x3ffa, 0x3ff7, 0x3ffc, 0x3ffd,
     0x7fff,
 ];
+/// What:
+///     The bit length of each entry of `CODES9`,
+///     169 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.10.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS9: readonly number[] = [/* 169 lengths */];
+/// ```
 static BITS9: &[u8] = &[
     1, 3, 6, 8, 9, 10, 10, 11, 11, 12, 12, 13, 13, 3, 4, 6, 7, 8, 8, 9, 10, 10, 10, 11, 12, 12, 6,
     6, 7, 8, 8, 9, 10, 10, 10, 11, 12, 12, 12, 8, 7, 8, 9, 9, 10, 10, 11, 11, 11, 12, 12, 13, 9, 8,
@@ -159,6 +434,20 @@ static BITS9: &[u8] = &[
     13, 14, 14, 15, 15, 13, 12, 12, 12, 13, 13, 13, 13, 14, 14, 14, 14, 15,
 ];
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 10
+///     (169 entries),
+///     entry `i` paired with `BITS10[i]` in ISO/IEC 14496-3 Table 4.A.11.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES10: readonly number[] = [/* 169 codewords */];
+/// ```
 static CODES10: &[u32] = &[
     0x022, 0x008, 0x01d, 0x026, 0x05f, 0x0d3, 0x1cf, 0x3d0, 0x3d7, 0x3ed, 0x7f0, 0x7f6, 0xffd,
     0x007, 0x000, 0x001, 0x009, 0x020, 0x054, 0x060, 0x0d5, 0x0dc, 0x1d4, 0x3cd, 0x3de, 0x7e7,
@@ -174,6 +463,20 @@ static CODES10: &[u32] = &[
     0x7f2, 0x3ce, 0x1e4, 0x3cb, 0x3d8, 0x3d6, 0x3e2, 0x3e5, 0x7e8, 0x7f4, 0x7f5, 0x7f7, 0xffb,
     0x7fa, 0x3ec, 0x3df, 0x3e1, 0x3e4, 0x3e6, 0x3f0, 0x7e9, 0x7ef, 0xff8, 0xffe, 0xffc, 0xfff,
 ];
+/// What:
+///     The bit length of each entry of `CODES10`,
+///     169 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.11.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS10: readonly number[] = [/* 169 lengths */];
+/// ```
 static BITS10: &[u8] = &[
     6, 5, 6, 6, 7, 8, 9, 10, 10, 10, 11, 11, 12, 5, 4, 4, 5, 6, 7, 7, 8, 8, 9, 10, 10, 11, 6, 4, 5,
     5, 6, 6, 7, 8, 8, 9, 9, 10, 10, 6, 5, 5, 5, 6, 7, 7, 8, 8, 9, 9, 10, 10, 7, 6, 6, 6, 6, 7, 7,
@@ -184,6 +487,20 @@ static BITS10: &[u8] = &[
     12, 12,
 ];
 
+/// What:
+///     The unsigned bit patterns of AAC spectral codebook 11
+///     (289 entries),
+///     entry `i` paired with `BITS11[i]` in ISO/IEC 14496-3 Table 4.A.12.
+///     The number is stored as a `u32` because `HuffBook` indexes 32-bit codewords;
+///     its siblings `u8` and `u16` cannot hold the 16-bit codeword codebook 3 contains.
+/// Why:
+///     The decoder peeks one codeword of this book and compares it with these patterns,
+///     so the array order must match the symbol order the standard assigns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CODES11: readonly number[] = [/* 289 codewords */];
+/// ```
 static CODES11: &[u32] = &[
     0x000, 0x006, 0x019, 0x03d, 0x09c, 0x0c6, 0x1a7, 0x390, 0x3c2, 0x3df, 0x7e6, 0x7f3, 0xffb,
     0x7ec, 0xffa, 0xffe, 0x38e, 0x005, 0x001, 0x008, 0x014, 0x037, 0x042, 0x092, 0x0af, 0x191,
@@ -209,6 +526,20 @@ static CODES11: &[u32] = &[
     0x0b5, 0x0a1, 0x096, 0x097, 0x095, 0x099, 0x0a0, 0x0a2, 0x0ac, 0x0a9, 0x0b1, 0x0b3, 0x0bb,
     0x0c0, 0x18f, 0x004,
 ];
+/// What:
+///     The bit length of each entry of `CODES11`,
+///     289 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.12.
+///     `u8` holds lengths from 1 to 16,
+///     while its siblings `u32` and `usize` would widen the cache footprint the hot Huffman loop reads.
+/// Why:
+///     Table-driven decoding shifts the peeked window by this length to advance the reader,
+///     so each codeword and its length must share an index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BITS11: readonly number[] = [/* 289 lengths */];
+/// ```
 static BITS11: &[u8] = &[
     4, 5, 6, 7, 8, 8, 9, 10, 10, 10, 11, 11, 12, 11, 12, 12, 10, 5, 4, 5, 6, 7, 7, 8, 8, 9, 9, 9,
     10, 10, 10, 10, 11, 8, 6, 5, 5, 6, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10, 10, 8, 7, 6, 6, 6, 7, 7,
@@ -223,6 +554,20 @@ static BITS11: &[u8] = &[
     11, 12, 12, 9, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 5,
 ];
 
+/// What:
+///     The codewords of the AAC differential scalefactor Huffman book,
+///     121 entries from ISO/IEC 14496-3 Table 4.A.13.
+///     Each symbol is a pair of differential scalefactor values,
+///     and `u32` is the type `HuffBook` expects;
+///     its siblings `u8` and `u16` would truncate the 19-bit codewords.
+/// Why:
+///     Scalefactors are delta-coded between bands with this book,
+///     so every band's scale factor depends on decoding these codewords in order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SF_CODES: readonly number[] = [/* 121 codewords */];
+/// ```
 static SF_CODES: &[u32] = &[
     0x3ffe8, 0x3ffe6, 0x3ffe7, 0x3ffe5, 0x7fff5, 0x7fff1, 0x7ffed, 0x7fff6, 0x7ffee, 0x7ffef,
     0x7fff0, 0x7fffc, 0x7fffd, 0x7ffff, 0x7fffe, 0x7fff7, 0x7fff8, 0x7fffb, 0x7fff9, 0x3ffe4,
@@ -238,6 +583,20 @@ static SF_CODES: &[u32] = &[
     0x7ffe6, 0x7ffe0, 0x7ffe1, 0x7ffe2, 0x7ffe3, 0x7ffe4, 0x7ffe5, 0x7ffd7, 0x7ffec, 0x7fff4,
     0x7fff3,
 ];
+/// What:
+///     The bit length of each entry of `SF_CODES`,
+///     121 bytes in the same order,
+///     from ISO/IEC 14496-3 Table 4.A.13.
+///     `u8` holds lengths up to 19,
+///     while `u32` would waste cache.
+/// Why:
+///     The scalefactor decoder shifts by this length after reading each difference,
+///     and one index must find both the codeword and its length.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SF_BITS: readonly number[] = [/* 121 lengths */];
+/// ```
 static SF_BITS: &[u8] = &[
     18, 18, 18, 18, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 18, 19, 18, 17, 17,
     16, 17, 16, 16, 16, 16, 15, 15, 14, 14, 14, 14, 14, 14, 13, 13, 12, 12, 12, 11, 12, 11, 10, 10,
@@ -246,10 +605,24 @@ static SF_BITS: &[u8] = &[
     19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19, 19,
 ];
 
-/// Spectral Huffman codebooks indexed by codebook number 0..=11.
-/// Index 0 is the
-/// ZERO codebook (never decoded),
-/// represented by an empty book.
+/// What:
+///     `SPECTRAL_BOOKS` holds the twelve spectral book numbers 0 through 11,
+///     where index 0 is an empty book for the ZERO codebook that carries no bits,
+///     and indices 1 through 11 are `CODESn`/`BITS n` pairs.
+///     A fixed array `[HuffBook; 12]` is chosen over a `Vec<HuffBook>`
+///     because the count is known from the standard and never changes;
+///     its sibling `HashMap<u8, HuffBook>` would add hashing to every lookup.
+/// Why:
+///     The bitstream names a codebook by its four-bit selection number,
+///     so one indexed lookup returns the decoder for that band.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const SPECTRAL_BOOKS: readonly HuffBook[] = [
+///   { codewords: [], bitLengths: [] }, /* codebook 0 is empty */
+///   /* ... codebooks 1 to 11 ... */
+/// ];
+/// ```
 pub static SPECTRAL_BOOKS: [HuffBook; 12] = [
     HuffBook::new(&[], &[]),
     HuffBook::new(CODES1, BITS1),
@@ -266,36 +639,69 @@ pub static SPECTRAL_BOOKS: [HuffBook; 12] = [
 ];
 
 /// The scalefactor codebook (differential scalefactor Huffman).
+/// What:
+///     The single scalefactor Huffman book built from `SF_CODES` and `SF_BITS`.
+///     It is a `static` value because it lives for the whole program and is never rebuilt;
+/// the sibling `const` would copy the whole book into each use,
+/// and a lazily built `OnceLock` would add a runtime check.
+/// Why:
+///     Scalefactor decoding happens in every channel of every frame,
+///     so the book is built once at compile time and read by reference.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const SCALEFACTOR_BOOK: HuffBook = { codewords: SF_CODES, bitLengths: SF_BITS };
+/// ```
 pub static SCALEFACTOR_BOOK: HuffBook = HuffBook::new(SF_CODES, SF_BITS);
 
 /// Spectral codebook for codebook number `cb` (1..=11).
+/// What:
+///     `spectral_book(cb)` returns the Huffman book for the AAC spectral codebook number `cb` (1 through 11),
+///     quoting the fixed `SPECTRAL_BOOKS` array.
+///     `cb` is a `u8` because the bitstream field is four bits wide,
+///     and the returned reference borrows the static table for the program's life;
+/// the sibling return `HuffBook` by value would copy two slice descriptors and cannot fail-fast in the same way.
+/// Why:
+///     The spectral decoder passes a band's codebook number and needs the
+///     table for that band without knowing which book variant it is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function spectralBook(cb: number): HuffBook {
+///   return SPECTRAL_BOOKS[cb];
+/// }
+/// ```
 pub fn spectral_book(cb: u8) -> &'static HuffBook {
+    // What:     `&SPECTRAL_BOOKS[cb as usize]` borrows the static book at the index the `u8` codebook number names; `as usize` widens the small count for slice indexing.
+    // Why:      The caller only reads the table, and the array lives for the whole program, so a shared reference avoids copying it.
+    // Gotcha:   The cast trusts `cb` to be within the twelve entries; callers reach this only after the codebook field was checked.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return SPECTRAL_BOOKS[cb];
+    // ```
     return &SPECTRAL_BOOKS[cb as usize];
 }
 
+/// What:
+///     The unit tests for this file's tables or parser.
+/// Why:
+///     They check the fixed standard data and parser rules in isolation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// describe('module tests', () => { /* tests */ });
+/// ```
+/// What:
+///     The unit tests for this file live in its own sidecar file `tables_tests.rs`.
+/// Why:
+///     The linter asks unit tests to stay out of the source file so only decoder code lives here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { describe, expect, it } from 'vitest';
+/// describe('tables', () => { /* tests */ });
+/// ```
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn codebooks_are_structurally_valid() {
-        // Expected entry counts per spectral codebook (dim and value range).
-        let expected = [81, 81, 81, 81, 81, 81, 64, 64, 169, 169, 289];
-        for (i, &count) in expected.iter().enumerate() {
-            let book = &SPECTRAL_BOOKS[i + 1];
-            assert_eq!(book.count(), count, "cb{} count", i + 1);
-            assert!(book.is_prefix_free(), "cb{} prefix-free", i + 1);
-            // The 11 spectral books are complete codes.
-            assert!(
-                (book.kraft_sum() - 1.0).abs() < 1e-9,
-                "cb{} kraft = {}",
-                i + 1,
-                book.kraft_sum()
-            );
-        }
-        // Scalefactor book: 121 entries, prefix-free, complete code.
-        assert_eq!(SCALEFACTOR_BOOK.count(), 121);
-        assert!(SCALEFACTOR_BOOK.is_prefix_free());
-        assert!((SCALEFACTOR_BOOK.kraft_sum() - 1.0).abs() < 1e-9);
-    }
-}
+#[path = "tables_tests.rs"]
+mod tests;
