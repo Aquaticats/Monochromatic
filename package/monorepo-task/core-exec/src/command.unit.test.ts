@@ -465,17 +465,16 @@ await describe({
         const fixtures = setup();
         const { cliPath, testDir, } = fixtures;
 
-        // Create a script that runs longer than timeout
-        const longScript = join(testDir, 'long-script-allow.js',);
+        // A shell prints before the timeout; a second Node process can take
+        // longer than the timeout to start on a slow machine.
+        const longScript = join(testDir, 'long-script-allow.sh',);
         writeFileSync(longScript, `
-      console.log('Starting long task');
-      setTimeout(() => {
-        console.log('This should not print');
-      }, 2000);
+      echo 'Starting long task'
+      exec sleep 2
     `,);
 
         const { stdout, stderr, } = await execAsync(
-          `node ${cliPath} --allowFailure --timeout 500 -- node ${longScript}`,
+          `node ${cliPath} --allowFailure --timeout 500 -- sh ${longScript}`,
         );
 
         expect(stdout,).toContain('Starting long task',);
