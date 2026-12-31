@@ -70,6 +70,25 @@ const WINDOWS_GUEST_SSH_STAND_IN = join(
   'fixture.windows-guest-ssh-stand-in.ts',
 );
 
+/**
+ Refusal answers a shell gives before Node starts, so a probe bounded below
+ Node's start still carries them. The words are the stand-in's own at
+ fixture.windows-guest-ssh-stand-in.ts:95-108.
+ */
+const WINDOWS_GUEST_SSH_REFUSAL_BEFORE_NODE_STARTS = JSON.stringify([
+  'sh',
+  '-c',
+  `mode=$(cat "$MVM_FAKE_SSH_DIR/ssh-mode" 2>/dev/null)
+case "$mode" in
+  no-listener) printf 'channel 0: open failed: connect failed: Connection refused\\n' >&2; exit 255;;
+  refused) printf 'Connection reset by 127.0.0.1 port 2222\\n' >&2; exit 255;;
+  key-denied) printf 'mvm@127.0.0.1: Permission denied (publickey).\\n' >&2; exit 255;;
+esac
+exec "$0" "$@"`,
+  process.execPath,
+  WINDOWS_GUEST_SSH_STAND_IN,
+],);
+
 await mkdir(
   join(homedir(), 'temp', 'agent',),
   { recursive: true, },
@@ -143,6 +162,7 @@ async function makeWorld(): Promise<World> {
 async function withWorld<T>(
   world: World,
   fn: () => Promise<T>,
+  extraEnv: Readonly<Record<string, string>> = {},
 ): Promise<T> {
   const env: Readonly<Record<string, string>> = {
     MVM_FAKE_HOST_ALIAS: world.alias,
@@ -160,6 +180,7 @@ async function withWorld<T>(
     MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, WINDOWS_GUEST_SSH_STAND_IN,],),
     MVM_UTM_MACOS_SHUTDOWN_WAIT_MS: '200',
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
+    ...extraEnv,
   };
   const prior = new Map<string, string>();
   for (const [key, value,] of Object.entries(env,)) {
@@ -536,7 +557,7 @@ await describe({
           expect(hostCalls.some(function picture(line,) {
             return line.includes('screendump') && line.includes('timeout-screen.ppm');
           },),).toBe(true,);
-        },);
+        }, { MVM_UTM_SSH_COMMAND: WINDOWS_GUEST_SSH_REFUSAL_BEFORE_NODE_STARTS, },);
       },
     },),
     it({
@@ -615,7 +636,7 @@ await describe({
           expect(text,).toContain('Connection reset by 127.0.0.1 port 2222',);
           expect(text,).toContain('exit 255',);
           expect(text,).not.toContain('timeout-screen.ppm',);
-        },);
+        }, { MVM_UTM_SSH_COMMAND: WINDOWS_GUEST_SSH_REFUSAL_BEFORE_NODE_STARTS, },);
       },
     },),
     it({

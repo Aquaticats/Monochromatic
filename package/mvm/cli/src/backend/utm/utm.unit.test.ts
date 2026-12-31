@@ -1264,45 +1264,36 @@ await describe({
             join(world.state, 'mac-host.json',),
             JSON.stringify({
               mode: 'ok',
-              pauseContains: 'base64 -d >',
+              pauseContains: 'utmctl',
               pauseReached: reached,
               pauseRelease: release,
             },),
           );
+          const listingState = { settled: false, };
           const listing = (async function runListing(): Promise<ListingResult> {
+            /**
+             Answer of the listing.
+             */
+            let result: ListingResult;
             try {
               await utmBackend.list({ host: world.alias, },);
-              return { failed: false, };
+              result = { failed: false, };
             }
             catch (error: unknown) {
-              return { error, failed: true, };
+              result = { error, failed: true, };
             }
+            listingState.settled = true;
+            return result;
           })();
-          const timer = new AbortController();
-          const raced = await Promise.race([
-            (async function awaitListing() {
-              return {
-                result: await listing,
-                source: 'list' as const,
-              };
-            })(),
-            (async function awaitTimer() {
-              try {
-                await delay(
-                  2_000,
-                  undefined,
-                  { signal: timer.signal, },
-                );
-              }
-              catch (error: unknown) {
-                if (!Error.isError(error,))
-                  throw error;
-              }
-              return { source: 'wait' as const, };
-            })(),
-          ]);
-          timer.abort();
-          const paused = (raced.source === 'wait') && await pathStands(reached,);
+          const gateDeadline = Date.now() + 20_000;
+          while (Date.now() < gateDeadline) {
+            // oxlint-disable-next-line no-await-in-loop -- one look for the pause gate per wait step
+            if (listingState.settled || await pathStands(reached,))
+              break;
+            // oxlint-disable-next-line no-await-in-loop -- wait between looks at the pause gate
+            await delay(20,);
+          }
+          const paused = await pathStands(reached,);
           if (!paused) {
             await writeFile(
               join(world.state, 'mac-host.json',),

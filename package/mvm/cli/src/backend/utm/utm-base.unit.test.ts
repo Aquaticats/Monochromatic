@@ -209,6 +209,24 @@ async function utmctlCalls(state: string,): Promise<readonly string[][]> {
 }
 
 /**
+ Counts host calls so far whose script reads the notes folder.
+ */
+async function noteReads(state: string,): Promise<number> {
+  try {
+    return (await readFile(join(state, 'calls.jsonl',), 'utf8',))
+      .split('\n',)
+      .filter(function readsNotes(line,) {
+        return line.includes('/notes') && line.includes('base64 <');
+      },).length;
+  }
+  catch (error: unknown) {
+    if (!Error.isError(error,))
+      throw error;
+    return 0;
+  }
+}
+
+/**
  Whether a path stands on this computer.
  */
 async function pathStands(path: string,): Promise<boolean> {
@@ -665,8 +683,16 @@ await describe({
           }
           expect(linesSeen(),).toContain(waitingLine,);
           expect(linesSeen(),).toContain('about four minutes');
-          // Time in which a build that does not wait would touch the other machine.
-          await delay(1_000,);
+          // Wait for the build's next look at the living note, so a build that
+          // would touch the other machine has had its chance to.
+          const settledDeadline = Date.now() + 20_000;
+          while (Date.now() < settledDeadline) {
+            // oxlint-disable-next-line no-await-in-loop -- one look for the build's next note read per wait step
+            if ((!await pathStands(marker,)) || ((await noteReads(world.state,)) >= 3))
+              break;
+            // oxlint-disable-next-line no-await-in-loop -- wait between looks for the build's next note read
+            await delay(20,);
+          }
           expect(await pathStands(marker,),).toBe(true,);
           const notes = await readHostNotes({ alias: world.alias, os: 'macos', },);
           expect(notes,).toHaveLength(1,);
