@@ -4568,11 +4568,8 @@ fn a_locked_registration_whose_lock_is_not_there_is_a_lock_that_could_not_be_rea
         .expect("the scope root has a parent")
         .join("a-managed-clone-that-is-not-mounted");
     fs::create_dir_all(&slot).expect("make the slot");
-    fs::write(
-        slot.join(".git"),
-        "gitdir: /nowhere/.git/worktrees/a-managed-clone-that-is-not-mounted\n",
-    )
-    .expect("write the underlay pointer");
+    fs::write(slot.join(".git"), "gitdir: /nowhere/slot-pointer\n")
+        .expect("write the underlay pointer");
     rig.runner.answer(
         "git -C",
         &format!(

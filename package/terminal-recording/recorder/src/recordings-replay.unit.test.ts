@@ -38,6 +38,7 @@ import {
   parseCast,
   parseReplayManifest,
   RECORDED_SHELL_NAMES,
+  REPLAYS_PER_PROCESSOR,
   replayRecordings,
   type RecordingEnvironment,
   type RecordingReplayResult,
@@ -929,6 +930,44 @@ await describe({
           },
         },),
         it({
+          name: 'replays a second time before it reports a failure or a change',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'replay-twice-',),
+            );
+            await writeFixturePackage({
+              root: directory.path,
+              packagePath: 'package/demo/cli',
+              scenarios: ['fails-once', 'differs-once', 'differs',].map((name,) => [name, castText('same',),]),
+              manifest: manifestFor(),
+            },);
+            const replays = new Map<string, number>();
+            const environment: RecordingEnvironment = {
+              name: 'environment-whose-first-replay-goes-wrong',
+              async recordScenario({ castFileName, stagingDirectory, },) {
+                const count = (replays.get(castFileName,) ?? 0) + 1;
+                replays.set(castFileName, count,);
+                if ((castFileName === 'fails-once.cast') && (count === 1))
+                  throw new Error('the prompt never came',);
+                const isRight = (castFileName !== 'differs.cast') && (count > 1);
+                const castPath = join(stagingDirectory, castFileName,);
+                await writeFile(castPath, castText(isRight ? 'same' : 'other',), 'utf8',);
+                return { castPath, imageReference: 'fake-image', };
+              },
+            };
+            const report = await replayRecordings({
+              readShownText: shownTextOf,
+              repositoryRoot: directory.path,
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              environment,
+              scanOptions: { forbiddenValues: [], allowedHomePaths: ['/home/recorder',], },
+            },);
+            expect(report.results.map(({ kind, castPath, },) => `${kind}:${castPath.split('/',).at(-1,) ?? ''}`),)
+              .toEqual(['match:differs-once.cast', 'changed:differs.cast', 'match:fails-once.cast',],);
+          },
+        },),
+        it({
           name: 'replays a scenario that names no shell in every shell',
           fn: async () => {
             await using directory = await mkdtempDisposable(
@@ -1766,7 +1805,7 @@ await describe({
         it({
           name: 'defaults replay concurrency to the processors Node reports',
           fn: async () => {
-            expect(defaultReplayConcurrency(),).toBe(availableParallelism(),);
+            expect(defaultReplayConcurrency(),).toBe(availableParallelism() * REPLAYS_PER_PROCESSOR,);
             expect(defaultReplayConcurrency(),).toBeGreaterThanOrEqual(1,);
           },
         },),
