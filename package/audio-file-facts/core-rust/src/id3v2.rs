@@ -34,7 +34,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { collect } from './id3_fields.ts';
+/// import { collect } from './id3_fields.rs';
 /// ```
 #[path = "id3_fields.rs"]
 mod fields;
@@ -52,9 +52,9 @@ mod fields;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { AudioFileFacts } from './public_types.ts';
-/// import { VISUAL_BYTES_LIMIT } from './reading.ts';
-/// import { TAG_BYTES_LIMIT } from './wave_info.ts';
+/// import type { AudioFileFacts } from './public_types.rs';
+/// import { VISUAL_BYTES_LIMIT } from './reading.rs';
+/// import { TAG_BYTES_LIMIT } from './wave_info.rs';
 /// ```
 use crate::{
     public_types::AudioFileFacts,
@@ -84,7 +84,7 @@ use crate::{
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // const bytes: Uint8Array | { owned: Uint8Array }
-/// import type { ReadSeek, SeekFrom } from './io.ts';
+/// // Built in, so there is nothing to import: a readable handle and a seek request.
 /// ```
 use std::{
     borrow::Cow,

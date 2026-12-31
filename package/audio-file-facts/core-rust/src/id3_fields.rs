@@ -31,7 +31,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { frames } from './id3v2.ts';
+/// import { frames } from './id3v2.rs';
 /// ```
 use super::frames;
 /// What:
@@ -49,11 +49,11 @@ use super::frames;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ChapterFacts } from './chapter_facts.ts';
-/// import { genre } from './id3v1.ts';
-/// import { addPicture } from './picture_facts.ts';
-/// import type { AudioFileFacts } from './public_types.ts';
-/// import { addDescribed, addText } from './tags.ts';
+/// import type { ChapterFacts } from './chapter_facts.rs';
+/// import { genre } from './id3v1.rs';
+/// import { addPicture } from './picture_facts.rs';
+/// import type { AudioFileFacts } from './public_types.rs';
+/// import { addDescribed, addText } from './tags.rs';
 /// ```
 use crate::{
     chapter_facts::ChapterFacts,

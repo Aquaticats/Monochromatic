@@ -27,7 +27,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Pairs } from './pair_rows.ts';
+/// import { Pairs } from './pair_rows.rs';
 /// ```
 use crate::pair_rows::Pairs;
 /// What:
@@ -38,7 +38,7 @@ use crate::pair_rows::Pairs;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { FactRow } from './public_types.ts';
+/// import type { FactRow } from './public_types.rs';
 /// ```
 use crate::public_types::FactRow;
 /// What:
@@ -50,7 +50,7 @@ use crate::public_types::FactRow;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { RowBag } from './row_bag.ts';
+/// import { RowBag } from './row_bag.rs';
 /// ```
 use crate::row_bag::RowBag;
 /// What:
@@ -68,7 +68,7 @@ use crate::row_bag::RowBag;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Part, Section, standardTagEntry, type StandardEntry } from './standard_tag_entry.ts';
+/// import { Part, Section, standardTagEntry, type StandardEntry } from './standard_tag_entry.rs';
 /// ```
 use crate::standard_tag_entry::{
     Part,
@@ -86,7 +86,7 @@ use crate::standard_tag_entry::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { TagRecord } from './tags.ts';
+/// import type { TagRecord } from './tags.rs';
 /// ```
 use crate::tags::TagRecord;
 /// What:
@@ -97,7 +97,7 @@ use crate::tags::TagRecord;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { cleanText } from './words.ts';
+/// import { cleanText } from './words.rs';
 /// ```
 use crate::words::clean_text;
 

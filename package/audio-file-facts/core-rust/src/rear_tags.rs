@@ -30,9 +30,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { genre } from './id3v1.ts';
-/// import { addPicture } from './picture_facts.ts';
-/// import { addText, addTextFrom } from './tags.ts';
+/// import { genre } from './id3v1.rs';
+/// import { addPicture } from './picture_facts.rs';
+/// import { addText, addTextFrom } from './tags.rs';
 /// ```
 use crate::{
     id3v1::genre,
@@ -60,7 +60,7 @@ use crate::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReadSeek, SeekFrom } from './io.ts';
+/// // Built in, so there is nothing to import: a readable handle and a seek request.
 /// ```
 use std::io::{
     self,

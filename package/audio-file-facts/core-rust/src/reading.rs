@@ -25,7 +25,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { HeaderInput } from './header_input.ts';
+/// import { HeaderInput } from './header_input.rs';
 /// ```
 #[path = "header_input.rs"]
 mod header_input;
@@ -43,8 +43,8 @@ mod header_input;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { finalizeFacts } from './ordering.ts';
-/// import type { AudioFileFacts } from './public_types.ts';
+/// import { finalizeFacts } from './ordering.rs';
+/// import type { AudioFileFacts } from './public_types.rs';
 /// ```
 use crate::{
     ordering::finalize_facts,
@@ -65,7 +65,7 @@ use crate::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ReadSeek, SeekFrom } from './io.ts';
+/// // Built in, so there is nothing to import: a readable handle and a seek request.
 /// ```
 use std::io::{
     Read,
@@ -406,7 +406,9 @@ fn mpeg(
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// import { elementary, mp3 } from 'monochromatic-audio-decode';
+    /// // Same project: package/audio-decode/core-rust/src/elementary.rs and mp3.rs
+    /// import { elementary } from '../../../audio-decode/core-rust/src/elementary.rs';
+    /// import { mp3 } from '../../../audio-decode/core-rust/src/mp3.rs';
     /// ```
     use monochromatic_audio_decode::{
         elementary,

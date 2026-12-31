@@ -25,7 +25,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { ChapterFacts } from './chapter_facts.ts';
+/// import type { ChapterFacts } from './chapter_facts.rs';
 /// ```
 use crate::chapter_facts::ChapterFacts;
 /// What:
@@ -39,7 +39,7 @@ use crate::chapter_facts::ChapterFacts;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { PictureFacts } from './picture_facts.ts';
+/// import type { PictureFacts } from './picture_facts.rs';
 /// ```
 use crate::picture_facts::PictureFacts;
 /// What:
@@ -51,7 +51,7 @@ use crate::picture_facts::PictureFacts;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { TagRecord } from './tags.ts';
+/// import type { TagRecord } from './tags.rs';
 /// ```
 use crate::tags::TagRecord;
 
