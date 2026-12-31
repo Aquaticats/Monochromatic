@@ -184,14 +184,25 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     let licenses = package.join("LICENSES");
     let fixture_repository = root.join("repo");
     let fixture_desktop = fixture_repository.join("package/music-player/desktop-app");
+    let decoder_directory = "package/audio-decode/core-rust/LICENSES";
+    let grants = [
+        "oggdec-MIT.txt",
+        "opus1-BSD-3-Clause.txt",
+        "mata-network-Apache-2.0.txt",
+        "rusty-mp3-libm.txt",
+        "rusty-vorbis-NOTICE.txt",
+    ];
+    let decoder_licenses = package.join("../../audio-decode/core-rust/LICENSES");
+    for grant in grants {
+        copy(
+            &decoder_licenses.join(grant),
+            &fixture_repository.join(decoder_directory).join(grant),
+        );
+    }
     for (from, to) in [
         (
             package.join("../../audio-decode/core-rust/NOTICE.md"),
             fixture_repository.join("package/audio-decode/core-rust/NOTICE.md"),
-        ),
-        (
-            package.join("../../audio-decode/core-rust/LICENSES/oggdec-MIT.txt"),
-            fixture_repository.join("package/audio-decode/core-rust/LICENSES/oggdec-MIT.txt"),
         ),
         (
             package.join("bin/third-party-notices.ts"),
@@ -351,9 +362,11 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     let generated = notice_result.expect("the notices are written");
     assert!(generated.contains("libavformat/flacdec.c"));
     assert!(generated.contains("libavformat/oggdec.c"));
-    let permission = include_str!("../../../audio-decode/core-rust/LICENSES/oggdec-MIT.txt");
-    assert!(
-        generated.contains(permission.trim()),
-        "the Ogg grant is included in full"
-    );
+    for grant in grants {
+        let text = std::fs::read_to_string(decoder_licenses.join(grant)).expect("source license");
+        assert!(
+            generated.contains(text.trim()),
+            "the entire {grant} is included"
+        );
+    }
 }

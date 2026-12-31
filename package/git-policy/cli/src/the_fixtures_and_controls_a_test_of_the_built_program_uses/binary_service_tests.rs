@@ -917,10 +917,9 @@ const NO_MANAGER_STAND_IN_BUS_VARIABLE: &str = "CLI_GIT_TEST_ONLY_SERVICE_STAND_
 fn a_service_a_control_starts_is_never_handed_the_manager_of_its_parent() {
     if std::env::var_os(NO_MANAGER_INHERITED_VARIABLE).is_none() {
         // A path short enough for a socket, and this test's own.
+        // It sits directly under this test's empty home, whose folder exists and has no `temp/agent` yet.
         let home: PathBuf = PathBuf::from(std::env::var_os("HOME").expect("a home directory"));
-        let stand_in: PathBuf = home
-            .join("temp/agent")
-            .join(format!("no-manager-bus-{}", std::process::id()));
+        let stand_in: PathBuf = home.join(format!("no-manager-bus-{}", std::process::id()));
         let _stale = std::fs::remove_file(stand_in.as_path());
         // The child's pass is this control's assertion, and the variables belong to that child alone.
         let bus: String = format!("unix:path={}", stand_in.display());

@@ -10,15 +10,15 @@ import {
 import { join, } from 'node:path';
 import { setImmediate as nextTurn, } from 'node:timers/promises';
 import {
-  type DesktopNotification,
-  DesktopNotificationError,
-} from '@monochromatic-dev/desktop-notification-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  type DesktopNotification,
+  DesktopNotificationError,
+} from '@monochromatic-dev/desktop-notification-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   URGENCY_CRITICAL,
   URGENCY_NORMAL,

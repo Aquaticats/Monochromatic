@@ -14,35 +14,35 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Replace Symphonia in both apps, 2026-12-31T07:40:34-05:00
+## Replace Symphonia in both apps, 2026-12-31T09:21:52-05:00
 
-[D202 and D203](../../package/music-player/design/decisions.md) define the scope and speed requirement.
-The [shared probe](../../package/audio-decode/core-rust/src/playback.rs) handles ordinary PCM and floating-point WAVE,
-native FLAC and seekable Ogg,
-Matroska and WebM carrying supported Opus tracks.
-Both players use the shared decoder for explicit HE-AAC profiles and Opus packets in MP4.
-The [desktop path](../../package/music-player/desktop-app/src/decode_open_from.rs)
-and [Android path](../../package/music-player/android-app/rust/src/decode.rs)
-retain Symphonia for MP4,
-MP3,
-Vorbis,
-AAC-LC,
-ALAC,
-AIFF,
-ADPCM,
-metadata and fallback inputs.
-Use the [release comparisons](../../package/audio-decode/core-rust.bench/README.md)
-to check readers against the previous player on the supported hardware.
+[D202 through D204](../../package/music-player/design/decisions.md) define source choice,
+per-case speed parity and in-process playback.
+The owner explicitly allows reading Symphonia and other implementations.
+Codex implemented the changes and is running the checks.
+No owner review of this revision is recorded.
 
-- The [MP4 clock check](../../package/audio-decode/core-rust.bench/README.md) covers presentation times and trims.
-  Production MP4 packet offsets,
-  track selection and seeking still belong to Symphonia.
-  Compare complete MP4 reads and seeks before routing AAC,
-  ALAC or Opus through a replacement.
-- Retire the remaining readers,
-  decoders and tag paths only when the playback,
-  peak and File details checks agree on both platforms.
-  A release still needs a separate decision.
+- `4fd13a0f72e` routed MP3 and Ogg Vorbis through the [shared probe](../../package/audio-decode/core-rust/src/playback.rs).
+- `884c2bb6480` connected Matroska AAC,
+  Vorbis and FLAC and retired the MP4 packet adapter.
+  Both apps call `Opened::open`.
+  The [standalone check](../planning/music-player-without-symphonia.md)
+  plays and rewinds all 39 playable fixtures on complete and held handles.
+  All 153 shared tests and 118 targeted desktop tests passed.
+- Verify the [speed comparisons](../../package/audio-decode/core-rust.bench) on Ryzen,
+  Apple M1 and each Tensor G1 cluster.
+  Check 8 kHz MP3 playback on Pixel,
+  Microsoft ADPCM on ARM and 24-bit ALAC with the default x86 build flags.
+  The AAC history change in `46c03200a9e` passed each Tensor G1 cluster's Matroska checks.
+- Finish AIFF,
+  fragmented MP4,
+  and remaining fallback inputs.
+  Keep seeks,
+  reads,
+  peak scanning and cancellation consistent across both players.
+- Replace the [metadata reader](../../package/audio-file-facts/core-rust/src/reading.rs)
+  and check every File details row before retiring the remaining Symphonia dependencies.
+  A release needs a separate decision.
 
 ## Before 1.0
 

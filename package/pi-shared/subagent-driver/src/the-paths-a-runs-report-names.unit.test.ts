@@ -63,5 +63,26 @@ await describe({
           .toEqual(['logs/deep',],);
       },
     },),
+    it({
+      name: 'leaves out every full stop and separator a path ends with, and reads a long run of them once',
+      fn: async () => {
+        expect(pathsTheReportNames({ reportText: 'It stopped in logs/a.txt/...\n', },),)
+          .toEqual(['logs/a.txt',],);
+        /**
+         A run that ends on a letter, so none of its full stops may be left out and each could start the search again.
+         */
+        const text = `logs/${'.'.repeat(300_000,)}a`;
+        /**
+         The processor time used before the search, in microseconds.
+         */
+        const before = process.cpuUsage();
+        expect(pathsTheReportNames({ reportText: text, },),).toEqual([text,],);
+        /**
+         What the search used, which is seconds when it starts again at each character and a few milliseconds when it does not.
+         */
+        const { user, } = process.cpuUsage(before,);
+        expect(user,).toBeLessThan(1_000_000,);
+      },
+    },),
   ],
 },);

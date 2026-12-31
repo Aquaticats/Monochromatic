@@ -292,6 +292,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-jsonc-edit"
 version = "0.2.1"
 
@@ -303,6 +307,7 @@ dependencies = [
  "ignore",
  "libc",
  "monochromatic-catalog-specifier",
+ "monochromatic-empty-home",
  "serde_json",
  "tempfile",
 ]

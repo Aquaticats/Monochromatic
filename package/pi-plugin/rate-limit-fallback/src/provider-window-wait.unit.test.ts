@@ -9,13 +9,13 @@
  */
 
 import { setImmediate, } from 'node:timers/promises';
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   normalizeContext,
   type Api,
   type Model,
   type TranscriptContext,
 } from '@earendil-works/pi-ai';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, { FAILED_REQUEST_HOLD_MS, requestWaitBudget, waitDuration, } from '../dist/final/node/index.mjs';
 import { labelOf, WRITER_TARGETS, } from './member-order-fixture.ts';
 import {

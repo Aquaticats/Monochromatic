@@ -5,6 +5,11 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   fauxAssistantMessage,
   fauxProvider,
   getCurrentSystemPrompt,
@@ -12,11 +17,6 @@ import {
   type SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import type { SessionEntry, } from '@earendil-works/pi-coding-agent';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   type AdvisorConfig,
   type AdvisorDefaultRanking,

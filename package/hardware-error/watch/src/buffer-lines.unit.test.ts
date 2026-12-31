@@ -1,9 +1,9 @@
-import { readBufferLine, } from './buffer-lines.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { readBufferLine, } from './buffer-lines.ts';
 
 /**
  One line of this machine's ring buffer, built the way `print_time` in `kernel/printk/printk.c` formats a

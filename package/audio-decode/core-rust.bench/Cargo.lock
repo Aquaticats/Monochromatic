@@ -73,18 +73,22 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 name = "monochromatic-audio-decode"
 version = "0.1.0"
 dependencies = [
- "aac-decoder",
  "opus1",
  "oxideav-opus",
+ "rusty-aac-decoder",
+ "rusty-mp3-decoder",
+ "rusty_vorbis",
 ]
 
 [[package]]
 name = "monochromatic-audio-decode-bench"
 version = "0.1.0"
 dependencies = [
+ "aac-decoder",
  "monochromatic-audio-decode",
  "monochromatic-speed-comparison-in-turns",
  "opus",
+ "rusty_aac",
  "symphonia",
  "truepeak-core",
 ]
@@ -216,6 +220,26 @@ dependencies = [
  "strength_reduce",
  "transpose",
 ]
+
+[[package]]
+name = "rusty-aac-decoder"
+version = "2.3.1"
+
+[[package]]
+name = "rusty-mp3-decoder"
+version = "1.9.0"
+
+[[package]]
+name = "rusty_aac"
+version = "2.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ad17919c00d7ccf33302170fb417709c4090fd76d4c9e842a94043ca371aa33e"
+
+[[package]]
+name = "rusty_vorbis"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af3ee5c30215b1927391f20706fa0840de3e04985cb47672e6b543794d963e95"
 
 [[package]]
 name = "shlex"

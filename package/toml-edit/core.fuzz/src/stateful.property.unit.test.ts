@@ -18,6 +18,11 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   type Arbitrary,
   array,
   assert,
@@ -31,11 +36,6 @@ import {
   tuple,
 } from 'fast-check';
 
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   emptyTomlEdit,
   parseTomlEdit,

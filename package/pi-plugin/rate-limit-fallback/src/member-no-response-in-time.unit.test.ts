@@ -5,11 +5,11 @@
  */
 
 import { setImmediate, } from 'node:timers/promises';
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   isRetryableAssistantError,
   type AssistantMessageEvent,
 } from '@earendil-works/pi-ai';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, {
   answersWithSentence,
   FAILED_REQUEST_HOLD_MS,

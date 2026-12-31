@@ -49,17 +49,17 @@ pub(super) fn unsupported(reason: &'static str) -> io::Error {
 /// type Element = { id: number, end?: bigint };
 /// ```
 #[derive(Clone, Copy)]
-pub(super) struct Element {
+pub struct Element {
     /// Includes the marker bit as in FFmpeg's Matroska identifier table.
-    pub(super) id: u32,
+    pub id: u32,
     /// Absent if all data bits in the EBML size field were set.
-    pub(super) end: Option<u64>,
+    pub end: Option<u64>,
 }
 
 /// Checked conversion from a possibly open-ended container to a sized field.
 impl Element {
     /// Reject indefinite lengths wherever the caller needs a finite boundary.
-    pub(super) fn limit(self) -> io::Result<u64> {
+    pub fn limit(self) -> io::Result<u64> {
         return self.end.ok_or_else(|| {
             return invalid("Unexpected unknown-size Matroska element");
         });
@@ -68,7 +68,7 @@ impl Element {
 
 /// Source cursor and count of bytes actually read.
 /// Skipped media never enters that count.
-pub(super) struct Input<R> {
+pub struct Input<R> {
     /// A held reader,
     /// file or in-memory source supplied by the player.
     pub(super) source: BufReader<R>,
@@ -90,9 +90,29 @@ const PAYLOAD_BITS: u32 = u8::BITS - 1;
 
 /// Read elements without letting any child escape its parent.
 impl<R: Read + Seek> Input<R> {
+    /// Open a buffered cursor at the current byte position for metadata readers.
+    /// The caller owns the input and may start at an offset within another file.
+    /// After an I/O failure the handle may have moved.
+    /// Discard this cursor on error.
+    pub fn open(mut source: R) -> io::Result<Self> {
+        let at = source.stream_position()?;
+        return Ok(Self {
+            source: BufReader::new(source),
+            at,
+            read: 0,
+            budget: None,
+        });
+    }
+
+    /// Current absolute byte offset,
+    /// excluding bytes buffered for future reads.
+    pub fn position(&self) -> u64 {
+        return self.at;
+    }
+
     /// Reposition within the buffer when possible,
     /// including jumps back to a recent packet.
-    pub(super) fn jump(
+    pub fn jump(
         &mut self,
         offset: u64,
     ) -> io::Result<()> {
@@ -135,7 +155,7 @@ impl<R: Read + Seek> Input<R> {
 
     /// Check the absolute end before performing a read,
     /// even if the caller supplies the buffer.
-    pub(super) fn fill(
+    pub fn fill(
         &mut self,
         bytes: &mut [u8],
         limit: Option<u64>,
@@ -158,7 +178,7 @@ impl<R: Read + Seek> Input<R> {
 
     /// Skip an already checked payload or its remaining bytes,
     /// without reading its contents.
-    pub(super) fn skip(
+    pub fn skip(
         &mut self,
         end: u64,
     ) -> io::Result<()> {
@@ -203,7 +223,7 @@ impl<R: Read + Seek> Input<R> {
 
     /// Read one child header.
     /// EOF is valid only at a known boundary or in an open-ended parent.
-    pub(super) fn next(
+    pub fn next(
         &mut self,
         limit: Option<u64>,
     ) -> io::Result<Option<Element>> {
@@ -259,12 +279,14 @@ impl<R: Read + Seek> Input<R> {
     }
 
     /// Read a big-endian integer with optional sign extension for DiscardPadding.
-    pub(super) fn integer(
+    pub fn integer(
         &mut self,
         end: u64,
         signed: bool,
     ) -> io::Result<u64> {
-        let size = end - self.at;
+        let size = end
+            .checked_sub(self.at)
+            .ok_or_else(|| return invalid("Matroska integer already overread"))?;
         if size > MAX_WIDTH as u64 {
             return Err(invalid("Matroska integer exceeds eight bytes"));
         }

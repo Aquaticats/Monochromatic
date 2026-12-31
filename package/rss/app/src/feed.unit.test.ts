@@ -4,12 +4,12 @@
  before any response exists.
  */
 
-import { logger, } from '@monochromatic-dev/logger-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { logger, } from '@monochromatic-dev/logger-core/ts';
 
 import { getSortedFeeds, } from '../dist/final/node/testing.mjs';
 

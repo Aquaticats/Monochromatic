@@ -482,3 +482,51 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# Run the imported decoder's own tests as well as the integration comparisons.
+adhoc_tool(
+    name="test.aac",
+    runnable="//:cargo",
+    args=[
+        "nextest",
+        "run",
+        "--release",
+        "--manifest-path",
+        "src/vendor/rusty-aac-decoder/Cargo.toml",
+        "--target-dir",
+        "target/aac-tests",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["src/vendor/rusty-aac-decoder/**", "../../../.gitignore"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# Run the imported decoder's own tests as well as the integration comparisons.
+adhoc_tool(
+    name="test.mp3",
+    runnable="//:cargo",
+    args=[
+        "nextest",
+        "run",
+        "--release",
+        "--manifest-path",
+        "src/vendor/rusty-mp3-decoder/Cargo.toml",
+        "--target-dir",
+        "target/mp3-tests",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["src/vendor/rusty-mp3-decoder/**", "../../../.gitignore"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)

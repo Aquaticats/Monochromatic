@@ -1,11 +1,11 @@
 import { join, } from 'node:path';
 import { mkdtempDisposable, } from 'node:fs/promises';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import type { JournalRead, } from './alert-journal.ts';
 import type { Notification, } from './alert-message.ts';
 import type { AlertRequest, UnitOutcome, } from './alert-outcome.ts';

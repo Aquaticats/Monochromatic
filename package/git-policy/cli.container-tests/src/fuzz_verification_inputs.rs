@@ -3,7 +3,6 @@
 //! Why:
 //!  The fuzz package links the container-test,
 //!  end-to-end and mutation libraries,
-//!  and the container-test library's empty-home test harness,
 //!  so its build and planted-control snapshots need those crates beside the wrapper crates.
 //!  Ordinary wrapper snapshots do not compile the fuzz sidecar and keep their own entry list.
 //!
@@ -79,7 +78,6 @@ use std::path::Path;
 ///   'git-policy/cli.e2e',
 ///   'git-policy/cli.mutation',
 ///   'mutation-test/cli-cargo-mutants',
-///   'test-harness/empty-home-rust',
 /// ] as const;
 /// ```
 pub const VERIFICATION_CRATES: &[&str] = &[
@@ -88,7 +86,6 @@ pub const VERIFICATION_CRATES: &[&str] = &[
     "git-policy/cli.e2e",
     "git-policy/cli.mutation",
     "mutation-test/cli-cargo-mutants",
-    "test-harness/empty-home-rust",
 ];
 
 /// What:
@@ -106,7 +103,6 @@ pub const VERIFICATION_CRATES: &[&str] = &[
 ///   'git-policy/cli.e2e': ['Cargo.toml', 'Cargo.lock', 'src', 'fixtures/concurrent-commit-suite/current-service/catalog.json'],
 ///   'git-policy/cli.mutation': ['Cargo.toml', 'Cargo.lock', 'src'],
 ///   'mutation-test/cli-cargo-mutants': ['Cargo.toml', 'Cargo.lock', 'src'],
-///   'test-harness/empty-home-rust': ['Cargo.toml', 'Cargo.lock', 'src'],
 /// } as const;
 /// ```
 pub const VERIFICATION_CRATE_ENTRIES: &[CrateSnapshotEntries] = &[
@@ -138,10 +134,6 @@ pub const VERIFICATION_CRATE_ENTRIES: &[CrateSnapshotEntries] = &[
     },
     CrateSnapshotEntries {
         crate_folder: "mutation-test/cli-cargo-mutants",
-        names: &["Cargo.toml", "Cargo.lock", "src"],
-    },
-    CrateSnapshotEntries {
-        crate_folder: "test-harness/empty-home-rust",
         names: &["Cargo.toml", "Cargo.lock", "src"],
     },
 ];

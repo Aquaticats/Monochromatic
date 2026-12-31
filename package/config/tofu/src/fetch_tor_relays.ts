@@ -4,6 +4,10 @@ import {
   stat,
   writeFile,
 } from 'node:fs/promises';
+import {
+  isIPv4,
+  isIPv6,
+} from 'node:net';
 import { join, } from 'node:path';
 import { json, } from 'node:stream/consumers';
 
@@ -181,7 +185,7 @@ function isOnionooResponse(value: unknown,): value is OnionooResponse {
  @param address - Onionoo OR address text.
  
  @returns CIDR string for port-443 endpoint, or {@link NO_ORPORT_443_CIDR}
-   for other ports.
+   for other ports and for text that is no IP address, which must not reach the firewall.
  
  @example
  ```ts
@@ -192,12 +196,14 @@ function parseOrPort443Cidr(address: string,): string | NoOrPort443Cidr {
   if (address.startsWith('[',)
     && address
       .endsWith(']:443',)) {
-    return `${
-      address.slice(
-        1,
-        address.indexOf(']',),
-      )
-    }/128`;
+    /**
+     IPv6 address between the brackets.
+     */
+    const ip = address.slice(
+      1,
+      address.indexOf(']',),
+    );
+    return isIPv6(ip,) ? `${ip}/128` : NO_ORPORT_443_CIDR;
   }
 
   if ((!address.endsWith(':443',))
@@ -211,12 +217,14 @@ function parseOrPort443Cidr(address: string,): string | NoOrPort443Cidr {
   if (portSeparatorIndex === (-1))
     return NO_ORPORT_443_CIDR;
 
-  return `${
-    address.slice(
-      0,
-      portSeparatorIndex,
-    )
-  }/32`;
+  /**
+   IPv4 address before the port.
+   */
+  const ip = address.slice(
+    0,
+    portSeparatorIndex,
+  );
+  return isIPv4(ip,) ? `${ip}/32` : NO_ORPORT_443_CIDR;
 }
 
 /**

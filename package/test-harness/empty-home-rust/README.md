@@ -49,6 +49,13 @@ A child made by `fork` leaves the folder to its parent.
 The fresh folder is removed when the process ends,
 also after a failed test.
 
+A test that asks the service manager of the person's session calls `reach_the_real_session()` first.
+It gives the process the `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` it was started with,
+and the home stays the empty one.
+Without it such a test finds no manager,
+and a suite that leaves such tests out stays green while it checks less:
+compare how many tests ran before and after a package takes this crate in.
+
 A test that needs something real in the account home names it with:
 
 ```rust monochromatic-lint-skip-rustdoc

@@ -3,6 +3,11 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   type TemporaryDirectory,
   usingTempDirectory,
 } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
@@ -10,12 +15,6 @@ import {
   dirname,
   join,
 } from 'node:path';
-
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   askUserQuestionConfigPath,

@@ -475,7 +475,6 @@ adhoc_tool(
         "HOME",
         "CARGO_HOME",
         "RUSTUP_HOME",
-        "CARGO_SHADOW_PUSH_CHECK=1",
         "XDG_RUNTIME_DIR",
         "DBUS_SESSION_BUS_ADDRESS",
     ],

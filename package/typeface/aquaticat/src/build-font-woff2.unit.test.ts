@@ -20,14 +20,14 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { SubprocessError, } from 'nano-spawn';
-
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { SubprocessError, } from 'nano-spawn';
+
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { convertToWoff2, } from './build-font-woff2.ts';
 

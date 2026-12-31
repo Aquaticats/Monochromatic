@@ -24,6 +24,7 @@ import {
   expectWithinTimesOfControl,
   it,
   type TimeAgainstControl,
+  realHomePath,
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
@@ -31,6 +32,9 @@ import {
   SITE_TIMEOUT_MILLISECONDS,
 } from './stand-in-gradle-build.ts';
 import { stageFor, } from './stand-in-build-stage.ts';
+
+// The wrapper of a build downloads its Gradle into the Gradle folder of the real home, which holds tools of the machine.
+process.env.GRADLE_USER_HOME ??= realHomePath('.gradle',);
 
 /**
  How long one build may take: a cold Gradle compiles its scripts first, and a site that hangs is waited for.

@@ -15,6 +15,10 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import {
+  describe,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   fixtureGitEnvironment,
@@ -26,10 +30,6 @@ import {
   findRootCached,
   PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
-import {
-  describe,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import spawn, { type SubprocessError, } from 'nano-spawn';
 
 import type { EstimateSnapshot, } from '../dist/final/node/exports-for-built-artifact-tests.mjs';

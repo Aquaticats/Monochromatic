@@ -18,13 +18,13 @@ import type {
   ExecResult,
   VmInfo,
 } from '@monochromatic-dev/mvm-cli/ts';
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import type { ToolCallResult, ToolEntry, } from '@monochromatic-dev/mcp-stdio/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import type { ToolCallResult, ToolEntry, } from '@monochromatic-dev/mcp-stdio/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   mkdtemp,

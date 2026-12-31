@@ -6,6 +6,7 @@
  */
 
 import { setImmediate, } from 'node:timers/promises';
+import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import {
   createAssistantMessageEventStream,
   lazyStream,
@@ -15,7 +16,6 @@ import {
   type Model,
 } from '@earendil-works/pi-ai';
 import { streamSimple as streamCompletions, } from '@earendil-works/pi-ai/api/openai-completions';
-import { describe, expect, it, } from '@monochromatic-dev/test-harness-core/ts';
 import extension, {
   FAILED_REQUEST_HOLD_MS,
   isSpentQuotaStatus,

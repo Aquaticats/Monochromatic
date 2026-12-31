@@ -18,17 +18,17 @@ import {
 import { join, } from 'node:path';
 import { setTimeout as delay, } from 'node:timers/promises';
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   NO_BUS,
   startRecordingService,
   type RecordedCall,
 } from '@monochromatic-dev/desktop-notification-core/ts/recording-service-fixture.ts';
 import { buildRustPrograms, } from '@monochromatic-dev/desktop-notification-core/ts/rust-programs-fixture.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import { classifyRecord, } from './classify.ts';
 import {
   BYTES_PER_KIBIBYTE,

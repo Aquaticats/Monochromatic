@@ -34,14 +34,13 @@ import {
 } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import opentype from 'opentype.js';
-
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import opentype from 'opentype.js';
 
 import { SIDE_BEARING, } from './build-font-metrics.ts';
 import { parseSvg, } from './parse-svg.ts';

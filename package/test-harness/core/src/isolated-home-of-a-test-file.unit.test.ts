@@ -1,13 +1,13 @@
 /**
- Controls the environment a unit test file of an opted-in package runs in: a
+ Controls the environment a unit test file runs in: a
  fresh home, its XDG folders and its temporary folder before any other import
  of the file loads, no session bus or runtime folder of the runner, and the
  folder removed after the file ends, even when it fails. A file that is killed
  leaves only its own folder under the stand-in real home's `temp/agent`.
 
- A forgetful test file writes into the home it is given; with the setting it
- leaves the stand-in real home untouched, and without the setting the same
- write lands there, which shows the stand-in is a real target.
+ A forgetful test file writes into the home it is given and leaves the stand-in
+ real home untouched. The same write of a program that is no unit test file
+ lands there, which shows the stand-in is a real target.
 
  @module
  */
@@ -131,23 +131,32 @@ async function writeImportReader(folder: string,): Promise<void> {
 }
 
 /**
- Writes a package whose manifest carries the empty-home setting or not, with
- one fixture test file.
+ Name of a fixture that is a unit test file.
+ */
+const UNIT_TEST_FILE = 'a.unit.test.ts';
+
+/**
+ Name of a fixture that loads the harness and is no unit test file.
+ */
+const OTHER_PROGRAM = 'a-program.ts';
+
+/**
+ Writes a package with one fixture that loads the harness.
 
  @param root - temporary root holding the package
- @param setting - whether the manifest opts the package in
+ @param name - file name of the fixture
  @param body - statements of the fixture file after its imports
 
  @returns path of the fixture test file
  */
 async function makePackage({
   body,
+  name = UNIT_TEST_FILE,
   root,
-  setting,
 }: {
   readonly body: string;
+  readonly name?: string;
   readonly root: string;
-  readonly setting: boolean;
 },): Promise<string> {
   const packageFolder = join(root, 'package',);
   await mkdir(join(packageFolder, 'src',), { recursive: true, },);
@@ -156,11 +165,10 @@ async function makePackage({
     JSON.stringify({
       name: 'fixture-package',
       type: 'module',
-      ...(setting ? { emptyHomeForTests: true, } : {}),
     },),
   );
   await writeImportReader(packageFolder,);
-  const file = join(packageFolder, 'src', 'a.unit.test.ts',);
+  const file = join(packageFolder, 'src', name,);
   await writeFile(
     file,
     [
@@ -355,7 +363,6 @@ await describe({
         const file = await makePackage({
           body: REPORTING_BODY,
           root: root.path,
-          setting: true,
         },);
         const run = await runFixture({ file, home, },);
         expect(run.status,).toBe(0,);
@@ -392,7 +399,6 @@ await describe({
         const file = await makePackage({
           body: REPORTING_BODY,
           root: root.path,
-          setting: true,
         },);
         const run = await runFixture({
           args: [`--import=${REFUSE_A_TEST_FILE_THAT_RAN_NO_TEST}`,],
@@ -407,7 +413,7 @@ await describe({
       },
     },),
     it({
-      name: 'leaves a package without the setting running as before',
+      name: 'leaves a program that is no unit test file the environment it was given',
       fn: async () => {
         await using root = await temporaryRoot('isolated-home-off-',);
         const home = join(root.path, 'stand-in-home',);
@@ -415,7 +421,7 @@ await describe({
         const file = await makePackage({
           body: REPORTING_BODY,
           root: root.path,
-          setting: false,
+          name: OTHER_PROGRAM,
         },);
         const run = await runFixture({ file, home, },);
         expect(run.status,).toBe(0,);
@@ -440,7 +446,6 @@ await describe({
         const file = await makePackage({
           body: 'throw new Error(\'fixture fails\');',
           root: root.path,
-          setting: true,
         },);
         const run = await runFixture({ file, home, },);
         expect(run.status,).not.toBe(0,);
@@ -463,7 +468,6 @@ await describe({
             'await new Promise(() => {});',
           ].join('\n',),
           root: root.path,
-          setting: true,
         },);
         const env: NodeJS.ProcessEnv = {
           ...process.env,
@@ -520,7 +524,6 @@ await describe({
             '});',
           ].join('\n',),
           root: root.path,
-          setting: true,
         },);
         const run = await runFixture({ file, home, },);
         expect(run.status,).toBe(0,);
@@ -531,7 +534,7 @@ await describe({
       },
     },),
     it({
-      name: 'a forgetful write into the home leaves the stand-in real home untouched, and the same write without the setting lands there',
+      name: 'a forgetful write into the home leaves the stand-in real home untouched, and the same write of a program that is no unit test file lands there',
       fn: async () => {
         await using root = await temporaryRoot('isolated-home-write-',);
         const home = join(root.path, 'stand-in-home',);
@@ -553,7 +556,6 @@ await describe({
         const optedIn = await makePackage({
           body: writeBody,
           root: join(root.path, 'in',),
-          setting: true,
         },);
         const forgotten = join(home, 'forgotten.txt',);
         const optedInRun = await runFixture({ file: optedIn, home, },);
@@ -562,7 +564,7 @@ await describe({
         const optedOut = await makePackage({
           body: writeBody,
           root: join(root.path, 'out',),
-          setting: false,
+          name: OTHER_PROGRAM,
         },);
         const optedOutRun = await runFixture({ file: optedOut, home, },);
         expect(optedOutRun.status,).toBe(0,);

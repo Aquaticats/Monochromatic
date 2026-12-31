@@ -69,6 +69,8 @@ libc = { workspace = true }
 [dev-dependencies]
 # Disposable directories for the workspace and PATH fixtures.
 tempfile = { workspace = true }
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 
 # Every pnpm run starts through this binary, so startup latency matters. A smaller, abort-on-panic,
 # link-time-optimized binary starts fastest.

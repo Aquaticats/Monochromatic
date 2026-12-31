@@ -3,12 +3,6 @@
 version = 4
 
 [[package]]
-name = "aac-decoder"
-version = "0.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "311852a19f207db3aed8f3f582a16b722ef4e32267964d026b7accd49ab3c195"
-
-[[package]]
 name = "anyhow"
 version = "1.0.105"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -171,9 +165,11 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 name = "monochromatic-audio-decode"
 version = "0.1.0"
 dependencies = [
- "aac-decoder",
  "opus1",
  "oxideav-opus",
+ "rusty-aac-decoder",
+ "rusty-mp3-decoder",
+ "rusty_vorbis",
 ]
 
 [[package]]
@@ -301,6 +297,20 @@ dependencies = [
  "linux-raw-sys",
  "windows-sys 0.101.0",
 ]
+
+[[package]]
+name = "rusty-aac-decoder"
+version = "2.3.1"
+
+[[package]]
+name = "rusty-mp3-decoder"
+version = "1.9.0"
+
+[[package]]
+name = "rusty_vorbis"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af3ee5c30215b1927391f20706fa0840de3e04985cb47672e6b543794d963e95"
 
 [[package]]
 name = "serde"

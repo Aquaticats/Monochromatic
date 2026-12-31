@@ -13,12 +13,12 @@
  @module
  */
 
-import { stripSourceComments, } from '@monochromatic-dev/container-limit-core/ts/source-text-without-comments.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { stripSourceComments, } from '@monochromatic-dev/container-limit-core/ts/source-text-without-comments.ts';
 
 import { librarySourceTexts, } from '../dist/final/node/index.mjs';
 

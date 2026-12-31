@@ -362,6 +362,27 @@ and has to name a recorded failure that nothing else catches
 
 What else is needed is not decided.
 
+## A check starts only for the shared files its job uses
+
+On 2026-12-31 the owner was shown that about twenty checks started again and again for files they never use,
+and chose in the question tool:
+
+> 1. Only what the job uses (Recommended)
+
+The option said that a program follows each job,
+which scripts it runs and which other scripts those load,
+that only these count,
+plus the root settings files,
+and that the nightly run still starts all of these checks.
+It named a saving of about 200 machine minutes a day.
+The finished rule,
+replayed over the runs of 2026-12-30,
+saves 129 of 648,
+because many of these checks also read other packages through their dependencies.
+How it works stands in the README of
+[`core-exec`](../../package/monorepo-task/core-exec/README.md),
+under "A change under `package/monorepo-task/`".
+
 ## Nothing is measured when the answer changes nothing
 
 > Why would you waste time and compute for a long measure for stuff we're going to get rid of anyway?

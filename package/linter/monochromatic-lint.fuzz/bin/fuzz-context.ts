@@ -238,6 +238,14 @@ async function copyPackages({
       destination: 'jsonc-edit/core-rust.fuzz',
       fuzz: true,
     },
+    {
+      source: resolve(
+        source,
+        '../../fs-path/tool-folders-rust',
+      ),
+      destination: 'fs-path/tool-folders-rust',
+      fuzz: false,
+    },
   ];
   await mapInSequence({
     items: packages,

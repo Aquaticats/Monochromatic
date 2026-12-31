@@ -4,12 +4,12 @@
  declares, which made the render throw `raw.replaceAll is not a function`.
  */
 
-import { parseAtomFeed, parseRssFeed, } from 'feedsmith';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { parseAtomFeed, parseRssFeed, } from 'feedsmith';
 
 import {
   getSortedItems,

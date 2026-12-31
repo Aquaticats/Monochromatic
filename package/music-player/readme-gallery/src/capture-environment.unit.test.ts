@@ -7,6 +7,10 @@
 
 import { join, } from 'node:path';
 
+import {
+  describe,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
 import {
   DEFAULT_UNIT_LIMITS,
@@ -14,10 +18,6 @@ import {
 } from '@monochromatic-dev/music-player-desktop-e2e/ts/session-launch.ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { commandStartEnvironment, } from '@monochromatic-dev/test-harness-core/ts/time-a-program-run-of-a-command.ts';
-import {
-  describe,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 import {
   captureAddressesFromProcess,

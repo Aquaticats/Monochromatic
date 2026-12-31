@@ -514,26 +514,25 @@ fn write_a_program(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheTask(state: string): Ran  // runTheTaskFor(TEST_TASK, state)
+/// function runTheTask(state: string): Ran  // runTheTaskIn(state, false)
 /// ```
 fn run_the_task(state: &str) -> Ran {
-    return run_the_task_for("//package/cargo-shadow/cli:test", state, false);
+    return run_the_task_in(state, false);
 }
 
-/// `fn run_the_task_for(task: &str, state: &str) -> Ran` makes a folder of its own,
+/// `fn run_the_task_in(state: &str, own_runtime: bool) -> Ran` makes a folder of its own,
 /// writes the three stand-ins and the two directories a program of this account expects,
-/// and runs the task's own script under the named task with `PATH` beginning at the stand-ins.
+/// and runs the task's own script with `PATH` beginning at the stand-ins.
 /// Why:
-/// Every control differs only in the task and state it names,
+/// Every control differs only in the state and the runtime folder it names,
 /// so the fixture lives here once,
 /// and a control that forgot one of these settings would write under the account's `HOME` or reach a real manager.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheTaskFor(task: string, state: string): Ran  // mkdtemp, write stand-ins, spawnSync('node', ['--input-type=module-typescript', '--eval', script], { env })
+/// function runTheTaskIn(state: string, ownRuntime: boolean): Ran  // mkdtemp, write stand-ins, spawnSync('node', ['--input-type=module-typescript', '--eval', script], { env })
 /// ```
-fn run_the_task_for(
-    task: &str,
+fn run_the_task_in(
     state: &str,
     own_runtime: bool,
 ) -> Ran {
@@ -655,7 +654,7 @@ fn run_the_task_for(
     // command.cwd(folder.path());
     // ```
     command.current_dir(folder.path());
-    // What:     `env` sets the four variables the run reads, marks whether this is the push-check task, `env_remove`
+    // What:     `env` sets the four variables the run reads, `env_remove`
     //           takes the session bus away, and `state` is the stand-in's own answer.
     // Why:      The bus address would let anything the task started ask this machine's session bus, even with a `HOME` of
     //           its own, which the driver's rules forbid for this machine.
@@ -663,7 +662,6 @@ fn run_the_task_for(
     // In TS you'd write (pseudocode):
     // ```ts
     // command.env('HOME', home).env('XDG_RUNTIME_DIR', runtime).env('PATH', path)
-    //   .env('CARGO_SHADOW_PUSH_CHECK', task === PUSH_CHECK_TASK ? '1' : '0')
     //   .env('CARGO_SHADOW_TEST_TASK_STANDIN', state).env('CARGO_SHADOW_TEST_TASK_CALLS', calls)
     //   .env('CARGO_SHADOW_TEST_TASK_MANAGER_CALLS', managerCalls).envDelete('DBUS_SESSION_BUS_ADDRESS');
     // ```
@@ -680,14 +678,6 @@ fn run_the_task_for(
         command.env_remove("DBUS_SESSION_BUS_ADDRESS");
         command.env_remove("CARGO_SHADOW_TESTS_OWN_RUNTIME");
     }
-    command.env(
-        "CARGO_SHADOW_PUSH_CHECK",
-        if task == "//package/cargo-shadow/cli:test:push-check" {
-            "1"
-        } else {
-            "0"
-        },
-    );
     command.env("PATH", &path);
     command.env("CARGO_SHADOW_TEST_TASK_STANDIN", state);
     command.env("CARGO_SHADOW_TEST_TASK_CALLS", &calls);
@@ -912,28 +902,24 @@ fn a_whole_run_that_passed_ends_with_zero() {
 /// two tests fail by naming themselves not run,
 /// and a passing control prints the same wording.
 /// Why:
-/// The push-check task on GitHub's runner takes this path;
+/// A machine that gives a scope but lacks something else a test needs takes this path,
+/// and it ends there like a run on a host without a scope;
 /// a passing control that prints the not-run line must not be listed as left out or count toward the accounting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('accepts a delegated run that left out exactly the failed not-run tests', () => { ... });
+/// it('leaves out exactly the failed not-run tests of a delegated run', () => { ... });
 /// ```
 #[test]
 fn a_delegated_run_that_left_out_failed_tests_keeps_the_suite_accounting_exact() {
-    let ran: Ran = run_the_task_for(
-        "//package/cargo-shadow/cli:test:push-check",
-        "delegated-left-out",
-        false,
-    );
-    assert_the_ending(&ran, 0);
+    let ran: Ran = run_the_task_in("delegated-left-out", false);
+    assert_the_ending(&ran, TESTS_LEFT_OUT_STATUS);
     assert!(
         ran.stderr.contains("2 tests will not run here")
             && !ran
                 .stderr
-                .contains("a_control_that_printed_the_line_and_passed")
-            && ran.stderr.contains("the push-check task accepts"),
-        "the delegated run did not leave out exactly the failed not-run tests or did not accept them; the run wrote:\n{}",
+                .contains("a_control_that_printed_the_line_and_passed"),
+        "the delegated run did not leave out exactly the failed not-run tests; the run wrote:\n{}",
         ran.stderr
     );
 }
@@ -1027,53 +1013,6 @@ fn a_run_that_failed_keeps_the_failure_status() {
 }
 
 /// What:
-/// `fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests()` drives the arm where this host cannot
-/// give the tests a delegated control group and the push-check task ran.
-/// Why:
-/// Pants maps any nonzero task status to its own failure status,
-/// so the push-check task reports success for a degraded run whose own ending is 69,
-/// after printing every test it left out and its reason.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// it('reports status 0 for the push-check task on a degraded run', () => { const ran = runTheTaskFor(PUSH_CHECK_TASK, 'left-out'); assertTheEnding(ran, 0); expect(ran.stderr).toContain('2 tests will not run here'); });
-/// ```
-#[test]
-fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests() {
-    let ran: Ran = run_the_task_for(
-        "//package/cargo-shadow/cli:test:push-check",
-        "left-out",
-        false,
-    );
-    assert_the_ending(&ran, 0);
-    assert!(
-        ran.stderr.contains("2 tests will not run here")
-            && ran.stderr.contains("the push-check task accepts"),
-        "the push-check task did not name the tests it left out and say it accepted them; the run wrote:\n{}",
-        ran.stderr
-    );
-}
-
-/// What:
-/// `fn the_push_check_task_keeps_a_failed_test_status()` drives the push-check task where one test that ran failed.
-/// Why:
-/// Accepting the left-out ending must never turn a failed test into success.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// it('keeps 100 for the push-check task when a test failed', () => { assertTheEnding(runTheTaskFor(PUSH_CHECK_TASK, 'left-out-and-failed'), 100); });
-/// ```
-#[test]
-fn the_push_check_task_keeps_a_failed_test_status() {
-    let ran: Ran = run_the_task_for(
-        "//package/cargo-shadow/cli:test:push-check",
-        "left-out-and-failed",
-        false,
-    );
-    assert_the_ending(&ran, FAILED_TEST_STATUS);
-}
-
-/// What:
 /// `fn the_task_refuses_arguments_after_a_double_dash()` drives the arm where a person passes a word after `--`.
 /// Why:
 /// The task takes no arguments and must refuse them before running the suite,
@@ -1121,7 +1060,7 @@ fn the_task_refuses_arguments_after_a_double_dash() {
 /// ```
 #[test]
 fn the_test_task_gives_host_tests_a_disposable_runtime_and_asks_no_session_bus() {
-    let ran: Ran = run_the_task_for("//package/cargo-shadow/cli:test", "left-out", true);
+    let ran: Ran = run_the_task_in("left-out", true);
     assert_the_ending(&ran, TESTS_LEFT_OUT_STATUS);
     assert!(
         !ran.podman_calls.is_empty(),
@@ -1175,11 +1114,7 @@ fn the_test_task_gives_host_tests_a_disposable_runtime_and_asks_no_session_bus()
 /// ```
 #[test]
 fn a_folder_a_test_left_closed_changes_no_ending() {
-    let ran: Ran = run_the_task_for(
-        "//package/cargo-shadow/cli:test",
-        "leaves-a-closed-folder",
-        true,
-    );
+    let ran: Ran = run_the_task_in("leaves-a-closed-folder", true);
     assert_the_ending(&ran, TESTS_LEFT_OUT_STATUS);
     assert!(
         !ran.stderr.contains("stays behind") && !ran.stderr.contains("could not be opened"),

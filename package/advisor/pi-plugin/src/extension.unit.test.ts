@@ -5,6 +5,11 @@
  */
 
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   fauxAssistantMessage,
   fauxProvider,
   getCurrentSystemPrompt,
@@ -17,11 +22,6 @@ import type {
   ExtensionContext,
   ModelRegistry,
 } from '@earendil-works/pi-coding-agent';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import { withEnvironmentVariable, } from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import advisor, {
   type AdvisorConfig,

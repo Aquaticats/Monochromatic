@@ -11,13 +11,13 @@ import {
 import { join, } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
-import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
-import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { commandStartEnvironment, } from '@monochromatic-dev/test-harness-core/ts/time-a-program-run-of-a-command.ts';
 import {
   describe,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { commandStartEnvironment, } from '@monochromatic-dev/test-harness-core/ts/time-a-program-run-of-a-command.ts';
 
 /**
  The program itself.

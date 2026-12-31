@@ -25,6 +25,7 @@ use std::io::{
 /// The playback probe uses the ordinary WAVE reader with footer inspection disabled.
 use super::{
     WaveReader,
+    format::Encoding,
     header,
 };
 
@@ -97,7 +98,14 @@ impl<R: Read + Seek> WaveProbe<R> {
         // the frame count down to a power of two before applying the reader's byte bound.
         const PACKETS_PER_SECOND: u32 = 10;
         let frames = (reader.rate() / PACKETS_PER_SECOND).max(1);
-        let block = (1_usize << frames.ilog2()).min(reader.block_limit());
+        let block = match reader.header.format.encoding {
+            // A compressed block is the smallest independently decodable input.
+            Encoding::Adpcm(layout) => usize::from(layout.frames),
+            Encoding::ALaw | Encoding::MuLaw => {
+                (crate::pcm::PACKET_FRAMES as usize).min(reader.block_limit())
+            }
+            _ => (1_usize << frames.ilog2()).min(reader.block_limit()),
+        };
         let first = Some(reader.read_frames(block)?);
         return Ok(Self::Ready(WavePlayback {
             reader,
@@ -121,7 +129,8 @@ impl<R: Read + Seek> WavePlayback<R> {
 
     /// Upper bound used by the desktop player to avoid blocking on a slow drive.
     pub fn largest_packet_bytes(&self) -> u64 {
-        return self.block as u64 * u64::from(self.reader.header.format.frame_bytes);
+        let format = &self.reader.header.format;
+        return self.block as u64 * u64::from(format.frame_bytes) / format.frames_per_block();
     }
 
     /// Deliver the checked first packet once,

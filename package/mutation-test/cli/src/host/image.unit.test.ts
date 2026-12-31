@@ -9,7 +9,6 @@ import { CACHYOS_IMAGE_BUILD_ARGUMENT_NAME, } from '@monochromatic-dev/test-harn
 import {
   RUNTIME_IMAGE_BUILD_LIMITS,
   runtimeImageBuildArguments,
-  runtimeImageBuildEnvironment,
 } from '../../dist/final/node/index.mjs';
 
 /**
@@ -75,23 +74,6 @@ await describe({
         expect(args[args.indexOf('--image',) + 1],).toBe('localhost/mutation-test-runtime:fixture',);
         expect(args[args.indexOf('--context',) + 1],).toBe('/context',);
         expect(args[args.indexOf('--containerfile',) + 1],).toBe('/context/package/mutation-test/cli/runtime/Containerfile',);
-      },
-    },),
-  ],
-},);
-
-await describe({
-  name: runtimeImageBuildEnvironment.name,
-  children: [
-    it({
-      name: 'puts the build temporary directory on tmpfs so the build context overlay mounts on an overlay root',
-      fn: async () => {
-        const environment = runtimeImageBuildEnvironment({
-          PATH: '/fixture/bin',
-          TMPDIR: '/fixture/tmp',
-        },);
-        expect(environment.TMPDIR,).toBe('/dev/shm',);
-        expect(environment.PATH,).toBe('/fixture/bin',);
       },
     },),
   ],

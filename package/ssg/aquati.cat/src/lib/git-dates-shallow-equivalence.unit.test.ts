@@ -19,14 +19,14 @@ import {
 import { join, } from 'node:path';
 
 import {
-  logger,
-  tagged,
-} from '@monochromatic-dev/logger-core/ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  logger,
+  tagged,
+} from '@monochromatic-dev/logger-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   fixtureGitEnvironment,

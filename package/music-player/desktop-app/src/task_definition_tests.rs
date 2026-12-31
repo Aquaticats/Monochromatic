@@ -261,17 +261,6 @@ const WINDOWS_IMAGE_BUILD_BOUND: &str = "imageBuildLimitArguments({ memory: '4g'
 const TOOL_IMAGE_BUILD_BOUND: &str = "imageBuildLimitArguments(toolBound)";
 
 /// What:
-/// The temporary directory setting the shared image builder helper gives its build process.
-/// Why:
-/// Buildah's build-context overlay needs a tmpfs upper and work directory when the host root is overlayfs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const TMPFS_BUILD_TEMPORARY_DIRECTORY = "TMPDIR: '/dev/shm'";
-/// ```
-const TMPFS_BUILD_TEMPORARY_DIRECTORY: &str = "TMPDIR: '/dev/shm'";
-
-/// What:
 /// The CachyOS image build targets go through the shared image builder with their existing bounds.
 /// Why:
 /// The old tasks called `podman build` themselves,
@@ -301,10 +290,6 @@ fn every_cachyos_image_uses_the_shared_image_builder() {
         assert!(
             target.contains(expected_bound),
             "BUILD {target_name} must keep its image build bound {expected_bound}"
-        );
-        assert!(
-            target.contains(TMPFS_BUILD_TEMPORARY_DIRECTORY),
-            "BUILD {target_name} gives the shared image builder no tmpfs build temporary directory"
         );
     }
 }

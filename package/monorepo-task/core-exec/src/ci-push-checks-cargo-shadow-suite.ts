@@ -74,7 +74,7 @@ const SUITE_COMMAND: readonly string[] = [
 
 /**
  Names of the variables the suite's `test.push-check` target takes from the invoking process,
- as its `extra_env_vars` declares them. `CARGO_SHADOW_PUSH_CHECK=1` is set by that target itself and is not copied.
+ as its `extra_env_vars` declares them.
  */
 const SUITE_ENVIRONMENT_NAMES: readonly string[] = [
   'PATH',

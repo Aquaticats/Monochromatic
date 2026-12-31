@@ -86,7 +86,6 @@ fn status_with_the_private_index(
         .args(["status", "--porcelain"])
         .env("GIT_INDEX_FILE", admin.join(PENDING_INDEX_NAME))
         .env("PATH", "/usr/bin:/bin")
-        .env("HOME", repo)
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG);
     let output: std::process::Output =

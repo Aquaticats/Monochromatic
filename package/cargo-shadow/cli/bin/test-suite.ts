@@ -2,9 +2,8 @@
 
 /**
  Run the cargo-shadow test suite for the package tasks `test` and `test:push-check`.
- `test:push-check` is the push-checks workflow task: it accepts the left-out ending of a degraded run and reports
- status 0 after printing every left-out test and its reason, because Pants maps any nonzero task status to its own
- failure status. Every other ending keeps its own status.
+ `test:push-check` is the push-checks workflow task. Its machine gives every test what it needs, so a run that left a test
+ out ends there as it does for `test`, with a status of its own, which Pants reports as a failure.
  */
 
 const { spawn, spawnSync } = await import('node:child_process')
@@ -56,9 +55,6 @@ const CONTAINER_COMMAND_TIMEOUT_MS = 120_000
 let hostEnvironment = process.env
 let disposableRuntime = undefined
 const QUESTION = 'cgroup_probe_tests::probe_0_the_host_can_give_the_tests_a_delegated_scope'
-// The BUILD task `test.push-check` sets this marker: Pants answers any nonzero task status with its own failure
-// status, so this one task accepts the left-out ending itself after printing every left-out test and its reason.
-const acceptsLeftOut = process.env.CARGO_SHADOW_PUSH_CHECK === '1'
 
 const text = (result) => (result.stdout ?? '') + (result.stderr ?? '')
 const nextest = (args) => spawnSync('cargo', ['nextest', 'run', '--release', '--success-output=final', ...args], { ...CAPTURE, env: hostEnvironment })
@@ -479,10 +475,10 @@ const main = async () => {
       )
       if (contained.leftOut > 0) {
         ending(
-          acceptsLeftOut ? 0 : TESTS_LEFT_OUT_STATUS,
+          TESTS_LEFT_OUT_STATUS,
           'the tests named above were left out on the host, and some of them in the container said what they lack too; nothing that ran failed',
         )
-        return acceptsLeftOut ? 0 : TESTS_LEFT_OUT_STATUS
+        return TESTS_LEFT_OUT_STATUS
       }
       ending(0, 'every test this host can run ran here or in a container with its own user manager, and all of them passed')
       return 0
@@ -507,13 +503,6 @@ const main = async () => {
   if (status !== 0) {
     ending(status, 'the tests named above were left out, and some of the tests that ran failed, so this run ends as a failed test')
     return status
-  }
-  if (acceptsLeftOut) {
-    ending(
-      0,
-      'the tests named above were left out, and none of the tests that ran failed; the push-check task accepts the left-out ending and reports status 0',
-    )
-    return 0
   }
   ending(
     TESTS_LEFT_OUT_STATUS,

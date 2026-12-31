@@ -14,13 +14,13 @@
  @module
  */
 
-import { TOOL_LIST_REQUEST_LINES, } from '@monochromatic-dev/mcp-stdio/ts/time-a-started-server.ts';
 import {
   describe,
   expect,
   it,
   type WorkAllowed,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { TOOL_LIST_REQUEST_LINES, } from '@monochromatic-dev/mcp-stdio/ts/time-a-started-server.ts';
 import {
   expectDiskWorkOfRunWithin,
   readingEachFileOnce,

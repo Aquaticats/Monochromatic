@@ -17,6 +17,7 @@
 use monochromatic_empty_home as _;
 use monochromatic_empty_home::{
     NO_EMPTY_HOME_STATUS,
+    reach_the_real_session,
     real_home_path,
 };
 
@@ -340,6 +341,9 @@ fn helper_process() {
     if mode == "fork" {
         fork_a_child_that_exits();
     }
+    if mode == "session" {
+        reach_the_real_session();
+    }
     write_report(&report, socket_state.as_str());
     if mode == "fail" {
         panic!("the helper fails on purpose");
@@ -430,6 +434,39 @@ fn removes_the_session_bus() {
     let (report, scratch, _fake_home) = passing_child("remove-session-bus", |command, _scratch| {
         command.env("DBUS_SESSION_BUS_ADDRESS", "unix:path=stand-in");
     });
+    assert_eq!(report["DBUS_SESSION_BUS_ADDRESS"], "<absent>");
+    remove_scratch(&scratch);
+}
+
+#[test]
+fn gives_a_test_that_asks_the_session_it_was_started_with() {
+    let (report, scratch, fake_home) =
+        report_from("session-back", "session", |command, _scratch| {
+            command.env("XDG_RUNTIME_DIR", "/stand-in/session");
+            command.env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/stand-in/bus");
+        });
+    assert_eq!(report["XDG_RUNTIME_DIR"], "/stand-in/session");
+    assert_eq!(
+        report["DBUS_SESSION_BUS_ADDRESS"],
+        "unix:path=/stand-in/bus"
+    );
+    assert_ne!(
+        PathBuf::from(&report["HOME"]),
+        fake_home,
+        "the home stays the empty one"
+    );
+    remove_scratch(&scratch);
+}
+
+#[test]
+fn gives_no_session_where_the_process_was_started_with_none() {
+    let (report, scratch, _fake_home) =
+        report_from("session-none", "session", |command, _scratch| {
+            command.env_remove("XDG_RUNTIME_DIR");
+            command.env_remove("MONOCHROMATIC_REAL_RUNTIME_DIR");
+            command.env_remove("MONOCHROMATIC_REAL_SESSION_BUS");
+        });
+    assert_eq!(report["XDG_RUNTIME_DIR"], "<absent>");
     assert_eq!(report["DBUS_SESSION_BUS_ADDRESS"], "<absent>");
     remove_scratch(&scratch);
 }

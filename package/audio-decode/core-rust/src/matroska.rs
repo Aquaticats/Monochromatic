@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Stream Opus packets from the first audio track of a Matroska or WebM Segment.
+//! Stream audio packets from the first audio track of a Matroska or WebM Segment.
 //!
 //! Rust port of FFmpeg n9.1 libavformat/matroskadec.c matroska_parse_cluster,
 //! copyright 2003 to 2008 The FFmpeg Project,
 //! LGPL 2.1 or later.
 //! The block parser implements RFC 9559 lacing.
 //! The packet clock also follows
-//! the player's Symphonia fork in converting CodecDelay once at 48 kHz.
+//! the player's Symphonia fork in converting Opus CodecDelay once at 48 kHz.
+//! Other codecs use their output rates and the same nanosecond trimming rules.
 //!
 //! This reader accepts a single Segment with its tracks before the first Cluster.
 //! It handles known and unknown lengths for Segment and Cluster and skips other
@@ -19,6 +20,9 @@
 //! Decoders own pre-roll.
 //! Packet timestamps remain absolute after a seek.
 
+/// The selected audio codec determines how to measure a block.
+#[path = "matroska_codec.rs"]
+mod codec;
 /// On-demand CueTrackPositions and SeekHead offsets.
 #[path = "matroska_cues.rs"]
 mod cues;
@@ -33,7 +37,7 @@ mod cues;
 /// import * as elements from "./matroska_elements";
 /// ```
 #[path = "matroska_elements.rs"]
-mod elements;
+pub mod elements;
 /// Segment clock,
 /// first audio and moving picture selection.
 #[path = "matroska_layout.rs"]
@@ -42,6 +46,9 @@ mod layout;
 /// opening and track facts.
 #[path = "matroska_open.rs"]
 mod opening;
+/// Public packet reader for callers decoding Opus themselves.
+#[path = "matroska_opus.rs"]
+mod opus;
 /// Identify and unpack selected audio,
 /// including BlockGroup padding.
 #[path = "matroska_packets.rs"]
@@ -49,12 +56,17 @@ mod packets;
 /// Indexed random access and end-of-stream measurement.
 #[path = "matroska_seek.rs"]
 mod seeking;
-/// Convert signed block positions and trims to the Opus frame clock.
+/// Convert signed block positions and trims to the selected audio clock.
 #[path = "matroska_timing.rs"]
 mod timing;
 /// Parse the track and container information before reading audio.
 #[path = "matroska_tracks.rs"]
 mod tracks;
+pub use opus::OpusReader;
+/// Shared player path for the remaining Matroska audio codecs.
+#[path = "matroska_playback.rs"]
+mod playback;
+pub use playback::Playback;
 
 /// Consume one laced block's packets in order.
 use std::collections::VecDeque;
@@ -124,9 +136,9 @@ struct Cluster {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class OpusReader<R extends Read & Seek> { input: R; track: Track; ready: Packet[]; }
+/// class Reader<R extends Read & Seek> { input: R; track: Track; ready: Packet[]; }
 /// ```
-pub struct OpusReader<R> {
+struct Reader<R> {
     /// Lookup data from the source headers and previously visited blocks.
     index: seeking::Index,
     /// Source and exact read count.
@@ -149,35 +161,7 @@ pub struct OpusReader<R> {
 }
 
 /// Initialize and advance one sequential audio stream.
-impl<R: Read + Seek> OpusReader<R> {
-    /// Borrow the source for cancellation or freshness checks without changing its position.
-    pub fn get_ref(&self) -> &R {
-        return self.input.source.get_ref();
-    }
-
-    /// Bytes consumed by the parser,
-    /// excluding skipped payloads and unread buffered bytes.
-    pub fn bytes_read(&self) -> u64 {
-        return self.input.read;
-    }
-
-    /// OpusHead identification record.
-    /// Packet trims already include the initial delay.
-    pub fn header(&self) -> &OpusHeader {
-        return &self.track.header;
-    }
-
-    /// Track number shared by this TrackEntry and all returned blocks.
-    pub fn track_number(&self) -> u64 {
-        return self.track.number;
-    }
-
-    /// Total initial delay in 48 kHz frames,
-    /// before distributing it over packets.
-    pub fn codec_delay_frames(&self) -> u32 {
-        return self.track.delay;
-    }
-
+impl<R: Read + Seek> Reader<R> {
     /// Advance through Segment children without seeking to a distant index.
     fn segment_child(
         &mut self,
@@ -198,6 +182,30 @@ impl<R: Read + Seek> OpusReader<R> {
 
     /// Read just enough of the next cluster to supply a block of the selected track.
     fn fill(
+        &mut self,
+        measuring: bool,
+    ) -> io::Result<()> {
+        let result = self.read_blocks(measuring);
+        if self.end.is_none()
+            && result
+                .as_ref()
+                .is_err_and(|error| return error.kind() == io::ErrorKind::UnexpectedEof)
+            && self.clock.finish().is_ok()
+        {
+            // An unfinished recording can end midway through its final Cluster.
+            // Keep only complete blocks. Never turn a failed drive read into a clean end.
+            self.ready.clear();
+            // A short read_exact may have consumed a partial payload. Reconcile the
+            // physical cursor before the next seek uses a relative offset.
+            self.input.restore(self.input.at)?;
+            self.index.finished(self.clock.end());
+            return Ok(());
+        }
+        return result;
+    }
+
+    /// A ready packet has its codec's frame count and the complete block's trimming.
+    fn read_blocks(
         &mut self,
         measuring: bool,
     ) -> io::Result<()> {
@@ -242,7 +250,7 @@ impl<R: Read + Seek> OpusReader<R> {
                 SIMPLE_BLOCK | BLOCK_GROUP => {
                     let Some(block) = packets::audio(
                         &mut self.input,
-                        self.track.number,
+                        &self.track,
                         end,
                         child.id,
                         &mut self.ready,
@@ -271,7 +279,7 @@ impl<R: Read + Seek> OpusReader<R> {
         return Ok(());
     }
 
-    /// Return the next Opus packet,
+    /// Return the next compressed packet,
     /// including fully trimmed decoder warm-up packets.
     /// An error ends iteration.
     /// A later call then returns None.
@@ -299,3 +307,8 @@ mod fixtures;
 #[cfg(test)]
 #[path = "matroska_tests.rs"]
 mod tests;
+
+/// Integration checks on complete and partially held Matroska audio files.
+#[cfg(test)]
+#[path = "matroska_playback_tests.rs"]
+mod playback_tests;

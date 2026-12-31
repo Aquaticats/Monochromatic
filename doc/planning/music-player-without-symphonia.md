@@ -14,6 +14,99 @@ The effort estimates that excluded Opus and retained the metadata fallback descr
 - Keep FFmpeg for reference comparisons.
   Remove the player runtime dependency when the replacement covers HE-AAC and HE-AAC v2.
 
+## Standalone playback, 2026-12-31T09:21:52-05:00
+
+The owner asked for progress and an estimate.
+Codex checked a standalone Rust consumer in release mode and added a permanent
+[comparison](../../package/audio-decode/core-rust/src/playback_fixture_tests.rs).
+No owner review of this revision is recorded.
+
+- At 09:15 the consumer decoded and rewound 39 of 39 playable fixtures.
+  The 8 kHz MP3 added in `64e345a3115` accounts for the change in corpus size.
+  On a handle that refused seeks relative to EOF,
+  30 files worked and nine progressive MP4 files needed a different reader.
+- After the held MP4 change in `8d6a64b0ac5`,
+  all 39 played through EOF and rewound with both types of handle.
+  The permanent test compares every sample and the channel count and rate.
+  Both probes rejected `nosound.opus`,
+  `picture-only.mkv` and `picture-only.webm`.
+  These tests leave the bytes available at their declared offsets.
+  The [bounded startup controls](../../package/audio-decode/core-rust/src/mp4_reader_tests.rs)
+  check reads when later data is unavailable.
+- The consumer lockfile contained the application,
+  `monochromatic-audio-decode`,
+  `opus1`,
+  `oxideav-opus`,
+  `rusty-aac-decoder`,
+  `rusty_mp3` and `rusty_vorbis`.
+  The player fallback and the independent File details reader still use Symphonia.
+
+At 09:15 Toronto time Codex estimated four to eight additional hours of active work.
+That estimate used the 3 hours 20 minutes since D202 and the new codec integrations since 08:30.
+It assumes the devices remain available.
+The outstanding metadata migration and per-device speed regressions had no established rate,
+so this was a working estimate with substantial uncertainty.
+
+## Playback coverage, 2026-12-31T08:27:01-05:00
+
+The owner asked how far the migration had progressed.
+Codex checked `93f1c503c22` with independent release-mode Rust consumers and Nextest.
+No owner review of this measurement is recorded.
+This counts the complete seekable files in the [desktop fixture folder](../../package/music-player/desktop-app/fixture).
+The [player checks](../../package/audio-decode/core-rust/README.md) identify 38 playable inputs.
+The other files are `nosound.opus` and two picture-only files.
+
+- [`Opened::open`](../../package/audio-decode/core-rust/src/playback.rs) decoded 22 of the 38 to EOF
+  with no Symphonia package in the consumer lockfile.
+  That includes 3 WAVE,
+  5 FLAC,
+  10 Ogg or Matroska Opus and 4 MP4 files.
+- `Opened::with_mp4` with the then-current `mp4_packet_decoder`
+  decoded those same files to the same lengths and another 5 AAC-LC or ALAC files.
+  The shared reader therefore covered 27 of 38.
+- The remaining 11 playable files take the fallback reader.
+  The set contains two MP3s,
+  two Ogg Vorbis files,
+  one ADPCM WAVE and six Matroska files.
+  [File details](../../package/audio-file-facts/core-rust/src/reading.rs) still uses Symphonia independently.
+
+These are fixture counts.
+They do not estimate the proportion of a personal library or the percentage of development effort.
+The [MP4 measurements](../../package/audio-decode/core-rust.bench/README.md)
+cover timing and the in-process embedding check separately.
+
+Tokei counted 6,449 code lines in the shared decoder source outside `vendor` and `*_tests.rs`,
+3,538 in its own test files,
+707 in the benchmark source and 12,629 in the imported AAC tree including upstream tests.
+This excludes the player adapters,
+File details and external crates such as `opus1`.
+The original estimate included writing codec implementations that the project now reuses.
+
+### Production dependencies, 2026-12-31T08:29:45-05:00
+
+Codex checked the resolved Cargo graphs at `64376ee5d7e`.
+The audit used `cargo tree --locked --offline --edges normal,no-proc-macro --prefix none`
+through the repository Cargo target with no depth limit.
+The Linux desktop with `alsa-fallback` on `x86_64-unknown-linux-gnu`
+and Android on `aarch64-linux-android` each resolved 16 distinct Symphonia package names.
+The standalone decoder on Linux resolved only `aac-decoder`,
+`opus1` and `oxideav-opus` beyond the library itself.
+The graphs exclude test dependencies.
+They measure package reachability.
+Linkers can remove unused code.
+No owner edits were recorded.
+
+## Progressive MP4, 2026-12-31T08:19:55-05:00
+
+The [MP4 reader](../../package/audio-decode/core-rust/src/mp4.rs) now supplies packets for complete supported files.
+The `mp4_packet_decoder` adapter then used the existing AAC-LC and ALAC codec implementations.
+Commit `884c2bb6480` retired that adapter on 2026-12-31.
+The [shared reader](../../package/audio-decode/core-rust/src/mp4_playback.rs) now owns both codecs.
+Codex verified the new path against the [previous reader](../../package/audio-decode/core-rust.bench/README.md)
+under the owner's D203 requirement.
+The owner has not reviewed these measurements.
+The [handover](../handover/music-player-current-state-and-open-work.md) describes the current dependency boundary.
+
 ## Shared readers and performance, 2026-12-31T07:40:34-05:00
 
 The owner required the new code to match or beat the existing player in

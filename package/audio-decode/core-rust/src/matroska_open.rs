@@ -15,19 +15,14 @@ use super::{
     Clock,
     Cluster,
     Input,
-    OpusReader,
+    Reader,
     layout,
     seeking::Index,
 };
 
 /// Opening reads metadata at the front of the segment.
 /// Cues are deferred.
-impl<R: Read + Seek> OpusReader<R> {
-    /// Read the headers and return a reader positioned at the first Cluster.
-    pub fn open(source: R) -> io::Result<Self> {
-        return Self::try_open(source).map_err(|(_, error)| return error);
-    }
-
+impl<R: Read + Seek> Reader<R> {
     /// What:
     ///     On failure the caller regains the original source alongside the error.
     /// Why:
@@ -56,7 +51,7 @@ impl<R: Read + Seek> OpusReader<R> {
             Ok(found) => found,
             Err(error) => return Err((input.source.into_inner(), error)),
         };
-        let clock = Clock::new(layout.scale, layout.track.delay);
+        let clock = Clock::new(layout.scale, layout.track.delay, &layout.track.codec);
         let cluster = Cluster {
             end: layout.cluster.end,
             time: None,

@@ -6,12 +6,12 @@
 
 import { createHash, } from 'node:crypto';
 
-import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   type ClientRow,

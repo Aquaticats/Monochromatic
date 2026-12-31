@@ -8,6 +8,8 @@
 //! so each of the guard's two proofs is honoured by a real start,
 //! and one control starts the same world one hop short of the cap to show which arm must differ.
 
+use monochromatic_empty_home as _;
+
 /// Includes the launcher arrangement from its own file in this test's folder.
 #[path = "shim/launcher.rs"]
 mod launcher;

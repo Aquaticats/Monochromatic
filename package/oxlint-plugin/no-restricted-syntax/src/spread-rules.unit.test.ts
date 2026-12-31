@@ -4,6 +4,11 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   join,
@@ -11,11 +16,6 @@ import {
 } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   fixtureConfigPath,
   fixtureSourceRoot,

@@ -118,3 +118,41 @@ await describe({
     },);
   },),
 },);
+
+await describe({
+  name: 'a `declare` in a start-up file',
+  children: [
+    it({
+      name: 'is read as an export when an x stands anywhere among its letters, and a long run of them is read once',
+      fn: async () => {
+        for (const letters of ['x', 'gx', 'xg', 'rxg', 'xx',]) {
+          expect(exportedCredentialValues({
+            text: `declare -${letters} ${NAME}=madeupsecretvalue\n`,
+            fileName: '.bashrc',
+          },),).toEqual([{ name: `.bashrc ${NAME}`, value: 'madeupsecretvalue', },],);
+        }
+        expect(exportedCredentialValues({
+          text: `declare -g ${NAME}=madeupsecretvalue\n`,
+          fileName: '.bashrc',
+        },),).toEqual([],);
+        /**
+         Letters with no name behind them, so each could be tried as the x.
+         */
+        const text = `declare -${'x'.repeat(300_000,)}`;
+        /**
+         The processor time used before the search, in microseconds.
+         */
+        const before = process.cpuUsage();
+        expect(exportedCredentialValues({
+          text,
+          fileName: '.bashrc',
+        },),).toEqual([],);
+        /**
+         What the search used, which is seconds when it starts again at each character and a few milliseconds when it does not.
+         */
+        const { user, } = process.cpuUsage(before,);
+        expect(user,).toBeLessThan(1_000_000,);
+      },
+    },),
+  ],
+},);

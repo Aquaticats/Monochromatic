@@ -1,4 +1,9 @@
 import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+import {
   cssCalc,
   cssClamp,
   cssCompounded,
@@ -17,11 +22,6 @@ import {
   cssVi,
   hCss as $,
 } from '@monochromatic-dev/hyperscript-core';
-import {
-  describe,
-  expect,
-  it,
-} from '@monochromatic-dev/test-harness-core/ts';
 
 await describe({
   name: 'hCss',

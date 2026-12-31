@@ -331,6 +331,23 @@ function isFindingCountLine(line: string,): boolean {
 }
 
 /**
+ Tells whether a line only says how a check went along: which BUILD files were read, or a step of Pants. It reads
+ differently for another range of commits, and it is no finding.
+
+ @param line - one output line without its leading indentation
+
+ @returns whether the line only reports progress
+ */
+function isProgressLine(line: string,): boolean {
+  if (line.startsWith('BUILD files: ',)) return true;
+  /**
+   What stands after the time of day a Pants line starts with.
+   */
+  const [, level,] = line.split(' ',);
+  return level === '[INFO]';
+}
+
+/**
  Turns one check's output into comparable lines, taking out what differs from a folder or a run.
 
  @param text - the check's output
@@ -381,7 +398,7 @@ export function canonicalLinesOf({
      */
     const head = normalised.trimStart();
     if (head.startsWith('whole output: ',)) continue;
-    if (isFindingCountLine(head,)) continue;
+    if (isFindingCountLine(head,) || isProgressLine(head,)) continue;
     lines.push(normalised,);
   }
   return lines;
