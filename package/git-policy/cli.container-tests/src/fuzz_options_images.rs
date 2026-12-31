@@ -12,66 +12,21 @@
 //! ```
 
 /// What:
-///  `ContainerLimits` is a record of one container's bounds:
-///  `memory` is a Podman size text,
-///  `cpus` is the CPU count,
-///  and `pids_limit` is the process count.
-///  `cpus` uses `u32` because the TypeScript defaults and callers use whole CPU counts (siblings `f64`,
-///  `u64`,
-///  `usize`).
+///  `ContainerLimits` is the one container bounds record the mutation engine defines,
+///  with `memory`,
+///  `cpus` and `pids_limit` fields.
 /// Why:
-///  The bounds are read by the argument builders without duplicating defaults at each call.
+///  The fuzz containers use the same bounds at the container-limit module's grammar and argument builders,
+///  so one definition of the record and its defaults cannot drift.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ContainerLimits = { readonly memory: string; readonly cpus: number; readonly pidsLimit: number };
+/// export { ContainerLimits, defaultContainerLimits } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/container-limits.ts';
 /// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ContainerLimits {
-    /// What:
-    ///  `memory: String` is an owned Podman memory text (sibling `&str`).
-    /// Why:
-    ///  A caller may override memory with a computed text,
-    ///  so the record owns it.
-    pub memory: String,
-    /// CPUs the container may use.
-    pub cpus: u32,
-    /// Processes the container may run when a process cap applies.
-    pub pids_limit: u32,
-}
-
-/// What:
-///  `DEFAULT_MEMORY` is the memory bound every container starts from,
-///  2g.
-/// Why:
-///  The fuzz build increases only memory and keeps this value for run containers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const defaultMemory = '2g';
-/// ```
-pub const DEFAULT_MEMORY: &str = "2g";
-/// What:
-///  `DEFAULT_CPUS` is the CPU count every container starts from,
-///  two.
-/// Why:
-///  The fuzz campaign keeps the default CPUs for both build and run containers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const defaultCpus = 2;
-/// ```
-pub const DEFAULT_CPUS: u32 = 2;
-/// What:
-///  `DEFAULT_PIDS_LIMIT` is the process cap every capped container starts from, 512.
-/// Why:
-///  The fuzz campaign keeps this process cap on build and run containers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const defaultPidsLimit = 512;
-/// ```
-pub const DEFAULT_PIDS_LIMIT: u32 = 512;
+pub use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
+    ContainerLimits,
+    default_container_limits,
+};
 
 /// What:
 ///  `MAX_INPUT_BYTES` is the largest input libFuzzer generates,
@@ -186,24 +141,6 @@ pub struct FuzzImages {
 }
 
 /// What:
-///  `default_container_limits` returns the 2g,
-///  2 CPU and 512 process defaults.
-/// Why:
-///  Run containers and the default limit record share one source of values.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const defaultContainerLimits = { memory: '2g', cpus: 2, pidsLimit: 512 };
-/// ```
-pub fn default_container_limits() -> ContainerLimits {
-    return ContainerLimits {
-        memory: String::from(DEFAULT_MEMORY),
-        cpus: DEFAULT_CPUS,
-        pids_limit: DEFAULT_PIDS_LIMIT,
-    };
-}
-
-/// What:
 ///  `build_container_limits` returns the runner's CPU count,
 ///  the default process cap and the build memory.
 /// Why:
@@ -214,11 +151,38 @@ pub fn default_container_limits() -> ContainerLimits {
 /// const buildContainerLimits = { ...defaultContainerLimits, memory: buildMemory, cpus: buildCpus };
 /// ```
 pub fn build_container_limits() -> ContainerLimits {
-    return ContainerLimits {
-        memory: String::from(BUILD_MEMORY),
-        cpus: BUILD_CPUS,
-        pids_limit: DEFAULT_PIDS_LIMIT,
-    };
+    // What: `limits` starts as the shared default bounds before build fields replace two of them.
+    // Why:  The process cap and every other field stay the shared defaults.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const limits = { ...defaultContainerLimits };
+    // ```
+    let mut limits: ContainerLimits = default_container_limits();
+    // What: replace the memory text with the measured build memory.
+    // Why:  Compiling the instrumented targets needs more memory than running them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // limits.memory = buildMemory;
+    // ```
+    limits.memory = String::from(BUILD_MEMORY);
+    // What: replace the CPU count with the runner's whole CPU count as an `f64`.
+    // Why:  The shared record stores a JavaScript-like CPU number.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // limits.cpus = buildCpus;
+    // ```
+    limits.cpus = f64::from(BUILD_CPUS);
+    // What: `return limits` hands back the build container bounds.
+    // Why:  Callers build arguments and fixture records from this one value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return limits;
+    // ```
+    return limits;
 }
 
 /// What:

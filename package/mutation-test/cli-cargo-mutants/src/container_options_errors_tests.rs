@@ -46,6 +46,7 @@ fn renders_exact_messages_for_every_variant() {
     ];
     for (error, expected_message) in cases {
         assert_eq!(error.name(), "CargoMutantsToolingError");
+        assert_eq!(error.message(), expected_message);
         assert_eq!(error.to_string(), expected_message);
         let std_error: &dyn std::error::Error = &error;
         assert_eq!(std_error.to_string(), expected_message);

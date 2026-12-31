@@ -13,19 +13,6 @@
 //! // import { gateCapsProblems, checkedGateCaps, defaultGateCaps } from './native-gate-caps.ts';
 //! ```
 
-/// Import the existing memory-size parser used by gate proof.
-///
-/// What:
-///     `memory_bytes` validates a Podman memory size and converts it to bytes,
-///     matching the shared TypeScript `memoryBytes`.
-/// Why:
-///     the container memory cap must accept exactly the grammar the container runner accepts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { memoryBytes } from './container-limits.ts';
-/// ```
-use crate::gate_proof_memory_size::memory_bytes;
 /// Import the gate refusal type.
 ///
 /// What:
@@ -50,6 +37,20 @@ use crate::gate_verdict_error::NativeGateError;
 /// String(value);
 /// ```
 use crate::rented_options_javascript_text::javascript_number_to_string;
+/// Import the shared memory-size parser.
+///
+/// What:
+///     `memory_bytes` validates a Podman memory size and converts it to bytes,
+///     matching the shared TypeScript `memoryBytes`.
+/// Why:
+///     the container memory cap must accept exactly the grammar the container runner accepts,
+///     and one reader keeps the gate and the runners from drifting apart.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { memoryBytes } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts';
+/// ```
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::memory_bytes;
 
 /// Highest `IOWeight` a gate unit may carry.
 ///

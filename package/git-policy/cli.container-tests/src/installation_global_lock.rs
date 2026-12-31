@@ -55,6 +55,19 @@ use serde::{
 /// ```
 use std::cmp::Ordering;
 
+/// Import the shared Node POSIX join rule.
+/// What:
+///  `join` concatenates path parts with `/` and folds `.`,
+/// `..` and repeated slashes.
+/// Why:
+///  The machine-global lock path follows Node's `path.join` spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join } from 'monochromatic-fs-path';
+/// ```
+use monochromatic_fs_path::join;
+
 /// What:
 ///  `MachineGlobalEnvironment` names the account folders the lock path reads.
 ///       `XDG_CONFIG_HOME` and `HOME` are optional owned `String` fields
@@ -172,7 +185,7 @@ pub fn global_lock_path(
         // ```ts
         // return join(value, 'monochromatic-dev', 'toolchain', 'chromapm.lock.json');
         // ```
-        return Ok(join_path_parts(&[
+        return Ok(join(&[
             value,
             "monochromatic-dev",
             "toolchain",
@@ -216,7 +229,7 @@ pub fn global_lock_path(
         }
     };
     // What:
-    //  `join_path_parts` builds the fallback path under the home's `.config` folder.
+    //  `join` builds the fallback path under the home's `.config` folder.
     // Why:
     //  The captured path is `<HOME>/.config/monochromatic-dev/toolchain/chromapm.lock.json`.
     //
@@ -224,169 +237,13 @@ pub fn global_lock_path(
     // ```ts
     // return join(home, '.config', 'monochromatic-dev', 'toolchain', 'chromapm.lock.json');
     // ```
-    return Ok(join_path_parts(&[
+    return Ok(join(&[
         home_value,
         ".config",
         "monochromatic-dev",
         "toolchain",
         "chromapm.lock.json",
     ]));
-}
-
-/// What:
-///  `join_path_parts` joins path segments with `/` and normalizes `.` and empty segments
-///  the way Node's `path.join` does for POSIX paths.
-/// Why:
-///  The captured `globalLockPath` vectors expect repeated slashes and trailing slashes normalized
-///  without resolving relative segments against a working directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// ```
-fn join_path_parts(parts: &[&str]) -> String {
-    // What:
-    //  `segments` borrows the kept path segments into a `Vec<&str>`
-    //  (sibling `Vec<String>` would allocate a copy of every segment).
-    // Why:
-    //  Node's POSIX join resolves dot segments while keeping the remaining text.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const segments: string[] = [];
-    // ```
-    let mut segments: Vec<&str> = Vec::new();
-    // What:
-    //  `absolute` records whether the joined path starts at the filesystem root.
-    // Why:
-    //  A leading slash must appear once even when the first part has repeated slashes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const absolute = parts[0].startsWith('/');
-    // ```
-    let absolute: bool = match parts.first() {
-        Some(part) => part.starts_with('/'),
-        None => false,
-    };
-    // What:
-    //  `for` visits each original part in order.
-    // Why:
-    //  Every segment appears once in the captured path output.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const part of parts) { ... }
-    // ```
-    for part in parts {
-        // What:
-        //  `.split('/')` breaks each part into its own segments.
-        // Why:
-        //  Node's POSIX join removes repeated slashes between segments.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // for (const segment of part.split('/')) { ... }
-        // ```
-        for segment in part.split('/') {
-            // What: Empty and `.` segments are dropped by Node's POSIX normalization.
-            // Why:  The captured cases normalize empty and dot path pieces.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (segment === '' || segment === '.') continue;
-            // ```
-            if segment.is_empty() || segment == "." {
-                continue;
-            }
-            // What: A `..` segment removes the previous kept segment when one exists.
-            // Why:
-            //  Node's `path.join` resolves parent segments lexically.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (segment === '..') { ... continue; }
-            // ```
-            if segment == ".." {
-                // What: `segments.last()` peeks at the previous kept segment.
-                // Why:
-                //  A non-parent segment can be removed by this parent segment.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const previous = segments.at(-1);
-                // ```
-                let previous: Option<&&str> = segments.last();
-                // What: Match whether a removable previous segment exists.
-                // Why:
-                //  At root or with no previous segment a parent segment is ignored,
-                //  while a relative path keeps leading parents.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (previous !== undefined && previous !== '..') segments.pop(); else if (!absolute) segments.push('..');
-                // ```
-                match previous {
-                    Some(value) if *value != ".." => {
-                        segments.pop();
-                    }
-                    _ if !absolute => {
-                        segments.push("..");
-                    }
-                    _ => {}
-                }
-                continue;
-            }
-            // What: Keep a normal segment after normalizing earlier ones.
-            // Why:
-            //  The normalized output contains the segment once.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // segments.push(segment);
-            // ```
-            segments.push(segment);
-        }
-    }
-    // What:
-    //  `.join("/")` places one slash between the kept segments in an owned `String`.
-    // Why:
-    //  The separators are exactly one per boundary.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const joined = segments.join('/');
-    // ```
-    let joined: String = segments.join("/");
-    // What:
-    //  A path that started at root gets its leading slash back.
-    // Why:
-    //  Splitting the first part removed the empty leading segment.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return absolute ? `/${joined}` : joined;
-    // ```
-    if absolute {
-        // What: `format!` puts one leading slash before the normalized segments.
-        // Why:
-        //  The captured path from `/x/config` is absolute.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return `/${joined}`;
-        // ```
-        return format!("/{joined}");
-    }
-    // What: `joined` is returned for paths that began with a relative segment.
-    // Why:
-    //  The captured relative config home stays relative.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return joined;
-    // ```
-    return joined;
 }
 
 /// What:

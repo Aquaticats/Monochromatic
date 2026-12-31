@@ -274,3 +274,26 @@ fn cli_option_refusal_helpers_match_captured_wording() {
             .contains("Option '--repository' argument is ambiguous.")
     );
 }
+
+/// What:
+///  `overflowing_container_memory_is_refused_by_gate_caps` checks that a gate container memory
+///  size whose byte product does not fit `u64` is reported as a cap problem.
+/// Why:
+///  The gate validates its container memory with the kept memory-size reader,
+///  so a size the reader refuses must not pass the caps check.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const caps = { ...defaultGateCaps, containerMemory: `${2 ** 64 - 1}g` };
+/// expect(gateCapsProblems({ caps })).toHaveLength(1);
+/// ```
+#[test]
+fn overflowing_container_memory_is_refused_by_gate_caps() {
+    let overflowing_memory_size: String = format!("{}g", u64::MAX);
+    let mut caps = default_gate_caps();
+    caps.container_memory = Some(overflowing_memory_size.clone());
+    let problems: Vec<String> = gate_caps_problems(&caps);
+    assert_eq!(problems.len(), 1);
+    assert!(problems[0].contains("--container-memory"));
+    assert!(problems[0].contains(overflowing_memory_size.as_str()));
+}

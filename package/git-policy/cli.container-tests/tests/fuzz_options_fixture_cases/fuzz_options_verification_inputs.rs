@@ -183,6 +183,7 @@ fn verification_crates_match_the_fuzz_manifest_path_dependencies() {
 #[test]
 fn verification_snapshot_entries_match_the_expected_table() {
     let expected_table: &[(&str, &[&str])] = &[
+        ("fs-path/core-rust", &["Cargo.toml", "Cargo.lock", "src"]),
         (
             "git-policy/cli.container-tests",
             &[

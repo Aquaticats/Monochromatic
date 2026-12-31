@@ -34,8 +34,8 @@ use crate::gate_proof::{
 };
 use crate::gate_proof_evidence::passing_gate_evidence_into;
 use crate::gate_proof_limits::container_limits_of_into;
-use crate::gate_proof_memory_size::memory_bytes;
 use crate::gate_proof_records::read_gate_record_into;
+use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::memory_bytes;
 
 /// Scratch under the package build directory,
 /// never under `/tmp`.
@@ -289,8 +289,8 @@ fn limits_fixture_matches_limit_reading_comparison_and_passed_record() {
                                 "case {name}: error name"
                             );
                             assert_eq!(
-                                Some(error.message()),
-                                expected["message"].as_str(),
+                                error.to_string(),
+                                expected["message"].as_str().expect("message is a string"),
                                 "case {name}: error message"
                             );
                         }
@@ -473,7 +473,7 @@ fn unparseable_campaign_memory_rejects_the_evidence_query() {
         }) => {
             assert_eq!(error.name(), "CargoMutantsToolingError");
             assert_eq!(
-                error.message(),
+                error.to_string(),
                 "lots is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
             );
         }
@@ -550,11 +550,11 @@ fn process_limit_parsing_follows_javascript_number_conversion() {
 
 #[test]
 fn memory_size_units_and_leading_zero_rules_match_the_reference() {
-    assert_eq!(memory_bytes("1b").expect("1b bytes"), 1.0);
-    assert_eq!(memory_bytes("2k").expect("2k bytes"), 2_048.0);
-    assert_eq!(memory_bytes("3m").expect("3m bytes"), 3.0 * 1_048_576.0);
-    assert_eq!(memory_bytes("4g").expect("4g bytes"), 4.0 * 1_073_741_824.0);
-    assert_eq!(memory_bytes("512").expect("512 bytes"), 512.0);
+    assert_eq!(memory_bytes("1b").expect("1b bytes"), 1u64);
+    assert_eq!(memory_bytes("2k").expect("2k bytes"), 2_048u64);
+    assert_eq!(memory_bytes("3m").expect("3m bytes"), 3u64 * 1_048_576);
+    assert_eq!(memory_bytes("4g").expect("4g bytes"), 4u64 * 1_073_741_824);
+    assert_eq!(memory_bytes("512").expect("512 bytes"), 512u64);
     let bad_sizes: [&str; 5] = ["0", "01g", "1.5g", "lots", ""];
     for bad in bad_sizes {
         match memory_bytes(bad) {
@@ -562,7 +562,7 @@ fn memory_size_units_and_leading_zero_rules_match_the_reference() {
             Err(error) => {
                 assert_eq!(error.name(), "CargoMutantsToolingError");
                 assert_eq!(
-                    error.message(),
+                    error.to_string(),
                     format!(
                         "{bad} is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
                     )
@@ -637,4 +637,64 @@ fn public_api_wrappers_match_the_ported_contract() {
         refusal.to_string(),
         "CargoMutantsToolingError: 0 is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
     );
+}
+
+/// What:
+///  `overflowing_memory_size_is_refused_when_comparing_limits` checks that a memory size whose
+///  byte product does not fit `u64` is refused when comparing campaign limits with recorded limits.
+/// Why:
+///  The kept memory-size reader refuses what does not fit,
+///  so a caller must not compare an overflowing size as a floating-point number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const overflowing = `${BigInt(2 ** 64 - 1)}g`;
+/// expect(() => limitsAtLeast({ memory: overflowing, pidsLimit: 1024 }, recorded)).toThrow();
+/// ```
+#[test]
+fn overflowing_memory_size_is_refused_when_comparing_limits() {
+    let overflowing_memory_size: String = format!("{}g", u64::MAX);
+    let campaign = ExecutionLimits {
+        memory: overflowing_memory_size.clone(),
+        pids_limit: 1024,
+    };
+    let recorded = campaign_limits();
+    let outcome = limits_at_least(&campaign, &recorded);
+    let error = outcome.expect_err("a size whose unit product overflows u64 is refused");
+    assert_eq!(error.name(), "CargoMutantsToolingError");
+    assert_eq!(
+        error.to_string(),
+        format!(
+            "{overflowing_memory_size} is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+        )
+    );
+}
+
+/// What:
+///  `overflowing_recorded_memory_is_refused` checks that a manifest whose recorded memory size
+///  overflows `u64` is refused with a diagnostic naming the reader's error.
+/// Why:
+///  A recorded limit that cannot be turned into bytes cannot establish the bounds the gate ran under.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const args = [`--memory=${2 ** 64 - 1}g`, '--pids-limit=1024'];
+/// expect(containerLimitsOf(args)).toBeUndefined();
+/// ```
+#[test]
+fn overflowing_recorded_memory_is_refused() {
+    let overflowing_memory_size: String = format!("{}g", u64::MAX);
+    let limits = Value::Array(vec![
+        Value::String(format!("--memory={overflowing_memory_size}")),
+        Value::String("--pids-limit=1024".to_string()),
+    ]);
+    let mut stderr: Vec<u8> = Vec::new();
+    let got = container_limits_of_into(&limits, &mut stderr);
+    assert!(
+        got.is_none(),
+        "an overflowing recorded memory size must be refused"
+    );
+    let diagnostic: String = String::from_utf8(stderr).expect("diagnostic is UTF-8");
+    assert!(diagnostic.contains("CargoMutantsToolingError"));
+    assert!(diagnostic.contains(overflowing_memory_size.as_str()));
 }
