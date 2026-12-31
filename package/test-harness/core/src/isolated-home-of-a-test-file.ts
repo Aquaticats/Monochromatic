@@ -180,8 +180,12 @@ export function realRuntimeDirectory(): string {
  ```
  */
 export function realSearchPath(): string {
+  /**
+   Live environment of this process.
+   */
+  const { env, } = process;
   return ORIGINAL_HOME.path === ''
-    ? process.env.PATH ?? ''
+    ? env.PATH ?? ''
     : ORIGINAL_SEARCH_PATH.value;
 }
 
