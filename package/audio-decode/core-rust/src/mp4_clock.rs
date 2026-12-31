@@ -196,6 +196,17 @@ impl Tables<'_> {
 }
 
 impl Clock {
+    /// Check that each table entry represents one decoder frame before
+    /// using the packet length to size the MPEG bit reservoir.
+    pub(crate) fn uniform_duration(
+        &self,
+        frames: u64,
+    ) -> bool {
+        return self.media_rate == self.output_rate
+            && self.runs.len() == 1
+            && u64::from(self.runs[0].delta) == frames;
+    }
+
     /// QuickTime uncompressed tracks use one media tick per interleaved frame.
     pub(crate) fn frame_clock(&self) -> bool {
         return self.media_rate == self.output_rate

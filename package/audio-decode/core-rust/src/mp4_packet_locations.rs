@@ -158,6 +158,13 @@ impl Sizes {
 }
 
 impl Index {
+    pub(super) fn fixed_bytes(&self) -> Option<usize> {
+        return match &self.sizes {
+            Sizes::Fixed(size) => Some(*size as usize),
+            Sizes::Variable(_) => None,
+        };
+    }
+
     /// Verify one complete frame per PCM packet before grouping adjacent frames.
     pub(super) fn matches_width(
         &self,
