@@ -13,6 +13,7 @@ FROM ${CACHYOS_IMAGE}
 #                          package: the repository builds with the nightly
 #                          chromapm.lock.json pins (see the rustup RUN below).
 #   gcc                    native linker and C compiler for platform libraries
+#   git                    fetches the Slint fork's crates named by Cargo.lock
 #   clang                  libclang for bindgen used by pipewire's libspa-sys (Arch has no
 #                          separate clang-devel: the one package carries headers and libclang)
 #   pkgconf                pkg-config used to locate libpipewire
@@ -34,7 +35,7 @@ FROM ${CACHYOS_IMAGE}
 # --disable-sandbox: pacman's hook sandbox needs a network namespace that a rootless podman build cannot create, and without it
 # hooks (fontconfig cache, sysusers, ldconfig) fail silently (doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
 RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed \
-      gcc \
+      gcc git \
       clang \
       pkgconf nodejs \
       pipewire \

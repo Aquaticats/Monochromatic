@@ -416,7 +416,7 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
         // slint.setXdgAppId(appId()); // throws PlatformError
         // ```
         slint::set_xdg_app_id(app_id())?;
-        // Slint 1.19.1 asks Windows for one fallback family for every Han character and gets a
+        // Slint asks Windows for one fallback family for every Han character and gets a
         // Japanese one (slint-ui/slint#14829); parley 0.12.0 through 0.14.0 still carry that fault
         // (fontique src/backend/dwrite.rs). Remove this call and the `unstable-fontique-013`
         // feature once a parley release after 0.14.0, or the Slint release carrying it, includes

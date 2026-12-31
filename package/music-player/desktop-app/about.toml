@@ -16,7 +16,8 @@
 #   The adapted File details tables ship with the player source. Their notice identifies the upstream revision
 #   and modified files. The other MPL crates are available on crates.io.
 # - LicenseRef-Slint-Royalty-free-2.0: the Slint crates, which offer it among three licenses (GPL-3.0-only, this one and
-#   LicenseRef-Slint-Software-3.0). It is not an SPDX-listed license, so cargo-about finds no text for it:
+#   LicenseRef-Slint-Software-4.0). The desktop player takes them from the fork https://github.com/Aquaticat/slint (D218),
+#   whose source is there. It is not an SPDX-listed license, so cargo-about finds no text for it:
 #   bin/third-party-notices.ts (calling package/third-party-notices/core) adds the text from notices/slint-royalty-free-2.0.md after checking that every Slint
 #   crate ships an identical file (troubleshooting: doc/troubleshooting/cargo-about-licenseref-text-is-dropped.md).
 #   Its section 2 asks for the AboutSlint widget in an About screen, which the Licenses page of Settings shows.

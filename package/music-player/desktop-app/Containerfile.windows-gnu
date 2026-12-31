@@ -10,6 +10,7 @@ ARG CACHYOS_IMAGE=docker.io/cachyos/cachyos:latest
 FROM ${CACHYOS_IMAGE}
 
 # Build toolchain:
+#   git                    fetches the Slint fork's crates named by Cargo.lock
 #   mingw-w64-gcc, mingw-w64-binutils  the cross gcc driver and GNU ld (x86_64-w64-mingw32-gcc / -ld),
 #                          plus dlltool and windres, which the `windows` crates (raw-dylib) and
 #                          winresource call. Arch's mingw-w64 packages default to the UCRT C runtime (the executable
@@ -29,7 +30,7 @@ FROM ${CACHYOS_IMAGE}
 # --disable-sandbox: pacman's hook sandbox needs a network namespace that a rootless podman build cannot create, and without it
 # hooks (fontconfig cache, sysusers, ldconfig) fail silently (doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
 RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed \
-      gcc make \
+      gcc make git \
       mingw-w64-gcc mingw-w64-binutils mingw-w64-crt mingw-w64-headers mingw-w64-winpthreads \
       wine noto-fonts noto-fonts-cjk inter-font \
       xorg-server-xvfb xdotool mesa \

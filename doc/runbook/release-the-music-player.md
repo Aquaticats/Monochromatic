@@ -629,10 +629,11 @@ Check the license notices of a dry run:
   for every desktop target,
   how many third-party crates it links and that all are covered,
   then the size of the file.
-- The desktop notice log prints cargo-about's ten warnings `LicenseRef-Slint-Royalty-free-2.0 has no license file`.
+- The desktop notice log prints cargo-about's `LicenseRef-Slint-Royalty-free-2.0 has no license file` warnings,
+  one per Slint crate.
   They are expected:
   the script adds the Slint license text itself.
-  The desktop file has a heading starting `Slint (10 crates): Slint Royalty-free Desktop`.
+  The desktop file has a heading starting `Slint (` and ending ` crates): Slint Royalty-free Desktop`.
 - Every desktop job's step "Smoke test the binary (--version)" compares `--licenses` with that file byte for byte.
 - The Linux and Alpine archives must hold `THIRD-PARTY-LICENSES.txt` next to `LICENSE`
   (`tar --list --file <archive>`),

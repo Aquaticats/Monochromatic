@@ -68,6 +68,10 @@ export const FOLLOWED_REPOSITORIES: readonly FollowedRepository[] = [
     git: 'https://github.com/Aquaticat/Symphonia',
     branch: 'main',
   },
+  {
+    git: 'https://github.com/Aquaticat/slint',
+    branch: 'master',
+  },
 ];
 
 /**

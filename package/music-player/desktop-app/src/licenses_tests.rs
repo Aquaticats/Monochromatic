@@ -49,6 +49,19 @@ fn release_notices_name_known_crates() {
     }
 }
 
+// What:     When the build embedded the release notices, they name the fork the Slint crates come from.
+// Why:      The desktop player takes Slint from the fork (D218), whose source is not crates.io.
+#[test]
+fn release_notices_name_the_slint_fork_source() {
+    if !NOTICES.contains("Rust crates under") {
+        return;
+    }
+    assert!(
+        NOTICES.contains("https://github.com/Aquaticat/slint"),
+        "the notices do not name the Slint fork"
+    );
+}
+
 // What:     When the build embedded the release notices, they name the source of the adapted metadata tables.
 // Why:      MPL-2.0 asks the source of changed files to be available; the notice names the fork's address (D195).
 #[test]
@@ -334,7 +347,7 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     let bin = root.join("bin");
     write_file(
         &bin.join("cargo-about"),
-        "#!/usr/bin/env node\nconst fs = process.getBuiltinModule('node:fs');\nconst args = process.argv.slice(2);\nif (args.includes('--version')) { console.log('cargo-about 0.9.2'); process.exit(0); }\nconst out = args[args.indexOf('--output-file') + 1];\nfs.writeFileSync(out, JSON.stringify({\n  licenses: [{ id: 'MIT', name: 'MIT License', text: 'MIT license text', used_by: [{ crate: { name: 'fake-crate', version: '1.0.0' } }] }],\n  crates: [{ package: { name: 'slint', version: '1.19.1', manifest_path: process.env.FAKE_SLINT_MANIFEST }, license: 'LicenseRef-Slint-Royalty-free-2.0' }],\n}));\n",
+        "#!/usr/bin/env node\nconst fs = process.getBuiltinModule('node:fs');\nconst args = process.argv.slice(2);\nif (args.includes('--version')) { console.log('cargo-about 0.9.2'); process.exit(0); }\nconst out = args[args.indexOf('--output-file') + 1];\nfs.writeFileSync(out, JSON.stringify({\n  licenses: [{ id: 'MIT', name: 'MIT License', text: 'MIT license text', used_by: [{ crate: { name: 'fake-crate', version: '1.0.0' } }] }],\n  crates: [{ package: { name: 'slint', version: '1.20.0', manifest_path: process.env.FAKE_SLINT_MANIFEST }, license: 'GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-4.0' }],\n}));\n",
         true,
     );
     write_file(
@@ -381,6 +394,10 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     );
     let generated = notice_result.expect("the notices are written");
     assert!(generated.contains("src/tag_dictionary.rs"));
+    assert!(
+        generated.contains("https://github.com/Aquaticat/slint"),
+        "the desktop notice intro names the Slint fork"
+    );
     let mpl = std::fs::read_to_string(
         package.join("../../audio-file-facts/core-rust/LICENSES/MPL-2.0.txt"),
     )

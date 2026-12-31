@@ -1642,6 +1642,7 @@ and for Android every Android library with its NOTICE files.
    file.
 
 The desktop programs are built with Slint,
+whose desktop crates come from the project's fork https://github.com/Aquaticat/slint (D218),
 which this project uses under the Slint Royalty-free Desktop,
 Mobile,
 and Web Applications License 2.0,

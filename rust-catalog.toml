@@ -216,7 +216,8 @@ bincode = "^1.3.3"
 
 # Slint crates of the music player's own fork (D218): every one comes from one fixed commit of the fork's master,
 # because it will carry the `font-variations` property the player needs. The other Slint programs stay on the crates.io
-# release in [catalog] and [catalogs.pinned].
+# release in [catalog] and [catalogs.pinned]. package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts
+# moves `rev` to the newest commit of `master`.
 [catalogs.slint-fork]
 i-slint-backend-testing = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }
 i-slint-backend-winit = { git = "https://github.com/Aquaticat/slint", rev = "a7967b37456d3f8ff7cea60d966fe47f87928636" }

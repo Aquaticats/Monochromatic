@@ -16,7 +16,7 @@
 //!   The deck's component is told whether to move and never which system it runs on.
 //! - Slint is kept at "no preference",
 //!   so it drops no animation of its own accord.
-//!   Slint 1.19.1 compiles every `animate` block so that it is off while the preference reads "reduced"
+//!   Slint compiles every `animate` block so that it is off while the preference reads "reduced"
 //!   (`i-slint-compiler` `llr/lower_expression.rs`,
 //!   `honor_reduced_motion`),
 //!   and its winit backend sets that preference on Windows,
