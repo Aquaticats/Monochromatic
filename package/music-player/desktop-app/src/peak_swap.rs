@@ -114,6 +114,11 @@ use truepeak_core::{
     UNMEASURED_START_GAIN,
 };
 
+/// Declares the shared count that limits how many current-track measurements decode at once.
+mod current_track_measurements;
+/// Re-exports the shared count and the place a measurement holds while it decodes.
+pub(crate) use self::current_track_measurements::CurrentTrackMeasurements;
+
 // What:     `#[derive(Clone, Debug)]` auto-generates cloning and debug
 //           formatting for `PeakGainResult`. `Clone` duplicates the owned path,
 //           decision, generation and gain; the type is not `Copy`.
@@ -422,6 +427,7 @@ pub(crate) fn prepare_track_gain(
         private_levels,
         on_measured,
         fingerprint,
+        &CurrentTrackMeasurements::default(),
     );
 }
 
@@ -434,7 +440,17 @@ pub(crate) fn prepare_track_gain_from(
     private_levels: Arc<AtomicBool>,
     on_measured: Option<MeasureNotify>,
     fingerprint: Option<u64>,
+    measurements: &Arc<CurrentTrackMeasurements>,
 ) -> PendingPeakMeasurement {
+    // What:     `measurements.begin(generation)`. Record this start as the newest one and wake any
+    //           older measurement waiting for a place.
+    // Why:      One at most may wait, and it is the previous track's measurement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // measurements.begin(generation);
+    // ```
+    measurements.begin(generation);
     // What:     `let pending = spawn_current_track_measurement(...)`. Start the
     //           dedicated worker. `path.to_path_buf()` clones the borrowed path into
     //           owned storage; `cache.clone()` shares the same cache.
@@ -453,6 +469,7 @@ pub(crate) fn prepare_track_gain_from(
         worker,
         private_levels,
         on_measured,
+        Arc::clone(measurements),
     );
     // What:     Return the pending handle. Tail expression.
     // Why:      The controller stores it and polls for the measured gain without waiting.
@@ -483,6 +500,7 @@ fn spawn_current_track_measurement(
     worker: thread::Thread,
     private_levels: Arc<AtomicBool>,
     on_measured: Option<MeasureNotify>,
+    measurements: Arc<CurrentTrackMeasurements>,
 ) -> PendingPeakMeasurement {
     // What:     `let (sender, receiver) = mpsc::channel::<PeakGainResult>();`. Create
     //           a typed one-shot channel and split it into write/read halves.
@@ -503,6 +521,14 @@ fn spawn_current_track_measurement(
     // startWorker(() => { /* measure, cache, send */ });
     // ```
     thread::spawn(move || {
+        // What:     Keep this worker from measuring when a newer track took over or a measurement runs.
+        // Why:      Skipping fast leaves this wait short, so only the playing track's measurement goes on.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // measurements.waitForTurn(generation);
+        // ```
+        measurements.wait_for_turn(generation);
         // What:     Ask the cache first for this track's saved decision.
         // Why:      The controller's thread never waits for the actor, so the worker asks it off that thread;
         //           a cached answer skips the whole-file measurement.
@@ -517,22 +543,28 @@ fn spawn_current_track_measurement(
         } else {
             None
         };
-        // What:     Use the cached decision when there is one, otherwise measure and store the track.
-        // Why:      A decode failure closes the channel, leaving the fallback gain active.
+        // What:     Measure the track while holding a place; the turn drops when this block ends.
+        // Why:      The place is freed for another measurement as soon as this one finishes or fails.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const decision = cached ?? measureAndStoreGain(path, cache, fingerprint);
+        // const resolved = await (async () => {
+        //   using turn = measurements.startMeasuring();
+        //   return cached ?? measureAndStoreGain(...);
+        // })();
         // ```
-        let resolved_decision: Option<Decision> = match cached {
-            Some(decision) => Some(decision),
-            None => measure_and_store_gain(
-                &path,
-                &cache,
-                fingerprint,
-                use_private,
-                on_measured.as_ref(),
-            ),
+        let resolved_decision: Option<Decision> = {
+            let _turn = measurements.start_measuring();
+            match cached {
+                Some(decision) => Some(decision),
+                None => measure_and_store_gain(
+                    &path,
+                    &cache,
+                    fingerprint,
+                    use_private,
+                    on_measured.as_ref(),
+                ),
+            }
         };
         // What:     Send the result when a decision exists.
         // Why:      The engine polls the pending handle for this gain.
