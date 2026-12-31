@@ -109,3 +109,7 @@ pub fn decodes_silence() -> bool {
         return samples.len() == expected && samples.iter().all(|&value| return value == 0.0);
     });
 }
+
+#[cfg(test)]
+#[path = "opus_tests.rs"]
+mod tests;
