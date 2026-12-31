@@ -184,13 +184,6 @@ pub(crate) fn scan_parts_in_parallel(
     // Plan at most SCAN_THREADS consecutive shares of nearly equal candidate work.
     let shares: Vec<Vec<ScanSlice>> = plan_scan_shares(work_per_part);
     // Spawn one scoped thread per share and join their candidates in share order.
-    #[cfg_attr(
-        dylint_lib = "monochromatic_lint_closure",
-        expect(
-            avoidable_closure,
-            reason = "std::thread::scope takes only a callable bounded by the scope, and the scoped spawn takes only a callable that borrows the snapshot's parts, the share's slices, the terms and the joined text; no named function can carry them and no loop can start the threads"
-        )
-    )]
     return thread::scope(|scope| {
         let mut workers: Vec<thread::ScopedJoinHandle<'_, (Vec<Ranked>, usize)>> = Vec::new();
         for slices in &shares {
