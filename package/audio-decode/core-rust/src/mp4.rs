@@ -14,7 +14,7 @@ use std::io::{
 };
 
 #[path = "mp4_boxes.rs"]
-mod boxes;
+pub mod boxes;
 #[path = "mp4_description.rs"]
 mod description;
 #[path = "mp4_fragments.rs"]
@@ -31,6 +31,10 @@ pub use description::{
     Description,
 };
 use locations::Index;
+pub use root::{
+    Header,
+    header,
+};
 use track::rate;
 
 fn invalid(reason: &'static str) -> io::Error {

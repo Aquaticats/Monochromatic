@@ -91,7 +91,9 @@ fn aac_bytes(bytes: &[u8]) -> io::Result<&[u8]> {
 
 impl Description {
     /// Identify the output configuration independently of the MP4 track clock.
-    pub(super) fn parse(bytes: &[u8]) -> io::Result<Self> {
+    /// Parse the body of an audio stsd box without reading compressed packets.
+    /// File details and playback share HE-AAC output layout and Opus clock handling.
+    pub fn parse(bytes: &[u8]) -> io::Result<Self> {
         if word(bytes, 0)? != 0 || word(bytes, 4)? != 1 {
             return Err(unsupported("MP4 requires one audio description"));
         }

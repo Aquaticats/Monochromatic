@@ -24,9 +24,9 @@ mod metadata;
 const HEADER: usize = size_of::<[u32; 2]>();
 
 /// Absolute byte range excluding a box's header.
-pub(super) struct Header {
-    pub(super) kind: [u8; 4],
-    pub(super) body: Range<u64>,
+pub struct Header {
+    pub kind: [u8; 4],
+    pub body: Range<u64>,
 }
 
 /// What:
@@ -38,7 +38,7 @@ pub(super) struct Header {
 /// or return WouldBlock during the header.
 /// In TypeScript,
 /// `const body = {start: at + header, end: at + size}`.
-pub(super) fn header<R: Read + Seek>(
+pub fn header<R: Read + Seek>(
     input: &mut R,
     at: u64,
     limit: u64,
