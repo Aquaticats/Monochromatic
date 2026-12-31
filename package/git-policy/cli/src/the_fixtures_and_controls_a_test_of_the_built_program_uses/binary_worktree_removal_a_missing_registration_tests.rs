@@ -74,11 +74,8 @@ fn interrupted_add_state(name: &str) -> (Fixture, PathBuf, PathBuf) {
     )
     .expect("the pointer the add wrote");
     let root: PathBuf = ensure_journal_root(common.as_path()).expect("the records folder");
-    let record: PathBuf = root.join(format!(
-        "{RECORD_IDENTIFIER}{DESTINATION_RECORD_SUFFIX}"
-    ));
-    std::fs::write(record, planned_record(slot.as_path()).as_bytes())
-        .expect("the add's record");
+    let record: PathBuf = root.join(format!("{RECORD_IDENTIFIER}{DESTINATION_RECORD_SUFFIX}"));
+    std::fs::write(record, planned_record(slot.as_path()).as_bytes()).expect("the add's record");
     return (fixture, repo, slot);
 }
 
@@ -99,12 +96,18 @@ fn printed_removal_command(slot: &Path) -> String {
 #[test]
 fn the_command_the_interrupted_add_notice_prints_removes_the_folder() {
     let (fixture, repo, slot) = interrupted_add_state("missing-registration-notice");
-    let listing: Observed = run_wrapped(&fixture, repo.as_path(), &["worktree", "list"]);
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "--detach", "../observer"],
+    );
+    let observer: PathBuf = fixture.root.join("observer");
+    let listing: Observed = run_wrapped(&fixture, observer.as_path(), &["status"]);
     let notice: String = stderr_of(&listing);
-    assert_eq!(listing.code, Some(0), "the listing runs: {notice}");
+    assert_eq!(listing.code, Some(0), "the command runs: {notice}");
     assert!(
         notice.contains("nothing proves it is the add's"),
-        "the listing prints the interrupted-add notice: {notice}"
+        "a command in a linked worktree prints the interrupted-add notice: {notice}"
     );
     let command: String = printed_removal_command(slot.as_path());
     assert!(
@@ -121,7 +124,7 @@ fn the_command_the_interrupted_add_notice_prints_removes_the_folder() {
     let said: String = stderr_of(&removed);
     assert_eq!(removed.code, Some(0), "the printed command runs: {said}");
     assert!(!slot.exists(), "the folder is gone: {said}");
-    let after: Observed = run_wrapped(&fixture, repo.as_path(), &["worktree", "list"]);
+    let after: Observed = run_wrapped(&fixture, observer.as_path(), &["status"]);
     assert_eq!(after.code, Some(0), "{}", stderr_of(&after));
     assert_eq!(stderr_of(&after), "", "the next command is silent");
     settle_service_work(repo.as_path());
@@ -145,7 +148,11 @@ fn an_unforced_removal_leaves_the_folder_and_names_how_to_go_on() {
         &["worktree", "remove", "--", operand],
     );
     let said: String = stderr_of(&removed);
-    assert_eq!(removed.code, Some(1), "the unforced removal refuses: {said}");
+    assert_eq!(
+        removed.code,
+        Some(1),
+        "the unforced removal refuses: {said}"
+    );
     assert!(
         slot.join("folder/file.txt").is_file(),
         "the folder and its files stay: {said}"
