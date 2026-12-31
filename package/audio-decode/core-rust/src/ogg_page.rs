@@ -19,7 +19,7 @@ use std::io::{
 /// An input failure and a damaged stream require different handling.
 /// In TypeScript,
 /// `throw new InvalidData(reason)`.
-pub(super) fn invalid(reason: &'static str) -> io::Error {
+pub(crate) fn invalid(reason: &'static str) -> io::Error {
     return io::Error::new(io::ErrorKind::InvalidData, reason);
 }
 
@@ -28,9 +28,9 @@ const CONTINUED: u8 = 1;
 const START: u8 = 2;
 const END: u8 = 4;
 /// The page header ends with a one-byte segment count.
-pub(super) const HEADER_BYTES: usize = 27;
+pub(crate) const HEADER_BYTES: usize = 27;
 /// RFC 3533 section 6 permits at most 255 laces and 255 bytes per lace.
-pub(super) const MAX_PAGE: usize = HEADER_BYTES + u8::MAX as usize * (1 + u8::MAX as usize);
+pub(crate) const MAX_PAGE: usize = HEADER_BYTES + u8::MAX as usize * (1 + u8::MAX as usize);
 
 /// What:
 /// Precompute every eight-bit step of the Ogg checksum at compile time.
@@ -105,7 +105,7 @@ const fn byte_contributions() -> [[u32; 256]; BLOCK] {
 }
 
 /// The header checksum field must be zero while computing the checksum.
-pub(super) fn checksum(parts: &[&[u8]]) -> u32 {
+pub(crate) fn checksum(parts: &[&[u8]]) -> u32 {
     static TABLE: [[u32; 256]; BLOCK] = byte_contributions();
     let mut crc = 0u32;
     for &part in parts {
@@ -135,17 +135,17 @@ pub(super) fn checksum(parts: &[&[u8]]) -> u32 {
 /// Each lace names a segment in the contiguous body.
 /// A segment shorter than 255 bytes ends one packet,
 /// even when its length is zero.
-pub(super) struct Page {
-    pub(super) first: bool,
-    pub(super) serial: u32,
-    pub(super) sequence: u32,
-    pub(super) continued: bool,
-    pub(super) last: bool,
+pub(crate) struct Page {
+    pub(crate) first: bool,
+    pub(crate) serial: u32,
+    pub(crate) sequence: u32,
+    pub(crate) continued: bool,
+    pub(crate) last: bool,
     /// Total decoded frames through the last completed packet,
     /// or -1 without a completion.
-    pub(super) granule: i64,
-    pub(super) laces: Vec<u8>,
-    pub(super) body: Vec<u8>,
+    pub(crate) granule: i64,
+    pub(crate) laces: Vec<u8>,
+    pub(crate) body: Vec<u8>,
 }
 
 /// What:
@@ -154,10 +154,10 @@ pub(super) struct Page {
 /// A continuation cannot be joined to a packet from a different stream.
 /// In TypeScript,
 /// `class Pages { input; expected; bytesRead = 0n }`.
-pub(super) struct Pages<R> {
-    pub(super) input: R,
-    pub(super) bytes_read: u64,
-    pub(super) expected: Option<(u32, u32)>,
+pub(crate) struct Pages<R> {
+    pub(crate) input: R,
+    pub(crate) bytes_read: u64,
+    pub(crate) expected: Option<(u32, u32)>,
 }
 
 /// What:
@@ -179,7 +179,7 @@ impl<R: Read> Read for Pages<R> {
 
 impl<R: Read> Pages<R> {
     /// No input is consumed until the first page request.
-    pub(super) fn new(input: R) -> Self {
+    pub(crate) fn new(input: R) -> Self {
         return Self {
             input,
             bytes_read: 0,
@@ -188,7 +188,7 @@ impl<R: Read> Pages<R> {
     }
 
     /// Check continuity separately so a seek can inspect a page in isolation.
-    pub(super) fn next(&mut self) -> io::Result<Page> {
+    pub(crate) fn next(&mut self) -> io::Result<Page> {
         let page = Page::read(self)?;
         if let Some((stream, next)) = self.expected {
             if stream != page.serial {
@@ -217,7 +217,7 @@ impl Page {
     /// independently of any packet lengths or timestamps.
     /// In TypeScript,
     /// `readExactly(header); const fields = new DataView(header.buffer)`.
-    pub(super) fn read(input: &mut impl Read) -> io::Result<Self> {
+    pub(crate) fn read(input: &mut impl Read) -> io::Result<Self> {
         let mut header = [0u8; HEADER_BYTES];
         // read_exact loops across short reads and rejects EOF, including a missing final page.
         input.read_exact(&mut header)?;
