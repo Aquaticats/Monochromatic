@@ -468,6 +468,72 @@ This stays within hosted-runner limits if the workflows follow three rules:
    that exception stands.
   )
 
+## The large Rust jobs are to rent spot machines
+
+When the plan of Namespace is used up,
+the owner did not want to pay for more of it and said on 2026-12-31:
+
+> My current thinking is to use mvm to route stuff to spot for gh CI.
+
+`mvm sizes` named these prices for 16 processors and 32 GB that day:
+$0.065 an hour on Google Cloud,
+$0.091 on Amazon,
+$0.144 on Beam,
+all spot,
+and $0.056 to $0.21 on Hetzner.
+Namespace takes $1.44 for the same hour beyond the plan.
+About 21 such hours a day were used on the two days before,
+85% of the counted ones by the Rust tests and 14% by Clippy.
+
+The owner was shown three ways in the question tool and chose:
+
+> 1. The job rents it (Recommended)
+
+A small job on a GitHub machine calls `mvm`,
+which rents the spot machine,
+runs the tests there and gives it back.
+GitHub gets no stored key for that,
+only a sign-in that is valid for one job.
+When no spot machine is free or it is taken away,
+the job asks the next provider or does the work itself.
+
+The other two were machines that sign in at GitHub as our own runners for one job each,
+which needs a key that can also change the repository's settings,
+and to use GitHub's machines alone.
+The question called the last one free.
+The owner corrected that:
+
+> yes,
+> gh doesn't bill this,
+> but I believe this is cheaper still when "counted your way",
+> because we're counting gh as if it has no free tier.
+
+At $0.006 a minute the waiting GitHub machine counts for about $7.50 a day and the spot machine for $1.50 to $3.
+The same tests on GitHub's machines of four processors would count for about $30 a day,
+if they take four times as long there,
+which is assumed and not measured.
+
+> And you should have counted agents' time spent on waiting for gh.
+
+A main agent counts for $5 an hour,
+and a run without the large machines ends at least twelve minutes later,
+which is $1 for each run an agent waits for.
+On 2026-12-31 about 60 runs with large jobs were started by hand
+(29 were counted in runs that used about half of the day's units),
+so the waiting counts for up to $60 a day,
+twice what Namespace charges beyond the plan.
+It is less where agents do other work meanwhile,
+which nobody has measured.
+So each minute a spot machine takes to be ready counts for up to $5 a day,
+more than its rent,
+and the time until it is ready decides between the providers before the price does.
+
+A trial with one Rust test job comes first:
+how long the machine takes to be ready,
+what the job costs,
+and what happens when the machine is taken away in the middle.
+Nothing is switched over before the owner has seen that.
+
 ## Kept open: GitHub self-hosted runners for ubuntu x86
 
 If the repo ever deliberately wants heavy per-push jobs
