@@ -774,7 +774,6 @@ impl<R: Read + Seek> Playback<R> {
         self.next = start;
         // Tell the next read to seek to that packet's address before reading.
         self.retry = false;
-        // Every field is set to the new position.
         return Ok(());
     }
 }

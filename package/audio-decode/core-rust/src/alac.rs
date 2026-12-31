@@ -33,8 +33,10 @@
 ///     The `bits` module reads bit fields and Rice values from one packet
 ///     and lives in `alac_bits.rs`.
 /// Why:
-///     The bit cursor and error decoding are a self-contained sibling file
-///     that this packet parser calls.
+///     `decode`,
+///     `packet_frames`,
+///     `audio_header` and `element` read every tag and header through `Bits`,
+///     so the bit cursor and Rice decoding sit in a sibling file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

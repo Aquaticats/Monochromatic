@@ -175,7 +175,7 @@ const TRANSITIONS: [[i32; 16]; 128] = {
         // Next step row.
         step += 1;
     }
-    // Return the completed table by value.
+    // The block's value is the completed table, which the compiler stores inline in the binary.
     table
 };
 
@@ -479,7 +479,7 @@ fn packed(
         //     The three words form one continuous bit field of codes.
         value |= u128::from(word) << (i * u32::BITS as usize);
     }
-    // Return the assembled bit field.
+    // Bits 0 through 95 now hold this channel's codes, ready for the three-bit loop.
     return value;
 }
 
@@ -661,7 +661,7 @@ pub(super) fn decode<const THREE: bool>(
                 *pair = [left.four(byte), left.four(byte >> 4)];
             }
         }
-        // The mono block is complete.
+        // Return here so the stereo path below never runs for a mono block.
         return Ok(());
     }
     // What:
@@ -711,7 +711,7 @@ pub(super) fn decode<const THREE: bool>(
             }
         }
     }
-    // The stereo block is complete.
+    // Both channel chains filled their lanes of `output`; nothing is left to check.
     return Ok(());
 }
 

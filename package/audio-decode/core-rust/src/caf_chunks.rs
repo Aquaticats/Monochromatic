@@ -169,7 +169,7 @@ fn metadata(
     let mut bytes = vec![0; size as usize];
     // Read exactly the declared bytes into the buffer.
     input.read_exact(&mut bytes)?;
-    // Hand back the read bytes.
+    // The owned copy outlives `input`'s borrow, so the caller keeps it beside its table cursor.
     return Ok(bytes);
 }
 

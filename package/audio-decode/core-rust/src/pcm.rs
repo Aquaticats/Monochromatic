@@ -164,7 +164,7 @@ pub(crate) fn integers<const N: usize>(
         // ```
         decoded.push((unpack(sample) & mask) as f32 / magnitude);
     }
-    // Hand back the converted list.
+    // The caller owns the list, so it outlives this borrowed block.
     return decoded;
 }
 
@@ -303,7 +303,7 @@ pub(crate) fn signed16(
         // ```
         decoded.push(f32::from(signed) * (1.0 / -f32::from(i16::MIN)));
     }
-    // Hand back the converted list.
+    // The caller owns the list, so it outlives this borrowed block.
     return decoded;
 }
 
@@ -503,7 +503,7 @@ const fn law_table(mu: bool) -> [f32; CODES] {
         // Advance to the next codeword.
         index += 1;
     }
-    // Return the completed table by value.
+    // The block's value is the table, which the compiler stores inline in the binary.
     return table;
 }
 

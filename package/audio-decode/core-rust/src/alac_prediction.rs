@@ -58,7 +58,8 @@ use super::invalid;
 ///     `std::io` is Rust's standard input and output module,
 ///     used through `io::Result` and `io::Error`.
 /// Why:
-///     Reading and decoding fallibly return `io::Result` so callers can propagate with `?`.
+///     `Predictor::read` and `Predictor::decode` return `io::Result`
+///     so an unknown mode or a truncated weight reaches `alac.rs` as an error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

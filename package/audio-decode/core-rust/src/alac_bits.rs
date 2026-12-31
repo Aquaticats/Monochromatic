@@ -49,7 +49,11 @@ use super::invalid;
 ///     `std::io` is Rust's standard input and output module,
 ///     used through `io::Result` and `io::Error`.
 /// Why:
-///     Every fallible read returns `io::Result` so callers can propagate errors with `?`.
+///     `Bits::skip`,
+///     `take`,
+///     `signed`,
+///     `scalar` and `residuals` return `io::Result`
+///     so a field that passes the packet end reaches `alac.rs` as an error rather than a panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
