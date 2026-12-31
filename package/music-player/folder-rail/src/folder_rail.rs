@@ -491,6 +491,7 @@ fn script_order_index(script: RailScript) -> usize {
 /// ```ts
 /// function railIndicesForInitials(initials: string): RailSectionIndices[] { /* group chars by script and label */ }
 /// ```
+#[cfg(feature = "uniffi")]
 pub(crate) fn rail_indices_for_initials(initials: &str) -> Vec<RailSectionIndices> {
     // What:     `initials.chars()` yields one leading character for each folder name in input order.
     // Why:      each character occupies one position, so cell members stay positions in the caller's list.
