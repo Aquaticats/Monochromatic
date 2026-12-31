@@ -161,6 +161,8 @@ pub(super) struct Frames {
     pub offset: u64,
     /// Output format and packet bounds.
     pub layout: Layout,
+    /// Repeated frame headers have identical wire lengths and side information sizes.
+    cached: ([u8; HEADER], FrameHeader, usize),
 }
 
 /// Return a parsed frame only when its side information fits the encoded packet.
@@ -195,6 +197,7 @@ impl Frames {
             filled: HEADER,
             offset,
             layout: Layout::new(&header),
+            cached: (prefix, header.clone(), header.frame_size()),
         };
         frames.data[..HEADER].copy_from_slice(&prefix);
         if !frames.fill(input, header.frame_size())? {
@@ -207,6 +210,41 @@ impl Frames {
     /// Only a fully read packet reaches the decoder.
     pub fn packet(&self) -> &[u8] {
         return &self.data[..self.filled];
+    }
+
+    /// What:
+    /// recognize a complete frame in the caller's current read-ahead window.
+    /// Why:
+    /// decode directly from that slice when available.
+    /// Split packets and interruptions
+    /// still use the resumable buffer.
+    /// All four header bytes must match to reuse a parse.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const header = prefix === cached.prefix ? cached.header : parse(prefix);
+    /// if (buffer.length >= header.size) decode(buffer.subarray(0, header.size));
+    /// ```
+    pub fn buffered(
+        &mut self,
+        bytes: &[u8],
+    ) -> Option<(FrameHeader, usize)> {
+        if self.filled != 0 {
+            return None;
+        }
+        let &prefix = bytes.first_chunk::<HEADER>()?;
+        if prefix != self.cached.0 {
+            let header = parse(prefix).filter(|h| return self.layout.accepts(h))?;
+            let length = header.frame_size();
+            self.cached = (prefix, header, length);
+        }
+        let (_, header, length) = &self.cached;
+        let packet = bytes.get(..*length)?;
+        if packet[side_start(header)] == 0 && timing::metadata(packet, header).is_some() {
+            // The ordinary reader skips any unexpected metadata packets.
+            return None;
+        }
+        return Some((header.clone(), *length));
     }
 
     /// Return the handle to a previously observed frame offset.
@@ -293,7 +331,15 @@ impl Frames {
 
     /// Move by bytes that have already been read and checked.
     pub fn consume(&mut self) -> io::Result<()> {
-        self.offset = self.offset.checked_add(self.filled as u64).ok_or_else(|| {
+        return self.advance(self.filled);
+    }
+
+    /// Advance the common byte address after decoding from either source.
+    pub fn advance(
+        &mut self,
+        count: usize,
+    ) -> io::Result<()> {
+        self.offset = self.offset.checked_add(count as u64).ok_or_else(|| {
             return io::Error::new(ErrorKind::InvalidData, "MP3 packet offset overflow");
         })?;
         self.filled = 0;
