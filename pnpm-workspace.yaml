@@ -6,10 +6,11 @@ allowBuilds:
   '@vscode/ripgrep': false
   core-js: false
   esbuild: false
-  # Its install script compiles pty.node from the published C++ source on Linux x64
-  # (doc/audit/tech-node-pty-vet-2026-12-21.md, "Result and conditions"), and an
-  # unlisted script fails the install with ERR_PNPM_IGNORED_BUILDS.
-  node-pty: true
+  # Its install script compiles pty.node from the published C++ source on Linux x64, about nine
+  # seconds in every job that installs the workspace. Nothing loads that copy: the terminal recorder
+  # loads node-pty only inside its container, whose image compiles its own from the version and
+  # checksum in the lock file (package/terminal-recording/recorder/Containerfile).
+  node-pty: false
   protobufjs: false
   sharp: true
 
