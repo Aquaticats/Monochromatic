@@ -467,6 +467,7 @@ pub(super) static ALLOC_TABLES: [AllocTable; 5] = [
 ///     otherwise table 1 when the rate is not 48 kHz and `ch_bitrate >= 96`;
 ///     otherwise table 2 when the rate is not 32 kHz and `ch_bitrate <= 48`;
 ///     otherwise table 3.
+///     `layer2_frame_reader.rs::read_layer2` calls it for each frame to index `ALLOC_TABLES`.
 ///     `bitrate_kbps` is the frame's kbps (from the header or free-format length),
 ///     `channels` the coded channel count,
 ///     `sample_rate` the output sample rate in Hz and `lsf` true

@@ -164,7 +164,9 @@ fn header_parses_layer2_and_sizes_frames() {
     assert!(Layer12Header::parse([0xFF, 0xFD, 0x0C, 0x00]).is_err());
     // What: `Layer12Header::parse([0xFF, 0xFD, 0x00, 0x00])` is a free-format header (bitrate index 0);
     // the assertion checks `is_free_format()` is true and `frame_size()` is `None`.
-    // Why: Free format has no table frame size; the syncer measures the distance to the next header instead.
+    // Why: Free format has no table frame size;
+    // `package/audio-decode/core-rust/src/elementary_packet.rs` needs `Some` and leaves free-format
+    // frames unclaimed instead.
     //
     // In TS you'd write (pseudocode):
     // ```ts

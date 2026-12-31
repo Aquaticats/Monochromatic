@@ -13,7 +13,8 @@
 //!     an inverse cosine transform or a bit reservoir,
 //!     so every frame decodes on its own and a damaged frame costs only itself.
 //! Why:
-//!     The shared music player reads `.mp1` and `.mp2` files with this decoder,
+//!     `package/audio-decode/core-rust/src/elementary.rs` and `package/audio-decode/core-rust/src/mp3_packet.rs`
+//!     decode `.mp1` and `.mp2` frames with this decoder,
 //!     and both older layers finish in the same polyphase synthesis filterbank that Layer III uses.
 //!     A reader can follow one frame from its four header bytes to sound:
 //!     header -> bit allocation -> scalefactors -> quantized levels -> fixed-point values -> PCM.
@@ -180,9 +181,10 @@ mod subband_sample_requantization;
 
 /// What:
 ///     `Layer12Decode` is the stateful Layer I and Layer II decoder.
-///     It is re-exported here so callers keep writing `crate::layer12::Layer12Decode`.
+///     It is re-exported here so the import path `crate::layer12::Layer12Decode` stays the same.
 /// Why:
-///     The repository's other crates import the decoder through this module path,
+///     `package/audio-decode/core-rust/src/elementary.rs` and `mp3_packet.rs` import the decoder
+///     through this module path,
 ///     and the re-export keeps that path unchanged after the split.
 ///
 /// In TS you'd write (pseudocode):
@@ -194,11 +196,13 @@ pub use frame_decoder::Layer12Decode;
 /// What:
 ///     `Layer` names the two layers,
 ///     `Layer12Header` is the parsed header,
-///     `Layer12Mode` is its channel mode and
-///     They are re-exported here so callers keep writing `crate::layer12::Layer12Header` and its siblings.
+///     `Layer12Mode` is its channel mode.
+///     They are re-exported here so the import path `crate::layer12::Layer12Header` and its
+///     siblings stay the same.
 /// Why:
-///     The elementary stream reader and the music player import these names from this module path,
-///     and the re-export keeps that public API unchanged after the split.
+///     `package/audio-decode/core-rust/src/elementary_packet.rs` and `mp3_packet.rs` import
+///     `Layer` and `Layer12Header` through this module path,
+///     and the re-export keeps that path and the adjacent `Layer12Mode` unchanged after the split.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

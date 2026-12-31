@@ -114,7 +114,7 @@ use super::sample_buffers::SbSamples;
 ///     multiplies by the bit-width and scalefactor multiplier
 ///     and shifts right with rounding.
 /// Why:
-///     Every allocated Layer I sample goes through it;
+///     `layer1_frame_reader.rs::read_layer1` calls this for every allocated Layer I sample;
 ///     the float `requantize` path is for Layer II fields,
 ///     while Layer I calls the integer form directly.
 ///
@@ -127,15 +127,16 @@ use super::subband_sample_requantization::l1_unscale;
 /// What:
 ///     `read_layer1` reads one Layer I frame's allocation,
 ///     scalefactors and 12 time slots of samples
-///     into `sb` (the caller has already cleared it to zeros) and returns `false` when the frame
+///     into `sb` (`try_decode_frame` has already cleared it to zeros) and returns `false` when the frame
 ///     carries the forbidden allocation value 15,
 ///     or `true` after a successful read.
 ///     `br` is the frame payload cursor after the header and optional CRC,
 ///     `header` supplies channel count and joint-stereo bound,
 ///     and `sb` is the `[channel][slot][subband]` destination.
 /// Why:
-///     `read_layer1` is the single place the Layer I bit layout is parsed;
-///     returning `false` for allocation 15 lets the decoder refuse a damaged frame and reset its
+///     `read_layer1` is the single place the Layer I bit layout is parsed,
+///     and `frame_decoder.rs::try_decode_frame` calls it;
+///     returning `false` for allocation 15 lets `try_decode_frame` refuse a damaged frame and reset its
 ///     filterbank memory.
 ///
 /// In TS you'd write (pseudocode):
@@ -216,7 +217,7 @@ pub(super) fn read_layer1(
     // What: `alloc[0].contains(&15) || alloc[1].contains(&15)` checks whether any allocation value is 15,
     // the forbidden all-ones pattern, in either channel row.
     // Why: ISO/IEC 11172-3 2.4.2.5 forbids allocation 15; a valid encoder never writes it,
-    // so seeing it means damaged input, and returning `false` makes the caller refuse the frame.
+    // so seeing it means damaged input, and returning `false` makes `try_decode_frame` refuse the frame.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -231,7 +232,7 @@ pub(super) fn read_layer1(
     // and simultaneously reads the 6-bit scalefactor of each allocated channel.
     // Why: Layer I sends no code at all for a silent subband, so the 12-slot sample loop later
     // only visits these `used` subbands instead of walking all 32 each time.
-    // The caller cleared `sb` before entry, so unvisited subbands are already zero.
+    // `try_decode_frame` cleared `sb` before entry, so unvisited subbands are already zero.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -239,7 +240,7 @@ pub(super) fn read_layer1(
     // ```
     // Layer I sends no code at all for a silent subband. Collect the
     // occupied indices while reading scalefactors, then consult only those
-    // twelve times. The caller cleared the entire destination before entry.
+    // twelve times. `try_decode_frame` cleared the entire destination before entry.
     let mut active = [0usize; SUBBANDS];
     let mut used = 0;
     // What: `for i in 0..SUBBANDS` visits subbands in bitstream order to record active ones and read
@@ -352,7 +353,7 @@ pub(super) fn read_layer1(
         }
     }
     // What: `return true` reports that the frame was read with no forbidden allocation.
-    // Why: The caller uses the boolean to accept the frame or refuse and reset the filterbank.
+    // Why: `try_decode_frame` uses the boolean to accept the frame or refuse and reset the filterbank.
     //
     // In TS you'd write (pseudocode):
     // ```ts

@@ -108,8 +108,8 @@ use crate::{
 ///     `Copy` and equality so a parsed header can be compared
 ///     and stored by value.
 /// Why:
-///     The caller chooses the Layer I or Layer II frame reader from this field,
-///     and stream matching compares it to reject a layer change mid-stream.
+///     `frame_decoder.rs::try_decode_frame` matches this field to call the Layer I or Layer II reader,
+///     and `elementary_packet.rs::same_stream` compares it to reject a layer change mid-stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -121,8 +121,9 @@ pub enum Layer {
     ///     `Layer::I` is MPEG Layer I:
     ///     each frame carries 12 time slots per subband and therefore 384 samples per channel.
     /// Why:
-    ///     The Layer I reader uses a 4-bit allocation field per subband and no scalefactor selection bits,
-    ///     so the decoder must know a frame is Layer I.
+    ///     `layer1_frame_reader.rs::read_layer1` uses a 4-bit allocation field per subband and no
+    ///     scalefactor selection bits,
+    ///     so `frame_decoder.rs` must know a frame is Layer I.
     I,
     /// What:
     ///     `Layer::II` is MPEG Layer II:
@@ -143,9 +144,11 @@ pub enum Layer {
 ///     `JointStereo`,
 ///     `DualChannel` and `Mono`.
 /// Why:
-///     Channel count,
-///     intensity-stereo sharing and dual-channel decoding all depend on this field,
-///     and parsing it once into an enum avoids repeating bit masks in the readers.
+///     `channels` and `bound` in this file read it for the channel count and the shared subband
+///     boundary,
+///     which `frame_decoder.rs`,
+///     `layer1_frame_reader.rs` and `layer2_frame_reader.rs` consume;
+///     parsing it once into an enum avoids repeating bit masks in the readers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -186,11 +189,15 @@ pub enum Layer12Mode {
 
 /// What:
 ///     `Layer12Header` holds every field of one parsed four-byte Layer I or Layer II frame header.
-///     The fields are public so the readers and the stream reader can inspect them directly.
-///     The struct is `#[non_exhaustive]` so adding a field later does not break callers.
+///     The fields are public so `frame_decoder.rs`,
+///     the two frame readers and
+///     `package/audio-decode/core-rust/src/elementary_packet.rs` can inspect them directly.
+///     The struct is `#[non_exhaustive]` so adding a field later does not break downstream crates
+///     such as `package/audio-decode/core-rust`.
 /// Why:
-///     The frame readers,
-///     frame sizing and stream matching all need these facts,
+///     `frame_decoder.rs` and the two frame readers need these facts,
+///     while `package/audio-decode/core-rust/src/elementary_packet.rs` and `mp3_packet.rs`
+///     size and claim packets from them,
 ///     and parsing them once per frame keeps bit extraction in one tested place.
 ///
 /// In TS you'd write (pseudocode):
@@ -260,7 +267,8 @@ pub struct Layer12Header {
     ///     V2 halves it and V2_5 quarters it.
     /// Why:
     ///     Frame size divides the bitrate at this rate,
-    ///     and the caller reports it to the player.
+    ///     and `package/audio-decode/core-rust/src/elementary_packet.rs` and `mp3_packet.rs`
+    ///     read it as the stream clock.
     pub sample_rate: u32,
     /// What:
     ///     `sample_rate_index` is the raw 2-bit sample-rate index from bits 11 and 10;
@@ -292,15 +300,19 @@ pub struct Layer12Header {
     pub mode_extension: u8,
     /// What:
     ///     `copyright` is the one-bit copyright flag from bit 3.
-    ///     It carries no decoding information and is exposed for callers that inspect header metadata.
+    ///     It carries no decoding information and is kept so a parsed header mirrors the header word.
     /// Why:
-    ///     The parser keeps the field so a header reads back exactly as written.
+    ///     The parser stores the bit so `Layer12Header` preserves every field of the header word
+    ///     for its `Debug` and equality impls;
+    ///     no decoding path reads it.
     pub copyright: bool,
     /// What:
     ///     `original` is the one-bit original-recording flag from bit 2.
     ///     Like copyright it does not affect decoding and is kept for header inspection.
     /// Why:
-    ///     The parser keeps the field so a header reads back exactly as written.
+    ///     The parser stores the bit so `Layer12Header` preserves every field of the header word
+    ///     for its `Debug` and equality impls;
+    ///     no decoding path reads it.
     pub original: bool,
     /// What:
     ///     `emphasis` is the raw 2-bit emphasis field from bits 1 and 0,
@@ -350,7 +362,8 @@ const BITRATE_V2_L2: [u32; 16] = [
 ];
 
 /// What:
-///     `impl Layer12Header` groups the header parser and the small queries callers make on a parsed header.
+///     `impl Layer12Header` groups the header parser and the small queries the frame readers and
+///     `package/audio-decode/core-rust/src/elementary_packet.rs` make on a parsed header.
 /// Why:
 ///     Keeping the raw bit extraction next to the queries that interpret the fields
 ///     lets one file own the header's meaning.
@@ -363,7 +376,8 @@ impl Layer12Header {
     ///     bitrate index or sample-rate index,
     ///     and returns `Error::Unsupported` for Layer III or the reserved layer.
     /// Why:
-    ///     The stream reader tries this parser on every frame prefix before decoding,
+    ///     `package/audio-decode/core-rust/src/elementary_packet.rs` and `mp3_packet.rs` call this parser
+    ///     on a four-byte frame prefix before claiming a packet,
     ///     and a malformed header must not reach the readers with a bogus frame size or channel count.
     ///
     /// # Errors
@@ -489,7 +503,9 @@ impl Layer12Header {
         // ```
         let base = SAMPLE_RATE[usize::from(sample_rate_index)];
         // What: `match version` either keeps the base rate, halves it for MPEG-2 or quarters it for MPEG-2.5.
-        // Why: This is the sample rate the frame's samples play at, used in frame sizing and reported to the player.
+        // Why: This is the sample rate the frame's samples play at,
+        // used in frame sizing and read as the stream clock by
+        // `package/audio-decode/core-rust/src/elementary_packet.rs` and `mp3_packet.rs`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -579,8 +595,9 @@ impl Layer12Header {
     ///     `samples_per_frame` returns the decoded PCM sample count per channel in one frame:
     ///     384 for Layer I and 1,152 for Layer II.
     /// Why:
-    ///     The decoder allocates its output vector with this length,
-    ///     and callers trim and time by it.
+    ///     `frame_decoder.rs::synthesize_blocks` allocates its output vector with this length,
+    ///     and `package/audio-decode/core-rust/src/elementary_packet.rs` and `mp3_packet.rs`
+    ///     read it for a packet's sample count.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -662,7 +679,9 @@ impl Layer12Header {
     ///     `is_free_format` reports whether the bitrate index is zero,
     ///     the marker for a frame whose size is found from the distance to the next header instead of the table.
     /// Why:
-    ///     Frame sizing returns `None` and bitrate derivation switches to the frame length when this is true.
+    ///     `frame_size` returns `None` and `effective_bitrate_kbps` derives the rate from the frame length
+    ///     when this is true;
+    ///     `same_stream` compares it.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -741,7 +760,9 @@ impl Layer12Header {
     ///     `frame_size` returns the table-derived frame size in bytes,
     ///     or `None` for a free-format frame whose size is the distance to the next header.
     /// Why:
-    ///     Callers need to split a byte stream into frames and must skip the size calculation for free format.
+    ///     `package/audio-decode/core-rust/src/elementary_packet.rs` and `mp3_packet.rs` use it to know
+    ///     a frame's byte length;
+    ///     both leave a free-format frame unclaimed when it is `None`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -776,8 +797,9 @@ impl Layer12Header {
     ///     or a value derived from the frame length for free format.
     ///     The derivation rounds to the nearest kbps.
     /// Why:
-    ///     The Layer II allocation-table choice depends on bitrate per channel,
-    ///     and free format has no table value.
+    ///     `frame_decoder.rs::try_decode_frame` passes the result to `layer2_frame_reader.rs`,
+    ///     whose allocation-table choice depends on bitrate per channel;
+    ///     free format has no table value.
     ///     Truncating instead of rounding would read a 192 kbps
     ///     stream at 44.1 kHz (626-byte frames) as 191 kbps and select the wrong allocation table.
     ///
@@ -868,9 +890,8 @@ impl Layer12Header {
     ///     `bound` returns the first subband of the joint-stereo intensity region:
     ///     `4 * (mode_extension + 1)` in joint stereo and 32 (no shared subbands) otherwise.
     /// Why:
-    ///     The Layer I and Layer II readers share allocations,
-    ///     scalefactors and samples above this
-    ///     subband in joint stereo,
+    ///     `layer1_frame_reader.rs` and `layer2_frame_reader.rs` share allocations,
+    ///     scalefactors and samples above this subband in joint stereo,
     ///     and treat every subband as independent otherwise.
     ///
     /// In TS you'd write (pseudocode):
@@ -900,9 +921,9 @@ impl Layer12Header {
     ///     layer and sample-rate index,
     ///     and both free-format or neither.
     /// Why:
-    ///     The elementary stream reader compares consecutive headers and rejects a stream
-    ///     whose coding changes;
-    ///     channel count is compared separately by the caller.
+    ///     `package/audio-decode/core-rust/src/elementary_packet.rs` compares consecutive headers
+    ///     and rejects a stream whose coding changes;
+    ///     it compares channel counts separately.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

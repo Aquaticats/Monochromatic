@@ -2,8 +2,8 @@
 //!     Turns the quantized codewords of one subband into Q23 subband samples
 //!     for Layer II,
 //!     and holds the integer unscale functions that define the reference arithmetic.
-//!     Layer I uses [`l1_unscale`] directly,
-//!     while Layer II describes each subband with a [`Field`] and reads three samples per field
+//!     `layer1_frame_reader.rs` calls [`l1_unscale`] directly,
+//!     while `layer2_frame_reader.rs` describes each subband with a [`Field`] and reads three samples per field
 //!     for a twelfth of a frame.
 //! Why:
 //!     The quantizer classes,
@@ -136,7 +136,7 @@ use crate::frame::GRANULE_LINES;
 ///     The return type is `i32` because the value fits below `2^26`;
 ///     the intermediate product uses `i64` before the shift narrows it back.
 /// Why:
-///     Layer I calls this for every allocated sample,
+///     `layer1_frame_reader.rs::read_layer1` calls this for every allocated sample,
 ///     and the tests compare the float `requantize` path against this exact integer reference.
 ///
 /// In TS you'd write (pseudocode):
@@ -206,7 +206,7 @@ pub(super) fn l1_unscale(
     // |val| < 2^16 * 2^25, and the shift is at least `n`, so |r| < 2^26.
     #[allow(clippy::cast_possible_truncation)]
     let result = shifted as i32;
-    // What: `return result` hands the Q23 integer to the caller.
+    // What: `return result` hands the Q23 integer to `layer1_frame_reader.rs`.
     // Why: Layer I and the tests need the integer value, not a rounded float.
     //
     // In TS you'd write (pseudocode):
@@ -932,7 +932,7 @@ impl Field {
         let second = ((v >> self.bits) & mask) as i32 - self.zero;
         let third = (v & mask) as i32 - self.zero;
         // What: The array literal returns the three levels in bitstream order.
-        // Why: The caller iterates the three levels and writes one sample per level in order.
+        // Why: `read_twelfth_plain` iterates the three levels and writes one sample per level in order.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -1048,7 +1048,7 @@ fn read_twelfth_plain(
 ///     on x86-64 with AVX2 detected it calls the `unsafe` register path `read_twelfth_avx2`,
 ///     and on every other CPU it calls `read_twelfth_plain`.
 /// Why:
-///     The caller calls one function regardless of architecture,
+///     `layer2_frame_reader.rs` calls this one function regardless of architecture,
 ///     while the AVX2 path is selected once per frame by the runtime CPU check;
 ///     the scalar path is the exact reference and fallback.
 ///

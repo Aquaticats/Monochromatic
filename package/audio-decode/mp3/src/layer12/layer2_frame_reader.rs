@@ -15,7 +15,8 @@
 //!     Layer II adds grouped 3/5/9-level codewords,
 //!     per-frame allocation tables and reused
 //!     scalefactors on top of Layer I's simple fields;
-//!     this reader turns those bits into a `Field` list and calls the shared twelfth reader,
+//!     `frame_decoder.rs::try_decode_frame` calls this reader,
+//!     which turns those bits into a `Field` list and calls the shared twelfth reader,
 //!     while Layer I keeps its own simpler reader.
 //!
 //! In TS you'd write (pseudocode):
@@ -101,7 +102,7 @@ use super::frame_header::Layer12Header;
 /// Why:
 ///     Layer II's allocation field widths and class mappings depend on which table the
 ///     encoder used,
-///     so this reader asks the selector and then indexes the chosen table.
+///     so this reader asks `select_table` and then indexes the chosen table.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

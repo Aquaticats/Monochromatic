@@ -89,8 +89,7 @@ use crate::frame::{
 ///     crate's one error type.
 /// Why:
 ///     A refused frame returns `Error::InvalidData` through `Result`,
-///     and the shared decoder
-///     converts it for the player.
+///     and `package/audio-decode/core-rust/src/elementary.rs` converts it for its caller.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,7 +124,7 @@ use super::frame_header::{
 ///     the Layer I buffer,
 ///     returning `false` for the forbidden allocation 15.
 /// Why:
-///     The decoder calls it for `Layer::I` frames and refuses the frame when it returns false.
+///     `try_decode_frame` calls it for `Layer::I` frames and refuses the frame when it returns false.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,7 +138,8 @@ use super::layer1_frame_reader::read_layer1;
 ///     scalefactors and 36 sample
 ///     slots into the two-half Layer II buffer.
 /// Why:
-///     The decoder calls it for `Layer::II` frames after calculating the frame's effective bitrate.
+///     `try_decode_frame` calls it for `Layer::II` frames after calculating the frame's
+///     effective bitrate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -268,7 +268,8 @@ impl Layer12Decode {
     ///     `new` constructs a fresh decoder with silent filterbank history.
     ///     It is `#[must_use]` because discarding a fresh decoder would show an unused call.
     /// Why:
-    ///     Callers create one decoder per elementary audio stream;
+    ///     `package/audio-decode/core-rust/src/elementary.rs` and `mp3_packet.rs` create one decoder
+    ///     per audio stream;
     ///     this is the public constructor.
     ///
     /// In TS you'd write (pseudocode):
@@ -498,7 +499,8 @@ impl Layer12Decode {
         // when it is not.
         // Why: This is the backstop for damage that is still valid syntax:
         // bytes that only look like frames can ask for every subband at its ceiling, about 64x full
-        // scale after synthesis; refusing them keeps noise from reaching the player.
+        // scale after synthesis; refusing them keeps noise out of the PCM that
+        // `package/audio-decode/core-rust/src/elementary.rs` and `mp3_packet.rs` return.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -515,7 +517,8 @@ impl Layer12Decode {
             self.reset();
             // What: `return Err(Error::invalid(...))` returns the invalid-data failure with the message
             // naming the amplitude limit.
-            // Why: The caller drops the frame and can report the damaged input.
+            // Why: `package/audio-decode/core-rust/src/elementary.rs` and `mp3_packet.rs`
+            // propagate the error and drop the frame.
             //
             // In TS you'd write (pseudocode):
             // ```ts
@@ -526,7 +529,8 @@ impl Layer12Decode {
             ));
         }
         // What: `return Ok(pcm)` wraps the decoded samples in the success variant of `Result`.
-        // Why: The caller receives the frame's PCM when every check passed.
+        // Why: `package/audio-decode/core-rust/src/elementary.rs` and `mp3_packet.rs`
+        // receive the frame's PCM when every check passed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -549,7 +553,8 @@ impl Layer12Decode {
     /// ```
     fn too_short(&mut self) -> Error {
         // What: `self.reset()` clears the rings and heads, then `return Error::invalid(...)` returns the error.
-        // Why: A damaged frame must not leave its history behind, and its caller needs a typed error.
+        // Why: A damaged frame must not leave its history behind,
+        // and `try_decode_frame`'s callers need a typed error.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -639,8 +644,8 @@ impl Layer12Decode {
                 synthesis::polyphase_blocks(&sb[ch], &mut self.fifo[ch], &mut pcm[ch..], channels);
             }
         }
-        // What: `return pcm` hands the interleaved frame samples to the caller.
-        // Why: The caller gets one `Vec` in player order.
+        // What: `return pcm` hands the interleaved frame samples to `try_decode_frame`.
+        // Why: `try_decode_frame` gets one interleaved `Vec`.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -810,8 +815,8 @@ impl Layer12Decode {
         if channels == 2 {
             *h1 = *h0;
         }
-        // What: `return pcm` returns the interleaved Layer II samples to the caller.
-        // Why: The caller receives the frame's PCM when all checks passed.
+        // What: `return pcm` returns the interleaved Layer II samples to `try_decode_frame`.
+        // Why: `try_decode_frame` receives the frame's PCM when all checks passed.
         //
         // In TS you'd write (pseudocode):
         // ```ts
