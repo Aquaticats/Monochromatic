@@ -268,7 +268,7 @@ fn every_file_in_tests_carries_the_empty_home_line() {
         // ```ts
         // if (extname(path) !== '.' + RUST_FILE_SUFFIX) continue;
         // ```
-        if path.extension().and_then(|extension| extension.to_str()) != Some(RUST_FILE_SUFFIX) {
+        if path.extension().and_then(|extension| return extension.to_str()) != Some(RUST_FILE_SUFFIX) {
             continue;
         }
         seen += 1;
@@ -288,7 +288,7 @@ fn every_file_in_tests_carries_the_empty_home_line() {
         // ```ts
         // const carries = text.split('\n').some((line) => line.trim() === THE_LINE);
         // ```
-        if !text.lines().any(|line| line.trim() == THE_LINE) {
+        if !text.lines().any(|line| return line.trim() == THE_LINE) {
             // What: `path.file_name().expect(...).to_string_lossy().into_owned()` names the file in the finding.
             // Why:  a reader sees which test file to edit.
             //
