@@ -333,8 +333,8 @@ pub(crate) fn pane_width_changed(
         Some(row_at_px(&old_tops, offset.max(0.0)))
     };
     let lines: Vec<RowLines> = publish_track_layout(window, &rows, width);
-    let updated_rows = crate::ui_screen_projection::track_rows_with_lines(&rows, &lines);
-    window.set_track_rows(crate::ui_screen_projection::rows_in_the_shown_model(
+    let updated_rows = crate::ui_screen::track_rows_with_lines(&rows, &lines);
+    window.set_track_rows(crate::ui_screen::rows_in_the_shown_model(
         window.get_track_rows(),
         updated_rows,
     ));

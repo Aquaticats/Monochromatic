@@ -118,8 +118,8 @@ pub(crate) fn set_text_scale(
             &rows,
             crate::ui_lists::active_pane_width(app),
         );
-        let updated_rows = crate::ui_screen_projection::track_rows_with_lines(&rows, &lines);
-        app.set_track_rows(crate::ui_screen_projection::rows_in_the_shown_model(
+        let updated_rows = crate::ui_screen::track_rows_with_lines(&rows, &lines);
+        app.set_track_rows(crate::ui_screen::rows_in_the_shown_model(
             app.get_track_rows(),
             updated_rows,
         ));
