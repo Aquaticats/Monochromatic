@@ -158,7 +158,7 @@ fn append_call(arguments: &[String]) {
         Some(found) => found,
         None => return,
     };
-    let _recorded = append_record_line(log_path.as_path(), arguments);
+    let _recorded = append_record_line(log_path.as_path(), &arguments);
 }
 
 /// Write one synchronization marker file.
