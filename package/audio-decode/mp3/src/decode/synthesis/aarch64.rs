@@ -45,7 +45,7 @@ pub(super) unsafe fn matrixing4_neon(
         // SAFETY: a register constant.
         #[allow(unused_unsafe)]
         let mut acc = [unsafe { vdupq_n_f32(0.0) }; 16];
-        for k in 0..16 {
+        for (k, row) in ct.iter().enumerate() {
             // SAFETY: `k * 18 + v + 4 <= 31 * 18 + 18 = 576` by the assert above,
             // and `half * 16 + 16 <= 32`.
             unsafe {
@@ -53,7 +53,7 @@ pub(super) unsafe fn matrixing4_neon(
                 let b = vld1q_f32(time.as_ptr().add((31 - k) * SUBBAND_LINES + v));
                 let (plus, minus) = (vaddq_f32(a, b), vsubq_f32(a, b));
                 for q in 0..4 {
-                    let c = vld1q_f32(ct[k].as_ptr().add(half * 16 + q * 4));
+                    let c = vld1q_f32(row.as_ptr().add(half * 16 + q * 4));
                     let r = &mut acc[q * 4..q * 4 + 4];
                     r[0] = vaddq_f32(r[0], vmulq_laneq_f32::<0>(plus, c));
                     r[1] = vaddq_f32(r[1], vmulq_laneq_f32::<1>(minus, c));
@@ -108,7 +108,7 @@ pub(super) unsafe fn expand_g_neon(
         }
         let rev = |at: usize| {
             let x = vrev64q_f32(vld1q_f32(gp.add(at)));
-            vextq_f32::<2>(x, x)
+            return vextq_f32::<2>(x, x);
         };
         let mut before = vdupq_n_f32(0.0);
         for t in 0..8 {
@@ -187,12 +187,12 @@ pub(super) unsafe fn matrixing1_neon(
 pub(super) unsafe fn window_neon(
     fifo: &[f32; 1024],
     d: &[f32; 512],
-    head: usize,
+    start: usize,
     out: &mut [MaybeUninit<f32>; 32],
 ) {
     use std::arch::aarch64::*;
     // See `window_avx`: masking makes the spans' bounds independent of the caller.
-    let head = head & !63;
+    let head = start & !63;
     // SAFETY: a register constant -- no memory access; the ISA is this fn's contract. Redundant from Rust 1.86 (safe target-feature calls), required at the crate's MSRV (1.85).
     #[allow(unused_unsafe)]
     let mut acc = [unsafe { vdupq_n_f32(0.0) }; 8];
@@ -236,11 +236,11 @@ pub(super) unsafe fn window2_neon(
     f0: &[f32; 1024],
     f1: &[f32; 1024],
     d: &[f32; 512],
-    head: usize,
+    start: usize,
     out: &mut [MaybeUninit<f32>; 64],
 ) {
     use std::arch::aarch64::*;
-    let head = head & !63;
+    let head = start & !63;
     for half in 0..2 {
         // SAFETY: a register constant.
         #[allow(unused_unsafe)]
