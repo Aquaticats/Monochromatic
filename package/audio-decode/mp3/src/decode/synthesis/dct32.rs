@@ -169,28 +169,6 @@ macro_rules! stage {
     // ```
     ($name:ident, $next:ident, $n:literal, $scale:expr) => {
         // What:
-        //     The `cfg_attr` names the closure lint's expectation for the two
-        //     `std::array::from_fn` closures inside this generated function:
-        //     they capture `x`,
-        //     and the reason records why the fixed-array builders stay as closures
-        //     (see `doc/closure-lint-suppressions.md`).
-        // Why:
-        //     `rust/avoidable-closure` otherwise reports closures whose callee only
-        //     borrows their captures;
-        //     `expect` also makes an unfulfilled expectation an error.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // // #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))]
-        // ```
-        #[cfg_attr(
-            dylint_lib = "monochromatic_lint_closure",
-            expect(
-                avoidable_closure,
-                reason = "std::array::from_fn over these fixed-size arrays is unrolled into registers; a loop was not measured as fast on AArch64"
-            )
-        )]
-        // What:
         //     The generated `#[inline(always)] fn $name<F: Four>(x: [F; N]) -> [F; N]`
         //     is the whole stage for one vector type.
         // Why:
@@ -229,22 +207,55 @@ macro_rules! stage {
             // ```ts
             // const even = next(x.map((_, i) => add(x[i], x[N - 1 - i])));
             // ```
-            let even = $next(std::array::from_fn(|i| return x[i].add(x[$n - 1 - i])));
             // What:
-            //     `odd` runs the next smaller stage on the folded pair differences
-            //     `(x[i] - x[N - 1 - i]) * SCALE[i]` for `i` in 0..HALF.
+            //     `even_input` and `odd_input` are the two HALF-length arrays the
+            //     next stages receive: pair sums for even bins and scaled pair
+            //     differences for odd bins.
             // Why:
-            //     The odd bins of the N-point transform are built from the
-            //     half-point transform of the scaled differences, then adjacent bins
-            //     are added below.
+            //     A const-bound loop fills both without a closure and is unrolled by
+            //     the compiler into the same register operations as an array builder;
+            //     the initial value copies `x[0]` only to give the array a value
+            //     before every slot is assigned.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const odd = next(x.map((_, i) => mul(sub(x[i], x[N - 1 - i]), all(SCALE[i]))));
+            // const evenInput = new Array(HALF), oddInput = new Array(HALF);
             // ```
-            let odd = $next(std::array::from_fn(|i| {
-                return x[i].sub(x[$n - 1 - i]).mul(F::all(SCALE[i]));
-            }));
+            let mut even_input = [x[0]; HALF];
+            let mut odd_input = [x[0]; HALF];
+            // What:
+            //     For each `i` in 0..HALF, `even_input[i]` is the folded pair sum
+            //     `x[i] + x[N - 1 - i]` and `odd_input[i]` is
+            //     `(x[i] - x[N - 1 - i]) * SCALE[i]`.
+            // Why:
+            //     The reflection fold turns one N-point transform into two
+            //     N/2-point transforms; the odd half's differences need the scale
+            //     table to undo the fold's factor.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // for (let i = 0; i < HALF; i++) {
+            //   evenInput[i] = add(x[i], x[N - 1 - i]);
+            //   oddInput[i] = mul(sub(x[i], x[N - 1 - i]), all(SCALE[i]));
+            // }
+            // ```
+            for i in 0..HALF {
+                even_input[i] = x[i].add(x[$n - 1 - i]);
+                odd_input[i] = x[i].sub(x[$n - 1 - i]).mul(F::all(SCALE[i]));
+            }
+            // What:
+            //     `even` and `odd` are the next smaller stage run on the two folded
+            //     input arrays.
+            // Why:
+            //     Recursing on HALF-length arrays is what reduces the cost of the
+            //     transform stage by stage down to `dct2`.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const even = next(evenInput), odd = next(oddInput);
+            // ```
+            let even = $next(even_input);
+            let odd = $next(odd_input);
             // What:
             //     `result` is the N-output array; its chunks of two hold bin `2i`
             //     from `even[i]` and bin `2i + 1` from `odd[i] + odd[i + 1]`
@@ -383,13 +394,6 @@ stage!(
 /// ```
 #[inline]
 #[cfg(any(test, target_arch = "aarch64"))]
-#[cfg_attr(
-    dylint_lib = "monochromatic_lint_closure",
-    expect(
-        avoidable_closure,
-        reason = "std::array::from_fn over the fixed-size band array is unrolled into registers; a loop was not measured as fast on AArch64"
-    )
-)]
 pub(super) fn four<F: Four>(
     time: &[f32; GRANULE_LINES],
     start: usize,
@@ -421,14 +425,45 @@ pub(super) fn four<F: Four>(
     // ```ts
     // const input = Array.from({ length: 32 }, (_, i) => load4(time, i * 18 + start));
     // ```
-    let input = std::array::from_fn(|i| {
+    // What:
+    //     `input` is first filled with band 0's four-lane load, then the loop
+    //     below fills bands 1 to 31.
+    // Why:
+    //     The array needs an initial value before its slots are assigned;
+    //     band 0 is the value the skipped index 0 would have loaded.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const input = new Array(32).fill(load4(time, start));
+    // ```
+    let mut input = [F::load(
+        time[start..]
+            .first_chunk()
+            .expect("four time samples per band"),
+    ); 32];
+    // What:
+    //     For each band `i` from 1 to 31, assign `input[i]` the four passes
+    //     `time[i * 18 + start .. + 4]`.
+    // Why:
+    //     This is the gather of the four consecutive passes of every band;
+    //     `enumerate().skip(1)` keeps band 0 from being loaded twice and lets the
+    //     fixed 32-slot array be overwritten in order.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let i = 1; i < 32; i++) {
+    //   const offset = i * 18 + start;
+    //   input[i] = load4(time, offset);
+    // }
+    // ```
+    for (i, slot) in input.iter_mut().enumerate().skip(1) {
         let offset = i * SUBBAND_LINES + start;
-        return F::load(
+        *slot = F::load(
             time[offset..]
                 .first_chunk()
                 .expect("four time samples per band"),
         );
-    });
+    }
     // What:
     //     Run the transform and transposition, writing four pass rows into
     //     `output`.
@@ -463,13 +498,6 @@ pub(super) fn four<F: Four>(
 /// }
 /// ```
 #[inline]
-#[cfg_attr(
-    dylint_lib = "monochromatic_lint_closure",
-    expect(
-        avoidable_closure,
-        reason = "std::array::from_fn over the fixed-size band array is unrolled into registers; a loop was not measured as fast on AArch64"
-    )
-)]
 pub(super) fn layer1<F: Four>(
     time: &[[f32; 32]; 4],
     output: &mut [[f32; 32]; 4],
@@ -486,8 +514,32 @@ pub(super) fn layer1<F: Four>(
     // ```ts
     // const input = Array.from({ length: 32 }, (_, i) => load4([time[0][i], time[1][i], time[2][i], time[3][i]]));
     // ```
-    let input =
-        std::array::from_fn(|i| return F::load(&[time[0][i], time[1][i], time[2][i], time[3][i]]));
+    // What:
+    //     `input` starts with subband 0's four blocks loaded into one vector, then
+    //     the loop below fills subbands 1 to 31 the same way.
+    // Why:
+    //     The array needs an initial value before its slots are assigned, and
+    //     subband 0 is the value the skipped index 0 would have loaded.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const input = new Array(32).fill(load4([time[0][0], time[1][0], time[2][0], time[3][0]]));
+    // ```
+    let mut input = [F::load(&[time[0][0], time[1][0], time[2][0], time[3][0]]); 32];
+    // What:
+    //     For each subband `i` from 1 to 31, assign `input[i]` the load of the
+    //     four blocks' values `time[0..4][i]`.
+    // Why:
+    //     The time-major blocks are transposed into the transform's four lanes one
+    //     subband at a time, exactly as `four` gathers subband-major passes.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (let i = 1; i < 32; i++) input[i] = load4([time[0][i], time[1][i], time[2][i], time[3][i]]);
+    // ```
+    for (i, slot) in input.iter_mut().enumerate().skip(1) {
+        *slot = F::load(&[time[0][i], time[1][i], time[2][i], time[3][i]]);
+    }
     // What:
     //     Run the transform and transposition into `output`.
     // Why:
