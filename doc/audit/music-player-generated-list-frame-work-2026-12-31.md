@@ -352,6 +352,12 @@ The fixed APK's two lists were also opened and switched once on the emulator bef
   and its element tree counts 12 to 13 elements per row against five counted nodes in the handwritten row.
 - Draw counts were not available under Robolectric in this run,
   so the share of frame time spent drawing the extra rows and elements is not measured here.
+- The list in the new generator's form was written by hand and measured beside the other two:
+  it draws the same 16 to 17 ms frames as the handwritten list,
+  while the trial generated list stays slower.
+  The form,
+  the emulator numbers and the baseline profile check are in
+  [the new song list form record][new-form].
 
 ## What the generator has to do differently, in one sentence for a decision record
 
@@ -380,3 +386,4 @@ and any change to the trial branch or the player's shipping code.
 [stable-counts-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/counts-stable-row-keys.csv
 [emulator-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/emulator-fling-rounds.csv
 [ratio-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/emulator-fling-ratios.csv
+[new-form]: the-new-song-list-form-is-as-fast-as-the-handwritten-one-2026-12-31.md
