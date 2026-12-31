@@ -284,10 +284,10 @@ fn relative_path_bytes(
     let folder_path: &Path = Path::new(folder);
     // What: the path below the folder, when the folder is a prefix of the given path.
     // Why: an absolute path under the workspace root is named by its relative part.
-    if let Ok(relative) = given.strip_prefix(folder_path) {
-        if !relative.as_os_str().is_empty() {
-            return relative.as_os_str().as_bytes().to_vec();
-        }
+    if let Ok(relative) = given.strip_prefix(folder_path)
+        && !relative.as_os_str().is_empty()
+    {
+        return relative.as_os_str().as_bytes().to_vec();
     }
     return path.as_bytes().to_vec();
 }
