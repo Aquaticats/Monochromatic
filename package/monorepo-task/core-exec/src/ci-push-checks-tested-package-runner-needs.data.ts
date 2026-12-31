@@ -73,9 +73,10 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     folder: 'package/mvm/cli',
     needs: [
       'own-control-group',
+      'tool:bun',
       'tool:pwsh',
     ],
-    reason: 'its libvirt placement tests read `/proc/<pid>/cgroup` and refuse a listener whose control group is the root group `/`, which is the group every process stands in on a Namespace machine, and its Windows recipe tests run a function of the recipe in pwsh',
+    reason: 'its libvirt placement tests read `/proc/<pid>/cgroup` and refuse a listener whose control group is the root group `/`, which is the group every process stands in on a Namespace machine, its Windows recipe tests run a function of the recipe in pwsh, and its Windows machine tests run the ssh stand-in under bun, which starts it about five times faster than node',
   },
   {
     folder: 'package/monorepo-task/core-exec',
