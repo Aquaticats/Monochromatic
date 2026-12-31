@@ -259,7 +259,9 @@ pub(crate) fn assert_texts_fit(
         let bottom = ((a.y + a.height).round() as usize).saturating_sub(1);
         let top_fraction = edge_ink_fraction(&frame, a, background, top);
         let bottom_fraction = edge_ink_fraction(&frame, a, background, bottom);
-        if top_fraction > 0.2 || bottom_fraction > 0.2 {
+        // A line cut by a centered box shows ink on both its first and its last row; one row alone is
+        // a glyph that naturally reaches that edge, such as a descender.
+        if top_fraction > 0.2 && bottom_fraction > 0.2 {
             faults.push(format!(
                 "cut: {}({}) at ({:.1},{:.1}) {:.1}x{:.1} has ink {:.0}% on its top row and {:.0}% on its bottom row ({context})",
                 a.name,
