@@ -218,7 +218,7 @@ pub(super) struct Walk {
 /// ```ts
 /// type Share = { stage: string; tracked: Set<string>; prune: Prune; folders: string[]; next: { value: number } };
 /// ```
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 struct Share<'a> {
     /// The snapshot.
     stage: &'a Path,

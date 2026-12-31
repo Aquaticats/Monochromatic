@@ -78,10 +78,7 @@ fn main_worktree_is_observed_with_the_main_checkout_selection() {
     assert_eq!(observation.common_dir, common);
     assert_eq!(observation.selection, CopySelection::MainCheckout);
     assert!(
-        matches!(
-            observation.selection.prune(),
-            Prune::CopyMainCheckout { .. }
-        ),
+        observation.selection.prune().is_copy_main_checkout(),
         "a copy from the main checkout leaves out what only a build of its own can use"
     );
     remove(root.as_path());
@@ -115,12 +112,8 @@ fn linked_and_bare_observations_keep_the_standard_selection() {
     .expect("applicable");
     assert_eq!(linked_observation.selection, CopySelection::Ignored);
     assert!(
-        matches!(
-            linked_observation.selection.prune(),
-            Prune::CopyMainCheckout {
-                run_records: false,
-            }
-        ),
+        linked_observation.selection.prune().is_copy_main_checkout()
+            && !linked_observation.selection.prune().copies_run_records(),
         "a linked worktree's copy leaves out what can wait, as the main checkout's copy does"
     );
     let bare_root: PathBuf = bare(root.as_path(), "shared.git");

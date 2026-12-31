@@ -50,16 +50,21 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_source::SnapshotSource;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_stubs::remove_stubs;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_stubs::replace_git_pointer;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::{
-    prune_snapshot_beside_destination,
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::{
+    PackageLeaveOuts,
+    package_leave_outs_in_thread,
+    tracked_paths_from_index,
 };
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::prune_snapshot_beside_destination_with;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
     Pruned,
 };
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::TrashManifest;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
 use std::fs::File;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
+use std::sync::Arc;
 
 /// The tag every line this module logs carries.
 const TAG: &str = "worktreeSnapshot";
@@ -218,9 +223,41 @@ pub fn take_snapshot(
     } else {
         None
     };
+    let tracked_paths: Vec<Vec<u8>> = tracked_paths_from_index(
+        source.clean.index_bytes.as_slice(),
+        source.clean.hash_length,
+    );
+    let install_index_entered = begin_step("installIndex");
+    let (leave_outs_joined, install_index_outcome) = run_beside_caller(
+        (
+            (stage.to_path_buf(), tracked_paths),
+            package_leave_outs_in_thread,
+        ),
+        (
+            InstallIndexBeside {
+                source,
+                stage,
+                admin,
+                own_index: own_index.as_deref(),
+                environment,
+                written,
+            },
+            install_index_beside,
+        ),
+    );
+    end_step(install_index_entered);
+    let package_leave_outs: Arc<PackageLeaveOuts> = match leave_outs_joined {
+        Ok(found) => found,
+        Err(payload) => std::panic::resume_unwind(payload),
+    };
+    let state: CopyState = failing(install_index_outcome, made)?;
     let prune_entered = begin_step("prune");
-    let prune_outcome =
-        prune_snapshot_beside_destination(stage, source, plan.destination.as_path());
+    let prune_outcome = prune_snapshot_beside_destination_with(
+        stage,
+        source,
+        plan.destination.as_path(),
+        Some(package_leave_outs),
+    );
     end_step(prune_entered);
     let pruned: Pruned = failing(prune_outcome, made)?;
     let mut hand_over: HandOver = HandOver::starting(pruned.trash);
@@ -228,17 +265,6 @@ pub fn take_snapshot(
     let remove_stubs_outcome = remove_stubs(stage, source, plan, &mut hand_over);
     end_step(remove_stubs_entered);
     failing(remove_stubs_outcome, made)?;
-    let install_index_entered = begin_step("installIndex");
-    let install_index_outcome = install_index(
-        source,
-        stage,
-        admin,
-        own_index.as_deref(),
-        environment,
-        written,
-    );
-    end_step(install_index_entered);
-    let state: CopyState = failing(install_index_outcome, made)?;
     let replace_pointer_entered = begin_step("replacePointer");
     let replace_pointer_outcome = replace_git_pointer(stage, pointer, source, &mut hand_over);
     end_step(replace_pointer_entered);
@@ -264,6 +290,29 @@ pub fn take_snapshot(
         taken_over: pruned.taken_over,
         state,
     });
+}
+
+/// The index proof's inputs as one job beside the chromapm question.
+struct InstallIndexBeside<'a> {
+    source: &'a SnapshotSource,
+    stage: &'a Path,
+    admin: &'a File,
+    own_index: Option<&'a [u8]>,
+    environment: &'a ConversionEnvironment,
+    written: &'a std::collections::HashSet<Vec<u8>>,
+}
+
+/// Run the index proof beside the chromapm question,
+/// which only reads the stage and the source index.
+fn install_index_beside(job: InstallIndexBeside<'_>) -> Result<CopyState, String> {
+    return install_index(
+        job.source,
+        job.stage,
+        job.admin,
+        job.own_index,
+        job.environment,
+        job.written,
+    );
 }
 
 /// What a snapshot that was taken left for the steps after it.

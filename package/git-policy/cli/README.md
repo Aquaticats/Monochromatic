@@ -25,8 +25,8 @@ proves the request against the pool,
 answers it with a receipt,
 and when it never answers the add still gives the worktree through Git's own checkout,
 with its ignored files copied from the main checkout through the same stage route an ordinary add uses,
-under the main checkout's leave-out rule (caches and run records left out,
-Cargo build folders filled after),
+under the main checkout's leave-out rule (the package and build state chromapm names and run records left out,
+build state filled after),
 and its package-manager state repaired as after a clone,
 while the attempted clone and snapshot stay for the commit service and a late mount is taken away by the next sweep,
 and the last line says what the worktree has,
@@ -10527,19 +10527,17 @@ a directory the person or another process holds closed for a moment is no eviden
 that the add left nothing.
 
 A worktree added from the main checkout receives the main checkout's ignored state minus what a new worktree does not need.
-Left out by directory name,
-wherever the name sits below the main checkout:
-another checkout (a directory holding a `.git` file or directory),
-caches such as `.pnpm-store` and `.gradle`,
+The package and build state it leaves out is chromapm's `leaves-out` answer for the source;
+the wrapper leaves out by its own rule another checkout (a directory holding a `.git` file or directory),
+a `.cache` anywhere but the repository root,
 and the records of earlier runs such as `test-results`.
 [The leave-out rule](SPEC.md#a-volume-the-removal-did-not-make-removing-around-it) in `SPEC.md` lists every name,
 says why the repository root's `.cache` is copied,
 and names the `COPY_RUN_RECORDS` constant.
-A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:
-it leaves out caches,
+A linked or bare source's ignored-state copy applies the same package leave-out answer and wrapper rule as the main checkout's copy:
+it leaves out the package and build state chromapm names,
 run records,
 another checkout,
-the Cargo build folders the commit service fills later,
 its nested registered worktrees,
 and what a copy may not read,
 which is the same for every source:

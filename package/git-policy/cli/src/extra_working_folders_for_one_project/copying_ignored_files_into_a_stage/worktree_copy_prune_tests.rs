@@ -1,26 +1,25 @@
-//! The main checkout's leave-out rule:
-//! each marker family,
+//! The wrapper's leave-out rule:
+//! the run-record toggle,
+//! the wrapper's own folders and checkouts,
+//! the cache folders it still names itself,
 //! the folder that holds nothing but another command's stage container,
-//! the root `.cache` exception,
-//! and the run-record toggle.
+//! and the root `.cache` exception.
 
 use super::*;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 
 /// The rule with run records skipped,
 /// which is what the crate ships.
-const SKIPPING: Prune = Prune::MainCheckout {
-    run_records: false,
-};
+fn skipping() -> Prune {
+    return Prune::main_checkout_with(false);
+}
 
 /// The rule with run records copied,
 /// which the toggle allows.
-const COPYING: Prune = Prune::MainCheckout {
-    run_records: true,
-};
+fn copying() -> Prune {
+    return Prune::main_checkout_with(true);
+}
 
 /// The shipped toggle skips run records,
 /// and the shipped rule is built from it.
@@ -28,22 +27,22 @@ const COPYING: Prune = Prune::MainCheckout {
 fn shipped_rule_follows_the_toggle() {
     assert_eq!(
         Prune::main_checkout(),
-        Prune::MainCheckout {
-            run_records: COPY_RUN_RECORDS
-        }
+        Prune::main_checkout_with(COPY_RUN_RECORDS)
     );
     // The owner answered 2026-11-02 "Skip run records (Recommended)", so the shipped rule leaves a run record out.
     assert!(Prune::main_checkout().skips_path(b"node_modules/.monochromatic/2026-11-01/log.jsonl"));
 }
 
-/// Dependencies and builds are never left out,
+/// Dependencies and builds are never left out by the wrapper's own rule,
 /// whichever setting applies.
 #[test]
 fn dependencies_and_builds_are_kept() {
-    for prune in [SKIPPING, COPYING] {
+    let skipping = skipping();
+    let copying = copying();
+    for prune in [&skipping, &copying] {
         for kept in [
             "node_modules",
-            "node_modules/.pnpm/pkg@1.0.0/node_modules/pkg/index.js",
+            "node_modules/.store/pkg/index.js",
             "package/git-policy/cli/node_modules/@scope/pkg",
             "package/git-policy/cli/target",
             "package/git-policy/cli/target/debug/deps/libx.rlib",
@@ -65,58 +64,60 @@ fn dependencies_and_builds_are_kept() {
     }
 }
 
-/// Caches are left out under both settings,
+/// Nested `.cache` folders are left out by the wrapper's own rule under both settings,
 /// and the repository root's own `.cache` is the one exception.
 #[test]
-fn caches_are_left_out_except_the_root_cache() {
-    for prune in [SKIPPING, COPYING] {
+fn nested_cache_folders_are_left_out_except_the_root_cache() {
+    let skipping = skipping();
+    let copying = copying();
+    for prune in [&skipping, &copying] {
         for cache in [
-            ".pnpm-store",
-            ".pnpm-store/v11/files/ab",
-            "node_modules/.pnpm-store",
             "node_modules/.cache",
             "node_modules/.cache/jiti/x.js",
             "package/x/.cache",
             "package/x/.cache/typescript/tsconfig.tsbuildinfo",
-            "package/x/.gradle",
-            "package/x/.kotlin/sessions",
-            "package/x/.zig-cache",
-            "package/x/.zig-cache/o/abc/main.o",
-            "package/x/target/debug/incremental",
-            "package/x/target/release/incremental/y",
-            "package/x/target/x86_64-unknown-linux-gnu/debug/incremental",
-            "package/x/target/zig-global-cache/z",
         ] {
             assert!(prune.skips_path(cache.as_bytes()), "{cache} is a cache");
         }
+        assert!(
+            !prune.skips_path(b".cache"),
+            "the repository root's own cache is kept"
+        );
+        assert!(
+            !prune.skips_path(b".cache/chromapm-bin/node"),
+            "and so is what stands in it"
+        );
     }
 }
 
-/// Zig's build outputs are not caches:
-/// only its project cache is,
-/// and the installed artifacts are the build a worktree needs.
+/// Package and build state names belong to chromapm's answer,
+/// so the wrapper's own rule leaves out none of them without one.
 #[test]
-fn zig_outputs_are_kept() {
-    assert!(!SKIPPING.skips_path(b"package/x/zig-out"));
-    assert!(!SKIPPING.skips_path(b"package/x/zig-out/bin/tool"));
-}
-
-/// `incremental` and `zig-global-cache` are caches only inside a build output directory.
-#[test]
-fn target_cache_names_apply_only_below_a_target_directory() {
-    assert!(!SKIPPING.skips_path(b"package/x/incremental"));
-    assert!(!SKIPPING.skips_path(b"package/x/zig-global-cache"));
-    assert!(!SKIPPING.skips_path(b"package/x/src/incremental/data"));
+fn package_and_build_state_names_belong_to_chromapm() {
+    let skipping = skipping();
+    for kept in [
+        "package/x/.store",
+        "package/x/.tool-cache",
+        "package/x/build-state",
+        "package/x/output",
+    ] {
+        assert!(
+            !skipping.skips_path(kept.as_bytes()),
+            "{kept} is left to chromapm's leave-out answer"
+        );
+    }
 }
 
 /// Run records are left out only while the toggle says so.
 #[test]
 fn run_records_follow_the_toggle() {
+    let skipping = skipping();
+    let copying = copying();
     for record in [
         "node_modules/.monochromatic",
         "node_modules/.monochromatic/2026-11-01/log.jsonl",
         "package/x/node_modules/.monochromatic/log.jsonl",
-        "node_modules/.pnpm/pkg/node_modules/.monochromatic",
+        "node_modules/some-package/node_modules/.monochromatic",
         "package/x/target/verification",
         "package/x/target/verification/run/out.txt",
         "package/x/mutants.out",
@@ -126,11 +127,11 @@ fn run_records_follow_the_toggle() {
         ".serena/cache/symbols",
     ] {
         assert!(
-            SKIPPING.skips_path(record.as_bytes()),
+            skipping.skips_path(record.as_bytes()),
             "{record} is a run record that is skipped"
         );
         assert!(
-            !COPYING.skips_path(record.as_bytes()),
+            !copying.skips_path(record.as_bytes()),
             "{record} is a run record that the toggle copies"
         );
     }
@@ -141,6 +142,7 @@ fn run_records_follow_the_toggle() {
 /// and a `cache` not under `.serena` are ordinary names.
 #[test]
 fn record_names_need_their_parents() {
+    let skipping = skipping();
     for kept in [
         ".monochromatic",
         "package/x/.monochromatic/a",
@@ -149,7 +151,7 @@ fn record_names_need_their_parents() {
         "target/debug/verification",
     ] {
         assert!(
-            !SKIPPING.skips_path(kept.as_bytes()),
+            !skipping.skips_path(kept.as_bytes()),
             "{kept} is not a run record"
         );
     }
@@ -159,9 +161,9 @@ fn record_names_need_their_parents() {
 /// except another command's stage container.
 #[test]
 fn no_rule_leaves_out_nothing() {
-    assert!(!Prune::Never.skips_path(b"node_modules/.pnpm-store"));
-    assert!(!Prune::Never.skips_path(b"package/x/target/debug/incremental"));
-    assert!(!Prune::Never.skips_checkout(&[b".git".to_vec()]));
+    assert!(!Prune::never().skips_path(b"some-store"));
+    assert!(!Prune::never().skips_path(b"package/x/build-state"));
+    assert!(!Prune::never().skips_checkout(&[b".git".to_vec()]));
 }
 
 /// What:
@@ -174,12 +176,15 @@ fn no_rule_leaves_out_nothing() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const prune of [SKIPPING, COPYING, Prune.Never]) assert(prune.skipsPath('.claude/worktrees/.cli-git-worktree-copy-8f14e45fceea167a5a36dedd4bea2543/payload/node_modules/pkg/index.js'))
+/// for (const prune of [SKIPPING, COPYING, Prune.never()]) assert(prune.skipsPath('.claude/worktrees/.cli-git-worktree-copy-8f14e45fceea167a5a36dedd4bea2543/payload/node_modules/pkg/index.js'))
 /// ```
 #[test]
 fn a_stage_container_of_another_command_is_never_carried() {
     let container: &str = ".cli-git-worktree-copy-8f14e45fceea167a5a36dedd4bea2543";
-    for prune in [SKIPPING, COPYING, Prune::Never] {
+    let skipping = skipping();
+    let copying = copying();
+    let never = Prune::never();
+    for prune in [&skipping, &copying, &never] {
         for path in [
             container.to_string(),
             format!(".claude/worktrees/{container}"),
@@ -192,11 +197,11 @@ fn a_stage_container_of_another_command_is_never_carried() {
         }
     }
     assert!(
-        !SKIPPING.skips_path(b"package/x/node_modules"),
+        !skipping.skips_path(b"package/x/node_modules"),
         "a dependency tree of the source is not a stage"
     );
     assert!(
-        !SKIPPING.skips_path(b"package/x/cli-git-worktree-copy-notes.md"),
+        !skipping.skips_path(b"package/x/cli-git-worktree-copy-notes.md"),
         "a name that merely holds the prefix is not a stage"
     );
 }
@@ -207,10 +212,12 @@ fn a_stage_container_of_another_command_is_never_carried() {
 /// a lookalike name is not.
 #[test]
 fn a_directory_holding_dot_git_is_another_checkout() {
-    assert!(SKIPPING.skips_checkout(&[b"src".to_vec(), b".git".to_vec()]));
-    assert!(COPYING.skips_checkout(&[b".git".to_vec()]));
-    assert!(!SKIPPING.skips_checkout(&[b".github".to_vec(), b"gitignore".to_vec()]));
-    assert!(!SKIPPING.skips_checkout(&[]));
+    let skipping = skipping();
+    let copying = copying();
+    assert!(skipping.skips_checkout(&[b"src".to_vec(), b".git".to_vec()]));
+    assert!(copying.skips_checkout(&[b".git".to_vec()]));
+    assert!(!skipping.skips_checkout(&[b".github".to_vec(), b"gitignore".to_vec()]));
+    assert!(!skipping.skips_checkout(&[]));
 }
 
 /// What:
@@ -227,7 +234,7 @@ fn a_directory_holding_dot_git_is_another_checkout() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const prune of [Prune.Never, Prune.main_checkout()]) {
+/// for (const prune of [Prune.never(), Prune.main_checkout()]) {
 ///   assert(prune.skipsPath(`.claude/cli-git-trash/${"a".repeat(40)}/d0/payload`));
 ///   assert(!prune.skipsPath('.claude/cli-git-trash/personal/important-notes.txt'));
 /// }
@@ -235,7 +242,10 @@ fn a_directory_holding_dot_git_is_another_checkout() {
 #[test]
 fn a_directory_below_the_trash_parent_that_is_no_trash_name_is_state_of_the_source() {
     let trash: String = format!(".claude/cli-git-trash/{}", "a".repeat(40));
-    for prune in [SKIPPING, COPYING, Prune::Never] {
+    let skipping = skipping();
+    let copying = copying();
+    let never = Prune::never();
+    for prune in [&skipping, &copying, &never] {
         assert!(
             prune.skips_path(trash.as_bytes()),
             "{trash} is a trash the wrapper made"
@@ -421,34 +431,5 @@ fn a_folder_the_copy_left_out_carries_nothing_but_containers_and_empty_folders()
         holds_nothing_a_copy_carries(root.join(".claude").as_path()),
         "with only empty folders left it carries nothing again"
     );
-    remove(root.as_path());
-}
-
-/// A file-by-file copy leaves out a directory named `target` beside a `Cargo.toml`,
-/// and keeps a `target` folder no Cargo manifest stands beside,
-/// a symlink named `target`,
-/// and a target folder in a snapshot's leave-out rule.
-#[test]
-fn a_file_by_file_copy_leaves_out_cargo_build_folders_and_keeps_other_target_folders() {
-    let root: PathBuf = fixture("prune-cargo-build-folder");
-    std::fs::create_dir_all(root.join("ws/target/debug")).expect("cargo target");
-    std::fs::write(root.join("ws/Cargo.toml"), b"[workspace]\n").expect("manifest");
-    std::fs::create_dir_all(root.join("tools/target")).expect("plain target");
-    std::fs::write(root.join("tools/target/keep.txt"), b"keep\n").expect("kept file");
-    std::fs::create_dir_all(root.join("linked")).expect("linked dir");
-    std::fs::write(root.join("linked/Cargo.toml"), b"[workspace]\n").expect("linked manifest");
-    std::os::unix::fs::symlink(root.join("outside"), root.join("linked/target"))
-        .expect("target link");
-    let copy_main: Prune = Prune::CopyMainCheckout {
-        run_records: false,
-    };
-    assert!(
-        copy_main.skips_cargo_build_folder(root.as_path(), b"ws/target", true),
-        "a Cargo build folder is left out of a file-by-file copy"
-    );
-    assert!(!copy_main.skips_cargo_build_folder(root.as_path(), b"tools/target", true));
-    assert!(!copy_main.skips_cargo_build_folder(root.as_path(), b"linked/target", false));
-    assert!(!Prune::main_checkout().skips_cargo_build_folder(root.as_path(), b"ws/target", true));
-    assert!(!Prune::Never.skips_cargo_build_folder(root.as_path(), b"ws/target", true));
     remove(root.as_path());
 }

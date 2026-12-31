@@ -27,7 +27,8 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders::remove_snapshot_placeholders;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders_hand_over::HandOver;
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::prune_snapshot_beside_destination;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash::prune_snapshot_beside_destination_with;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_trash_shared::{
     Pruned,
 };
@@ -40,14 +41,19 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::sync::Arc;
 
 /// The trash the leave-out makes for the clone,
 /// written so a kill after it leaves a record of what it set aside.
-pub(super) fn leave_out_the_clone(input: &FillInput<'_>) -> Result<Option<TrashManifest>, String> {
-    let pruned: Pruned = prune_snapshot_beside_destination(
+pub(super) fn leave_out_the_clone(
+    input: &FillInput<'_>,
+    package_leave_outs: Arc<PackageLeaveOuts>,
+) -> Result<Option<TrashManifest>, String> {
+    let pruned: Pruned = prune_snapshot_beside_destination_with(
         input.clone_root,
         input.source,
         input.plan.destination.as_path(),
+        Some(package_leave_outs),
     )?;
     let mut hand_over: HandOver = HandOver::starting(pruned.trash);
     let root: std::fs::File = match open_root(input.clone_root) {

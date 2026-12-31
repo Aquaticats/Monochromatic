@@ -39,6 +39,13 @@
 
 use super::add_route_report::end_step_with;
 use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::{
+    PackageLeaveOuts,
+    package_leave_outs_for_copy,
+    package_leave_outs_in_thread,
+    tracked_paths_from_index,
+};
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture::Capture;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_capture_store::{
     marker_is_ours,
     publish_marker,
@@ -81,7 +88,22 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
 };
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::Filled;
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::run_beside_caller;
 use std::ffi::OsStr;
+use std::path::Path;
+use std::sync::Arc;
+
+/// The clone proof's inputs as one job beside the chromapm question.
+struct ProofBeside<'a> {
+    capture: &'a Capture,
+    clone_root: &'a Path,
+}
+
+/// Run the clone proof beside the chromapm question,
+/// which only reads the same clone.
+fn prove_clone_beside(job: ProofBeside<'_>) -> Result<(), String> {
+    return prove_the_clone(job.capture, job.clone_root);
+}
 
 /// What:
 ///  Prove the mounted clone,
@@ -165,10 +187,28 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 input.clone_root,
                 input.admin_path,
             ));
+    let mut leave_outs_beside_proof: Option<Arc<PackageLeaveOuts>> = None;
     if !already_exchanged && !proved {
+        let tracked_paths: Vec<Vec<u8>> = tracked_paths_from_index(
+            input.source.clean.index_bytes.as_slice(),
+            input.source.clean.hash_length,
+        );
+        let (leave_outs_joined, proof_outcome) = run_beside_caller(
+            (
+                (input.clone_root.to_path_buf(), tracked_paths),
+                package_leave_outs_in_thread,
+            ),
+            (
+                ProofBeside {
+                    capture: input.capture,
+                    clone_root: input.clone_root,
+                },
+                prove_clone_beside,
+            ),
+        );
         end_step_with(
             begin_step("zfsProof"),
-            match prove_the_clone(input.capture, input.clone_root) {
+            match proof_outcome {
                 Ok(()) => Ok(()),
                 Err(message) => Err(FillRefusal {
                     message,
@@ -176,6 +216,10 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 }),
             },
         )?;
+        leave_outs_beside_proof = Some(match leave_outs_joined {
+            Ok(found) => found,
+            Err(payload) => std::panic::resume_unwind(payload),
+        });
         input.stops.after("proof");
         let home: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root(input.home) {
             Ok(home) => home,
@@ -216,8 +260,20 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
     let mut manifest: Option<TrashManifest> = if only_exchange {
         the_existing_trash(input.clone_root)?
     } else {
-        let left_out: Option<TrashManifest> =
-            end_step_with(begin_step("zfsLeaveOuts"), leave_out_the_clone(input))?;
+        let package_leave_outs: Arc<PackageLeaveOuts> = match leave_outs_beside_proof {
+            Some(found) => found,
+            None => {
+                let tracked_paths: Vec<Vec<u8>> = tracked_paths_from_index(
+                    input.source.clean.index_bytes.as_slice(),
+                    input.source.clean.hash_length,
+                );
+                package_leave_outs_for_copy(input.clone_root, tracked_paths.as_slice())
+            }
+        };
+        let left_out: Option<TrashManifest> = end_step_with(
+            begin_step("zfsLeaveOuts"),
+            leave_out_the_clone(input, package_leave_outs),
+        )?;
         if fresh_proof {
             publish_left_out_changes(
                 input.home,

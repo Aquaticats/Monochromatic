@@ -2181,8 +2181,8 @@ the source keeps every file written after it,
 and because the copy is never older than the add that installs it,
 nothing is behind it and no walk names entries that changed after it.
 Leaving out of a snapshot:
-before the stage is made private and its stubs removed,
-the wrapper prunes a snapshot with the rule of `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`.
+the wrapper asks `chromapm leaves-out --folder <snapshot> --tracked-paths <file>` for the snapshot while its index step proves the tracked copy,
+then prunes the snapshot with the rule of `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`.
 A trash directory that an earlier add left under `.claude/cli-git-trash` in the source is not carried
 when its own manifest proves the wrapper made it:
 the walk skips the trash parent so that this add's own trash is not moved into itself,
@@ -2201,12 +2201,15 @@ A directory of that name outside the trash parent is no trash and is never touch
 A source whose Git directory is its common directory,
 the main checkout,
 gets the main-checkout rule below.
-A linked or bare source has no cache or run-record rule in this leave-out,
-so there the snapshot's leave-out moves only another command's stage containers:
-everything else such a source ignores is carried by the snapshot.
-An ignored-state copy leaves out caches,
+A linked or bare source has no cache or run-record rule in this leave-out;
+the snapshot still leaves out the package and build state chromapm names and another command's stage containers,
+and everything else such a source ignores is carried by the snapshot.
+An ignored-state copy leaves out the package and build state chromapm names,
 run records,
-another checkout and the Cargo build folders the commit service fills later for every source.
+another checkout and the wrapper's own folders for every source.
+With no chromapm answer it leaves out nothing for package reasons,
+says so in one line,
+and goes on.
 First it works out what the source's index tracks:
 every directory above a tracked file,
 and every directory-valued index entry (a gitlink) at its own path.
@@ -2222,9 +2225,7 @@ because a copied pointer names another worktree's administrative directory.
 Then it moves each such directory,
 each directory of a linked or bare source whose name begins `.cli-git-worktree-copy-` (a stage container of another
 command),
-and,
-for the main checkout,
-each directory the rule names as a cache or a run record,
+and each directory the wrapper's rule or chromapm's answer names,
 into a trash directory `.claude/cli-git-trash/<forty hexadecimal digits>` inside the stage,
 by rename.
 A stand-in directory the snapshot shows where the source holds a nested subvolume (inode 2,
@@ -6173,17 +6174,23 @@ that residual is an accepted risk like the one above.
 
 Before staging,
 exclude every registered worktree root strictly nested under the source.
-A main-checkout source also applies a leave-out rule of directory names,
-the same everywhere below the source root,
-implemented in `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`:
-a directory that holds a `.git` file or directory is another checkout and is left out whole;
-a cache is left out (`.pnpm-store`,
-`.gradle`,
-`.kotlin`,
-`.zig-cache`,
-`.cache` anywhere but the repository root,
-and `incremental` and `zig-global-cache` below a `target` directory);
-and a run record is left out while `COPY_RUN_RECORDS` is false,
+Before a copy the wrapper asks `chromapm leaves-out --folder <source> --tracked-paths <file>` for the package and build state to leave out.
+The wrapper writes the NUL-separated output of `git ls-files -z --full-name` to the file;
+chromapm prints NUL-terminated relative paths on standard output and exits 0,
+or exits 1 with one `chromapm leaves-out: <reason>` line.
+The wrapper leaves out a named path only when it stays inside the source and holds no tracked file;
+anything else chromapm names is ignored.
+If chromapm is absent,
+exits 2 because it is too old to know the command,
+or fails,
+the copy leaves out nothing for package reasons,
+says so in one line,
+and goes on.
+The wrapper's own rule,
+implemented in `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`,
+leaves out a directory that holds a `.git` file or directory as another checkout,
+a `.cache` anywhere but the repository root,
+and a run record while `COPY_RUN_RECORDS` is false,
 which it is
 (`.monochromatic` below a `node_modules` directory,
 `verification` directly under `target`,
@@ -6212,12 +6219,11 @@ because it belongs to the command filling it.
 The repository root's own `.cache` is kept,
 because tasks read the tools and generated inputs it holds.
 Dependencies,
-builds and local files are copied.
-A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:
-it leaves out caches,
+builds and local files not named by either rule are copied.
+A linked or bare source's ignored-state copy applies the same package leave-out answer and wrapper rule as the main checkout's copy:
+it leaves out the package and build state chromapm names,
 run records,
 another checkout,
-the Cargo build folders the commit service fills later,
 its nested registered worktrees,
 and an ignored entry that stands on another file system than its own root does.
 A file or directory the running user cannot read is left out of every source's copy instead of failing the copy,
@@ -6968,7 +6974,8 @@ and every step reads the state a kill at the step before it leaves:
   the worktree is made by Git's own checkout at the same slot,
   its ignored files are copied from the main checkout through the same stage route an ordinary add uses
   with the main checkout's leave-out rule,
-  so caches and run records are left out and Cargo build folders are filled by the commit service afterwards,
+  so the package and build state chromapm names,
+  run records and other checkouts are left out and build state is filled by the commit service afterwards,
   its package-manager state is repaired as after a clone,
   and the last line says what the worktree has,
   naming `node_modules` at the root and in every package only when the worktree has `node_modules`
@@ -7083,7 +7090,8 @@ and every step reads the state a kill at the step before it leaves:
   the two inventories and the binding last,
   copies the ignored files of the main checkout into the worktree through the same stage route an ordinary add uses,
   before the add's records are removed,
-  with the main checkout's leave-out rule so caches and run records are left out and Cargo build folders are filled after,
+  with the main checkout's leave-out rule so the package and build state chromapm names,
+  run records and other checkouts are left out and build state is filled after,
   repairs its package-manager state as after a clone,
   and prints a last line naming Git's own checkout as the route that made the worktree,
   the spent bound and the last refusal,

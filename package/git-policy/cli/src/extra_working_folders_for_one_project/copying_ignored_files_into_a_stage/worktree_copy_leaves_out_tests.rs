@@ -68,19 +68,20 @@ fn prints_recorded(
 ///  The wrapper never trusts chromapm's answer for safety it can check itself.
 #[test]
 fn a_recorded_answer_leaves_out_only_untracked_paths_in_the_folder() {
-    let recorded: &[u8] = b"package/x/.cache\0target/debug/incremental\0tracked/inside\0../outside\0/absolute\0";
+    let recorded: &[u8] =
+        b"package-state/store\0build-state/out\0tracked/inside\0../outside\0/absolute\0";
     let (root, _bin, answer, notice): (PathBuf, PathBuf, PackageLeaveOuts, Option<String>) =
         prints_recorded("leaves-out-answer", recorded);
     assert!(notice.is_none(), "{notice:?}");
-    assert!(answer.skips(b"package/x/.cache"), "a cache is named");
     assert!(
-        answer.skips(b"package/x/.cache/typescript/info"),
+        answer.skips(b"package-state/store"),
+        "package state is named"
+    );
+    assert!(
+        answer.skips(b"package-state/store/child"),
         "and its children are left out"
     );
-    assert!(
-        answer.skips(b"target/debug/incremental"),
-        "a build folder is named"
-    );
+    assert!(answer.skips(b"build-state/out"), "a build folder is named");
     assert!(
         !answer.skips(b"tracked/inside"),
         "a path holding a tracked file is not left out"
@@ -89,10 +90,13 @@ fn a_recorded_answer_leaves_out_only_untracked_paths_in_the_folder() {
         !answer.skips(b"../outside"),
         "a path out of the folder is not left out"
     );
-    assert!(!answer.skips(b"/absolute"), "an absolute path is not left out");
+    assert!(
+        !answer.skips(b"/absolute"),
+        "an absolute path is not left out"
+    );
     let prune: Prune = Prune::main_checkout().with_package_leave_outs(Arc::new(answer));
-    assert!(prune.skips_path(b"package/x/.cache/typescript/info"));
-    assert!(!prune.skips_path(b".pnpm-store"));
+    assert!(prune.skips_path(b"package-state/store/child"));
+    assert!(!prune.skips_path(b"other-state/kept"));
     remove(root.as_path());
 }
 
@@ -108,13 +112,9 @@ fn an_absent_chromapm_leaves_out_nothing_for_packages_and_says_so_once() {
     let source: PathBuf = root.join("source");
     std::fs::create_dir_all(source.as_path()).expect("source");
     let start: Result<PathBuf, String> = Ok(root.clone());
-    let (answer, notice): (PackageLeaveOuts, Option<String>) = package_leave_outs(
-        source.as_path(),
-        &[],
-        Some(bin.as_os_str()),
-        &start,
-    );
-    assert!(!answer.skips(b".pnpm-store"));
+    let (answer, notice): (PackageLeaveOuts, Option<String>) =
+        package_leave_outs(source.as_path(), &[], Some(bin.as_os_str()), &start);
+    assert!(!answer.skips(b"package-state/store"));
     let line: String = notice.expect("one line says why");
     assert!(!line.contains('\n'), "{line}");
     assert!(line.contains("chromapm"), "{line}");
@@ -135,13 +135,9 @@ fn an_old_chromapm_leaves_out_nothing_for_packages_and_says_so_once() {
     let source: PathBuf = root.join("source");
     let start: Result<PathBuf, String> = Ok(root.clone());
     let bin: PathBuf = root.join("bin");
-    let (answer, notice): (PackageLeaveOuts, Option<String>) = package_leave_outs(
-        source.as_path(),
-        &[],
-        Some(bin.as_os_str()),
-        &start,
-    );
-    assert!(!answer.skips(b".pnpm-store"));
+    let (answer, notice): (PackageLeaveOuts, Option<String>) =
+        package_leave_outs(source.as_path(), &[], Some(bin.as_os_str()), &start);
+    assert!(!answer.skips(b"package-state/store"));
     let line: String = notice.expect("one line says why");
     assert!(!line.contains('\n'), "{line}");
     assert!(line.contains("chromapm"), "{line}");
@@ -162,17 +158,16 @@ fn a_failing_chromapm_leaves_out_nothing_for_packages_and_names_its_reason() {
     let source: PathBuf = root.join("source");
     let start: Result<PathBuf, String> = Ok(root.clone());
     let bin: PathBuf = root.join("bin");
-    let (answer, notice): (PackageLeaveOuts, Option<String>) = package_leave_outs(
-        source.as_path(),
-        &[],
-        Some(bin.as_os_str()),
-        &start,
-    );
-    assert!(!answer.skips(b".pnpm-store"));
+    let (answer, notice): (PackageLeaveOuts, Option<String>) =
+        package_leave_outs(source.as_path(), &[], Some(bin.as_os_str()), &start);
+    assert!(!answer.skips(b"package-state/store"));
     let line: String = notice.expect("one line says why");
     assert!(!line.contains('\n'), "{line}");
     assert!(line.contains("chromapm leaves-out:"), "{line}");
-    assert!(line.contains("cannot read the tracked paths file"), "{line}");
+    assert!(
+        line.contains("cannot read the tracked paths file"),
+        "{line}"
+    );
     assert!(line.contains("leaves-out"), "{line}");
     remove(root.as_path());
 }

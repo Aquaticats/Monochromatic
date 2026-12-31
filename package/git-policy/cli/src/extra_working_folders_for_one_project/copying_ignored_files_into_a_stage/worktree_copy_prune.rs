@@ -1,37 +1,32 @@
 //! What:
-//!  What a copy from a main checkout leaves out of the ignored state it hands over:
-//!  caches,
-//! optionally the records of earlier runs,
-//! the stage container of another command,
-//! the folder a removal renamed aside for the service,
-//! and every directory that is another checkout.
+//!  What a copy leaves out of the ignored state it hands over:
+//!  the package and build paths chromapm answered for,
+//!  optionally the records of earlier runs,
+//!  the stage container of another command,
+//!  the folder a removal renamed aside for the service,
+//!  and every directory that is another checkout.
 //! Why:
 //!  A worktree added from the main checkout should work at once,
 //! so builds and installed dependencies are copied,
-//!  but a cache is rebuilt by its tool,
+//!  but chromapm owns the package and build state names,
 //! a log of an earlier run is no input,
 //! another command's stage container holds another worktree's ignored state (credentials included),
 //! and another checkout's files would make the new worktree a second claimant of that checkout's administrative state.
-//!  The rule is a handful of directory names rather than a list of paths,
-//! so a reader can predict it
-//!  (`doc/planning/cli-git-main-worktree-ignored-copy.md` measures the set it leaves out).
 //! A folder that held nothing but a container is no state either:
 //! the tree walk of a conversion leaves it out whole and the comparison that follows does not demand it,
 //! so the converted worktree gains no empty folder nothing names.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const prune = { kind: 'main-checkout', runRecords: COPY_RUN_RECORDS };
+//! const prune = { kind: 'main-checkout', runRecords: COPY_RUN_RECORDS, packageLeaveOuts };
 //! if (skipsPath(prune, 'package/x/.cache/typescript')) continue;
 //! const STAGE_PREFIX = '.cli-git-worktree-copy-';
 //! ```
 
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::is_trash_name;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::{
-    filesystem_path,
-    is_separator_byte,
-};
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::is_separator_byte;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_stage_prefix::STAGE_PREFIX;
 // What:     `is_a_leaving_name` recognizes the folder a removal renamed aside for the service.
 // Why:      A copy that took that ignored folder would carry files waiting for deletion into a new worktree.
@@ -45,6 +40,7 @@ use std::path::{
     Path,
     PathBuf,
 };
+use std::sync::Arc;
 
 /// What:
 ///  Whether the records of earlier runs (logs,
@@ -60,29 +56,6 @@ use std::path::{
 /// export const COPY_RUN_RECORDS = false;
 /// ```
 pub const COPY_RUN_RECORDS: bool = false;
-
-/// What:
-///  Directory names that are caches wherever they sit below the source root.
-/// Why:
-///   A package-manager store or a build tool's project cache is rebuilt by the tool that made it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const CACHE_NAMES = ['.pnpm-store', '.gradle', '.kotlin', '.zig-cache'] as const;
-/// ```
-const CACHE_NAMES: &[&str] = &[".pnpm-store", ".gradle", ".kotlin", ".zig-cache"];
-
-/// What:
-///  Directory names that are caches only inside a Cargo `target` directory.
-/// Why:
-///   `incremental` holds rustc's incremental-compilation state and `zig-global-cache` the Zig compiler's cache;
-///  the compiled dependencies beside them are the build the new worktree needs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const TARGET_CACHE_NAMES = ['incremental', 'zig-global-cache'] as const;
-/// ```
-const TARGET_CACHE_NAMES: &[&str] = &["incremental", "zig-global-cache"];
 
 /// What:
 ///  Directory names that hold the output of earlier test,
@@ -118,20 +91,15 @@ const RUN_RECORD_NAMES: &[&str] = &[
 const CHECKOUT_MARKER: &str = ".git";
 
 /// What:
-///  The leave-out rule one copy applies while it walks a source.
+///  Which of the wrapper's own rules a copy applies.
 /// Why:
-///   A file-by-file copy leaves out caches,
-/// run records,
-/// another checkout and the Cargo build folders the commit service fills later,
-/// whichever worktree the ignored state comes from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Prune = { kind: 'never' } | { kind: 'main-checkout'; runRecords: boolean };
-/// ```
+///  The package and build leave-outs are chromapm's answer for every rule,
+///  and only the run-record rule differs between a snapshot,
+///  a copy and a never rule.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Prune {
-    /// Nothing is left out beyond the registered worktrees and the stage.
+enum PruneKind {
+    /// Nothing is left out beyond the registered worktrees,
+    /// the package leave-outs and the stage.
     Never,
     /// The snapshot route's rule;
     /// `run_records` says whether the records of earlier runs are copied.
@@ -139,15 +107,29 @@ pub enum Prune {
         /// Whether run records (reports and logs of earlier runs) are copied.
         run_records: bool,
     },
-    /// A file-by-file copy:
-    /// its caches,
-    /// run records and other checkouts are left out,
-    /// its run records follow `run_records`,
-    /// and Cargo build folders are left out because such a route cannot use their copied state.
+    /// A file-by-file copy whose run records follow `run_records`.
     CopyMainCheckout {
         /// Whether run records (reports and logs of earlier runs) are copied.
         run_records: bool,
     },
+}
+
+/// What:
+///  The leave-out rule one copy applies while it walks a source.
+/// Why:
+///  A copy leaves out its own records,
+///  other checkouts and the stage,
+///  and the package and build state chromapm answered for,
+///  whichever worktree the ignored state comes from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Prune = { kind: 'never' | 'main-checkout' | 'copy-main-checkout'; runRecords: boolean; packageLeaveOuts: ReadonlySet<string> };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Prune {
+    kind: PruneKind,
+    package_leave_outs: Option<Arc<PackageLeaveOuts>>,
 }
 
 /// What:
@@ -357,8 +339,45 @@ impl Prune {
     /// Prune.mainCheckout() // { kind: 'main-checkout', runRecords: COPY_RUN_RECORDS }
     /// ```
     pub fn main_checkout() -> Prune {
-        return Prune::MainCheckout {
-            run_records: COPY_RUN_RECORDS,
+        return Prune::main_checkout_with(COPY_RUN_RECORDS);
+    }
+
+    /// What:
+    ///  The snapshot rule with one stated run-record setting and no package leave-outs yet.
+    /// Why:
+    ///  A control holds both arms of the run-record toggle,
+    ///  and a caller adds the package leave-outs its source's chromapm answer gives.
+    pub(crate) fn main_checkout_with(run_records: bool) -> Prune {
+        return Prune {
+            kind: PruneKind::MainCheckout {
+                run_records,
+            },
+            package_leave_outs: None,
+        };
+    }
+
+    /// What:
+    ///  The rule for a source that is no main checkout and leaves nothing out of its own.
+    /// Why:
+    ///  A linked or bare source has no cache or run-record rule of its own,
+    ///  while chromapm's package leave-outs still apply.
+    pub(crate) fn never() -> Prune {
+        return Prune {
+            kind: PruneKind::Never,
+            package_leave_outs: None,
+        };
+    }
+
+    /// What:
+    ///  The file-by-file copy rule with one stated run-record setting and no package leave-outs yet.
+    /// Why:
+    ///  The selection names this rule and the copy adds chromapm's answer for its source.
+    pub(crate) fn copy_main_checkout(run_records: bool) -> Prune {
+        return Prune {
+            kind: PruneKind::CopyMainCheckout {
+                run_records,
+            },
+            package_leave_outs: None,
         };
     }
 
@@ -367,13 +386,40 @@ impl Prune {
     /// Why:
     ///  Package and build state comes from chromapm's answer;
     ///  this rule keeps the wrapper's own exclusions.
-    pub fn with_package_leave_outs(
+    pub(crate) fn with_package_leave_outs(
         self,
-        _leave_outs: std::sync::Arc<
-            crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_leaves_out::PackageLeaveOuts,
-        >,
+        leave_outs: Arc<PackageLeaveOuts>,
     ) -> Prune {
-        return self;
+        return Prune {
+            kind: self.kind,
+            package_leave_outs: Some(leave_outs),
+        };
+    }
+
+    /// What:
+    ///  Whether this rule is the file-by-file copy rule.
+    /// Why:
+    ///  A control states which rule a selection asked for.
+    #[cfg(test)]
+    pub(crate) fn is_copy_main_checkout(&self) -> bool {
+        return matches!(self.kind, PruneKind::CopyMainCheckout { .. });
+    }
+
+    /// What:
+    ///  Whether this rule copies the records of earlier runs.
+    /// Why:
+    ///  A control states which run-record setting a selection asked for.
+    #[cfg(test)]
+    pub(crate) fn copies_run_records(&self) -> bool {
+        return match self.kind {
+            PruneKind::Never => false,
+            PruneKind::MainCheckout {
+                run_records,
+            }
+            | PruneKind::CopyMainCheckout {
+                run_records,
+            } => run_records,
+        };
     }
 
     /// What:
@@ -392,7 +438,7 @@ impl Prune {
     /// skipsPath(prune, '.claude/worktrees/.cli-git-worktree-copy-8f14e45fceea167a5a36dedd4bea2543') // true
     /// ```
     pub fn skips_path(
-        self,
+        &self,
         relative_path: &[u8],
     ) -> bool {
         // Another command's stage container is no state of the source, whatever the rule: its payload is a full copy of
@@ -415,31 +461,36 @@ impl Prune {
         if names_a_wrappers_trash(relative_path) {
             return true;
         }
-        let components: Vec<&[u8]> = relative_path.split(is_separator_byte).collect();
-        let run_records: bool = match self {
-            Prune::MainCheckout {
+        // What: `package_leave_outs` is chromapm's answer for this source, when one was asked.
+        // Why:  package and build state is chromapm's to name, and no answer leaves out none of it.
+        if self
+            .package_leave_outs
+            .as_ref()
+            .is_some_and(|leave_outs| return leave_outs.skips(relative_path))
+        {
+            return true;
+        }
+        let run_records: bool = match self.kind {
+            PruneKind::MainCheckout {
                 run_records,
             }
-            | Prune::CopyMainCheckout {
+            | PruneKind::CopyMainCheckout {
                 run_records,
             } => run_records,
-            Prune::Never => return false,
+            PruneKind::Never => return false,
         };
+        let components: Vec<&[u8]> = relative_path.split(is_separator_byte).collect();
         // The component before this one, which the two nested names below are judged by; nothing at the first.
         let mut parent: Option<&[u8]> = None;
         for (index, component) in components.iter().enumerate() {
-            let below_target: bool = components[..index].contains(&"target".as_bytes());
             // The repository root's own `.cache` is where the repository keeps tools and generated inputs that tasks read.
             let nested_cache: bool = *component == b".cache" && index > 0;
-            let cache: bool = component_is_one_of(component, CACHE_NAMES)
-                || nested_cache
-                || (below_target && component_is_one_of(component, TARGET_CACHE_NAMES));
             let record: bool = component_is_one_of(component, RUN_RECORD_NAMES)
                 || (*component == b".monochromatic"
                     && components[..index].contains(&"node_modules".as_bytes()))
                 || (*component == b"verification" && parent == Some(b"target".as_slice()))
                 || (*component == b"cache" && parent == Some(b".serena".as_slice()));
-            if cache || (record && !run_records) {
+            if nested_cache || (record && !run_records) {
                 return true;
             }
             parent = Some(component);
@@ -459,47 +510,18 @@ impl Prune {
     /// skipsCheckout(prune, ['.git', 'src']) // true
     /// ```
     pub fn skips_checkout(
-        self,
+        &self,
         child_names: &[Vec<u8>],
     ) -> bool {
-        return match self {
-            Prune::Never => false,
-            Prune::MainCheckout {
+        return match self.kind {
+            PruneKind::Never => false,
+            PruneKind::MainCheckout {
                 ..
             }
-            | Prune::CopyMainCheckout {
+            | PruneKind::CopyMainCheckout {
                 ..
             } => names_checkout_marker(child_names),
         };
-    }
-
-    /// What:
-    ///  Whether a file-by-file copy leaves out this directory because it is a Cargo build folder,
-    /// a directory named `target` beside a `Cargo.toml`.
-    /// Why:
-    ///   On a route that copies file by file,
-    /// a copied `target` is either moved aside and filled back from its staging copy,
-    /// or unused when Cargo keeps its build directory outside the worktree;
-    /// the copy is avoided and the commit service fills an absent build directory from the source.
-    /// A `target` folder that no `Cargo.toml` stands beside is ordinary ignored state and stays copied.
-    pub(crate) fn skips_cargo_build_folder(
-        self,
-        source_root: &Path,
-        relative_path: &[u8],
-        is_directory: bool,
-    ) -> bool {
-        if !matches!(self, Prune::CopyMainCheckout { .. }) || !is_directory {
-            return false;
-        }
-        if relative_path != b"target" && !relative_path.ends_with(b"/target") {
-            return false;
-        }
-        let Ok(path) = filesystem_path(source_root, relative_path) else {
-            return false;
-        };
-        return path
-            .parent()
-            .is_some_and(|parent| return parent.join("Cargo.toml").is_file());
     }
 }
 
