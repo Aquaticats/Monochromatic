@@ -28,6 +28,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Disposable home and runtime folder
 
@@ -158,7 +159,7 @@ function envOf({
   return {
     [HOST_ROOT_FOLDER_ENV]: root,
     [HOST_SCP_COMMAND_ENV]: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       SSH_STAND_IN,
       '--scp',
     ],),
@@ -178,7 +179,7 @@ function envOf({
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_HOLD_WAIT_MS: '10000',
     MVM_HOST_SSH_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       SSH_STAND_IN,
     ],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
