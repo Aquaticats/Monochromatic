@@ -68,6 +68,14 @@ fn at_105_percent_14_becomes_14_8() {
     close(scaled_px(14.0, &table), 14.8);
 }
 
+/// At 103.5 percent there is no row below its key yet,
+/// so the size stays linear,
+/// as Android's lookup does when the lower neighbour is missing.
+#[test]
+fn at_103_5_percent_stays_linear_before_the_first_row() {
+    close(scaled_px(14.0, &table_for_factor(1.035)), 14.0 * 1.035);
+}
+
 /// At 125 percent the table interpolates between Google's 1.2 and 1.3 rows:
 /// 14 sits halfway between 17.2 and 18.8.
 #[test]

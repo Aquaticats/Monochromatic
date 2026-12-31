@@ -225,13 +225,14 @@ pub fn table_for_factor(factor: f32) -> [f32; 9] {
             higher = Some(index);
         }
     }
+    let Some(start_index) = lower else {
+        return SP_SIZES.map(|size: f32| return size * factor);
+    };
     let Some(end_index) = higher else {
         return SP_SIZES.map(|size: f32| return size * factor);
     };
-    let (start_scale, start_table): (f32, [f32; 9]) = match lower {
-        Some(index) => (scale_from_key(key_of(TABLES[index].0)), TABLES[index].1),
-        None => (1.0, SP_SIZES),
-    };
+    let start_scale: f32 = scale_from_key(key_of(TABLES[start_index].0));
+    let start_table: [f32; 9] = TABLES[start_index].1;
     let end_scale: f32 = scale_from_key(key_of(TABLES[end_index].0));
     let share: f32 = constrained_map(0.0, 1.0, start_scale, end_scale, factor);
     let end_table: [f32; 9] = TABLES[end_index].1;
