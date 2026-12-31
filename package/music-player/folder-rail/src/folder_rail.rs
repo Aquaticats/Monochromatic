@@ -514,52 +514,36 @@ pub(crate) fn rail_indices_for_initials(initials: &str) -> Vec<RailSectionIndice
 /// function railIndicesFromInitials(initials: Iterable<string>): RailSectionIndices[] { /* group */ }
 /// ```
 fn rail_indices_from_initials<I: Iterator<Item = char>>(initials: I) -> Vec<RailSectionIndices> {
-    // What:     `[Vec<(u32, char)>; 6]` is an array with one list of input positions and their leading characters
-    //           per writing system.
-    // Why:      one pass over the initials fills each script's list, instead of scanning every name for each script.
+    // What:     `[Vec<(String, Vec<u32>)>; 6]` is an array with one list of cell groups per writing system;
+    //           each group holds its label and the input positions of its names.
+    // Why:      one pass over the initials groups every name straight into its script's cell.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const byScript: [number, string][][] = [[], [], [], [], [], []];
+    // const groupsByScript: [string, number[]][][] = [[], [], [], [], [], []];
     // ```
-    let mut by_script: [Vec<(u32, char)>; 6] = std::array::from_fn(|_| return Vec::new());
-    // What:     `classifications` maps each distinct leading character to its writing system and cell label.
+    let mut groups_by_script: [Vec<(String, Vec<u32>)>; 6] =
+        std::array::from_fn(|_| return Vec::new());
+    // What:     `[HashMap<String, usize>; 6]` maps each script's cell labels to their group position.
+    // Why:      two different leading characters can share a cell,
+    //           so each new label searches only the small label table of its own script.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const labelPositions: Map<string, number>[] = [[], [], [], [], [], []];
+    // ```
+    let mut label_positions: [HashMap<String, usize>; 6] =
+        std::array::from_fn(|_| return HashMap::new());
+    // What:     `char_groups` maps each distinct leading character to its script slot and group position.
     // Why:      many folders share a first letter,
-    //           and computing the script and label once per distinct character avoids repeated decomposition.
+    //           so repeated characters skip script detection, decomposition and label lookup.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const classifications = new Map<string, [RailScript, string]>();
+    // const charGroups = new Map<string, [number, number]>();
     // ```
-    let mut classifications: HashMap<char, (RailScript, String)> = HashMap::new();
+    let mut char_groups: HashMap<char, (usize, usize)> = HashMap::new();
     for (at, first) in initials.enumerate() {
-        // What:     `classifications.entry(first).or_insert_with(...)` returns the cached classification, or computes
-        //           and stores it the first time this leading character is seen.
-        // Why:      the script and cell label depend only on the leading character, so repeated letters reuse one
-        //           answer.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const classified = classifications.get(first) ?? (() => {
-        //   const script = scriptOf(first);
-        //   const value = [script, cellLabelFor(first, script)];
-        //   classifications.set(first, value);
-        //   return value;
-        // })();
-        // ```
-        let classified = classifications.entry(first).or_insert_with(|| {
-            let script: RailScript = script_of_char(first);
-            let label: String = cell_label_for(first, script);
-            return (script, label);
-        });
-        // What:     `classified.0` reads the writing system half of the cached `(RailScript, String)` pair.
-        // Why:      each name belongs to exactly one section.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const script = classified[0];
-        // ```
-        let script: RailScript = classified.0;
         // What:     `u32::try_from(at).unwrap_or(u32::MAX)` converts the list position to the 32-bit
         //           unsigned integer the Kotlin `UInt` list carries, saturating at its largest value.
         // Why:      a rail is far smaller than four billion names, so the conversion never saturates.
@@ -569,69 +553,90 @@ fn rail_indices_from_initials<I: Iterator<Item = char>>(initials: I) -> Vec<Rail
         // // number already holds this position
         // ```
         let position: u32 = u32::try_from(at).unwrap_or(u32::MAX);
-        by_script[script_order_index(script)].push((position, first));
+        // What:     `char_groups.get(&first)` returns the `(slot, group_at)` pair for a leading character
+        //           already filed earlier.
+        // Why:      a repeated leading character appends its position without recomputing anything.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const known = charGroups.get(first);
+        // ```
+        if let Some(&(slot, group_at)) = char_groups.get(&first) {
+            groups_by_script[slot][group_at].1.push(position);
+            continue;
+        }
+        // What:     `script_of_char(first)` and `cell_label_for(first, script)` choose this new character's
+        //           section and cell label.
+        // Why:      the crate owns every script and label decision; this runs once per distinct character.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const script = scriptOf(first);
+        // const label = cellLabelFor(first, script);
+        // ```
+        let script: RailScript = script_of_char(first);
+        let label: String = cell_label_for(first, script);
+        // What:     `slot` is this script's fixed position in the section order.
+        // Why:      appending to that slot keeps the sections in rail order after grouping.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const slot = scriptOrderIndex(script);
+        // ```
+        let slot: usize = script_order_index(script);
+        // What:     `group_at` is the cell group this character joins: the existing group for the same label,
+        //           or a new group appended with that label.
+        // Why:      different characters with one label share a cell in first-seen label order.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let groupAt = labelPositions[slot].get(label);
+        // if (groupAt === undefined) {
+        //   groupAt = groupsByScript[slot].length;
+        //   labelPositions[slot].set(label, groupAt);
+        //   groupsByScript[slot].push([label, []]);
+        // }
+        // ```
+        let group_at: usize = match label_positions[slot].get(&label) {
+            Some(&existing) => existing,
+            None => {
+                let created: usize = groups_by_script[slot].len();
+                label_positions[slot].insert(label.clone(), created);
+                groups_by_script[slot].push((label, Vec::new()));
+                created
+            }
+        };
+        groups_by_script[slot][group_at].1.push(position);
+        char_groups.insert(first, (slot, group_at));
     }
     let mut sections: Vec<RailSectionIndices> = Vec::new();
     for (slot, script) in ALL_SCRIPTS.iter().enumerate() {
-        if by_script[slot].is_empty() {
+        // What:     `std::mem::take(&mut groups_by_script[slot])` moves this script's cell groups out, leaving an empty
+        //           list in the array slot.
+        // Why:      sorting the groups by label needs owned groups, and this `slot` is the last use of its slot.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const groups = groupsByScript[slot]; groupsByScript[slot] = [];
+        // ```
+        let mut groups: Vec<(String, Vec<u32>)> = std::mem::take(&mut groups_by_script[slot]);
+        if groups.is_empty() {
             continue;
         }
-        // What:     `positions` maps a cell label to its place in `labels`, `labels` holds first-seen labels,
-        //           and `indices` holds the input positions of each label's names.
-        // Why:      grouping in first-seen order and sorting labels afterwards keeps the crate's stable tie order.
+        // What:     `groups.sort_by_key(...)` sorts this section's cells by the collation key of their label.
+        // Why:      the cells sort as Search ties do, and the stable sort keeps first-seen order for ties.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const positions = new Map<string, number>();
-        // const labels: string[] = [];
-        // const indices: number[][] = [];
+        // groups.sort((a, b) => collationKey(a[0]).localeCompare(collationKey(b[0])));
         // ```
-        let mut positions: HashMap<String, usize> = HashMap::new();
-        let mut labels: Vec<String> = Vec::new();
-        let mut indices: Vec<Vec<u32>> = Vec::new();
-        for (index, first) in &by_script[slot] {
-            // What:     `&classifications[first].1` borrows the cached cell label for this leading character.
-            // Why:      the first pass already computed every distinct character's label,
-            //           so grouping reads it without decomposing the character again.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const label = classifications.get(first)[1];
-            // ```
-            let label: &String = &classifications[first].1;
-            match positions.get(label) {
-                Some(&position) => indices[position].push(*index),
-                None => {
-                    positions.insert(label.clone(), labels.len());
-                    labels.push(label.clone());
-                    indices.push(vec![*index]);
-                }
-            }
-        }
-        // What:     `order` is the list of cell positions sorted by the collation key of each label.
-        // Why:      the section's cells sort as Search ties do, and the stable sort keeps first-seen order for ties.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const order = [...labels.keys()].sort((a, b) => collationKey(labels[a]).localeCompare(collationKey(labels[b])));
-        // ```
-        let mut order: Vec<usize> = (0..labels.len()).collect();
-        order.sort_by_key(|at| return collation_key(&labels[*at]));
-        let mut cells: Vec<RailCellIndices> = Vec::with_capacity(order.len());
-        for position in order {
-            // What:     `std::mem::take(&mut labels[position])` moves the label's `String` out, leaving an empty
-            //           `String` in the vector, and `indices[position]` is moved the same way.
-            // Why:      each label and its positions are placed into one cell without cloning them.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const label = labels[position];
-            // ```
-            let label: String = std::mem::take(&mut labels[position]);
+        groups.sort_by_key(|group| return collation_key(&group.0));
+        let mut cells: Vec<RailCellIndices> = Vec::with_capacity(groups.len());
+        for (label, name_indices) in groups {
             cells.push(RailCellIndices {
                 key: format!("{}{label}", script.id()),
                 label,
-                name_indices: std::mem::take(&mut indices[position]),
+                name_indices,
             });
         }
         sections.push(RailSectionIndices {

@@ -45,6 +45,46 @@ class FolderRailTurnsProbeTest {
         return threadNanos() - began
     }
 
+    /** Builds the packed leading-character string the Android rail sends across the boundary. */
+    private fun initialsOf(names: List<String>): String {
+        val initials = StringBuilder(names.size)
+        for (name in names) {
+            if (name.isEmpty()) {
+                initials.append('\u0000')
+            } else {
+                val first: Int = name.codePointAt(0)
+                initials.append(name, 0, Character.charCount(first))
+            }
+        }
+        return initials.toString()
+    }
+
+    /** Times the three pieces of the Android rail build separately over [names]. */
+    private fun timedParts(names: List<String>): String {
+        val t0: Long = threadNanos()
+        val initials: String = initialsOf(names)
+        val t1: Long = threadNanos()
+        val sections = dev.monochromatic.musicplayer.rail.railIndicesForInitials(initials)
+        val t2: Long = threadNanos()
+        var count = 0
+        for (section in sections) {
+            for (cell in section.cells) {
+                count += cell.nameIndices.size
+            }
+            val cells = section.cells.map { cell ->
+                RailCell(
+                    key = cell.key,
+                    label = cell.label,
+                    names = cell.nameIndices.map { position -> names[position.toInt()] },
+                )
+            }
+            sink += cells.size
+        }
+        sink += count
+        val t3: Long = threadNanos()
+        return "initialsNs=${t1 - t0} callNs=${t2 - t1} mapNs=${t3 - t2}"
+    }
+
     /** Drives [repeats] calls of the follow rule through the generated binding and returns nanoseconds per call. */
     private fun timedFollow(repeats: Int): Long {
         val began: Long = threadNanos()
@@ -71,6 +111,10 @@ class FolderRailTurnsProbeTest {
         for (round in 1..9) {
             val elapsed: Long = timedRail(names)
             record("round=$round railNs=$elapsed cells=${sink}")
+        }
+        repeat(2) { timedParts(names) }
+        for (round in 1..3) {
+            record("parts=$round ${timedParts(names)}")
         }
         repeat(100) { timedFollow(1000) }
         for (round in 1..9) {
