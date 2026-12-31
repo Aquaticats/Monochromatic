@@ -3744,6 +3744,8 @@ and the exact files those import,
 directly or through other files,
 resolved through each workspace package's `exports`;
 no whole source folder of another package is taken.
+A file a program imports only types from does not count:
+Node drops an `import type` before it runs the program.
 The steps that only read out the job's result,
 record its state or upload an artifact count for nothing.
 A change to one of them is no longer one that selects every package:
