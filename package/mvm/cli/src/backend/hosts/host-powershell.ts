@@ -63,12 +63,16 @@ export function hostPowerShellCall({
     'utf16le',
   )
     .toString('base64',);
+  /**
+   Script for standard input, as base64 UTF-8.
+   */
+  const scriptText = Buffer.from(
+    script,
+    'utf8',
+  )
+    .toString('base64',);
   return {
-    stdinText: input ?? Buffer.from(
-      script,
-      'utf8',
-    )
-      .toString('base64',),
+    stdinText: input ?? scriptText,
     words: [
       'powershell',
       '-NoProfile',
@@ -115,7 +119,10 @@ export async function runHostPowerShell({
   /**
    Words and standard input of the call.
    */
-  const { stdinText, words, } = hostPowerShellCall({
+  const {
+    stdinText,
+    words,
+  } = hostPowerShellCall({
     ...(input === undefined ? {} : { input, }),
     script,
   },);

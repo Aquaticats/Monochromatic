@@ -64,7 +64,7 @@ const SCRIPTS: readonly { readonly name: string; readonly script: string }[] = [
 
  @param stdinText - text for its standard input
 
- @returns its exit status
+ @returns its exit status as text, `null` when a signal ended it
  */
 async function statusOf({
   stdinText,
@@ -72,7 +72,7 @@ async function statusOf({
 }: {
   readonly stdinText: string;
   readonly words: readonly string[]
-},): Promise<number | null> {
+},): Promise<string> {
   /**
    The PowerShell of this computer, which has another name than on a Windows host.
    */
@@ -93,7 +93,7 @@ async function statusOf({
     child,
     'close',
   );
-  return child.exitCode;
+  return String(child.exitCode,);
 }
 
 await describe({
@@ -113,7 +113,7 @@ await describe({
          Status with the script on standard input.
          */
         const onStandardInput = await statusOf(hostPowerShellCall({ script, },),);
-        expect(onTheCommandLine,).not.toBe(null,);
+        expect(onTheCommandLine,).not.toBe('null',);
         expect(onStandardInput,).toBe(onTheCommandLine,);
       },
       timeout: 60_000,
