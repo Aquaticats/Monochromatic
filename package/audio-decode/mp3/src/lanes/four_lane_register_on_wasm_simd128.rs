@@ -261,7 +261,7 @@ impl Four for std::arch::wasm32::v128 {
         // ```
         unsafe {
             // Not `f32x4_max`, which has its own rules for NaN and for two zeros.
-            return v128_bitselect(self, o, f32x4_gt(self, o))
+            return v128_bitselect(self, o, f32x4_gt(self, o));
         }
     }
     /// What:
