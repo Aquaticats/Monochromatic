@@ -56,10 +56,10 @@ let hostEnvironment = process.env
 let disposableRuntime = undefined
 const QUESTION = 'cgroup_probe_tests::probe_0_the_host_can_give_the_tests_a_delegated_scope'
 
-// Trial A: release without optimising across all libraries.
-const PROFILE_ARGUMENTS = ['--release', '--config', 'profile.release.lto=false', '--config', 'profile.release.codegen-units=16']
+// Trial B: the quick profile.
+const PROFILE_ARGUMENTS = []
 // The folder of Cargo's target folder that this profile's programs are in.
-const PROFILE_FOLDER = 'release'
+const PROFILE_FOLDER = 'debug'
 
 const text = (result) => (result.stdout ?? '') + (result.stderr ?? '')
 const nextest = (args) => spawnSync('cargo', ['nextest', 'run', ...PROFILE_ARGUMENTS, '--success-output=final', ...args], { ...CAPTURE, env: hostEnvironment })
