@@ -2107,6 +2107,7 @@ except under a completely neutral root,
 where every accent is gray.
 Hover and pressed fills of the selected segment and the search match fill (D59) are OKLCH roles too;
 state layers over a surface stay alpha-only.
+
 The Rust side (`src/ui_theme.rs`) writes both schemes into `Theme.dark-roles` and `Theme.light-roles` at startup and
 again whenever the accent changes;
 the light or dark choice stays inside Slint.
@@ -2152,6 +2153,14 @@ The circle and symbol use fixed colors by category,
 shared with Android.
 `src/settings_layout.rs` holds the layout numbers as pure functions,
 and the window tests compare the real layout with them.
+
+The template parser,
+evaluator,
+typing help,
+plain mistake sentences,
+parsed-template cache and measure text live in the shared [`row-templates`](../row-templates/README.md) crate;
+the desktop app keeps its editor state,
+preview and window glue.
 
 The Preview rows and the Fields list are real tracks of the open library (D90,
 D95):

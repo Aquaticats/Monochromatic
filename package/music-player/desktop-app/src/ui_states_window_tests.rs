@@ -299,7 +299,10 @@ fn a_track_row_shows_the_line_the_shared_row_templates_crate_fills() {
         }
     };
     assert_eq!(
-        shown.iter().find(|(title, _)| return title == "02 Fernando").map(|(_, line)| line.as_str()),
+        shown
+            .iter()
+            .find(|(title, _)| return title == "02 Fernando")
+            .map(|(_, line)| return line.as_str()),
         Some(expected.as_str()),
         "the drawn row line is the crate's line: {shown:?}"
     );

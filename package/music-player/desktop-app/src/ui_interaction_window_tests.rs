@@ -862,7 +862,11 @@ fn the_editor_reports_the_mistake_the_shared_row_templates_crate_reports() {
     // What: `template` is a half-typed unknown field a listener meets while fixing a template.
     // Why: the window must show the crate's plain sentence for it.
     let template = "$mi(nope)$";
-    app.invoke_editor_text_edited(template.into(), template.len() as i32, template.len() as i32);
+    app.invoke_editor_text_edited(
+        template.into(),
+        template.len() as i32,
+        template.len() as i32,
+    );
     advance(32);
     // What: `shown` lists the mistake lines the real editor page draws.
     // Why: a listener reads these lines under the template field.

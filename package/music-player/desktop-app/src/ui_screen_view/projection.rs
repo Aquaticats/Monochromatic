@@ -52,19 +52,6 @@ use music_player::player_content::{
     build_player_content,
 };
 /// What:
-///      `use music_player::template_model::DEFAULT_PLAYING_TEMPLATE;`.
-///  The playing-track template used when the saved text says nothing.
-/// Why:
-///       The deck subtitle is evaluated from that template.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DEFAULT_PLAYING_TEMPLATE } from "music-player/template_model";
-/// ```
-use music_player::template_model::DEFAULT_PLAYING_TEMPLATE;
-/// Import the fields one row's supporting line reads.
-use music_player::template_model::TrackFields;
-/// What:
 ///      `use music_player::title_prefix::{display_title, shared_prefix_len};`.
 ///  The title shortening that drops the prefix a folder's files share.
 /// Why:
@@ -102,6 +89,19 @@ use music_player::track_entries::deck_folder_label;
 use music_player::track_measure::lookup_for_positions;
 /// Import the supporting-line trait so the folder prefix wrapper can wrap the template's maker.
 use music_player::track_supporting_line::SupportingLine;
+/// What:
+///      `use row_templates::template_model::DEFAULT_PLAYING_TEMPLATE;`.
+///  The playing-track template used when the saved text says nothing.
+/// Why:
+///       The deck subtitle is evaluated from that template.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_PLAYING_TEMPLATE } from "music-player/template_model";
+/// ```
+use row_templates::template_model::DEFAULT_PLAYING_TEMPLATE;
+/// Import the fields one row's supporting line reads.
+use row_templates::template_model::TrackFields;
 /// What:
 ///      `use search_core::track_entries::track_title_for;`.
 ///  The shared title of one track's file name.

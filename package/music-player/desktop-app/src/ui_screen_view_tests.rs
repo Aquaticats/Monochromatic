@@ -1,7 +1,7 @@
 //! Tests for the pure library projection in `ui_screen_view`.
 
 use super::*;
-use music_player::template_model::TrackFields;
+use row_templates::template_model::TrackFields;
 
 /// What:
 /// `identity_at(state, position)` is the identity of the page at a display position.

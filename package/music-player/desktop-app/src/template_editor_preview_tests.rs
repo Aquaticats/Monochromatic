@@ -22,7 +22,7 @@ use crate::template_fixtures::{
     library,
     typed,
 };
-use crate::template_model::{
+use row_templates::template_model::{
     DEFAULT_TRACK_TEMPLATE,
     PlayingTrackFields,
 };
@@ -399,7 +399,7 @@ fn loose_and_folder_library() -> Vec<PlayingTrackFields> {
     let mut loose = Vec::new();
     for title in ["Loose one", "Loose two"] {
         loose.push(PlayingTrackFields {
-            track: crate::template_model::TrackFields {
+            track: row_templates::template_model::TrackFields {
                 title: String::from(title),
                 file: String::from(title),
                 ext: String::from("mp3"),

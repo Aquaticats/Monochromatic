@@ -24,17 +24,6 @@
 use std::rc::Rc;
 
 /// What:
-///      `use music_player::template_model::DEFAULT_TRACK_TEMPLATE` brings the template a track row falls back to.
-/// Why:
-///      A row's supporting line is evaluated from the open template,
-///  or from this default when none applies.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DEFAULT_TRACK_TEMPLATE } from "music_player/template_model";
-/// ```
-use music_player::template_model::DEFAULT_TRACK_TEMPLATE;
-/// What:
 ///      `use music_player::track_supporting_line::supporting_line_from_template` brings
 ///           the evaluation of a row's supporting line.
 /// Why:
@@ -45,6 +34,17 @@ use music_player::template_model::DEFAULT_TRACK_TEMPLATE;
 /// import { supporting_line_from_template } from "music_player/track_supporting_line";
 /// ```
 use music_player::track_supporting_line::supporting_line_from_template;
+/// What:
+///      `use row_templates::template_model::DEFAULT_TRACK_TEMPLATE` brings the template a track row falls back to.
+/// Why:
+///      A row's supporting line is evaluated from the open template,
+///  or from this default when none applies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { DEFAULT_TRACK_TEMPLATE } from "music_player/template_model";
+/// ```
+use row_templates::template_model::DEFAULT_TRACK_TEMPLATE;
 
 /// What:
 ///      `use slint::{...}` brings the model types and the shared string that fill the window.
