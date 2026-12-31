@@ -262,6 +262,7 @@ const RUN_BEFORE_A_COMMAND_WITHOUT_SETTINGS: &[PolicyId] = &[
     PolicyId::AddExplicit,
     PolicyId::FinalNewline,
     PolicyId::ShallowFetch,
+    PolicyId::RealHome,
 ];
 
 /// A provider that answers from a script and records every check it was asked for.
@@ -487,6 +488,7 @@ fn off_escaped_and_unselected_policies_are_skipped() {
             PolicyId::BranchWorktreeOnly,
             PolicyId::FinalNewline,
             PolicyId::ShallowFetch,
+            PolicyId::RealHome,
         ]
     );
     let (_, selected) = run(
