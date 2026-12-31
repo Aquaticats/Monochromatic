@@ -325,10 +325,7 @@ fn hover_until_tip(
 ) -> (f32, f32) {
     // The rounded centre keeps the popup on whole pixels so its edge rows can be read.
     let (x, y, width, height) = box_of(element);
-    let pointer: (f32, f32) = (
-        (x + width / 2.0).round(),
-        (y + height / 2.0).round(),
-    );
+    let pointer: (f32, f32) = ((x + width / 2.0).round(), (y + height / 2.0).round());
     hover_pointer_until_tip(rendered, pointer);
     return pointer;
 }
@@ -763,7 +760,10 @@ fn a_control_tip_wears_the_inverse_roles_in_both_schemes() {
     rendered.wait(300);
     let back: ElementHandle = only_element(&rendered.app, "SettingsPage::back-touch");
     for (scheme, scheme_name) in [(1, "light"), (2, "dark")] {
-        rendered.app.global::<crate::Theme>().set_scheme_override(scheme);
+        rendered
+            .app
+            .global::<crate::Theme>()
+            .set_scheme_override(scheme);
         rendered.wait(SETTLE_MS);
         // Leave the control first so the tip opens fresh in this scheme.
         rendered.move_pointer_to(1.0, 1.0);
@@ -781,7 +781,10 @@ fn a_full_name_tip_wears_the_inverse_roles_in_both_schemes() {
     let rendered = show_long_name_window();
     let title: ElementHandle = only_element(&rendered.app, "TrackListPane::title-text");
     for (scheme, scheme_name) in [(1, "light"), (2, "dark")] {
-        rendered.app.global::<crate::Theme>().set_scheme_override(scheme);
+        rendered
+            .app
+            .global::<crate::Theme>()
+            .set_scheme_override(scheme);
         rendered.wait(SETTLE_MS);
         rendered.move_pointer_to(1.0, 1.0);
         rendered.wait(100);
@@ -807,7 +810,10 @@ fn selected_text_in_search_wears_primary_and_on_primary_in_both_schemes() {
     chord(&rendered.app, &["Ctrl"], "a");
     rendered.wait(50);
     for (scheme, scheme_name) in [(1, "light"), (2, "dark")] {
-        rendered.app.global::<crate::Theme>().set_scheme_override(scheme);
+        rendered
+            .app
+            .global::<crate::Theme>()
+            .set_scheme_override(scheme);
         rendered.wait(SETTLE_MS);
         assert_selection_colours(&rendered, &field, scheme_name);
     }
@@ -823,7 +829,10 @@ fn selected_text_in_the_template_editor_wears_primary_and_on_primary_in_both_sch
     chord(&rendered.app, &["Ctrl"], "a");
     rendered.wait(50);
     for (scheme, scheme_name) in [(1, "light"), (2, "dark")] {
-        rendered.app.global::<crate::Theme>().set_scheme_override(scheme);
+        rendered
+            .app
+            .global::<crate::Theme>()
+            .set_scheme_override(scheme);
         rendered.wait(SETTLE_MS);
         assert_selection_colours(&rendered, &field, scheme_name);
     }
