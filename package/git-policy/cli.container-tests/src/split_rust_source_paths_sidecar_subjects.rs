@@ -39,8 +39,6 @@ use std::collections::{
     BTreeMap,
     BTreeSet,
 };
-/// Import formatting for the manifest read refusal.
-use std::fmt;
 /// Import path types for the repository root.
 use std::path::Path;
 
@@ -57,91 +55,21 @@ use std::path::Path;
 /// ```
 pub const MOST_SUBJECTS_IN_A_CHAIN: usize = 8;
 
-/// What:
-///  The refusal when the program manifest cannot be read.
-/// Why:
-///  `testTargetsOf` reads the manifest and throws an `Error` naming its path,
-///  while an absent manifest is the one failure callers report directly.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class TestTargetsError extends Error {}
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TestTargetsError {
-    /// The sentence naming the unreadable manifest.
-    message: String,
-}
-
-/// What:
-///  Helpers on the manifest reader refusal.
-/// Why:
-///  Every failure carries the TypeScript class name and one sentence.
-impl TestTargetsError {
+crate::message_only_error!(
     /// What:
-    ///  Build the refusal from its sentence.
+    ///  The refusal when the program manifest cannot be read,
+    ///  in the plain `Error` form the TypeScript throws.
     /// Why:
-    ///  The caller prints one sentence naming the file and reason.
+    ///  `testTargetsOf` reads the manifest and reports a sentence naming its path,
+    ///  while an absent manifest is the one failure callers report directly.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// new Error(message);
+    /// class TestTargetsError extends Error {}
     /// ```
-    pub fn new(message: impl Into<String>) -> Self {
-        return Self {
-            message: message.into(),
-        };
-    }
-
-    /// What:
-    ///  The TypeScript error class name this refusal stands for.
-    /// Why:
-    ///  Captured rejections compare the class name.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name === 'Error';
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "Error";
-    }
-
-    /// What:
-    ///  The refusal sentence.
-    /// Why:
-    ///  Callers print it and fixtures compare its normalized bytes.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.message;
-    /// ```
-    pub fn message(&self) -> &str {
-        return self.message.as_str();
-    }
-}
-
-/// What:
-///  Render the refusal as its exact sentence.
-/// Why:
-///  Display and the captured message are one text.
-impl fmt::Display for TestTargetsError {
-    /// What:
-    ///  Write the refusal sentence.
-    /// Why:
-    ///  Display and the captured message are one text.
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(self.message.as_str());
-    }
-}
-
-/// What:
-///  The standard error trait for the manifest refusal.
-/// Why:
-///  Callers can propagate it like any other reader error.
-impl std::error::Error for TestTargetsError {}
+    TestTargetsError,
+    "Error"
+);
 
 /// What:
 ///  Record one declaration in the subject map when it names a standing file.

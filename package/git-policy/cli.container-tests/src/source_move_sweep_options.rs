@@ -14,8 +14,6 @@ use clap::error::{
     ContextValue,
     ErrorKind,
 };
-/// Import formatting for the parse refusal display.
-use std::fmt;
 
 /// The crate and repository roots a run's omitted words default to.
 ///
@@ -131,66 +129,22 @@ pub struct SweepWords {
     pub message_prefix: String,
 }
 
-/// One option refusal from the command-line parser.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// TypeError
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SweepOptionRefusal {
-    /// The refusal sentence.
+crate::message_only_error!(
+    /// What:
+    ///  One option refusal from the command-line parser,
+    ///  under the TypeScript `TypeError` class name,
+    ///  whose sentence other modules read as the public field they already built.
+    /// Why:
+    ///  The sweep command reports the same option refusals as the TypeScript `parseArgs` call.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// error.message
+    /// TypeError
     /// ```
-    pub message: String,
-}
-
-/// Helpers on the option refusal.
-impl SweepOptionRefusal {
-    /// Build one option refusal from its sentence.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// new TypeError(message)
-    /// ```
-    pub fn new(message: impl Into<String>) -> Self {
-        return Self {
-            message: message.into(),
-        };
-    }
-
-    /// The TypeScript error class name this refusal stands for.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "TypeError";
-    }
-}
-
-/// Render the refusal message.
-impl fmt::Display for SweepOptionRefusal {
-    /// Write the stored sentence.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// `${message}`
-    /// ```
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return write!(formatter, "{}", self.message);
-    }
-}
-
-/// The standard error trait for the option refusal.
-impl std::error::Error for SweepOptionRefusal {}
+    SweepOptionRefusal,
+    "TypeError",
+    pub field
+);
 
 /// The raw `clap` grammar of the sweep options before defaults are applied.
 ///

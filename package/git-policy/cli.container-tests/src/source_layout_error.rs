@@ -17,111 +17,23 @@ use crate::source_placement::PlacementDataError;
 /// Import formatting for the refusal display.
 use std::fmt;
 
-/// What:
-///  A layout answer the planning data,
-///  libraries file or manifest could not give.
-/// Why:
-///  No retry of a later step mends a wrong shape,
-///  so callers print one sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SourceLayoutError extends PlacementDataError {}
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SourceLayoutError {
-    /// The refusal sentence a layout reader composed,
-    /// printed alone as the whole answer and compared byte for byte by fixtures.
-    message: String,
-}
-
-/// What:
-///  `impl SourceLayoutError` holds the refusal's constructor and its two readers.
-/// Why:
-///  every layout reader reports one class name with its own sentence,
-///  and fixtures compare both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SourceLayoutError { constructor(message: string) {} }
-/// ```
-impl SourceLayoutError {
+crate::message_only_error!(
     /// What:
-    ///  Build a layout refusal from its sentence.
+    ///  A layout answer the planning data,
+    ///  libraries file or manifest could not give,
+    ///  under the `SourceLayoutError` class name.
     /// Why:
-    ///  Every reader reports the same class with its own exact sentence.
+    ///  No retry of a later step mends a wrong shape,
+    ///  so every layout reader reports the same class with its own exact sentence,
+    ///  and fixtures compare both.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// new SourceLayoutError(message);
+    /// class SourceLayoutError extends PlacementDataError {}
     /// ```
-    pub fn new(message: impl Into<String>) -> Self {
-        return Self {
-            message: message.into(),
-        };
-    }
-
-    /// What:
-    ///  The TypeScript error class name this refusal stands for.
-    /// Why:
-    ///  Captured outcomes compare the class name as well as the sentence.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name === 'SourceLayoutError';
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "SourceLayoutError";
-    }
-
-    /// What:
-    ///  The refusal sentence.
-    /// Why:
-    ///  Callers print it and fixtures compare its bytes.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.message;
-    /// ```
-    pub fn message(&self) -> &str {
-        return self.message.as_str();
-    }
-}
-
-/// What:
-///  `impl fmt::Display for SourceLayoutError` prints the refusal as its stored sentence alone.
-/// Why:
-///  the printed answer must match the message fixtures compare,
-///  with no type name in front.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(error.message);
-/// ```
-impl fmt::Display for SourceLayoutError {
-    /// What:
-    ///  Write the stored sentence.
-    /// Why:
-    ///  Display and the captured message are one text.
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return write!(formatter, "{}", self.message);
-    }
-}
-
-/// What:
-///  `impl std::error::Error for SourceLayoutError` makes the layout refusal a standard error.
-///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
-/// Why:
-///  the reader's `Result` values and the `?` operator expect a type that implements `Error`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SourceLayoutError extends Error {}
-/// ```
-impl std::error::Error for SourceLayoutError {}
+    SourceLayoutError,
+    "SourceLayoutError"
+);
 
 /// What:
 ///  The failure a full `readSourceLayout` call can report.
