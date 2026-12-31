@@ -1,13 +1,6 @@
-// Host-JVM checks for the platform-independent session value.
-
-// What:     This package matches the code under test.
-// Why:      Tests can use Session and PlaybackMode without qualified names.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Module identity comes from the file path.
-// ```
 package dev.monochromatic.musicplayer.core
+
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     JUnit assertions compare values and nullable state.
 // Why:      Session defaults and copies are observable as plain values.

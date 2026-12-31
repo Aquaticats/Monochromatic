@@ -1,11 +1,6 @@
-// What:     `package dev.monochromatic.musicplayer.core` places the host model tests beside the rules they check.
-// Why:      `PlayerHostModel` lives in this package, so the tests reach it without imports.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Module identity comes from the file path.
-// ```
 package dev.monochromatic.musicplayer.core
+
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     `import dev.monochromatic.musicplayer.Track` brings in the library track type the rebuild returns.
 // Why:      The tests compare the rebuilt tracks with the expected ones.

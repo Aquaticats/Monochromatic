@@ -1,11 +1,6 @@
-// What:     `package dev.monochromatic.musicplayer.core` places this test beside the D106 key table.
-// Why:      The test reaches the table and the host key rules in the same package as the code under test.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // File path supplies the test module namespace.
-// ```
 package dev.monochromatic.musicplayer.core
+
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     Imports from JUnit bring in the assertions and the test annotation.
 // Why:      Each chord is compared with the exact command it must resolve to.

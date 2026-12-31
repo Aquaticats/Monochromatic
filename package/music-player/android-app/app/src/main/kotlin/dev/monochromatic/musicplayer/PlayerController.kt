@@ -820,7 +820,7 @@ class PlayerController(
         /** Where the list holds the track that goes on, or -1 when it does not. */
         val index: Int = loadedUri?.let { uri -> uris.indexOf(uri) } ?: -1
         if (index >= 0) {
-            queue.playIndex(index.toUInt())?.toInt()
+            queue.playIndex(index.toUInt())
         } else {
             queue.clearSelection()
         }
@@ -1074,7 +1074,7 @@ class PlayerController(
                 /** Where the list holds the track that has taken over, or -1 when it does not. */
                 val index: Int = uris.indexOf(uri)
                 if (index >= 0 && queue.currentIndex()?.toInt() != index) {
-                    queue.playIndex(index.toUInt())?.toInt()
+                    queue.playIndex(index.toUInt())
                 }
             }
             onTrackLoaded?.invoke(uri)
@@ -1299,7 +1299,7 @@ class PlayerController(
         /** Where the new list holds it, or -1. */
         val index: Int = uris.indexOf(uri)
         if (index >= 0) {
-            queue.playIndex(index.toUInt())?.toInt()
+            queue.playIndex(index.toUInt())
             detachedDisplayPath = null
         } else {
             detachedDisplayPath = name
@@ -1316,7 +1316,7 @@ class PlayerController(
         /** Where the new list holds it, or -1. */
         val wantedIndex: Int = uris.indexOf(wanted)
         if (wantedIndex >= 0) {
-            queue.playIndex(wantedIndex.toUInt())?.toInt()
+            queue.playIndex(wantedIndex.toUInt())
         } else {
             // It would take over with no row and no name, so it is given up and the named one goes on.
             openingUri = null
@@ -1621,7 +1621,7 @@ class PlayerController(
             // this.pendingSavedSelection = null;
             // ```
             pendingSavedSelection = null
-            queue.playIndex(savedIndex.toUInt())?.toInt()
+            queue.playIndex(savedIndex.toUInt())
             loadTrack(
                 index = savedIndex,
                 play = false,
@@ -1929,7 +1929,7 @@ class PlayerController(
             }
         }
         if (newIndex >= 0) {
-            queue.playIndex(newIndex.toUInt())?.toInt()
+            queue.playIndex(newIndex.toUInt())
         } else if (isLoading && playingUri != null) {
             // What:     The `else if (isLoading && playingUri != null)` arm runs when a library swap does not list the
             //           loaded track while a scan is still delivering batches; `&&` is logical AND.
@@ -1963,7 +1963,7 @@ class PlayerController(
         /** Where the new list holds the track still opening, or -1 when none is or it is gone. */
         val wantedIndex: Int = wantedUri?.let { uri -> uris.indexOf(uri) } ?: -1
         if (wantedIndex >= 0) {
-            queue.playIndex(wantedIndex.toUInt())?.toInt()
+            queue.playIndex(wantedIndex.toUInt())
             if (openingUri == null) {
                 // The loaded track is gone and took the open with it, so ask again with nothing to keep.
                 loadTrack(index = wantedIndex, play = latestLoadPlays, origin = latestLoadOrigin)
@@ -2040,7 +2040,7 @@ class PlayerController(
         // this.pendingSavedSelection = null;
         // ```
         pendingSavedSelection = null
-        queue.playIndex(pendingIndex.toUInt())?.toInt()
+        queue.playIndex(pendingIndex.toUInt())
         loadTrack(
             index = pendingIndex,
             play = false,
@@ -2218,7 +2218,7 @@ class PlayerController(
         // if (index >= 0) this.queue.playIndex(index.toUInt())?.toInt();
         // ```
         if (index >= 0) {
-            queue.playIndex(index.toUInt())?.toInt()
+            queue.playIndex(index.toUInt())
         }
         // What:     `loadTrackUri` loads the saved track paused by its address, shown under its saved path while the
         //           list does not hold it, then seeks and repaints as the restore does.
@@ -2308,7 +2308,7 @@ class PlayerController(
         // if (index >= 0) this.queue.playIndex(index.toUInt())?.toInt();
         // ```
         if (index >= 0) {
-            queue.playIndex(index.toUInt())?.toInt()
+            queue.playIndex(index.toUInt())
         }
         // What:     `val shownPath: String = displayPath ?: uri.substringAfterLast('/')` is the name the media session
         //           shows while the library does not list the track: the saved one when the store holds it, otherwise
@@ -2459,7 +2459,7 @@ class PlayerController(
             return
         }
         noteRequest(startsPlayback = autoPlayOnSelect)
-        queue.playIndex(index.toUInt())?.toInt()
+        queue.playIndex(index.toUInt())
         if (autoPlayOnSelect && !isPlaying) {
             playLoadedTrack()
         }
@@ -2777,7 +2777,7 @@ class PlayerController(
         // ```ts
         // this.queue.advance(false);
         // ```
-        queue.advance(false)?.toInt()
+        queue.advance(false)
         // What:     `playCurrent()` loads and plays the next track.
         // Why:      Start whatever `advance` selected.
         //
@@ -2808,7 +2808,7 @@ class PlayerController(
         // ```ts
         // this.queue.prev()?.toInt();
         // ```
-        queue.prev()?.toInt()
+        queue.prev()
         // What:     `playCurrent()` loads and plays the previous track.
         // Why:      Start the track `prev` selected.
         //

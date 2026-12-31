@@ -1,14 +1,6 @@
-// Host keyboard glue cases for decision D102. Each case names the owner, key class, or boundary of the accepted map
-// that it checks, so a failure points back to the planning record and the boundary evidence.
-
-// What:     `package dev.monochromatic.musicplayer.core` places the tests beside the glue they call.
-// Why:      The tests call the glue and its types directly, with no package prefix.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // Module identity comes from the path.
-// ```
 package dev.monochromatic.musicplayer.core
+
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 
 // What:     `import org.junit.Assert.assertEquals` and `org.junit.Test` bring in the value check and the test marker.
 // Why:      Every case compares one command or owner by exact value.
