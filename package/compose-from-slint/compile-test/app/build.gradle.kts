@@ -99,6 +99,8 @@ val generateKotlin: TaskProvider<GenerateKotlinTask> = tasks.register<GenerateKo
     exampleFolder.set(layout.projectDirectory.dir("../../cli/example"))
     generator.set(generatorBinary)
     outputDirectory.set(generatedKotlinDir)
+    // The generator binary is named by path only, so a rebuilt binary must always rerun generation.
+    outputs.upToDateWhen { false }
 }
 
 android {
@@ -154,6 +156,7 @@ val syncRobolectricRuntime: TaskProvider<Sync> = tasks.register<Sync>("syncRobol
 
 tasks.withType<Test>().configureEach {
     outputs.cacheIf { false }
+    outputs.upToDateWhen { false }
     maxHeapSize = "1g"
     jvmArgs("-XX:+UseSerialGC")
     dependsOn(syncRobolectricRuntime)
