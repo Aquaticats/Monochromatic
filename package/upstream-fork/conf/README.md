@@ -169,7 +169,11 @@ This fork accepts a decryption only when its bytes are valid UTF-8,
 and otherwise tries the legacy salt,
 keeping the current result when neither yields valid UTF-8.
 Files written in the current way and `aes-256-gcm` files behave as before,
-while a legacy-salt file reads right whatever its initialization vector is.
+while a legacy-salt file is read right unless the wrong key happens to yield valid UTF-8.
+That gets rarer with every byte of text:
+for `aes-256-ctr` it is about one in four for a text of two bytes and one in 11 thousand for sixteen,
+and `aes-256-cbc` is 256 times safer,
+because its padding has to look right too.
 
 The vendored upstream snapshot under `conf.fuzz/upstream-conf/` keeps upstream's attempt order;
 the differential oracle runs generated store operations without an encryption key,
