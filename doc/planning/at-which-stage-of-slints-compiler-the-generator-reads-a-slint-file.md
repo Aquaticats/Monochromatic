@@ -1,629 +1,259 @@
 # Planning: at which stage of Slint's compiler the Compose generator reads a `.slint` file
 
 **Written by Claude** on 2026-12-31T14:35:00-05:00.
+Revised on 2026-12-31T15:44:00-05:00.
 Unapproved and non-final:
 a proposal for the owner to accept or change.
 It answers the open point "At which stage of Slint's compiler the generator reads a file" of
 [the generator's plan](compose-screens-from-slint-files.md),
-and the two layout questions left by D214.
+and the layout questions left by D214.
 It changes neither the plan page nor the decisions.
 
 ## The question and the short answer
 
-The trial generator reads the compiler's last form,
-the low-level representation (`llr`),
-where every layout has become solved positions.
-So its Kotlin computes places itself in `support/Layout.kt`
-and holds no `Row`,
-`Column` or `FlowRow`,
-which the plan promises and D214 asks for.
-
-The crate `i-slint-compiler` 1.19.1 cannot hand a program the tree before layouts are lowered,
-because the whole pass pipeline runs inside one private sequence.
-Two of the three ways are open:
-the last form as it is (way 1),
-and the last form with the layout facts it still carries read and emitted as Compose layouts (way 3).
-The earlier form (way 2) would need a patch or fork of a crate whose version is fixed to the desktop app.
-Way 3 also gives a `ListView` its rows in view only,
-because the last form still marks its repeater,
-so the generator can emit a `LazyColumn`.
-
-## What the crate `i-slint-compiler` 1.19.1 lets a program see
-
-Read from the installed crate source:
-`passes.rs`,
-`lib.rs`,
-`typeloader.rs`,
-`llr/item_tree.rs`,
-`llr/expression.rs`,
-`llr/lower_layout_expression.rs` and `passes/lower_layout.rs`,
-and from a probe run on the prototype screen with a scratch copy of the crate that prints the tree
-where `lower_layouts` is called.
-
-### The passes, and where layouts stop being layouts
-
-`passes::run_passes` is the only pipeline the crate offers,
-called by `load_root_file` and `compile_syntax_node`.
-Before `lower_layouts` it has already run:
-import passes,
-public API check,
-libraries and subcomponents,
-tooltips,
-tab widgets,
-radio groups,
-menus,
-component containers,
-style defaults,
+The generator reads the early document the compiler has after `run_import_passes`:
+`load_root_file_with_raw_type_loader` returns that document beside the finished `TypeLoader`
+(`lib.rs:549` in `i-slint-compiler` 1.19.1),
+and `TypeLoader::get_document(path)` returns it (`typeloader.rs:2288`).
+Names,
+types and expressions are resolved there,
+and nothing is lowered or inlined yet.
+So `VerticalLayout`,
+`FlexboxLayout`,
+`GridLayout`,
+`ListView`,
 states,
-text input interface,
-repeater components,
-popups,
-init code,
-timers,
-typed slots,
-the `ListView` `ensure-row-visible` pass,
-inlining of required components,
-focus on init,
-and the window setup.
-Then,
-for each component,
-`compile_paths`,
-`border_radius`,
-drag areas,
-rotation origin and `flickable::handle_flickable` run,
-and then `lower_layouts` replaces every `HorizontalLayout`,
-`VerticalLayout`,
-`FlexboxLayout` and `GridLayout` with an `Empty` element.
+conditions,
+components and their names are still there with their source positions.
+No compiler patch or fork is needed:
+the generator uses 1.19.1 from crates.io through its public API.
+The fork D218 carries (`font-variations`) is a desktop rendering change and has no part in generation.
 
-At that point the probe showed the screen tree still typed:
-`VerticalLayout` with `spacing`,
-`padding`,
-`alignment`,
-`FlexboxLayout` with `spacing`,
-`alignment`,
-`cross-axis-alignment`,
-`flex-wrap`,
-and user components (`Chip`,
-`SongRow`) still standing as component references without inlined children.
-The `std-widgets` `ListView` is already lowered by the required-component inlining
-into its `Flickable`,
-a repeater and scroll bar parts.
+The generator takes structure,
+component boundaries,
+slots,
+bindings and expressions from that early document alone.
+It does itself the work the later compiler passes do for the elements the player uses:
+layout constraints and placement,
+visibility,
+focus,
+timers and text input,
+and the Compose mapping.
+That choice also lets it keep one composable per named component,
+which the last form cannot do because its inlining removes component boundaries.
 
-After `lower_layouts`,
-in the same loop and later,
-run:
-`default_geometry`,
-`synthesize_layoutinfo_v_with_constraint`,
-`optimize_single_cell_layouts`,
-`lower_absolute_coordinates`,
-`z_order`,
-opacity and cache-render-hint element lowering,
-`visible` to `Clip`,
-transform lowering,
-shadows,
-`clip`,
-`lower_accessibility_properties` (when `accessibility` is on),
-`lower_repeated_rows`,
-materialize fake properties,
-layout checks,
-globals,
-optional inline-all,
-image clip rects,
-`binding_analysis`,
-unique ids,
-key binding warnings,
-`lower_platform`,
-useful-rectangle removal,
-`move_declarations`,
-aliases,
-returns,
-constant propagation,
-constant conditions,
-deduplicated property reads,
-unused properties,
-structs and enums,
+### What the early document holds and what it does not
+
+The probe was run against `i-slint-compiler` 1.19.1 from crates.io,
+style `material`,
+with `load_root_file_with_raw_type_loader` on
+`package/music-player/desktop-app/ui/app.slint` and all files it imports.
+It read `raw.all_files()`,
+`raw.get_document(path)`,
+`Document.inner_components` and each element's `base_type`,
+`children`,
+`bindings`,
+`repeated`,
+`debug` span and its component's `child_insertion_points`.
+
+Counts against the source:
+
+- Components:
+  74 (60 `component` declarations and 14 `global` declarations) across the 33 UI files the entry point imports.
+  The source files hold the same 74 declarations.
+- Layouts:
+  115 layout declarations,
+  matched one by one to the 115 source lines (`ui/*.slint`):
+  75 `VerticalLayout`,
+  36 `HorizontalLayout`,
+  4 `FlexboxLayout`,
+  0 `GridLayout`.
+  They include the three component roots that inherit a layout
+  (`file_details.slint:32`,
+  `first_run.slint:40`,
+  `deck.slint:297`).
+- Folded one-cell layouts:
+  the source's one-cell layout `deck.slint:315` is present as a typed `VerticalLayout` with one `Path` child,
+  though the last form folds its solve away into `geometry` constants and a plain `Empty`.
+  49 layout elements have exactly one child in the early document.
+- `if` and `for`:
+  conditional elements carry `repeated.is_conditional_element = true`,
+  and repeated elements carry their model in `repeated.model`.
+  22 layouts have an `if` child directly and 11 have a `for` child directly.
+- `@children`:
+  `deck_as_a_button.slint:200` is a typed `VerticalLayout` with no element children,
+  and its enclosing `DeckAsAButton` component has a `child_insertion_points` entry named `@children`
+  whose `parent` is that layout element.
+  The slot belongs to the component and points at the layout,
+  which is what a composable with a `content` parameter needs.
+- `ListView`:
+  all 3 (`file_details.slint:270`,
+  `search.slint:262`,
+  `licenses.slint:166`) are present as `ListView` elements with their `for` children.
+  `std-widgets` also supplies `Palette` and `AboutSlint`;
+  those are replaced or mapped by the generator's Material 3 parts.
+
+The early document does not hold the layout cell structs
+(`Layout::BoxLayout`,
+`Layout::FlexboxLayout`,
+`Layout::GridLayout`)
+or their computed `LayoutInfo`,
+because `lower_layouts` creates them later.
+It does not hold style defaults,
+lowered `states`,
+`lower_timers` and `lower_popups` results,
+lowered accessibility roles,
 item indices,
-and image and glyph embedding.
-A generator stopped before `lower_layouts` owns all of that itself.
+or the `visible` `Clip` wrappers.
+The generator produces those for the player's subset,
+using the rules in this page and tests against Slint's renderer.
 
-### The crate cannot stop there
+### Which later passes matter for these files
 
-No public item of the crate stops the pipeline before `lower_layouts`.
-`load_root_file`,
-`compile_syntax_node` and `load_root_file_with_raw_type_loader` all run
-`passes::run_passes` to its end;
-the raw type loader of the third is the loader before passes,
-not a document.
-`passes::run_passes` takes the document and runs one fixed sequence,
-and every pass module is private or `pub(crate)`,
-`lower_layout` included.
-`layout.rs` and `object_tree.rs` are public,
-but they do not expose the states,
-popups,
-timers,
-repeaters or accessibility passes.
-The probe could only see the pre-layout tree by adding two calls inside the crate's own `passes.rs`.
-So way 2 in the unmodified crate is closed;
-reaching it means carrying a patched or forked `i-slint-compiler` at 1.19.1,
-which rises with the desktop app's version.
+Read from the pass list in `passes.rs` and a scan of the 34 files in `package/music-player/desktop-app/ui`:
 
-### What the last form still carries about layouts
+- `run_import_passes`:
+  already applied to the early document;
+  it resolves names,
+  aliases,
+  expressions and types,
+  so the generator never parses source text.
+- `apply_default_properties_from_style`:
+  matters for `std-widgets` and style defaults.
+  The player's own files import only `Palette`,
+  `ListView` and `AboutSlint` from `std-widgets`.
+  Material 3 parts replace them and the generator supplies the authored `Theme` colors and fonts.
+  Builtin defaults the files rely on (such as `Text`'s no-wrap and layout alignment defaults)
+  come from the compiler's builtin property metadata and the generator's checked rule table.
+- `lower_states`:
+  the files have no `states` or `transitions` blocks.
+  The generator may refuse them until a shared screen needs them.
+- `lower_timers`,
+  `collect_init_code`:
+  10 `Timer` elements and 14 `init =>` callbacks.
+  The early document keeps each `Timer` element with its `running`,
+  `interval` and `triggered` binding,
+  and each `init` as a binding on its element.
+  The generator maps them to Compose effects and to one-frame focus requests.
+- `repeater_component`:
+  `for` and `if` are already marked on their elements.
+  The generator emits `if`,
+  `for` and `LazyColumn` rows directly.
+- `lower_popups`:
+  one `PopupWindow` (`app_window.slint:1181`,
+  the track menu).
+  The early document keeps the element,
+  its children and bindings.
+  The generator maps it to a Compose popup at the authored position.
+- `lower_text_input_interface`:
+  three `TextInput` elements (`search.slint:220`,
+  `number_stepper.slint:378`,
+  `template_editor.slint:460`).
+  Their `text`,
+  `edited`,
+  `accepted`,
+  selection and focus properties stay in the early document.
+  The generator maps them to a Compose text field and the app's input connection.
+- `lower_layout`:
+  the generator does the layout work itself from the typed layout elements,
+  child constraint bindings (`min-width`,
+  `max-width`,
+  `preferred-height`,
+  `horizontal-stretch`,
+  and so on)
+  and the rules below.
+  This is the main new support code.
+- `flickable::handle_flickable`:
+  11 `Flickable` elements and the 3 `ListView`s.
+  Their authored `content-width`,
+  `content-height`,
+  `content-y`,
+  `interactive` and
+  viewport bindings stay in the early document.
+  The generator maps them to Compose scroll and lazy-list state.
+- `visible::handle_visible`:
+  44 authored `visible` bindings.
+  The generator keeps a hidden layout cell and excludes its touch and semantics,
+  as the box and flex rules below state.
+- `lower_accessibility_properties`:
+  the files author 127 `accessible-role` bindings and 251 `accessible-*` bindings in all.
+  The generator reads the authored ones and supplies built-in default roles and label merging in its own support code.
+- `inlining`:
+  deliberately not used.
+  In the last form `element_require_inlining` and `component_requires_inlining`
+  inline any component with children,
+  `@children`,
+  some root bindings and popups,
+  so component names and boundaries disappear.
+  The early document keeps every named component as one composable.
+- `default_geometry`,
+  `compile_paths`,
+  `clip`,
+  `z_order`,
+  opacity,
+  transforms and border radius:
+  their authored properties and expressions are in the early document.
+  The generator emits Compose placement and drawing directly,
+  with `Path` commands,
+  clip and graphics layer from those bindings.
+- `binding_analysis`,
+  `const_propagation`,
+  `remove_unused_properties`,
+  item indices:
+  not needed as compiler passes.
+  The generator compiles the resolved expressions into Kotlin properties and Compose state,
+  rejects an expression form it cannot emit,
+  and names its source position.
 
-The low-level representation keeps more than solved positions:
+### The two ways this leaves, ranked
 
-- A layout element is an `Empty` item whose `layout-cache` property is bound to a solve expression:
-  `solve_box_layout(BoxLayoutData { alignment, cells, padding, size, spacing }, repeater_indices)`
-  for boxes,
-  `solve_flexbox_layout(FlexboxLayoutData { alignment, cells_h, cells_v, cross_axis_alignment,
-  cross_axis_line_alignment, direction, flex_props, flex_wrap, padding_h, padding_v,
-  spacing_h, spacing_v, width, height }, repeater_indices)`
-  for flexboxes,
-  and `solve_grid_layout` with organized grid data for grids.
-- Each cell carries its `ImplicitLayoutInfo(orientation)(element, width)`,
-  which is the child's least,
-  preferred and largest size and stretch in that orientation.
-- The layout's own `layoutinfo-h` and `layoutinfo-v` are `box_layout_info`,
-  `box_layout_info_ortho` or the flexbox info functions over the same cells.
-- Each child's `x`,
-  `y`,
-  `width` and `height` are `LayoutCacheAccess` reads of that cache.
-- Repeated cells name their repeater and its templates
-  (`WithLayoutItemInfo` with static or repeated elements,
-  `layout_repeated` and row templates),
-  and `BoxLayoutInfoOrthoWithMeasure` names height-for-width cells.
-- A `ListView` is not forgotten either:
-  its `RepeatedElement` has `listview: Some(ListViewInfo { content_y, content_height,
-  content_width, listview_height, listview_width, prop_y, prop_height })`.
-- Source location and element identity per item need `CompilerConfiguration::debug_info = true`
-  (`llr::debug_info`),
-  which the trial does not set today.
+**Way E.
+Early document alone.**
+**Way H.
+Early document for structure,
+last form for worked-out facts,
+joined by source position.**
 
-What the last form loses:
-a one-cell box layout whose solve the compiler rewrote in `optimize_single_cell_layouts`
-no longer has a solve expression and is indistinguishable from a plain `Empty`;
-property names for spacing,
-padding and alignment are literal fields of the layout data
-or moved to the root by `move_declarations`;
-component boundaries are gone because components are inlined;
-binding names,
-states and style defaults are lowered away.
-None of those are needed to place and draw the screen,
-because the last form already lowered them.
+- Way E
+  reads one `TypeLoader` document and emits one composable per component:
+  the component's name,
+  its `@children` slot as a `content` parameter,
+  its children as written,
+  its typed expressions as written,
+  and its source spans for diagnostics.
+  Its layout info functions and placement are generated from the rules in this page.
+  The generator owns the passes listed above,
+  which is real support code and needs a test per element kind the player uses.
+  It gives the most readable Kotlin,
+  because a reader finds `DeckAsAButton` and `FactLine` under those names,
+  not flattened into the window with compiler-generated names.
+- Way H
+  reads both documents and joins an element in the early tree to its lowered LLR item by file and span.
+  It would get style defaults,
+  lowered states,
+  accessibility roles,
+  timer and popup lowering and text-input interface results without writing them again.
+  The join cannot recover a named component as a unit:
+  the last form inlines components that have children or `@children`,
+  so one source span can appear in several inlined copies with different outer bindings,
+  and a component's own parameter references no longer exist there.
+  Source position alone therefore does not pick one copy,
+  and enabling `debug_info` to get spans also disables `optimize_useless_rectangles` and changes the tree.
+  Its Kotlin is less readable because names and call boundaries come from the early tree
+  while property logic comes from flattened copies.
+  It is also less obviously right for these files:
+  the passes that matter most for them (layout,
+  repeaters,
+  timers,
+  focus,
+  text input,
+  visibility and the material parts) are either absent from the late result
+  or must be re-expressed for a component anyway,
+  while the join adds an ambiguity that cannot be checked by the source file alone.
 
-## What each Slint layout becomes in Compose
-
-The brief asks what `VerticalLayout`,
-`HorizontalLayout`,
-`FlexboxLayout` and `ListView` become.
-All four can be read from the last form:
-
-- `VerticalLayout` becomes a vertical Slint-rule layout,
-  sketched as `Column` only where Compose's rules give the same numbers;
-- `HorizontalLayout` becomes a horizontal Slint-rule layout,
-  sketched as `Row` under the same condition;
-- `FlexboxLayout` becomes a flexbox Slint-rule layout,
-  sketched as `FlowRow` only where its rules agree with Slint's defaults;
-- `ListView` becomes a `LazyColumn` driven by the repeater's `ListViewInfo`
-  (`content_y` as the list state's offset,
-  `content_height` as the content height,
-  `prop_y` and `prop_height` for each row's place and height),
-  so only rows in view are composed;
-- `GridLayout` (not asked,
-  but on the same path) becomes a grid Slint-rule layout from `solve_grid_layout`.
-
-Slint's `ListView` already works this way at run time:
-`i-slint-core/model/repeater.rs::update_visible_instances` keeps only instances in the viewport
-plus about one and a half screens of lookahead,
-measures each row as it is instantiated and estimates the rest from cached heights.
-
-### Where plain `Row`, `Column` and `FlowRow` disagree with Slint
-
-The trial's own `support/Layout.kt` exists because Slint's rules differ from Compose's.
-A small `.slint` file with four cases (`disagree.slint` in the prototype,
-drawn by `slint-viewer`
-with its software renderer at 400x600) and the same cases in plain Compose under Robolectric
-measure the difference in logical pixels:
-
-- A stretching child with a least size.
-  In a 100 tall column,
-  a child with `min-height: 40px` and `vertical-stretch: 1` above a 20 tall child:
-  Slint's default alignment `stretch` grows the first child to 80 (red `y=0 h=80`,
-  blue `y=80 h=20`);
-  Compose `Column` leaves it at its least height (red `y=0 h=40`,
-  blue `y=40 h=20`).
-- Spacing around a hidden child.
-  Three 20 wide boxes with 10 spacing and the middle one `visible: false`:
-  Slint keeps the hidden cell and its spacing,
-  so the third box sits at `x=60`;
-  Compose with the hidden child not composed puts it at `x=30`.
-  A zero-size placeholder composed in Compose would still keep one spacing but not the cell.
-- A wrapping line with children of different heights.
-  Three boxes of widths 80,
-  80 and 50 and heights 30,
-  50 and 20 in a 200x120
-  `FlexboxLayout` with 8 spacing:
-  Slint's default `cross-axis-line-alignment: stretch` grows the two lines by the free 42,
-  so the first line is 71 tall and the third box starts at `y=259` (79 below the container top).
-  Compose `FlowRow` with 8 spacing keeps the first line at 50 tall,
-  so the third box starts at `y=218`
-  (58 below).
-- Right to left.
-  A row of three 20 wide boxes with 10 spacing under `LayoutDirection.Rtl` in Compose
-  mirrors to `x=180, 150, 120`.
-  Slint 1.19.1 has no layout-direction property,
-  so the same file draws left to right at `x=0, 30, 60` regardless.
-  A layout that follows the reading direction must take it from the device answer the plan describes,
-  not from a Slint property.
-
-Cases 1 and 2 were then drawn with a small Compose `Layout` written from the rules below,
-and its measured bounds reproduced both of Slint's numbers (red 80 and blue at `y=80`;
-blue at `x=60`).
-Case 3's arithmetic from the rules (lines of 50 and 20,
-42 free,
-each line grown by 21)
-gives the third box at 79 below the container top,
-which is Slint's measured place.
-
-The last three cases also show why "ordinary Compose" needs one Compose `Layout` of our own
-for layouts rather than plain `Row`,
-`Column` and `FlowRow`:
-the rules differ in stretching,
-hidden cells,
-line stretching and direction.
-
-### The rules the shipping layout must follow
-
-Whoever writes the layout support code afresh,
-having read neither Slint's source nor the trial's
-translation,
-needs these rules (read here from `i-slint-core/layout.rs` and its flexbox code,
-and checked against the measurements above):
-
-- Every element asks its content for four numbers in each direction:
-  least size,
-  preferred size,
-  largest size,
-  and stretch weight.
-  For text,
-  preferred is one line,
-  least is the longest word when wrapping,
-  and height is measured at the width the layout assigns (height-for-width).
-  Padding and spacing are added around cells;
-  percentages resolve against the layout's content box.
-- Main axis of a box layout.
-  Preferred sizes plus spacing plus padding are asked of the parent.
-  When the layout has room and `alignment` is `stretch`,
-  free room is distributed to cells in
-  proportion to their main-axis stretch,
-  each clamped to its least and largest size;
-  if every stretch is zero,
-  free room is shared equally.
-  When the content does not fit,
-  cells shrink toward their least size the same way.
-  With another `alignment` and spare room,
-  cells keep their preferred size and are placed `start`,
-  `center`,
-  `end`,
-  `space-between`,
-  `space-around` or `space-evenly`.
-- Cross axis of a box layout.
-  `cross-axis-alignment: stretch` gives every cell the inner cross size,
-  clamped to its least and largest;
-  `start`,
-  `center` and `end` use the preferred cross size and place it.
-  A cell's `cross-axis-self-alignment` overrides the container,
-  and `auto` now means `stretch`.
-- A hidden cell (`visible: false`) keeps its cell and its spacing,
-  draws nothing,
-  takes no touch and is not read aloud.
-- Flexbox layout.
-  Defaults are direction `row`,
-  `flex-wrap: wrap`,
-  `alignment: start`,
-  `cross-axis-line-alignment: stretch` and computed `cross-axis-alignment` (stretch unless set).
-  Cells fill a line until preferred widths plus spacing exceed the inner width,
-  then wrap;
-  directions `row-reverse` and `column-reverse` and `column` flow the other way.
-  A line is as tall as its tallest cell,
-  and `cross-axis-line-alignment: stretch` grows lines
-  by the free cross space;
-  items align on the cross axis by `cross-axis-alignment` or their own.
-  Main-axis `alignment: stretch` grows items by their stretch factor,
-  sharing equally if all are zero;
-  items shrink toward their least size under wrap,
-  and are not shrunk without wrap.
-  Per-cell `layout-order` reorders cells without moving their cache slots.
-- Right to left.
-  Positions the rules give in the reading direction are mirrored for right-to-left devices
-  by the generator or the support layout,
-  on both main and cross axes.
-
-## The prototype and its measured numbers
-
-The prototype is one small screen:
-the heading "Paper Harbour",
-a wrapping line of six buttons (Play,
-Add to queue,
-Open menu,
-Share,
-Details,
-Clear queue),
-two rows with a long wrapping title and a second line,
-and a `ListView` of 200 rows with a wrapping title and a second line.
-It was drawn in Slint by `slint-viewer` with `SLINT_BACKEND=winit-software` at 360x800,
-and in Compose under Robolectric (API 36,
-native graphics,
-mdpi) with the same Inter variable font.
-Text was set at 100% and at 200% (`text-size: 14px` and `28px`).
-
-### Places and sizes, measured
-
-At 100% text:
-
-- Slint's chips,
-  as drawn (solid boxes in the screenshot):
-  `(16,58,52,33)`,
-  `(76,58,113,33)`,
-  `(197,58,101,33)`,
-  `(16,99,63,33)`,
-  `(87,99,69,33)`,
-  `(164,99,105,33)`.
-- Compose's plain `Column` with `FlowRow` chips:
-  `(16,57,52,33)`,
-  `(76,57,114,33)`,
-  `(198,57,100,33)`,
-  `(16,98,62,33)`,
-  `(86,98,69,33)`,
-  `(163,98,104,33)`.
-- Slint's two rows are `(16,144,328,67)` and `(16,223,328,50)`,
-  list rows begin at `y=285`.
-  Compose's plain rows are `(16,143,328,67)` and `(16,222,328,50)`,
-  list at `y=284`.
-- The differences are one logical pixel vertically (Slint's Inter line height rounds to 30 and Compose's
-  to 29 for the heading) and one pixel in some chip widths;
-  the wrapped title's row height (67) and the one-line row height (50) agree.
-
-At 200% text:
-
-- Slint's chips wrap two per line:
-  `(16,87,80,50)`,
-  `(104,87,202,50)`,
-  `(16,145,178,50)`,
-  `(202,145,101,50)`,
-  `(16,203,114,50)`,
-  `(138,203,185,50)`.
-- Slint's rows are `(16,265,328,116)` and `(16,393,328,82)`,
-  list rows begin at `y=487`.
-- Compose's plain `Column` with `FlowRow` chips places the same wraps within one pixel:
-  heading 328x58 at `y=16`,
-  chips at `y=86`,
-  `144` and `202` (Slint:
-  `87`,
-  `145`,
-  `203`),
-  widths 81,
-  202,
-  178,
-  102,
-  115 and 186 (Slint:
-  80,
-  202,
-  178,
-  101,
-  114,
-  185);
-  rows at `y=264` and `391` with heights 115 and 81 (Slint:
-  `265`,
-  `393`,
-  heights 116 and 82),
-  list at `y=484` (Slint:
-  `487`).
-  The differences are the one-pixel line-height rounding of each text,
-  added up.
-- One trap showed up:
-  Slint's `Text` defaults to `no-wrap`,
-  while Compose's default `Text` wraps,
-  so a heading without `softWrap = false` grew to two lines
-  (117 tall) in Compose where Slint drew one line.
-
-The remaining differences come from text shaping:
-Slint shapes with its own font stack and Compose with Android's,
-so widths can differ by a pixel for the same font.
-Sizes and places that a layout decides agreed within that pixel once Compose's text defaults matched.
-
-### What a frame of a fling costs, as counts
-
-Counts come from the prototype's counters:
-a composable body counts one composition,
-a layout modifier counts one measure,
-and a draw modifier counts one draw.
-A 72 px scroll step of the 200-row list was made,
-then the counters were read.
-
-- Plain Compose `LazyColumn`:
-  first 72 px step composed 4 elements and measured 3 counted nodes;
-  the second step composed 2 elements and measured 2.
-- The trial's way as prototyped (every row alive in a `Column`,
-  moved by the scroll offset):
-  a 72 px step composed 613 elements,
-  and the second step the same.
-  This count overstates recomposition in the real trial,
-  because the prototype passed the scroll offset
-  as a composition input while the trial reads `content_y` while it places each row;
-  what it does show is that every element of the 200-row list is touched by one scroll step.
-- Draw counts in the Robolectric run stayed 0,
-  because Robolectric's Compose host does not rasterize
-  frames unless an image is captured;
-  measure counts are only the counted wrappers that ran.
-  So the composition counts are the measured numbers,
-  and the drawn count is open.
-- Rows alive:
-  the trial's `Rep` in `support/Tree.kt` derives `instances` from the whole model size,
-  keeps every instance in `kept`,
-  binds each row's `y` from the sum over all earlier rows,
-  and its `listView` sums every row's height;
-  so a 200-row `ListView` keeps 200 rows alive and recomposes all of them on a scroll,
-  where `LazyColumn` keeps the rows in view (4 here) and composes one new row per step.
-  This does not explain the emulator finding in the plan,
-  that the generated list's frame took up to twice as long as the handwritten one.
-  That list,
-  `SongList.kt`,
-  does not use the helper:
-  `built_count` comes from the height of the pane and `first_row` from the scroll position,
-  so it holds only the rows in view.
-  Why its frames took longer is not known.
-  (Corrected on 2026-12-31T14:50:03-05:00;
-  the page had named the rows kept alive as the cause.)
-
-## The ways, ranked
-
-The three ways the brief names,
-with what each gives up:
-
-- **Way 3.
-  The last form,
-  with the layout facts it carries,
-  emitted as Compose layouts.**
-  Reads `llr` as today,
-  recovers each layout's cells,
-  spacing,
-  padding,
-  alignment and solve kind from
-  `solve_box_layout`,
-  `solve_flexbox_layout`,
-  `solve_grid_layout` and the layout info expressions,
-  and emits Compose layouts:
-  one Slint-rule `Layout` for boxes and flexboxes,
-  and `LazyColumn` for a
-  `ListView` repeater.
-  Pros:
-  the crate is used as published,
-  nothing outside the generator changes,
-  the output is ordinary Compose that reflows with text size and fonts,
-  the list keeps only rows in view,
-  and `Grid`,
-  `Row` templates and height-for-width cells are all
-  present in the data.
-  Cons:
-  the generator parses layout expressions rather than a typed tree,
-  a one-cell box layout folded by `optimize_single_cell_layouts` looks like a plain `Empty`,
-  and the support layout must be written fresh from the rules above (none of Slint's code).
-- **Way 1.
-  The last form,
-  positions solved by the generator,
-  as the trial does.**
-  Reads `llr` and computes every position and size in Kotlin,
-  holding no Compose layout for boxes.
-  Pros:
-  closest to today's working trial,
-  no dependence on layout expression shape,
-  correct pictures already checked on the owner's phone.
-  Cons:
-  output is not ordinary Compose (no `Row`,
-  `Column`,
-  `FlowRow`,
-  no `LazyColumn` unless added),
-  the support solver reimplements Slint's rules and the trial's copy is translated from GPL source,
-  and the long list holds every row alive unless the repeater is mapped to `LazyColumn` anyway.
-- **Way 2.
-  Stop the compiler before layouts are lowered.**
-  Reads the tree with `VerticalLayout` and `FlexboxLayout` still typed and user components not inlined.
-  Pros:
-  layout structure is already a typed tree with no expression to parse.
-  Cons:
-  the crate has no public stop;
-  it needs a patched or forked `i-slint-compiler` 1.19.1,
-  whose version is tied to the desktop app;
-  the generator would then own all the passes after `lower_layouts`
-  (inlining,
-  visibility,
-  z-order,
-  geometry,
-  accessibility and more),
-  and any compiler update would move that work.
-
-Ranking:
-**Way 3 > Way 1 > Way 2**,
-because:
-
-- Way 3 beats Way 1 by doing everything Way 1 does while emitting the Compose layouts and the lazy
-  list that D214 and the plan ask for,
-  and by keeping only the rows in view of a `ListView`;
-  its only extra cost is reading layout data that the last form still carries in full.
-- Way 1 beats Way 2 because it uses the published crate and already draws correct screens,
-  while Way 2 needs a patched compiler plus a reimplementation of the later passes for no gain
-  the last form does not already carry.
-
-## What the first package should contain
-
-So that way 3 can be built:
-
-- `package/compose-from-slint/cli`,
-  a command line program as the plan describes,
-  reading with
-  `i-slint-compiler` 1.19.1 at the version the desktop app uses,
-  with `debug_info = true`
-  so a stopped run names file and line,
-  and refusing any element kind or expression it cannot write.
-- A reader that recognises layout elements from their `layout-cache` and layout-info expressions and
-  builds one layout node per layout (orientation,
-  cells with their element references,
-  spacing,
-  padding,
-  alignment,
-  cross-axis alignment,
-  wrap,
-  direction,
-  order,
-  repeated cells),
-  instead of per-element
-  absolute placement.
-- An emitter that writes `SlintBoxLayout` and `SlintFlexboxLayout` calls from that reader,
-  maps a `ListView` repeater to a `LazyColumn` with the repeater's `ListViewInfo`,
-  keeps an explicit
-  hidden-cell place for `visible: false`,
-  and mirrors for right to left from the device answer.
-- Support Kotlin written afresh from the rules in this page (no Slint source in it),
-  holding the measure policy for boxes and flexbox and the lazy list support.
-- The plan's checks:
-  a `.slint` file per element kind and property drawn by both and compared as
-  numbers beside the pictures,
-  a frame count of a long list beside the handwritten list,
-  and a TalkBack check before any screen replaces a handwritten one.
-
-## Open points
-
-- Draw counts per frame could not be measured under Robolectric in this run,
-  and the trial-way count recomposed the whole subtree because the prototype fed the offset as an input;
-  the plan's frame check should count composed,
-  measured and drawn elements on an emulator or
-  with Robolectric image capture,
-  reading the scroll offset the way the generated code does.
-- How far plain `Row`,
-  `Column` and `FlowRow` can be used for cases that match Slint's rules exactly
-  is not decided;
-  the disagreement cases here suggest one Slint-rule layout for all boxes and flexboxes is simpler,
-  and it must be checked per property against the rule list.
-- `optimize_single_cell_layouts` folds one-cell box layouts away before the last form;
-  the generator can still place their single child,
-  but padding and alignment of such a layout
-  must be read from its remaining geometry bindings or treated as a plain `Empty`.
-- The trial's `support/Layout.kt` remains a translation from GPL source and must not ship;
-  the rules above are what replaces it.
-
-## What was checked and by whom
-
-Decided:
-none;
-this is a proposal.
-Written by Claude.
-Checked by Claude on 2026-12-31:
-the prototype screen and disagreement cases in Slint's renderer at 100% and 200%,
-the same cases in Compose under Robolectric,
-the pass order and public API by reading and probing `i-slint-compiler` 1.19.1,
-and the source of `i-slint-core`'s box,
-flexbox and list view code.
-Not checked:
-an emulator frame draw count,
-a real phone,
-and a shipping support layout (none written).
+Ranking for these files:
+**Way E > Way H** on readability and on how directly the Kotlin can be checked against the source.
+Way E takes more generator work,
+but every needed fact either lies in the early document or has a stated rule and a measured test below.
+Way H only helps if a later pass becomes the owner of a rule the generator does not want to write,
+and for a component emitted under its own name it cannot supply that pass's result without a per-component join.
