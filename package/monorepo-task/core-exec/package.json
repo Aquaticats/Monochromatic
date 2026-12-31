@@ -120,7 +120,7 @@
     "ts-pattern": "catalog:",
     "yaml": "catalog:"
   },
-  "version": "0.0.480",
+  "version": "0.0.483",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

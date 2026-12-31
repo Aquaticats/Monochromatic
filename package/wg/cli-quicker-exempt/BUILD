@@ -223,6 +223,7 @@ adhoc_tool(
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "../../chromapm/cli/src/toolchain/verb_grammar.rs",
+        "../../chromapm/cli/src/toolchain/verb_grammar_of_questions_other_programs_ask.rs",
         "Cargo.lock",
         "Cargo.toml",
         "GPL-3.0-or-later.txt",
