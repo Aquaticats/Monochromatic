@@ -296,3 +296,7 @@ fn skip_metadata(
     };
     return bits.skip(bytes as usize * u8::BITS as usize);
 }
+
+#[cfg(test)]
+#[path = "alac_tests.rs"]
+mod tests;
