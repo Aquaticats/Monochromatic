@@ -1,6 +1,6 @@
 # Desktop theme roles derived by theme-roles/src/lib.rs.
 # oklch.rs sha256 c90298c99da959de19af054a37f4954bbb07affcad28e00554906e5c6fd3f16d
-# lib.rs sha256 6fa30deade5bb4798721955ac7d4b5fd89dc7f4d1f417b569c6c4e61f1bd6392
+# lib.rs sha256 503e548d0e798457f122faa47293180623a200d2399a7d3124bd326d0cf2ba9d
 # theme_roles_declaration.rs sha256 000a374e2f088666c338234d839b88c436b9ac083815f642a29707dbf9731b29
 # theme_roles_derivation.rs sha256 a024a5765afa2aeb98710511a9da2d0640d94e8fb9d856d9328d51de6f8c93d7
 # theme_roles_contrast_fit.rs sha256 857fcac4fcc38a046d55167f47af3374360258b1cdf48ccf43b5a678260510b3

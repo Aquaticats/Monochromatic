@@ -33,6 +33,8 @@ checks and measurements live in the round's report.
   or the baseline root when none exists,
   into every role of both schemes,
   fitting text and outline lightness to hold WCAG AA on every surface and state layer.
+- `fit_lightness` and `FitCheck`:
+  the lightness search itself and the contrast test a role passes to it.
 - `root_terms`,
   `BASELINE_ROOT`,
   `ROOT_CHROMA_CAP`,

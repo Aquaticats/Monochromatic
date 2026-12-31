@@ -419,19 +419,19 @@ fn resolve_srgb(
 mod theme_roles_contrast_fit;
 
 /// What:
-///      `use theme_roles_contrast_fit::fit_lightness;` brings the lightness search into the unit tests' scope.
+///      `pub use theme_roles_contrast_fit::{FitCheck, fit_lightness};` exposes the lightness fit and its test trait at this crate's root.
 /// Why:
-///       Only `theme_roles_tests.rs` names it,
-///  through its `use super::*`,
-///  so the import exists in the test build alone,
-///  and the derivation names the same function by its own path.
+///       The Android port's tests use its lightness fit directly,
+/// so the shared crate publishes the same entry beside the roles.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fit_lightness } from "./theme_roles_contrast_fit";
+/// export { FitCheck, fit_lightness } from "./theme_roles_contrast_fit";
 /// ```
-#[cfg(test)]
-use theme_roles_contrast_fit::fit_lightness;
+pub use theme_roles_contrast_fit::{
+    FitCheck,
+    fit_lightness,
+};
 
 /// What:
 ///      `mod theme_roles_derivation;` loads the sibling `src/theme_roles_derivation.rs`,
