@@ -126,10 +126,12 @@ fn setting_path(
 /// Why:
 /// pnpm finds its workspace root by walking up to the first such file.
 fn workspace_directory(base: &Path) -> Option<PathBuf> {
-    return base
-        .ancestors()
-        .find(|ancestor| ancestor.join("pnpm-workspace.yaml").is_file())
-        .map(Path::to_path_buf);
+    for ancestor in base.ancestors() {
+        if ancestor.join("pnpm-workspace.yaml").is_file() {
+            return Some(ancestor.to_path_buf());
+        }
+    }
+    return None;
 }
 
 /// The store named by the nearest `pnpm-workspace.yaml` at or above the folder.
@@ -208,10 +210,14 @@ pub(super) fn store_for_devices(
     if pnpm_home_device == Some(pkg_device) {
         return home_default;
     }
-    let Some(index) = ancestors
-        .iter()
-        .position(|(_, device)| return *device == pkg_device)
-    else {
+    let mut found: Option<usize> = None;
+    for (index, (_, device)) in ancestors.iter().enumerate() {
+        if *device == pkg_device {
+            found = Some(index);
+            break;
+        }
+    }
+    let Some(index) = found else {
         return home_default;
     };
     let mount_point: &Path = ancestors[index].0.as_path();
@@ -230,9 +236,10 @@ pub(super) fn store_for_devices(
 /// The device number of a path,
 /// following links.
 fn device_of(path: &Path) -> Option<u64> {
-    return std::fs::metadata(path)
-        .ok()
-        .map(|metadata| return metadata.dev());
+    let Ok(metadata) = std::fs::metadata(path) else {
+        return None;
+    };
+    return Some(metadata.dev());
 }
 
 /// The device number where a directory will be created.
@@ -297,11 +304,11 @@ pub(super) fn pnpm_store(
     let Some(base_directory) = base else {
         return Some(home_default);
     };
-    let project_root: PathBuf = match workspace_directory(base_directory) {
+    let candidate: PathBuf = match workspace_directory(base_directory) {
         Some(directory) => directory,
         None => base_directory.to_path_buf(),
     };
-    let Ok(project_root) = std::fs::canonicalize(project_root) else {
+    let Ok(project_root) = std::fs::canonicalize(candidate) else {
         return Some(home_default);
     };
     let Some(pkg_device) = device_of(project_root.as_path()) else {
@@ -309,12 +316,12 @@ pub(super) fn pnpm_store(
     };
     let pnpm_home_device: Option<u64> =
         existing_device(home_default.parent().unwrap_or(home_directory));
-    let mut ancestors: Vec<(PathBuf, u64)> = project_root
-        .ancestors()
-        .filter_map(|ancestor| {
-            return device_of(ancestor).map(|device| return (ancestor.to_path_buf(), device));
-        })
-        .collect();
+    let mut ancestors: Vec<(PathBuf, u64)> = Vec::new();
+    for ancestor in project_root.ancestors() {
+        if let Some(device) = device_of(ancestor) {
+            ancestors.push((ancestor.to_path_buf(), device));
+        }
+    }
     ancestors.reverse();
     return Some(store_for_devices(
         home_default,
