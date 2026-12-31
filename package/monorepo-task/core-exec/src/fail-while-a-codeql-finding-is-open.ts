@@ -58,16 +58,31 @@ async function openFindingsOf(repository: string,): Promise<number> {
     captureStdout: true,
   },);
   /**
-   The number of findings on each page.
+   What `gh` printed.
    */
-  const pages = answer.stdout
-    .trim()
+  const printed = answer.stdout
+    .trim();
+  /**
+   The number of findings on each page, and no number for a line that holds none.
+   */
+  const pages = printed
     .split('\n',)
-    .map(Number,);
-  if ((answer.status !== 0) || (answer.stdout.trim() === '') || (!pages.every(Number.isInteger,)))
+    .map(function countOf(line: string,): number {
+      return (line === '') ? Number.NaN : Number(line,);
+    },);
+  /**
+   Whether each page gave a number.
+   */
+  const everyPageCounted = pages.every(function isCount(page: number,): boolean {
+    return Number.isInteger(page,);
+  },);
+  if ((answer.status !== 0) || (!everyPageCounted))
     throw new Error(`GitHub did not list the CodeQL findings: gh ended with status ${String(answer.status,)}`,);
   return pages.reduce(
-    function sum(total: number, page: number,): number {
+    function sum(
+      total: number,
+      page: number,
+    ): number {
       return total + page;
     },
     0,

@@ -99,21 +99,24 @@ await describe({
         expect(run.stdout,).toContain('https://github.com/owner/repository/security/code-scanning',);
       },
     },),
-    it({
-      name: 'ends red and names no number when GitHub gives no listing',
-      fn: async () => {
-        for (const answer of [
-          { printed: '', status: 1, },
-          { printed: '0\n', status: 1, },
-          { printed: '', },
-          { printed: '{"message":"no analysis found"}\n', },
-        ]) {
-          const run = await countWith(answer,);
+    ...[
+      { what: 'a failed request that printed nothing', printed: '', status: 1, },
+      { what: 'a failed request that printed a number', printed: '0\n', status: 1, },
+      { what: 'an empty answer', printed: '', status: 0, },
+      { what: 'an answer that is no number', printed: '{"message":"no analysis found"}\n', status: 0, },
+    ].map(function endsRedFor({ what, printed, status, },) {
+      return it({
+        name: `ends red and names no number after ${what}`,
+        fn: async () => {
+          const run = await countWith({
+            printed,
+            status,
+          },);
           expect(run.status,).toBe(1,);
           expect(run.stdout,).not
             .toContain('Open CodeQL findings',);
-        }
-      },
+        },
+      },);
     },),
   ],
 },);
