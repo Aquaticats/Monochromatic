@@ -420,7 +420,7 @@ fn japanese_middle_match_is_highlighted_and_ranked_below_word_starts() {
 fn word_starts_after_any_sign_between_words() {
     let signs: &[char] = &[
         '&', '+', ',', ';', ':', '!', '?', '#', '$', '%', '^', '*', '=', '~', '|', '\\', '"', ')',
-        ']', '}', '>', '@', '`', '<', '{', '、', '「', '」', '【', '】', '—', '€', '©', '™', '✓',
+        ']', '}', '>', '@', '`', '<', '{', '、', '「', '」', '【', '】', '—', '€', '©', '§', '✓',
     ];
     for sign in signs {
         let name: String = format!("One{sign}Two.flac");
