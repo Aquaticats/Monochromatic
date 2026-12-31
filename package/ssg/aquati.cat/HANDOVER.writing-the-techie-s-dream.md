@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T06:40:23-05:00
+## Writing handover at 2026-12-31T06:44:44-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -35,6 +35,15 @@ The author brought back an argument they made on another platform and defined **
 
 > Problems no one knows how to solve now but techies are sure can be solved with MORE POWER.
 
+The author wants to acknowledge how often scaling works.
+
+> We techies have said "scaling is dead" many many times yet scaling is still improving LLMs.
+
+Codex suggests making that concession immediately after the definition.
+Past success explains the confidence.
+The word to examine is **sure**.
+What evidence takes us from expecting another improvement to counting on a particular solution by a particular date?
+
 The author includes artificial superintelligence (ASI) itself alongside cancer,
 the common cold and chronic diseases.
 Codex suggests asking what happens when one pre-solved problem becomes the proposed solution to the others.
@@ -50,6 +59,16 @@ The author has made no final choice of wording.
 
 ## Check what the prediction promises
 
+- **Scaling.** [Ai2’s Olmicro team][models] found that larger models in its series consistently scored higher on
+  `MATH-500` after reinforcement learning.
+  Spending more computation on an answer is another form of scaling.
+  [The s1 researchers][s1] reported that extending the same model’s reasoning raised its score on the
+  2024 American Invitational Mathematics Examination from 50% to 57%.
+  Keep these results distinct when discussing claims about the limits of training larger models.
+- **Timing.** [A December 2026 analysis hosted by Anthropic][pace] explicitly separates progress in AI capabilities
+  from the time it takes to demonstrate that a proposed treatment works and obtain approval.
+  Codex suggests granting the predicted ASI arrival date for the sake of argument
+  and asking when the first person actually benefits.
 - **Medicine.** In [Machines of Loving Grace][essay],
   Dario Amodei sketches a possible future after powerful AI arrives.
   He distinguishes eliminating most cancer from improving treatment for conditions such as diabetes.
@@ -215,6 +234,9 @@ Replace resolved questions with the current answer.
 When the essay is ready,
 check the disclosure against the final text and give the author the public link.
 
+[models]: https://allenai.org/blog/olmicro#:~:text=Larger%20Olmicro%20models
+[s1]: https://arxiv.org/abs/2501.19393#:~:text=from%2050%25
+[pace]: https://www.anthropic.com/research/acceleration-in-ai-capabilities#:~:text=AI%20geniuses
 [essay]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Elimination%20of%20most%20cancer
 [power]: https://darioamodei.com/post/policy-on-the-ai-exponential#:~:text=If%20these%20scaling%20laws
 [video]: https://www.youtube.com/watch?v=9BHDFF_3T9w&t=2437s
