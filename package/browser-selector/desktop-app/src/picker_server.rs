@@ -328,7 +328,8 @@ pub(crate) const OPEN_WITH_OPTION: &str = "open-with-registered-application";
 /// What:
 ///     The command line of this program.
 ///     `#[derive(Parser)]` makes the parser from the fields while the program is built;
-///     `#[command(...)]` sets the name and the description of the help text.
+///     `#[command(...)]` sets the name,
+///     the version and the description of the help text.
 /// Why:
 ///     See the import of `Parser`.
 ///
@@ -339,6 +340,7 @@ pub(crate) const OPEN_WITH_OPTION: &str = "open-with-registered-application";
 #[derive(Parser)]
 #[command(
     name = "monochromatic-browser-selector-server",
+    version,
     about = "Opens a browser picker window for each request of its client",
     after_help = "With --picker-on-its-own as the first argument, this program is instead the picker for the one link or file that follows, in this process, without a server."
 )]

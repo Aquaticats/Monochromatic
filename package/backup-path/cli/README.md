@@ -14,28 +14,104 @@ Useful before destructive edits to a path you do not want to lose.
 
 Back up one file:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-file.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-file-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-file-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-file-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-file-still-light.svg">
-<img src="asset/readme/backup-file-animated-light.svg" width="1144" height="222" alt="Terminal recording: backup-path copies notes.md into the timestamped bak folder, and cat shows the saved text.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-file-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-file-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-file-in-zsh-still-light.svg">
+<img src="asset/readme/backup-file-in-zsh-animated-light.svg" width="1144" alt="Terminal recording: backup-path copies notes.md into the timestamped bak folder, and cat shows the saved text.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-file-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-file-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-file-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-file-in-bash-still-light.svg">
+<img src="asset/readme/backup-file-in-bash-animated-light.svg" width="1144" alt="Terminal recording in bash: backup-path copies notes.md into the timestamped bak folder, and cat shows the saved text.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-file-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-file-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-file-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-file-in-fish-still-light.svg">
+<img src="asset/readme/backup-file-in-fish-animated-light.svg" width="1144" alt="Terminal recording in fish: backup-path copies notes.md into the timestamped bak folder, and cat shows the saved text.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-file-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-file-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-file-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-file-in-pwsh-still-light.svg">
+<img src="asset/readme/backup-file-in-pwsh-animated-light.svg" width="1144" alt="Terminal recording in PowerShell: backup-path copies notes.md into the timestamped bak folder, and cat shows the saved text.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 Back up a directory tree with its nested folders:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-directory.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-directory-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-directory-still-light.svg">
-<img src="asset/readme/backup-directory-animated-light.svg" width="1144" height="266" alt="Terminal recording: backup-path copies the notes directory into the timestamped bak folder with its nested private folder, and cat shows the saved nested file.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-directory-in-zsh-still-light.svg">
+<img src="asset/readme/backup-directory-in-zsh-animated-light.svg" width="1144" alt="Terminal recording: backup-path copies the notes directory into the timestamped bak folder with its nested private folder, and cat shows the saved nested file.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-directory-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-directory-in-bash-still-light.svg">
+<img src="asset/readme/backup-directory-in-bash-animated-light.svg" width="1144" alt="Terminal recording in bash: backup-path copies the notes directory into the timestamped bak folder with its nested private folder, and cat shows the saved nested file.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-directory-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-directory-in-fish-still-light.svg">
+<img src="asset/readme/backup-directory-in-fish-animated-light.svg" width="1144" alt="Terminal recording in fish: backup-path copies the notes directory into the timestamped bak folder with its nested private folder, and cat shows the saved nested file.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/backup-path/cli/asset/readme/backup-directory-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/backup-directory-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/backup-directory-in-pwsh-still-light.svg">
+<img src="asset/readme/backup-directory-in-pwsh-animated-light.svg" width="1144" alt="Terminal recording in PowerShell: backup-path copies the notes directory into the timestamped bak folder with its nested private folder, and cat shows the saved nested file.">
+</picture>
+</a>
+
+</details>
 
 Known issue:
 a path that does not exist prints a Node.js error with its stack trace instead of a short message

@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Built package entry staged in the invented home by the recorder manifest.
  */
 const BACKUP_PATH =
@@ -41,8 +36,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -58,13 +52,12 @@ const scenario: Scenario = {
       text: 'ls bak',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after listing the backup folder',
     },
     {
       kind: 'type',
-      text: 'cat bak/*/notes.md',
+      text: 'bat bak/*/notes.md',
     },
     {
       kind: 'waitFor',

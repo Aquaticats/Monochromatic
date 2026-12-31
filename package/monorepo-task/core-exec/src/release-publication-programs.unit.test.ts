@@ -25,6 +25,7 @@ import {
 } from 'node:path';
 
 import {
+  browserSelectorReleaseNotes,
   compilersSentence,
   ideReleaseNotes,
   shellWordAsPrintfQ,
@@ -414,6 +415,81 @@ await describe({
             expect(notes,).toContain('https://github.com/owner/repository/blob/system-monitor-v1.2.3/package/system-monitor/app/README.md#what-is-not-tested',);
             expect(notes,).not.toContain('@',);
             expect(notes.endsWith('sha256sum --check --ignore-missing SHA256SUMS\n```\n',),).toBe(true,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: browserSelectorReleaseNotes.name,
+      children: [
+        it({
+          name: 'fills every placeholder, names the archive and what INSTALL.txt needs, and says pre-release',
+          fn: async function fills() {
+            const notes = browserSelectorReleaseNotes({
+              version: '1.2.3',
+              sha: 'commit',
+              runUrl: 'https://example.invalid/run',
+              tag: 'browser-selector-v1.2.3',
+              repository: 'owner/repository',
+            },);
+            expect(notes.startsWith('Browser Selector 1.2.3, a **pre-release**',),).toBe(true,);
+            expect(notes,).toContain('it asks which one should open it',);
+            expect(notes,).toContain('One window opens per request',);
+            expect(notes,).toContain('browser-selector-1.2.3-linux-x64.tar.gz',);
+            expect(notes,).toContain('browser-selector-1.2.3-linux-arm64.tar.gz',);
+            expect(notes,).toContain('browser-selector-1.2.3-third-party-licenses.txt',);
+            expect(notes,).toContain('monochromatic-browser-selector-file-pages-holder',);
+            expect(notes,).toContain('monochromatic.browser-selector.desktop',);
+            expect(notes,).toContain('glibc 2.39 or newer',);
+            expect(notes,).toContain('libgio-2.0.so.0',);
+            expect(notes,).toContain('libglib-2.0.so.0',);
+            expect(notes,).toContain('libgobject-2.0.so.0',);
+            expect(notes,).toContain('libsqlite3.so.0',);
+            expect(notes,).toContain('libfontconfig.so.1',);
+            expect(notes,).toContain('./monochromatic-browser-selector /path/to/page.html',);
+            expect(notes,).toContain('three programs must stay side by side',);
+            expect(notes,).toContain('gh attestation verify <file> --repo owner/repository',);
+            expect(notes,).not.toContain('--licenses',);
+            expect(notes,).not.toContain('@',);
+            expect(notes.endsWith('sha256sum --check --ignore-missing SHA256SUMS\n```\n',),).toBe(true,);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'write-browser-selector-release-notes',
+      children: [
+        it({
+          name: 'writes and prints notes.md from the run values',
+          fn: async function step() {
+            await using fixture = await createStepFixture();
+            const env = {
+              VERSION: '1.2.3',
+              SHA: 'commit',
+              RUN_URL: 'https://example.invalid/run',
+              TAG: 'browser-selector-v1.2.3',
+              REPO: 'owner/repository',
+            };
+            const without = await runStepProgram({
+              fixture,
+              program: 'write-browser-selector-release-notes.ts',
+              env: {},
+            },);
+            expect(without.status,).toBe(1,);
+            const run = await runStepProgram({
+              fixture,
+              program: 'write-browser-selector-release-notes.ts',
+              env,
+            },);
+            expect(run.status,).toBe(0,);
+            expect(run.stdout,).toContain('browser-selector-1.2.3-linux-x64.tar.gz',);
+            expect(await readFile(
+              join(
+                fixture.checkout,
+                'notes.md',
+              ),
+              'utf8',
+            ),).toBe(run.stdout,);
           },
         },),
       ],

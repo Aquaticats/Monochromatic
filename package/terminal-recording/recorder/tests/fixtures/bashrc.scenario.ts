@@ -7,6 +7,7 @@ import type { Scenario, } from '../../src/index.ts';
 const scenario: Scenario = {
   name: 'bashrc',
   title: 'A home bashrc and runtime folder fixture',
+  shell: 'bash',
   steps: [
     {
       kind: 'waitFor',
@@ -21,8 +22,7 @@ const scenario: Scenario = {
       timeoutMs: 5000,
     },
     {
-      kind: 'waitFor',
-      text: 'recorder@recording:~$ ',
+      kind: 'waitForPrompt',
       label: 'invented shell prompt after the home bashrc',
       timeoutMs: 5000,
     },

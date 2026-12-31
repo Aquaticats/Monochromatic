@@ -6,6 +6,7 @@
  @module
  */
 
+import { BROWSER_SELECTOR_INSTALL_TEXT, } from './browser-selector-release-install-text.ts';
 import { IDE_INSTALL_TEXT, } from './ide-release-install-text.ts';
 import { SYSTEM_MONITOR_INSTALL_TEXT, } from './system-monitor-release-install-text.ts';
 
@@ -20,35 +21,32 @@ const ARCHIVE_LICENSE_FILES: readonly string[] = [
 ];
 
 /**
- Every file an archive of a product holds, from its top folder, in byte order.
+ The license files under `LICENSES/` that every product's archive holds.
+ */
+const ARCHIVE_LICENSE_PATHS: readonly string[] = ARCHIVE_LICENSE_FILES.map(function underLicenses(
+  name: string,
+): string {
+  return `./LICENSES/${name}`;
+},);
 
- @param programName - File name of the program under `bin/`
+/**
+ Every file an archive of a product holds: its install notes, notices and the product's own files, in byte order.
 
- @param desktopEntry - File name of the launcher entry under `share/applications/`
+ @param files - Files of the product's archive from its top folder, each starting `./`
 
  @returns The paths `find . -type f` prints from the unpacked top folder
 
  @example
  ```ts
- const files = archiveFilesOf({ programName: 'monochromatic-ide', desktopEntry: 'monochromatic.ide.desktop', });
+ const files = archiveFilesOf(['./README.md',],);
  ```
  */
-function archiveFilesOf({
-  programName,
-  desktopEntry,
-}: {
-  readonly programName: string;
-  readonly desktopEntry: string;
-}): readonly string[] {
+function archiveFilesOf(files: readonly string[],): readonly string[] {
   return [
     './INSTALL.txt',
-    './LICENSE',
-    ...ARCHIVE_LICENSE_FILES.map(function underLicenses(name: string,): string {
-      return `./LICENSES/${name}`;
-    },),
+    ...ARCHIVE_LICENSE_PATHS,
     './THIRD-PARTY-LICENSES.txt',
-    `./bin/${programName}`,
-    `./share/applications/${desktopEntry}`,
+    ...files,
   ].toSorted();
 }
 
@@ -69,9 +67,9 @@ export type ReleaseProduct = {
    */
   readonly appFolder: string;
   /**
-   The program's file name.
+   The programs' file names, each at its own archive path named in {@link archiveFiles}.
    */
-  readonly programName: string;
+  readonly programs: readonly string[];
   /**
    The launcher entry's file name.
    */
@@ -88,6 +86,10 @@ export type ReleaseProduct = {
    Every file its archive holds, from the archive's top folder, in byte order.
    */
   readonly archiveFiles: readonly string[];
+  /**
+   Whether the program prints its license notices for `--licenses`.
+   */
+  readonly programPrintsLicenses: boolean;
 };
 
 /**
@@ -96,14 +98,16 @@ export type ReleaseProduct = {
 export const IDE_RELEASE_PRODUCT: ReleaseProduct = {
   id: 'ide',
   appFolder: 'package/ide/app',
-  programName: 'monochromatic-ide',
+  programs: ['monochromatic-ide',],
   desktopEntry: 'monochromatic.ide.desktop',
   archivePrefix: 'ide',
   installText: IDE_INSTALL_TEXT,
-  archiveFiles: archiveFilesOf({
-    programName: 'monochromatic-ide',
-    desktopEntry: 'monochromatic.ide.desktop',
-  },),
+  archiveFiles: archiveFilesOf([
+    './LICENSE',
+    './bin/monochromatic-ide',
+    './share/applications/monochromatic.ide.desktop',
+  ],),
+  programPrintsLicenses: true,
 };
 
 /**
@@ -112,14 +116,40 @@ export const IDE_RELEASE_PRODUCT: ReleaseProduct = {
 export const SYSTEM_MONITOR_RELEASE_PRODUCT: ReleaseProduct = {
   id: 'system-monitor',
   appFolder: 'package/system-monitor/app',
-  programName: 'monochromatic-system-monitor',
+  programs: ['monochromatic-system-monitor',],
   desktopEntry: 'monochromatic.system-monitor.desktop',
   archivePrefix: 'system-monitor',
   installText: SYSTEM_MONITOR_INSTALL_TEXT,
-  archiveFiles: archiveFilesOf({
-    programName: 'monochromatic-system-monitor',
-    desktopEntry: 'monochromatic.system-monitor.desktop',
-  },),
+  archiveFiles: archiveFilesOf([
+    './LICENSE',
+    './bin/monochromatic-system-monitor',
+    './share/applications/monochromatic.system-monitor.desktop',
+  ],),
+  programPrintsLicenses: true,
+};
+
+/**
+ The Browser Selector (`package/browser-selector/desktop-app`, its client, server and file-pages holder).
+ */
+export const BROWSER_SELECTOR_RELEASE_PRODUCT: ReleaseProduct = {
+  id: 'browser-selector',
+  appFolder: 'package/browser-selector/desktop-app',
+  programs: [
+    'monochromatic-browser-selector',
+    'monochromatic-browser-selector-server',
+    'monochromatic-browser-selector-file-pages-holder',
+  ],
+  desktopEntry: 'monochromatic.browser-selector.desktop',
+  archivePrefix: 'browser-selector',
+  installText: BROWSER_SELECTOR_INSTALL_TEXT,
+  archiveFiles: archiveFilesOf([
+    './README.md',
+    './monochromatic-browser-selector',
+    './monochromatic-browser-selector-server',
+    './monochromatic-browser-selector-file-pages-holder',
+    './monochromatic.browser-selector.desktop',
+  ],),
+  programPrintsLicenses: false,
 };
 
 //endregion The products
@@ -176,6 +206,42 @@ export function releaseNoticesName({
   readonly version: string;
 }): string {
   return `${product.archivePrefix}-${version}-third-party-licenses.txt`;
+}
+
+/**
+ Finds a file's path inside the archive, from its top folder.
+
+ @param product - The product released
+
+ @param fileName - File name in the archive
+
+ @returns The path without its leading `./`
+
+ @throws {@link Error} When the product's archive files name no such file
+
+ @example
+ ```ts
+ const path = releaseArchivePathOf({ product: IDE_RELEASE_PRODUCT, fileName: 'LICENSE', });
+ ```
+ */
+export function releaseArchivePathOf({
+  product,
+  fileName,
+}: {
+  readonly product: ReleaseProduct;
+  readonly fileName: string;
+}): string {
+  /**
+   The archive member with that file name.
+   */
+  const member = product.archiveFiles
+    .find(function hasName(file: string,): boolean {
+      return (file === `./${fileName}`) || file.endsWith(`/${fileName}`);
+    },);
+  if (member === undefined) {
+    throw new Error(`The archive files of ${product.id} name no ${fileName}`,);
+  }
+  return member.slice('./'.length,);
 }
 
 //endregion The names an archive and its notices carry

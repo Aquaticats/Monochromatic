@@ -26,6 +26,8 @@ import {
   androidAppShardTasksOf,
   androidAppToolsOfTasks,
   type AndroidAppTask,
+  ANDROID_APP_GRADLE_FAMILIES,
+  ANDROID_APP_SHARED_GRADLE_FAMILY,
 } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 import {
   CHECK_CATALOGUE,
@@ -48,6 +50,7 @@ type MatrixLeg = {
   readonly linter: boolean;
   readonly tools: string;
   readonly savesGradleBuildCache: boolean;
+  readonly gradleFamily: string;
 };
 
 /**
@@ -201,15 +204,21 @@ await describe({
             const legs = everyLegOf(total,);
             expect(legs[0],).toStrictEqual([UNIT_APP_TASK,],);
             /**
-             The matrix legs that save the Gradle build cache.
+             The families the matrix legs save their Gradle results in.
              */
-            const cacheLegs = matrixLegsOf({ runs: true, linterKotlinRuns: true, },)
+            const families = matrixLegsOf({ runs: true, linterKotlinRuns: true, },)
               .filter(function savesCache(leg: MatrixLeg,): boolean {
                 return leg.savesGradleBuildCache;
+              },)
+              .map(function familyOf(leg: MatrixLeg,): string {
+                return leg.gradleFamily;
               },);
-            expect(cacheLegs.map(function shardOf(leg: MatrixLeg,): number {
-              return leg.shard;
-            },),).toStrictEqual([1,],);
+            // Two legs with one family would replace each other's results. Each kept task has a leg of its own today.
+            expect(families[0],).toBe(ANDROID_APP_SHARED_GRADLE_FAMILY,);
+            expect(families.toSorted(),).toStrictEqual(ANDROID_APP_GRADLE_FAMILIES.map(function nameOf({ family, },): string {
+              return family;
+            },)
+              .toSorted(),);
             const unitAppTasks = androidAppShardTasksOf({ shard: { index: 1, total, }, },);
             const unitAppAddresses = addressesOf(unitAppTasks,);
             expect(unitAppAddresses,).toStrictEqual([UNIT_APP_TASK,],);
@@ -304,6 +313,7 @@ await describe({
             expect(neither,).toHaveLength(1,);
             expect(neither[0]?.linter,).toBe(false,);
             expect(neither[0]?.savesGradleBuildCache,).toBe(false,);
+            expect(neither[0]?.gradleFamily,).toBe(ANDROID_APP_SHARED_GRADLE_FAMILY,);
             expect(toolWordsOf(neither[0]?.tools ?? '',),).toStrictEqual([],);
           },
         },),

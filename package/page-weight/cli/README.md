@@ -6,14 +6,52 @@ Per-page transfer-size audit for a built static site.
 
 Give it the output folder of a built static site:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/weigh-built-site.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/weigh-built-site-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/weigh-built-site-still-light.svg">
-<img src="asset/readme/weigh-built-site-animated-light.svg" width="1124" height="838" alt="Terminal recording: page-weight shows an invented built site&#39;s input files, then reports index.html at 389 B with 3 assets and about.html at 44 B with 1 asset, with a warning for each missing zst companion.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/weigh-built-site-in-zsh-still-light.svg">
+<img src="asset/readme/weigh-built-site-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: page-weight shows an invented built site&#39;s input files, then reports index.html at 389 B with 3 assets and about.html at 44 B with 1 asset, with a warning for each missing zst companion.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/weigh-built-site-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/weigh-built-site-in-bash-still-light.svg">
+<img src="asset/readme/weigh-built-site-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: page-weight shows an invented built site&#39;s input files, then reports index.html at 389 B with 3 assets and about.html at 44 B with 1 asset, with a warning for each missing zst companion.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/weigh-built-site-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/weigh-built-site-in-fish-still-light.svg">
+<img src="asset/readme/weigh-built-site-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: page-weight shows an invented built site&#39;s input files, then reports index.html at 389 B with 3 assets and about.html at 44 B with 1 asset, with a warning for each missing zst companion.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/weigh-built-site-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/weigh-built-site-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/weigh-built-site-in-pwsh-still-light.svg">
+<img src="asset/readme/weigh-built-site-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: page-weight shows an invented built site&#39;s input files, then reports index.html at 389 B with 3 assets and about.html at 44 B with 1 asset, with a warning for each missing zst companion.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -27,14 +65,52 @@ so the warnings are noise
 A referenced asset that is not on disk is listed after the summary,
 and the command exits with code `2`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/unresolved-reference.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/unresolved-reference-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unresolved-reference-still-light.svg">
-<img src="asset/readme/unresolved-reference-animated-light.svg" width="1124" height="596" alt="Terminal recording: page-weight shows a one-line page whose hero image is missing, reports index.html at 67 B with 2 assets, lists one unresolved reference, and prints exit=2 after the command.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unresolved-reference-in-zsh-still-light.svg">
+<img src="asset/readme/unresolved-reference-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: page-weight shows a one-line page whose hero image is missing, reports index.html at 67 B with 2 assets, lists one unresolved reference, and prints exit=2 after the command.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/unresolved-reference-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unresolved-reference-in-bash-still-light.svg">
+<img src="asset/readme/unresolved-reference-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: page-weight shows a one-line page whose hero image is missing, reports index.html at 67 B with 2 assets, lists one unresolved reference, and prints exit=2 after the command.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/unresolved-reference-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unresolved-reference-in-fish-still-light.svg">
+<img src="asset/readme/unresolved-reference-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: page-weight shows a one-line page whose hero image is missing, reports index.html at 67 B with 2 assets, lists one unresolved reference, and prints exit=2 after the command.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/unresolved-reference-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unresolved-reference-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unresolved-reference-in-pwsh-still-light.svg">
+<img src="asset/readme/unresolved-reference-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: page-weight shows a one-line page whose hero image is missing, reports index.html at 67 B with 2 assets, lists one unresolved reference, and prints exit=2 after the command.">
+</picture>
+</a>
+
+</details>
 
 Known issues:
 the same `.zst` readability probe warning appears here too
@@ -63,14 +139,52 @@ This matches file servers that serve precompressed variants when the client adve
 
 Give every file a `.zst` companion and only the companion sizes are counted:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/precompressed-site.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/precompressed-site-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/precompressed-site-still-light.svg">
-<img src="asset/readme/precompressed-site-animated-light.svg" width="1124" height="794" alt="Terminal recording: page-weight shows an invented built site&#39;s files and their zst companions, counts only the companion sizes, and reports index.html at 82 B with 3 assets.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/precompressed-site-in-zsh-still-light.svg">
+<img src="asset/readme/precompressed-site-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: page-weight shows an invented built site&#39;s files and their zst companions, counts only the companion sizes, and reports index.html at 82 B with 3 assets.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/precompressed-site-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/precompressed-site-in-bash-still-light.svg">
+<img src="asset/readme/precompressed-site-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: page-weight shows an invented built site&#39;s files and their zst companions, counts only the companion sizes, and reports index.html at 82 B with 3 assets.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/precompressed-site-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/precompressed-site-in-fish-still-light.svg">
+<img src="asset/readme/precompressed-site-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: page-weight shows an invented built site&#39;s files and their zst companions, counts only the companion sizes, and reports index.html at 82 B with 3 assets.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/page-weight/cli/asset/readme/precompressed-site-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/precompressed-site-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/precompressed-site-in-pwsh-still-light.svg">
+<img src="asset/readme/precompressed-site-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: page-weight shows an invented built site&#39;s files and their zst companions, counts only the companion sizes, and reports index.html at 82 B with 3 assets.">
+</picture>
+</a>
+
+</details>
 
 The `.zst` companions in the sample site are invented short files that stand in for precompressed output,
 because the command reads only their size.

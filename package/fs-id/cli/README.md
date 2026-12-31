@@ -10,14 +10,52 @@ It starts at once and needs no Node.
 
 Give it one or more paths:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/print-identities.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/print-identities-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/print-identities-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/print-identities-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/print-identities-still-light.svg">
-<img src="asset/readme/print-identities-animated-light.svg" width="984" height="156" alt="Terminal recording: fs-id prints the runtime filesystem identity and reason for . and /proc.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/print-identities-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/print-identities-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/print-identities-in-zsh-still-light.svg">
+<img src="asset/readme/print-identities-in-zsh-animated-light.svg" width="984" alt="Terminal recording: fs-id prints the runtime filesystem identity and reason for . and /proc.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/print-identities-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/print-identities-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/print-identities-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/print-identities-in-bash-still-light.svg">
+<img src="asset/readme/print-identities-in-bash-animated-light.svg" width="984" alt="Terminal recording in bash: fs-id prints the runtime filesystem identity and reason for . and /proc.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/print-identities-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/print-identities-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/print-identities-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/print-identities-in-fish-still-light.svg">
+<img src="asset/readme/print-identities-in-fish-animated-light.svg" width="984" alt="Terminal recording in fish: fs-id prints the runtime filesystem identity and reason for . and /proc.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/print-identities-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/print-identities-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/print-identities-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/print-identities-in-pwsh-still-light.svg">
+<img src="asset/readme/print-identities-in-pwsh-animated-light.svg" width="984" alt="Terminal recording in PowerShell: fs-id prints the runtime filesystem identity and reason for . and /proc.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -27,27 +65,103 @@ so both lines are runtime identities with the reason `findmnt` gave.
 A missing path prints its error on standard error and does not stop the other paths;
 the command ends with status 1:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/failed-path.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/failed-path-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-path-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-path-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-path-still-light.svg">
-<img src="asset/readme/failed-path-animated-light.svg" width="1064" height="200" alt="Terminal recording: fs-id prints the identities of /proc and /home/recorder, reports missing-notes.txt on standard error, and exits with status 1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-path-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-path-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-path-in-zsh-still-light.svg">
+<img src="asset/readme/failed-path-in-zsh-animated-light.svg" width="1064" alt="Terminal recording: fs-id prints the identities of /proc and /home/recorder, reports missing-notes.txt on standard error, and exits with status 1.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/failed-path-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-path-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-path-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-path-in-bash-still-light.svg">
+<img src="asset/readme/failed-path-in-bash-animated-light.svg" width="1064" alt="Terminal recording in bash: fs-id prints the identities of /proc and /home/recorder, reports missing-notes.txt on standard error, and exits with status 1.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/failed-path-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-path-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-path-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-path-in-fish-still-light.svg">
+<img src="asset/readme/failed-path-in-fish-animated-light.svg" width="1064" alt="Terminal recording in fish: fs-id prints the identities of /proc and /home/recorder, reports missing-notes.txt on standard error, and exits with status 1.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/failed-path-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/failed-path-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/failed-path-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/failed-path-in-pwsh-still-light.svg">
+<img src="asset/readme/failed-path-in-pwsh-animated-light.svg" width="1064" alt="Terminal recording in PowerShell: fs-id prints the identities of /proc and /home/recorder, reports missing-notes.txt on standard error, and exits with status 1.">
+</picture>
+</a>
+
+</details>
 
 The shell shows the status with `echo "exit status: $?"`.
 
 `--no-canonicalize` names a file that was deleted while it stayed open on a file descriptor:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/deleted-open-file.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/deleted-open-file-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/deleted-open-file-still-light.svg">
-<img src="asset/readme/deleted-open-file-animated-light.svg" width="1064" height="200" alt="Terminal recording: fs-id cannot canonicalize /proc/self/fd/3 of a deleted open file, then --no-canonicalize prints its runtime identity.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/deleted-open-file-in-zsh-still-light.svg">
+<img src="asset/readme/deleted-open-file-in-zsh-animated-light.svg" width="1064" alt="Terminal recording: fs-id cannot canonicalize /proc/self/fd/3 of a deleted open file, then --no-canonicalize prints its runtime identity.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/deleted-open-file-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/deleted-open-file-in-bash-still-light.svg">
+<img src="asset/readme/deleted-open-file-in-bash-animated-light.svg" width="1064" alt="Terminal recording in bash: fs-id cannot canonicalize /proc/self/fd/3 of a deleted open file, then --no-canonicalize prints its runtime identity.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/deleted-open-file-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/deleted-open-file-in-fish-still-light.svg">
+<img src="asset/readme/deleted-open-file-in-fish-animated-light.svg" width="1064" alt="Terminal recording in fish: fs-id cannot canonicalize /proc/self/fd/3 of a deleted open file, then --no-canonicalize prints its runtime identity.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fs-id/cli/asset/readme/deleted-open-file-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/deleted-open-file-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/deleted-open-file-in-pwsh-still-light.svg">
+<img src="asset/readme/deleted-open-file-in-pwsh-animated-light.svg" width="1064" alt="Terminal recording in PowerShell: fs-id cannot canonicalize /proc/self/fd/3 of a deleted open file, then --no-canonicalize prints its runtime identity.">
+</picture>
+</a>
+
+</details>
 
 The first `fs-id` call refuses the path because it cannot be canonicalized;
 the second prints the runtime identity of the filesystem that still holds the open file.

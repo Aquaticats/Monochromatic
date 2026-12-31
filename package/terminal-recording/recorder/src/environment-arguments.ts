@@ -36,7 +36,6 @@ import type { Scenario, } from './scenario.ts';
 
 export {
   INVENTED_IDENTITY,
-  INVENTED_PROMPT,
   INVENTED_RUNTIME_DIRECTORY,
 } from './invented-recording-identity.ts';
 
@@ -45,12 +44,14 @@ export {
 
  Bounded per repository rule HXR. The sample recording's cast events totalled
  about 0.11 s (package README), so 1 GiB and two CPUs leave room for Node,
- asciinema and the shell while keeping a runaway recording bounded.
+ asciinema and the shell while keeping a runaway recording bounded. The
+ process limit counts threads too: systemd, Node and PowerShell together
+ reached 256 on 2026-12-31 while recording `secret-store`.
  */
 export const DEFAULT_CONTAINER_LIMITS: ContainerLimits = {
   memory: '1g',
   cpus: 2,
-  pidsLimit: 256,
+  pidsLimit: 1_024,
 };
 
 /**
@@ -93,6 +94,11 @@ export type EnvironmentRecordingRequest = {
   readonly installInHome?: boolean;
   readonly stagePackageSource?: boolean;
   readonly signal?: AbortSignal;
+  /**
+   Built `async-prompt` staged beside the recorded program; defaults to the one
+   of the checkout that holds the recorder bundle.
+   */
+  readonly promptProgramPath?: string;
 };
 
 /**
@@ -264,6 +270,13 @@ export function buildPodmanRunArguments({
     'PATH=/recording/input/bin:/usr/local/bin:/usr/bin:/bin',
     '--env',
     `RECORDING_IMAGE=${imageReference}`,
+    // bat shows a sample file in the terminal's own colors, without its frame and without a pager.
+    '--env',
+    'BAT_THEME=ansi',
+    '--env',
+    'BAT_STYLE=plain',
+    '--env',
+    'BAT_PAGER=',
     '--tmpfs',
     homeMount,
     '--tmpfs',

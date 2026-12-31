@@ -203,8 +203,8 @@ export function svgDimensions(svg: string,): {
  The order of the three sources makes a reduced-motion reader see a still
  picture in either color scheme and another reader see the animated one.
  Every picture links to the player page at this repository's hosted URL,
- and the image carries pinned dimensions so the page does not jump while
- the picture loads.
+ and the image carries its width alone: GitHub narrows a picture to its column,
+ and a pinned height would then leave empty bands above and below it.
  
  @param castPath - repository path of the `.cast` file
  
@@ -213,8 +213,6 @@ export function svgDimensions(svg: string,): {
  @param altText - normalized text saying what the recording shows
  
  @param width - picture width in pixels
- 
- @param height - picture height in pixels
  
  @returns HTML snippet for the package README
  
@@ -225,7 +223,6 @@ export function svgDimensions(svg: string,): {
    stem: 'demo',
    altText: 'Running the example command',
    width: 800,
-   height: 400,
  });
  ```
  */
@@ -234,13 +231,11 @@ export function renderReadmePictureSnippet({
   stem,
   altText,
   width,
-  height,
 }: {
   readonly castPath: string;
   readonly stem: string;
   readonly altText: string;
   readonly width: number;
-  readonly height: number;
 },): string {
   /**
    The four generated file names.
@@ -264,7 +259,7 @@ export function renderReadmePictureSnippet({
     `<source media="${REDUCED_MOTION_MEDIA} and ${DARK_SCHEME_MEDIA}" srcset="${pictureDirectory}${files.stillDark}">`,
     `<source media="${DARK_SCHEME_MEDIA}" srcset="${pictureDirectory}${files.animatedDark}">`,
     `<source media="${REDUCED_MOTION_MEDIA}" srcset="${pictureDirectory}${files.stillLight}">`,
-    `<img src="${pictureDirectory}${files.animatedLight}" width="${String(width,)}" height="${String(height,)}" alt="${escapedAlt}">`,
+    `<img src="${pictureDirectory}${files.animatedLight}" width="${String(width,)}" alt="${escapedAlt}">`,
     '</picture>',
     '</a>',
   ].join('\n',);

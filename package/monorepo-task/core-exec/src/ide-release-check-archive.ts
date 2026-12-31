@@ -1,6 +1,6 @@
 /**
- The "Check the archive" step of a product's release workflow: opens the archive the way a user opens it. The program
- inside it must be the verified one, print the release's version and the notices the release carries, and the launcher
+ The "Check the archive" step of a product's release workflow: opens the archive the way a user opens it. The programs
+ inside it must be the verified ones, print the release's version and the notices the release carries, and the launcher
  entry must be valid. This checks the bytes that are attested.
 
  @module
@@ -8,10 +8,12 @@
 
 import {
   mkdtemp,
+  stat,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { builtProgramPaths, } from './built-release-programs.ts';
 import {
   requiredEnvironment,
   runProgram,
@@ -22,11 +24,18 @@ import {
 } from './github-actions-step-support.ts';
 import {
   type ReleaseProduct,
+  releaseArchivePathOf,
   releaseNoticesName,
   releaseStageName,
 } from './product-release-layout.ts';
 import { versionLineOf, } from './program-version-line.ts';
+import { checkReleaseArchiveLinks, } from './release-archive-links.ts';
 import { runProgramIntoFileOrEnd, } from './run-program-into-file.ts';
+
+/**
+ Mode bits that make a file executable by someone.
+ */
+const EXECUTABLE_BITS = 0o111;
 
 /**
  Lists the files below a folder as `find . -type f` names them, in byte order.
@@ -128,8 +137,8 @@ async function checkContents(
 }
 
 /**
- Checks the archive of this leg. Reads `VERSION`, `ARCH`, `PROGRAM` (the verified executable) and `RUNNER_TEMP`, whose
- `<product.id>-assets` folder holds the archive and the notices.
+ Checks the archive of this leg. Reads `VERSION`, `ARCH`, `RUNNER_TEMP`, whose `<product.id>-assets` folder holds the
+ archive and the notices, and `PROGRAM` (one verified executable) or `PROGRAM_DIR` (a folder holding each by its name).
 
  @param product - The product released
 
@@ -208,35 +217,95 @@ export async function checkReleaseArchive(product: ReleaseProduct,): Promise<voi
     work: extract,
     expectedFiles: product.archiveFiles,
   },);
+  await checkReleaseArchiveLinks({ root, },);
   /**
-   The archived program.
+   Each archived program, in the product's order.
    */
-  const archived = join(
-    root,
-    'bin',
-    product.programName,
-  );
+  const archivedPrograms = product.programs
+    .map(function archived(name: string,): string {
+      return join(
+        root,
+        releaseArchivePathOf({
+          product,
+          fileName: name,
+        },),
+      );
+    },);
   /**
-   The version line the archived program prints.
+   The first program, whose notices the notice check reads.
    */
-  const printed = await versionLineOf(archived,);
-  say(printed,);
-  /**
-   The line it must print.
-   */
-  const expected = `${product.programName} ${version}`;
-  if (printed !== expected) {
-    say(`::error::The archived program printed '${printed}', expected '${expected}'.`,);
-    throw new StepExitError(1,);
+  const [firstArchived,] = archivedPrograms;
+  if (firstArchived === undefined) {
+    throw new Error(`The product ${product.id} names no program`,);
   }
-  await runProgramOrEnd({
-    file: 'cmp',
-    args: [
-      requiredEnvironment('PROGRAM',),
-      archived,
-    ],
-    cwd: process.cwd(),
-  },);
+  /**
+   Each program's executability and version line, in product order.
+   */
+  const inspected = await Promise.all(archivedPrograms.map(async function inspect(
+    archived: string,
+    index: number,
+  ): Promise<{
+    readonly programName: string;
+    readonly executable: boolean;
+    readonly printed: string;
+  }> {
+    /**
+     The program's file name.
+     */
+    const programName = product.programs[index] ?? '';
+    /**
+     The file's mode bits, whose execute bits a user needs.
+     */
+    const { mode, } = await stat(archived,);
+    if ((mode & EXECUTABLE_BITS) === 0) {
+      return {
+        programName,
+        executable: false,
+        printed: '',
+      };
+    }
+    return {
+      programName,
+      executable: true,
+      printed: await versionLineOf(archived,),
+    };
+  },),);
+  for (const {
+    programName,
+    executable,
+    printed,
+  } of inspected) {
+    if (!executable) {
+      say(`::error::The archived program ${programName} is not executable.`,);
+      throw new StepExitError(1,);
+    }
+    say(printed,);
+    /**
+     The line it must print.
+     */
+    const expected = `${programName} ${version}`;
+    if (printed !== expected) {
+      say(`::error::The archived program printed '${printed}', expected '${expected}'.`,);
+      throw new StepExitError(1,);
+    }
+  }
+  /**
+   Each verified built program's path.
+   */
+  const built = builtProgramPaths(product,);
+  await Promise.all(archivedPrograms.map(async function compare(
+    archived: string,
+    index: number,
+  ): Promise<void> {
+    await runProgramOrEnd({
+      file: 'cmp',
+      args: [
+        built[index] ?? '',
+        archived,
+      ],
+      cwd: process.cwd(),
+    },);
+  },),);
   await runProgramOrEnd({
     file: 'cmp',
     args: [
@@ -248,40 +317,52 @@ export async function checkReleaseArchive(product: ReleaseProduct,): Promise<voi
     ],
     cwd: process.cwd(),
   },);
-  /**
-   What the archived program prints for its licenses.
-   */
-  const licenses = join(
-    extract,
-    'licenses-the-archived-program-prints',
-  );
-  await runProgramIntoFileOrEnd({
-    file: 'env',
-    args: [
-      '--ignore-environment',
-      archived,
-      '--licenses',
-    ],
-    outputFile: licenses,
-    cwd: process.cwd(),
-  },);
-  await runProgramOrEnd({
-    file: 'cmp',
-    args: [
-      licenses,
-      notices,
-    ],
-    cwd: process.cwd(),
-  },);
+  if (product.programPrintsLicenses) {
+    /**
+     What the archived program prints for its licenses.
+     */
+    const licenses = join(
+      extract,
+      'licenses-the-archived-program-prints',
+    );
+    await runProgramIntoFileOrEnd({
+      file: 'env',
+      args: [
+        '--ignore-environment',
+        firstArchived,
+        '--licenses',
+      ],
+      outputFile: licenses,
+      cwd: process.cwd(),
+    },);
+    await runProgramOrEnd({
+      file: 'cmp',
+      args: [
+        licenses,
+        notices,
+      ],
+      cwd: process.cwd(),
+    },);
+  }
   await runProgramOrEnd({
     file: 'desktop-file-validate',
     args: [join(
       root,
-      'share',
-      'applications',
-      product.desktopEntry,
+      releaseArchivePathOf({
+        product,
+        fileName: product.desktopEntry,
+      },),
     ),],
     cwd: process.cwd(),
   },);
-  say('The archive holds the verified program, its notices and a valid launcher entry.',);
+  /**
+   The product's program names.
+   */
+  const programNames = product.programs;
+  if (programNames.length === 1) {
+    say('The archive holds the verified program, its notices and a valid launcher entry.',);
+  }
+  else {
+    say('The archive holds the verified programs, its notices and a valid launcher entry.',);
+  }
 }

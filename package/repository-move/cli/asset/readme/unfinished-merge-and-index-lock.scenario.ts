@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the prepared repository.
- */
-const PROMPT = 'recorder@recording:~/Projects/demo$ ';
-
-/**
  Output file of the scan under the invented home folder.
  */
 const TABLE_FILE = '~/work.tsv';
@@ -32,7 +27,6 @@ function sampleRepositoryBashrc(): string {
     'git init --quiet --initial-branch=main',
     'git config user.name demo',
     'git config user.email demo@example.invalid',
-    'git config color.ui false',
     'git config commit.gpgsign false',
     "export GIT_AUTHOR_DATE='2020-01-01T00:00:00 +0000'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
@@ -49,9 +43,10 @@ function sampleRepositoryBashrc(): string {
     'git -C .claude/worktrees/a merge --quiet main >/dev/null 2>&1 || true',
     'git worktree add --quiet -b b .claude/worktrees/b',
     'touch .git/index.lock',
-    'repository-move-scan() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/repository-move-cli/dist/final/node/list-uncommitted-work.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/repository-move-cli/dist/final/node/list-uncommitted-work.mjs" > "$HOME/.local/bin/repository-move-scan"`,
+    'chmod +x "$HOME/.local/bin/repository-move-scan"',
     '',
   ].join('\n',);
 }
@@ -72,8 +67,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt in the prepared repository',
     },
     {
@@ -86,14 +80,13 @@ const scenario: Scenario = {
       label: 'conflicted file in worktree a',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the worktree status',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: 'cat .claude/worktrees/a/app.js',
+      text: 'bat .claude/worktrees/a/app.js',
     },
     {
       kind: 'waitFor',
@@ -101,8 +94,7 @@ const scenario: Scenario = {
       label: 'conflict markers in app.js',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the conflicted file',
       readingPauseMs: 700,
     },
@@ -116,8 +108,7 @@ const scenario: Scenario = {
       label: 'marker files that make the merge unfinished',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the marker files',
       readingPauseMs: 700,
     },
@@ -132,14 +123,17 @@ const scenario: Scenario = {
       readingPauseMs: 1_000,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the scan',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
       text: `cut --fields=1-6 ${TABLE_FILE} | column --table --separator $'\\t'`,
+      inShell: {
+        fish: String.raw`cut --fields=1-6 ${TABLE_FILE} | column --table --separator \t`,
+        pwsh: `cut --fields=1-6 ${TABLE_FILE} | column --table --separator "\`t"`,
+      },
     },
     {
       kind: 'waitFor',
@@ -148,8 +142,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the table',
       readingPauseMs: 300,
     },

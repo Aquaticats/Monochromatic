@@ -179,17 +179,55 @@ which the repository configuration allows by turning `add-explicit` off.
 A commit without a pathspec is refused;
 the same commit with `-- notes.txt` succeeds,
 `git show --stat` lists only `notes.txt`,
-and `git status --short` and `cat todo.txt` show `todo.txt` still staged.
+and `git status --short` and `bat todo.txt` show `todo.txt` still staged.
 `--no-only` commits the whole index instead.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-still-light.svg">
-<img src="asset/readme/commit-named-files-animated-light.svg" width="1024" height="662" alt="Terminal recording: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-zsh-still-light.svg">
+<img src="asset/readme/commit-named-files-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-bash-still-light.svg">
+<img src="asset/readme/commit-named-files-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-fish-still-light.svg">
+<img src="asset/readme/commit-named-files-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/commit-named-files-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/commit-named-files-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/commit-named-files-in-pwsh-still-light.svg">
+<img src="asset/readme/commit-named-files-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: after git add . stages both edited notes, a commit without a pathspec is refused, and the same commit with -- notes.txt commits only notes.txt while todo.txt stays staged.">
+</picture>
+</a>
+
+</details>
 
 The JSON line is the wrapper's finding on standard error,
 and the refused commit is not made.
@@ -203,14 +241,52 @@ Following the refusal's advice,
 `git restore --no-enforce-worktree -- notes.txt` discards it,
 and `git apply backup.patch` brings the edit back:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-still-light.svg">
-<img src="asset/readme/refuse-discarding-edit-animated-light.svg" width="1024" height="816" alt="Terminal recording: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-zsh-still-light.svg">
+<img src="asset/readme/refuse-discarding-edit-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-bash-still-light.svg">
+<img src="asset/readme/refuse-discarding-edit-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-fish-still-light.svg">
+<img src="asset/readme/refuse-discarding-edit-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-policy/cli/asset/readme/refuse-discarding-edit-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-discarding-edit-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-discarding-edit-in-pwsh-still-light.svg">
+<img src="asset/readme/refuse-discarding-edit-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: git restore notes.txt is refused in the main worktree, git diff -- notes.txt &gt; backup.patch saves the edit, git restore --no-enforce-worktree -- notes.txt discards it, and git apply backup.patch brings the edit back.">
+</picture>
+</a>
+
+</details>
 
 Every Git command goes through the wrapper first.
 Read-only commands,

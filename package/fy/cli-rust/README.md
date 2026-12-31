@@ -21,38 +21,152 @@ seek and copy the text.
 Give a crate and a function name,
 and each parameter as one word:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/call-a-function.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/call-a-function-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/call-a-function-still-light.svg">
-<img src="asset/readme/call-a-function-animated-light.svg" width="714" height="684" alt="Terminal recording: rust-cli-fy shows a small crate manifest, source and lockfile, then calls greet with Ada and add with 20 and 22, printing Hello, Ada! and 42.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/call-a-function-in-zsh-still-light.svg">
+<img src="asset/readme/call-a-function-in-zsh-animated-light.svg" width="714" alt="Terminal recording: rust-cli-fy shows a small crate manifest, source and lockfile, then calls greet with Ada and add with 20 and 22, printing Hello, Ada! and 42.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/call-a-function-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/call-a-function-in-bash-still-light.svg">
+<img src="asset/readme/call-a-function-in-bash-animated-light.svg" width="714" alt="Terminal recording in bash: rust-cli-fy shows a small crate manifest, source and lockfile, then calls greet with Ada and add with 20 and 22, printing Hello, Ada! and 42.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/call-a-function-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/call-a-function-in-fish-still-light.svg">
+<img src="asset/readme/call-a-function-in-fish-animated-light.svg" width="714" alt="Terminal recording in fish: rust-cli-fy shows a small crate manifest, source and lockfile, then calls greet with Ada and add with 20 and 22, printing Hello, Ada! and 42.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/call-a-function-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/call-a-function-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/call-a-function-in-pwsh-still-light.svg">
+<img src="asset/readme/call-a-function-in-pwsh-animated-light.svg" width="714" alt="Terminal recording in PowerShell: rust-cli-fy shows a small crate manifest, source and lockfile, then calls greet with Ada and add with 20 and 22, printing Hello, Ada! and 42.">
+</picture>
+</a>
+
+</details>
 
 With `--expr`,
 a Rust expression compiles with the crate's public items in scope:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/evaluate-an-expression.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/evaluate-an-expression-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/evaluate-an-expression-still-light.svg">
-<img src="asset/readme/evaluate-an-expression-animated-light.svg" width="994" height="772" alt="Terminal recording: rust-cli-fy shows a small crate manifest, source and lockfile, then evaluates an --expr expression that builds a Badge and prints [ready].">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/evaluate-an-expression-in-zsh-still-light.svg">
+<img src="asset/readme/evaluate-an-expression-in-zsh-animated-light.svg" width="994" alt="Terminal recording: rust-cli-fy shows a small crate manifest, source and lockfile, then evaluates an --expr expression that builds a Badge and prints [ready].">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/evaluate-an-expression-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/evaluate-an-expression-in-bash-still-light.svg">
+<img src="asset/readme/evaluate-an-expression-in-bash-animated-light.svg" width="994" alt="Terminal recording in bash: rust-cli-fy shows a small crate manifest, source and lockfile, then evaluates an --expr expression that builds a Badge and prints [ready].">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/evaluate-an-expression-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/evaluate-an-expression-in-fish-still-light.svg">
+<img src="asset/readme/evaluate-an-expression-in-fish-animated-light.svg" width="994" alt="Terminal recording in fish: rust-cli-fy shows a small crate manifest, source and lockfile, then evaluates an --expr expression that builds a Badge and prints [ready].">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/evaluate-an-expression-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/evaluate-an-expression-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/evaluate-an-expression-in-pwsh-still-light.svg">
+<img src="asset/readme/evaluate-an-expression-in-pwsh-animated-light.svg" width="994" alt="Terminal recording in PowerShell: rust-cli-fy shows a small crate manifest, source and lockfile, then evaluates an --expr expression that builds a Badge and prints [ready].">
+</picture>
+</a>
+
+</details>
 
 With `--list`,
 the crate's public free function paths print one per line:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/list-public-functions.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/list-public-functions-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-public-functions-still-light.svg">
-<img src="asset/readme/list-public-functions-animated-light.svg" width="684" height="816" alt="Terminal recording: rust-cli-fy shows a small crate manifest, source and lockfile, then lists its public functions: add, greet and text::shout.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-public-functions-in-zsh-still-light.svg">
+<img src="asset/readme/list-public-functions-in-zsh-animated-light.svg" width="684" alt="Terminal recording: rust-cli-fy shows a small crate manifest, source and lockfile, then lists its public functions: add, greet and text::shout.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/list-public-functions-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-public-functions-in-bash-still-light.svg">
+<img src="asset/readme/list-public-functions-in-bash-animated-light.svg" width="684" alt="Terminal recording in bash: rust-cli-fy shows a small crate manifest, source and lockfile, then lists its public functions: add, greet and text::shout.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/list-public-functions-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-public-functions-in-fish-still-light.svg">
+<img src="asset/readme/list-public-functions-in-fish-animated-light.svg" width="684" alt="Terminal recording in fish: rust-cli-fy shows a small crate manifest, source and lockfile, then lists its public functions: add, greet and text::shout.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/fy/cli-rust/asset/readme/list-public-functions-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-public-functions-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-public-functions-in-pwsh-still-light.svg">
+<img src="asset/readme/list-public-functions-in-pwsh-animated-light.svg" width="684" alt="Terminal recording in PowerShell: rust-cli-fy shows a small crate manifest, source and lockfile, then lists its public functions: add, greet and text::shout.">
+</picture>
+</a>
+
+</details>
 
 ## Use
 

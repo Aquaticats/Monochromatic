@@ -25,14 +25,52 @@ and each recording starts with its `git log --oneline --graph --all` output.
 
 Measure a complete local repository exactly:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/local-repository.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/local-repository-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/local-repository-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/local-repository-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/local-repository-still-light.svg">
-<img src="asset/readme/local-repository-animated-light.svg" width="1024" height="376" alt="Terminal recording: git-clone-size measures a small local repository, printing a prior snapshot and then the exact shallow and full object-store sizes, ratio and savings.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/local-repository-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/local-repository-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/local-repository-in-zsh-still-light.svg">
+<img src="asset/readme/local-repository-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: git-clone-size measures a small local repository, printing a prior snapshot and then the exact shallow and full object-store sizes, ratio and savings.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/local-repository-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/local-repository-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/local-repository-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/local-repository-in-bash-still-light.svg">
+<img src="asset/readme/local-repository-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: git-clone-size measures a small local repository, printing a prior snapshot and then the exact shallow and full object-store sizes, ratio and savings.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/local-repository-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/local-repository-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/local-repository-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/local-repository-in-fish-still-light.svg">
+<img src="asset/readme/local-repository-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: git-clone-size measures a small local repository, printing a prior snapshot and then the exact shallow and full object-store sizes, ratio and savings.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/local-repository-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/local-repository-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/local-repository-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/local-repository-in-pwsh-still-light.svg">
+<img src="asset/readme/local-repository-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: git-clone-size measures a small local repository, printing a prior snapshot and then the exact shallow and full object-store sizes, ratio and savings.">
+</picture>
+</a>
+
+</details>
 
 The local measurement prints a prior snapshot first,
 and then the exact `local pack-objects (exact)` result with `very high` confidence.
@@ -42,14 +80,52 @@ The recording has no network,
 so it addresses a bare clone of the same sample repository through a `file://` URL as a labelled local stand-in for the remote,
 and shows the final line with `tail -n 1`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/remote-repository.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/remote-repository-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/remote-repository-still-light.svg">
-<img src="asset/readme/remote-repository-animated-light.svg" width="1024" height="266" alt="Terminal recording: git-clone-size estimates a local bare repository addressed by a file:// URL and prints its final medium-confidence range and savings.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/remote-repository-in-zsh-still-light.svg">
+<img src="asset/readme/remote-repository-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: git-clone-size estimates a local bare repository addressed by a file:// URL and prints its final medium-confidence range and savings.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/remote-repository-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/remote-repository-in-bash-still-light.svg">
+<img src="asset/readme/remote-repository-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: git-clone-size estimates a local bare repository addressed by a file:// URL and prints its final medium-confidence range and savings.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/remote-repository-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/remote-repository-in-fish-still-light.svg">
+<img src="asset/readme/remote-repository-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: git-clone-size estimates a local bare repository addressed by a file:// URL and prints its final medium-confidence range and savings.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/remote-repository-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/remote-repository-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/remote-repository-in-pwsh-still-light.svg">
+<img src="asset/readme/remote-repository-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: git-clone-size estimates a local bare repository addressed by a file:// URL and prints its final medium-confidence range and savings.">
+</picture>
+</a>
+
+</details>
 
 Without `tail -n 1` the command streams one snapshot as each probe lands,
 in completion order;
@@ -58,14 +134,52 @@ The answers are invented sample data from the sample repository.
 
 Restrict the metric to the default branch:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/default-branch-only.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/default-branch-only-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/default-branch-only-still-light.svg">
-<img src="asset/readme/default-branch-only-animated-light.svg" width="1024" height="376" alt="Terminal recording: git-clone-size --default-branch-only runs on a repository with a side branch and prints the default-branch metric with the same full size as the all-branches measurement.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/default-branch-only-in-zsh-still-light.svg">
+<img src="asset/readme/default-branch-only-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: git-clone-size --default-branch-only runs on a repository with a side branch and prints the default-branch metric with the same full size as the all-branches measurement.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/default-branch-only-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/default-branch-only-in-bash-still-light.svg">
+<img src="asset/readme/default-branch-only-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: git-clone-size --default-branch-only runs on a repository with a side branch and prints the default-branch metric with the same full size as the all-branches measurement.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/default-branch-only-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/default-branch-only-in-fish-still-light.svg">
+<img src="asset/readme/default-branch-only-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: git-clone-size --default-branch-only runs on a repository with a side branch and prints the default-branch metric with the same full size as the all-branches measurement.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/git-clone-size/cli/asset/readme/default-branch-only-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/default-branch-only-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/default-branch-only-in-pwsh-still-light.svg">
+<img src="asset/readme/default-branch-only-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: git-clone-size --default-branch-only runs on a repository with a side branch and prints the default-branch metric with the same full size as the all-branches measurement.">
+</picture>
+</a>
+
+</details>
 
 Known issue:
 `--default-branch-only` still includes side branches in the full measurement of a complete local repository,

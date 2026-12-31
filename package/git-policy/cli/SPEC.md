@@ -6673,11 +6673,17 @@ and every step reads the state a kill at the step before it leaves:
   pool and checkout,
   and it refuses a repository whose Git does not ignore `.claude/cli-git-trash`,
   because the copied Git administration must be left somewhere the disposal can prove.
-  A source with an unfinished merge in its main checkout (`MERGE_HEAD`) declines the same way,
-  with the check `the source has an unfinished merge:`,
-  because the clone would carry the open merge and its unmerged index,
-  and the ladder finishes the add with Git's own checkout and its line naming the operation,
-  so the add goes through and leaves the open merge where it is.
+  A source whose main checkout holds a state somebody else made declines the same way:
+  an unfinished operation (`MERGE_HEAD` with the check `the source has an unfinished merge:`,
+  and any other mark with `the source holds a state of the main checkout:`),
+  an unmerged index entry,
+  an intent-to-add entry,
+  a skip-worktree entry,
+  an assume-unchanged entry,
+  or a changed `.gitattributes` file (with `the source has a changed .gitattributes:`),
+  because the clone would carry that state or the fill's restore does not prove it,
+  and the ladder settles its own source check and finishes the add with Git's own checkout and its line naming the state,
+  so the add goes through and leaves that state where it is.
   A source holding a path the fill's own restore would refuse makes the whole route decline,
   so that add takes the ladder,
   and the decline prints one line on standard error before the ladder runs,

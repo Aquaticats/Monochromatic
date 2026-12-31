@@ -231,6 +231,112 @@ fn the_open_mode_says_that_an_application_is_not_registered() {
     let _ = std::fs::remove_dir_all(&home);
 }
 
+/// What:
+///     The helper program this test run built.
+///     `env!("CARGO_BIN_EXE_...")` is its path,
+///     written into the test while it is built.
+/// Why:
+///     Its version answer is checked beside the client's and the server's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const HELPER_PROGRAM = import.meta.env.CARGO_BIN_EXE;
+/// ```
+const HELPER_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-browser-selector-file-pages-holder");
+
+/// What:
+///     Each released program prints its own name and the package's version for `--version`,
+///     with an empty environment and from an empty folder.
+///     A second word after `--version` changes nothing.
+/// Why:
+///     A release asks each program for its version,
+///     and a version question starts nothing and writes no file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test('each program prints its name and the package version', () => { });
+/// ```
+#[test]
+fn each_program_prints_its_name_and_the_package_version() {
+    let folder = empty_home("versions");
+    let cases: [(&str, &str, &[&str]); 8] = [
+        (
+            CLIENT_PROGRAM,
+            "monochromatic-browser-selector",
+            &["--version"],
+        ),
+        (
+            CLIENT_PROGRAM,
+            "monochromatic-browser-selector",
+            &["--version", "extra"],
+        ),
+        (
+            SERVER_PROGRAM,
+            "monochromatic-browser-selector-server",
+            &["--version"],
+        ),
+        (
+            SERVER_PROGRAM,
+            "monochromatic-browser-selector-server",
+            &["--version", "extra"],
+        ),
+        (
+            HELPER_PROGRAM,
+            "monochromatic-browser-selector-file-pages-holder",
+            &["--version"],
+        ),
+        (
+            HELPER_PROGRAM,
+            "monochromatic-browser-selector-file-pages-holder",
+            &["--version", "extra"],
+        ),
+        (
+            SERVER_PROGRAM,
+            "monochromatic-browser-selector",
+            &[PICKER_ON_ITS_OWN_ARGUMENT, "--version"],
+        ),
+        (
+            SERVER_PROGRAM,
+            "monochromatic-browser-selector",
+            &[PICKER_ON_ITS_OWN_ARGUMENT, "--version", "extra"],
+        ),
+    ];
+    for (program, name, arguments) in cases {
+        // What:     `Command::new(program)` describes the program by its path;
+        //           `.env_clear()` removes every inherited variable,
+        //           `.current_dir(&folder)` runs it in the empty folder,
+        //           `.args(arguments)` passes the words of the case,
+        //           and `.output()` runs it and collects its output and status.
+        // Why:      A release asks with nothing set and the answer must touch no file.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const answered = spawnSync(program, arguments, { env: {}, cwd: folder });
+        // ```
+        let answered = Command::new(program)
+            .env_clear()
+            .current_dir(&folder)
+            .args(arguments)
+            .output()
+            .expect("run the program");
+        assert!(
+            answered.status.success(),
+            "{name} ended with {}: {}",
+            answered.status,
+            String::from_utf8_lossy(&answered.stderr)
+        );
+        assert_eq!(
+            String::from_utf8_lossy(&answered.stdout),
+            format!("{name} {}\n", env!("CARGO_PKG_VERSION"))
+        );
+        assert_eq!(String::from_utf8_lossy(&answered.stderr), "");
+    }
+    // `.read_dir(&folder).count()` counts the folder's entries; `usize` is the count's type (not `u32` or `u64`).
+    let entries = std::fs::read_dir(&folder).expect("list the folder").count();
+    assert_eq!(entries, 0, "a version question wrote a file");
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// The client and the picker on its own print how to use the program the desktop runs,
 /// and open no window.
 #[test]

@@ -8,6 +8,13 @@
  */
 
 export {
+  giveTheSdkItsNdk,
+  highestNdkIn,
+  MACHINE_RELEASES_ADDRESS,
+  ndkOfMachineList,
+  newestMachineListOf,
+} from './android-ndk-highest-on-github.ts';
+export {
   decodedXmlText,
   xmlTagsOf,
   type XmlTag,
@@ -70,9 +77,10 @@ export {
   androidAppToolsOfTasks,
 } from './ci-push-checks-android-app-tools.ts';
 export {
-  ANDROID_APP_GRADLE_BUILD_CACHE_SHARD_TASK,
+  ANDROID_APP_GRADLE_FAMILIES,
   ANDROID_APP_LINTER_KOTLIN_SHARD_TASK,
   ANDROID_APP_SETUP_MILLISECONDS,
+  ANDROID_APP_SHARED_GRADLE_FAMILY,
   ANDROID_APP_SHARD_TARGET_MILLISECONDS,
   androidAppMillisecondsOf,
   androidAppShardCountOf,
@@ -87,7 +95,6 @@ export {
 } from './ci-push-checks-android-app-times.data.ts';
 export {
   GRADLE_BUILD_CACHE_ENTRY_NAMES_FILE_NAME,
-  GRADLE_BUILD_CACHE_KEY_FAMILY,
   gradleBuildCacheDigestOf,
   gradleBuildCacheDirectoryOf,
   gradleBuildCacheEntryNamesFileOf,

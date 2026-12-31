@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the sample repository.
- */
-const PROMPT = 'recorder@recording:~/Projects/shop$ ';
-
-/**
  Document after somebody added a section to it.
  */
 const FIRST_DAY_WITH_END_OF_SHIFT = [
@@ -78,8 +73,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -93,8 +87,7 @@ const scenario: Scenario = {
       key: 'Enter',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'fresh prompt after the caption',
       readingPauseMs: 500,
     },
@@ -108,8 +101,7 @@ const scenario: Scenario = {
       label: 'added section',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the change',
     },
     {
@@ -122,8 +114,7 @@ const scenario: Scenario = {
       label: 'statement the other document already has',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the check',
       readingPauseMs: 3_000,
     },

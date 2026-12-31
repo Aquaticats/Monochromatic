@@ -7,6 +7,7 @@ import type { Scenario, } from '../../src/index.ts';
 const scenario: Scenario = {
   name: 'sample-files',
   title: 'Sample files and an outside change',
+  shell: 'bash',
   columns: 100,
   rows: 30,
   characterIntervalMs: 5,
@@ -25,8 +26,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: 'recorder@recording:~$ ',
+      kind: 'waitForPrompt',
       label: 'invented shell prompt',
     },
     {

@@ -133,7 +133,17 @@ with `:app:generateUniffiKotlin` and `:app:buildHeadingHost` logged as `FROM-CAC
 In that second run the digest matched the restored key,
 so the key step named the same key and the save step was skipped.
 
-Its key is `music-player-gradle-build-v1-<runner.os>-<runner.arch>-<digest>`,
+Since 2026-12-31 `:app:buildKotlinBindgen` builds the UniFFI generator as a task of its own.
+Its inputs are the generator's source,
+its lock and the compiler,
+so a changed crate of the app no longer makes each of the three Android jobs compile the generator again.
+That compile took 94 to 138 seconds a job
+(runs `53003165743` and `53021641747`).
+Without `--release` it takes less than half of that when the cache cannot help,
+and the Kotlin files are the same.
+The entry is 4.5 MB.
+
+The key of such an entry is `<family>-<runner.os>-<runner.arch>-<digest>`,
 where `<digest>` is the SHA-256 of the sorted names of the files in `caches/build-cache-1` after the build.
 Gradle names each entry by the content of its inputs:
 every file of the seven crates `cargo metadata` finds,
@@ -147,8 +157,29 @@ The restore prefix ends before the digest and takes the newest entry of that run
 as the other families in this document do.
 
 Only a run of `main` saves,
-and only the matrix leg that runs `test.unit.app`,
-the one whose tasks fill the folder with both Rust codegen entries.
+and each leg that keeps results saves them in a family of its own,
+which `ANDROID_APP_GRADLE_FAMILIES` in `package/monorepo-task/core-exec/src/ci-push-checks-android-app-shards.ts` names:
+
+- `music-player-gradle-build-v1`,
+  the leg that runs `test.unit.app`,
+  the one whose tasks fill the folder with both Rust codegen entries.
+- `music-player-gradle-lint-v1`,
+  the leg that runs `lint.android`.
+- `music-player-gradle-device-tests-v1`,
+  the leg that runs `test.instrumented.build`.
+
+Until 2026-12-31 only the first leg saved.
+No lint runs there,
+so `:app:lintAnalyzeDebug` ran anew in each of the ten runs of `main` from 16:38Z to 19:05Z that day,
+although `:app:compileDebugKotlin` came from the cache each time.
+The legs run at the same time and an entry holds what one leg used,
+so one shared family would let them replace each other's results.
+A leg whose own family is still empty starts from the first one's.
+Two runs of one commit measured it on 2026-12-31,
+`53027713528` with empty families and `53030029054` with filled ones:
+`lint.android` took 212 s and then 78 s,
+and `test.instrumented.build` 180 s and then 67 s.
+The lint family holds 11 MB and the device tests' 45 MB.
 The save runs only when the digest differs from the restored key's.
 Before the save,
 the step reads the entry names Gradle logs as loaded or stored at info level and removes every other entry file
@@ -160,10 +191,10 @@ The step prints the kept and removed file counts and byte sizes.
 The program is `package/monorepo-task/core-exec/src/ci-push-checks-android-app-gradle-build-cache.ts`.
 `music-player-release.yml` does not take this family.
 
-`.github/workflows/cache-prune.yml` holds the family as
-`/^(?<family>music-player-gradle-build-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u`
+`.github/workflows/cache-prune.yml` holds the families as
+`/^(?<family>music-player-gradle-(?:build|lint|device-tests)-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u`
 in `package/monorepo-task/core-exec/src/cache-prune-rules.ts`,
-so the prune keeps its newest entry on each ref and deletes the superseded ones.
+so the prune keeps each one's newest entry on each ref and deletes the superseded ones.
 
 ## Amended 2026-12-16T17:34:03-05:00: `npm-release.yml` compiles no wrapper, so its cache is gone
 
@@ -686,6 +717,68 @@ and the entry can put any file on the machine
 - The entry is read every few minutes,
   so the size limit of the cache removes others first,
   and `cache-prune.yml` keeps only the newest copy.
+
+## What the slowest lint rule worked out
+
+The Oxlint job of `push-checks.yml` restores and stores `node_modules/.cache/prefer-readonly-parameter-type`,
+the results of our rule `prefer-readonly-parameter-types`,
+as the family `readonly-parameter-evidence-v1`.
+The entry is about 12 MB.
+
+- The rule took between 88% and 99.8% of the lint time in eight packages measured on 2026-12-31.
+  All other rules together took under a second in most of them.
+- Every package on one machine,
+  four at once:
+  635 seconds of linting without the results and 274 with them (run 53010415521),
+  and 192 in a second run with them (run 53015007846).
+  Without and with them each package got the same verdict.
+- An outdated result is never used.
+  The rule ties each one to the exact text of every file it rests on,
+  to the lock file and to its own code
+  ([its README](../../package/oxlint-plugin/prefer-readonly-parameter-type/README.md#demand-and-cache-boundaries)),
+  and works it out again when one of them changed.
+  So a change of `pnpm-lock.yaml`,
+  of which `main` had one to seven a day in the last week of 2026,
+  makes one run slow and no run wrong.
+- The nightly run restores nothing.
+  It lints every package from nothing,
+  so a wrong result could stay unnoticed for one day at most,
+  and what it stores holds no leftovers.
+- The key ends with the digest of all results,
+  so a run that worked out nothing new stores nothing.
+- Only a run on a single machine stores.
+  Each of several would store its own part,
+  and the newest part would stand for the whole.
+
+## The desktop notification library
+
+The action `.github/actions/desktop-notification-library` gives three jobs of `push-checks.yml` the Rust library of
+`package/desktop-notification/core` an earlier run of `main` compiled:
+`package-tests`,
+`oxlint-packages` and `heavy-linux`.
+In run `53024264411` on 2026-12-31 eight of their machines compiled it,
+32 to 57 seconds each and 323 seconds together,
+although nothing in it had changed.
+The library is 2 MB.
+
+Its key is `desktop-notification-library-v1-<runner.os>-<runner.arch>-<compiler>-<digest>`.
+`<compiler>` is the release `rustc` names,
+because some of these jobs install the locked nightly and the others use the machine's own compiler;
+without it each would delete the other's entry as superseded.
+`<digest>` covers the files of the crates `c-library` and `core-rust`,
+`.cargo/config.toml`,
+the whole version of the compiler and the settings for Cargo in the environment,
+as `package/desktop-notification/core/src/what-the-library-is-built-from.ts` works it out.
+
+The build program `bin/build-rust-library.ts` works the digest out again and compares it with the one stored beside the
+library,
+so a restored library is used only when it is the one this machine would compile.
+That also spares the build on a person's computer when nothing has changed.
+A unit test asks Cargo for the crates the library is compiled from,
+and fails when one of this repository is missing in the digest.
+Only `main` stores,
+as everywhere in this document,
+and only when a job ends green.
 
 ## Rules for the music player workflows
 

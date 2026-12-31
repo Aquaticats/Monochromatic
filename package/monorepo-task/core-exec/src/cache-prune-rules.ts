@@ -31,8 +31,9 @@ export const FAMILIES: readonly RegExp[] = [
   /^(?<family>music-player-alpine-[A-Za-z0-9]+)-rustc_/u,
   // The Gradle key has no toolchain date: the family is the runner, then a 64-digit hash.
   /^(?<family>music-player-gradle-v[12]-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
-  // The Android app's Gradle build cache: the runner is the family, and the digest of its entry names follows it.
-  /^(?<family>music-player-gradle-build-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
+  // The Gradle results each leg of the Android app's job keeps: the leg's work and the runner are the family, and the digest
+  // of the entry names follows them.
+  /^(?<family>music-player-gradle-(?:build|lint|device-tests)-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
   // The Android app's Rust part caches: the role, the runner's operating system and architecture are the family, and the
   // digest of the lock rows the tasks use and the digest hashFiles makes of the other inputs follow it.
   /^(?<family>music-player-android-rust-v1-[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}(?:-[0-9a-f]{64})?$/u,
@@ -58,6 +59,17 @@ export const FAMILIES: readonly RegExp[] = [
   // The copy of this repository every job starts from, saved by store-the-repository-for-the-next-jobs.yml: one family, and
   // the run that stored it follows it.
   /^(?<family>stored-repository-v1)-[0-9]+-[0-9]+$/u,
+  // The build folder of the Git wrapper's ZFS tests that restart a guest, saved by git-wrapper-zfs-worktree-tests.yml: the
+  // operating system is the family, and the hash of the wrapper's Cargo.lock follows it. Three copies held 2.2 GB on
+  // 2026-12-31, of which a restore could reach one.
+  /^(?<family>zfs-restart-cargo-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
+  // What the lint rule prefer-readonly-parameter-types worked out, restored and saved by push-checks.yml: one family, and the
+  // digest `hashFiles` makes of all its results follows it.
+  /^(?<family>readonly-parameter-evidence-v1)-[0-9a-f]{64}$/u,
+  // The Rust library of desktop-notification/core, restored and saved by the action desktop-notification-library: the runner
+  // and the compiler's release are the family, because the jobs of one run use two compilers, and the digest of what the
+  // library is built from follows them.
+  /^(?<family>desktop-notification-library-v1-[A-Za-z0-9]+-[A-Za-z0-9]+-[0-9A-Za-z.-]+)-[0-9a-f]{64}$/u,
 ];
 /* oxlint-enable no-restricted-syntax/no-regex */
 

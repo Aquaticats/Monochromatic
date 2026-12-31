@@ -281,6 +281,7 @@ both programs use them through [the crate they share](../shared-by-client-and-se
 
 ## Install and set the defaults
 
+Released archives are built by [the Browser Selector release workflow](https://github.com/Aquaticats/Monochromatic/blob/main/.github/workflows/browser-selector-release.yml) and listed at [the Browser Selector releases](https://github.com/Aquaticats/Monochromatic/releases?q=browser-selector).
 Builds use the system GIO 2.66 or newer and SQLite development libraries,
 Rust,
 and `pkg-config`.
@@ -306,7 +307,11 @@ A server of the previous build that still runs is replaced by the next link.
 The client accepts one HTTP URL,
 HTTPS URL,
 native file URI,
-or local path.
+or local path,
+or prints how to use it for `--help`.
+`--version` prints a program's name and the package's version,
+for the client,
+the server and the helper alike.
 
 The install task also makes **Browser Selector** the default handler for every type its desktop entry declares
 (`x-scheme-handler/http`,
