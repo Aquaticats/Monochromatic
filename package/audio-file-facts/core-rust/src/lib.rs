@@ -14,8 +14,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export { orderedGroups, readFacts } from './public_api.ts';
-//! export type { AudioFileFacts, FactGroup, FactRow, KnownByTheApp } from './public_types.ts';
+//! export { orderedGroups } from './ordering.rs';
+//! export { readFacts } from './reading.rs';
+//! export type { AudioFileFacts, FactGroup, FactRow, KnownByTheApp } from './public_types.rs';
 //! ```
 
 /// What:
@@ -27,7 +28,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './chapter_facts.ts';
+/// import './chapter_facts.rs';
 /// ```
 mod chapter_facts;
 
@@ -40,7 +41,7 @@ mod chapter_facts;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './aiff_info.ts';
+/// import './aiff_info.rs';
 /// ```
 mod aiff_info;
 /// What:
@@ -53,7 +54,7 @@ mod aiff_info;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // test-only module: import './ffprobe_facts.ts';
+/// // test-only module: import './ffprobe_facts.rs';
 /// ```
 #[cfg(test)]
 mod ffprobe_facts;
@@ -68,7 +69,7 @@ mod ffprobe_facts;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './flac_info.ts';
+/// import './flac_info.rs';
 /// ```
 mod flac_info;
 /// What:
@@ -80,7 +81,7 @@ mod flac_info;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './id3v1.ts';
+/// import './id3v1.rs';
 /// ```
 mod id3v1;
 /// What:
@@ -92,7 +93,7 @@ mod id3v1;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './id3v2.ts';
+/// import './id3v2.rs';
 /// ```
 mod id3v2;
 /// What:
@@ -105,7 +106,7 @@ mod id3v2;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './matroska.ts';
+/// import './matroska.rs';
 /// ```
 mod matroska;
 /// What:
@@ -118,7 +119,7 @@ mod matroska;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './mp4.ts';
+/// import './mp4.rs';
 /// ```
 mod mp4;
 /// What:
@@ -129,7 +130,7 @@ mod mp4;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './ordering.ts';
+/// import './ordering.rs';
 /// ```
 mod ordering;
 /// What:
@@ -140,7 +141,7 @@ mod ordering;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './pair_rows.ts';
+/// import './pair_rows.rs';
 /// ```
 mod pair_rows;
 /// What:
@@ -152,7 +153,7 @@ mod pair_rows;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './picture_facts.ts';
+/// import './picture_facts.rs';
 /// ```
 mod picture_facts;
 /// What:
@@ -163,7 +164,7 @@ mod picture_facts;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './public_types.ts';
+/// import './public_types.rs';
 /// ```
 mod public_types;
 /// What:
@@ -174,7 +175,7 @@ mod public_types;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './raw_tag_meanings.ts';
+/// import './raw_tag_meanings.rs';
 /// ```
 mod raw_tag_meanings;
 /// What:
@@ -185,7 +186,7 @@ mod raw_tag_meanings;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './rear_tags.ts';
+/// import './rear_tags.rs';
 /// ```
 mod rear_tags;
 /// What:
@@ -197,7 +198,7 @@ mod rear_tags;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './vorbis_comments.ts';
+/// import './vorbis_comments.rs';
 /// ```
 mod vorbis_comments;
 
@@ -210,7 +211,7 @@ mod vorbis_comments;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './ogg.ts';
+/// import './ogg.rs';
 /// ```
 mod ogg;
 /// What:
@@ -223,7 +224,7 @@ mod ogg;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './reading.ts';
+/// import './reading.rs';
 /// ```
 mod reading;
 /// What:
@@ -234,7 +235,7 @@ mod reading;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './row_bag.ts';
+/// import './row_bag.rs';
 /// ```
 mod row_bag;
 /// What:
@@ -245,7 +246,7 @@ mod row_bag;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './standard_tag_entry.ts';
+/// import './standard_tag_entry.rs';
 /// ```
 mod standard_tag_entry;
 /// What:
@@ -257,7 +258,7 @@ mod standard_tag_entry;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './standard_tag_table.ts';
+/// import './standard_tag_table.rs';
 /// ```
 mod standard_tag_table;
 /// What:
@@ -268,7 +269,7 @@ mod standard_tag_table;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './tag_gathering.ts';
+/// import './tag_gathering.rs';
 /// ```
 mod tag_gathering;
 /// What:
@@ -278,7 +279,7 @@ mod tag_gathering;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './tag_values.ts';
+/// import './tag_values.rs';
 /// ```
 mod tag_values;
 /// What:
@@ -288,7 +289,7 @@ mod tag_values;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './tags.ts';
+/// import './tags.rs';
 /// ```
 mod tags;
 /// What:
@@ -299,7 +300,7 @@ mod tags;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './wave_info.ts';
+/// import './wave_info.rs';
 /// ```
 mod wave_info;
 /// What:
@@ -311,7 +312,7 @@ mod wave_info;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import './words.ts';
+/// import './words.rs';
 /// ```
 mod words;
 
@@ -324,7 +325,7 @@ mod words;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { factsFromFfprobeJson } from './ffprobe_facts.ts';
+/// import { factsFromFfprobeJson } from './ffprobe_facts.rs';
 /// ```
 #[cfg(test)]
 use ffprobe_facts::facts_from_ffprobe_json;
@@ -337,7 +338,7 @@ use ffprobe_facts::facts_from_ffprobe_json;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { orderedGroups } from './ordering.ts';
+/// export { orderedGroups } from './ordering.rs';
 /// ```
 pub use ordering::ordered_groups;
 /// What:
@@ -348,7 +349,7 @@ pub use ordering::ordered_groups;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export type { AudioFileFacts } from './public_types.ts';
+/// export type { AudioFileFacts } from './public_types.rs';
 /// ```
 pub use public_types::AudioFileFacts;
 /// What:
@@ -359,7 +360,7 @@ pub use public_types::AudioFileFacts;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export type { FactGroup } from './public_types.ts';
+/// export type { FactGroup } from './public_types.rs';
 /// ```
 pub use public_types::FactGroup;
 /// What:
@@ -370,7 +371,7 @@ pub use public_types::FactGroup;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export type { FactRow } from './public_types.ts';
+/// export type { FactRow } from './public_types.rs';
 /// ```
 pub use public_types::FactRow;
 /// What:
@@ -381,7 +382,7 @@ pub use public_types::FactRow;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export type { KnownByTheApp } from './public_types.ts';
+/// export type { KnownByTheApp } from './public_types.rs';
 /// ```
 pub use public_types::KnownByTheApp;
 /// What:
@@ -391,7 +392,7 @@ pub use public_types::KnownByTheApp;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { readFacts } from './reading.ts';
+/// export { readFacts } from './reading.rs';
 /// ```
 pub use reading::read_facts;
 
@@ -427,7 +428,7 @@ uniffi::setup_scaffolding!();
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './ffprobe_facts_tests.ts';
+/// // import './ffprobe_facts_tests.rs';
 /// ```
 #[cfg(test)]
 #[path = "ffprobe_facts_tests.rs"]
@@ -442,7 +443,7 @@ mod ffprobe_facts_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './file_fixtures_tests.ts';
+/// // import './file_fixtures_tests.rs';
 /// ```
 #[cfg(test)]
 #[path = "file_fixtures_tests.rs"]
@@ -455,7 +456,7 @@ mod file_fixtures_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './invented_container_builders.ts';
+/// // import './invented_container_builders.rs';
 /// ```
 #[cfg(test)]
 mod invented_container_builders;
@@ -467,7 +468,7 @@ mod invented_container_builders;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './invented_file_builders.ts';
+/// // import './invented_file_builders.rs';
 /// ```
 #[cfg(test)]
 mod invented_file_builders;
@@ -479,7 +480,7 @@ mod invented_file_builders;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './speed_tests.ts';
+/// // import './speed_tests.rs';
 /// ```
 #[cfg(test)]
 #[path = "speed_tests.rs"]
@@ -491,7 +492,7 @@ mod speed_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './lib_tests.ts';
+/// // import './lib_tests.rs';
 /// ```
 #[cfg(test)]
 #[path = "lib_tests.rs"]
@@ -504,7 +505,7 @@ mod tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './wave_tests.ts';
+/// // import './wave_tests.rs';
 /// ```
 #[cfg(test)]
 #[path = "wave_tests.rs"]
@@ -518,7 +519,7 @@ mod wave_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './fixture_rows_tests.ts';
+/// // import './fixture_rows_tests.rs';
 /// ```
 #[cfg(test)]
 mod fixture_rows_tests;
@@ -530,7 +531,7 @@ mod fixture_rows_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './tag_boundaries_tests.ts';
+/// // import './tag_boundaries_tests.rs';
 /// ```
 #[cfg(test)]
 mod tag_boundaries_tests;
@@ -543,7 +544,7 @@ mod tag_boundaries_tests;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './file_access_tests.ts';
+/// // import './file_access_tests.rs';
 /// ```
 #[cfg(test)]
 mod file_access_tests;

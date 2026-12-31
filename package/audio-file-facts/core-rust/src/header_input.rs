@@ -292,7 +292,7 @@ impl<R: Read + Seek> Seek for HeaderInput<R> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // import './header_input_tests.ts';
+/// // import './header_input_tests.rs';
 /// ```
 #[cfg(test)]
 #[path = "header_input_tests.rs"]
