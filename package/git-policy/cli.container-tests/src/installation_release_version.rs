@@ -12,6 +12,9 @@
 //! // import { wrapperToolName, rootModesFirstRelease, compareReleases, ... } from './native-install-steps-the-release-version.ts';
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
+use monochromatic_javascript_text::javascript_order as compare_utf16_text;
+
 /// Import the shared refusal type the captured TypeScript throws for a malformed release.
 ///
 /// In TS you'd write (pseudocode):
@@ -572,128 +575,6 @@ fn parse_release(version: &str) -> Result<ParsedRelease, InstallationGateError> 
         core,
         prerelease,
     });
-}
-
-/// What:
-///  `compare_utf16_text` orders two prerelease identifiers by JavaScript string comparison.
-/// Why:
-///  JavaScript compares strings by UTF-16 code unit order,
-///  which can differ from Rust's UTF-8 code point order for supplementary characters.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function compareUtf16Text(left: string, right: string): number {
-///   return left === right ? 0 : left < right ? -1 : 1;
-/// }
-/// ```
-fn compare_utf16_text(
-    left_text: &str,
-    right_text: &str,
-) -> Ordering {
-    // What:
-    //  `.encode_utf16()` yields an iterator of UTF-16 code units (siblings `.chars()` and `.bytes()`).
-    // Why:
-    //  JavaScript string comparison reads UTF-16 code units.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const leftUnits = [...left].map(c => c.charCodeAt(0));
-    // ```
-    let mut left_units = left_text.encode_utf16();
-    // What: `right_units` walks the other identifier's UTF-16 code units.
-    // Why:  Each unit pair decides the lexical order.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const rightUnits = [...right].map(c => c.charCodeAt(0));
-    // ```
-    let mut right_units = right_text.encode_utf16();
-    // What:
-    //  `loop` compares one unit from each side until one ends or they differ.
-    // Why:
-    //  This is the captured ternary `left < right ? -1 : 1` after equality.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // while (true) { ... }
-    // ```
-    loop {
-        // What:
-        //  The tuple pattern inspects `.next()` on both unit iterators at once.
-        // Why:
-        //  A missing unit on one side decides the shorter order.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const a = leftUnits.shift(); const b = rightUnits.shift();
-        // ```
-        match (left_units.next(), right_units.next()) {
-            (None, None) => {
-                // What: Both identifiers ended together, so they are equal.
-                // Why:
-                //  This is the captured `left === right ? 0` branch.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return 0;
-                // ```
-                return Ordering::Equal;
-            }
-            (None, Some(_right_unit)) => {
-                // What: The left identifier ended first, so it sorts lower.
-                // Why:
-                //  A shorter prefix is below the longer text under JavaScript comparison.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return -1;
-                // ```
-                return Ordering::Less;
-            }
-            (Some(_left_unit), None) => {
-                // What: The right identifier ended first, so the left sorts higher.
-                // Why:
-                //  The captured `left < right` is false, so the answer is positive.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // return 1;
-                // ```
-                return Ordering::Greater;
-            }
-            (Some(left_unit), Some(right_unit)) => {
-                // What: Compare the two current UTF-16 code units.
-                // Why:  The first differing unit decides the answer.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (a < b) return -1; if (a > b) return 1;
-                // ```
-                if left_unit < right_unit {
-                    // What: A smaller left unit sorts the left identifier lower.
-                    // Why:
-                    //  Lexical order is decided at the first differing unit.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // return -1;
-                    // ```
-                    return Ordering::Less;
-                }
-                if left_unit > right_unit {
-                    // What: A larger left unit sorts the left identifier higher.
-                    // Why:
-                    //  The captured TypeScript returns positive for the same comparison.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // return 1;
-                    // ```
-                    return Ordering::Greater;
-                }
-            }
-        }
-    }
 }
 
 /// What:

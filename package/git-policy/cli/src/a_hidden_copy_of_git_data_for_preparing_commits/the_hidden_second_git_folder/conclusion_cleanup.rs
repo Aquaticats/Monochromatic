@@ -133,9 +133,9 @@ pub fn resolve_pseudoref(
         return None;
     }
     let text: &str = std::str::from_utf8(output.stdout.as_slice()).ok()?;
-    return Some(String::from(crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript(
-        text,
-    )));
+    return Some(String::from(
+        monochromatic_javascript_text::trim_javascript(text),
+    ));
 }
 
 /// What:

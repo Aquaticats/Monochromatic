@@ -171,11 +171,7 @@ fn bool_or_int_true(value: &str) -> bool {
 /// Number(value)
 /// ```
 fn javascript_number(value: &str) -> f64 {
-    let trimmed: &str = value.trim();
-    if trimmed.is_empty() {
-        return 0.0;
-    }
-    return trimmed.parse::<f64>().unwrap_or(f64::NAN);
+    return monochromatic_javascript_text::parse_javascript_number(value);
 }
 
 /// What:

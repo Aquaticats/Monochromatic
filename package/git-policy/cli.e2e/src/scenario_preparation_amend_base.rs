@@ -63,7 +63,7 @@ use crate::trace_replay_content::synthesize_text;
 ///  The imported names used below.
 /// Why:
 ///  This module uses them through the shared workspace.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+use monochromatic_javascript_text::trim_javascript;
 
 /// What:
 ///  Commit one setup change with real Git so an amend has a token-free commit to replace.

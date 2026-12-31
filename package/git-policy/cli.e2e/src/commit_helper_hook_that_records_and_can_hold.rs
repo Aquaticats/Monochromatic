@@ -70,7 +70,7 @@ use crate::commit_helper_marker_barrier::{
 /// ```ts
 /// import { trimJavascriptWhitespace } from './seeded-random-number-text.ts';
 /// ```
-use crate::seeded_random_number_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `output_of_within_bound` starts one command,
 ///  waits for it on this thread up to a ceiling of its own and answers its exit status

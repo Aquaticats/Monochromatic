@@ -46,8 +46,9 @@ use crate::seeded_random_javascript_text::JavaScriptText;
 use crate::seeded_random_number_text::{
     is_safe_integer,
     javascript_number_to_string,
-    trim_javascript_whitespace,
 };
+/// Import the trim of both ends as JavaScript does it.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:
 ///  The number one greater than the largest seed,

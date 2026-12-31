@@ -13,6 +13,9 @@
 //! // import { readResolution, refusalLine } from './native-sidecar-lock-check.ts';
 //! ```
 
+/// Import the trim of both ends as JavaScript does it.
+use monochromatic_javascript_text::trim_javascript as js_trim;
+
 /// Import Cargo label and metadata readers.
 use crate::sidecar_locks_packages::{
     dependency_packages,
@@ -53,23 +56,6 @@ use std::time::Duration;
 /// const CARGO_QUERY_BOUND = 600_000;
 /// ```
 pub const CARGO_QUERY_BOUND: Duration = Duration::from_secs(600);
-
-/// What:
-///  Remove surrounding JavaScript whitespace,
-///  including a byte-order mark,
-///  from one line.
-/// Why:
-///  `refusalLine` trims each line before selecting Cargo's first error line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function jsTrim(line: string): string { return line.trim(); }
-/// ```
-fn js_trim(text: &str) -> &str {
-    return text.trim_matches(|character: char| -> bool {
-        return character.is_whitespace() || character == '\u{feff}';
-    });
-}
 
 /// What:
 ///  The first `error:` line Cargo printed,

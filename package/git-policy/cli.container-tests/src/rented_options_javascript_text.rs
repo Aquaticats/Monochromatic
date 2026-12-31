@@ -22,61 +22,6 @@
 pub const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 
 /// What:
-///  `is_javascript_whitespace` reports whether one character belongs to ECMAScript's trimmed set.
-/// Why:
-///  JavaScript's `String.prototype.trim` removes U+FEFF but not U+0085,
-///  while Rust's `char::is_whitespace` does the reverse for those two.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const WHITESPACE = new Set(['\t', '\n', '\u000b', '\f', '\r', ' ', '\u00a0', '\u1680', '\u2028', '\u2029', '\u202f', '\u205f', '\u3000', '\ufeff', ...range(0x2000, 0x200a)]);
-/// whitespace.has(character);
-/// ```
-fn is_javascript_whitespace(character: char) -> bool {
-    return matches!(
-        character,
-        '\u{0009}'
-            | '\u{000A}'
-            | '\u{000B}'
-            | '\u{000C}'
-            | '\u{000D}'
-            | '\u{0020}'
-            | '\u{00A0}'
-            | '\u{1680}'
-            | '\u{2000}'
-            ..='\u{200A}'
-                | '\u{2028}'
-                | '\u{2029}'
-                | '\u{202F}'
-                | '\u{205F}'
-                | '\u{3000}'
-                | '\u{FEFF}'
-    );
-}
-
-/// What:
-///  `trim_javascript_whitespace` removes ECMAScript whitespace from both ends of text.
-/// Why:
-///  The samples reader and the not-run control reader trim their lines with JavaScript rules.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// return text.trim();
-/// ```
-pub fn trim_javascript_whitespace(text: &str) -> &str {
-    // What: `trim_matches` borrows slices from each end while the predicate accepts the character.
-    // Why:  no allocation is needed because both ends are slices of the input.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return text.trim();
-    // ```
-    return text
-        .trim_start_matches(is_javascript_whitespace)
-        .trim_end_matches(is_javascript_whitespace);
-}
-
-/// What:
 ///  `is_ascii_digits` reports whether text holds at least one decimal digit and nothing else.
 /// Why:
 ///  The stamp,
@@ -162,120 +107,11 @@ pub(crate) fn parse_digit_run_as_number(digits: &str) -> f64 {
 /// }
 /// ```
 pub fn parse_javascript_number(word: &str) -> Option<f64> {
-    // What: `trim_javascript_whitespace` borrows the trimmed JavaScript text as a slice.
-    // Why:  Number() trims whitespace before reading its word.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text = word.trim();
-    // ```
-    let text: &str = trim_javascript_whitespace(word);
-    if text.is_empty() {
-        return Some(0.0);
-    }
-    if text == "Infinity" || text == "+Infinity" {
-        return Some(f64::INFINITY);
-    }
-    if text == "-Infinity" {
-        return Some(f64::NEG_INFINITY);
-    }
-    // What: `strip_prefix` returns the text after `0x` when the case matches, or `None`.
-    // Why:  the three radix prefixes are unsigned and have their own digit alphabets.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const hex = text.startsWith('0x') || text.startsWith('0X') ? text.slice(2) : null;
-    // ```
-    if let Some(rest_hex) = text
-        .strip_prefix("0x")
-        .or_else(|| return text.strip_prefix("0X"))
-    {
-        return parse_radix_digits(rest_hex, 16);
-    }
-    if let Some(rest_binary) = text
-        .strip_prefix("0b")
-        .or_else(|| return text.strip_prefix("0B"))
-    {
-        return parse_radix_digits(rest_binary, 2);
-    }
-    if let Some(rest_octal) = text
-        .strip_prefix("0o")
-        .or_else(|| return text.strip_prefix("0O"))
-    {
-        return parse_radix_digits(rest_octal, 8);
-    }
-    // What: `chars().all` checks that every character belongs to a decimal Number spelling.
-    // Why:  Rust's float parser accepts `inf` and `NaN`, which the TypeScript Number() spellings here must not.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (![...text].every((c) => '0123456789+-.eE'.includes(c))) return NaN;
-    // ```
-    let decimal_shape: bool = text
-        .chars()
-        .all(|character| return "0123456789+-.eE".contains(character));
-    if !decimal_shape {
-        // What: `None` represents JavaScript's `NaN` result for an unparsable word.
-        // Why:  a safe-integer check on NaN rejects it like a missing count.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return NaN;
-        // ```
+    let value: f64 = monochromatic_javascript_text::parse_javascript_number(word);
+    if value.is_nan() {
         return None;
     }
-    // What: `text.parse::<f64>()` reads the decimal spelling with the standard IEEE algorithm.
-    // Why:  JavaScript Number() rounds decimal values the same way.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Number(text);
-    // ```
-    match text.parse::<f64>() {
-        Ok(value) => {
-            return Some(value);
-        }
-        Err(_error) => {
-            return None;
-        }
-    }
-}
-
-/// What:
-///  `parse_radix_digits` converts a non-empty run in one radix to an `f64` value.
-/// Why:
-///  JavaScript Number() accepts `0x`,
-///  `0b` and `0o` prefixes without a sign.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const digits = text.slice(2);
-/// if (digits === '') return NaN;
-/// return Number.parseInt(digits, radix);
-/// ```
-fn parse_radix_digits(
-    digits: &str,
-    radix: u32,
-) -> Option<f64> {
-    if digits.is_empty() {
-        return None;
-    }
-    // What: `u128::from_str_radix` reads the digits into a wide integer before converting to `f64`.
-    // Why:  the test corpus only holds small radix words, and a wide integer covers all of them.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const value = Number.parseInt(digits, radix);
-    // return Number.isNaN(value) ? undefined : value;
-    // ```
-    match u128::from_str_radix(digits, radix) {
-        Ok(value) => {
-            return Some(value as f64);
-        }
-        Err(_error) => {
-            return None;
-        }
-    }
+    return Some(value);
 }
 
 /// What:

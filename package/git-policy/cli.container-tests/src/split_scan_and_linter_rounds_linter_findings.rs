@@ -11,7 +11,7 @@
 //! ```
 
 /// Import the ECMAScript trimming rule the captured reader uses.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import serialization for the public finding record.
 use serde::Serialize;
 /// Import the JSON tree for parsing one linter line.

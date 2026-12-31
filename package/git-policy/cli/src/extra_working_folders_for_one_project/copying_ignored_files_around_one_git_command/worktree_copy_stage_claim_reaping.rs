@@ -43,7 +43,8 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_journal_names_and_shapes::TEMPORARY_SUFFIX;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::token_owner_is_dead;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_around_one_git_command::worktree_copy_recovery_destinations::RecoveryDestinations;
-use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order;
+/// Import the order in which JavaScript sorts strings.
+use monochromatic_javascript_text::javascript_order as js_order;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_claim::claim_names;
 /// What one pass does with the stage of one dead claim,
 /// which lives beside this file so this one stays under the line limit.

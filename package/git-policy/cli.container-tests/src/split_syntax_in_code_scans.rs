@@ -17,6 +17,9 @@
 //! // import { declaresAType, reExportedPathOf, reExportsAName, textOutsideItsCommentsAndLiterals, writesField, writesParameter } from './the-crate-split-rounds-left-code-scans.ts';
 //! ```
 
+/// Import the trim of the start as JavaScript does it.
+use monochromatic_javascript_text::trim_javascript_start as trim_start_javascript;
+
 /// Import the shared UTF-16 length helper.
 /// What:
 ///     `utf16_len` counts JavaScript string code units.
@@ -29,18 +32,6 @@
 /// text.length;
 /// ```
 use crate::module_index_text_units::utf16_len;
-/// Import the shared ECMAScript trimming rule.
-/// What:
-///     `trim_javascript_whitespace` trims the JavaScript whitespace set from both ends.
-///     The sibling `str::trim` differs on U+FEFF and U+0085.
-/// Why:
-///     The captured scans call JavaScript `trim` on lines and re-export paths.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// line.trim();
-/// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the non-code piece scanner from the comments module.
 /// What:
 ///     `non_code_pieces_in` finds every literal,
@@ -66,10 +57,19 @@ use crate::split_syntax_in_code_comments::non_code_pieces_in;
 /// ```ts
 /// import { trimStartJavaScript, wordsOf } from './the-crate-split-rounds-left-lines.ts';
 /// ```
-use crate::split_syntax_in_code_lines::{
-    trim_start_javascript,
-    words_of,
-};
+use crate::split_syntax_in_code_lines::words_of;
+/// Import the shared ECMAScript trimming rule.
+/// What:
+///     `trim_javascript_whitespace` trims the JavaScript whitespace set from both ends.
+///     The sibling `str::trim` differs on U+FEFF and U+0085.
+/// Why:
+///     The captured scans call JavaScript `trim` on lines and re-export paths.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// line.trim();
+/// ```
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// Words that may stand before `struct` or `enum` in a type declaration.
 ///

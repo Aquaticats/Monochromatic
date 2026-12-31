@@ -18,6 +18,9 @@ toml = { workspace = true }
 # The release guard reads the deployed command word from the wrapper itself.
 monochromatic-git-policy-cli = { path = "../cli", version = "=0.6.1-alpha.153" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
+# The ECMAScript text rules shared by the Git packages and the mutation tooling: trim, Number,
+# UTF-16 order, JSON string quoting and Math.min and Math.max. Defined once in that package.
+monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
 
 # Shared engine owns the same Podman options across Git, the gate and campaigns.
 monochromatic-mutation-test-cli-cargo-mutants = { path = "../../mutation-test/cli-cargo-mutants", version = "=0.0.0" }

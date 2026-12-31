@@ -67,6 +67,8 @@ use monochromatic_mutation_test_cli_cargo_mutants::container_options_limits::{
 use crate::gate_checks_error::NativeVerificationError;
 /// Import the test base entry point and its refusal type.
 use crate::gate_checks_test_base::ensure_test_base;
+/// Import the command outcome type.
+use crate::gate_checks_test_base_layers::TestBaseCommandOutcome;
 /// Import the test base layer seam,
 /// its request and its error type.
 ///
@@ -92,12 +94,10 @@ use crate::gate_checks_test_base_layers::{
     TestBaseLocations,
     run_command_checked,
 };
-/// Import the command outcome type.
-use crate::gate_checks_test_base_layers::TestBaseCommandOutcome;
 /// Import JavaScript whitespace trimming for printed line checks.
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import trailing JavaScript whitespace trimming for printed lines.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript_end;
+use monochromatic_javascript_text::trim_javascript_end;
 
 /// Option that names an existing gate base image instead of asking for one.
 ///

@@ -10,7 +10,7 @@
 //! ```
 
 /// Import the JavaScript-compatible trim used on captured stderr.
-use crate::mutation_units_text::javascript_trim;
+use monochromatic_javascript_text::trim_javascript as javascript_trim;
 
 /// What:
 ///  Describe how starting one transient unit ended.

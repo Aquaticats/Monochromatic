@@ -28,7 +28,8 @@
 //! const record = readProcessRecord(pid);   // { kind: 'found', record } | { kind: 'gone' } | { kind: 'blind', errno }
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+/// Import the trim of both ends as JavaScript does it.
+use monochromatic_javascript_text::trim_javascript;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 
 /// How many fields after the command name `/proc/<pid>/stat` carries.

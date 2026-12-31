@@ -51,10 +51,9 @@ use crate::commit_invariants_observation::{
 /// ```ts
 /// import { javascriptNumberToString, trimJavaScriptWhitespace } from './seeded-random-number-text';
 /// ```
-use crate::seeded_random_number_text::{
-    javascript_number_to_string,
-    trim_javascript_whitespace,
-};
+use crate::seeded_random_number_text::javascript_number_to_string;
+/// Import the trim of both ends as JavaScript does it.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:
 ///  Number of code units shown for digests and commit IDs in diagnostics.

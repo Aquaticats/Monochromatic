@@ -12,6 +12,10 @@
 //! const moved = await moveAside({ commonDir, record, movedName }); // undefined when the record vanished
 //! ```
 
+/// Import the order in which JavaScript sorts strings,
+/// for a sort over names.
+use monochromatic_javascript_text::by_javascript_order as by_js_order;
+
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
@@ -230,6 +234,6 @@ pub fn unreadable_record_names(common_dir: &Path) -> Result<Vec<String>, Worktre
                 .into_owned(),
         );
     }
-    names.sort_by(crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::by_js_order);
+    names.sort_by(by_js_order);
     return Ok(names);
 }

@@ -201,7 +201,7 @@ pub fn parse_launcher_options(
             return Err(LauncherOptionsError::Tooling(
                 crate::mutation_arguments_error::CargoMutantsToolingError::new(format!(
                     "--setenv cannot set {name}; the launcher sets TMPDIR for every unit and --tmp-dir chooses it, got {}.",
-                    crate::mutation_arguments_json_text::javascript_json_string(accepted.as_str())
+                    monochromatic_javascript_text::javascript_json_string(accepted.as_str())
                 )),
             ));
         }
@@ -209,7 +209,7 @@ pub fn parse_launcher_options(
             return Err(LauncherOptionsError::Tooling(
                 crate::mutation_arguments_error::CargoMutantsToolingError::new(format!(
                     "--setenv cannot set {name}; the launcher forwards its own PATH to every unit, got {}.",
-                    crate::mutation_arguments_json_text::javascript_json_string(accepted.as_str())
+                    monochromatic_javascript_text::javascript_json_string(accepted.as_str())
                 )),
             ));
         }
@@ -217,7 +217,7 @@ pub fn parse_launcher_options(
             return Err(LauncherOptionsError::Tooling(
                 crate::mutation_arguments_error::CargoMutantsToolingError::new(format!(
                     "--setenv cannot set {name}; the launcher sets HOME for every unit, got {}.",
-                    crate::mutation_arguments_json_text::javascript_json_string(accepted.as_str())
+                    monochromatic_javascript_text::javascript_json_string(accepted.as_str())
                 )),
             ));
         }

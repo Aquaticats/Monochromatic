@@ -58,7 +58,7 @@ use crate::image_retention_scratch::NativeContext;
 /// Import the shared deadline of one rented gate step so the build and inspect commands are bounded like the other steps.
 use crate::remote_prepare_gate_step::RENTED_GATE_STEP_DEADLINE_MILLISECONDS;
 /// Import the JavaScript-compatible trimmer so the inspected image ID loses the whitespace `podman image inspect` prints.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// Prepare the disposable build context and its repository snapshot for the test image.
 pub fn prepare_gate_image_context(

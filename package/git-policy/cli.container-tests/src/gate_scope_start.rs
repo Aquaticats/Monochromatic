@@ -137,7 +137,7 @@ use crate::release_smoke_paths::resolve_path;
 /// ```ts
 /// line.trim() !== ''
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import path handling for resolving the log folder.
 ///
 /// What:

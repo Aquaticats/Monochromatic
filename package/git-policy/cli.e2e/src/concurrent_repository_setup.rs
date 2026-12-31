@@ -113,7 +113,7 @@ use crate::concurrent_repository_real_git::{
 /// ```ts
 /// (await readFile(`${key}.pub`, 'utf8')).trim()
 /// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+use monochromatic_javascript_text::trim_javascript;
 
 /// What:
 ///  Committer name used by every scenario repository.

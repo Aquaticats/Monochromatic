@@ -73,29 +73,6 @@ const BASELINE_RUN: &str = "run";
 const BASELINE_SKIP: &str = "skip";
 
 /// What:
-///  `is_java_script_trim_whitespace(character: char) -> bool` matches the whitespace
-///  JavaScript `String.prototype.trim` removes.
-///       `char` is one Unicode scalar (sibling `u8` would split multi-byte text),
-///  and the result says whether the character is trimmed away.
-/// Why:
-///  The empty-filterset check trims the way TypeScript does before rejecting a blank expression.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// (c.trim() !== c) && c !== '\u0085';
-/// ```
-fn is_java_script_trim_whitespace(character: char) -> bool {
-    // What: Treat Unicode whitespace except next-line and the byte order mark as trimmed.
-    // Why:  JavaScript trims U+FEFF but not U+0085.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return (character.isWhitespace() && character !== '\u0085') || character === '\uFEFF';
-    // ```
-    return (character.is_whitespace() && character != '\u{85}') || character == '\u{feff}';
-}
-
-/// What:
 ///  `select_tests_arguments(command: &[String], filterset: &str) -> Result<Vec<String>, CargoMutantsToolingError>`
 ///  inserts the filterset and no-tests options before the first bare `--`.
 ///       The returned `Vec<String>` owns every argument and the inputs are borrowed.
@@ -117,10 +94,7 @@ pub fn select_tests_arguments(
     // ```ts
     // if (filterset.trim() === '') throw ...;
     // ```
-    if filterset
-        .trim_matches(is_java_script_trim_whitespace)
-        .is_empty()
-    {
+    if monochromatic_javascript_text::trim_javascript(filterset).is_empty() {
         // What: Refuse the empty expression with the captured sentence.
         // Why:  Callers compare the message bytes.
         //

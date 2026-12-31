@@ -20,7 +20,7 @@ use crate::remote_branch_commands::{
 /// Import the branch refusal type.
 use crate::remote_branch_error::RemoteBranchError;
 /// Import JavaScript whitespace trimming.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import filesystem helpers.
 use std::fs;
 /// Import path joining for filesystem checks and made worktree paths.

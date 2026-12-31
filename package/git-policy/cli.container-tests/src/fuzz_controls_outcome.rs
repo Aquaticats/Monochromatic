@@ -20,7 +20,7 @@
 /// ```ts
 /// line.trim();
 /// ```
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 
 /// What:
 ///  `NextestResultKind` names the two result line prefixes the reader counts.
