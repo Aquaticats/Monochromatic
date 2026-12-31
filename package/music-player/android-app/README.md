@@ -2082,6 +2082,28 @@ R8 keep rules name the new generated package:
 `-keep class <package>.uniffi.UniffiKt { public static *; }` for its lift functions,
 and `-keep class <package>.** { *; }` for its generated classes.
 
+## Shared row templates
+
+The template parser,
+evaluator,
+mistake sentences,
+typing help and parsed-template cache live in the shared
+[`row-templates`](../row-templates/README.md) crate.
+Android reaches it through JNI entries in
+[`rust/src/template_jni.rs`](rust/src/template_jni.rs)
+and a thin Kotlin binding in
+[`core/TemplateBridge.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TemplateBridge.kt);
+the Kotlin template engine copy is gone.
+A block of thirty-two neighboring rows evaluates as one batch call when its first row is composed,
+so a row that scrolls into view and every row of a list that opens in its middle have their line
+and final height in their first frame,
+and blocks far from the view are let go;
+one template edit reads its validation,
+mistakes,
+preview rows,
+fields,
+help and Settings lines from one snapshot call.
+
 ## The feedback overlay
 
 The transient feedback messages

@@ -5,6 +5,9 @@
     native <methods>;
 }
 
+# The template snapshot object is filled by field name from Rust through JNI.
+-keep class dev.monochromatic.musicplayer.core.TemplateSnapshot { *; }
+
 # The text solver calls back synchronously into Compose for glyph measurements and the final lines.
 -keepclassmembers class dev.monochromatic.musicplayer.HeadingMetrics {
     long ink(int, java.lang.String, float);

@@ -905,6 +905,40 @@ fn the_editor_reports_the_mistake_the_shared_row_templates_crate_reports() {
     );
 }
 
+/// What:
+/// `the_editor_reports_parsed_mistakes_beside_an_unfinished_formula` types a template whose first formula has a mistake and
+/// whose second formula is unfinished.
+/// Why:
+/// the editor tells every mistake of every formula that parsed,
+/// also while another formula cannot be parsed.
+#[test]
+fn the_editor_reports_parsed_mistakes_beside_an_unfinished_formula() {
+    let (app, _host) = fresh_window_at(443.0, 900.0);
+    crate::ui_settings::open_settings(&app);
+    app.invoke_settings_open_template(0);
+    advance(200);
+    let template = "$mi(nope)$ $mi(";
+    app.invoke_editor_text_edited(
+        template.into(),
+        template.len() as i32,
+        template.len() as i32,
+    );
+    advance(32);
+    let shown: Vec<String> = app
+        .get_editor_mistakes()
+        .iter()
+        .map(|line| return line.to_string())
+        .collect();
+    assert_eq!(
+        shown,
+        vec![
+            "mi has no field called nope. Pick a name from the Fields list.".to_string(),
+            "The $ at character 12 has no closing $. Add a $ where the formula ends.".to_string(),
+        ],
+        "the editor shows the parsed formula's mistake beside the unfinished formula's one"
+    );
+}
+
 #[test]
 fn typing_an_invalid_template_moves_neither_the_field_nor_the_field_list() {
     let (app, _host) = fresh_window_at(443.0, 900.0);

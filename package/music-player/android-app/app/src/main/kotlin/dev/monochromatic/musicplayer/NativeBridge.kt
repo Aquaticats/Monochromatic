@@ -10,6 +10,8 @@
 // ```
 package dev.monochromatic.musicplayer
 
+import dev.monochromatic.musicplayer.core.TemplateSnapshot
+
 // =============================================================================
 // File summary (folds in the old comment's domain content)
 // =============================================================================
@@ -51,6 +53,66 @@ package dev.monochromatic.musicplayer
  * shared role.
  */
 object NativeBridge {
+    /** Returns one template kind's label, default text and field triples from the shared row-templates crate. */
+    external fun nativeTemplateKindInfo(kind: Int): Array<String>
+
+    /** Returns one template editor state's whole derived snapshot from the shared row-templates crate. */
+    external fun nativeTemplateEditorSnapshot(
+        text: String,
+        kind: Int,
+        lastTrackRows: String,
+        lastPlaying: String,
+        titles: Array<String>,
+        files: Array<String>,
+        exts: Array<String>,
+        folders: Array<String>,
+        paths: Array<String>,
+        lengths: DoubleArray,
+        lengthPresent: ByteArray,
+        peaks: Array<String>,
+        places: IntArray,
+        placePresent: ByteArray,
+        totals: IntArray,
+        totalPresent: ByteArray,
+        selectionEnd: Int,
+        focused: Boolean,
+    ): TemplateSnapshot?
+
+    /** Evaluates a track rows template over a batch of tracks and returns one trimmed line per row. */
+    external fun nativeTemplateRowLines(
+        template: String,
+        paths: Array<String>,
+        folders: Array<String>,
+        lengths: DoubleArray,
+        lengthPresent: ByteArray,
+        peakDbtps: DoubleArray,
+        peakPresent: ByteArray,
+        peakExact: ByteArray,
+        unplayable: ByteArray,
+    ): Array<String>?
+
+    /** Evaluates one template for one track and returns `S` plus its shown text or `R` when refused. */
+    external fun nativeTemplateEvaluate(
+        template: String,
+        playing: Boolean,
+        title: String,
+        file: String,
+        ext: String,
+        folder: String,
+        path: String,
+        lengthPresent: Boolean,
+        length: Double,
+        peakPresent: Boolean,
+        peak: String,
+        placePresent: Boolean,
+        place: Int,
+        totalPresent: Boolean,
+        total: Int,
+    ): String?
+
+    /** Tells whether a caret offset lies inside one of a template's formulas. */
+    external fun nativeTemplateInsideFormula(text: String, caret: Int): Boolean
+
     /** Fit a pair of labels synchronously on the thread that owns the Compose text measurer. */
     external fun nativeHeading(
         host: Any,

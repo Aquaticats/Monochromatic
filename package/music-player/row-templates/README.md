@@ -11,7 +11,8 @@ evaluator and plain mistake sentences in `package/music-player/desktop-app`.
 This crate is now the single owner of that behavior.
 The desktop app depends on it by path.
 The crate knows neither Slint nor Android;
-a later change wires Android to it and deletes its Kotlin copy.
+Android calls it through JNI in `package/music-player/android-app/rust/src/template_jni.rs`,
+and its Kotlin copy is gone.
 
 Status:
 unapproved and non-final.
@@ -35,8 +36,8 @@ checks and measurements live in the round's report.
   `evaluate_template` and `evaluate_parsed_template` show a template's text or refuse it with its mistakes,
   and `template_mistakes` keeps parse mistakes while evaluating every formula that parsed.
 - `template_plain`:
-  `plain_lines` keeps every mistake of a formula that parsed,
-  `plain_lines_one_per_formula` keeps the first mistake of each formula with a mistake,
+  `plain_lines` tells every mistake of a formula that parsed,
+  one sentence for a broken formula's parser cascade,
   and `plain_sentence` turns one recorded mistake into its editor sentence.
 - `template_help`:
   the innermost call and argument under a caret.

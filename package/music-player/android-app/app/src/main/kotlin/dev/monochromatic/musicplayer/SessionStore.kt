@@ -64,12 +64,12 @@ import dev.monochromatic.musicplayer.core.Session
 // ```
 import android.util.Log
 
-// What:     `TemplateKind` and the template engine types validate stored template text.
+// What:     `TemplateKind` and the template bindings validate stored template text.
 // Why:      A stored template is used only when it parses and applies, so the store needs the engine and its samples.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { TemplateKind, evaluateTemplate, parseTemplate } from "./core/TrackTemplate";
+// import { TemplateKind, evaluateTemplateText } from "./core/TemplateBridge";
 // ```
 // What:     `import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT` names the default and ceiling of the
 //           app-volume preference.
@@ -93,13 +93,10 @@ import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation
 import dev.monochromatic.musicplayer.core.TEMPLATE_SAMPLE_TRACKS
 import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_MIN_MB
 import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.core.TemplateResult
-import dev.monochromatic.musicplayer.core.TemplateTrack
 import dev.monochromatic.musicplayer.core.TrackFields
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.clampTrackLevelMemoryLimitMb
-import dev.monochromatic.musicplayer.core.evaluateTemplate
-import dev.monochromatic.musicplayer.core.parseTemplate
+import dev.monochromatic.musicplayer.core.evaluateTemplateText
 import java.util.concurrent.ConcurrentHashMap
 
 // What:     `object` creates one stateless singleton, unlike an instantiable `class`.
@@ -1572,25 +1569,17 @@ object SessionStore {
     // ```
     /** Whether the text parses and shows on every validation track for the given template kind. */
     internal fun templateApplies(text: String, kind: TemplateKind): Boolean {
-        if (parseTemplate(text).errors.isNotEmpty()) {
-            return false
-        }
+        /** Whether the template is the playing template with place and folder total. */
+        val playing: Boolean = kind == TemplateKind.PLAYING_TRACK
         return TEMPLATE_VALIDATION_TRACKS.all { track ->
-            evaluateTemplate(text, templateTrackFor(kind, track), kind.fields) is TemplateResult.Shown
+            evaluateTemplateText(
+                template = text,
+                fields = track.track,
+                playing = playing,
+                placeInFolder = track.placeInFolder,
+                tracksInFolder = track.tracksInFolder,
+            ) != null
         }
-    }
-
-    // What:     `private fun templateTrackFor(kind, track): TemplateTrack` picks the field source a template reads.
-    // Why:      Track rows read the track alone, and the playing track also reads its place in the folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const templateTrackFor = (kind, track) => (kind === "trackRows" ? track.track : track);
-    // ```
-    /** The field source that one template kind reads for a validation track. */
-    private fun templateTrackFor(kind: TemplateKind, track: PlayingTrackFields): TemplateTrack = when (kind) {
-        TemplateKind.TRACK_ROWS -> track.track
-        TemplateKind.PLAYING_TRACK -> track
     }
 
     // What:     `private fun templateKey(kind: TemplateKind): String` names the preference key of one template.
