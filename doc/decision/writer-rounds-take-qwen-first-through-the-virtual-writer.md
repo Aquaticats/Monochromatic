@@ -672,3 +672,22 @@ The subagent driver counts no pool for it,
 as it counts none for Synthetic,
 because nobody has set how many runs it may take.
 So a run that names no model still goes to the first counted pool.
+
+## OpenRouter's Ember is the last member (owner, 2026-12-31)
+
+The owner wrote:
+"Add openrouter muse ember 1.1 to our pool."
+
+**Written by Claude**,
+since the owner named no place:
+it is asked last,
+after Vercel AI Gateway's Ember.
+The end of the list is where the owner put Ember on 2026-12-19,
+"so we never run out of concurrency",
+and Vercel stays before it because Vercel's route has finished trial runs
+([the trial](../planning/muse-ember-1-1-as-writer-trial.md)).
+OpenRouter and Vercel list the same prices for the model,
+so the order between them costs nothing.
+
+The subagent driver counts no pool for it,
+as it counts none for Vercel's.
