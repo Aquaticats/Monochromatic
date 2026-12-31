@@ -273,30 +273,25 @@ impl History {
         // ```
         self.next = None;
         // What:
-        //     `for entry in self.seen.iter().flatten()` walks the fixed ring by reference,
-        //     skipping empty slots by flattening `Option` entries into their `(u32, SbrPhase)` pairs.
-        //     `let (at, phase) = *entry` copies the pair out because both fields are `Copy`.
-        //     When `at == number`, `return Some(phase)` wraps the phase in the present `Option` variant and leaves `before`.
+        //     `self.seen.iter()` walks the fixed ring by reference,
+        //     `.flatten()` keeps only `Some` entries and unwraps each pair,
+        //     and `.find_map(...)` runs the closure for each pair until one returns `Some(phase)`.
+        //     Inside the closure, `at` is a borrowed `&u32` packet number and `phase` is a borrowed `&SbrPhase`.
+        //     `*at == number` dereferences the number for comparison,
+        //     and `.then_some(*phase)` returns `Some(copied phase)` when true or `None` otherwise.
         // Why:
         //     The ring is tiny and unordered after wrapping,
         //     so an in-order linear scan finds the one saved packet matching this seek.
-        //     Falling through the loop to `None` means no saved phase matches.
+        //     The closure needs the sought `number`, so it stays a closure rather than a hand-written search.
+        //     Returning the copied phase keeps the borrow of `seen` shorter than the returned value.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const entry of this.seen.flat()) {
-        //   if (entry !== undefined && entry[0] === number) return entry[1];
-        // }
-        // return undefined;
+        // return this.seen.flat().find((entry) => entry?.[0] === number)?.[1];
         // ```
-        for entry in self.seen.iter().flatten() {
-            let (at, phase) = *entry;
-            if at == number {
-                return Some(phase);
-            }
-        }
-        // `None` is the absent `Option` variant returned when the ring holds no phase for this packet.
-        return None;
+        return self.seen.iter().flatten().find_map(|(at, phase)| {
+            return (*at == number).then_some(*phase);
+        });
     }
 
     /// What:
@@ -527,9 +522,9 @@ impl Decoder {
             observations.after(number, raw.observed_sbr_phase());
         }
         // What:
-        //     `Ok(samples)` wraps the decoded samples as this function's success result.
+        //     `Ok(samples)` returns the samples after this packet's SBR phase restore and observation update ran.
         // Why:
-        //     The caller receives the same owned sample vector as the unnumbered path.
+        //     The caller receives the same owned sample vector as the unnumbered path, now with any saved phase applied first.
         //
         // In TS you'd write (pseudocode):
         // ```ts
