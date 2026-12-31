@@ -22,7 +22,7 @@ import { setTimeout as delay, } from 'node:timers/promises';
 
 import {
   checkedSandboxEnvironment,
-  CLI_PATH,
+  MVM_UNDER_TEST,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import { copyGitRepository, } from '../../fixture.git-repository.ts';
@@ -236,9 +236,9 @@ export function startEndedRun({
    The built command, leading its own process group.
    */
   const child = startProcess(
-    process.execPath,
+    MVM_UNDER_TEST.program,
     [
-      CLI_PATH,
+      ...MVM_UNDER_TEST.words,
       '--backend',
       'gcloud',
       'run-commit',

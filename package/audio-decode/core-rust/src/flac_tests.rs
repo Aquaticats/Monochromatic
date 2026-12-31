@@ -417,3 +417,47 @@ fn unary_prefixes_preserve_the_next_field_at_every_alignment() {
         }
     }
 }
+
+/// A pair that crosses the end of a loaded word must leave its second code intact.
+/// Compare at every starting bit with the scalar unary and remainder readers.
+#[test]
+fn wide_rice_pairs_and_odd_tails_stop_at_the_same_bit_as_single_codes() {
+    use super::bits::Bits;
+
+    // A rising byte sequence covers long and short quotients.
+    // The run of set bits supplies dense pairs with no unary prefix.
+    let mut bytes: Vec<_> = (u8::MIN..=u8::MAX).collect();
+    bytes.extend([u8::MAX; u8::MAX as usize]);
+    for offset in 0..u8::BITS as u8 {
+        // Include the single-code widths at either edge of the paired path.
+        for width in 15..=25 {
+            let mut input = Bits::new(&bytes);
+            let mut single = Bits::new(&bytes);
+            input.read(offset).expect("prefix");
+            single.read(offset).expect("prefix");
+            // The upper half of the input remains for the dense pairs and the sentinel.
+            let mut values = [0; u8::MAX as usize / 2];
+            input
+                .rice_partition(width, &mut values)
+                .expect("wide residuals");
+            for value in values {
+                let quotient = single.zeros(u32::MAX >> width).expect("unary quotient");
+                let remainder = single.read(width).expect("remainder");
+                let folded = (i64::from(quotient) << width) + remainder as i64;
+                let magnitude = folded / 2;
+                let expected = if folded % 2 == 0 {
+                    magnitude
+                } else {
+                    -magnitude - 1
+                };
+                assert_eq!(value, expected, "width {width} at offset {offset}");
+            }
+            let sentinel = u8::BITS as u8;
+            assert_eq!(
+                input.read(sentinel).expect("next"),
+                single.read(sentinel).expect("next")
+            );
+            assert_eq!(input.unread_bytes(), single.unread_bytes());
+        }
+    }
+}
