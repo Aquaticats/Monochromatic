@@ -272,6 +272,7 @@ At run time (present on virtually every Linux desktop):
 `--accent-color`,
 `--notifications`,
 `--launcher-log`,
+`--input-method`,
 `--accessibility`,
 or `--screen-reader` is used,
 `fcitx5` with `fcitx5-chinese-addons` when `--input-method` names Pinyin or Shuangpin is used,
@@ -1688,7 +1689,9 @@ so toolkits speak `text-input-v3`.
   hand that connection to fcitx,
   and end when fcitx ends.
 - `pinyin` or `fcitx-pinyin` writes a private profile with `keyboard-us` and `pinyin`,
-  and makes Pinyin the default input method;
+  makes Pinyin the default input method,
+  and writes a private `fcitx5/config` with `ActiveByDefault=True` so the input method
+  composes keys as soon as the program is focused;
   `shuangpin` or `fcitx-shuangpin` does the same for Shuangpin.
 - `launcher-pinyin` and `launcher-shuangpin` combine the launcher with that profile.
 
@@ -1704,7 +1707,7 @@ and forwards unconsumed keys through the virtual keyboard.
 The `ime` control command reports what the compositor observed:
 
 ```text
-ok ready=yes enabled=yes preedit=nihao committed= last-committed= caret=100,104,2,24 candidate=104,104,120,38
+ok ready=yes enabled=yes preedit=ni%20hao committed= last-committed= caret=100,104,2,24 candidate=100,104,339,33
 ```
 
 Every field is `name=value`:

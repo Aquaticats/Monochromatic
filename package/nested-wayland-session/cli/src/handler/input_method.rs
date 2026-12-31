@@ -281,19 +281,19 @@ impl Dispatch<ZwpInputMethodV2, InputMethodUserData<Compositor>, Compositor> for
                 text,
                 ..
             } => {
-                tracing::info!(text, "input method set preedit text");
+                tracing::debug!(text, "input method set preedit text");
                 state.ime.set_preedit(text);
             }
             zwp_input_method_v2::Request::CommitString {
                 text,
             } => {
-                tracing::info!(text, "input method committed text");
+                tracing::debug!(text, "input method committed text");
                 state.ime.commit(text);
             }
             zwp_input_method_v2::Request::GrabKeyboard {
                 ..
             } => {
-                tracing::info!("input method requested the keyboard grab");
+                tracing::debug!("input method requested the keyboard grab");
             }
             _ => {}
         }
