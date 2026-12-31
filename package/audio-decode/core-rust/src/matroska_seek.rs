@@ -324,7 +324,16 @@ impl<R: Read + Seek> Reader<R> {
                 | super::codec::Codec::Alac(_)
                 | super::codec::Codec::Mpeg(_, _)
         ) {
-            return self.locate_by_header(target);
+            // A timestamp in millisecond ticks needs a sample grid to resolve
+            // partial ticks. A change of PCM packet size invalidates that estimate.
+            let check = if candidate.at != known.at
+                && matches!(self.track.codec, super::codec::Codec::Pcm(_))
+            {
+                Some(known)
+            } else {
+                None
+            };
+            return self.locate_by_header(target, check);
         }
         let mut previous = None;
         loop {
@@ -365,6 +374,7 @@ impl<R: Read + Seek> Reader<R> {
     fn locate_by_header(
         &mut self,
         target: u64,
+        mut exact: Option<Mark>,
     ) -> io::Result<()> {
         let mut previous = None;
         loop {
@@ -373,7 +383,27 @@ impl<R: Read + Seek> Reader<R> {
                 cluster: self.cluster,
                 clock: self.clock,
             };
-            self.fill(Reading::HeaderSeek)?;
+            if exact.is_some() {
+                // Do not index a provisional position before validating its geometry.
+                self.index.next_mark = u64::MAX;
+            }
+            let inspected = self.fill(Reading::HeaderSeek);
+            if exact.is_some() {
+                self.index.next_mark = 0;
+            }
+            inspected?;
+            if let Some(known) = exact.take()
+                && let super::codec::Codec::Pcm(pcm) = &self.track.codec
+                && self
+                    .ready
+                    .front()
+                    .is_some_and(|first| return first.decoded_frames != pcm.step)
+            {
+                // A resampler can alternate block sizes. Count from the closest
+                // exact checkpoint under the same bounded lookup allowance.
+                self.resume(known)?;
+                continue;
+            }
             let Some(first) = self.ready.front() else {
                 if let Some(last) = previous {
                     self.resume(last)?;

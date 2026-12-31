@@ -182,6 +182,10 @@ impl Codec {
     pub(super) fn packet_limit(&self) -> usize {
         return match self {
             Self::Opus(_) => MAX_AUDIO_PACKET_BYTES_PER_STREAM,
+            // A single stereo f64 packet from FFmpeg n9.1 resampling to 96 kHz
+            // occupied 142,112 bytes. Use the already bounded payload budget for
+            // a fully laced Matroska block. Seeking still reads only the header.
+            Self::Pcm(_) => MAX_AUDIO_PACKET_BYTES_PER_STREAM * (u8::MAX as usize + 1),
             Self::Flac(_) => (1 << 24) - 1,
             _ => super::seeking::WINDOW as usize,
         };
