@@ -98,33 +98,59 @@ impl PrivateSessionBus {
     ///     Starts a bus whose configuration and socket are in `folder`,
     ///     which must exist and have a short path,
     ///     because a socket's path has a limit.
+    ///     The bus runs in the session's `home` and on its `wayland_display`,
+    ///     and starts only fcitx on demand when its service file is installed.
     /// Why:
-    ///     Every test has its own.
+    ///     Every test has its own bus,
+    ///     and KWin's Wayland input method launcher asks the bus to start fcitx
+    ///     (`org.fcitx.Fcitx5.service`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static start(folder: string): PrivateSessionBus
+    /// static start(folder: string, home: string, waylandDisplay: string): PrivateSessionBus
     /// ```
-    pub fn start(folder: &Path) -> Self {
-        // What:     `format!` builds text from a template; the `!` marks a macro, code that writes code, and
-        //           `{}` takes the next argument. `.display()` is a path in printable form. `concat!` joins
-        //           literals at compile time.
-        // Why:      A bus with no `servicedir` starts no service when a program asks for one, and allows every
-        //           program of this user to talk.
+    pub fn start(
+        folder: &Path,
+        home: &Path,
+        wayland_display: &str,
+    ) -> Self {
+        // What:     `std::fs::create_dir_all` makes the service folder, and `std::fs::copy` copies the
+        //           installed fcitx service file into it when this host has one.
+        // Why:      Only fcitx may start on demand; the bus starts no other service.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const configuration = `<busconfig>...<listen>unix:path=${folder}/bus</listen>...`;
+        // mkdirSync(join(folder, 'services'), { recursive: true });
+        // if (existsSync('/usr/share/dbus-1/services/org.fcitx.Fcitx5.service')) copyFileSync(...);
+        // ```
+        let services = folder.join("services");
+        std::fs::create_dir_all(&services).expect("make the session's service folder");
+        let fcitx_service = Path::new("/usr/share/dbus-1/services/org.fcitx.Fcitx5.service");
+        if fcitx_service.is_file() {
+            std::fs::copy(fcitx_service, services.join("org.fcitx.Fcitx5.service"))
+                .expect("copy fcitx's bus service file into the session");
+        }
+        // What:     `format!` builds text from a template; the `!` marks a macro, code that writes code, and
+        //           `{}` takes the next argument. `.display()` is a path in printable form. `concat!` joins
+        //           literals at compile time.
+        // Why:      The service folder lets the launcher start fcitx, and the bus allows every program of this
+        //           session to talk.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const configuration = `<busconfig>...<listen>unix:path=${folder}/bus</listen><servicedir>${folder}/services</servicedir>...`;
         // ```
         let configuration = format!(
             concat!(
                 "<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\" ",
                 "\"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n",
                 "<busconfig><type>session</type><keep_umask/><listen>unix:path={}</listen>",
+                "<servicedir>{}</servicedir>",
                 "<auth>EXTERNAL</auth><policy context=\"default\"><allow send_destination=\"*\" eavesdrop=\"true\"/>",
                 "<allow eavesdrop=\"true\"/><allow own=\"*\"/></policy></busconfig>\n"
             ),
-            folder.join("bus").display()
+            folder.join("bus").display(),
+            services.display()
         );
         // What:     `folder.join("name")` appends a name. `std::fs::write` creates the file with the text;
         //           `.expect(text)` takes the success value of the `Result` or stops the test with the text.
@@ -144,10 +170,35 @@ impl PrivateSessionBus {
         // ```ts
         // const daemon = spawn('dbus-daemon', [...], { stdio: ['ignore', 'pipe', 'inherit'] });
         // ```
+        // What:     The daemon starts from an empty environment and gets the session's folders, display and
+        //           desktop names, so a service it starts reads no owner file.
+        // Why:      An activated fcitx would otherwise inherit the user's home and config.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // spawn('dbus-daemon', args, { env: { PATH, HOME: home, XDG_CONFIG_HOME, ... WAYLAND_DISPLAY: waylandDisplay } });
+        // ```
+        let runtime = folder
+            .parent()
+            .expect("the bus folder sits in the session runtime folder");
         let mut daemon = Command::new("dbus-daemon")
             .arg(format!("--config-file={}", file.display()))
             .arg("--nofork")
             .arg("--print-address=1")
+            .env_clear()
+            .env("PATH", std::env::var_os("PATH").expect("PATH is set"))
+            .env("HOME", home)
+            .env("XDG_CONFIG_HOME", home.join(".config"))
+            .env("XDG_CACHE_HOME", home.join(".cache"))
+            .env("XDG_DATA_HOME", home.join(".local/share"))
+            .env("XDG_STATE_HOME", home.join(".local/state"))
+            .env("XDG_RUNTIME_DIR", runtime)
+            .env("LANG", "C.UTF-8")
+            .env("NO_COLOR", "1")
+            .env("XDG_CURRENT_DESKTOP", "KDE")
+            .env("XDG_SESSION_TYPE", "wayland")
+            .env("WAYLAND_DISPLAY", wayland_display)
+            .current_dir(home)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .spawn()
