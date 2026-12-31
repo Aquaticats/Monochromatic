@@ -130,12 +130,16 @@ export function importedSpecifiers({
       }
     }
     /**
+     Token after that one.
+     */
+    const afterNext = tokens[index + 2];
+    /**
      Whether the statement imports or re-exports types only. In `import type, { a, } from` the word is the name of a default
      import.
      */
     const typeOnly = (next?.kind === 'identifier')
       && (next.text === 'type')
-      && (tokens[index + 2]?.text !== ',');
+      && (afterNext?.text !== ',');
     /**
      Offset of the token the forward scan is reading.
      */
