@@ -39,6 +39,7 @@ import {
   windowsSandboxBackend,
 } from '../../../dist/final/node/index.mjs';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Fixtures
 
@@ -56,7 +57,7 @@ const SSH_STAND_IN = join(
  Short runtime folder a hold socket path fits in.
  */
 await mkdir(join(homedir(), 'temp', 'agent',), { recursive: true, },);
-const SHORT_RUNTIME = await mkdtemp(join(homedir(), 'temp', 'agent', 'ws-',),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 
 /**
  Size of the binary the real run could not push inline, in bytes: its base64

@@ -7,12 +7,12 @@
  @module
  */
 
-import { parseSync, } from '@optique/core/parser';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { parseSync, } from '@optique/core/parser';
 
 import {
   isScreenMode,

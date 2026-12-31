@@ -9,11 +9,11 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   beamDestroy,

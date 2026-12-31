@@ -24,13 +24,13 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn, { SubprocessError, } from 'nano-spawn';
 
 import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.ts';

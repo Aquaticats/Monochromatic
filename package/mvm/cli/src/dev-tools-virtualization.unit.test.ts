@@ -6,11 +6,11 @@
  @module
  */
 
-import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 
 import {
   DEV_TOOLS_CACHYOS_VIRTUALIZATION_PACKAGES,
