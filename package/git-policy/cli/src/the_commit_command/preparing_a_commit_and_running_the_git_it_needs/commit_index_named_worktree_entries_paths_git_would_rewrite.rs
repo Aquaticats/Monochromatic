@@ -46,6 +46,11 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
 /// The most paths one notice names before it counts the rest.
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
+/// The shared answers for the NUL and slash bytes of Git's listings.
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::{
+    is_nul_byte,
+    is_slash,
+};
 use std::os::unix::ffi::OsStrExt;
 
 /// What:
@@ -166,7 +171,7 @@ fn attribute_values(
         return None;
     }
     let mut fields: Vec<&[u8]> = Vec::new();
-    for field in output.stdout.split(byte_is_nul) {
+    for field in output.stdout.split(is_nul_byte) {
         if field.is_empty() && fields.is_empty() {
             continue;
         }
@@ -235,36 +240,6 @@ fn rewrite_of(values: &[Vec<u8>; 3]) -> Rewrite {
         return Rewrite::MaybeLineEndings;
     }
     return Rewrite::AsItStands;
-}
-
-/// What:
-///  Whether one byte is the NUL that ends a path in Git's name list.
-/// Why:
-///  `slice::split` asks a named function rather than a closure this crate cannot keep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function byteIsNul(byte: number): boolean {
-///   return byte === 0;
-/// }
-/// ```
-fn byte_is_nul(byte: &u8) -> bool {
-    return *byte == 0;
-}
-
-/// What:
-///  Whether one byte separates a path's directories.
-/// Why:
-///  `position` asks a named function rather than a closure this crate cannot keep.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isSlash(byte: number): boolean {
-///   return byte === '/'.charCodeAt(0);
-/// }
-/// ```
-fn is_slash(byte: &u8) -> bool {
-    return *byte == b'/';
 }
 
 /// What:

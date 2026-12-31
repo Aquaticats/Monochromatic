@@ -190,7 +190,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
             IndexBuilt::Ready {
                 word_merge_events,
                 staged,
-            } => (word_merge_events, staged),
+            } => (word_merge_events, *staged),
         };
     part.next("interactive");
     // The bytes are captured now; a retry keeps the stamp of the capture it replays.

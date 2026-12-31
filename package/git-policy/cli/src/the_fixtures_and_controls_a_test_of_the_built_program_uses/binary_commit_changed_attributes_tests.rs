@@ -694,7 +694,7 @@ fn an_ordinary_commit_opens_its_named_file_no_more_than_before() {
         let opens: usize = text
             .lines()
             .filter(|line| {
-                return line.contains("openat")
+                return line.contains(" openat(")
                     && (line.contains(full.as_str()) || line.contains("\"a.txt\""));
             })
             .count();
