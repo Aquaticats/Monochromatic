@@ -769,7 +769,9 @@ export component TransportDeck inherits Rectangle {
             // The seek bar already speaks the elapsed time, so the drawn clock adds no accessible text.
             elapsed-text := Text {
                 width: root.time-w;
+                preferred-width: root.time-w;
                 height: root.seek-row-height;
+                preferred-height: root.seek-row-height;
                 accessible-role: none;
                 text: DeckLabels.clock-face(root.elapsed-label, root.font-family);
                 font-size: root.font-time;
@@ -923,7 +925,9 @@ export component TransportDeck inherits Rectangle {
             // The seek bar already speaks the total time, so the drawn clock adds no accessible text.
             total-text := Text {
                 width: root.time-w;
+                preferred-width: root.time-w;
                 height: root.seek-row-height;
+                preferred-height: root.seek-row-height;
                 accessible-role: none;
                 text: root.duration-face;
                 font-size: root.font-time;
