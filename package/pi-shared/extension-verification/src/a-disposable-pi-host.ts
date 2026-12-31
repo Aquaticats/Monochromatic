@@ -14,8 +14,11 @@
 import {
   spawn,
 } from 'node:child_process';
+import { once, } from 'node:events';
 import {
   mkdir,
+  open,
+  readFile,
   rm,
   writeFile,
 } from 'node:fs/promises';
@@ -23,7 +26,6 @@ import {
   dirname,
   join,
 } from 'node:path';
-import { text, } from 'node:stream/consumers';
 import { fileURLToPath, } from 'node:url';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
@@ -339,8 +341,11 @@ export function readProbeSnapshots<TSnapshot,>(
  Run one disposable pi host with its stdin closed.
 
  Closing stdin is what makes RPC mode start a session and then exit on its own, since an
- idle pipe would hold the host open until the watchdog fired. Both output streams are
- consumed to end of file, which is when the child has exited.
+ idle pipe would hold the host open until the watchdog fired.
+
+ Both output streams go to files, not pipes. A host that exits while a pipe is full loses what
+ it had not written yet, and a probe record of a whole model catalog is larger than a pipe:
+ one CI run of 2026-12-31 ended in the middle of the second record.
 
  @param args - pi CLI arguments following the node executable
 
@@ -367,30 +372,79 @@ export async function runDisposableHost(
   },
 ): Promise<HostRun> {
   /**
-   Host child process, killed by the watchdog signal when it overruns.
+   Folder of the two output files, removed when this run ends.
    */
-  const child = spawn(
-    process.execPath,
-    args,
-    {
-      cwd,
-      env,
-      signal: AbortSignal.timeout(HOST_TIMEOUT_MS,),
-    },
+  await using directory = await usingTempDirectory({ prefix: 'pi-host-output-', },);
+  /**
+   File standard output goes to.
+   */
+  const stdoutPath = join(
+    directory.path,
+    'stdout.txt',
   );
   /**
-   Captured output, started before stdin closes so nothing is missed.
+   File standard error goes to.
    */
-  const outputs = Promise.all([
-    text(child.stdout,),
-    text(child.stderr,),
-  ],);
-  child.stdin
-    .end();
+  const stderrPath = join(
+    directory.path,
+    'stderr.txt',
+  );
+  {
+    /**
+     Standard output's open file, closed once the host has ended.
+     */
+    await using stdoutFile = await open(
+      stdoutPath,
+      'w',
+    );
+    /**
+     Standard error's open file, closed once the host has ended.
+     */
+    await using stderrFile = await open(
+      stderrPath,
+      'w',
+    );
+    /**
+     Host child process, killed by the watchdog signal when it overruns.
+     */
+    const child = spawn(
+      process.execPath,
+      args,
+      {
+        cwd,
+        env,
+        signal: AbortSignal.timeout(HOST_TIMEOUT_MS,),
+        stdio: [
+          'pipe',
+          stdoutFile.fd,
+          stderrFile.fd,
+        ],
+      },
+    );
+    /**
+     End of the host, asked for before standard input closes so it cannot be missed.
+     */
+    const closed = once(
+      child,
+      'close',
+    );
+    child.stdin
+      ?.end();
+    await closed;
+  }
   /**
-   Both streams read to end of file.
+   Both files, complete because the host has ended.
    */
-  const [stdout, stderr,] = await outputs;
+  const [stdout, stderr,] = await Promise.all([
+    readFile(
+      stdoutPath,
+      'utf8',
+    ),
+    readFile(
+      stderrPath,
+      'utf8',
+    ),
+  ],);
   return {
     stdout,
     stderr,
