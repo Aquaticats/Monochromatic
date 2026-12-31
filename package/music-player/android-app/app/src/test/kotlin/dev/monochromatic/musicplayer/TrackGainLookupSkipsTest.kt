@@ -233,7 +233,7 @@ class TrackGainLookupSkipsTest {
                 releaseMeasurements.await()
                 MEASURED_GAIN
             },
-            deliver = { _: Int, _: Float? -> },
+            deliver = { _, _ -> },
         )
         try {
             lookups.begin(1)

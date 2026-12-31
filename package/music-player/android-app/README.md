@@ -1239,6 +1239,11 @@ the first play of such a song can go over the `-1 dBTP` ceiling.
 A native lookup or measurement that cannot run answers `UNMEASURED_START_GAIN` too.
 
 `RustEngine.load` reads the table once and starts the lookup while the descriptor opens.
+At most three gain lookups decode at once,
+the playing song's and two that a skip left:
+a lookup whose song a skip left ends before opening the file when a newer song has started and no place was free,
+and one already decoding finishes and keeps its level for the next play,
+while the background sweep measures the songs a listener skipped at idle.
 `RustEngine.finishLoad` reads the table once more just before the native load when that first read found nothing,
 without a lock and without waiting,
 so a table filled during the open still supplies the starting gain with `source=table`.
