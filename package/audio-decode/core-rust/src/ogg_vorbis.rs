@@ -214,3 +214,7 @@ impl<R: Read + Seek> Playback<R> {
         return self.audible();
     }
 }
+
+#[cfg(test)]
+#[path = "ogg_vorbis_tests.rs"]
+mod tests;

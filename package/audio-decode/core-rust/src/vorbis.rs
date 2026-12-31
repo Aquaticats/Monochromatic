@@ -264,3 +264,7 @@ fn reorder(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "vorbis_tests.rs"]
+mod tests;
