@@ -6,7 +6,6 @@
  the measured-range cases, which read this checkout's own manifests, BUILD files and job programs.
  */
 
-import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import { Buffer, } from 'node:buffer';
 import { spawnSync, } from 'node:child_process';
 import { readFileSync, } from 'node:fs';
@@ -19,6 +18,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 
 import {
   manifestGraphOf,

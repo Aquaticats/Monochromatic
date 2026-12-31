@@ -50,23 +50,20 @@ const LACING: u8 = 0b0000_0110;
 const PREFIX: usize = size_of::<u64>() + size_of::<i16>() + 2;
 
 /// What:
-///     An audio block owns the compressed frames and block-level timing.
+///     Block-level timing is separate from the reusable packet queue.
 /// Why:
 ///     DiscardPadding may follow the block,
 ///     so keep its packets together until the group ends.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Audio = { relative: number, padding: bigint, packets: Packet[] };
+/// type Audio = { relative: number, padding: bigint };
 /// ```
 pub(super) struct Audio {
     /// Offset from the enclosing Cluster timestamp.
     pub(super) relative: i16,
     /// Signed nanoseconds of padding associated with this block.
     pub(super) padding: i64,
-    /// Packets,
-    /// each of which can contain several Opus frames.
-    pub(super) packets: VecDeque<Packet>,
 }
 
 /// Bound memory by the number of laces and the codec limit before allocating any payload.
@@ -99,6 +96,7 @@ fn read_block(
     input: &mut Input<impl Read + Seek>,
     end: u64,
     selected: u64,
+    packets: &mut VecDeque<Packet>,
 ) -> io::Result<Option<Audio>> {
     let length = end - input.at;
     let mut bytes = [0; PREFIX];
@@ -116,11 +114,30 @@ fn read_block(
     if length > bound as u64 {
         return Err(invalid("Matroska block exceeds the Opus packet limit"));
     }
+    // max_bytes already checked the flag position. For a single packet, read directly
+    // into its result buffer instead of allocating a block and copying it back out.
+    let offset = width as usize;
+    let header = offset + size_of::<i16>() + 1;
+    if prefix[header - 1] & LACING == 0 {
+        let size = length as usize - header;
+        if size > MAX_AUDIO_PACKET_BYTES_PER_STREAM {
+            return Err(invalid("Matroska Opus packet exceeds the decoder limit"));
+        }
+        let mut data = vec![0; size];
+        let present = prefix.len() - header;
+        data[..present].copy_from_slice(&prefix[header..]);
+        input.fill(&mut data[present..], Some(end))?;
+        packets.push_back(Packet::parse(data)?);
+        return Ok(Some(Audio {
+            relative: i16::from_be_bytes([prefix[offset], prefix[offset + 1]]),
+            padding: 0,
+        }));
+    }
     let mut payload = vec![0; length as usize];
     payload[..prefix.len()].copy_from_slice(prefix);
     input.fill(&mut payload[prefix.len()..], Some(end))?;
     let parsed = parse_block(&payload)?;
-    let mut packets = VecDeque::with_capacity(parsed.frames.len());
+    packets.reserve(parsed.frames.len());
     for data in parsed.frames {
         if data.len() > MAX_AUDIO_PACKET_BYTES_PER_STREAM {
             return Err(invalid("Matroska lace exceeds the Opus packet limit"));
@@ -130,7 +147,6 @@ fn read_block(
     return Ok(Some(Audio {
         relative: parsed.relative_time,
         padding: 0,
-        packets,
     }));
 }
 
@@ -141,9 +157,10 @@ pub(super) fn audio(
     selected: u64,
     end: u64,
     kind: u32,
+    packets: &mut VecDeque<Packet>,
 ) -> io::Result<Option<Audio>> {
     if kind == SIMPLE_BLOCK {
-        return read_block(input, end, selected);
+        return read_block(input, end, selected, packets);
     }
     let mut seen = false;
     let mut group = None;
@@ -156,7 +173,7 @@ pub(super) fn audio(
                 if seen {
                     return Err(invalid("Matroska BlockGroup has more than one Block"));
                 }
-                group = read_block(input, limit, selected)?;
+                group = read_block(input, limit, selected, packets)?;
                 seen = true;
             }
             DISCARD_PADDING => {

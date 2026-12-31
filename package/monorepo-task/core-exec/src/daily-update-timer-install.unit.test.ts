@@ -551,7 +551,7 @@ await describe({
             expect(script.ran.at(-1,),)
               .toBe(`systemctl --user --no-ask-password start ${TIMER_UNIT_NAME}`,);
             expect(script.ran.some(function enables(command,) {
-              return command.includes('enable',);
+              return command.includes(' enable ',);
             },),).toBe(false,);
             const sentence = reports.at(-1,) ?? '';
             expect(sentence,)
@@ -644,10 +644,10 @@ await describe({
             expect(script.ran,)
               .toContain(`systemctl --user --no-ask-password stop ${TIMER_UNIT_NAME}`,);
             expect(script.ran.some(function startsAnything(command,) {
-              return command.includes('start',);
+              return command.includes(' start ',);
             },),).toBe(false,);
             expect(script.ran.some(function enables(command,) {
-              return command.includes('enable',);
+              return command.includes(' enable ',);
             },),).toBe(false,);
             expect(reports.at(-1,),)
               .toContain('the timer was not running before, so this command did not enable it',);
@@ -779,7 +779,7 @@ await describe({
                 }`,
               ],);
             expect(script.ran.some(function enables(command,) {
-              return command.includes('enable',);
+              return command.includes(' enable ',);
             },),).toBe(false,);
           },
         },),

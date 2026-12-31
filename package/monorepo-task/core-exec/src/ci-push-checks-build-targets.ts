@@ -151,12 +151,14 @@ function wordOfArgument({
 }
 
 /**
- The words a target's script names the TypeScript compiler's wrapper by: its task name or its source path.
+ The word a target's script names the TypeScript compiler's wrapper by.
  */
-const COMPILER_WRAPPER_WORDS: readonly string[] = [
-  "'tsrs-filter'",
-  'tsrs-filter.ts',
-];
+const COMPILER_WRAPPER_WORD = "'tsrs-filter'";
+
+/**
+ The end of the argument that names the wrapper by its file, as a target does that starts it without a script.
+ */
+const COMPILER_WRAPPER_FILE = '/tsrs-filter.ts"';
 
 /**
  The runnable of a target that runs Pants.
@@ -298,9 +300,7 @@ function readTargetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
           block,
           argument: 'runnable_dependencies',
         },),
-        runsCompilerWrapper: COMPILER_WRAPPER_WORDS.some(function namesWrapper(word: string,): boolean {
-          return block.includes(word,);
-        },),
+        runsCompilerWrapper: block.includes(COMPILER_WRAPPER_WORD,) || block.includes(COMPILER_WRAPPER_FILE,),
         invokes: invokedBy({
           block,
           runnable,

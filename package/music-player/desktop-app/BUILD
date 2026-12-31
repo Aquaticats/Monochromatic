@@ -6013,3 +6013,16 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# Build the player and type-check its notice generator, the one name every package has for both.
+adhoc_tool(
+    name="buildAndLint.types",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":sources", "//:gitignore", ":build", ":lint.types"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    log_output=True,
+)

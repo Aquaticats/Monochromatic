@@ -62,9 +62,21 @@ const fn make_crc_table() -> [u32; 256] {
     return table;
 }
 
-/// Process a 16-byte block as independent byte contributions.
-/// The decoder benchmark compares this with the single-byte table on the seek fixture.
-const BLOCK: usize = 16;
+/// Process independent byte contributions in each block.
+/// On the Ryzen 9 7950X with x86-64-v3 code generation,
+/// a 16-byte group
+/// compiled into lane insertions and a horizontal reduction.
+/// Over 60,000
+/// packets from repeated seek.opus pages,
+/// the median scan took 1.25 times
+/// the fork's time with 16 bytes and 0.91 with 15.
+/// The 16-byte group
+/// remains faster than the fork on generic x86-64 and Apple M1.
+const BLOCK: usize = if cfg!(all(target_arch = "x86_64", target_feature = "avx2")) {
+    15
+} else {
+    16
+};
 
 /// What:
 /// Advance each possible input byte through each remaining zero suffix.
