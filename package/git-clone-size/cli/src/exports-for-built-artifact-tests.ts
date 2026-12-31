@@ -54,6 +54,10 @@ export {
   UNMEASURED,
 } from './measure.ts';
 export { dirSize, } from './objects-size.ts';
+export {
+  gitRevList,
+  NO_REV_LIST,
+} from './rev-list.ts';
 export { serializeSnapshot, } from './serialize.ts';
 export {
   detectSource,
