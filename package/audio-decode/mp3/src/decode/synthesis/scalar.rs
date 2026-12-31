@@ -18,15 +18,18 @@ use crate::frame::SUBBANDS;
 #[cfg(test)]
 fn matrix() -> &'static [[f32; SUBBANDS]; 64] {
     static T: OnceLock<[[f32; SUBBANDS]; 64]> = OnceLock::new();
-    return T.get_or_init(|| {
-        let mut n = [[0f32; SUBBANDS]; 64];
-        for (i, row) in n.iter_mut().enumerate() {
-            for (k, c) in row.iter_mut().enumerate() {
-                *c = (PI / 64.0 * (16 + i) as f64 * (2 * k + 1) as f64).dcos() as f32;
-            }
+    return T.get_or_init(build_matrix);
+}
+
+#[cfg(test)]
+fn build_matrix() -> [[f32; SUBBANDS]; 64] {
+    let mut n = [[0f32; SUBBANDS]; 64];
+    for (i, row) in n.iter_mut().enumerate() {
+        for (k, c) in row.iter_mut().enumerate() {
+            *c = (PI / 64.0 * (16 + i) as f64 * (2 * k + 1) as f64).dcos() as f32;
         }
-        return n;
-    });
+    }
+    return n;
 }
 
 /// Half-width DCT kernel `C[m][k] = cos(m·(2k+1)·π/64)`,
@@ -35,15 +38,17 @@ fn matrix() -> &'static [[f32; SUBBANDS]; 64] {
 /// the 32 distinct matrixing values `G[m]` after both symmetries are folded out.
 fn half_dct() -> &'static [[f32; 16]; 32] {
     static T: OnceLock<[[f32; 16]; 32]> = OnceLock::new();
-    return T.get_or_init(|| {
-        let mut c = [[0f32; 16]; 32];
-        for (m, row) in c.iter_mut().enumerate() {
-            for (k, e) in row.iter_mut().enumerate() {
-                *e = (PI / 64.0 * m as f64 * (2 * k + 1) as f64).dcos() as f32;
-            }
+    return T.get_or_init(build_half_dct);
+}
+
+fn build_half_dct() -> [[f32; 16]; 32] {
+    let mut c = [[0f32; 16]; 32];
+    for (m, row) in c.iter_mut().enumerate() {
+        for (k, e) in row.iter_mut().enumerate() {
+            *e = (PI / 64.0 * m as f64 * (2 * k + 1) as f64).dcos() as f32;
         }
-        return c;
-    });
+    }
+    return c;
 }
 
 /// **B3** — the 64 matrixing outputs `V[i] = Σ_k cos((16+i)(2k+1)π/64)·s[k]`,
@@ -102,16 +107,18 @@ pub(super) fn matrixing_fast(s: &[f32; SUBBANDS]) -> [f32; 64] {
 /// independently.
 pub(super) fn half_dct_t() -> &'static [[f32; 32]; 16] {
     static T: OnceLock<[[f32; 32]; 16]> = OnceLock::new();
-    return T.get_or_init(|| {
-        let c = half_dct();
-        let mut t = [[0f32; 32]; 16];
-        for (m, row) in c.iter().enumerate() {
-            for (k, v) in row.iter().enumerate() {
-                t[k][m] = *v;
-            }
+    return T.get_or_init(build_half_dct_t);
+}
+
+fn build_half_dct_t() -> [[f32; 32]; 16] {
+    let c = half_dct();
+    let mut t = [[0f32; 32]; 16];
+    for (m, row) in c.iter().enumerate() {
+        for (k, v) in row.iter().enumerate() {
+            t[k][m] = *v;
         }
-        return t;
-    });
+    }
+    return t;
 }
 
 /// Map the 32 distinct DCT outputs onto the 64 `V` values by sign and index
