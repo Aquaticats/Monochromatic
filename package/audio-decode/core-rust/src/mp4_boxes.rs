@@ -7,8 +7,7 @@
 //! Why:
 //!     ISO/IEC 14496-12 section 4.2 permits 32-bit,
 //!     extended and open-ended boxes.
-//!     Every child reader checks its extent before allocating or reading so a bad size
-//!     cannot escape its parent box.
+//!     Every child reader checks its extent before allocating or reading so a bad size cannot escape its parent box.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -97,8 +96,7 @@ pub fn field<const N: usize>(
 /// A big-endian 32-bit word from a bounded MP4 box.
 /// `u32` is an unsigned 32-bit integer whose siblings `u64`,
 /// `i32` and `usize` are wider,
-/// signed or
-/// platform-sized;
+/// signed or platform-sized;
 /// the wire field is exactly 32 bits unsigned.
 ///
 /// In TS you'd write (pseudocode):
@@ -246,8 +244,7 @@ pub(super) fn required<'a>(
 
 /// What:
 ///     `gapless` reads the iTunes `iTunSMPB` gapless tag from a `moov` body.
-///     iTunes stores the name and data as siblings of a freeform `----` metadata item
-///     under `udta` → `meta` → `ilst`.
+///     iTunes stores the name and data as siblings of a freeform `----` metadata item under `udta` → `meta` → `ilst`.
 ///     It returns `None` when the tag or its containers are absent.
 /// Why:
 ///     The playback edit reader checks this tag against the whole track before using it,

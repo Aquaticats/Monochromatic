@@ -4,8 +4,7 @@
 //!     An uncompressed audio sample description names the sample size and byte order,
 //!     and each ISO sample is one interleaved PCM frame.
 //! Why:
-//!     Progressive MP4 files from QuickTime can store integer or floating-point PCM
-//!     instead of a compressed codec,
+//!     Progressive MP4 files from QuickTime can store integer or floating-point PCM instead of a compressed codec,
 //!     and the decoder needs to know the byte order and sample width before reading bytes.
 //!     FFmpeg n9.1 `libavformat/mov.c` `mov_read_enda` uses the `wave`/`enda` byte order
 //!     for `in24` and `fl32`,
@@ -122,8 +121,7 @@ impl Pcm {
     ///     `extension` is the optional 16-byte version-one sound extension,
     ///     and `children` is the box body after the sound description where `enda` lives.
     /// Why:
-    ///     The byte order atom and the declared widths must agree before a packet decoder
-    ///     interprets the PCM bytes;
+    ///     The byte order atom and the declared widths must agree before a packet decoder interprets the PCM bytes;
     ///     rejecting a mismatch here prevents wrong-sounding output.
     ///
     /// In TS you'd write (pseudocode):

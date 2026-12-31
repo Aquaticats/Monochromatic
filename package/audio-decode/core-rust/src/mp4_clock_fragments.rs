@@ -84,8 +84,7 @@ impl Clock {
     ///     `times` is a borrowed slice of `(length, delta)` pairs:
     ///     `length` is how many packets share a duration and `delta` is that duration in media ticks.
     ///     A slice `&[(u32, u32)]` lends the pairs without copying;
-    ///     its siblings `Vec<(u32, u32)>`
-    ///     own them and `[(u32, u32); N]` fixes the count at compile time.
+    ///     its siblings `Vec<(u32, u32)>` own them and `[(u32, u32); N]` fixes the count at compile time.
     /// Why:
     ///     A cancelled or rejected fragment must never advance the timing cursor
     ///     while the corresponding byte offsets remain unavailable.
