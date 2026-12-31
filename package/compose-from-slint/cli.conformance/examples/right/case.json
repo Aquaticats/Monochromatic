@@ -4,5 +4,5 @@
   "height": 160,
   "rtl": false,
   "package": "examples.right",
-  "entry": "ExampleContent"
+  "entry": "examples.right.ExampleContent"
 }
