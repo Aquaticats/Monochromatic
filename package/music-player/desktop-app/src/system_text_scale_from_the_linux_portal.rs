@@ -1,6 +1,7 @@
 //! What Linux asks for as the system's text size factor,
 //! through the desktop's settings portal
-//! ([`org.freedesktop.portal.Settings`](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html)):
+//! (`org.freedesktop.portal.Settings`,
+//! https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html):
 //! GNOME's `text-scaling-factor` and KDE's General `font` size,
 //! multiplied,
 //! because KDE's portal answers both and GNOME's reads 1 there.
@@ -349,7 +350,9 @@ impl Answers {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function factor(answers: Answers): number {
-    ///   return clamp((answers.gnome ?? NO_SCALE) * (answers.kde ?? NO_SCALE), SMALLEST_FONT_SCALE, LARGEST_FONT_SCALE);
+    ///   const gnome = answers.gnome ?? NO_SCALE;
+    ///   const kde = answers.kde ?? NO_SCALE;
+    ///   return clamp(gnome * kde, SMALLEST_FONT_SCALE, LARGEST_FONT_SCALE);
     /// }
     /// ```
     fn factor(&self) -> f64 {
@@ -484,7 +487,7 @@ async fn read_one(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tellIfChanged(tell: (factor: number) => void, told: number | undefined, answers: Answers): number | undefined {
+/// function tellIfChanged(tell: (factor: number) => void, told?: number, answers: Answers): number | undefined {
 ///   const factor = answers.factor();
 ///   if (told === factor) return told;
 ///   log.info({ factor, source: answers.source() }, "the system's text scale");

@@ -58,7 +58,7 @@ mod of_this_system {
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// function follow(tell: (factor: number) => void): Followed {
-    ///   log.info({ factor: 1.0, source: "no system text size setting is read on this system yet" }, "the system's text scale");
+    ///   log.info({ factor: 1.0, source: "no system text size setting is read here yet" }, "the system's text scale");
     ///   tell(1.0);
     ///   return {};
     /// }
