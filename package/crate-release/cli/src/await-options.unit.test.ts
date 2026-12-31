@@ -143,7 +143,7 @@ await describe({
                 '123456789',
                 '0.6.1',
               ],
-              mention: '--build-and-test-only',
+              mention: 'published version keeps all its checks',
             });
           },
         }),

@@ -236,7 +236,7 @@ await describe({
                 '0.6.1',
                 'n',
               ],
-              mention: '--build-and-test-only',
+              mention: 'published version keeps all its checks',
             });
           },
         }),

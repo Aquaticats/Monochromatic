@@ -534,7 +534,7 @@ await describe({
           caught = error;
         }
         expect(caught).toBeInstanceOf(CrateReleaseError);
-        expect((caught as Error).message).toContain('--build-and-test-only');
+        expect((caught as Error).message).toContain('published version keeps all its checks');
       },
     }),
     it({
