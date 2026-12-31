@@ -94,11 +94,15 @@ enum Phase {
 /// even when the input lacks a filename.
 fn open(bytes: &[u8]) -> Box<Track<Cursor<&[u8]>>> {
     let Opened::Ready(track) =
-        Opened::open(Cursor::new(bytes), Access::Complete).expect("MP3 open")
+        Opened::open(Cursor::new(bytes), Access::Complete).expect("audio open")
     else {
-        panic!("native reader must accept a playable MP3");
+        panic!("native reader must accept a playable recording");
     };
-    assert!(matches!(*track, Track::Mp3(_)));
+    if bytes.starts_with(b"RIFF") {
+        assert!(matches!(*track, Track::Wave(_)));
+    } else {
+        assert!(matches!(*track, Track::Mp3(_)));
+    }
     return track;
 }
 
@@ -110,7 +114,7 @@ fn shared(
     let mut source = open(bytes);
     let mut output = Vec::new();
     loop {
-        let chunk = source.next_chunk().expect("MP3 block");
+        let chunk = source.next_chunk().expect("audio block");
         if first {
             return chunk;
         }
@@ -131,7 +135,7 @@ fn seek(
     if candidate {
         let mut source = open(bytes);
         let start = Instant::now();
-        source.seek_seconds(seconds).expect("native MP3 seek");
+        source.seek_seconds(seconds).expect("native seek");
         let samples = source.next_chunk().expect("first block after seek");
         return (start.elapsed(), samples);
     }
@@ -192,7 +196,12 @@ fn samples_match(
 ) {
     assert!(!prior.is_empty(), "{name} returned no reference samples");
     assert_eq!(prior.len(), new.len(), "{name} sample count");
-    let tolerance = 1.0 / 32768.0_f32;
+    // The integer ADPCM predictors must agree exactly with the previous player.
+    let tolerance = if name.ends_with(".wav") {
+        0.0
+    } else {
+        1.0 / 32768.0_f32
+    };
     assert!(
         prior
             .iter()
@@ -250,7 +259,7 @@ fn timed(
 
 /// Check the start,
 /// audible end and true midpoint before measuring those operations.
-fn check(
+pub(super) fn check(
     name: &str,
     bytes: &[u8],
     failures: &mut Vec<String>,

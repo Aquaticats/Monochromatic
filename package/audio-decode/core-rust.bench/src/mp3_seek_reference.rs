@@ -1,6 +1,6 @@
-//! The previous player's MP3 seek,
+//! The previous player's MP3 and ADPCM seek,
 //! measured from an already primed source.
-//! Native MP3 tracks use one tick per sample frame.
+//! Native MP3 and WAVE ADPCM tracks use one tick per sample frame.
 //! Assert that before converting timestamps.
 
 /// What:
@@ -65,7 +65,7 @@ use truepeak_core::seek_to_the_place::{
 /// type Previous = { reader: FormatReader, decoder: AudioDecoder, track: number, rate: number };
 /// ```
 pub(super) struct Previous<'a> {
-    /// Original MP3 reader over the borrowed file.
+    /// Original demuxer over the borrowed file.
     reader: Box<dyn FormatReader + 'a>,
     /// Original audio decoder preserving its reservoir until a reader seek.
     decoder: Box<dyn AudioDecoder>,
@@ -107,21 +107,21 @@ impl<'a> Previous<'a> {
         let stream = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
         let reader = symphonia::default::get_probe()
             .probe(&Hint::new(), stream, Default::default(), Default::default())
-            .expect("MP3 probe");
+            .expect("audio probe");
         let track = reader
             .first_track_known_codec(TrackType::Audio)
-            .expect("MP3 audio track");
+            .expect("audio track");
         let params = track
             .codec_params
             .as_ref()
             .and_then(|value| return value.audio())
-            .expect("MP3 parameters");
-        let rate = params.sample_rate.expect("MP3 clock");
-        let base = track.time_base.expect("MP3 timebase");
+            .expect("codec parameters");
+        let rate = params.sample_rate.expect("audio clock");
+        let base = track.time_base.expect("audio timebase");
         assert_eq!((base.numer.get(), base.denom.get()), (1, rate));
         let decoder = symphonia::default::get_codecs()
             .make_audio_decoder(params, &AudioDecoderOptions::default())
-            .expect("previous MP3 decoder");
+            .expect("previous audio decoder");
         let start = track.start_ts.get();
         let end = track
             .duration
@@ -144,7 +144,7 @@ impl<'a> Previous<'a> {
         &mut self,
         mut place: Option<i64>,
     ) -> Vec<f32> {
-        while let Some(packet) = self.reader.next_packet().expect("previous MP3 packet") {
+        while let Some(packet) = self.reader.next_packet().expect("previous audio packet") {
             if packet.track_id != self.track {
                 continue;
             }
@@ -152,7 +152,7 @@ impl<'a> Previous<'a> {
             let decoded = match self.decoder.decode(&packet) {
                 Ok(decoded) => decoded,
                 Err(Error::DecodeError(_) | Error::IoError(_)) => continue,
-                Err(error) => panic!("previous MP3 decode: {error}"),
+                Err(error) => panic!("previous audio decode: {error}"),
             };
             let channels = decoded.spec().channels().count();
             let mut samples = Vec::new();
