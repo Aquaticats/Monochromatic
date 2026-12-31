@@ -54,6 +54,15 @@ const POLL_INTERVAL: Duration = Duration::from_millis(10);
 /// The permission bits reported by the helper.
 const PERMISSION_MASK: u32 = 0o777;
 
+/// The permission bits of a stand-in program.
+const PROGRAM_MODE: u32 = 0o755;
+
+/// What the stand-in of the real Git prints.
+const REAL_GIT_WORDS: &str = "the real Git";
+
+/// What the stand-in of the wrapper prints.
+const WRAPPER_WORDS: &str = "the wrapper";
+
 /// The test name the child test binary runs.
 const HELPER_TEST_NAME: &str = "helper_process";
 
@@ -214,6 +223,49 @@ fn remove_scratch(scratch: &Path) {
     fs::remove_dir_all(scratch).expect("remove the scratch folder");
 }
 
+/// Write an executable stand-in program that prints its words.
+fn write_program(
+    path: &Path,
+    words: &str,
+) {
+    fs::write(path, format!("#!/bin/sh\necho '{words}'\n")).expect("write the stand-in program");
+    let mut permissions = fs::metadata(path)
+        .expect("read the stand-in program's mode")
+        .permissions();
+    permissions.set_mode(PROGRAM_MODE);
+    fs::set_permissions(path, permissions).expect("make the stand-in program executable");
+}
+
+/// Make two folders with a `git` each:
+/// a wrapper stand-in first and the real Git after it.
+fn git_stand_ins(
+    scratch: &Path,
+    wrapper_name: &str,
+) -> (PathBuf, PathBuf) {
+    let wrapper: PathBuf = scratch.join("wrapper");
+    let real: PathBuf = scratch.join("real");
+    fs::create_dir_all(&wrapper).expect("make the wrapper stand-in folder");
+    fs::create_dir_all(&real).expect("make the real-Git stand-in folder");
+    let wrapper_program: PathBuf = wrapper.join(wrapper_name);
+    write_program(&wrapper_program, WRAPPER_WORDS);
+    std::os::unix::fs::symlink(&wrapper_program, wrapper.join("git"))
+        .expect("link the wrapper stand-in as git");
+    write_program(&real.join("git"), REAL_GIT_WORDS);
+    return (wrapper, real);
+}
+
+/// The PATH value of folders in order.
+fn path_of(folders: &[&Path]) -> String {
+    let mut text: String = String::new();
+    for folder in folders {
+        if !text.is_empty() {
+            text.push(':');
+        }
+        text.push_str(folder.to_string_lossy().as_ref());
+    }
+    return text;
+}
+
 /// Run the standard passing helper and return its report and scratch folder.
 fn passing_child(
     name: &str,
@@ -261,6 +313,7 @@ fn report_from(
 fn write_report(
     report: &Path,
     socket_state: &str,
+    git_state: &str,
 ) {
     let mut text: String = String::new();
     for name in REPORTED_VARIABLES {
@@ -288,9 +341,26 @@ fn write_report(
             }
         }
     }
+    match env::var_os("PATH") {
+        Some(raw) => text.push_str(&format!("PATH={}\n", raw.to_string_lossy())),
+        None => text.push_str("PATH=<absent>\n"),
+    }
+    if let Some(home) = env::var_os("HOME") {
+        if let Some(root) = Path::new(&home).parent() {
+            let bin: PathBuf = root.join("bin");
+            text.push_str(&format!("BIN.exists={}\n", bin.is_dir()));
+            match fs::read_link(bin.join("git")) {
+                Ok(target) => {
+                    text.push_str(&format!("BIN.git={}\n", target.to_string_lossy()));
+                }
+                Err(_) => text.push_str("BIN.git=<absent>\n"),
+            }
+        }
+    }
     let real_marker: PathBuf = real_home_path("real-marker");
     text.push_str(&format!("REAL={}\n", real_marker.to_string_lossy()));
     text.push_str(&format!("SOCKET={socket_state}\n"));
+    text.push_str(&format!("GIT={git_state}\n"));
     fs::write(report, text).expect("write the helper report");
 }
 
@@ -344,7 +414,14 @@ fn helper_process() {
     if mode == "session" {
         reach_the_real_session();
     }
-    write_report(&report, socket_state.as_str());
+    let mut git_state: String = String::from("unused");
+    if mode == "git" {
+        git_state = match Command::new("git").output() {
+            Ok(output) => String::from_utf8_lossy(&output.stdout).trim().to_string(),
+            Err(error) => format!("<no git: {error}>"),
+        };
+    }
+    write_report(&report, socket_state.as_str(), git_state.as_str());
     if mode == "fail" {
         panic!("the helper fails on purpose");
     }
@@ -795,5 +872,121 @@ fn names_a_path_in_the_real_home() {
         PathBuf::from(&report["REAL"]),
         fake_home.join("real-marker")
     );
+    remove_scratch(&scratch);
+}
+
+#[test]
+fn git_in_the_empty_home_is_the_real_git_behind_the_wrapper() {
+    let (report, scratch, _fake_home) =
+        report_from("real-git-behind-wrapper", "git", |command, scratch| {
+            let (wrapper, real) = git_stand_ins(scratch, "monochromatic-git-policy-cli");
+            command.env("PATH", path_of(&[wrapper.as_path(), real.as_path()]));
+        });
+    let home: PathBuf = PathBuf::from(&report["HOME"]);
+    let root: PathBuf = home
+        .parent()
+        .expect("the fresh home has a parent root")
+        .to_path_buf();
+    let old_path: String = path_of(&[&scratch.join("wrapper"), &scratch.join("real")]);
+    assert_eq!(
+        report["GIT"], REAL_GIT_WORDS,
+        "the wrapper stand-in answered instead of the real Git"
+    );
+    assert_eq!(
+        report["PATH"],
+        format!("{}:{old_path}", root.join("bin").display())
+    );
+    assert_eq!(report["BIN.exists"], "true");
+    assert_eq!(
+        PathBuf::from(&report["BIN.git"]),
+        scratch.join("real").join("git")
+    );
+    remove_scratch(&scratch);
+}
+
+#[test]
+fn a_wrapper_whose_name_carries_a_suffix_is_still_the_wrapper() {
+    let (report, scratch, _fake_home) =
+        report_from("wrapper-name-suffix", "git", |command, scratch| {
+            let (wrapper, real) =
+                git_stand_ins(scratch, "monochromatic-git-policy-cli-0.6.1-alpha.154");
+            command.env("PATH", path_of(&[wrapper.as_path(), real.as_path()]));
+        });
+    assert_eq!(report["GIT"], REAL_GIT_WORDS);
+    assert_eq!(report["BIN.exists"], "true");
+    remove_scratch(&scratch);
+}
+
+#[test]
+fn leaves_the_search_path_alone_when_the_real_git_stands_first() {
+    let (report, scratch, _fake_home) = report_from("real-git-first", "git", |command, scratch| {
+        let (wrapper, real) = git_stand_ins(scratch, "monochromatic-git-policy-cli");
+        command.env("PATH", path_of(&[real.as_path(), wrapper.as_path()]));
+    });
+    let old_path: String = path_of(&[&scratch.join("real"), &scratch.join("wrapper")]);
+    assert_eq!(report["GIT"], REAL_GIT_WORDS);
+    assert_eq!(report["PATH"], old_path);
+    assert_eq!(report["BIN.exists"], "false");
+    remove_scratch(&scratch);
+}
+
+#[test]
+fn leaves_the_search_path_alone_when_only_the_wrapper_stands_on_it() {
+    let (report, scratch, _fake_home) =
+        report_from("only-the-wrapper", "git", |command, scratch| {
+            let (wrapper, _real) = git_stand_ins(scratch, "monochromatic-git-policy-cli");
+            command.env("PATH", path_of(&[wrapper.as_path()]));
+        });
+    let old_path: String = path_of(&[&scratch.join("wrapper")]);
+    assert_eq!(report["GIT"], WRAPPER_WORDS);
+    assert_eq!(report["PATH"], old_path);
+    assert_eq!(report["BIN.exists"], "false");
+    remove_scratch(&scratch);
+}
+
+#[test]
+fn leaves_the_search_path_alone_when_no_git_stands_on_it() {
+    let (report, scratch, _fake_home) = report_from("no-git-on-path", "git", |command, scratch| {
+        let empty: PathBuf = scratch.join("empty-path");
+        fs::create_dir_all(&empty).expect("make the empty PATH folder");
+        command.env("PATH", empty.to_string_lossy().to_string());
+    });
+    let old_path: String = scratch.join("empty-path").to_string_lossy().to_string();
+    assert_eq!(report["PATH"], old_path);
+    assert_eq!(report["BIN.exists"], "false");
+    assert!(
+        report["GIT"].starts_with("<no git:"),
+        "git ran without any git on PATH: {}",
+        report["GIT"]
+    );
+    remove_scratch(&scratch);
+}
+
+#[test]
+fn a_child_with_a_cleared_environment_keeps_what_it_did_before() {
+    let scratch: PathBuf = scratch_dir("cleared-environment");
+    let fake_home: PathBuf = real_home_dir(&scratch);
+    let temporary: PathBuf = scratch.join("temp");
+    fs::create_dir_all(&temporary).expect("make the stand-in temporary folder");
+    let report_path: PathBuf = scratch.join("report.txt");
+    let mut command: Command = child_command();
+    command.env_clear();
+    command.env("HOME", &fake_home);
+    command.env("USERPROFILE", &fake_home);
+    command.env("TMPDIR", &temporary);
+    command.env("TMP", &temporary);
+    command.env("TEMP", &temporary);
+    command.env(HELPER_MODE_VARIABLE, "pass");
+    command.env(REPORT_PATH_VARIABLE, &report_path);
+    let output: Output = run_child(command);
+    assert!(
+        output.status.success(),
+        "the cleared child failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let report: BTreeMap<String, String> = report_of(&report_path);
+    assert_eq!(report["PATH"], "<absent>");
+    assert_eq!(report["BIN.exists"], "false");
+    assert_eq!(report["HOME.exists"], "true");
     remove_scratch(&scratch);
 }
