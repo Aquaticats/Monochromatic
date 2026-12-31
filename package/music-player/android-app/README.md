@@ -903,6 +903,9 @@ They cover the Compose call sites that no pure function can reach:
   the end side ends at one x under an end clearance,
   the playing row's fill begins at root pixel 0 and its keyboard ring (outer ring at pixel 0,
   near ring inside it) keeps at least 8 dp from the text,
+  the playing row carries a 4 dp accent bar 8 dp left of its title on the cover,
+  beside the crease and at 200% text,
+  no other row and no heading carries one,
   and the
   template editor's first field row starts its text under the `Fields` heading with and without the crease inset.
 
