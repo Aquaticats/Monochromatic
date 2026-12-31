@@ -21,10 +21,10 @@ export const BOX_TOLERANCE_PX = 0.5;
  Largest difference in logical pixels allowed for a text element's size.
  *
  * Measured on 2026-12-31 on `examples/right/right.slint` and `examples/status/status.slint` with their hand-written
- * Compose screens at 100, 130 and 200 percent text, in Roboto Flex: the shaped width gap reached 3 px for
- * "Hello world" at 130 percent and 5 px for "42% done" at 130 percent, while the height gap reached 1 px. Two text
- * engines shape letters differently, so 6 px (a little over the measured largest gap) is allowed; a box gets no such
- * slack.
+ * Compose screens at 100, 130 and 200 percent text, in Roboto Flex: the earlier width gap of 3 px for
+ * "Hello world" and 5 px for "42% done" at 130 percent was Android's default whole-pixel glyph advances against
+ * Slint's fractional ones. With `TextMotion.Animated` on the Compose side the width gap is 0 px; the height gap
+ * stays 1 px, so 1 px is allowed; a box gets no such slack.
  */
 export const TEXT_SIZE_TOLERANCE_PX = 1;
 
