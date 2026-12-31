@@ -922,7 +922,7 @@ fn the_clocks_keep_their_line_at_twice_the_largest_audited_text_scale() {
             });
         }
         audit_collected(&pending, &mut failures);
-        failures
+        return failures;
     })
     .join()
     .expect("the playback controls draw");
