@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import type { ReadonlyDeep, } from 'type-fest';
 // TODO: deprecate Optique
-import { message, } from '@optique/core/message';
+import { message, text, } from '@optique/core/message';
 // TODO: deprecate Optique
 import { runSync, } from '@optique/run';
 
@@ -9,6 +9,7 @@ import { declareThatThisProgramRunsItsOwnWorkers, } from './backend/background-p
 import { hostAliasForKind, } from './backend/host-backend-kind.ts';
 import {
   BACKEND_FLAG,
+  BACKENDS,
   resolveBackendKind,
   selectBackendWithStoredCredentials,
 } from './backend/registry.ts';
@@ -120,7 +121,7 @@ const args = runSync(
     aboveError: 'help',
     brief: message`mvm - ephemeral VM manager`,
     footer:
-      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|libvirt|ovh|podman> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.`,
+      message`Pass --verbose before the subcommand to enable debug logging. Pass --backend <${text(Object.keys(BACKENDS,).toSorted().join('|',),)}> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.`,
   },
 );
 

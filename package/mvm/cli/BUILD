@@ -228,7 +228,6 @@ mvm_shared_reads = [
     "../../type-guard/core/tsconfig.json",
     "LICENSES/**",
     "README.md",
-    "TODO.md",
     "TROUBLESHOOTING.virtiofs-windows.md",
     "doc/**",
     "package.json",

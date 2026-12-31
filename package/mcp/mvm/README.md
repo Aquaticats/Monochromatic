@@ -90,7 +90,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    baking its template first when that build has none here,
    and the answer names the build and any note the choice of template left,
    such as a build that failed before or a build list that could not be read
-   (see [ReactOS guests](../../mvm/cli/README.md#reactos-guests)).
+   (see [ReactOS guests](../../mvm/cli/doc/the-images-and-how-they-are-baked.md#reactos-guests)).
 - destroy_vm:
    force-stops and deletes a VM by name,
    or all managed VMs when `all` is true.

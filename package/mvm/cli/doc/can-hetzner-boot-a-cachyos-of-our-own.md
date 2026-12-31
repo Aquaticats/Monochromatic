@@ -85,7 +85,7 @@ and whether Hetzner's `vendor_data` blocks the `cachyos` login.
    but only CPX and CCX in the EU and Singapore carry EPYC 4th or 5th Gen for AVX-512 and `x86-64-v4`.
    `mvm`'s Google Cloud bake chose the baseline on every type
    because N1 processors can lack AVX2
-   ([`README.md:1061`](../README.md#L1061-L1062)),
+   ([The Google Cloud backend](the-google-cloud-backend.md)),
    and only a real guest shows its exposed flags.
 - The smallest listed x86 type is CPX02,
    but its 1 GB RAM is risky for rescue.
@@ -170,7 +170,7 @@ All requests go to `https://api.hetzner.cloud/v1`
 ([`api.ts:33`](../src/backend/hetzner/api.ts#L33)) with `Authorization: Bearer $HCLOUD_TOKEN`;
 `mvm` already reads that token from `HCLOUD_TOKEN` or the encrypted store
 ([`config.ts:29`](../src/backend/hetzner/config.ts#L29),
-[`README.md:3900`](../README.md#L3899-L3906)).
+[What each backend needs first](what-each-backend-needs-first.md#hetzner-backend)).
 
 1.  Ensure a project SSH key.
     `POST /ssh_keys` with `name` and `public_key` returns an SSH key ID
