@@ -95,17 +95,8 @@ fn extension(
     let mut extra = frames.to_le_bytes().to_vec();
     if tag == adpcm::MICROSOFT {
         // Microsoft ADPCM predictor coefficients specified by the WAVE format.
-        let table: [(i16, i16); 7] = [
-            (256, 0),
-            (512, -256),
-            (0, 0),
-            (192, 64),
-            (240, 0),
-            (460, -208),
-            (392, -232),
-        ];
-        extra.extend_from_slice(&(table.len() as u16).to_le_bytes());
-        for (a, b) in table {
+        extra.extend_from_slice(&(COEFFICIENTS.len() as u16).to_le_bytes());
+        for (a, b) in COEFFICIENTS {
             extra.extend_from_slice(&a.to_le_bytes());
             extra.extend_from_slice(&b.to_le_bytes());
         }
@@ -113,6 +104,43 @@ fn extension(
     format.extend_from_slice(&(extra.len() as u16).to_le_bytes());
     format.extend_from_slice(&extra);
     return format;
+}
+
+/// Microsoft ADPCM standard coefficients with a shared denominator of 256.
+const COEFFICIENTS: [(i16, i16); 7] = [
+    (256, 0),
+    (512, -256),
+    (0, 0),
+    (192, 64),
+    (240, 0),
+    (460, -208),
+    (392, -232),
+];
+
+/// A residual of either sign with magnitude one leaves the minimum delta at 16.
+/// Check every same and mixed predictor pair using the unoptimized recurrence.
+#[test]
+fn stereo_predictors_match_independent_fixed_point_recurrences() {
+    let format = extension(adpcm::MICROSOFT, 2, 4, 16, 4);
+    for (left, &(a, b)) in COEFFICIENTS.iter().enumerate() {
+        for (right, &(c, d)) in COEFFICIENTS.iter().enumerate() {
+            let mut block = vec![left as u8, right as u8];
+            let mut expected = vec![343_i16, -29, -951, 735];
+            for value in [16, 16, expected[2], expected[3], expected[0], expected[1]] {
+                block.extend_from_slice(&value.to_le_bytes());
+            }
+            for (index, delta) in [16, -16].into_iter().enumerate() {
+                block.push(if delta > 0 { 0x1f } else { 0xf1 });
+                for (channel, x, y, residual) in [(0, a, b, delta), (1, c, d, -delta)] {
+                    let previous = index * 2 + channel;
+                    let value = i32::from(x) * i32::from(expected[previous + 2])
+                        + i32::from(y) * i32::from(expected[previous]);
+                    expected.push((value / 256 + residual) as i16);
+                }
+            }
+            assert_eq!(signed(&decode(&format, &block)), expected);
+        }
+    }
 }
 
 #[test]

@@ -124,25 +124,23 @@ impl Channel {
         });
     }
 
-    /// Predictor zero reproduces the previous sample for every code in the block.
-    fn direct(&self) -> bool {
-        return (self.a, self.b) == COEFFICIENTS[0];
-    }
-
     /// Recover one signed sample,
     /// clamping before feeding it into the next prediction.
     #[inline]
-    fn sample<const DIRECT: bool>(
+    fn sample<const MODE: usize>(
         &mut self,
         code: u8,
     ) -> f32 {
         // A four-bit signed nibble ranges from -8 through 7.
         let residual = i32::from((code << 4) as i8 >> 4) * self.delta;
         // Division truncates negative predictions toward zero, matching adpcm_ms_expand_nibble.
-        let estimate = if DIRECT {
-            self.recent
-        } else {
-            (self.a * self.recent + self.b * self.older) / 256
+        let estimate = match MODE {
+            // The first three predictor pairs are exact integer expressions,
+            // including zero prediction when the residual alone determines the sample.
+            0 => self.recent,
+            1 => 2 * self.recent - self.older,
+            2 => 0,
+            _ => (self.a * self.recent + self.b * self.older) / 256,
         };
         self.older = self.recent;
         let sample = estimate + residual;
@@ -158,6 +156,10 @@ impl Channel {
     }
 }
 
+/// Outside the predictor table,
+/// select the general per-channel recurrence.
+const GENERAL: usize = COEFFICIENTS.len();
+
 /// Expand one checked block in playback order,
 /// including its two literal warm-up frames.
 pub(super) fn decode(
@@ -171,10 +173,11 @@ pub(super) fn decode(
         out[0] = left.older as f32 * SCALE;
         out[1] = left.recent as f32 * SCALE;
         // The high nibble comes first, then the low nibble in the same channel.
-        if left.direct() {
-            mono::<true>(left, data, &mut out[2..]);
-        } else {
-            mono::<false>(left, data, &mut out[2..]);
+        match block[0] {
+            0 => mono::<0>(left, data, &mut out[2..]),
+            1 => mono::<1>(left, data, &mut out[2..]),
+            2 => mono::<2>(left, data, &mut out[2..]),
+            _ => mono::<GENERAL>(left, data, &mut out[2..]),
         }
     } else {
         let right = Channel::read(block, channels, 1)?;
@@ -183,10 +186,11 @@ pub(super) fn decode(
         out[2] = left.recent as f32 * SCALE;
         out[3] = right.recent as f32 * SCALE;
         // A stereo byte carries one code for each channel, left first.
-        if left.direct() && right.direct() {
-            stereo::<true>(left, right, data, &mut out[4..]);
-        } else {
-            stereo::<false>(left, right, data, &mut out[4..]);
+        match (block[0], block[1]) {
+            (0, 0) => stereo::<0>(left, right, data, &mut out[4..]),
+            (1, 1) => stereo::<1>(left, right, data, &mut out[4..]),
+            (2, 2) => stereo::<2>(left, right, data, &mut out[4..]),
+            _ => stereo::<GENERAL>(left, right, data, &mut out[4..]),
         }
     }
     return Ok(());
@@ -196,25 +200,24 @@ pub(super) fn decode(
 /// Otherwise LLVM on AArch64 packs adjacent
 /// i32 fields into 64-bit registers and needs shifts for each sample.
 #[inline(never)]
-fn mono<const DIRECT: bool>(
+fn mono<const MODE: usize>(
     mut state: Channel,
     data: &[u8],
     out: &mut [f32],
 ) {
     for (&byte, pair) in data.iter().zip(out.as_chunks_mut::<2>().0) {
         *pair = [
-            state.sample::<DIRECT>(byte >> 4),
-            state.sample::<DIRECT>(byte & 15),
+            state.sample::<MODE>(byte >> 4),
+            state.sample::<MODE>(byte & 15),
         ];
     }
 }
 
 /// Each lane consumes one nibble.
-/// Use the direct predictor only if both
-/// preambles select it.
+/// Specialize integer predictors only when both channels agree.
 /// Mixed predictors keep their independent coefficients.
 #[inline(never)]
-fn stereo<const DIRECT: bool>(
+fn stereo<const MODE: usize>(
     mut left: Channel,
     mut right: Channel,
     data: &[u8],
@@ -222,8 +225,8 @@ fn stereo<const DIRECT: bool>(
 ) {
     for (&byte, pair) in data.iter().zip(out.as_chunks_mut::<2>().0) {
         *pair = [
-            left.sample::<DIRECT>(byte >> 4),
-            right.sample::<DIRECT>(byte & 15),
+            left.sample::<MODE>(byte >> 4),
+            right.sample::<MODE>(byte & 15),
         ];
     }
 }
