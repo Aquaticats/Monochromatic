@@ -22,7 +22,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/scratch-root';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 /**
  The package folder, which holds `examples/`, `test-fixtures/` and `src/cli.ts`.
