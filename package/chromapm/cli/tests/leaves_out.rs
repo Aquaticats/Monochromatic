@@ -155,11 +155,11 @@ fn named_paths(output: &Output) -> Vec<String> {
 /// What:
 /// The store,
 /// cache and Cargo state a copy may leave out is named,
-/// and the wrapper's own paths and tracked paths are not.
+/// and another checkout's paths and tracked paths are not.
 /// Why:
 /// This is the command's whole answer for a checkout holding every rule's fixture.
 #[test]
-fn the_answer_lists_store_cache_and_cargo_leave_outs_and_keeps_the_wrappers_own() {
+fn the_answer_lists_store_cache_and_cargo_leave_outs_and_skips_other_checkouts_and_tracked_paths() {
     let fixture: Fixture = Fixture::new();
     fixture.write(
         "Cargo.toml",
@@ -217,6 +217,8 @@ fn the_answer_lists_store_cache_and_cargo_leave_outs_and_keeps_the_wrappers_own(
     assert_eq!(
         named_paths(&output),
         [
+            ".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.gradle",
+            ".claude/worktrees/.cli-git-worktree-copy-abc/.pnpm-store",
             ".pnpm-store",
             "package/x/.cache",
             "package/x/.gradle",
@@ -363,6 +365,80 @@ fn an_unreadable_manifest_leaves_its_package_alone_and_the_answer_goes_on() {
     );
     assert!(
         !named.contains(&String::from("missing/target/debug/build/missing")),
+        "{named:?}"
+    );
+}
+
+/// What:
+/// A Cargo lock with conflict markers counts as no lock and drops nothing.
+/// Why:
+/// A lock in an open merge cannot be parsed,
+/// and the package folders it would name must stay in the copy.
+#[test]
+fn a_lock_with_conflict_markers_drops_nothing() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        "Cargo.toml",
+        b"[package]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "Cargo.lock",
+        b"[[package]]\nname = \"own\"\nversion = \"0.1.0\"\n<<<<<<< HEAD\n=======\n>>>>>>> other\n",
+    );
+    fixture.write("target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("target/debug/build/own/hash");
+    fixture.mkdir("target/debug/build/registrylib/hash");
+    fixture.track(&["Cargo.toml", "Cargo.lock"]);
+
+    let output: Output = fixture.leave_out();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    assert!(
+        named.contains(&String::from("target/debug/build/own")),
+        "{named:?}"
+    );
+    assert!(
+        !named.contains(&String::from("target/debug/build/registrylib")),
+        "{named:?}"
+    );
+}
+
+/// What:
+/// A Cargo lock that cannot be opened counts as no lock and the command goes on.
+/// Why:
+/// One unreadable lock must not end the answer or drop the packages it names.
+#[test]
+fn an_unopenable_lock_drops_nothing_and_the_answer_goes_on() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        "Cargo.toml",
+        b"[package]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.mkdir("Cargo.lock");
+    fixture.write("target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("target/debug/build/own/hash");
+    fixture.mkdir("target/debug/build/registrylib/hash");
+    fixture.track(&["Cargo.toml", "Cargo.lock"]);
+
+    let output: Output = fixture.leave_out();
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    assert!(
+        named.contains(&String::from("target/debug/build/own")),
+        "{named:?}"
+    );
+    assert!(
+        !named.contains(&String::from("target/debug/build/registrylib")),
         "{named:?}"
     );
 }
