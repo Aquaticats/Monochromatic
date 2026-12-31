@@ -127,7 +127,9 @@ fn the_reading_tells_a_typed_size_from_one_of_the_catalog() {
     let typed = |markup: &str| -> bool {
         return font_sizes_in(markup)
             .iter()
-            .any(|(_, value): &(String, String)| -> bool { return has_a_number(value) });
+            .any(|(_, value): &(String, String)| -> bool {
+                return has_a_number(value) && !is_a_catalog_size_through_sp(value);
+            });
     };
     for markup in [
         "Text { font-size: 11px; }",
