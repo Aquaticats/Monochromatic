@@ -280,7 +280,18 @@ pub fn decode(
                         // What: copy the stored value from `prev`, or zero if no previous granule was given.
                         // Why: the flag says the value repeats;
                         // missing previous state falls back to the neutral zero scalefactor.
-                        sf.long[b] = prev.map_or(0, |p| return p.long[b]);
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // sf.long[b] = prev === undefined ? 0 : prev.long[b];
+                        // ```
+                        sf.long[b] = match prev {
+                            // What: read the matching band from the previous granule's record.
+                            // Why: that is the value the flag says repeats.
+                            Some(p) => p.long[b],
+                            // What: fall back to zero when no previous record was passed.
+                            // Why: zero is the neutral scalefactor value.
+                            None => 0,
+                        };
                     } else {
                         // What: read this band's scalefactor at its chosen width.
                         // Why: unshared bands carry their value in the bitstream.
