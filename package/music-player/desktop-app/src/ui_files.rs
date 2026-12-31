@@ -204,7 +204,7 @@ pub(crate) fn move_sentence(
             format!("{name} could not be moved to the {trash}: there is no room left for it.")
         }
         MoveFailure::ChosenFolder => format!(
-            "{name} cannot be moved to the {trash} from a folder chosen in the file dialog on this system; move the song in the file manager, or put it in ~/Music and open that folder in the player."
+            "{name} could not be moved to the {trash}: this system does not tell the player where the folder you chose is. Move the song in the file manager, or keep your songs in the Music folder and open that."
         ),
         MoveFailure::Other(_) => format!("{name} could not be moved to the {trash}."),
     };

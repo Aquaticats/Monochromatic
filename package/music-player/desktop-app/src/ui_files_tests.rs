@@ -104,7 +104,7 @@ const MOVE_SENTENCES: [(MoveFailure, &str); 5] = [
     ),
     (
         MoveFailure::ChosenFolder,
-        "a.flac cannot be moved to the {} from a folder chosen in the file dialog on this system; move the song in the file manager, or put it in ~/Music and open that folder in the player.",
+        "a.flac could not be moved to the {}: this system does not tell the player where the folder you chose is. Move the song in the file manager, or keep your songs in the Music folder and open that.",
     ),
 ];
 

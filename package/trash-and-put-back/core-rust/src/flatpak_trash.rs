@@ -260,7 +260,9 @@ async fn call_trash_file(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Surroundings = Readonly<{ bus?: string; trash?: string; sandboxRoot: string; bound: number }>;
+/// type Surroundings = Readonly<{
+///   bus?: string; trash?: string; runtime?: string; sandboxRoot: string; bound: number;
+/// }>;
 /// ```
 pub(crate) struct Surroundings {
     /// The session bus's address;
@@ -268,6 +270,10 @@ pub(crate) struct Surroundings {
     pub(crate) bus: Option<String>,
     /// The person's trash folder.
     pub(crate) trash: Option<PathBuf>,
+    /// The person's runtime folder,
+    /// in which the document portal shows what it lends;
+    /// none when the system names none.
+    pub(crate) runtime: Option<PathBuf>,
     /// A folder on the sandbox's own file system,
     /// which a folder of the person's is not on.
     pub(crate) sandbox_root: PathBuf,
@@ -282,6 +288,8 @@ impl Surroundings {
         return Self {
             bus: None,
             trash: persons_trash(),
+            // `var_os` reads one environment variable; `map` makes a path of its text when it is set.
+            runtime: std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from),
             // `PathBuf::from` makes an owned path from fixed text.
             sandbox_root: PathBuf::from("/"),
             bound: PORTAL_BOUND,
@@ -421,10 +429,10 @@ pub(crate) fn move_to_trash(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (liesBelowDocumentPortal(path) && hostPath(path) === undefined)
+    // if (liesBelowDocumentPortal(path, surroundings.runtime) && hostPath(path) === undefined)
     //   throw new MoveFailure('chosen-folder');
     // ```
-    if flatpak_home_trash::lies_below_document_portal(path)
+    if flatpak_home_trash::lies_below_document_portal(path, surroundings.runtime.as_deref())
         && flatpak_home_trash::host_path(path).is_none()
     {
         return Err(MoveFailure::ChosenFolder);

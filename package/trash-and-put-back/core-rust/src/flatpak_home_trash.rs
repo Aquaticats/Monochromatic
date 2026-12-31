@@ -117,55 +117,41 @@ pub(crate) const HOST_PATH_ATTRIBUTE: &std::ffi::CStr = c"user.document-portal.h
 
 /// Whether `path` lies below the folder where the document portal lends a folder chosen in the desktop's dialog.
 /// What:
-///     The portal shows the folder at `/run/flatpak/doc` inside a Flatpak,
-///     and at `$XDG_RUNTIME_DIR/doc` when the runtime folder is the path's parent.
+///     The portal shows what it lends at `/run/flatpak/doc` inside a Flatpak,
+///     and in `doc` below the person's runtime folder.
+///     `runtime: Option<&Path>` is that runtime folder,
+///     only looked at,
+///     or none when the system names none.
 /// Why:
-///     Only a file of such a folder can be missing the host path note the second way needs.
+///     Only a file of such a folder can be missing the note with its host path that the second way needs.
+///     The runtime folder comes from the caller,
+///     so a test can hand over a folder of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const liesBelowDocumentPortal = (path: string, runtimeDir?: string): boolean => {
-///   const flatpakDoc = '/run/flatpak/doc';
-///   if (path.startsWith(flatpakDoc + '/')) return true;
-///   if (runtimeDir === undefined) return false;
-///   const doc = join(runtimeDir, 'doc');
-///   return path.startsWith(doc + '/');
-/// };
+/// const liesBelowDocumentPortal = (path: string, runtime?: string): boolean =>
+///   path.startsWith('/run/flatpak/doc/') || (runtime !== undefined && path.startsWith(join(runtime, 'doc') + '/'));
 /// ```
-pub(crate) fn lies_below_document_portal(path: &Path) -> bool {
-    // What:     `/run/flatpak/doc` is the document portal's mount inside a Flatpak.
-    // Why:      A chosen folder's songs appear there, below the portal's own folder.
+pub(crate) fn lies_below_document_portal(
+    path: &Path,
+    runtime: Option<&Path>,
+) -> bool {
+    // What:     `strip_prefix` answers the part of `path` below a folder, or an error when it is not in there.
+    //           `is_ok_and` asks one more question about that part. `|below| ...` is a function without a name,
+    //           and `as_os_str()` is the part as text, empty for the folder itself.
+    // Why:      It compares whole names, so `doc-other` is not `doc`, and the lending folder itself holds no song.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const inFlatpak = path.startsWith('/run/flatpak/doc/');
+    // const isBelow = (folder: string): boolean => path.startsWith(folder + '/');
     // ```
-    let in_flatpak: bool =
-        path.starts_with("/run/flatpak/doc") && path != Path::new("/run/flatpak/doc");
-    if in_flatpak {
-        return true;
-    }
-    // What:     `var_os` reads one variable; `let Some(..) = .. else` leaves when it is absent.
-    // Why:      The runtime folder names the other place a document portal mount can be.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const runtimeDir = process.env.XDG_RUNTIME_DIR;
-    // if (runtimeDir === undefined) return false;
-    // ```
-    let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") else {
-        return false;
+    let is_below = |folder: &Path| -> bool {
+        return path
+            .strip_prefix(folder)
+            .is_ok_and(|below| return !below.as_os_str().is_empty());
     };
-    // What:     `join` appends `doc` as one path part; `starts_with` compares whole parts.
-    // Why:      `documents` and `doc-other` are different folders, and `doc` itself is not below it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const doc = join(runtimeDir, 'doc');
-    // return path.startsWith(doc + '/');
-    // ```
-    let doc: PathBuf = PathBuf::from(runtime).join("doc");
-    return path.starts_with(&doc) && path != doc;
+    return is_below(Path::new("/run/flatpak/doc"))
+        || runtime.is_some_and(|folder| return is_below(&folder.join("doc")));
 }
 
 /// Where the file at `path` really is,

@@ -6267,6 +6267,14 @@ How the rest is read (**Written by Claude**):
 - A song can be moved to the trash from there only where Undo can put it back:
   yes for ordinary files on several drives,
   no for songs the Flatpak or Android was only lent.
+  A lent song is a single file that lies directly below its own document in the Flatpak.
+  A folder chosen in the system's dialog lies there too,
+  but it stays an ordinary folder with "Move to trash" in its menu (**Written by Claude**,
+  2026-12-31).
+  Where the system does not say where that folder really is,
+  as on Ubuntu 24.04,
+  the player says so and leaves the song alone
+  ([7355](https://github.com/Aquaticats/Monochromatic/issues/7355)).
 - A player that already runs takes the songs,
   and no second one starts.
 - Songs from different drives have no folder in common that anybody means,

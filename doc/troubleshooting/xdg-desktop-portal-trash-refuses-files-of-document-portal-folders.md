@@ -257,13 +257,15 @@ so a chosen folder remains an ordinary folder with Move to trash in its menu.
 Before asking the trash portal,
 `move_to_trash` sees a document portal path with no host path
 and answers `MoveFailure::ChosenFolder`.
-The player then shows one sentence:
-"01 Morning.wav cannot be moved to the trash from a folder chosen in the file dialog on this system;
-move the song in the file manager,
-or put it in ~/Music and open that folder in the player."
+The player then shows two sentences,
+worded anew after the run:
+"01 Morning.wav could not be moved to the trash:
+this system does not tell the player where the folder you chose is.
+Move the song in the file manager,
+or keep your songs in the Music folder and open that."
 The rebuilt Flatpak of commit `6a74fe0a2e5` (with `05581d370a9`)
 left the song where it was,
-showed that sentence in a window picture,
+showed the first wording in a window picture,
 and logged `not moved to the trash: ChosenFolder`.
 The portal log showed `GETXATTR ... user.document-portal.host-path` -> error 61 (no attribute)
 and `OPEN ... RDWR`,
