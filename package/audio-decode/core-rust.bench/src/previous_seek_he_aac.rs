@@ -1,5 +1,5 @@
-//! HE-AAC seek control from `desktop-app/src/decode.rs` and
-//! `audio-decode/core-rust/src/aac.rs` at `22151f56da04`.
+//! HE-AAC seek control from `desktop-app/src/decode.rs`
+//! and `audio-decode/core-rust/src/aac.rs` at `22151f56da04`.
 //! Both arms open the same bytes once.
 //! Each jump includes packet lookup,
 //! decoder reset,
@@ -15,9 +15,8 @@
 ///     From it this file imports `Previous`,
 ///     the opened-track type with its reader and seek helper;
 ///     `frames_from_ticks`,
-///     the old tick-to-frame conversion;
-///     and
-///     `seek_to_before_the_place`,
+///     the old tick-to-frame conversion,
+///     and `seek_to_before_the_place`,
 ///     the shared pre-roll planner both players use.
 /// Why:
 ///     The HE-AAC control is a specialization of the common old-player seek state,
@@ -55,8 +54,7 @@ use crate::compare_playback_cost::{
 ///     `AudioSpecificConfig` is its parsed AudioSpecificConfig record,
 ///     `Decoder` is its raw HE-AAC decoder,
 ///     `Ps` is its parametric-stereo setting (Present or absent),
-///     and
-///     `Sbr` is its spectral-band-replication setting,
+///     and `Sbr` is its spectral-band-replication setting,
 ///     carrying the reconstructed output rate when present.
 ///     Their siblings are the production `rusty_aac` decoder,
 ///     used for current playback and an upstream sample control.

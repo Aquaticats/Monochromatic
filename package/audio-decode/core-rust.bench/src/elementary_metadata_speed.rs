@@ -195,8 +195,7 @@ struct Counted<'a> {
 impl Read for Counted<'_> {
     /// What:
     ///     `read` calls the inner cursor with `bytes`,
-    ///     then adds one to `reads` and `n` to `bytes`
-    ///     using `Ordering::Relaxed`,
+    ///     then adds one to `reads` and `n` to `bytes` using `Ordering::Relaxed`,
     ///     and returns `Ok(n)`.
     ///     The `?` on the cursor read returns an error before counting an unsuccessful read.
     /// Why:

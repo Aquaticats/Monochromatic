@@ -211,9 +211,8 @@ mod aiff_speed_tests;
 mod mp4_held_speed_tests;
 
 /// What:
-///     `elementary_speed_tests` is the module that compares raw AAC and MPEG Layer I and II
-///     with the previous player,
-///     and declares its metadata timing sibling `elementary_metadata_speed`.
+///     `elementary_speed_tests` is the module that compares raw AAC and MPEG Layer I and II with the previous player.
+///     It also declares its metadata timing sibling `elementary_metadata_speed`.
 /// Why:
 ///     Elementary streams have no container samples,
 ///     so their playback and duration reads need their own controls.
@@ -255,8 +254,7 @@ mod prefix_speed_tests;
 
 /// What:
 ///     `ogg_flac_speed_tests` is the module that compares Ogg FLAC startup,
-///     playback and seeks
-///     with the previous player,
+///     playback and seeks with the previous player,
 ///     including Ogg CRC checks and packet assembly.
 /// Why:
 ///     Ogg's page checksums and packet assembly add work around the FLAC decoder that the raw FLAC test does not cover.
@@ -269,10 +267,9 @@ mod prefix_speed_tests;
 mod ogg_flac_speed_tests;
 
 /// What:
-///     `mp4_audio_speed_tests` is the module that compares compressed and PCM QuickTime and MP4
-///     first sound,
+///     `mp4_audio_speed_tests` compares compressed and PCM QuickTime and MP4 on first sound,
 ///     whole playback,
-///     seek and streaming peak with the previous player.
+///     seek and streaming peak against the previous player.
 /// Why:
 ///     MP4 audio may be AAC,
 ///     ALAC or PCM in several sample layouts,

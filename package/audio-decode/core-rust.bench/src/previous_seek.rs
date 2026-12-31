@@ -598,8 +598,7 @@ impl<D> Previous<D> {
     ///     It returns the first non-empty kept sample block,
     ///     or an empty vector at end of packets.
     /// Why:
-    ///     Both the Symphonia registry decoder and the separate HE-AAC control
-    ///     need the same packet-track filter,
+    ///     Both the Symphonia registry decoder and the separate HE-AAC control need the same packet-track filter,
     ///     timestamp conversion and presentation trimming.
     ///
     /// In TS you'd write (pseudocode):

@@ -114,9 +114,8 @@ pub(super) struct Pipe {
 ///     and `io::copy` copies those limited bytes into `io::sink()`,
 ///     a destination that throws bytes away.
 /// Why:
-///     A WAVE header can declare a huge chunk length,
-///     and this reference reader must skip it
-///     without ever allocating from the untrusted length a pipe header carries.
+///     A WAVE header can declare a huge chunk length.
+///     This reference reader must skip it without ever allocating from the untrusted length a pipe header carries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
