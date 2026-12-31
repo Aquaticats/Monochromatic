@@ -153,6 +153,9 @@ and the opt-out of each:
 - `shallow-fetch`:
   `--no-enforce-shallow-fetch`,
   written directly after `fetch` or `pull`.
+- `real-home`:
+  `--no-enforce-real-home`,
+  written directly after the subcommand or before it.
 - Any shipped policy:
   the generic `--no-enforce-<policy-id>` of
   "Generic `--no-enforce-<policy-id>` escapes and the legacy safeguard aliases".
@@ -322,7 +325,7 @@ The optional policies (`markdown/autofix`,
 `name-description`,
 `worktree-place` and `forced-push`) run only where `monochromatic-git-policy-cli.config.jsonc` lists them.
 A no-config invocation therefore runs the built-ins only,
-`shallow-fetch` among them.
+`shallow-fetch` and `real-home` among them.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
 `mono/catalog-specifiers` links the `monochromatic-catalog-specifier` crate the same way
@@ -24053,6 +24056,39 @@ A refusal that comes from the object reader standing down names `shallow`,
 grafts,
 replaced objects or an unreadable `packed-refs`,
 whichever applies (issue 7298).
+
+### The real-home policy
+
+`real-home` refuses,
+at `pre-forward` and before any notice or commit path that could start the commit service,
+a command whose `HOME` is another folder than this account's home
+when the account's home has served the repository
+and the command's own home has not
+(`src/running_every_check_in_order/the_built_in_policies/policy_real_home.rs`).
+It runs without being listed and accepts no options.
+The account's home is the password database's home of this account,
+and a home has served the repository when its worktree instance's journal folder,
+worktree note or socket under that home,
+for this worktree or its main worktree,
+stands there.
+When the command's own `HOME` holds that journal folder,
+the command has nothing to refuse and the policy reads nothing more.
+`XDG_STATE_HOME`,
+`XDG_CACHE_HOME`,
+`XDG_DATA_HOME` and `XDG_RUNTIME_DIR` alone never refuse.
+A repository the account's home has not served passes,
+as does a command outside a repository or with the account's own home.
+The finding code is `other-home`,
+and its message names `HOME`,
+its value and the account's home,
+the harm,
+two ways out in separate sentences (a repository of the test's own,
+or the real Git by its path),
+that tests of this repository get the real Git by themselves once the branch holds `main` of 2026-12-31 13:41 or later,
+and `--no-enforce-real-home`.
+`--no-enforce-real-home` directly after the subcommand or before it lets one command through.
+A commit refused this way is refused before its transaction makes the commit or starts its service.
+The policy is evaluated once per command.
 
 ## Whole-sequence fixing
 

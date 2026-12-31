@@ -71,7 +71,7 @@ The test suite uses the `opus` bindings to Xiph's C decoder as a reference.
 
 ## AAC, MP3 and Vorbis
 
-The [local AAC decoder](src/vendor/rusty-aac-decoder/README.md) adapts `rusty_aac` 2.3.1.
+The [local AAC decoder](../aac/README.md) adapts `rusty_aac` 2.3.1.
 It imports the decoder and tests with modified synthesis window setup and signed spectral tables.
 The [local MP3 decoder](src/vendor/rusty-mp3-decoder/README.md) adapts `rusty_mp3` 1.9.0.
 Both and the `rusty_vorbis` decoder are copyright 2026 Mata Network.

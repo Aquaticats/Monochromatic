@@ -3716,7 +3716,12 @@ A crate's window test runs in the Rust tests check instead.
   Pants task,
   container image,
   LFS files and environment variable.
-  The plan's reason line names the changed program and says how many packages the sample adds.
+  A package measured at more than `SAMPLE_PACKAGE_LIMIT_MILLISECONDS` is not tried for its way alone.
+  The daily run tests every package,
+  and so tries the ways only such packages fill.
+  The plan's reason line names the changed program,
+  those ways,
+  and how many packages the sample adds.
 - Every testable package when a change reaches them all:
   `BUILD` and `pants.toml`,
   which Pants reads for every target it runs,
@@ -3739,6 +3744,8 @@ and the exact files those import,
 directly or through other files,
 resolved through each workspace package's `exports`;
 no whole source folder of another package is taken.
+A file a program imports only types from does not count:
+Node drops an `import type` before it runs the program.
 The steps that only read out the job's result,
 record its state or upload an artifact count for nothing.
 A change to one of them is no longer one that selects every package:
