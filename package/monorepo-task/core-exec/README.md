@@ -5088,6 +5088,46 @@ gh workflow run push-checks.yml --ref <branch> --field checks=guard-inspections 
   --field cases='theme-repaint inspect.language-guards#fence-file'
 ```
 
+### The mvm unit tests under Node check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-31,
+no review by another vendor has read it.
+
+`mvm-cli-unit-tests-under-node` runs the unit tests of `package/mvm/cli` with every TypeScript stand-in forced under
+Node at night and in a manual run that names it,
+never for a push or a request.
+It runs in its own job of `push-checks.yml` on GitHub's own machines,
+which installs Bun and PowerShell so Bun is there for the forcing to override.
+The nightly checks that run at night share the numbered concurrency slots of
+`ci-push-checks-nightly-machines.ts`;
+this job takes slot 7.
+
+The environment variable `MVM_STAND_IN_RUNTIME` names the wished runtime in words,
+`node` or `bun`,
+and is read only in `package/mvm/cli/src/fixture.stand-in-runtime.ts`.
+Unset,
+the stand-ins still start under Bun when it is on `PATH` and under Node otherwise.
+The task `//package/monorepo-task/core-exec:test.mvm-cli-unit-tests-under-node` runs
+`src/run-mvm-cli-unit-tests-under-node.ts`,
+which starts `root-unit-test-discovery` in `package/mvm/cli` with `MVM_STAND_IN_RUNTIME=node`
+and records each test file's chosen runtime in `MVM_STAND_IN_RUNTIME_RECORD`.
+The check fails when no test file started,
+when no test file recorded a runtime,
+or when any recorded runtime is Bun,
+and a red test file is named by the discovery program.
+The plan selects the check when something it reads changed since its last green night,
+and a first night checks the whole tree.
+The marker is `ci-push-checks-mvm-cli-unit-tests-under-node-v1`.
+
+A manual run that names the check runs it whole:
+
+```sh
+# repository root
+gh workflow run push-checks.yml --ref <branch> --field checks=mvm-cli-unit-tests-under-node
+```
+
 ### The closure rule check
 
 Status:
@@ -6939,6 +6979,8 @@ and the id in the step's name is what tells their records apart:
   `guard-inspections`,
   the cases the plan selected,
   and the state token the record step carries.
+- `ci-push-checks-mvm-cli-unit-tests-under-node-v1`:
+  `mvm-cli-unit-tests-under-node`.
 
 ### A change of the root `BUILD`
 

@@ -199,6 +199,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     'guard-inspections',
     'node package/monorepo-task/core-exec/src/ci-push-checks-guard-inspections-run.ts',
   ],
+  [
+    'mvm-cli-unit-tests-under-node',
+    'pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.mvm-cli-unit-tests-under-node',
+  ],
 ],);
 
 //endregion The commands written here

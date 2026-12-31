@@ -796,6 +796,31 @@ const GUARD_INSPECTION_CHECKS: readonly PushCheck[] = [
 
 //endregion The guard inspections check
 
+//region The mvm unit tests under Node check
+
+/**
+ The unit tests of `package/mvm/cli` with every TypeScript stand-in forced under Node, run at night.
+
+ No push starts it, so its record is the daily runs'.
+ */
+const MVM_CLI_UNIT_TESTS_UNDER_NODE_CHECKS: readonly PushCheck[] = [
+  {
+    id: 'mvm-cli-unit-tests-under-node',
+    title: 'run the mvm unit tests with every TypeScript stand-in under node',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'mvm-cli-unit-tests-under-node',
+    marker: `${MARKER_MASTHEAD}-mvm-cli-unit-tests-under-node-v1`,
+    reads: ['package/mvm/cli/',],
+    wholeTree: false,
+    alwaysRun: false,
+    nightly: true,
+    task: '//package/monorepo-task/core-exec:test.mvm-cli-unit-tests-under-node',
+  },
+];
+
+//endregion The mvm unit tests under Node check
+
 //region The heavy checks on Linux
 
 /**
@@ -1294,6 +1319,7 @@ export const CHECK_CATALOGUE: readonly PushCheck[] = [
   ...CONTAINER_TEST_CHECKS,
   ...FUZZ_CHECKS,
   ...GUARD_INSPECTION_CHECKS,
+  ...MVM_CLI_UNIT_TESTS_UNDER_NODE_CHECKS,
   ...FAST_SUBSET_TASKS.map(checkOfFastSubsetTask,),
   ...HEAVY_LINUX_CHECKS,
   ...HOST_EVIDENCE_CHECKS,
