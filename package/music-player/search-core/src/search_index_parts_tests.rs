@@ -198,14 +198,14 @@ fn parts_search_finds_words_after_signs_and_keeps_apostrophes_inside_words() {
     assert!(parts.append(1, 0, prepare_batch(&names)));
     for (query, expected) in [("roll", vec!["Rock&Roll"]), ("two", vec!["One+Two"])] {
         let state: SearchState = parts.search(query);
-        let names: Vec<&str> = match &state {
+        let result_names: Vec<&str> = match &state {
             SearchState::Results {
                 items,
                 ..
             } => items.iter().map(|item| return item.name.as_str()).collect(),
             other => panic!("expected results for {query:?}, got {other:?}"),
         };
-        assert_eq!(names, expected, "parts search {query:?}");
+        assert_eq!(result_names, expected, "parts search {query:?}");
     }
     assert_eq!(
         parts.search("t"),
