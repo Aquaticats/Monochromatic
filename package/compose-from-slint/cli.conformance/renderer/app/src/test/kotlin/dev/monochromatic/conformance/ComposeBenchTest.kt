@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -155,7 +154,7 @@ class ComposeBenchTest {
         val fontFamily = FontFamily(Typeface.createFromFile(File(cases.first().font)))
         val current = mutableStateOf<BenchCase?>(null)
         composeTestRule.setContent {
-            MaterialTheme(typography = Typography(defaultFontFamily = fontFamily)) {
+            MaterialTheme {
                 CompositionLocalProvider(
                     LocalTextStyle provides TextStyle(
                         fontFamily = fontFamily,
