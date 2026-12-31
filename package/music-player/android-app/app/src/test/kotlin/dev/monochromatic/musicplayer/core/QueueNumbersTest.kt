@@ -41,6 +41,7 @@ class QueueNumbersTest {
         /** Heap with the controller and its numbers. */
         val held: Long = liveHeapBytes()
         assertEquals(TRACKS, controller!!.uiState.queueSize)
+        controller?.release()
         controller = null
         Snapshot.sendApplyNotifications()
         /** Bytes a track that went away with the controller. */
