@@ -152,8 +152,8 @@ and keeps track URIs in a snapshot tagged with the library number.
 Search reads the published index while a scan appends tracks.
 Replacing the library requires a newer number,
 so a delayed writer cannot roll the index back to a discarded URI table.
-The folder picker builds its rail from the shared [`folder-rail`](../folder-rail/README.md) crate through its UniFFI-generated
-`dev.monochromatic.musicplayer.rail` bindings in one call for the whole list,
+The folder picker builds its rail from the shared [`folder-rail`](../folder-rail/README.md) crate through its
+UniFFI-generated `dev.monochromatic.musicplayer.rail` bindings in one call for the whole list,
 with each cell naming its folder names by their position in the list Android already holds.
 The folder index requests the same ICU4X sort keys in one batch per group.
 Ties keep the rail's first-seen order and the folder index's code point order.
