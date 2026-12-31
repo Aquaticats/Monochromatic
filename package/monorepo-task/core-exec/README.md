@@ -5890,6 +5890,7 @@ The job `music-player-desktop-e2e` runs on `ubuntu-24.04`,
 the runner the release job's setup and apt package names are proven on.
 It restores the release job's cargo and target cache,
 installs the pinned Rust toolchain,
+installs the locked `cargo-nextest` the sound tests run through the repository tools action,
 and runs `src/music-player-desktop-e2e-push-check.ts`,
 which enters `src/music-player-desktop-e2e-job.ts` in its Pants-task mode.
 That program installs the Ubuntu build libraries and suite packages,
@@ -7228,10 +7229,14 @@ and the id in the step's name is what tells their records apart:
   and the state token the record step carries.
 - `ci-push-checks-music-player-desktop-tests-v1`:
   `music-player-desktop-tests`.
-- `ci-push-checks-music-player-desktop-e2e-v1`:
+- `ci-push-checks-music-player-desktop-e2e-v2`:
   `music-player-desktop-e2e`.
-- `ci-push-checks-music-player-desktop-sound-v1`:
+  `v2` is the bump the repository tools action took:
+  a `v1` record was written by a job that did not install the `cargo-nextest` its sound step runs.
+- `ci-push-checks-music-player-desktop-sound-v2`:
   `music-player-desktop-sound`.
+  `v2` is the bump the repository tools action took:
+  a `v1` record was written by a job that did not install the `cargo-nextest` its step runs.
 - `ci-push-checks-guard-inspections-v1`:
   `guard-inspections`,
   the cases the check chooser selected,

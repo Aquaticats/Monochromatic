@@ -613,10 +613,10 @@ jobs:
       - name: record music-player-desktop-tests ci-push-checks-music-player-desktop-tests-v1 ${{ steps.plan.outputs.check-music-player-desktop-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-music-player-desktop-tests-carry != '' }}
         run: echo music-player-desktop-tests carried forward its last pass at this commit
-      - name: record music-player-desktop-e2e ci-push-checks-music-player-desktop-e2e-v1 ${{ steps.plan.outputs.check-music-player-desktop-e2e-carry }}
+      - name: record music-player-desktop-e2e ci-push-checks-music-player-desktop-e2e-v2 ${{ steps.plan.outputs.check-music-player-desktop-e2e-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-music-player-desktop-e2e-carry != '' }}
         run: echo music-player-desktop-e2e carried forward its last pass at this commit
-      - name: record music-player-desktop-sound ci-push-checks-music-player-desktop-sound-v1 ${{ steps.plan.outputs.check-music-player-desktop-sound-carry }}
+      - name: record music-player-desktop-sound ci-push-checks-music-player-desktop-sound-v2 ${{ steps.plan.outputs.check-music-player-desktop-sound-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-music-player-desktop-sound-carry != '' }}
         run: echo music-player-desktop-sound carried forward its last pass at this commit
       - name: record mvm-cli-unit-tests-under-node ci-push-checks-mvm-cli-unit-tests-under-node-v1 ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-carry }}
@@ -2860,6 +2860,10 @@ jobs:
           key: music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-x86_64-unknown-linux-gnu-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('package/music-player/desktop-app/Cargo.lock') }}
           restore-keys: |
             music-player-desktop-v1-${{ runner.os }}-${{ runner.arch }}-x86_64-unknown-linux-gnu-${{ env.RUSTUP_TOOLCHAIN }}-
+      - name: Install the repository tools this job runs
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: nextest
       - name: Run the desktop player's keyboard end-to-end checks
         id: music-player-desktop-e2e
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-e2e-runs == 'true' }}
@@ -2873,7 +2877,7 @@ jobs:
           path: ${{ runner.temp }}/desktop-e2e-out
           retention-days: 7
           if-no-files-found: ignore
-      - name: record music-player-desktop-e2e ci-push-checks-music-player-desktop-e2e-v1
+      - name: record music-player-desktop-e2e ci-push-checks-music-player-desktop-e2e-v2
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-e2e-record == 'on-success' && needs.choose-checks.outputs.check-music-player-desktop-e2e-runs == 'true' && steps.music-player-desktop-e2e.outcome == 'success' }}
         run: echo music-player-desktop-e2e passed at this commit
       - name: Run the desktop player's sound-output tests
@@ -2889,7 +2893,7 @@ jobs:
           path: ${{ runner.temp }}/desktop-sound-out
           retention-days: 7
           if-no-files-found: ignore
-      - name: record music-player-desktop-sound ci-push-checks-music-player-desktop-sound-v1
+      - name: record music-player-desktop-sound ci-push-checks-music-player-desktop-sound-v2
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-sound-record == 'on-success' && needs.choose-checks.outputs.check-music-player-desktop-sound-runs == 'true' && steps.music-player-desktop-sound.outcome == 'success' }}
         run: echo music-player-desktop-sound passed at this commit
       - name: End this job red when a check failed
