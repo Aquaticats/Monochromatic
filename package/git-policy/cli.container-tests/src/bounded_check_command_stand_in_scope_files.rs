@@ -10,7 +10,7 @@
 //! ```
 
 /// Re-export the shared stand-in call line writer.
-pub use git_policy_cli_container_tests::stand_in_program_calls_and_answers::append_json_line;
+pub use git_policy_cli_container_tests::stand_in_program_calls_and_answers::append_json_line_in_directory as append_json_line;
 /// Import rustix's uid and process probe calls.
 ///
 /// What:
