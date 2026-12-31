@@ -39,6 +39,9 @@ pub mod cache_folders;
 /// the program directories as JSON.
 pub mod bin_paths;
 
+/// Judging manifest bytes against the workspace catalog for the Git wrapper.
+mod catalog_specifiers;
+
 /// The command-line grammar and dispatch of the toolchain verbs.
 pub mod commands;
 
@@ -47,6 +50,9 @@ pub mod commands;
 /// visible aliases and argument builder,
 /// re-exported by `commands`.
 mod verb_grammar;
+
+/// The declared grammar of the verbs that answer a question another program asks.
+mod verb_grammar_of_questions_other_programs_ask;
 
 /// The bundle of seams every provider,
 /// observer and resolver receives.
@@ -156,6 +162,11 @@ pub mod archive_staging;
 /// The per-tree launcher for repository-published tools.
 pub mod launcher;
 
+/// `use`:
+/// switch a tool's program link to a build of the checkout,
+/// or back to the released program.
+pub mod use_program;
+
 /// The check that a launcher's records never lead back to the launcher or in a circle,
 /// so a launcher never starts itself.
 pub mod launcher_chain;
@@ -262,6 +273,9 @@ pub mod old_copy_remove;
 /// The older managed copies of this repository's tools in the root that does not hold the newest copy.
 pub mod managed_losers;
 
+/// The record of the folders this tool installed for.
+pub mod installed_folders;
+
 /// The worktrees of the repository and the lock file of each.
 pub mod worktrees;
 
@@ -306,6 +320,17 @@ pub mod runner;
 
 /// The repository and global scopes and their paths.
 pub mod scope;
+
+/// The tools the account already has in its default toolchain store,
+/// which an install into another data folder reuses read-only.
+mod the_accounts_installed_tools;
+
+/// The launchers and links the reused account tools get.
+mod making_the_reused_links;
+
+/// The controls of reusing tools the account already has.
+#[cfg(all(test, unix))]
+mod the_accounts_installed_tools_tests;
 
 /// The `list` command.
 pub mod status_cmd;
@@ -371,6 +396,12 @@ pub mod tool_env;
 
 /// The `current` link beside the versions of a tool whose variable names its folder.
 pub mod the_current_link_beside_versions;
+
+/// What:
+/// The package and build state a copy of a checkout may leave out.
+/// Why:
+/// The Git wrapper calls `chromapm leaves-out` on the add's waiting path.
+pub mod leaves_out;
 
 /// The `install` command.
 pub mod sync;

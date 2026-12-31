@@ -10,45 +10,44 @@ import type {
 import { getBuiltinModels, } from '@earendil-works/pi-ai/providers/all';
 import {
   OPENROUTER_EMBER_MODEL,
-  type PooledModel,
   VERCEL_AI_GATEWAY_EMBER_MODEL,
 } from '@monochromatic-dev/pi-shared-model-pool/ts';
 
 /**
- One pool member's record among the models Pi's catalog holds for its provider.
+ One model's record in Pi's installed catalog.
 
- @param member - pool member to look up
+ @param provider - provider whose catalog is read, spelled out because Pi types the names it knows
 
- @param models - catalog models of that member's provider
+ @param id - model id within that provider
 
- @returns catalog model with member's id
+ @returns catalog model with that id
 
  @throws Error when Pi's catalog does not hold that model
  */
 function catalogModelOf({
-  member,
-  models,
+  provider,
+  id,
 }: {
-  readonly member: PooledModel;
-  readonly models: readonly Model<Api>[];
+  readonly provider: Parameters<typeof getBuiltinModels>[0];
+  readonly id: string;
 },): Model<Api> {
-  for (const model of models) {
-    if (model.id === member.id)
+  for (const model of getBuiltinModels(provider,)) {
+    if (model.id === id)
       return model;
   }
-  throw new Error(`Pi's catalog holds no ${member.provider}/${member.id}`,);
+  throw new Error(`Pi's catalog holds no ${provider}/${id}`,);
 }
 
 /**
  The Ember models Pi's installed catalog holds, with their windows and prices as Pi states them.
 
- @returns Pi's catalog models for Vercel AI Gateway's Ember and OpenRouter's, in the order the pool asks them
+ @returns Pi's catalog models for OpenRouter's Ember and Vercel AI Gateway's, in the order the pool asks them
 
  @throws Error when Pi's catalog does not hold one of them
 
  @example
  ```ts
- const [vercelEmber, openRouterEmber,] = emberModelsFromPiCatalog();
+ const [openRouterEmber, vercelEmber,] = emberModelsFromPiCatalog();
  ```
  */
 export function emberModelsFromPiCatalog(): readonly [
@@ -57,12 +56,12 @@ export function emberModelsFromPiCatalog(): readonly [
 ] {
   return [
     catalogModelOf({
-      member: VERCEL_AI_GATEWAY_EMBER_MODEL,
-      models: getBuiltinModels('vercel-ai-gateway',),
+      provider: 'openrouter',
+      id: OPENROUTER_EMBER_MODEL.id,
     },),
     catalogModelOf({
-      member: OPENROUTER_EMBER_MODEL,
-      models: getBuiltinModels('openrouter',),
+      provider: 'vercel-ai-gateway',
+      id: VERCEL_AI_GATEWAY_EMBER_MODEL.id,
     },),
   ];
 }

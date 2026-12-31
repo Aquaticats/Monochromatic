@@ -117,6 +117,11 @@ fn on_startup_poll(
     };
     match readiness {
         Ok(true) => {
+            // What: An input method session waits for fcitx before the hosted program too.
+            // Why: The program's first text-input enable is discarded without an input method object.
+            if state.input_method.is_some() && !state.ime.ready {
+                return TimeoutAction::ToDuration(READINESS_POLL_INTERVAL);
+            }
             spawn_pending_child(state);
             return TimeoutAction::Drop;
         }

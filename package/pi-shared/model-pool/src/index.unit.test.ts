@@ -32,8 +32,8 @@ const A_MODEL = 'a-model';
  Ember's routes, in the order the list ends with them.
  */
 const EMBER_ROUTES: readonly PooledModel[] = [
-  VERCEL_AI_GATEWAY_EMBER_MODEL,
   OPENROUTER_EMBER_MODEL,
+  VERCEL_AI_GATEWAY_EMBER_MODEL,
 ];
 
 /**
@@ -71,7 +71,7 @@ await describe({
       },
     },),
     it({
-      name: 'names Ember last after every plan member, through Vercel and then through OpenRouter',
+      name: 'names Ember last after every plan member, through OpenRouter and then through Vercel',
       fn: async function emberLast() {
         expect(WRITER_AND_REVIEWER_MODELS.slice(-EMBER_ROUTES.length,),).toEqual(EMBER_ROUTES,);
         expect(WRITER_AND_REVIEWER_MODELS.filter(function isEmber(model,) {

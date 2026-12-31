@@ -1228,6 +1228,45 @@ await describe({
           },
         },),
         it({
+          name: 'passes with an entry that names the benchmark sidecar of the crate itself',
+          fn: async () => {
+            const cargoTasks = buildFileOf([
+              { name: 'test', runnable: 'cargo', args: ['nextest', 'run',], },
+              FORMAT_CHECK,
+            ],);
+            const covered = (benchTest: string,) => ({
+              ...inPackage({
+                'Cargo.toml': '[package]\nname = "a"\n',
+                BUILD: cargoTasks,
+                'src/lib.rs': '',
+                'tests/one.rs': '#[test]\nfn one() { assert_eq!(1, 1); }\n',
+              },),
+              ...inPackage({
+                'Cargo.toml': '[package]\nname = "a-bench"\n',
+                BUILD: cargoTasks,
+                'src/lib.rs': '',
+                'tests/turns.rs': benchTest,
+              }, `${FOLDER}.bench`,),
+              'speed_test_entries.json': JSON.stringify({
+                [FOLDER]: {
+                  'covered-by': { package: `${FOLDER}.bench`, reason: 'its speed tests stand there', },
+                },
+              },),
+            });
+            expect(await refusedIn(
+              covered('#[test]\nfn turns() { let _ = monochromatic_speed_comparison_in_turns::compare_two_programs(); }\n',),
+              { coverSpeed: false, },
+            ),).toEqual([],);
+            expect(await refusedIn(
+              covered('#[test]\nfn turns() { assert_eq!(1, 1); }\n',),
+              { coverSpeed: false, },
+            ),).toEqual([
+              `covering-without-speed-test ${FOLDER} ${FOLDER}.bench`,
+              `missing ${FOLDER} speed-test`,
+            ],);
+          },
+        },),
+        it({
           name: 'refuses an entry for a package that has a speed test',
           fn: async () => {
             expect(await refusedIn({

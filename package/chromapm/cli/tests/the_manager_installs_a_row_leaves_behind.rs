@@ -528,11 +528,12 @@ impl Fixture {
         let base: &Path = directory.path();
         let home: PathBuf = base.join("home");
         let root: PathBuf = base.join("root");
-        let other: PathBuf = base.join("other");
+        let disk: PathBuf = base.join("disk");
+        let other: PathBuf = disk.join("other");
         let programs: PathBuf = base.join("programs");
         let state: PathBuf = base.join("state");
         let log: PathBuf = base.join("calls.log");
-        for folder in [&home, &root, &programs, &state] {
+        for folder in [&home, &root, &disk, &programs, &state] {
             fs::create_dir_all(folder).expect("make the fixture's directories");
         }
         write_script(&programs.join("rustup"), STANDIN_RUSTUP);
@@ -610,6 +611,27 @@ impl Fixture {
         keep: &[&str],
     ) {
         self.write_scope_by(scope, channel, keep, false);
+    }
+
+    /// Records `scope` as a folder chromapm installed for,
+    /// the way an install there does.
+    /// Why:
+    /// Another checkout's lock is one of the known locks only after that checkout has a folder record entry.
+    fn record_scope(
+        &self,
+        scope: &Path,
+    ) {
+        let list: PathBuf = scope.join(".chromapm").join("environment.list");
+        fs::create_dir_all(list.parent().expect("a parent")).expect("make the list's folder");
+        fs::write(&list, "").expect("write an empty list");
+        let allowed: Output = self.run(scope, &["allow", "--yes"]);
+        assert_eq!(
+            allowed.status.code(),
+            Some(0),
+            "allow records {scope:?}: {}{}",
+            text(&allowed.stdout),
+            text(&allowed.stderr)
+        );
     }
 
     /// What:
@@ -873,6 +895,7 @@ fn an_install_another_scopes_lock_still_names_is_not_removed() {
     let all: [&str; 4] = [PNPM_ROW, UV_ROW, RUST_ROW, BIN_ROW];
     fixture.write_scope(&fixture.root, FIRST_CHANNEL, &all);
     fixture.write_scope(&fixture.other, FIRST_CHANNEL, &all);
+    fixture.record_scope(&fixture.other);
     let first: Output = fixture.run(&fixture.root, &["install"]);
     let first_text: String = text(&first.stdout) + &text(&first.stderr);
     assert_eq!(first.status.code(), Some(0), "{first_text}");
@@ -1117,6 +1140,7 @@ fn a_known_lock_that_cannot_be_read_leaves_the_install_and_exits_zero() {
     let fixture = Fixture::new();
     fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[PNPM_ROW]);
     fixture.write_scope(&fixture.other, FIRST_CHANNEL, &[PNPM_ROW]);
+    fixture.record_scope(&fixture.other);
     let first: Output = fixture.run(&fixture.root, &["install"]);
     let first_text: String = text(&first.stdout) + &text(&first.stderr);
     assert_eq!(first.status.code(), Some(0), "{first_text}");
@@ -1192,30 +1216,18 @@ fn a_known_lock_that_cannot_be_read_leaves_the_install_and_exits_zero() {
 }
 
 #[test]
-fn a_locked_worktree_whose_directory_is_gone_keeps_the_install_and_names_a_remedy_that_works() {
-    // F1's other state, and the one whose words were wrong: `git worktree prune` leaves a locked entry alone and
-    // `install` takes no `--lockfile`.
+fn a_recorded_folder_whose_disk_is_away_keeps_the_install_and_names_its_lock() {
+    // A folder whose parent is away, which is what an unmounted disk leaves, keeps the lock its entry recorded.
     let fixture = Fixture::new();
     fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[PNPM_ROW]);
     fixture.write_scope(&fixture.other, FIRST_CHANNEL, &[PNPM_ROW]);
+    fixture.record_scope(&fixture.other);
     let first: Output = fixture.run(&fixture.root, &["install"]);
     let first_text: String = text(&first.stdout) + &text(&first.stderr);
     assert_eq!(first.status.code(), Some(0), "{first_text}");
     fixture.write_scope(&fixture.root, FIRST_CHANNEL, &[]);
-    // A locked entry whose directory is gone, which is what a killed `git worktree add` or an unmounted disk
-    // leaves.
-    git(
-        &fixture.root,
-        &[
-            "worktree",
-            "lock",
-            "--reason",
-            "on a disk that is not mounted",
-            fixture.other.to_str().expect("utf-8"),
-        ],
-    );
-    let away: PathBuf = fixture.directory.path().join("the-other-worktree-away");
-    fs::rename(&fixture.other, &away).expect("move the worktree's directory away");
+    let away: PathBuf = fixture.directory.path().join("the-disk-away");
+    fs::rename(fixture.directory.path().join("disk"), &away).expect("move the disk away");
     fixture.forget_calls();
 
     let installed: Output = fixture.run(&fixture.root, &["install"]);
@@ -1223,13 +1235,14 @@ fn a_locked_worktree_whose_directory_is_gone_keeps_the_install_and_names_a_remed
     assert_eq!(
         installed.status.code(),
         Some(0),
-        "a lock behind a missing directory holds the removal and does not fail the run: {installed_text}"
+        "a lock behind a missing disk holds the removal and does not fail the run: {installed_text}"
     );
     assert!(
         installed_text.contains(&fixture.other.join(LOCK_FILE_NAME).display().to_string())
-            && installed_text.contains("`git worktree unlock")
+            && installed_text.contains("still names it")
             && !installed_text.contains("--lockfile"),
-        "the remedy works from a shell and names no option `install` does not take: {installed_text}"
+        "the line names the lock that keeps the install and names no option `install` does not take: \
+         {installed_text}"
     );
     assert!(
         fixture.record_of(&fixture.root).contains(PNPM_ROW),

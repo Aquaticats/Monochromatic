@@ -3,11 +3,18 @@
 
 /// The name of the option that lets a run compile on this computer.
 use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
+/// The verbs that answer other programs.
+use super::verb_grammar_of_questions_other_programs_ask::{
+    cache_folders_command,
+    catalog_specifiers_command,
+    leaves_out_command,
+};
 /// The parser,
 /// its arguments and the actions for switches and repeated values.
 use clap::{
     Arg,
     ArgAction,
+    ArgGroup,
     Command,
 };
 
@@ -67,12 +74,16 @@ pub fn build_command() -> Command {
         .subcommand(update_command())
         .subcommand(outdated_command())
         .subcommand(list_command())
+        .subcommand(use_command())
+        .subcommand(leaves_out_command())
         .subcommand(cache_folders_command())
         .subcommand(bin_command())
         .subcommand(init_command())
         .subcommand(doctor_command())
+        .subcommand(catalog_specifiers_command())
         .subcommand(allow_command())
         .subcommand(forbid_command())
+        .subcommand(forget_command())
         .subcommand(setup_command())
         .subcommand(prune_command("Remove tools installed by package managers that no known lockfile needs"))
         .subcommand(
@@ -195,30 +206,40 @@ fn list_command() -> Command {
         .arg(global_flag());
 }
 
-/// What:
-/// The `cache-folders` verb:
-/// the cache,
-/// store and build folders of uv,
-/// Cargo and pnpm.
-/// Why:
-/// The Git wrapper's guard and the doctor read them as a program.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cacheFoldersCommand(): Command {
-///   return new Command('cache-folders').about('...').option('--folder <FOLDER>')
-/// }
-/// ```
-fn cache_folders_command() -> Command {
-    return Command::new("cache-folders")
-        .about("Print each package manager cache, store and build folder for this environment (read-only, offline)")
+/// The `use` verb:
+/// switch one program of a tool of the lock to a build program,
+/// or back to the released one.
+fn use_command() -> Command {
+    return Command::new("use")
+        .about("Run a tool of the lock from a program you built, or switch it back to the released program")
         .arg(
-            Arg::new("folder")
-                .long("folder")
-                .value_name("FOLDER")
-                .value_parser(clap::value_parser!(std::path::PathBuf))
-                .help("The folder whose pnpm workspace and relative paths are read (default: the current folder)"),
-        );
+            Arg::new("tool")
+                .required(true)
+                .help("The tool id in the lock, for example cargo:monochromatic-git-policy-cli"),
+        )
+        .arg(
+            Arg::new("program")
+                .long("program")
+                .value_name("FILE")
+                .action(ArgAction::Set)
+                .help(
+                    "Copy this program into chromapm's own folder and switch the tool's program link to it in one \
+                     atomic rename; the lock and the released file do not change",
+                ),
+        )
+        .arg(
+            Arg::new("released")
+                .long("released")
+                .action(ArgAction::SetTrue)
+                .help("Point the tool's program link back at the released program"),
+        )
+        .group(
+            ArgGroup::new("source")
+                .args(["program", "released"])
+                .required(true)
+                .multiple(false),
+        )
+        .arg(global_flag());
 }
 
 /// The `store status` verb:
@@ -362,6 +383,28 @@ fn forbid_command() -> Command {
     return Command::new("forbid")
         .about("Take back the allowance recorded for this checkout's folders list on this computer")
         .arg(global_flag());
+}
+
+/// What:
+/// The `forget` verb:
+/// drops a folder from the record of folders chromapm installed for.
+/// Why:
+/// The wrapper calls it when it removes a worktree,
+/// so the record needs no evidence of a folder a person has just taken away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forgetCommand(): Command { return new Command('forget').about('...').argument('<folder>') }
+/// ```
+fn forget_command() -> Command {
+    return Command::new("forget")
+        .about("Drop a folder from the record of folders chromapm installed for")
+        .arg(
+            Arg::new("folder")
+                .required(true)
+                .value_name("FOLDER")
+                .help("The folder to forget in the record"),
+        );
 }
 
 /// The `setup` verb:
