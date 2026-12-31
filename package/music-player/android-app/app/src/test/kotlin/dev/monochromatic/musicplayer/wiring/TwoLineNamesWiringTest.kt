@@ -80,7 +80,8 @@ private const val LONG_TITLE: String =
 
 /** An invented supporting line that needs more than two lines in a list row. */
 private const val LONG_LINE: String =
-    "An invented supporting line that keeps going across the pane and needs more than two lines to show every word of it"
+    "An invented supporting line that keeps going across the pane and needs more than two lines to show every word of it, " +
+        "and it goes on with another long invented phrase so that a small supporting type needs a third line to show the rest"
 
 /** An invented subfolder heading that needs more than two lines in the track list. */
 private const val LONG_HEADING: String =
@@ -92,15 +93,18 @@ private const val LONG_FOLDER: String =
 
 /** An invented long word with no space, which must still wrap on two lines and then end in an ellipsis. */
 private const val LONG_WORD: String =
-    "InventedNoSpaceWordThatHasToWrapAcrossTheWholePaneAndStillNeedsMoreThanTwoLines"
+    "InventedNoSpaceWordThatHasToWrapAcrossTheWholePaneAndStillNeedsMoreThanTwoLines" +
+        "AndEvenMoreLettersToMakeTheSingleWordLongEnoughToNeedAThirdLine"
 
 /** An invented Japanese name that needs more than two lines. */
 private const val LONG_JAPANESE: String =
-    "夜明けの向こう側にある長い名前の曲を想像して作ったとても長い架空のタイトルです"
+    "夜明けの向こう側にある長い名前の曲を想像して作ったとても長い架空のタイトルです" +
+        "そして長い夜が明けて新しい朝が来るまでこの曲は静かに流れ続けるでしょう"
 
 /** An invented Arabic name that needs more than two lines. */
 private const val LONG_ARABIC: String =
-    "عنوان أغنية خيالي طويل جدا يحتاج إلى أكثر من سطرين لكي تظهر كل كلماته على الشاشة"
+    "عنوان أغنية خيالي طويل جدا يحتاج إلى أكثر من سطرين لكي تظهر كل كلماته على الشاشة " +
+        "وتستمر الكلمات الطويلة في السطور حتى تحتاج إلى أكثر من سطرين كاملين"
 
 /** Slack in dp for comparing two row heights on one rendered frame. */
 private const val ROW_SLACK_DP: Float = 0.6f
@@ -461,6 +465,7 @@ class TwoLineNamesWiringTest {
 
     /** A two-line row crossed by the fold hops whole below the band, with no text left inside it. */
     @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = "w400dp-h800dp-mdpi")
     fun twoLineRowsHopTheFoldWhole() {
         /** Band the case hands the list after measuring a row's title. */
         val band = mutableStateOf<TabletopBand?>(null)
