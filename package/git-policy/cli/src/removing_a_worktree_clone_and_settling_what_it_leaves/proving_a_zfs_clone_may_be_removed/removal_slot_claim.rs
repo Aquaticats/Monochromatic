@@ -415,7 +415,7 @@ pub(crate) fn take_the_claim_for_the_order(
                 }));
             }
             Ok(ClaimOutcome::Busy(owner)) => {
-                let holder_purpose: ClaimPurpose = match read_record(owner.path.as_path()) {
+                let recorded_purpose: ClaimPurpose = match read_record(owner.path.as_path()) {
                     Ok(Some(record)) => match &record {
                         ClaimRecord::Released => continue,
                         ClaimRecord::Owned {
@@ -431,10 +431,10 @@ pub(crate) fn take_the_claim_for_the_order(
                     }
                 };
                 let holder_purpose: ClaimPurpose = if matches!(
-                    holder_purpose,
+                    recorded_purpose,
                     ClaimPurpose::Removal | ClaimPurpose::ServiceRemoval
                 ) {
-                    holder_purpose
+                    recorded_purpose
                 } else if let Some(by) = match &last_removal_holder {
                     Some((by, pid, path)) if *pid == owner.pid && *path == owner.path => Some(*by),
                     _other => None,
