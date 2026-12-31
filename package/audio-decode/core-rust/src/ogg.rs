@@ -296,3 +296,10 @@ impl<R: Read> OpusReader<R> {
         return Ok(self.ready.pop_front());
     }
 }
+
+#[cfg(test)]
+#[path = "ogg_fixture_tests.rs"]
+mod fixture_tests;
+#[cfg(test)]
+#[path = "ogg_tests.rs"]
+mod tests;

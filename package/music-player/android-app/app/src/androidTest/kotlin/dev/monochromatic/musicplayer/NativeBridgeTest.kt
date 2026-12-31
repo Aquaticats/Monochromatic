@@ -356,30 +356,25 @@ class NativeBridgeTest {
     }
 
     // What:     `@Test` annotation marking the next method as a JUnit test case.
-    // Why:      Registers `opusDecoderConstructsOnDevice` with the runner.
+    // Why:      Registers `opusDecoderPlaysSilenceOnDevice` with the runner.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // it("opusDecoderConstructsOnDevice", () => { /* body */ });
+    // it("opusDecoderPlaysSilenceOnDevice", () => { /* body */ });
     // ```
     @Test
-    // What:     `fun opusDecoderConstructsOnDevice() { ... }` declares a no-arg,
-    //           void-returning test method. Domain note: it proves the bundled
-    //           libopus C library cross-compiled for arm64 and actually runs on
-    //           device. The native side (`nativeOpusSelfTest`) constructs an opus
-    //           decoder via `opus_decoder_create` and returns 1 on success.
-    // Why:      Linking a C library is one thing; constructing a decoder at
-    //           runtime on this CPU is the real proof.
+    // What: Run the same Rust Opus decoder that plays a song.
+    // Why: A known silent packet must produce exactly 20 ms of stereo samples.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // function opusDecoderConstructsOnDevice(): void { /* body */ }
+    // function opusDecoderPlaysSilenceOnDevice(): void { /* body */ }
     // ```
-    fun opusDecoderConstructsOnDevice() {
+    fun opusDecoderPlaysSilenceOnDevice() {
         // What:     `assertEquals(1, NativeBridge.nativeOpusSelfTest())` calls the
         //           `external` native `nativeOpusSelfTest` and asserts its `Int`
         //           return equals `1` (the native success sentinel).
-        // Why:      `1` means the opus decoder was created successfully on device.
+        // Why:      `1` means the decoder returned the expected samples on device.
         //
         // In TS you'd write (pseudocode):
         // ```ts

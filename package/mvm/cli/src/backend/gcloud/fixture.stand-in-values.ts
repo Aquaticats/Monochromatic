@@ -11,6 +11,11 @@ import {
 import { join, } from 'node:path';
 
 /**
+ Instance number the listing gives a machine the world names none for.
+ */
+export const STAND_IN_INSTANCE_ID = '1234567890123456789';
+
+/**
  Whether a file stands.
 
  @param path - where

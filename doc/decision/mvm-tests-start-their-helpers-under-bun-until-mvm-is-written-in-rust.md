@@ -62,3 +62,40 @@ all of `mvm` in Rust would save about 840 of 1,442 seconds,
 and Bun for the helpers alone about 620.
 The Rust number is not measured,
 because no such program exists.
+
+## What JavaScript itself costs
+
+The owner asked on 2026-12-31 at about 06:20:
+
+> I feel like at some point you're just working around js limitations.
+> Is that right?
+
+The answer was:
+partly.
+Of the faults and slow places worked on that morning,
+these come from the language and its runtimes:
+
+- A helper program pays for loading its modules at every start.
+  The tests of `run-commit` start the program that plays Google's command line about 1,700 times,
+  at 8 to 12 ms each.
+  Loading modules only where they are used,
+  and leaving out calls no test needs,
+  took that file from 58 to 63 seconds to 27 to 30,
+  in four rounds that took turns.
+- A module can read the home folder while it is being loaded.
+  So the module that gives a test its empty home has to be imported first,
+  and 89 test files had to be put in order for it.
+
+These would meet `mvm` in any language:
+
+- the SSH server of Windows that sometimes never says that the input ended,
+- the length limit of a socket path on Linux,
+- eleven calls to a Windows host where two are enough,
+- addresses that are valid only together with a network card.
+
+Until the rewrite,
+faults of the first kind are mended,
+and no more work goes into shortening the start of JavaScript programs,
+because the rewrite throws that work away.
+**This last sentence is Claude's choice**,
+told to the owner in the same answer.

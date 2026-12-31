@@ -2,6 +2,9 @@
  A PowerShell script handed over on standard input ends with the exit status it
  has when it stands on the command line. Both ways run in a real PowerShell,
  because its rules are what the short reader has to keep; no host is reached.
+
+ A script also answers when its input never ends: OpenSSH for Windows 10.4
+ sometimes hands over every byte and never says that the input ended.
  */
 
 import { spawn, } from 'node:child_process';
@@ -58,6 +61,34 @@ const SCRIPTS: readonly { readonly name: string; readonly script: string }[] = [
 ];
 
 /**
+ Milliseconds a script may take whose input never ends, before it counts as
+ waiting for that end. Starting PowerShell is all such a script does.
+ */
+const INPUT_STAYS_OPEN_LIMIT_MS = 30_000;
+
+/**
+ Calls whose input stays open, and the exit status each script ends with.
+ */
+const OPEN_INPUT_CALLS: readonly { readonly input?: string; readonly name: string; readonly script: string; readonly status: string }[] = [
+  {
+    name: 'a script that wants no input',
+    script: 'exit 7',
+    status: '7',
+  },
+  {
+    input: 'four',
+    name: 'a script that reads the line it was given',
+    script: 'exit ([Console]::In.ReadLine()).Length',
+    status: '4',
+  },
+  {
+    name: 'a script that asks for a line it was not given',
+    script: 'exit 5 + ([Console]::In.ReadLine()).Length',
+    status: '5',
+  },
+];
+
+/**
  Runs PowerShell with some words and a text on its standard input.
 
  @param words - words of the host's command line, PowerShell's name first
@@ -96,6 +127,49 @@ async function statusOf({
   return String(child.exitCode,);
 }
 
+/**
+ Runs PowerShell with a text on a standard input that is never closed.
+
+ @param words - words of the host's command line, PowerShell's name first
+
+ @param stdinText - text for its standard input
+
+ @returns its exit status as text, `null` when it still waited at the limit
+ */
+async function statusWithOpenInput({
+  stdinText,
+  words,
+}: {
+  readonly stdinText: string;
+  readonly words: readonly string[]
+},): Promise<string> {
+  /**
+   The PowerShell of this computer, ended when it still waits at the limit.
+   */
+  const child = spawn(
+    'pwsh',
+    words.slice(1,),
+    {
+      killSignal: 'SIGKILL',
+      stdio: [
+        'pipe',
+        'ignore',
+        'ignore',
+      ],
+      timeout: INPUT_STAYS_OPEN_LIMIT_MS,
+    },
+  );
+  child.stdin
+    .write(stdinText,);
+  await once(
+    child,
+    'exit',
+  );
+  child.stdin
+    .destroy();
+  return String(child.exitCode,);
+}
+
 await describe({
   name: 'a script over standard input ends as on the command line',
   children: SCRIPTS.map(function endsTheSame({ name, script, },) {
@@ -119,4 +193,43 @@ await describe({
       timeout: 60_000,
     },);
   },),
+},);
+
+await describe({
+  name: 'a script answers although its input never ends',
+  children: OPEN_INPUT_CALLS.map(function answers({ input, name, script, status, },) {
+    return it({
+      name: `with ${name}`,
+      fn: async () => {
+        /**
+         Words and standard input of the call.
+         */
+        const call = hostPowerShellCall({
+          ...(input === undefined ? {} : { input, }),
+          script,
+        },);
+        expect(await statusWithOpenInput(call,),).toBe(status,);
+      },
+      timeout: 60_000,
+    },);
+  },),
+},);
+
+await describe({
+  name: 'an input for a script on a Windows host',
+  children: [
+    it({
+      name: 'is refused when it holds more than the one line a script reads',
+      fn: async () => {
+        expect(() => hostPowerShellCall({
+          input: 'one\ntwo',
+          script: 'exit 0',
+        },),).toThrow('reads one line of standard input',);
+        expect(hostPowerShellCall({
+          input: 'one\n',
+          script: 'exit 0',
+        },).stdinText,).toBe('one\n',);
+      },
+    },),
+  ],
 },);

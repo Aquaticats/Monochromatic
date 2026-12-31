@@ -196,3 +196,74 @@ fn reference_packets_match_in_length_final_range_and_floating_point_audio() {
         assert_eq!(modes, 0b111, "exercise SILK, hybrid and CELT");
     }
 }
+
+/// What:
+/// Compare both byte orders with the gain control in the previous decoder.
+/// Why:
+/// Swapping the gain bytes or losing the sign can turn attenuation into amplification.
+/// In TypeScript,
+/// `reference.setGain(gainQ8); compare(ogg, mp4, reference)`.
+#[test]
+fn both_header_byte_orders_apply_gain_once_including_after_a_seek() {
+    use super::Header;
+    let mut encoder = reference::Encoder::new(
+        RATE,
+        reference::Channels::Mono,
+        reference::Application::Audio,
+    )
+    .expect("mono encoder");
+    let mut seed = RATE;
+    let packet = encoder
+        .encode_vec_float(&noise(TWENTY_MS, &mut seed), PACKET_BYTES)
+        .expect("test packet");
+    let mut reference =
+        reference::Decoder::new(RATE, reference::Channels::Mono).expect("mono decoder");
+    let mut expected = vec![0.0; TWENTY_MS];
+    let mut bare = Decoder::for_track(Channels::Mono, None).expect("container without extra data");
+    let unscaled = bare.decode(&packet).expect("unscaled samples");
+    assert!(Decoder::for_track(Channels::Mono, Some(Header::OpusHead(b"OpusHead"))).is_err());
+    // Eight fractional bits. Include a fraction so the byte swap matters in both directions.
+    const GAIN: i16 = 12 * 256 + 64;
+    for gain in [GAIN, -GAIN] {
+        reference.reset_state().expect("restart reference");
+        reference.set_gain(i32::from(gain)).expect("signed gain");
+        assert_eq!(
+            reference
+                .decode_float(&packet, &mut expected, false)
+                .expect("decode"),
+            TWENTY_MS
+        );
+        assert_ne!(expected, unscaled);
+        // RFC 7845 section 5.1. One channel, no delay, unspecified input rate and mapping family zero.
+        let mut header = b"OpusHead\x01\x01\0\0\0\0\0\0".to_vec();
+        let mut mp4 = header.clone();
+        mp4[b"OpusHead".len()] = 0;
+        header.extend_from_slice(&gain.to_le_bytes());
+        mp4.extend_from_slice(&gain.to_be_bytes());
+        header.push(0);
+        mp4.push(0);
+        for record in [Header::OpusHead(&header), Header::PrefixedDOps(&mp4)] {
+            let mut decoder =
+                Decoder::for_track(Channels::Mono, Some(record)).expect("track header");
+            let decoded = decoder.decode(&packet).expect("first packet");
+            assert_eq!(decoded.len(), expected.len());
+            // RFC 7845 section 5.1 specifies a power of ten. The reference decoder
+            // uses a base-two approximation (opus_decoder.c, decode_gain).
+            // Check the specified scale exactly, then compare the two implementations
+            // in the input units used by the zero-gain control.
+            let scale = 10_f64.powf(f64::from(gain) / (20.0 * 256.0)) as f32;
+            for ((&sample, &control), &original) in decoded.iter().zip(&expected).zip(&unscaled) {
+                assert_eq!(sample, original * scale);
+                assert!(
+                    (sample - control).abs() / scale < ONE_I16_STEP,
+                    "{sample} vs {control}"
+                );
+            }
+            if gain > 0 {
+                assert!(decoded.iter().any(|sample| return sample.abs() > 1.0));
+            }
+            decoder.reset();
+            assert_eq!(decoded, decoder.decode(&packet).expect("after seek"));
+        }
+    }
+}

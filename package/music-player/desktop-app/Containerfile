@@ -12,18 +12,10 @@ FROM ${CACHYOS_IMAGE}
 #   rustup-installed nightly Rust compiler + cargo + clippy. NOT the distro's `rust`
 #                          package: the repository builds with the nightly
 #                          chromapm.lock.json pins (see the rustup RUN below).
-#   gcc                    cc for building C dependencies (libopus is compiled
-#                          from source by opusic-sys, the opus crate's -sys
-#                          backend; see the opus pin in Cargo.toml)
-#   cmake, ninja           opusic-sys builds vendored libopus 1.6.1 via CMake
-#                          (Ninja generator); the host gets cmake from mise, but
-#                          the container does not see host mise tools, so install
-#                          it here. See
-#                          doc/troubleshooting/audiopus-cmake4-libopus-min-version.md
+#   gcc                    native linker and C compiler for platform libraries
 #   clang                  libclang for bindgen used by pipewire's libspa-sys (Arch has no
 #                          separate clang-devel: the one package carries headers and libclang)
-#   pkgconf                pkg-config used to locate libpipewire (no longer opus:
-#                          opusic-sys vendors and statically links libopus)
+#   pkgconf                pkg-config used to locate libpipewire
 #   Arch packages carry their headers, so no separate *-devel packages exist.
 #   nodejs                 runs the license notice script and its parser in the unit tests.
 #   pipewire               libpipewire and its headers for the native audio dependencies
@@ -43,7 +35,6 @@ FROM ${CACHYOS_IMAGE}
 # hooks (fontconfig cache, sysusers, ldconfig) fail silently (doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
 RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed \
       gcc \
-      cmake ninja \
       clang \
       pkgconf nodejs \
       pipewire \

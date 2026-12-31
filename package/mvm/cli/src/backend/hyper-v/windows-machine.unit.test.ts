@@ -483,7 +483,7 @@ await describe({
         expect(host,).toContain('# mvm-windows-guest-host',);
         expect(host,).toContain(String.raw`Get-Content -LiteralPath 'C:\ProgramData\mvm\base\windows-credentials.json'`,);
         expect(host,).toContain('ConvertFrom-Json',);
-        expect(host,).toContain('[Console]::In.ReadToEnd()',);
+        expect(host,).toContain('[Console]::In.ReadLine()',);
         expect(host,).not.toContain('[Console]::Out.WriteLine($mvmPassword)',);
       },
       timeout: 60_000,

@@ -41,13 +41,9 @@ import {
   standInRecordOf,
   standInText,
   standInWorld,
+  STAND_IN_INSTANCE_ID,
   type StandInRecord,
 } from './fixture.stand-in-values.ts';
-
-/**
- Instance number the listing gives a machine the world names none for.
- */
-export const STAND_IN_INSTANCE_ID = '1234567890123456789';
 
 /**
  How often a tunnel looks whether its machine still stands.

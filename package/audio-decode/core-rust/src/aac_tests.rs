@@ -1,0 +1,87 @@
+//! HE-AAC access units from the synthetic player fixtures.
+//! Positions,
+//! lengths and configuration bytes come from FFprobe packet and stream reports.
+//! App tests also run the complete files through each real container reader.
+
+use super::Decoder;
+use std::io::ErrorKind;
+use std::time::Instant;
+
+// The fixtures both double the 1024-sample AAC core block and emit stereo.
+const FRAMES: usize = 2 * aac_decoder::BLOCK_SAMPLES;
+const CHANNELS: usize = 2;
+const TONE: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone.he-aac.m4a");
+const TICKS: &[u8] =
+    include_bytes!("../../../music-player/desktop-app/fixture/ticks.he-aac-v2.m4a");
+const HE: &[u8] = &[0x2b, 0x92, 0x08, 0x00];
+const HE_V2: &[u8] = &[0xeb, 0x09, 0x88, 0x00];
+
+/// What:
+/// Decode adjacent packets,
+/// trim in frames and rewind to the same samples.
+/// Why:
+/// A fully trimmed packet still seeds the next packet's overlap history.
+/// In TypeScript,
+/// `compare(afterTrim, secondPacket.slice(front, end))`.
+fn check_packets(
+    config: &[u8],
+    rate: u32,
+    first: &[u8],
+    second: &[u8],
+) {
+    let mut decoder = Decoder::open(config).expect("HE-AAC header");
+    assert_eq!(decoder.rate(), rate);
+    assert_eq!(usize::from(decoder.channels()), CHANNELS);
+    let start = Instant::now();
+    let beginning = decoder.decode(first, 0, 0).expect("beginning");
+    let following = decoder.decode(second, 0, 0).expect("next block");
+    let elapsed = start.elapsed();
+    assert_eq!(beginning.len(), FRAMES * CHANNELS);
+    assert_eq!(following.len(), beginning.len());
+    assert!(following.iter().any(|sample| return *sample != 0.0));
+    decoder.reset();
+    assert!(
+        decoder
+            .decode(first, u64::MAX, 0)
+            .expect("priming")
+            .is_empty()
+    );
+    let front = FRAMES / 4;
+    let end = FRAMES / 2;
+    let trimmed = decoder
+        .decode(second, front as u64, (FRAMES - end) as u64)
+        .expect("trim");
+    assert_eq!(trimmed, following[front * CHANNELS..end * CHANNELS]);
+    decoder.reset();
+    assert_eq!(decoder.decode(first, 0, 0).expect("restart"), beginning);
+    assert!(
+        decoder
+            .decode(second, 1, u64::MAX)
+            .expect("end trim")
+            .is_empty()
+    );
+    eprintln!("HE-AAC at {rate} Hz, {} frames in {elapsed:?}", FRAMES * 2);
+}
+
+#[test]
+fn high_frequency_reconstruction_and_parametric_stereo_preserve_the_output_clock() {
+    check_packets(HE, 44_100, &TONE[44..322], &TONE[322..627]);
+    check_packets(HE_V2, 48_000, &TICKS[48..218], &TICKS[218..389]);
+}
+
+#[test]
+fn missing_configuration_truncated_packets_and_low_complexity_tracks_are_rejected() {
+    assert!(Decoder::open(&[]).is_err());
+    // AAC-LC, 44.1 kHz, stereo. It belongs to the existing AAC-LC route.
+    assert!(
+        matches!(Decoder::open(&[0x12, 0x10]), Err(error) if error.kind() == ErrorKind::Unsupported)
+    );
+    let mut decoder = Decoder::open(HE).expect("HE-AAC configuration");
+    assert_eq!(
+        decoder
+            .decode(&[], 0, 0)
+            .expect_err("missing packet")
+            .kind(),
+        ErrorKind::InvalidData
+    );
+}

@@ -15,9 +15,6 @@ FROM ${CACHYOS_IMAGE}
 #                          winresource call. Arch's mingw-w64 packages default to the UCRT C runtime (the executable
 #                          imports api-ms-win-crt-* DLLs), the one the release build also uses. mingw-w64-crt, mingw-w64-headers and mingw-w64-winpthreads are the C runtime,
 #                          headers and threads library the cross compiler links against.
-#   gcc, cmake, ninja, make  opusic-sys cmake-builds libopus 1.6.1; its build script picks the
-#                          Ninja generator when `ninja` runs, and the cmake crate then passes
-#                          CMAKE_SYSTEM_NAME=Windows and the cross windres to cmake.
 #   clang                  libclang is not needed for this target (bindgen is Linux-only, via
 #                          pipewire), so it is deliberately absent.
 # Run time:
@@ -32,7 +29,7 @@ FROM ${CACHYOS_IMAGE}
 # --disable-sandbox: pacman's hook sandbox needs a network namespace that a rootless podman build cannot create, and without it
 # hooks (fontconfig cache, sysusers, ldconfig) fail silently (doc/troubleshooting/pacman-hook-sandbox-rootless-podman-build.md).
 RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed \
-      gcc cmake ninja make \
+      gcc make \
       mingw-w64-gcc mingw-w64-binutils mingw-w64-crt mingw-w64-headers mingw-w64-winpthreads \
       wine noto-fonts noto-fonts-cjk inter-font \
       xorg-server-xvfb xdotool mesa \

@@ -43,3 +43,9 @@ The packet decoder uses the standalone Rust implementation from `oxideav-opus`.
 Copyright (c) 2026 Karpelès Lab Inc.
 The [MIT licence and copyright notice](LICENSES/oxideav-opus-MIT.txt) accompany the library.
 The test suite uses the `opus` bindings to Xiph's C decoder as a reference.
+
+## High-efficiency AAC
+
+The HE-AAC packet decoder uses the standalone Rust implementation in `aac-decoder`.
+Copyright (c) 2026 StayBlue.
+The [MIT licence and copyright notice](LICENSES/aac-decoder-MIT.txt) accompany the library.

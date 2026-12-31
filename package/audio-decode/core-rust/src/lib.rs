@@ -27,3 +27,13 @@ pub mod opus;
 // Why: Check the container clock and the codec independently on identical packets.
 // In TypeScript, `export * as ogg from "./ogg"`.
 pub mod ogg;
+
+// What: Expose the Matroska and WebM reader after its block and packet types.
+// Why: A complete block can hold more than one packet, each with its own trims.
+// In TypeScript, `export * as matroska from "./matroska"`.
+pub mod matroska;
+
+// What: Export the two high-efficiency AAC profiles.
+// Why: Both players can now consume MP4 packets without launching an external process.
+// In TypeScript, `export * as aac from "./aac"`.
+pub mod aac;

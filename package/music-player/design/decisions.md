@@ -7303,3 +7303,12 @@ user interface and true-peak meter stay.
 - FFmpeg remains a reference for verification.
   A port must preserve the original files' licence and attribution.
   No release was requested.
+
+
+#### Source choice, 2026-12-31T06:09:04-05:00
+
+The owner delegated implementation choices for this session,
+saying “Where ffmpeg looks sus,
+go from the specs and look at prior-art.”
+Codex chose the standalone `oxideav-opus` implementation for Opus after testing the alternatives.
+The [decoder evidence](../../audio-decode/core-rust/README.md) records the comparison and its limits.

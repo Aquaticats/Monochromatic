@@ -196,9 +196,9 @@ impl<'packet> Bits<'packet> {
 
     /// A complete frame may have zero fill bits only up to the next byte boundary.
     pub(super) fn finish(&mut self) -> io::Result<()> {
-        // The caller removed the footer before constructing this reader.
-        if !self.unread.is_empty() || self.read(self.left)? != 0 {
-            return Err(invalid("FLAC frame has trailing data or nonzero padding"));
+        // Remaining whole bytes can be the footer and another frame in a joined packet.
+        if self.read(self.left)? != 0 {
+            return Err(invalid("FLAC frame has nonzero padding"));
         }
         return Ok(());
     }

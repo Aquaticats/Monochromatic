@@ -231,7 +231,7 @@ export function windowsToolsInstallHostScript({
     `$mvmCredentials = Get-Content -LiteralPath ${powerShellSingleQuoted(credentialsPath,)} -Raw | ConvertFrom-Json`,
     '$mvmPassword = [string]$mvmCredentials.password',
     'if ($mvmPassword -eq \'\') { throw \'the Windows base credentials file holds no password\' }',
-    '$mvmForwarded = [Console]::In.ReadToEnd()',
+    '$mvmForwarded = [Console]::In.ReadLine()',
     `$mvmInner = ${powerShellSingleQuoted(inner,)}`,
     `$mvmScriptPath = ${powerShellSingleQuoted(scriptPath,)}`,
     `$mvmScriptBytes = ${powerShellSingleQuoted(scriptBase64,)}`,
