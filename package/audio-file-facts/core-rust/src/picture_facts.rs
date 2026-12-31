@@ -263,13 +263,13 @@ pub(crate) fn add_picture(
     let (width, height) = dimensions(data);
     // When the container gave no media type, guess the format from the image header bytes.
     let format = if mime.is_empty() {
-        // `Ok(kind)` gives the guessed image format; `Err` means the bytes match no known header.
-        image::guess_format(data).ok().map_or_else(
-            // No guess shows the generic words rather than an empty format field.
-            || return "Unknown format".to_string(),
-            // A guessed format converts to its MIME name and then to the plain English name.
-            |kind| return media_type_name(kind.to_mime_type()),
-        )
+        // `match` turns the guess result into a format name instead of a closure.
+        match image::guess_format(data) {
+            // `Ok(kind)` is the guessed image format; its MIME name becomes the plain English name.
+            Ok(kind) => media_type_name(kind.to_mime_type()),
+            // `Err(_)` means the bytes match no known header, so the generic words show.
+            Err(_) => "Unknown format".to_string(),
+        }
     } else {
         // A container-provided media type is normalized to the same plain English spelling.
         media_type_name(mime)
