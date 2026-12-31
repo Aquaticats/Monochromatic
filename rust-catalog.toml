@@ -219,11 +219,11 @@ bincode = "^1.3.3"
 # the crates.io release in [catalog] and [catalogs.pinned]. package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts
 # moves `rev` to the newest commit of `music-player`.
 [catalogs.slint-fork]
-i-slint-backend-testing = { git = "https://github.com/Aquaticat/slint", rev = "2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c" }
-i-slint-backend-winit = { git = "https://github.com/Aquaticat/slint", rev = "2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c" }
-i-slint-core = { git = "https://github.com/Aquaticat/slint", rev = "2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c" }
-slint = { git = "https://github.com/Aquaticat/slint", rev = "2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c" }
-slint-build = { git = "https://github.com/Aquaticat/slint", rev = "2c9c61bcf7f9ee7dadc375c5f6512a8523aa300c" }
+i-slint-backend-testing = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+i-slint-backend-winit = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+i-slint-core = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+slint = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
+slint-build = { git = "https://github.com/Aquaticat/slint", rev = "0a499eeced5befb255fa4129d2a3e7a8a6afca16" }
 
 # Exact pins. Each one's reason sits beside the dependency in the crate that selects it.
 [catalogs.pinned]

@@ -737,7 +737,8 @@ Remove `dist/flatpak/repo` to start a repository over.
 It needs `flatpak`,
 `flatpak-builder`,
 `git`,
-`cargo` (host cargo only resolves the Slint and glutin Git forks' manifests)
+`cargo` (host cargo only resolves the Slint,
+glutin and accesskit Git forks' manifests)
 and a network for the runtime and the crates of `Cargo.lock`;
 compiling has no network.
 The release job also sets `FLATPAK_GPG_PRIVATE_KEY`,
@@ -1636,7 +1637,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    The wheel animation needs Slint 1.17 or newer (it is absent from the 1.16 releases);
    see `../../../doc/troubleshooting/slint-flickable-smooth-scroll.md`.
    The player takes Slint from this project's fork,
-   on its `music-player` branch (D218).
+   on its `music-player` branch (D218),
+   and its AccessKit crates from the project's `accesskit` fork (D218).
    The track list shows one folder's rows:
    a track row has a cleaned title and a supporting line,
    and a subfolder header labels the tracks under it (D86),

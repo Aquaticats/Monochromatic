@@ -18,8 +18,8 @@ so an installation from that file checks its signature against the committed pub
 
 Needs `git`, `cargo`, `tar`, `flatpak`, `flatpak-builder` and a network for the runtime and the crates.
 The commit archive carries all local dependencies, including the AAC and MP3 decoders.
-Host cargo only asks the Slint and glutin forks for their workspace-resolved manifests; compiling happens in the
-Flatpak's own Rust. The builder fetches and verifies the crates.io archives and the two locked Git revisions before
+Host cargo only asks the Slint, glutin and accesskit forks for their workspace-resolved manifests; compiling happens in the
+Flatpak's own Rust. The builder fetches and verifies the crates.io archives and the locked Git revisions before
 Cargo compiles offline inside the SDK.
 Nothing goes into the person's own Flatpak installation: the runtime and SDK are installed below
 `target/flatpak/installation`, unless `FLATPAK_USER_DIR` names another one.
@@ -80,6 +80,11 @@ The glutin fork Slint's OpenGL backend names in its own workspace.
 const GLUTIN_GIT_URL = 'https://github.com/slint-ui/glutin';
 
 /**
+The accesskit fork whose winit 0.31 adapter the Slint fork uses (D218).
+*/
+const ACCESSKIT_GIT_URL = 'https://github.com/Aquaticat/accesskit';
+
+/**
 Folder of the player in the repository, from which the folders of its path dependencies are read.
 */
 const PLAYER_FOLDER = 'package/music-player/desktop-app';
@@ -116,6 +121,7 @@ The crates one locked Git revision provides.
 type LockedGitSource = Readonly<{
   url: string;
   rev: string;
+  query: string;
   crates: readonly LockedGitCrate[];
 }>;
 
@@ -135,6 +141,7 @@ type ParsedCrates = Readonly<{
   git: readonly Readonly<{
     url: string;
     rev: string;
+    query: string;
     crates: readonly Readonly<{ name: string; version: string; }>[];
   }>[];
 }>;
@@ -214,7 +221,7 @@ function sourceFolders({ root, commit, }: Readonly<{ root: string; commit: strin
 }
 
 /**
-Lists the crates the lock takes from crates.io and the Slint and glutin Git repositories; crates of this repository have
+Lists the crates the lock takes from crates.io and the Slint, glutin and accesskit Git repositories; crates of this repository have
 no source line and are left out.
 
 @param lockText - committed `Cargo.lock` used inside the runtime
@@ -225,7 +232,7 @@ no source line and are left out.
 */
 function lockedCrates(lockText: string,): ParsedCrates {
   const registry: LockedCrate[] = [];
-  const git = new Map<string, { url: string; rev: string; crates: { name: string; version: string; }[]; }>();
+  const git = new Map<string, { url: string; rev: string; query: string; crates: { name: string; version: string; }[]; }>();
   for (const block of lockText.split('[[package]]',).slice(1,)) {
     const source = lockValue({ block, key: 'source', },);
     if (source === '')
@@ -242,25 +249,31 @@ function lockedCrates(lockText: string,): ParsedCrates {
       registry.push({ name, version, checksum, },);
       continue;
     }
-    const gitSource = /^git\+(?<url>[^?#]+)\?rev=(?<rev>[0-9a-f]{40})#(?<fragment>[0-9a-f]{40})$/u.exec(source,)
+    const gitSource = /^git\+(?<url>[^?#]+)\?(?<query>[^#]+)#(?<fragment>[0-9a-f]{40})$/u.exec(source,)
       ?.groups;
     const url = gitSource?.['url'] ?? '';
-    const rev = gitSource?.['rev'] ?? '';
-    if ((url !== SLINT_GIT_URL) && (url !== GLUTIN_GIT_URL)) {
+    const query = gitSource?.['query'] ?? '';
+    const rev = gitSource?.['fragment'] ?? '';
+    if ((url !== SLINT_GIT_URL) && (url !== GLUTIN_GIT_URL) && (url !== ACCESSKIT_GIT_URL)) {
       throw new FlatpakSourceError(
-        `Cargo.lock takes ${name} ${version} from ${source}; only crates.io crates with a checksum and the Slint and glutin Git repositories (${SLINT_GIT_URL}, ${GLUTIN_GIT_URL}) can be vendored`,
+        `Cargo.lock takes ${name} ${version} from ${source}; only crates.io crates with a checksum and the Slint, glutin and accesskit Git repositories (${SLINT_GIT_URL}, ${GLUTIN_GIT_URL}, ${ACCESSKIT_GIT_URL}) can be vendored`,
       );
     }
-    if ((url === '') || (rev === '') || (rev !== gitSource?.['fragment'])) {
+    const revQuery = /^rev=(?<rev>[0-9a-f]{40})$/u.exec(query,)
+      ?.groups?.['rev'];
+    const branchQuery = /^branch=(?<branch>[A-Za-z0-9._/-]+)$/u.exec(query,)
+      ?.groups?.['branch'];
+    if ((url === '') || (rev === '') || ((revQuery === undefined) && (branchQuery === undefined)) || ((revQuery !== undefined) && (revQuery !== rev))) {
       throw new FlatpakSourceError(
-        `Cargo.lock takes ${name} ${version} from ${source}, which names no single fixed revision; give the fork entry a 40-hex rev and fragment that match`,
+        `Cargo.lock takes ${name} ${version} from ${source}, which names no single fixed revision; give the fork entry a 40-hex rev or branch and commit fragment that match`,
       );
     }
-    const key = `${url}?rev=${rev}`;
+    const key = `${url}?${query}#${rev}`;
     const sourceCrates = git.get(key,)
       ?? {
         url,
         rev,
+        query,
         crates: [],
       };
     sourceCrates.crates.push({ name, version, },);
@@ -312,8 +325,10 @@ function resolvedGitCrates({ parsed, work, }: Readonly<{ parsed: ParsedCrates; w
     const project = join(work, `git-manifests-${String(index,)}`,);
     rmSync(project, { recursive: true, force: true, },);
     mkdirSync(join(project, 'src',), { recursive: true, },);
+    const queryKey = source.query.startsWith('rev=',) ? 'rev' : 'branch';
+    const queryValue = source.query.slice(`${queryKey}=`.length,);
     const dependencies = source.crates.map(function entry({ name, }: Readonly<{ name: string; }>,): string {
-      return `"${name}" = { git = "${source.url}", rev = "${source.rev}", default-features = false }`;
+      return `"${name}" = { git = "${source.url}", ${queryKey} = "${queryValue}", default-features = false }`;
     },).join('\n',);
     writeFileSync(
       join(project, 'Cargo.toml',),
@@ -344,7 +359,7 @@ function resolvedGitCrates({ parsed, work, }: Readonly<{ parsed: ParsedCrates; w
     const metadata: unknown = JSON.parse(metadataText,);
     const packages = isRecord(metadata,) && Array.isArray(metadata['packages']) ? metadata['packages'] : [];
     const crates = source.crates.map(function vendorManifest({ name, version, },): LockedGitCrate {
-      const sourceText = `git+${source.url}?rev=${source.rev}#${source.rev}`;
+      const sourceText = `git+${source.url}?${source.query}#${source.rev}`;
       const crate = `${name} ${version}`;
       let manifestPath = '';
       for (const entry of packages) {
@@ -368,14 +383,14 @@ function resolvedGitCrates({ parsed, work, }: Readonly<{ parsed: ParsedCrates; w
       };
     },);
     rmSync(project, { recursive: true, force: true, },);
-    return { url: source.url, rev: source.rev, crates, };
+    return { url: source.url, rev: source.rev, query: source.query, crates, };
   },);
   return { registry: parsed.registry, git, };
 }
 
 /**
 Turns the locked crates into the sources `flatpak-builder` downloads, verifies and unpacks,
-with the Cargo configuration that makes Cargo read them in place of crates.io and the two Git forks.
+with the Cargo configuration that makes Cargo read them in place of crates.io and the Git forks.
 
 @param locked - crates of the lock, split by source
 
@@ -443,10 +458,12 @@ function cargoSources(locked: LockedCrates,): readonly object[] {
     '[source.crates-io]',
     'replace-with = "vendored-sources"',
     ...locked.git.flatMap(function gitReplacement(source,): string[] {
+      const queryKey = source.query.startsWith('rev=',) ? 'rev' : 'branch';
+      const queryValue = source.query.slice(`${queryKey}=`.length,);
       return [
-        `[source."git+${source.url}?rev=${source.rev}"]`,
+        `[source."git+${source.url}?${source.query}"]`,
         `git = "${source.url}"`,
-        `rev = "${source.rev}"`,
+        `${queryKey} = "${queryValue}"`,
         'replace-with = "vendored-sources"',
       ];
     },),

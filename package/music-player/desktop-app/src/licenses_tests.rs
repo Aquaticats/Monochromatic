@@ -60,6 +60,10 @@ fn release_notices_name_the_slint_fork_source() {
         NOTICES.contains("https://github.com/Aquaticat/slint"),
         "the notices do not name the Slint fork"
     );
+    assert!(
+        NOTICES.contains("https://github.com/Aquaticat/accesskit"),
+        "the notices do not name the AccessKit fork"
+    );
 }
 
 // What:     When the build embedded the release notices, they name the source of the adapted metadata tables.
@@ -383,6 +387,10 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     assert!(
         generated.contains("https://github.com/Aquaticat/slint"),
         "the desktop notice intro names the Slint fork"
+    );
+    assert!(
+        generated.contains("https://github.com/Aquaticat/accesskit"),
+        "the desktop notice intro names the AccessKit fork"
     );
     let mpl = std::fs::read_to_string(
         package.join("../../audio-file-facts/core-rust/LICENSES/MPL-2.0.txt"),
