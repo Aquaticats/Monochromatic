@@ -149,18 +149,27 @@ fn low_bitrate_mp3_seeks_recover_bytes_before_the_synthesis_history() {
         (b"mdhd", 16, RATE),
         (b"elst", 12, frames),
     ] {
-        let at = bytes.windows(kind.len()).position(|tag| return tag == kind).expect("fixture field") + offset;
-        bytes[at..at+size_of::<u32>()].copy_from_slice(&value.to_be_bytes());
+        let at = bytes
+            .windows(kind.len())
+            .position(|tag| return tag == kind)
+            .expect("fixture field")
+            + offset;
+        bytes[at..at + size_of::<u32>()].copy_from_slice(&value.to_be_bytes());
     }
     let expected = drain(&mut open(SOURCE, Access::Complete));
     assert_eq!(expected.len(), frames as usize);
     for access in [Access::Complete, Access::Held] {
         let mut stream = open(&bytes, access);
         assert!(drain(&mut stream) == expected);
-        for at in [frames/2, frames-1, RATE, frames/4, 1] {
-            stream.seek_seconds(f64::from(at) / f64::from(RATE)).expect("seek");
+        for at in [frames / 2, frames - 1, RATE, frames / 4, 1] {
+            stream
+                .seek_seconds(f64::from(at) / f64::from(RATE))
+                .expect("seek");
             let actual = drain(&mut stream);
-            assert!(actual == expected[at as usize..], "sample mismatch after seek to {at}");
+            assert!(
+                actual == expected[at as usize..],
+                "sample mismatch after seek to {at}"
+            );
         }
     }
 }
