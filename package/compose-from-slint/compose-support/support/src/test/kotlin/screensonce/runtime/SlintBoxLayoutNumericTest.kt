@@ -127,6 +127,17 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 // import { testTag } from '@compose/ui';
 // ```
 import androidx.compose.ui.platform.testTag
+// What: `androidx.compose.ui.semantics.SemanticsNode`, `SemanticsProperties` and `getOrNull` let the test read a
+// node's test tag while walking the semantics tree.
+// Why: layout-order changes visual positions but must keep screen-reader order declaration order.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SemanticsNode, SemanticsProperties, getOrNull } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 // What: `androidx.compose.ui.test.junit4.v2.createComposeRule` starts a Compose test activity.
 // Why: the layouts must be drawn by the real Compose renderer, not a fake measure pass.
 //
@@ -253,6 +264,21 @@ private data class SlintFixture(
     val elements: Map<String, SlintElement>,
 )
 
+// What: `data class RtlCase` names one right-to-left test drawing: its fixture, device answer, Compose direction and
+// comparison kind.
+// Why: the RTL test draws the same row under several direction combinations.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type RtlCase = { fixture: string; rightToLeft: boolean; direction: LayoutDirection; kind: string };
+// ```
+private data class RtlCase(
+    val fixture: String,
+    val rightToLeft: Boolean,
+    val direction: LayoutDirection,
+    val kind: String,
+)
+
 // What: `repositoryRoot()` reads the checkout path passed by Gradle.
 // Why: the measurement file and the shared font are reached by checkout-relative path.
 //
@@ -318,6 +344,28 @@ private fun loadFixtures(): Map<String, SlintFixture> {
         )
     }
     return fixtures
+}
+
+// What: `assertClose` compares one measured number with the number Slint reported.
+// Why: a failure names the fixture, element, field and both numbers so a reader sees what moved.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function assertClose(label: string, actual: number, expected: number, tolerance: number): void { ... }
+// ```
+// What: `collectTags(node, out)` walks a semantics tree and appends each node's test tag in traversal order.
+// Why: the test reads the order TalkBack receives for the layout-order case.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function collectTags(node: SemanticsNode, out: string[]) { const tag = node.config.getOrNull(TestTag); if (tag) out.push(tag); node.children.forEach(c => collectTags(c, out)); }
+// ```
+private fun collectTags(node: SemanticsNode, out: MutableList<String>) {
+    val tag = node.config.getOrNull(SemanticsProperties.TestTag)
+    if (tag != null) out.add(tag)
+    for (child in node.children) {
+        collectTags(child, out)
+    }
 }
 
 // What: `assertClose` compares one measured number with the number Slint reported.
@@ -932,6 +980,14 @@ class SlintBoxLayoutNumericTest {
             when (name) {
                 "hidden_cell" -> rule.onNodeWithTag("ghost", useUnmergedTree = true).assertDoesNotExist()
                 "if_absent" -> rule.onNodeWithTag("middle", useUnmergedTree = true).assertDoesNotExist()
+                "layout_order" -> {
+                    val tags = ArrayList<String>()
+                    collectTags(rule.onNodeWithTag("case-root", useUnmergedTree = true).fetchSemanticsNode(), tags)
+                    val cellOrder = tags.filter { it == "one" || it == "two" || it == "three" }
+                    if (cellOrder != listOf("one", "two", "three")) {
+                        throw AssertionError("layout_order: screen-reader order was $cellOrder")
+                    }
+                }
                 "nested_card" -> {
                     if (recordedWidths.isEmpty()) {
                         throw AssertionError("nested_card: no width was asked of card.infoV")
@@ -957,13 +1013,6 @@ class SlintBoxLayoutNumericTest {
     // ```
     @Test
     fun rightToLeftDeviceMirrorsRowsAndColumnsFromTheDeviceAnswer() {
-        // One RTL test drawing: fixture, device answer, Compose direction and comparison kind.
-        data class RtlCase(
-            val fixture: String,
-            val rightToLeft: Boolean,
-            val direction: LayoutDirection,
-            val kind: String,
-        )
         // The cases of the RTL test.
         val cases = listOf(
             RtlCase("rtl_row", true, LayoutDirection.Rtl, "mirrored-row"),
