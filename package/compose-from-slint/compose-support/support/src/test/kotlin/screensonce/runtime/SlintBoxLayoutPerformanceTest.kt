@@ -144,7 +144,7 @@ private fun Modifier.countingLayout(
 // ```
 private fun allocatedBytes(): Long {
     val bean = ManagementFactory.getThreadMXBean() as ThreadMXBean
-    return bean.getThreadAllocatedBytes(Thread.currentThread().id)
+    return bean.getThreadAllocatedBytes(Thread.currentThread().threadId())
 }
 
 // What: `SlintBoxLayoutPerformanceTest` changes one number in a twelve-cell row and reports the cost.

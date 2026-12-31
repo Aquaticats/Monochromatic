@@ -67,6 +67,22 @@ The right-to-left cases mirror Slint's left-to-right row numbers once from the d
 and
 move a column's cross-axis start to the right inner edge.
 
+Slint 1.19.1's `space-between`,
+`space-around` and `space-evenly` divide the whole remaining inner length without adding the
+row's `spacing`,
+as `alignment_main` and a three-cell probe measured;
+the other alignments add `spacing` between cells.
+
+## One changed number in twelve cells
+
+`SlintBoxLayoutPerformanceTest` changes cell 0's width from 20 to 30 in a start-aligned row of twelve cells.
+On the rented 4-vCPU machine on 2026-12-31 it measured:
+0 cell compositions,
+1 child measure (the changed cell;
+Compose reused the eleven unchanged placeables),
+and 52,768 and 52,976 bytes allocated on the test thread in two runs (about 53 kB).
+The measure policy asks Compose to measure each child once per frame and reads no Compose intrinsic.
+
 ## Checks
 
 ```text
