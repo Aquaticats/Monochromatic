@@ -61,7 +61,14 @@ pub(super) struct Config {
 /// an alac full atom from a codec
 /// adapter or the older frma plus alac wrapping defined by Apple.
 fn unwrap_cookie(cookie: &[u8]) -> io::Result<&[u8]> {
-    let bytes = cookie.strip_prefix(b"\0\0\0\x0cfrmaalac").unwrap_or(cookie);
+    let bytes = if let Some(wrapped) = cookie.strip_prefix(b"\0\0\0\x0cfrmaalac") {
+        // Apple's legacy "Compatibility" layout ends in an empty eight-byte atom.
+        wrapped
+            .strip_suffix(b"\0\0\0\x08\0\0\0\0")
+            .unwrap_or(wrapped)
+    } else {
+        cookie
+    };
     if bytes.get(4..8) == Some(b"alac") {
         let Some((prefix, body)) = bytes.split_at_checked(PREFIX_BYTES) else {
             return Err(invalid("Incomplete ALAC configuration atom"));
@@ -90,7 +97,9 @@ fn check_layout(
         || layout[14..16] != u16::from(channels).to_be_bytes()
         || layout[16..] != [0; 8]
     {
-        return Err(invalid("ALAC channel layout disagrees with the configuration"));
+        return Err(invalid(
+            "ALAC channel layout disagrees with the configuration",
+        ));
     }
     return Ok(());
 }
@@ -113,7 +122,9 @@ impl Config {
         let rate = u32::from_be_bytes(*config.last_chunk().expect("sample rate"));
         let channels = config[9];
         if frames == 0 || rate == 0 || channels == 0 {
-            return Err(invalid("ALAC frame length, channel count and rate must be positive"));
+            return Err(invalid(
+                "ALAC frame length, channel count and rate must be positive",
+            ));
         }
         let Some(&(tag, layout)) = LAYOUTS.get(usize::from(channels - 1)) else {
             return Err(invalid("ALAC supports at most eight channels"));

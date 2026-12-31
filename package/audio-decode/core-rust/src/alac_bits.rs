@@ -29,7 +29,9 @@ pub(super) struct Bits<'a> {
 
 impl<'a> Bits<'a> {
     pub(super) fn new(data: &'a [u8]) -> io::Result<Self> {
-        let end = data.len().checked_mul(u8::BITS as usize)
+        let end = data
+            .len()
+            .checked_mul(u8::BITS as usize)
             .ok_or_else(|| return invalid("ALAC packet length overflows bit positions"))?;
         return Ok(Self {
             data,
@@ -41,7 +43,10 @@ impl<'a> Bits<'a> {
     /// Consume a checked bit range,
     /// including large blocks of saved low bytes.
     #[inline]
-    pub(super) fn skip(&mut self, count: usize) -> io::Result<()> {
+    pub(super) fn skip(
+        &mut self,
+        count: usize,
+    ) -> io::Result<()> {
         if count > self.end - self.at {
             return Err(invalid("ALAC packet ends inside a field"));
         }
@@ -78,7 +83,10 @@ impl<'a> Bits<'a> {
 
     /// All callers request one through 32 bits from a validated header.
     #[inline(always)]
-    pub(super) fn take(&mut self, width: u32) -> io::Result<u32> {
+    pub(super) fn take(
+        &mut self,
+        width: u32,
+    ) -> io::Result<u32> {
         let value = self.window() >> (u64::BITS - width);
         self.skip(width as usize)?;
         return Ok(value as u32);
@@ -86,7 +94,10 @@ impl<'a> Bits<'a> {
 
     /// Read one signed sample,
     /// preserving its two's complement representation.
-    pub(super) fn signed(&mut self, width: u32) -> io::Result<i32> {
+    pub(super) fn signed(
+        &mut self,
+        width: u32,
+    ) -> io::Result<i32> {
         let shift = u32::BITS - width;
         return Ok(((self.take(width)? << shift) as i32) >> shift);
     }
@@ -103,7 +114,11 @@ impl<'a> Bits<'a> {
     /// In TypeScript,
     /// `value = prefix * (2 ** k - 1) + Math.max(0, suffix - 1)`.
     #[inline(always)]
-    fn scalar(&mut self, k: u32, literal: u32) -> io::Result<u32> {
+    fn scalar(
+        &mut self,
+        k: u32,
+        literal: u32,
+    ) -> io::Result<u32> {
         const ESCAPE: u32 = 9;
         let window = self.window();
         let prefix = window.leading_ones();

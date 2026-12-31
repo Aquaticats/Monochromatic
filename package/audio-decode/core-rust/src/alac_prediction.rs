@@ -124,7 +124,9 @@ impl Predictor {
                 let value = window[n].wrapping_sub(base);
                 sum = sum.wrapping_add(value.wrapping_mul(i32::from(weights[n])));
             }
-            let sample = (sum >> self.quant).wrapping_add(base).wrapping_add(residual);
+            let sample = (sum >> self.quant)
+                .wrapping_add(base)
+                .wrapping_add(residual);
             next[0] = (sample << clip) >> clip;
             if residual == 0 {
                 continue;

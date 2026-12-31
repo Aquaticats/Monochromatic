@@ -85,7 +85,10 @@ impl Decoder {
     ///
     /// In TypeScript,
     /// `const samples = decoder.decode(packet)`.
-    pub fn decode(&mut self, bytes: &[u8]) -> io::Result<Vec<f32>> {
+    pub fn decode(
+        &mut self,
+        bytes: &[u8],
+    ) -> io::Result<Vec<f32>> {
         let mut bits = Bits::new(bytes)?;
         let mut output = Vec::new();
         let mut coded = 0;
@@ -94,7 +97,10 @@ impl Decoder {
             match tag {
                 MONO | PAIR | LOW_FREQUENCY => {
                     let width = if tag == PAIR { 2 } else { 1 };
-                    let destinations = self.config.layout.get(coded..coded + width)
+                    let destinations = self
+                        .config
+                        .layout
+                        .get(coded..coded + width)
                         .ok_or_else(|| return invalid("ALAC packet has too many channels"))?;
                     self.element(&mut bits, destinations, &mut output)?;
                     coded += width;
@@ -137,7 +143,9 @@ impl Decoder {
             self.config.frames
         };
         if frames == 0 || frames > self.config.frames {
-            return Err(invalid("ALAC frame count exceeds its configuration or is zero"));
+            return Err(invalid(
+                "ALAC frame count exceeds its configuration or is zero",
+            ));
         }
         let channels = self.config.layout.len();
         // Cookie bounds guarantee that frames * channels fits even on 32-bit players.
@@ -226,7 +234,13 @@ impl Decoder {
                 }
             }
             (2, [0, 1]) => {
-                for ((row, &left), &right) in output.chunks_exact_mut(2).zip(&self.first).zip(&self.second) {
+                for ((row, &left), &right) in output
+                    .as_chunks_mut::<2>()
+                    .0
+                    .iter_mut()
+                    .zip(&self.first)
+                    .zip(&self.second)
+                {
                     row[0] = float(left, depth);
                     row[1] = float(right, depth);
                 }
@@ -246,13 +260,19 @@ impl Decoder {
 /// Left-align to the signed 32-bit PCM convention before converting to float.
 /// This also drops the stereo prediction bit from narrower samples.
 #[inline]
-fn float(sample: i32, depth: u32) -> f32 {
-    return (sample << (i32::BITS - depth)) as f32 / 2_147_483_648.0;
+fn float(
+    sample: i32,
+    depth: u32,
+) -> f32 {
+    return (sample << (i32::BITS - depth)) as f32 / (1u32 << (i32::BITS - 1)) as f32;
 }
 
 /// Apple's data-stream and fill elements carry no sound.
 /// Each extension field adds to a saturated count in the element header.
-fn skip_metadata(bits: &mut Bits<'_>, tag: u32) -> io::Result<()> {
+fn skip_metadata(
+    bits: &mut Bits<'_>,
+    tag: u32,
+) -> io::Result<()> {
     let bytes = if tag == DATA {
         bits.skip(4)?;
         let aligned = bits.take(1)? != 0;
