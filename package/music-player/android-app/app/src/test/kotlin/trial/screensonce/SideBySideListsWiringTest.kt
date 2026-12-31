@@ -54,6 +54,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import dev.monochromatic.musicplayer.wiring.talkBackNodes
 import org.junit.Assert.assertEquals
@@ -270,6 +272,33 @@ private fun composeViewOf(rule: androidx.compose.ui.test.junit4.ComposeContentTe
     return (root.root as ViewRootForTest).view
 }
 
+// What:     `private fun scrollOffsetOf(rule): Float` reads the vertical scroll position, in pixels, from the one
+//           node that publishes a scroll range.
+// Why:      Both lists move through Android's scroll axis, so that value tells how far a fling ran.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const scrollOffsetOf = (rule) => rule.getByScrollRange().scrollAxisRange.value();
+// ```
+private fun scrollOffsetOf(rule: androidx.compose.ui.test.junit4.ComposeContentTestRule): Float {
+    val node = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        .fetchSemanticsNode()
+    return node.config[SemanticsProperties.VerticalScrollAxisRange].value()
+}
+
+// What:     `private fun flingTheList(rule)` sends one upward fling gesture over the list.
+// Why:      It is the same gesture in both lists, so the momentum it starts is what can be compared.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const flingTheList = (rule) => rule.getByScrollRange().swipeUp();
+// ```
+private fun flingTheList(rule: androidx.compose.ui.test.junit4.ComposeContentTestRule) {
+    rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        .performTouchInput { swipeUp() }
+    rule.waitForIdle()
+}
+
 // What:     `class SideBySideListsWiringTest` groups the trial screen's user-level cases.
 // Why:      These cases prove the screen a person holds, not the generator's internals.
 //
@@ -378,6 +407,41 @@ class SideBySideListsWiringTest {
     // ```ts
     // test("light canvas is white", () => { show; capture; expect(pixel).toBe(white) });
     // ```
+    // What:     `@Test fun aFlingOnEitherListRunsToItsEnd()` flings each list and checks it kept moving after the
+    //           finger left and then stopped.
+    // Why:      A fling that ends where the finger lifted feels dead; both lists must use Android's fling momentum.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("a fling runs to its end in both lists", () => { ... });
+    // ```
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFlingOnEitherListRunsToItsEnd() {
+        showLists(composeTestRule)
+        val generatedBefore = scrollOffsetOf(composeTestRule)
+        flingTheList(composeTestRule)
+        val generatedAfter = scrollOffsetOf(composeTestRule)
+        assertTrue(
+            "the generated fling continues past the drag: before=$generatedBefore after=$generatedAfter",
+            generatedAfter - generatedBefore > 1500f,
+        )
+        composeTestRule.mainClock.advanceTimeBy(1000)
+        composeTestRule.waitForIdle()
+        assertEquals("the generated fling comes to rest", generatedAfter, scrollOffsetOf(composeTestRule), 0.5f)
+        switchTo(composeTestRule, "Handwritten")
+        awaitHandwrittenRow(composeTestRule, FOURTH_SONG_TITLE)
+        val handwrittenBefore = scrollOffsetOf(composeTestRule)
+        flingTheList(composeTestRule)
+        val handwrittenAfter = scrollOffsetOf(composeTestRule)
+        assertTrue(
+            "the handwritten fling continues past the drag: before=$handwrittenBefore after=$handwrittenAfter",
+            handwrittenAfter - handwrittenBefore > 1500f,
+        )
+        composeTestRule.mainClock.advanceTimeBy(1000)
+        composeTestRule.waitForIdle()
+        assertEquals("the handwritten fling comes to rest", handwrittenAfter, scrollOffsetOf(composeTestRule), 0.5f)
+    }
+
     @Test(timeout = CASE_LIMIT_MS)
     fun theGeneratedListDrawsItsLightCanvas() {
         showLists(composeTestRule)
