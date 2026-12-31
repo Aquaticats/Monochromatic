@@ -275,14 +275,8 @@
         "width": 20,
         "height": 20
       },
-      "middle": {
-        "x": 40,
-        "y": 0,
-        "width": 20,
-        "height": 20
-      },
       "last": {
-        "x": 80,
+        "x": 60,
         "y": 0,
         "width": 20,
         "height": 20
@@ -487,11 +481,11 @@
         "x": 8,
         "y": 8,
         "width": 284,
-        "height": 146
+        "height": 83
       },
       "below": {
         "x": 8,
-        "y": 154,
+        "y": 91,
         "width": 284,
         "height": 20
       }

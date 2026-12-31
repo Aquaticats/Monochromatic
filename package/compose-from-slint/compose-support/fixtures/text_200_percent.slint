@@ -16,7 +16,9 @@ export component Text200Percent inherits Window {
         label := Text {
             text: "Larger text needs more room";
             font-family: "Inter Variable";
-            font-size: 40px;
+            // What: 34 px is what Android's non-linear font scale table makes of a 20 px base at 200 percent.
+            // Why: Compose measures 20 sp under fontScale 2 to the same 34 px, as the bench does.
+            font-size: 34px;
             wrap: word-wrap;
             color: #000000;
         }
