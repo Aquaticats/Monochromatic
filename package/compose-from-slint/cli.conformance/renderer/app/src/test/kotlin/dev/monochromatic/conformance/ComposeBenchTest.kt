@@ -30,6 +30,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -156,10 +157,15 @@ class ComposeBenchTest {
         composeTestRule.setContent {
             MaterialTheme {
                 CompositionLocalProvider(
+                    // Slint's parley lays text out with fractional advances. Android's default hinted text rounds each
+                    // glyph advance to whole pixels, which came to 5 px over "42% done" at 130 percent and 7 px over a
+                    // long line at 130 percent. TextMotion.Animated turns on Android's linear and subpixel text flags
+                    // so both sides add the same advances; it changes no motion by itself.
                     LocalTextStyle provides TextStyle(
                         fontFamily = fontFamily,
                         letterSpacing = 0.sp,
                         lineHeight = TextUnit.Unspecified,
+                        textMotion = TextMotion.Animated,
                     ),
                 ) {
                     val benchCase = current.value
