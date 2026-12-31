@@ -27,6 +27,18 @@ export const TASK_STDOUT_PREFIX = 'MVM_SBX_STDOUT ';
  */
 export const TASK_STDERR_PREFIX = 'MVM_SBX_STDERR ';
 
+/**
+ Looks at a status file that stands and says nothing yet, before it counts as
+ no answer. The write that follows its making takes no measurable time, so the
+ looks only bridge a computer that stops the task between the two.
+ */
+const STATUS_LOOKS = 50;
+
+/**
+ Milliseconds between two of those looks.
+ */
+const STATUS_LOOK_PAUSE_MS = 100;
+
 //endregion Constants
 
 //region Host script
@@ -93,7 +105,11 @@ export function taskAnswerScript({
     },);
   return [
     `$mvmStatus = ''`,
-    `if (Test-Path -LiteralPath ${status}) { $mvmStatus = ([System.IO.File]::ReadAllText(${status})).Trim() }`,
+    '# The task makes the file and then writes into it, so for a moment it stands empty or is held by the writer.',
+    `for ($mvmLook = 0; ($mvmLook -lt ${String(STATUS_LOOKS,)}) -and ($mvmStatus -eq '') -and (Test-Path -LiteralPath ${status}); $mvmLook++) {`,
+    `  if ($mvmLook -gt 0) { Start-Sleep -Milliseconds ${String(STATUS_LOOK_PAUSE_MS,)} }`,
+    `  try { $mvmStatus = ([System.IO.File]::ReadAllText(${status})).Trim() } catch { $mvmStatus = '' }`,
+    `}`,
     `if ($mvmStatus -ne '') {`,
     `  $mvmOut = ''`,
     `  if (Test-Path -LiteralPath ${stdout}) { $mvmOut = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes(${stdout})) }`,
@@ -106,6 +122,8 @@ export function taskAnswerScript({
     `    if (Test-Path -LiteralPath $mvmFile) { Remove-Item -LiteralPath $mvmFile -Force -ErrorAction SilentlyContinue }`,
     `  }`,
     `}`,
+    '# A file that could not be removed changes nothing about the answer.',
+    'exit 0',
   ]
     .join('\n',);
 }
