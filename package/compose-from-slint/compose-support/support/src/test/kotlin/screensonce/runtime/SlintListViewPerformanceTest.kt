@@ -199,7 +199,7 @@ class SlintListViewPerformanceTest {
                     start = androidx.compose.ui.geometry.Offset(centerX, bottom - 1f),
                     end = androidx.compose.ui.geometry.Offset(centerX, top + 1f),
                     endVelocity = 200_000f,
-                    durationMillis = 10L,
+                    durationMillis = 40L,
                 )
             }
             rule.waitForIdle()

@@ -673,7 +673,8 @@ class SlintListViewNumericTest {
         if (listState.firstVisibleItemIndex != 40) {
             throw AssertionError("row 40 should stay first after smaller text, was ${listState.firstVisibleItemIndex}")
         }
-        val newHeight = rule.onNodeWithTag("row-40", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
+        // Row 41 is fully visible and has the same remeasured height as row 40.
+        val newHeight = rule.onNodeWithTag("row-41", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.height
         if (listState.firstVisibleItemScrollOffset.toFloat() >= newHeight) {
             throw AssertionError(
                 "offset ${listState.firstVisibleItemScrollOffset} should clamp below row height $newHeight",
@@ -869,7 +870,7 @@ class SlintListViewNumericTest {
             }
         }
         rule.waitForIdle()
-        val range = listState.contentHeight - 100f
+        val range = listState.contentHeight - listState.viewportHeight
         assertClose("million-row range", range, 1_000_000f * 20f - 200f, 1f)
         val geometry = listState.scrollbarGeometry(200f)
         assertClose("scrollbar thumb height", geometry.thumbHeight, 48f)
