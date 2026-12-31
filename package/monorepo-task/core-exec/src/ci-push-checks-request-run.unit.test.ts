@@ -32,14 +32,14 @@ import {
   gitIn,
   STAND_IN_GH,
   workflowFetchArguments,
-} from './ci-push-checks-plan-fixture.ts';
+} from './ci-push-checks-chooser-fixture.ts';
 
 //region The program and the history
 
 /**
  The step under test, run as the workflow runs it.
  */
-const PROGRAM = join(import.meta.dirname, 'ci-push-checks.ts',);
+const PROGRAM = join(import.meta.dirname, 'choose-which-checks-a-push-needs.ts',);
 
 /**
  How long one arm may take: a few dozen Git commands, one clone and one run of the plan, with no network.
@@ -176,7 +176,7 @@ type Request = {
  */
 type Fixture = AsyncDisposable & Request & {
   /**
-   The checkout the plan runs in.
+   The checkout the check chooser runs in.
    */
   readonly checkout: string;
   /**
@@ -475,7 +475,7 @@ async function queuedMergeGroup({
 /**
  The paths the forbidden-strings scan of a request compares, which the scan reads with this comparison of its own.
 
- @param fixture - the checkout the plan ran in
+ @param fixture - the checkout the check chooser ran in
 
  @returns the comparison's status and the paths it lists
 

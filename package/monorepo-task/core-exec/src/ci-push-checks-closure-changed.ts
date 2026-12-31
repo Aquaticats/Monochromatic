@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 /**
- The closure rule check of `.github/workflows/push-checks.yml`: the Rust packages the plan selected, each fetched and
- checked with `rust/avoidable-closure` alone.
+ The closure rule check of `.github/workflows/push-checks.yml`: the Rust packages the check chooser selected, each
+ fetched and checked with `rust/avoidable-closure` alone.
 
  This entry reads the plan's `PACKAGES` list and the matrix's `SHARD` value, warms the Dylint driver the rule loads with
  the same warm command `lint-monochromatic-lint.ts` runs, gives each family of packages the Cargo target folder

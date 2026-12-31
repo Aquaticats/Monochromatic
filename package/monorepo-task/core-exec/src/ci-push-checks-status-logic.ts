@@ -1,33 +1,33 @@
 /**
- The last job of `.github/workflows/push-checks.yml`: what the plan said would run compared with what the jobs concluded,
- and the one status the finishing run's commit gets.
+ The last job of `.github/workflows/push-checks.yml`: what the check chooser said would run compared with what the jobs
+ concluded, and the one status the finishing run's commit gets.
 
  Every check step carries `continue-on-error`, so that the checks and record steps behind it still run, and the job's
  last step (`ci-push-checks-job-gate.ts`) turns the job red once they have. Every job publishes each of its checks' own
  step outcomes, and this program compares them with the plan's `check-<id>-runs` and `check-<id>-fail` answers: a planned
- check that did not pass is the run's failure, and so is a check whose record could not be read, which the plan refuses to
- run at all.
+ check that did not pass is the run's failure, and so is a check whose record could not be read, which the check chooser
+ refuses to run at all.
 
  A check's own step outcome is its answer. A job that carries several checks ends red when any of them fails, so its
- conclusion says nothing about one of them. A sharded check, for which the plan writes `check-<id>-matrix`, takes its
- job's conclusion too: a failed shard turns the job red on GitHub's machines and in every other sharded job, while the
- two Rust jobs keep their last step green on a Namespace machine so that Namespace keeps their cache volumes. Those two
- jobs publish each Namespace leg's outcome under `<id>-outcome-<shard>`, and this program asks for each Namespace leg the
- plan's matrix names, failing one that wrote none. A leg on a GitHub machine that is red turns the job red, and the job's
- conclusion answers for all of those legs together. The other sharded jobs publish one `<id>-outcome`, which says what
- one shard did, so the conclusion says what all of them did. A job conclusion the workflow did not hand over is never
- read as a pass.
+ conclusion says nothing about one of them. A sharded check, for which the check chooser writes `check-<id>-matrix`,
+ takes its job's conclusion too: a failed shard turns the job red on GitHub's machines and in every other sharded job,
+ while the two Rust jobs keep their last step green on a Namespace machine so that Namespace keeps their cache volumes.
+ Those two jobs publish each Namespace leg's outcome under `<id>-outcome-<shard>`, and this program asks for each
+ Namespace leg the plan's matrix names, failing one that wrote none. A leg on a GitHub machine that is red turns the job
+ red, and the job's conclusion answers for all of those legs together. The other sharded jobs publish one
+ `<id>-outcome`, which says what one shard did, so the conclusion says what all of them did. A job conclusion the
+ workflow did not hand over is never read as a pass.
 
  The workflow runs one whole run at a time per event and ref, and a newer pending run replaces only the waiting run
  before any of its jobs start. A run that starts therefore keeps every job it selected, and no job is replaced while it
  waits: a job whose result is anything other than `success` or `skipped` is the run's own failure, and no annotation read
  can turn it green.
 
- The entry beside this module, `ci-push-checks-status.ts`, reads `PLAN`, the plan job's own outputs as JSON, and, per
- job, `<JOB>_RESULT` and `<JOB>_OUTPUTS`, both as the workflow's `env` writes them from `needs`. The plan job and the
- quick job are compared like every other job: the plan's answers report through `PLAN`, and each job's own conclusion
- and outputs say whether its steps carried their checks through. `verdictOf` reads nothing from the environment, so a
- case drives the comparison with the plan and the jobs it writes down.
+ The entry beside this module, `ci-push-checks-status.ts`, reads `PLAN`, the check chooser job's own outputs as JSON,
+ and, per job, `<JOB>_RESULT` and `<JOB>_OUTPUTS`, both as the workflow's `env` writes them from `needs`. The check
+ chooser's job and the quick job are compared like every other job: the plan's answers report through `PLAN`, and each
+ job's own conclusion and outputs say whether its steps carried their checks through. `verdictOf` reads nothing from the
+ environment, so a case drives the comparison with the plan and the jobs it writes down.
 
  @module
  */
@@ -43,7 +43,7 @@ import type { PushCheck, } from './ci-push-checks-types.ts';
 //region The words the answer is written in
 
 /**
- The word the plan writes for a check it runs.
+ The word the check chooser writes for a check it runs.
  */
 const PLANNED = 'true';
 
@@ -98,13 +98,13 @@ const LEG_OUTCOME_CHECKS: ReadonlySet<string> = new Set([
  Its own conclusion is the one part of a run no check's outcome carries: a step of that job that failed ends it red
  without any check step reporting a failure, so the comparison reads it like any other job's result.
  */
-export const PLAN_JOB = 'plan';
+export const CHECK_CHOOSER_JOB = 'choose-checks';
 
 /**
  The job that holds the quick checks, as `jobs.<id>` spells it.
 
- Its own conclusion is read like the plan job's: a step of that job that failed ends it red without any check step
- reporting a failure. Its outputs hold the quick checks' own step outcomes.
+ Its own conclusion is read like the check chooser job's: a step of that job that failed ends it red without any check
+ step reporting a failure. Its outputs hold the quick checks' own step outcomes.
  */
 export const QUICK_JOB = 'quick';
 
@@ -141,7 +141,7 @@ export type JobAnswer = {
  */
 export type StatusInput = {
   /**
-   The plan job's outputs, which hold the plan's answers.
+   The check chooser job's outputs, which hold the plan's answers.
    */
   readonly plan: Readonly<Record<string, string>>;
   /**
@@ -157,9 +157,9 @@ export type StatusInput = {
 /**
  What one check's answer is.
 
- `passed` is a check that ran and did. `not-needed` is a check the plan did not select at this head. `failed` is one that
- ran and did not, or whose job never carried it through. `unreadable` is one whose last passed commit no run could be
- read for.
+ `passed` is a check that ran and did. `not-needed` is a check the check chooser did not select at this head. `failed`
+ is one that ran and did not, or whose job never carried it through. `unreadable` is one whose last passed commit no run
+ could be read for.
  */
 export type CheckVerdict = 'passed' | 'not-needed' | 'failed' | 'unreadable';
 
@@ -198,11 +198,11 @@ export type RunReport = {
    */
   readonly failedJobs: readonly string[];
   /**
-   The checks the plan said it would run, which is what the summary line counts.
+   The checks the check chooser said it would run, which is what the summary line counts.
    */
   readonly planned: number;
   /**
-   The checks the plan did not need at this head.
+   The checks the check chooser did not need at this head.
    */
   readonly notNeeded: number;
   /**
@@ -217,7 +217,7 @@ export type RunReport = {
 };
 
 /**
- The value the plan writes for a check it must report as failed rather than run.
+ The value the check chooser writes for a check it must report as failed rather than run.
 
  @param plan - the plan's answers
 
@@ -241,7 +241,7 @@ function reportedFailed({
 }
 
 /**
- Whether the plan selected one check at this head.
+ Whether the check chooser selected one check at this head.
 
  @param plan - the plan's answers
 
@@ -390,9 +390,9 @@ export function reportOf({
   readonly check: PushCheck;
 },): CheckReport {
   /**
-   What the plan's own line for this check said.
+   What the check chooser's own line for this check said.
    */
-  const reason = input.plan[`${RUNS_KEY_LEAD}${check.id}${REASON_KEY_TAIL}`] ?? 'the plan gave no reason';
+  const reason = input.plan[`${RUNS_KEY_LEAD}${check.id}${REASON_KEY_TAIL}`] ?? 'the check chooser gave no reason';
   /**
    What every answer about this check starts with.
    */
@@ -508,8 +508,8 @@ export function reportOf({
 /**
  The whole run's answer: every check's verdict, the jobs that failed, and whether the commit is green.
 
- The plan itself must have been read: a run whose plan step wrote nothing has no list to compare, and calling that green
- would hide exactly the failure the last job exists to report.
+ The check chooser itself must have been read: a run whose plan step wrote nothing has no list to compare, and calling
+ that green would hide exactly the failure the last job exists to report.
 
  @param input - the plan's answers and every job's own answer
 
@@ -522,7 +522,7 @@ export function reportOf({
  */
 export function verdictOf({ input, }: { readonly input: StatusInput; },): RunReport {
   /**
-   The plan's own list of the checks it would run, which is the first thing every answer is compared with.
+   The check chooser's own list of the checks it would run, which is the first thing every answer is compared with.
    */
   const planRead = (input.plan['checks-run'] ?? undefined) !== undefined;
   /**
@@ -543,7 +543,7 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
     failedJobs.push(job.result === '' ? `${job.job} reported no result` : `${job.job} ended "${job.result}"`,);
   }
   /**
-   The checks whose answer is not a pass and not a decision the plan made on purpose.
+   The checks whose answer is not a pass and not a decision the check chooser made on purpose.
    */
   const failed = checks.filter(function isFailedCheck(report: CheckReport,): boolean {
     return ((report.verdict === 'failed') || (report.verdict === 'unreadable'));
@@ -563,7 +563,7 @@ export function verdictOf({ input, }: { readonly input: StatusInput; },): RunRep
       && (failedJobs.length === 0),
     problem: planRead
       ? ''
-      : 'The plan step wrote no checks-run line, so nothing says what this run had to prove. Read the plan job\'s log.',
+      : 'The plan step wrote no checks-run line, so nothing says what this run had to prove. Read the check chooser job\'s log.',
   };
 }
 

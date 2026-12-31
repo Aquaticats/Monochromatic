@@ -48,6 +48,7 @@ import {
   runCommitWithPorts,
 } from '../../../dist/final/node/index.mjs';
 import { copyGitRepository, } from '../../fixture.git-repository.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -104,7 +105,7 @@ function envOf(extra: Readonly<Record<string, string>> = {},): Readonly<Record<s
     GIT_CONFIG_NOSYSTEM: '1',
     [HOST_ROOT_FOLDER_ENV]: HOST_ROOT,
     [HOST_SCP_COMMAND_ENV]: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       SSH_STAND_IN,
       '--scp',
     ],),
@@ -112,7 +113,7 @@ function envOf(extra: Readonly<Record<string, string>> = {},): Readonly<Record<s
     [HYPER_V_BASE_DISK_ENV]: BASE_DISK,
     [HYPER_V_DATA_DIR_ENV]: DATA_DIR,
     [HYPER_V_GUEST_SSH_COMMAND_ENV]: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       GUEST_SSH_STAND_IN,
     ],),
     MVM_FAKE_HOST_ALIAS: HOST_ALIAS,
@@ -121,7 +122,7 @@ function envOf(extra: Readonly<Record<string, string>> = {},): Readonly<Record<s
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_HOLD_WAIT_MS: '10000',
-    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_HOST_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN,],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
     ...extra,
   };

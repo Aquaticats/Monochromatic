@@ -2,7 +2,7 @@
  Sharding for the fuzz check: how many matrix jobs a run starts from the measured task times, and which tasks each one
  runs. The tasks of one package stay in one job, so they share the images and caches that job builds.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

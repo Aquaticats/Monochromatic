@@ -1,7 +1,7 @@
 /**
  Parsing JSON text for the package tests check's manifest reads, naming a malformed text by no value at all.
 
- Imports only sibling files that import only `node:` modules, because the plan runs with the runner's own Node.
+ Imports only sibling files that import only `node:` modules, because the check chooser runs with the runner's own Node.
 
  @module
  */

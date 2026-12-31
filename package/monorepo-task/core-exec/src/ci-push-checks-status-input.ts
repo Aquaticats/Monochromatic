@@ -18,7 +18,7 @@ import {
   type Absence,
 } from './ci-push-checks-types.ts';
 import {
-  PLAN_JOB,
+  CHECK_CHOOSER_JOB,
   QUICK_JOB,
   type JobAnswer,
   type StatusInput,
@@ -207,12 +207,12 @@ export async function inputOf(): Promise<StatusInput> {
       .PLAN
       ?? '', },),
     jobs: [
-      // The plan job's own conclusion: the plan's answers report through `PLAN`, so only its result tells the
-      // comparison that a step of that job itself failed.
+      // The check chooser job's own conclusion: the plan's answers report through `PLAN`, so only its result tells
+      // the comparison that a step of that job itself failed.
       {
-        job: PLAN_JOB,
+        job: CHECK_CHOOSER_JOB,
         result: process.env[jobVariableOf({
-          job: PLAN_JOB,
+          job: CHECK_CHOOSER_JOB,
           suffix: JOB_RESULT_SUFFIX,
         },)] ?? '',
         outputs: {},
@@ -277,7 +277,7 @@ export async function inputOf(): Promise<StatusInput> {
 
 /**
  Every job the workflow hands this step an answer for: every job the catalogue's checks run in, except the quick job
- itself, which is read outside this list together with the plan job, and this one.
+ itself, which is read outside this list together with the check chooser's job, and this one.
 
  @returns each job's id, sorted so the summary reads in one order
 

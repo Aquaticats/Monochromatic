@@ -316,7 +316,7 @@ await describe({
           },
         },),
         it({
-          name: 'selects every package on a change to any input the plan shares between all checks, a workflow or an action alone included',
+          name: 'selects every package on a change to any input the check chooser shares between all checks, a workflow or an action alone included',
           fn: async () => {
             for (const path of [
               '.github/workflows/push-checks.yml',

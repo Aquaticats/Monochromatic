@@ -5,7 +5,7 @@
 
  Anything the check cannot read answers `all`, so a malformed input tests every package rather than nothing.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

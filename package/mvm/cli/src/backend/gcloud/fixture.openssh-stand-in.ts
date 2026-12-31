@@ -45,6 +45,7 @@ import {
 } from './fixture.stand-in-values.ts';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
 import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
  State directory shared with the stand-in `gcloud`.
@@ -491,7 +492,7 @@ async function startServer(words: readonly string[],): Promise<string> {
    The process, leader of its own session as `ControlPersist`'s is.
    */
   const child = spawn(
-    process.execPath,
+    STAND_IN_RUNTIME,
     [
       import.meta.filename,
       'serve',

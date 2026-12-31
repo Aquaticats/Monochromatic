@@ -3502,6 +3502,10 @@ on the shape this build writes,
 or `rm -r <toolchain root>/chromapm/.0.2.7-alpha.13.staging.4242.99` on the shape an earlier build wrote,
 once no install is using that tool.
 
+Eight more moments,
+what each leaves and the smallest repair,
+are in [the reading of 2026-12-31](doc/eight-more-moments-a-kill-of-an-install-or-update-leaves-something-behind-2026-12-31.md).
+
 ### One set across both toolchain roots
 
 The repository scope installs into `<data home>/monochromatic-dev/toolchain` and the machine-global scope into `<data home>/monochromatic-dev/toolchain-global`.

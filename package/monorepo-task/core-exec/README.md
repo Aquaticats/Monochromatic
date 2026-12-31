@@ -2076,7 +2076,20 @@ Clippy,
 type checks and each package's own tests stay out of the command:
 they are the tests for the change and belong to whoever changed it.
 
-## The push-checks plan
+## The check chooser
+
+The check chooser is the program that decides for each push which checks have to run.
+It tests nothing itself.
+For each check it looks up the last commit on `main` where that check passed,
+asks Git which files have changed since,
+and compares them with what the check reads.
+Its answer for one run is the plan:
+which checks start,
+for which packages,
+and from which commit.
+At GitHub it runs in the job "choose which checks this push needs",
+and every other job waits for it.
+Older pages call it the push-checks plan.
 
 Status:
 unapproved and non-final,
@@ -2085,7 +2098,7 @@ amended by the round of 2026-12-18 for workflow-level concurrency and the status
 replacement,
 no review by another vendor has read it.
 
-`src/ci-push-checks.ts` decides,
+`src/choose-which-checks-a-push-needs.ts` decides,
 for one run of the push-checks workflow,
 which checks the run needs,
 where each check's range starts,
@@ -2142,19 +2155,19 @@ written by the round that wired it,
 amended by the round of 2026-12-18 for workflow-level concurrency and the toml-edit fuzz step bound,
 no reviewer from another vendor has read it.
 
-- `plan`:
+- `choose-checks`:
   on a Namespace machine whose cache volume keeps the checkout from one plan to the next,
   and on GitHub's for the daily run,
   a fork and the way back
   ([where CI runs](../../../doc/decision/ci-provider.md)),
   one checkout with every commit,
   a partial clone filtered to `blob:none`,
-  then the plan (`ci-push-checks.ts`),
+  then the check chooser (`choose-which-checks-a-push-needs.ts`),
   which prints one `check <id>: starts|does not start|fails without starting: <reason>` line per check in the run log
-  (see "The history the plan deepens"),
+  (see "The history the check chooser deepens"),
   then one carry step per check,
   `record <id> <marker> ${{ steps.plan.outputs.check-<id>-carry }}`,
-  writes what the plan knows on into this run:
+  writes what the check chooser knows on into this run:
   an unchanged check carries `passed=<head>`,
   a check that runs or is deferred carries `passed=<last pass> passedAt=<run epoch>`,
   and a check with no known pass carries nothing.
@@ -2172,22 +2185,22 @@ no reviewer from another vendor has read it.
   records,
   check lists and every check's answers.
 - `quick`:
-  needs `plan` and runs the quick checks as they are.
+  needs `choose-checks` and runs the quick checks as they are.
   It checks out its own clone,
   fetches `main` and the commit each quick check starts at when its range is a commit,
   then runs the scan,
   the lint of the changed static files,
   the four drift checks,
   the root lint tasks after the dependency preparation,
-  `catalog-specifiers` when the plan selects it,
+  `catalog-specifiers` when the check chooser selects it,
   and the container-limit ledger test,
   which reads every tracked file.
   No check stops the job early:
   each step carries `continue-on-error`,
   so a failed one leaves the checks and record steps behind it running,
   and the job's last step turns the job red (see "What a red check shows").
-  Each starts on the plan's own answer alone
-  (`!cancelled() && needs.plan.outputs.check-<id>-runs == 'true'`),
+  Each starts on the check chooser's own answer alone
+  (`!cancelled() && needs.choose-checks.outputs.check-<id>-runs == 'true'`),
   never on an earlier setup step's success,
   so a setup step that fails fails only the checks that need it instead of skipping every check behind it.
   Each check is followed by its own `record <id> <marker>` step,
@@ -2197,8 +2210,8 @@ no reviewer from another vendor has read it.
   it carries the token `gh attestation verify` reads
   and `continue-on-error`,
   so its failure reaches the scan and the last job names that one check red.
-- every job that runs a heavy check needs `plan`
-  and starts under an `if` that reads only `needs.plan.outputs.check-<id>-runs`
+- every job that runs a heavy check needs `choose-checks`
+  and starts under an `if` that reads only `needs.choose-checks.outputs.check-<id>-runs`
   and `!cancelled()`,
   so a red quick check never skips one.
   When a quick check is red,
@@ -2263,7 +2276,7 @@ no reviewer from another vendor has read it.
   which needs only `quick`.
   No quick check and no heavy job waits behind the linter;
   the last job reads its outcome like any other heavy job.
-  Its matrix expands the shards the plan writes in `check-oxlint-packages-matrix`,
+  Its matrix expands the shards the check chooser writes in `check-oxlint-packages-matrix`,
   and the job's conclusion is the aggregate every shard reports to the last job.
   The Rust tests check is its own job too,
   `rust-tests`,
@@ -2325,7 +2338,7 @@ no reviewer from another vendor has read it.
   merge group or branch-check job carries a concurrency group named for its run,
   its job and its matrix shard,
   so it never waits behind another job of its own run.
-  The plan writes `bounded=true` for the schedule and for a hand-started run that names no checks,
+  The check chooser writes `bounded=true` for the schedule and for a hand-started run that names no checks,
   packages or cases over the whole tree,
   and `bounded=false` for a branch check that names checks or packages;
   only a job with `bounded=true` takes one of the numbered nightly slots below,
@@ -2335,8 +2348,8 @@ no reviewer from another vendor has read it.
   leaving 8 free for push runs,
   branch checks,
   product releases and the account's other repositories.
-  The plan job itself holds no slot.
-  The plan writes each running matrix leg's numbered slot into the check's matrix answer,
+  The check chooser's job itself holds no slot.
+  The check chooser writes each running matrix leg's numbered slot into the check's matrix answer,
   and every single-machine job of the workflow holds a numbered slot too,
   in a run-scoped concurrency group with `queue: max`.
   A leg on a Namespace machine holds none of GitHub's machines and takes no slot.
@@ -2376,11 +2389,11 @@ no reviewer from another vendor has read it.
   A job whose checkout has `filter` or `sparse-checkout` sets the limit to `0` with its reason:
   it asks for its files after the fetch,
   which the checkout action tries only once.
-  The jobs `plan`,
+  The jobs `choose-checks`,
   `quick`,
   `windows-firewall-tests`,
   `windows-crate-tests` and `status` set the limit to `0` at job level:
-  `plan` and `quick` set it on their first manual try and start over without it,
+  `choose-checks` and `quick` set it on their first manual try and start over without it,
   since they download every file that way.
   `src/every-checkout-has-the-download-limit.unit.test.ts` holds every workflow to the rule,
   with a `0` and its reason as the exception,
@@ -2440,7 +2453,7 @@ which runs whatever the steps before it did,
 names each check of the job that did not pass,
 and ends with status 1 when there is one.
 
-- A check of the job counts when the plan selected it or when its step ran,
+- A check of the job counts when the check chooser selected it or when its step ran,
   and it did not pass when its outcome is anything but `success`,
   so a check that a failed setup step left unstarted is named too.
 - The step is given `CHECKS_RUN`,
@@ -2481,13 +2494,13 @@ which says what one shard did,
 so the job conclusion says what all of them did.
 A job whose result the workflow did not hand over is never read as a pass.
 
-### The history the plan deepens
+### The history the check chooser deepens
 
 Status:
 unapproved and non-final.
 
-The plan job's checkout is a partial clone filtered to `blob:none` that holds every commit since 2026-12-26,
-so the plan deepens nothing there,
+The check chooser job's checkout is a partial clone filtered to `blob:none` that holds every commit since 2026-12-26,
+so the check chooser deepens nothing there,
 and what follows is for a checkout that holds less.
 It must hold them all because it is kept:
 fetched one commit at a time,
@@ -2709,19 +2722,19 @@ deepens the checkout to the oldest carried `passedAt` it needs,
 and accepts a carried commit only when it is an ancestor of this head.
 The reader reads the steps of every job of a run and never selects a job by name,
 so a record written by an older run whose steps stand in the old `quick` job still counts
-alongside one whose carry and record steps stand in the `plan` and `quick` jobs.
+alongside one whose carry and record steps stand in the `choose-checks` and `quick` jobs.
 
 What a broken run does to the chain:
 
 - A failed check writes no record at its head;
-  its carry from the plan job keeps the older pass,
+  its carry from the check chooser's job keeps the older pass,
   so the range still holds the change that failed and the check starts again.
 - A cancelled job writes no pass;
   its run's plan carry keeps the older pass.
   A waiting run a newer push replaced never starts,
   so it writes neither a plan nor a carry,
   and no list the store asks for holds it.
-  If the plan job is cut off before writing carries,
+  If the check chooser's job is cut off before writing carries,
   the next plan finds the carries of an older run,
   and a token that cannot be read or names a non-ancestor commit is ignored,
   so the check reads its whole tree instead.
@@ -2731,7 +2744,7 @@ What a broken run does to the chain:
   A revert commit on `main` is an ancestor and changes the reverted paths,
   so the range since the older pass includes it and the check starts.
 - No pass is invented:
-  a carry token names only a commit the plan already saw pass,
+  a carry token names only a commit the check chooser already saw pass,
   never the head of the run that carries it,
   and only a successful record step at a run's head is an actual pass.
   A check whose record could not be read writes no record at all.
@@ -2819,7 +2832,7 @@ as the drift checks start `file-enforcer`,
 and never through Pants or another task runner.
 A task runner joins the paths it is given into one string before the child starts,
 and the kernel refuses one argument longer than its own limit:
-with no record the plan hands this check the whole tree,
+with no record the check chooser hands this check the whole tree,
 which on 2026-12-06 was 11,914 paths and 814,151 bytes,
 and run 47677572586 of the workflow ended on `Error: spawn E2BIG`
 (`doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`).
@@ -2958,7 +2971,7 @@ which needs only `quick`.
 No other check and no heavy job waits on it.
 
 One job runs one shard of the plan's matrix.
-The plan writes the matrix in `check-oxlint-packages-matrix`,
+The check chooser writes the matrix in `check-oxlint-packages-matrix`,
 which the workflow's `matrix.include` expands,
 and every shard reads the same `PACKAGES` plan value and takes its round-robin part of the sorted folders.
 
@@ -3027,7 +3040,7 @@ derived from Git's listing by the job.
 That unit is selected when one of its files changed or when a shared input selects every package,
 and a red unit stays listed by the same rule as any red package.
 A leg whose list names no package fails and records nothing,
-because the plan starts the job only for packages to lint.
+because the check chooser starts the job only for packages to lint.
 
 A package that passed and has not changed since is not looked at again.
 
@@ -3035,7 +3048,7 @@ A lost,
 unreadable or malformed record lints every package,
 so a package can never drop out unseen.
 
-The plan writes the selected package list in `check-oxlint-packages-packages`,
+The check chooser writes the selected package list in `check-oxlint-packages-packages`,
 or `*` when every package is selected,
 and the lint step reads `SINCE` and `PACKAGES` from the plan,
 beside `SHARD` from its matrix leg.
@@ -3049,10 +3062,10 @@ each shard's record step also carries `part=<index>/<total>`.
 Each shard records the red packages it found even when its own lint step failed;
 a shard job then ends failure through its final gate step,
 while the check step keeps `continue-on-error` so its record step still runs.
-The plan reads an Oxlint record at a commit only when every shard part is present,
+The check chooser reads an Oxlint record at a commit only when every shard part is present,
 joining the parts' states with `mergeOxlintRecordStates` into one sorted red list;
 a missing shard part makes the record partial,
-so the plan keeps reading older runs and the next push covers the work again.
+so the check chooser keeps reading older runs and the next push covers the work again.
 The record step runs even when a package is red,
 so the packages that passed are recorded at this head while the red ones stay selected for the next push.
 The last job reads the matrix job's aggregate result,
@@ -3281,7 +3294,7 @@ which a job of its own would have spent again.
 #### What it can test
 
 No list names the packages.
-The plan reads every package's `BUILD` file from the commit,
+The check chooser reads every package's `BUILD` file from the commit,
 and a package is testable when it declares a task this check runs.
 Its unit tests are its `test.unit` target,
 unless that runs `cargo`.
@@ -3329,9 +3342,9 @@ a task another job already runs,
 which is one the catalogue names,
 one of the Android app's host checks,
 one a step or a drift check runs
-(`TASKS_RUN_AMONG_OTHER_STEPS` in `ci-push-checks-plan-package-inputs.ts`),
+(`TASKS_RUN_AMONG_OTHER_STEPS` in `ci-push-checks-chooser-package-inputs.ts`),
 or one the container tests job runs
-(`testableContainerTasksOf` with the same inputs the plan gives it),
+(`testableContainerTasksOf` with the same inputs the check chooser gives it),
 compared by its Pants address,
 and a task an entry of `ci-push-checks-tested-package-exemptions.data.ts` names with what keeps it from running on a hosted runner.
 `src/ci-push-checks-package-tests.unit.test.ts` fails when an entry names a task that no longer exists,
@@ -3937,7 +3950,7 @@ written by Claude on 2026-12-27,
 citing no owner acceptance and no review by another vendor.
 
 A hand-started run with `machines=namespace` sends `oxlint-packages` and `package-tests` to Namespace machines only when
-the plan itself runs on one.
+the check chooser itself runs on one.
 `src/ci-push-checks-where-the-typescript-jobs-run.ts` holds that choice and names the runner needs a Namespace machine
 cannot meet.
 Oxlint reads source and runs no package test,
@@ -3957,7 +3970,7 @@ Podman in a privileged container,
 a container image pull,
 Git LFS files
 and the released scanner all keep a leg on GitHub.
-The plan writes each leg's `group` into the matrix,
+The check chooser writes each leg's `group` into the matrix,
 and the leg's preparation and test steps read only that group's
 packages.
 `package/mvm/cli` names `own-control-group` because its libvirt placement tests refuse the root cgroup `/`,
@@ -3994,13 +4007,13 @@ written by Claude on 2026-12-26,
 revised by Claude on 2026-12-27,
 no review by another vendor has read it.
 
-The plan decides once for the whole run which checks take Namespace machines:
+The check chooser decides once for the whole run which checks take Namespace machines:
 `ci-push-checks-which-checks-take-namespace.ts` gets every selected check's end on GitHub's machines
 (longest shard and setup included) and on Namespace machines,
 and moves the smallest set of checks that ends the whole run at least twelve minutes sooner.
 Checks whose machine is fixed count with the time they end,
 and after each move the checks that now end last are asked about.
-The plan hands that answer to each shard matrix and logs the run's end,
+The check chooser hands that answer to each shard matrix and logs the run's end,
 what moved,
 and any assumed time.
 A check that takes Namespace machines takes one of 16 processors for the closure rule,
@@ -4026,9 +4039,9 @@ Those times come from runs over every package,
 where an earlier crate has compiled what a later one shares.
 A part run took Clippy more than twice as long for the same crates
 (runs 52038703240 and 52046965297),
-so the plan counts them twice
+so the check chooser counts them twice
 (`RUST_LINT_TIMES_LONGER_IN_A_PART_RUN` in `ci-push-checks-rust-lint-shards.ts`).
-The plan writes each leg into the check's matrix with its `shard` and `shards` and `namespace`,
+The check chooser writes each leg into the check's matrix with its `shard` and `shards` and `namespace`,
 which the job's `runs-on`,
 its name and its last step read,
 so the number of legs and the machine always fit each other.
@@ -4074,7 +4087,7 @@ A job with a green mark on a Namespace machine therefore does not say that its c
 read the job "one status for this commit".
 On GitHub's machines the last step still turns the job red when a check failed.
 Each leg records its part of the pass as `part=<index>/<total>`,
-and the plan joins the parts when every one is present.
+and the check chooser joins the parts when every one is present.
 
 The 75 crates of run 52071599303,
 dispatched by hand with only `rust-tests` and `rust-lint`,
@@ -4171,7 +4184,7 @@ The measured-time line keeps the form `measured-time rust-lint <folder> <millise
 The list `ci-push-checks-rust-lint-times.data.json` holds GitHub's times,
 one crate after another.
 A new crate has no listed time until a night has run;
-`package/system-monitor/app` alone took 410 seconds in run 52073946953 where the plan expected 60.
+`package/system-monitor/app` alone took 410 seconds in run 52073946953 where the check chooser expected 60.
 The job prints the measured-time line only when it ran one crate at a time,
 which is how GitHub's machines of 4 processors and 16 GiB run,
 and prints none when crates ran beside each other,
@@ -4441,7 +4454,7 @@ so a time measured beside others never enters the list.
 #### Which crates it can test
 
 No list names the crates.
-The plan reads every package's `BUILD` file from the commit,
+The check chooser reads every package's `BUILD` file from the commit,
 and a folder with a `Cargo.toml` whose `BUILD` declares a `test` target is testable,
 as is one that declares no `test` target and a `test.unit` target running Cargo,
 which `package/wg/cli-quicker-exempt` alone does.
@@ -4526,7 +4539,7 @@ were selected most,
 because they depend on the wrapper's crate.
 
 A manual run of `rust-tests` may name the crates to test in its `packages` input.
-It records nothing the plan reads.
+It records nothing the check chooser reads.
 Its record step names the red crates and,
 as `looked=<count>:<folder>,...`,
 the crates it looked at.
@@ -4787,7 +4800,7 @@ the status job and the suites that pin them exist for the jobs of that file.
 #### Which tasks it runs
 
 No list names them.
-The plan reads every package's `BUILD` file from the commit,
+The check chooser reads every package's `BUILD` file from the commit,
 and a task is one of them when all of these hold:
 
 - its name has a word that says it tests or checks,
@@ -4911,7 +4924,7 @@ The daily runs write and read it,
 not the pushes:
 each leg's record step carries the red tasks by address,
 and the daily run joins the legs' states.
-A night that selects nothing carries the pass forward in the plan job.
+A night that selects nothing carries the pass forward in the check chooser's job.
 A record store that cannot be read fails the check without running it.
 The marker of the check is bumped with any change to how the job runs its tasks,
 which selects every task.
@@ -4942,7 +4955,7 @@ never for a push or a request.
 
 #### Which tasks it runs
 
-The plan reads every `BUILD` file of a `.fuzz` package
+The check chooser reads every `BUILD` file of a `.fuzz` package
 and takes the tasks named `fuzz`,
 `smoke` or `test.planted`,
 and what those names begin.
@@ -4962,7 +4975,7 @@ A night with no change runs nothing.
 #### Its machines
 
 `ci-push-checks-fuzz-task-times.data.ts` holds the time each task took,
-and the plan fills machines from it so that each works for about 45 minutes;
+and the check chooser fills machines from it so that each works for about 45 minutes;
 at most four work at once,
 because the account's other runs wait for the same ones.
 The tasks of one package stay together,
@@ -5027,7 +5040,7 @@ listed in `src/ci-push-checks-guard-inspections-cases.ts`.
 
 #### What a night selects
 
-The plan reads the case lists of the commit under test,
+The check chooser reads the case lists of the commit under test,
 and selects a case when:
 
 - its `file` changed;
@@ -5125,7 +5138,7 @@ every package whose check reads a changed package or shared input,
 and the packages that were red at the last run that looked at them and still hold a crate;
 a leg whose list names no package fails and records nothing;
 `src/ci-push-checks-closure-check-decision.ts` turns that selection into the plan's answer,
-and the plan writes the package list and shard matrix into the plan job's outputs.
+and the check chooser writes the package list and shard matrix into the check chooser job's outputs.
 
 #### What a push selects
 
@@ -5481,7 +5494,7 @@ no review by another vendor has read it.
 `windows-firewall-tests` is one check in a job of its own,
 on `windows-latest`,
 which needs only `quick`.
-It runs `cargo nextest run` in each crate of `package/windows-firewall` the plan selected,
+It runs `cargo nextest run` in each crate of `package/windows-firewall` the check chooser selected,
 one crate after another,
 because tests of two crates change the same audit setting of Windows.
 The Windows code of these crates compiles and runs in no other job.
@@ -5574,8 +5587,8 @@ no review by another vendor has read it.
 
 `windows-crate-tests` is one check in a job of its own,
 on `windows-latest`,
-which needs only `plan`.
-It runs `cargo nextest run` in each of its crates the plan selected,
+which needs only `choose-checks`.
+It runs `cargo nextest run` in each of its crates the check chooser selected,
 one crate after another.
 The crates are `package/async-prompt/cli`,
 `package/forbidden-strings/cli` and `package/putting-a-hook-into-every-shell/core-rust`,
@@ -5688,8 +5701,8 @@ so the step also runs Detekt over the linter's own sources,
 with the JDK and Gradle the leg already has.
 That leg already installs the JDK,
 restores the Gradle cache and builds the linter for the app's detekt check.
-The job starts when the plan selects either check,
-and each check's step runs only when the plan selected that check.
+The job starts when the check chooser selects either check,
+and each check's step runs only when the check chooser selected that check.
 A run that selects `linter-kotlin` alone runs one leg and installs only the JDK.
 The last step of the other leg reads `CHECKS_ELSEWHERE`,
 which names `linter-kotlin` there,
@@ -5877,8 +5890,8 @@ so the newest state still gets a whole result and a green status only from the r
 
 A run that starts finishes every job it selected,
 because `cancel-in-progress` is false.
-The last job compares the plan with each job's own `outputs` and with the plan job's and the quick job's own conclusions.
-It is red when either the plan job or the quick job did not end green.
+The last job compares the plan with each job's own `outputs` and with the check chooser job's and the quick job's own conclusions.
+It is red when either the check chooser's job or the quick job did not end green.
 A job that concluded anything other than `success` or `skipped`,
 and a planned check whose step did not succeed,
 keep the run red.
@@ -5943,7 +5956,7 @@ and none is meant to be set by a workflow.
 
 One line per answer,
 in `name=value` form,
-so the plan job reads them with `steps.plan.outputs.<name>` and every other job reads them with `needs.plan.outputs.<name>`:
+so the check chooser's job reads them with `steps.plan.outputs.<name>` and every other job reads them with `needs.choose-checks.outputs.<name>`:
 
 - `event`,
   `head`,
@@ -6167,7 +6180,7 @@ The contract is six rules,
 and the wiring round must keep all six:
 
 1. A check's record step is named `record <id> <marker>`,
-   spelled exactly as `node src/ci-push-checks.ts --print-record-steps` prints it,
+   spelled exactly as `node src/choose-which-checks-a-push-needs.ts --print-record-steps` prints it,
    and it is a step of its own,
    never the step that runs the check.
    The program reads a run's jobs and steps and takes,
@@ -6194,7 +6207,7 @@ and the wiring round must keep all six:
    The daily run reads no record for it:
    it compares with the daily run before it
    (see "The daily run's comparison").
-1. Every check with a known pass also writes a carry step in the plan job right after the plan,
+1. Every check with a known pass also writes a carry step in the check chooser's job right after the plan,
    named `record <id> <marker> passed=<commit> [passedAt=<epoch>]`,
    carrying a pass at this head when the check was not needed and its older pass otherwise.
    The reader prefers an actual pass at a run's head over a carried one,
@@ -6227,7 +6240,7 @@ The store also needs the checkout's history,
 and the depth-one clone the workflow checks out does not hold it:
 the oldest run the store may read sets how far back one `git fetch --shallow-since` reaches,
 and a run whose head is still behind that boundary is counted and named in the line the run's log carries
-(see "The history the plan deepens").
+(see "The history the check chooser deepens").
 
 A read that fails is retried three times and told apart from an empty read:
 
@@ -6236,7 +6249,7 @@ A read that fails is retried three times and told apart from an empty read:
   because "nothing on record" is the coverage-safe answer.
 - With a record read that failed every attempt,
   a quick check reads the whole tree and a heavy check is reported as failed without running (`check-<id>-fail=true`),
-  because running blind on billed minutes is the one thing the plan refuses.
+  because running blind on billed minutes is the one thing the check chooser refuses.
 - Only a check that the failed read could have answered counts as unread.
   A macOS or Windows check never does:
   no push run starts its job,
@@ -6567,7 +6580,7 @@ so it goes when its gap closes.
 #### The list of speed-test entries
 
 `speed_test_entries.json` at the repository root holds every package that has no speed test,
-read by this check and by the push-checks plan as a root configuration file.
+read by this check and by the check chooser as a root configuration file.
 Each entry names exactly one of three kinds,
 with its reason in a sentence a stranger understands:
 
@@ -6696,7 +6709,7 @@ and what the Kotlin linter's test target runs after its `lint.detekt` target;
 the repository linter tasks whose name is `lint.monochromatic-lint`;
 and what the Rust tests job and the container tests job would choose from the `BUILD` files,
 window tests and inspections included,
-and container tasks read by `testableContainerTasksOf` with the same inputs the plan gives it.
+and container tasks read by `testableContainerTasksOf` with the same inputs the check chooser gives it.
 The Rust tests job runs every `inspect.*` task of each selected crate after its tests,
 chosen by the task's name from its `BUILD` file unless a group of the list names it or another workflow names it,
 so a new inspection runs without an edit to the job or the list.
@@ -6838,7 +6851,7 @@ and the id in the step's name is what tells their records apart:
   a `v5` record could be written by a push whose wrapper layout findings passed while they were exempted.
 - `ci-push-checks-oxlint-packages-v6`:
   `oxlint-packages`,
-  the packages the plan selected or every package when the record is absent or unreadable,
+  the packages the check chooser selected or every package when the record is absent or unreadable,
   and the state token the record step carries,
   with a `part=<index>/<total>` token when the check ran in matrix shards.
   `v2` is the bump the build-need rule took:
@@ -6857,7 +6870,7 @@ and the id in the step's name is what tells their records apart:
   a `v1` record was written by a check that ran unit tests alone.
 - `ci-push-checks-rust-tests-v3`:
   `rust-tests`,
-  the crates the plan selected,
+  the crates the check chooser selected,
   and the state token the record step carries.
   `v2` is the bump that moved the scanner's,
   the linter's and the Git wrapper's sidecar tests into this check:
@@ -6866,7 +6879,7 @@ and the id in the step's name is what tells their records apart:
   a `v2` record was written while the removed `rust-cli-fy` check ran them.
 - `ci-push-checks-closure-rust-v2`:
   `closure-rust`,
-  the Rust packages the plan selected,
+  the Rust packages the check chooser selected,
   and the state token the record step carries.
   `v2` is the bump that made the check judge `rust/avoidable-closure` by the severity the repository configuration gives
   each file,
@@ -6927,17 +6940,17 @@ and the id in the step's name is what tells their records apart:
   `linter-kotlin`.
 - `ci-push-checks-windows-firewall-tests-v1`:
   `windows-firewall-tests`,
-  the crates the plan selected,
+  the crates the check chooser selected,
   and the state token the record step carries.
 - `ci-push-checks-windows-crate-tests-v1`:
   `windows-crate-tests`,
-  the crates the plan selected,
+  the crates the check chooser selected,
   and the state token the record step carries.
 - `ci-push-checks-music-player-desktop-tests-v1`:
   `music-player-desktop-tests`.
 - `ci-push-checks-guard-inspections-v1`:
   `guard-inspections`,
-  the cases the plan selected,
+  the cases the check chooser selected,
   and the state token the record step carries.
 
 ### A change of the root `BUILD`
@@ -7231,12 +7244,12 @@ because the ledger it tests reads every tracked file.
   Each looks only at the named folders it can check,
   so a mend can be proven without checking every package:
   `gh workflow run push-checks.yml --ref <branch> --field checks=package-tests --field packages='package/or-throw/core'`.
-  The plan fails for a folder none of the named checks can check,
+  The check chooser fails for a folder none of the named checks can check,
   for packages without `checks`,
   and when none of the named checks looks at packages one by one.
   A named check that cannot be narrowed to packages runs whole.
   Like every manual run,
-  it records nothing the plan reads.
+  it records nothing the check chooser reads.
 
 ### Checking a branch before it lands
 
@@ -7324,7 +7337,7 @@ The owner's decision and the proof design it replaced are
   further only to the oldest run listed when the reading goes past it,
   and again to the oldest carried pass it falls back to,
   which a shallow checkout does not hold;
-  the plan's own step still fetches `main` once.
+  the check chooser's own step still fetches `main` once.
   A commit the checkout does not hold after both deepenings is never treated as an ancestor.
 - `gh` must be on `PATH` with a token that carries `actions: read`.
 - The program reads the tree of the commit under test,

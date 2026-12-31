@@ -157,7 +157,8 @@ export function rustToolchainFileText({
 
  @param lockText - the whole text of `chromapm.lock.json`
 
- @returns the plan's own name for the missing component, or {@link NOTHING_FOUND} when the plan installs every one
+ @returns the check chooser's own name for the missing component, or {@link NOTHING_FOUND} when the check chooser
+ installs every one
 
  @example
  ```ts
@@ -170,7 +171,7 @@ export function componentThePlanDoesNotInstall(lockText: string,): Absence<strin
    */
   const installed = new Set(rustComponentsFromLock(lockText,),);
   /**
-   The file's needs the plan does not meet.
+   The file's needs the check chooser does not meet.
    */
   const missing = DYLINT_COMPONENTS.filter(function isAbsent(name,) {
     return !installed.has(COMPONENT_PLAN_NAME[name] ?? name);

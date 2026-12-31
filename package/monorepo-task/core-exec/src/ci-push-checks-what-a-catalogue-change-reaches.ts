@@ -5,7 +5,7 @@
  in it changes what a job runs: the tasks its checks name, which the package tests job leaves to them. So a change of the
  file reaches the packages whose named tasks were added or removed, and nothing else.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

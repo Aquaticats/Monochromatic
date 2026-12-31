@@ -1,9 +1,9 @@
 /**
- Built testing seam for the push-checks plan.
+ Built testing seam for the check chooser.
 
  This sub-entry exists only so package tests exercise bundled code. Every re-exported declaration is internal and carries
- no compatibility promise: the workflow runs `ci-push-checks.ts` from source, and nothing imports this seam but the tests
- beside it.
+ no compatibility promise: the workflow runs `choose-which-checks-a-push-needs.ts` from source, and nothing imports this
+ seam but the tests beside it.
 
  @module
  */
@@ -99,9 +99,9 @@ export {
 export {
   planOf,
   type PlanInput,
-} from './ci-push-checks-plan.ts';
+} from './ci-push-checks-chooser.ts';
 export { runKindOf, } from './ci-push-checks-run-kind.ts';
-export { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
+export { outputLinesOf, } from './ci-push-checks-chooser-lines.ts';
 export * from './ci-push-checks-nightly-machines.ts';
 export { answerOf, } from './ci-push-checks-api-answer.ts';
 export { RUN_LIST_PAGE_SIZE, } from './ci-push-checks-records-runs.ts';
@@ -242,7 +242,7 @@ export {
 } from './ci-push-checks-drift-check-logic.ts';
 export { MOST_NAMESPACE_LEGS, } from './ci-push-checks-where-the-rust-jobs-run.ts';
 export {
-  PLAN_JOB,
+  CHECK_CHOOSER_JOB,
   QUICK_JOB,
   reportOf,
   verdictOf,

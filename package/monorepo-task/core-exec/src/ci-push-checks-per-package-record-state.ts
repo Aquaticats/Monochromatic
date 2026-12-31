@@ -287,8 +287,8 @@ export function decodePackageRecordState(state: Absence<string>,): PackageRecord
 /**
  The red packages every shard's state token names, as one state token.
 
- A shard state that cannot be decoded is returned as it stands, so the plan's own decode treats the whole record as
- unreadable and runs every package rather than dropping a shard's red packages.
+ A shard state that cannot be decoded is returned as it stands, so the check chooser's own decode treats the whole
+ record as unreadable and runs every package rather than dropping a shard's red packages.
 
  @param states - each shard's state token
 

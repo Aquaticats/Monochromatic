@@ -262,7 +262,7 @@ async function buildFoldersOf({
 /**
  Runs the Oxlint wrapper once for each changed package that declares an Oxlint task and judges every run.
 
- @param since - the plan's own range value for this check
+ @param since - the check chooser's own range value for this check
 
  @param cwd - the checkout
 
@@ -335,8 +335,8 @@ export async function oxlintChangedPackages({
   readonly onRecord?: (request: { readonly redPackages: readonly string[] }) => Promise<void>;
 },): Promise<number> {
   /**
-   The package folders this run lints: the plan's own list when it gives one, and otherwise the packages of the range's
-   changed TypeScript files.
+   The package folders this run lints: the check chooser's own list when it gives one, and otherwise the packages of the
+   range's changed TypeScript files.
    */
   const folders = await foldersOfRun({
     packages: packages === undefined ? NOTHING_FOUND : present(packages,),
@@ -371,8 +371,8 @@ export async function oxlintChangedPackages({
       return entry.folder;
     },);
   /**
-   The folders the plan listed that declare no Oxlint task. The plan lists only packages that declare one, and the red
-   ones, so each of these was red and stays red.
+   The folders the plan listed that declare no Oxlint task. The check chooser lists only packages that declare one, and
+   the red ones, so each of these was red and stays red.
    */
   const lostTask = (packages === undefined) || (packages.trim() === '*')
     ? []
@@ -383,8 +383,8 @@ export async function oxlintChangedPackages({
         return entry.folder;
       },);
   if ((lintedPackages.length === 0) && (lostTask.length === 0)) {
-    // The plan starts this job only for packages to lint, so a listed run with none means the list was lost on the way.
-    // Passing it would record that nothing is red.
+    // The check chooser starts this job only for packages to lint, so a listed run with none means the list was lost on
+    // the way. Passing it would record that nothing is red.
     if (packages !== undefined) {
       printError('::error::PACKAGES names no package with an Oxlint task for this shard, so nothing would be linted; the plan step writes the list',);
       return 1;

@@ -71,7 +71,7 @@ export {
   SECOND_MACHINE_MILLISECONDS,
 } from './ci-push-checks-where-the-rust-jobs-run.ts';
 export { whichChecksTakeNamespace, } from './ci-push-checks-which-checks-take-namespace.ts';
-export { planMachinesOf, } from './ci-push-checks-plan-machines.ts';
+export { planMachinesOf, } from './ci-push-checks-chooser-machines.ts';
 export { rustTestsEndsOf, } from './ci-push-checks-rust-check-ends.ts';
 export { PART_LIMIT_MILLISECONDS, } from './ci-push-checks-package-tests-task.ts';
 export {

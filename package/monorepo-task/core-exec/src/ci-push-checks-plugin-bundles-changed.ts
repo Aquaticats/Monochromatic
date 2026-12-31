@@ -92,7 +92,7 @@ async function runPluginBundleCheck(): Promise<void> {
    */
   const cwd = process.cwd();
   /**
-   The plan's own range start for this check, or the whole tree when the step was given none.
+   The check chooser's own range start for this check, or the whole tree when the step was given none.
    */
   const since = process.env
     .SINCE

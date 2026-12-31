@@ -7,9 +7,9 @@
  unreadable run list, or a head outside this checkout's history. The current tree is the only coverage-safe answer when
  validation state is unknown, which is why every fallback chooses it.
 
- The daily run and a run started by hand belong to the second kind, and the plan gives both the whole tree. Compared with
- `main`, the daily run on `main` would find no change and pass without reading a file, and a branch started by hand has
- no merge base in the runner's shallow checkout.
+ The daily run and a run started by hand belong to the second kind, and the check chooser gives both the whole tree.
+ Compared with `main`, the daily run on `main` would find no change and pass without reading a file, and a branch
+ started by hand has no merge base in the runner's shallow checkout.
 
  `--raw` carries each entry's mode in the tree next to its path, which the file scan needs to tell a link from a file, and
  `--no-renames` keeps one record and one path per change, as `--name-only` did.
@@ -182,6 +182,8 @@ async function scopeBaselineRun({ request, }: { readonly request: ScopeRequest; 
    */
   const baseline = await selectValidatedBaseline({
     candidates,
+    candidatesAreAncestors: request.baselineSource
+      .namesOnlyAncestors,
     head: request.head,
     cwd: request.cwd,
   },);

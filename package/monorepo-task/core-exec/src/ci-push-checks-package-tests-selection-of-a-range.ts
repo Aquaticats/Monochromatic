@@ -2,7 +2,7 @@
  Selecting the packages one range tests from the changed files, the file import graph, the declared reads, the package
  edges the graph cannot see, and the sample of ways the tests run when a program that runs them changed.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
@@ -63,7 +63,7 @@ import type { RootBuildImpact, } from './ci-push-checks-what-a-root-build-change
 
  @param textAt - reads one file at one commit
 
- @param textsAt - reads many files at one commit at once, when the plan supplies one
+ @param textsAt - reads many files at one commit at once, when the check chooser supplies one
 
  @param sharedInputPatterns - the paths that select every package, beside the files the root `BUILD` gives every test
 

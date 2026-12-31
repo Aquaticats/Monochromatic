@@ -3,7 +3,7 @@
  workspace package names and their manifests' `exports`, private `#` imports, built output mapped back to source, and
  literal paths to another package's built file or program.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

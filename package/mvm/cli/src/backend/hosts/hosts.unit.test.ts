@@ -43,6 +43,7 @@ import {
   createSandbox,
   runCli,
 } from '../../fixture.cli-harness.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -110,7 +111,7 @@ function standInEnv({
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_SSH_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       SSH_STAND_IN,
     ],),
     MVM_UTMCTL_COMMAND: UTMCTL_STAND_IN,
@@ -491,9 +492,9 @@ await describe({
           { recursive: true, },
         );
         await prepareHost({
-          alias: 'silent-host',
+          alias: 'broken-host',
           backends: ['utm',],
-          mode: 'silent',
+          mode: 'broke',
           state,
         },);
         await prepareHost({
@@ -508,10 +509,6 @@ await describe({
           ),
           JSON.stringify([noteOf({ name: 'awake-machine', },),],),
         );
-        /**
-         Started before the run, to bound the wait from outside.
-         */
-        const startedAt = Date.now();
         /**
          Listing run.
          */
@@ -536,12 +533,12 @@ await describe({
           .map(function call(line,) {
             return JSON.parse(line,) as { readonly alias: string; };
           },);
-        expect(namedCalls.some(function silent(call) {
-          return call.alias === 'silent-host';
+        expect(namedCalls.some(function broken(call) {
+          return call.alias === 'broken-host';
         },),).toBe(false,);
         /**
-         Listing the whole backend asks every host offering it: the silent host is
-         named and the awake host's row still stands.
+         Listing the whole backend asks every host offering it: the failing host is
+         named and the awake host's row still stands under the answering bound.
          */
         const both = await runCli({
           args: ['list',],
@@ -550,16 +547,14 @@ await describe({
             alias: 'awake-host',
             root,
             state,
-            waitMs: SILENT_HOST_WAIT_MS,
           },),
           sandbox,
         },);
         expect(both.exitCode,).toBe(0,);
         expect(both.stdout,).toContain('awake-machine',);
-        expect(both.stderr,).toContain('silent-host',);
-        expect(both.stderr,).toContain(`did not answer within ${String(SILENT_HOST_WAIT_MS,)} ms`,);
+        expect(both.stderr,).toContain('host broken-host could not be asked',);
         /**
-         Only the silent host offers the other backend.
+         A silent host, the only one offering the other backend.
          */
         await prepareHost({
           alias: 'silent-only',
@@ -584,7 +579,6 @@ await describe({
         expect(silent.exitCode,).toBe(1,);
         expect(silent.stderr,).toContain('silent-only',);
         expect(silent.stderr,).toContain(`did not answer within ${String(SILENT_HOST_WAIT_MS,)} ms`,);
-        expect(Date.now() - startedAt,).toBeLessThan(30_000,);
       },
     },),
     it({

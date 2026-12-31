@@ -121,6 +121,7 @@ import {
   HANG_LIMIT_MS,
 } from '../../fixture.test-limits.ts';
 import { finishedInTime, } from '../../fixture.wait-with-an-end.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Helpers
 
@@ -1181,7 +1182,7 @@ await describe({
         using _command = withEnv({
           name: GCLOUD_COMMAND_ENV,
           value: JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
           ],),
         },);
@@ -1244,7 +1245,7 @@ await describe({
         using _command = withEnv({
           name: GCLOUD_COMMAND_ENV,
           value: JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
           ],),
         },);
@@ -1293,7 +1294,7 @@ await describe({
         using _command = withEnv({
           name: GCLOUD_COMMAND_ENV,
           value: JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
           ],),
         },);
@@ -1354,7 +1355,7 @@ await describe({
         using _command = withEnv({
           name: GCLOUD_COMMAND_ENV,
           value: JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
           ],),
         },);
@@ -1558,7 +1559,7 @@ await describe({
         using _command = withEnv({
           name: GCLOUD_COMMAND_ENV,
           value: JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
           ],),
         },);
@@ -1611,7 +1612,7 @@ await describe({
         using _command = withEnv({
           name: GCLOUD_COMMAND_ENV,
           value: JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
           ],),
         },);
@@ -2140,7 +2141,7 @@ await describe({
         using _command = withEnv({
           name: GCLOUD_COMMAND_ENV,
           value: JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
           ],),
         },);
@@ -2188,7 +2189,7 @@ await describe({
         using _command = withEnv({
           name: GCLOUD_COMMAND_ENV,
           value: JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
           ],),
         },);
@@ -2231,7 +2232,7 @@ await describe({
         using _command = withEnv({
           name: GCLOUD_COMMAND_ENV,
           value: JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
           ],),
         },);
@@ -2729,7 +2730,7 @@ await describe({
         using _command = withEnv({
           name: GCLOUD_COMMAND_ENV,
           value: JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.gcloud-cli-stand-in.ts',),
           ],),
         },);

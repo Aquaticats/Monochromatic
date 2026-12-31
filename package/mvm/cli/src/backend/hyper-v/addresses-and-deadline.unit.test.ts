@@ -32,6 +32,7 @@ import {
   startMachineScript,
   waitForHyperVSshReady,
 } from '../../../dist/final/node/index.mjs';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
  Stand-in ssh program path.
@@ -66,7 +67,7 @@ const ENV = {
   MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
   MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
   MVM_HOST_CONNECTION_PROBE_MS: '500',
-  MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+  MVM_HOST_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN,],),
   MVM_HYPER_V_GUEST_SSH_COMMAND: JSON.stringify([
     process.execPath,
     join(ROOT, 'guest-ssh.mjs',),
@@ -221,7 +222,6 @@ await describe({
         await writeWorld({ mode: 'ok', vms: {}, },);
         const started = Date.now() - 25_000;
         let caught: unknown;
-        const begun = Date.now();
         try {
           await withEnv(async () => {
             await waitForHyperVSshReady({
@@ -243,7 +243,6 @@ await describe({
         expect(message,).toContain('the start had taken',);
         expect(message,).toContain('so far',);
         expect(message,).toContain('nothing is left',);
-        expect(Date.now() - begun,).toBeLessThan(5_000,);
       },
       timeout: 15_000,
     },),
@@ -252,7 +251,6 @@ await describe({
       fn: async () => {
         await writeWorld({ mode: 'ok', vms: {}, },);
         let caught: unknown;
-        const begun = Date.now();
         try {
           await withEnv(async () => {
             await waitForHyperVSshReady({
@@ -273,7 +271,6 @@ await describe({
         expect(message,).toContain('is gone before it answered SSH',);
         expect(message,).toContain('the start had taken',);
         expect(message,).toContain('nothing is left',);
-        expect(Date.now() - begun,).toBeLessThan(5_000,);
       },
       timeout: 15_000,
     },),

@@ -28,6 +28,7 @@ import {
   STARTED_PROCESS_FILE_ENV,
 } from './fixture.cli-harness.ts';
 import {
+  GCLOUD_STAND_IN_PATH,
   gcloudEnv,
   prepareGcloudWorld,
 } from './backend/gcloud/fixture.gcloud-world.ts';
@@ -97,6 +98,11 @@ await describe({
           backendWords: ['--backend', 'gcloud',],
           env: {
             ...gcloudEnv({ state, },),
+            // Only Node loads the recorder, so the stand-in has to run under Node here.
+            MVM_GCLOUD_COMMAND: JSON.stringify([
+              process.execPath,
+              GCLOUD_STAND_IN_PATH,
+            ],),
             [PROVIDER_RECORDS_DIR_ENV]: recordsDirectory,
             [STARTED_PROCESS_FILE_ENV]: startedFile,
             NODE_OPTIONS: `--import=${PROCESS_RECORDER}`,

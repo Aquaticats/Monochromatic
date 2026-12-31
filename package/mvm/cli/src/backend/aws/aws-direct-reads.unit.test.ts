@@ -71,6 +71,7 @@ import {
   SPOT_PRICES_XML,
   THROTTLING_JSON,
 } from './fixture.aws-direct-answers.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Helpers
 
@@ -375,7 +376,7 @@ async function credStandInEnv({
    */
   const env: Record<string, string> = {
     MVM_AWS_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       join(
         import.meta.dirname,
         'fixture.aws-credentials-stand-in.ts',

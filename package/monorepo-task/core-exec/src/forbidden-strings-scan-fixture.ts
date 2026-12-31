@@ -151,6 +151,10 @@ export type ScanRunRequest = {
    Whether the stand-in `gh` answers that the run list cannot be read, which is one fallback to the whole tree.
    */
   readonly runListFails?: boolean;
+  /**
+   What the push-checks workflow hands the scan as the commit its record last passed at, when a case models that workflow.
+   */
+  readonly recordedBaseline?: string;
 };
 
 /**
@@ -359,6 +363,7 @@ export async function createScanFixture(): Promise<ScanFixture> {
         branch,
         secret = '',
         runListFails = false,
+        recordedBaseline = '',
       }: ScanRunRequest,
     ): Promise<ScanRun> {
       await Promise.all(STATE_FILE_NAMES.map(function clear(name: string,) {
@@ -388,6 +393,7 @@ export async function createScanFixture(): Promise<ScanFixture> {
           GITHUB_REPOSITORY: 'fixture/fixture',
           GH_TOKEN: 'fixture-token',
           FORBIDDEN_STRINGS_LIST: secret,
+          FORBIDDEN_STRINGS_BASELINE: recordedBaseline,
           FORBIDDEN_STRINGS_CACHE_DIR: scannerCache,
           SCAN_FIXTURE_RECORD_DIRECTORY: records,
           SCAN_FIXTURE_GH_READ_FAILS: runListFails ? '1' : '0',
