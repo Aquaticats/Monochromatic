@@ -54,9 +54,9 @@ pub fn track_row_heights_px() -> (f32, f32, f32) {
     // The caption line and the subfolder name line: `small-line` and `label-line` in `ui/tracks.slint`.
     let small_line: f32 = music_player::text_scale::scaled_px(12.0, &table) * 4.0 / 3.0;
     let label_line: f32 = music_player::text_scale::scaled_px(14.0, &table) * 10.0 / 7.0;
-    let row_min: f32 = ROW_MIN_HEIGHT_PX.max(title_line + 24.0);
-    let row_two_line: f32 = ROW_TWO_LINE_HEIGHT_PX.max(12.0 + title_line + 2.0 + small_line + 12.0);
-    let header: f32 = 16.0 + label_line + 2.0 + small_line + 4.0;
+    let row_min: f32 = ROW_MIN_HEIGHT_PX.max(title_line);
+    let row_two_line: f32 = ROW_TWO_LINE_HEIGHT_PX.max(12.0 + title_line + 2.0 + small_line);
+    let header: f32 = HEADER_HEIGHT_PX.max(16.0 + label_line + 2.0 + small_line + 4.0);
     return (row_min, row_two_line, header);
 }
 

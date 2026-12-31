@@ -427,15 +427,12 @@ export component FolderPickerPane inherits Rectangle {
                 }
                 // Heading label: 20 px by default (2 px under Android's 22 px) in primary, 8 px below the section gap,
                 // aligned with the names. The size is the group heading letter of the Text size setting.
-                if entry.section-start: VerticalLayout {
+                if entry.section-start: heading-label := Text {
                     x: 4px;
                     y: parent.section-gap + 8px;
-                    width: parent.width - 8px;
-                    heading-label := Text {
-                        text: entry.heading;
-                        font-size: Sp.of(TextSize.group-heading / 1px);
-                        color: Theme.primary;
-                    }
+                    text: entry.heading;
+                    font-size: Sp.of(TextSize.group-heading / 1px);
+                    color: Theme.primary;
                 }
                 // Name label: plain text in the name row, empty for heading rows.
                 // A folder name is one named list item, so the drawn label adds no accessible text.

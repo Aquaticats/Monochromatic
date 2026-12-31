@@ -108,6 +108,49 @@ fn words_of(item: &ItemRc) -> Option<String> {
 }
 
 /// What:
+/// `type_names_of` reads the component type names of an item.
+/// Why:
+/// the page components are found by their Slint type name so the walk stays inside the page under test,
+/// not the
+/// panes that remain behind it.
+fn type_names_of(item: &ItemRc) -> Vec<String> {
+    let Some(entries) = item.element_type_names_and_ids(0) else {
+        return Vec::new();
+    };
+    return entries
+        .into_iter()
+        .map(|(name, _id)| return name.to_string())
+        .collect();
+}
+
+/// What:
+/// `find_page` finds the first visible item whose component type is `page` inside `item`.
+/// Why:
+/// the window keeps pages behind the one on screen and builds both layouts,
+/// so only the page subtree is the one
+/// a listener sees.
+fn find_page(
+    item: &ItemRc,
+    page: &str,
+) -> Option<ItemRc> {
+    if item.is_visible()
+        && item.geometry().size.width > 0.0
+        && item.geometry().size.height > 0.0
+        && type_names_of(item).iter().any(|name| return name == page)
+    {
+        return Some(item.clone());
+    }
+    let mut child = item.first_child();
+    while let Some(next) = child {
+        if let Some(found) = find_page(&next, page) {
+            return Some(found);
+        }
+        child = next.next_sibling();
+    }
+    return None;
+}
+
+/// What:
 /// `collect_texts` walks the window's items and records every visible non-empty `Text`.
 /// Why:
 /// the walk is what a reader sees,
@@ -127,13 +170,7 @@ fn collect_texts(
             let height = geometry.size.height;
             let adapter = WindowInner::from_pub(app.window()).window_adapter();
             let borrowed = item.borrow();
-            let natural = (borrowed.layout_info)(
-                borrowed,
-                Orientation::Vertical,
-                width,
-                &adapter,
-                item,
-            );
+            let natural = borrowed.as_ref().layout_info(Orientation::Vertical, width, &adapter, item);
             texts.push(DrawnText {
                 words,
                 x: position.x,
@@ -173,8 +210,11 @@ fn check_page(
     };
     let inner = WindowInner::from_pub(app.window());
     let root = ItemRc::new_root(inner.component());
+    let Some(page_item) = find_page(&root, page) else {
+        return vec![format!("{page}: the page is not drawn")];
+    };
     let mut all: Vec<DrawnText> = Vec::new();
-    collect_texts(&root, app, &mut all);
+    collect_texts(&page_item, app, &mut all);
     let texts: Vec<DrawnText> = all
         .into_iter()
         .filter(|text| {
@@ -190,8 +230,8 @@ fn check_page(
     for text in &texts {
         if text.height + HEIGHT_TOLERANCE_PX < text.needed_height {
             faults.push(format!(
-                "{page}: {:?} is cut: box {:.1} px tall, line needs {:.1} px",
-                text.words, text.height, text.needed_height
+                "{page}: {:?} at ({:.1},{:.1}) {:.1}x{:.1} is cut: box {:.1} px tall, line needs {:.1} px",
+                text.words, text.x, text.y, text.width, text.height, text.height, text.needed_height
             ));
         }
     }
@@ -203,8 +243,10 @@ fn check_page(
                 - first.y.max(second.y);
             if overlap_width > OVERLAP_TOLERANCE_PX && overlap_height > OVERLAP_TOLERANCE_PX {
                 faults.push(format!(
-                    "{page}: {:?} overlaps {:?} by {:.1} by {:.1} px",
-                    first.words, second.words, overlap_width, overlap_height
+                    "{page}: {:?} ({:.1},{:.1}) {:.1}x{:.1} overlaps {:?} ({:.1},{:.1}) {:.1}x{:.1} by {:.1} by {:.1} px",
+                    first.words, first.x, first.y, first.width, first.height,
+                    second.words, second.x, second.y, second.width, second.height,
+                    overlap_width, overlap_height
                 ));
             }
         }
@@ -284,7 +326,7 @@ fn search_rows() -> Vec<crate::SearchRow> {
             has_parent: parent.is_some(),
             current: false,
             playing: false,
-            spoken: String::new(),
+            spoken: slint::SharedString::new(),
             index,
         };
     };
@@ -371,7 +413,7 @@ fn rust_track_row_heights_match_the_drawn_rows_at_each_scale() {
         advance(64);
         let rows: Vec<ListRow> = crate::ui_screen::read_state(|state| return state.shown_rows.clone());
         let tops: Vec<f32> = row_tops_px(&rows);
-        let scroll: f32 = -(app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
+        let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
         let first: usize = row_at_px(&tops, scroll);
         let mut drawn: Vec<(f32, f32)> = ElementHandle::find_by_element_id(&app, "TrackListPane::item")
             .map(|element| {
@@ -409,22 +451,44 @@ fn rust_track_row_heights_match_the_drawn_rows_at_each_scale() {
 /// runs.
 #[test]
 fn the_top_track_row_stays_at_the_top_when_the_scale_changes() {
-    let names = invented_names();
+    let names: Vec<String> = (0..40)
+        .map(|number| return format!("Folder/ひかりの歌 {number:03}.mp3"))
+        .collect();
     let (app, _host) = fresh_window_at(NARROW_WIDTH, WINDOW_HEIGHT);
     load_names(&app, &names);
     crate::ui_screen::project(&app);
     advance(64);
     let rows: Vec<ListRow> = crate::ui_screen::read_state(|state| return state.shown_rows.clone());
-    let wanted: usize = 3.min(rows.len().saturating_sub(1));
-    let offset: f32 = row_offset_px(&rows, wanted);
-    app.set_scroll_offset(offset);
-    app.set_scroll_tick(app.get_scroll_tick() + 1);
-    advance(64);
-    set_text_scale(&app, 2.0);
+    let wanted: usize = rows
+        .iter()
+        .position(|row| return row.kind == 0 && row.index == 1)
+        .expect("the playing track is a row of the list");
+    crate::ui_screen::update_state(|state| {
+        state.scroll_request = Some(crate::ui_screen_scroll::ScrollRequest::PlayingRow);
+    });
     crate::ui_screen::project(&app);
     advance(64);
+    let offset: f32 = row_offset_px(&rows, wanted);
+    assert!(
+        (-app.global::<crate::TrackLayout>().get_scroll_y() - offset).abs() < 0.6,
+        "the list starts at row {wanted} before the scale changes"
+    );
+    set_text_scale(&app, 2.0);
+    advance(64);
+    let after_scale: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
+    crate::ui_screen::project(&app);
+    advance(64);
+    let after_project: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
+    assert!(
+        (after_scale - offset).abs() < 0.6,
+        "after the scale change the list starts at {after_scale}, not {offset}"
+    );
+    assert!(
+        (after_project - offset).abs() < 0.6,
+        "after the projection the list starts at {after_project}, not {offset}"
+    );
     let tops: Vec<f32> = row_tops_px(&rows);
-    let scroll: f32 = -(app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
+    let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
     assert_eq!(
         row_at_px(&tops, scroll),
         wanted,
@@ -435,6 +499,81 @@ fn the_top_track_row_stays_at_the_top_when_the_scale_changes() {
         (scroll - expected).abs() < 0.6,
         "the top row starts at {scroll}, not at its new top {expected}"
     );
+}
+
+/// What:
+/// `write_ppm` saves one rendered frame as a binary PPM picture.
+/// Why:
+/// a reader of the report can open the pictures of the three pages at 200 percent beside it.
+fn write_ppm(
+    folder: &std::path::Path,
+    name: &str,
+    frame: &crate::ui_render_support::Frame,
+) {
+    let mut bytes: Vec<u8> = format!("P6\n{} {}\n255\n", frame.width, frame.height).into_bytes();
+    for pixel in &frame.pixels {
+        bytes.extend_from_slice(&[pixel.r, pixel.g, pixel.b]);
+    }
+    std::fs::write(folder.join(name), bytes).expect("the picture is written");
+}
+
+/// What:
+/// `write_pictures_at_width` draws the three pages at 200 percent in a window of `width` and saves each frame.
+/// Why:
+/// one software platform and one window exist per test thread,
+/// so each width draws every page through the one
+/// window it built and a reader sees each page as the listener meets it.
+fn write_pictures_at_width(
+    width: f32,
+    width_name: &str,
+) {
+    let Some(folder) = std::env::var_os("MP_GROWTH_PICTURE_DIR") else {
+        return;
+    };
+    let folder = std::path::PathBuf::from(folder);
+    let names = invented_names();
+    let rendered = crate::ui_render_support::Rendered::new(width as usize, WINDOW_HEIGHT as usize);
+    load_names(&rendered.app, &names);
+    set_text_scale(&rendered.app, 2.0);
+    crate::ui_screen::project(&rendered.app);
+    rendered.wait(64);
+    let frame = rendered.frame();
+    write_ppm(&folder, &format!("song-list-{width_name}-200.ppm"), &frame);
+    if width < WIDE_WIDTH {
+        crate::ui_screen::update_state(|state| {
+            state.picker_open = true;
+        });
+    }
+    crate::ui_screen::project(&rendered.app);
+    rendered.wait(64);
+    let frame = rendered.frame();
+    write_ppm(&folder, &format!("folder-picker-{width_name}-200.ppm"), &frame);
+    crate::ui_screen::update_state(|state| {
+        state.route = crate::ui_screen_view::Route::Search;
+    });
+    rendered.app.set_search_rows(ModelRc::new(VecModel::from(search_rows())));
+    rendered.app.set_search_status_title("No matches".into());
+    rendered.app.set_search_status_detail("Try a shorter word.".into());
+    crate::ui_screen::project(&rendered.app);
+    rendered.wait(64);
+    let frame = rendered.frame();
+    write_ppm(&folder, &format!("search-{width_name}-200.ppm"), &frame);
+    rendered.app.set_search_rows(ModelRc::new(VecModel::from(Vec::new())));
+    rendered.wait(64);
+    let frame = rendered.frame();
+    write_ppm(&folder, &format!("search-empty-{width_name}-200.ppm"), &frame);
+}
+
+/// Saves the narrow pictures of the three pages at 200 percent when `MP_GROWTH_PICTURE_DIR` names a folder.
+#[test]
+fn write_narrow_pictures_at_200_percent_when_asked() {
+    write_pictures_at_width(NARROW_WIDTH, "narrow");
+}
+
+/// Saves the wide pictures of the three pages at 200 percent when `MP_GROWTH_PICTURE_DIR` names a folder.
+#[test]
+fn write_wide_pictures_at_200_percent_when_asked() {
+    write_pictures_at_width(WIDE_WIDTH, "wide");
 }
 
 /// Search shows no cut text and no overlapping text in its result rows and in its status block at 100,
@@ -449,7 +588,9 @@ fn search_holds_every_line_at_100_130_and_200_percent() {
             app.set_search_rows(ModelRc::new(VecModel::from(search_rows())));
             app.set_search_status_title("No matches".into());
             app.set_search_status_detail("Try a shorter word.".into());
-            app.set_route(crate::ui_screen_view::Route::Search.to_int());
+            crate::ui_screen::update_state(|state| {
+                state.route = crate::ui_screen_view::Route::Search;
+            });
             set_text_scale(&app, factor);
             crate::ui_screen::project(&app);
             advance(64);

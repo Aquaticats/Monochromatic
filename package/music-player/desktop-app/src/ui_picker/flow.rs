@@ -27,6 +27,15 @@ const MIN_WIDTH: f32 = 48.0;
 /// Least height of a name row at 100 percent.
 /// Mirrors the 48 px touch target in `name-height` of `ui/folders.slint`.
 pub(crate) const NAME_HEIGHT: f32 = 48.0;
+
+/// What:
+/// `name_height_for_scaled_px` gives the height of a folder name row from the scaled name size.
+/// Why:
+/// `name-height` in `ui/folders.slint` is `max(48px, Sp.of(TextSize.folder-name / 1px) * 1.5)`,
+/// and the flow must leave the same row height the pane draws.
+pub(crate) fn name_height_for_scaled_px(scaled_px: f32) -> f32 {
+    return NAME_HEIGHT.max(scaled_px * 1.5);
+}
 /// The gap above every heading but the first.
 const SECTION_GAP: f32 = 16.0;
 
