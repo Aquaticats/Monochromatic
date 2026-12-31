@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -167,6 +168,7 @@ class TextProbeTest {
             val unit = size.sp
             val base = TextStyle(fontFamily = familyDefault, fontSize = unit, letterSpacing = 0.sp)
             rows.add(Triple("default", text, base))
+            rows.add(Triple("motion", text, base.copy(textMotion = TextMotion.Animated)))
             rows.add(Triple("ls0.5", text, base.copy(letterSpacing = 0.5.sp)))
             rows.add(Triple("ls0.25", text, base.copy(letterSpacing = 0.25.sp)))
             rows.add(Triple("kernOff", text, base.copy(fontFeatureSettings = "kern 0")))
@@ -184,6 +186,7 @@ class TextProbeTest {
                 ),
             )
             rows.add(Triple("opszSize", text, base.copy(fontFamily = opszFamily)))
+            rows.add(Triple("motionOpszSize", text, base.copy(fontFamily = opszFamily, textMotion = TextMotion.Animated)))
             val opsz14Family = FontFamily(
                 Font(
                     fontFile,
