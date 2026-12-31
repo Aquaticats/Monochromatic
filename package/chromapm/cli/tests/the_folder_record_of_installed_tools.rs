@@ -166,8 +166,8 @@ impl Fixture {
         let names: Vec<OsString> = folder
             .components()
             .filter_map(|component| match component {
-                Component::Normal(name) => Some(name.to_os_string()),
-                _ => None,
+                Component::Normal(name) => return Some(name.to_os_string()),
+                _ => return None,
             })
             .collect();
         for (index, name) in names.iter().enumerate() {
