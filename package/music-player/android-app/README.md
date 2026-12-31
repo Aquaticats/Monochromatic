@@ -905,6 +905,9 @@ They cover the Compose call sites that no pure function can reach:
   the end side ends at one x under an end clearance,
   the playing row's fill begins at root pixel 0 and its keyboard ring (outer ring at pixel 0,
   near ring inside it) keeps at least 8 dp from the text,
+  the playing row carries a 4 dp accent bar 8 dp left of its title on the cover,
+  beside the crease and at 200% text,
+  no other row and no heading carries one,
   and the
   template editor's first field row starts its text under the `Fields` heading with and without the crease inset.
 
@@ -1561,9 +1564,11 @@ after it,
 and backgrounds and containers still span the band.
 A window with no crease keeps the ordinary insets.
 Beside the crease only text dodges it (D130):
-a track row's box (the current row's fill,
+a track row's box (the current row's fill and 4 dp accent bar,
 the state layers and the ring) spans the pane from edge to edge,
-and its text starts in the column of the subfolder headings and the title bar
+and its text starts in the column of the subfolder headings and the title bar;
+the bar sits 8 dp left of the text,
+so it stays clear of the text at every width and text size
 ([`core/TrackRowGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackRowGeometry.kt)).
 
 The same split carries the tabletop band.

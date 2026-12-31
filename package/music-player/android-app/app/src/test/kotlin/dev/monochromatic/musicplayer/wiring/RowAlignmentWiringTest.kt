@@ -19,11 +19,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -34,6 +38,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.LayoutDirection
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.core.PaneClearance
 import dev.monochromatic.musicplayer.core.TrackListEntry
@@ -81,6 +86,18 @@ private const val RING_DEPTH_DP: Float = 3f
 
 /** Least gap in dp from the ring's inner edge to the text (D120). */
 private const val MIN_RING_TEXT_GAP_DP: Float = 8f
+
+/** Width in dp of the playing row's accent bar, which matches the desktop's 4 px marker (D115). */
+private const val PLAYING_BAR_WIDTH_DP: Float = 4f
+
+/** Gap in dp between the playing row's accent bar and the start of its text. */
+private const val PLAYING_BAR_TEXT_GAP_DP: Float = 8f
+
+/** Text scale of the 200% text size case. */
+private const val DOUBLE_TEXT_SCALE: Float = 2f
+
+/** Minimum row height in dp that the 200% text case must exceed to show its row grew past one line. */
+private const val ROW_HEIGHT_DP_FOR_GROWTH: Float = 48f
 
 // What:     `class RowAlignmentWiringTest` groups the cases of the flush rows' box and text columns.
 // Why:      The geometry rule is pure and tested on the JVM; these cases pin that the pane, the header and the rows
@@ -130,12 +147,24 @@ class RowAlignmentWiringTest {
         row(3, titleOf(3)),
     )
 
-    /** Shows the pane under [clearance] with [shownEntries] and the header, and waits for its first frames. */
-    private fun show(clearance: PaneClearance, shownEntries: List<TrackListEntry> = entries()) {
+    /**
+     * Shows the pane under [clearance] with [shownEntries] and the header, at [fontScale] and in [direction], and waits
+     * for its first frames.
+     */
+    private fun show(
+        clearance: PaneClearance,
+        shownEntries: List<TrackListEntry> = entries(),
+        fontScale: Float = 1f,
+        direction: LayoutDirection = LayoutDirection.Ltr,
+    ) {
         composeTestRule.setContent {
             inputModes = LocalInputModeManager.current
             MaterialTheme(colorScheme = scheme) {
-                CompositionLocalProvider(LocalPlayingIndex provides PLAYING_INDEX) {
+                CompositionLocalProvider(
+                    LocalPlayingIndex provides PLAYING_INDEX,
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                    LocalLayoutDirection provides direction,
+                ) {
                     paneClearanceProvider(clearance = clearance) {
                         Column(modifier = Modifier.fillMaxSize()) {
                             unfoldedTrackHeader(folderTitle = PANE_TITLE, onSettings = { }, onSearch = { })
@@ -210,6 +239,25 @@ class RowAlignmentWiringTest {
     /** ARGB of the root pixel at ([x], [y]), counted from the pane's own edge, so a box that starts late shows. */
     private fun rootPixel(x: Int, y: Int): Int =
         composeTestRule.onRoot().captureToImage().toPixelMap()[x, y].toArgb()
+
+    /** Whole drawn root of the pane, so a case can read many pixels from one frame. */
+    private fun rootPixels(): PixelMap = composeTestRule.onRoot().captureToImage().toPixelMap()
+
+    /** Columns of [pixels] in row [y] left of [limit] that carry the accent color. */
+    private fun primaryColumns(pixels: PixelMap, y: Int, limit: Int): List<Int> =
+        (0 until limit).filter { x -> pixels[x, y].toArgb() == scheme.primary.toArgb() }
+
+    /** Columns of the playing row's accent bar at [y], asserted to be 4 dp wide and 8 dp left of its text. */
+    private fun assertBarBesideTitle(pixels: PixelMap, y: Int, titleLeft: Float): List<Int> {
+        /** Columns between the pane edge and the title that carry the accent color. */
+        val columns: List<Int> = primaryColumns(pixels, y, titleLeft.toInt())
+        assertEquals("bar width", PLAYING_BAR_WIDTH_DP, columns.size.toFloat(), 1f)
+        assertTrue("bar columns form one run: $columns", columns.last() - columns.first() + 1 == columns.size)
+        /** Right edge of the bar in root pixels, one past its last accent column. */
+        val right: Float = columns.last() + 1f
+        assertEquals("bar gap to title", PLAYING_BAR_TEXT_GAP_DP, titleLeft - right, 1f)
+        return columns
+    }
 
     // What:     `coverRowsKeepTheOrdinaryColumn` checks the display without a crease.
     // Why:      With no clearance the title bar, the heading and the rows all start at 16 dp, as committed; the case
@@ -377,5 +425,161 @@ class RowAlignmentWiringTest {
         /** Distance from the ring's inner edge (3 dp) to the start of the title. */
         val gap: Float = textBounds(titleOf(1)).left.value - RING_DEPTH_DP
         assertTrue("gap from ring to text is $gap dp", gap >= MIN_RING_TEXT_GAP_DP)
+    }
+
+    // What:     `thePlayingRowCarriesAFourDpAccentBarBesideItsTitle` checks the bar the desktop has (D115).
+    // Why:      The fill and the bold title stood alone on Android; the bar adds the third mark that does not
+    //           depend on the script of the title and runs through the whole row height.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("playing row bar", () => { expect(primaryColumns(rowMiddle)).toEqual([4, 5, 6, 7]); });
+    // ```
+    /** The playing row draws a 4 dp accent bar 8 dp left of its title, through the whole row height. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun thePlayingRowCarriesAFourDpAccentBarBesideItsTitle() {
+        show(PaneClearance(startDp = 0f, endDp = 0f))
+        /** Start of the playing row's title, which the bar must not move. */
+        val titleLeft: Float = textBounds(titleOf(1)).left.value
+        assertEquals("title column", 16f, titleLeft, EDGE_SLACK_DP)
+        /** One drawn frame of the pane. */
+        val pixels: PixelMap = rootPixels()
+        /** Columns of the bar across the row's vertical middle. */
+        val columns: List<Int> = assertBarBesideTitle(pixels, playingRowMiddle(), titleLeft)
+        /** Bounds of the playing row's box in the root. */
+        val bounds: DpRect = rowBox(titleOf(1)).getUnclippedBoundsInRoot()
+        assertEquals(
+            "bar top pixel",
+            scheme.primary.toArgb(),
+            pixels[columns.first(), bounds.top.value.toInt() + 1].toArgb(),
+        )
+        assertEquals(
+            "bar bottom pixel",
+            scheme.primary.toArgb(),
+            pixels[columns.first(), bounds.bottom.value.toInt() - 1].toArgb(),
+        )
+    }
+
+    // What:     `theBarStaysClearOfTheTitleBesideTheCrease` checks the bar beside the fold and its gap to the text.
+    // Why:      The crease moves the text column, so the bar must follow the text and stay clear of it; D130 lets a
+    //           mark that is not text stand in the crease strip.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("bar beside the crease", () => { expect(textLeft - barRight).toBe(8); });
+    // ```
+    /** With the floor clearance of the inner display the bar stays 8 dp left of the moved title. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theBarStaysClearOfTheTitleBesideTheCrease() {
+        /** Clearance of the right pane at the inner display's floor. */
+        val clearance: PaneClearance = rightPaneClearance(creaseWidthPx = 0f, density = INNER_DENSITY)
+        show(clearance)
+        /** Start of the playing row's title at the heading column. */
+        val titleLeft: Float = textBounds(titleOf(1)).left.value
+        assertEquals("title column beside the crease", maxOf(16f, clearance.startDp), titleLeft, EDGE_SLACK_DP)
+        assertBarBesideTitle(rootPixels(), playingRowMiddle(), titleLeft)
+    }
+
+    // What:     `theBarStaysClearOfTheTitleAtDoubleTextSize` checks the bar and the title at 200% text.
+    // Why:      The title grows taller and taller rows must still keep the bar 8 dp left of the text without the bar
+    //           moving the text off its column.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("bar at 200% text", () => { expect(titleLeft).toBe(16); expect(bar.right).toBe(8); });
+    // ```
+    /** At 200% text the title keeps its column and the bar remains 4 dp wide, 8 dp left of it, and full height. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theBarStaysClearOfTheTitleAtDoubleTextSize() {
+        show(PaneClearance(startDp = 0f, endDp = 0f), fontScale = DOUBLE_TEXT_SCALE)
+        /** Start of the playing row's title, which the bar must not move. */
+        val titleLeft: Float = textBounds(titleOf(1)).left.value
+        assertEquals("title column at 200% text", 16f, titleLeft, EDGE_SLACK_DP)
+        /** One drawn frame of the pane. */
+        val pixels: PixelMap = rootPixels()
+        /** Columns of the bar at the row's vertical middle. */
+        val columns: List<Int> = assertBarBesideTitle(pixels, playingRowMiddle(), titleLeft)
+        /** Bounds of the taller playing row in the root. */
+        val bounds: DpRect = rowBox(titleOf(1)).getUnclippedBoundsInRoot()
+        assertTrue(
+            "row grows at 200% text",
+            bounds.bottom.value - bounds.top.value > ROW_HEIGHT_DP_FOR_GROWTH,
+        )
+        assertEquals(
+            "bar top pixel at 200% text",
+            scheme.primary.toArgb(),
+            pixels[columns.first(), bounds.top.value.toInt() + 1].toArgb(),
+        )
+        assertEquals(
+            "bar bottom pixel at 200% text",
+            scheme.primary.toArgb(),
+            pixels[columns.first(), bounds.bottom.value.toInt() - 1].toArgb(),
+        )
+    }
+
+    // What:     `theBarStandsAtTheStartOfTheTextInARightToLeftLanguage` lays the pane out from right to left.
+    // Why:      The bar is drawn in pixels counted from the left, so it has to change sides with the text by itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("bar in Arabic", () => { expect(bar.left - title.right).toBe(8); });
+    // ```
+    /** In a right-to-left language the bar stands at the right, 8 dp beside the start of the title. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theBarStandsAtTheStartOfTheTextInARightToLeftLanguage() {
+        show(PaneClearance(startDp = 0f, endDp = 0f), direction = LayoutDirection.Rtl)
+        /** Right edge of the playing row's title, where its text starts in this direction. */
+        val titleRight: Float = textBounds(titleOf(1)).right.value
+        /** One drawn frame of the pane. */
+        val pixels: PixelMap = rootPixels()
+        /** Pixel row through the middle of the playing row. */
+        val middle: Int = playingRowMiddle()
+        /** Every column of that pixel row in the accent color. */
+        val columns: List<Int> = (0 until pixels.width).filter { x ->
+            pixels[x, middle].toArgb() == scheme.primary.toArgb()
+        }
+        assertEquals("width of the bar", 4, columns.size)
+        assertEquals("gap between title and bar", 8f, columns.first() - titleRight, EDGE_SLACK_DP)
+    }
+
+    // What:     `onlyThePlayingRowCarriesTheBar` checks that no other row and no subfolder heading draws the bar.
+    // Why:      The bar marks the playing row alone (D115), and D36 keeps the headings plain.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("no bar elsewhere", () => { expect(otherBarColumns.length).toBe(0); expect(headingBarColumns.length).toBe(0); });
+    // ```
+    /** The row above the playing row and the subfolder heading carry no accent pixels where the bar sits. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun onlyThePlayingRowCarriesTheBar() {
+        show(PaneClearance(startDp = 0f, endDp = 0f))
+        /** One drawn frame of the pane. */
+        val pixels: PixelMap = rootPixels()
+        /** Columns of the playing row's bar, read from the middle of the current row. */
+        val barColumns: List<Int> = assertBarBesideTitle(
+            pixels,
+            playingRowMiddle(),
+            textBounds(titleOf(1)).left.value,
+        )
+        /** Bounds of an ordinary row above the playing one. */
+        val other: DpRect = rowBox(titleOf(0)).getUnclippedBoundsInRoot()
+        /** Bounds of the subfolder heading below the rows. */
+        val heading: DpRect = textBounds(LONG_HEADING)
+        for (y in other.top.value.toInt() + 1 until other.bottom.value.toInt() - 1) {
+            for (x in barColumns) {
+                assertTrue(
+                    "ordinary row pixel at ($x, $y) is not the accent",
+                    pixels[x, y].toArgb() != scheme.primary.toArgb(),
+                )
+            }
+        }
+        for (y in heading.top.value.toInt() + 1 until heading.bottom.value.toInt() - 1) {
+            for (x in barColumns) {
+                assertTrue(
+                    "heading pixel at ($x, $y) is not the accent",
+                    pixels[x, y].toArgb() != scheme.primary.toArgb(),
+                )
+            }
+        }
     }
 }

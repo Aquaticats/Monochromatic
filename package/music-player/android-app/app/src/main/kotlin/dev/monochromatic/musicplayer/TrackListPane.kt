@@ -90,8 +90,30 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+
+// What:     `import androidx.compose.ui.draw.drawWithContent` brings the modifier that draws over an
+//           element's own content.
+// Why:      The playing row's bar is painted over the row's fill without taking layout space, so the title never moves.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { drawWithContent } from "compose/ui";
+// ```
+import androidx.compose.ui.draw.drawWithContent
+
+// What:     `import androidx.compose.ui.geometry.Offset` and `Size` bring the position and extent types of
+//           one drawn rectangle.
+// Why:      `drawRect` places the bar at the row's start and stretches it through the row's height.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Offset, Size } from "compose/ui/geometry";
+// ```
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 
 // What:     Imports from `dev.monochromatic.musicplayer.core` bring in the entry types the pane draws.
 // Why:      The pane renders the pure entries built by the core layer and never builds them itself.
@@ -203,6 +225,28 @@ private val ROW_VERTICAL_PADDING: Dp = 12.dp
 // ```
 /** Gap between a row's title and its supporting line. */
 private val TEXT_SPACING: Dp = 2.dp
+
+// What:     `private val PLAYING_ROW_BAR_WIDTH: Dp = 4.dp` is the width of the accent bar on the playing row.
+// Why:      The desktop draws the same 4 px marker on its playing row (D115), and the narrow bar reads as a
+//           mark without relying on the font's bold face or on the faint row fill.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const PLAYING_ROW_BAR_WIDTH = 4;
+// ```
+/** Width of the accent bar on the playing row, matching the desktop's 4 px bar (D115). */
+private val PLAYING_ROW_BAR_WIDTH: Dp = 4.dp
+
+// What:     `private val PLAYING_ROW_BAR_TEXT_GAP: Dp = 8.dp` is the space between the bar and the row's text.
+// Why:      The bar stays out of the title's way at every pane width and text size, and beside the crease it also
+//           sits inside the clear strip D130 opens to marks that are not text.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const PLAYING_ROW_BAR_TEXT_GAP = 8;
+// ```
+/** Gap in dp between the playing row's accent bar and the start of its text. */
+private val PLAYING_ROW_BAR_TEXT_GAP: Dp = 8.dp
 
 // What:     `private val HEADER_TOP_PADDING: Dp = 16.dp` sets the space above each subfolder header.
 // Why:      The space sets a header apart from the tracks above it, which distinguishes it from a track row.
@@ -804,10 +848,11 @@ private fun rowWithLine(row: TrackRowModel, lines: TrackRowLineSource?): TrackRo
 }
 
 // What:     `@Composable private fun trackRow(...)` draws one playable track row.
-// Why:      The current row gets the D42 surface background and a bold title, and a tap selects a row (and starts it
-//           with Auto-play on select on, D129), or toggles play on the current one (D124). Its box spans the pane
-//           and its text sits in the heading column (D130). In tabletop posture the row's text hops clear of the hinge
-//           band while its box, fill, state layers and ring still reach the band (E3, D130).
+// Why:      The current row gets the D42 surface background, a bold title and a 4 dp accent bar (D115), and a tap
+//           selects a row (and starts it with Auto-play on select on, D129), or toggles play on the current one
+//           (D124). Its box spans the pane and its text sits in the heading column (D130). In tabletop posture the
+//           row's text hops clear of the hinge band while its box, fill, state layers and ring still reach the band
+//           (E3, D130).
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -835,6 +880,8 @@ private fun trackRow(
     }
     /** Weight of the title, bold for the current row and the body default for the rest. */
     val titleWeight: FontWeight? = if (row.isCurrent) FontWeight.Bold else null
+    /** Color of the playing row's accent bar, the theme's primary role (D115). */
+    val barColor: Color = MaterialTheme.colorScheme.primary
     /** Window-space bounds of this row from its last layout, or null before the row is first placed. */
     var rowBounds: MenuAnchorRect? by remember { mutableStateOf<MenuAnchorRect?>(null) }
     /**
@@ -856,7 +903,73 @@ private fun trackRow(
     }
     /** Whether this row's track is being opened while another one goes on. */
     val opening: Boolean = LocalOpeningIndex.current == row.indexInLibrary
-    Box(modifier = Modifier.fillMaxWidth()) {
+    // What:     `barStartDp` is how far the playing row's bar starts from the pane's start edge: the text column less
+    //           the bar's own width and its gap to the text.
+    // Why:      Tying the bar to the text column keeps it out of the text's way at every width, text size
+    //           and beside the crease, while the text itself never moves.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const barStartDp = columns.textStartDp - PLAYING_ROW_BAR_WIDTH - PLAYING_ROW_BAR_TEXT_GAP;
+    // ```
+    /** Distance in dp from the pane's start edge to the start of the playing row's accent bar. */
+    val barStartDp: Dp = (columns.textStartDp - PLAYING_ROW_BAR_WIDTH.value - PLAYING_ROW_BAR_TEXT_GAP.value).dp
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            // What:     `drawWithContent` paints the playing row's bar over the row's drawn fill and content.
+            // Why:      Drawing the bar after the fill needs no layout space, so the title starts at the same column
+            //           whether or not this row plays.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const drawBarOverContent = Modifier.drawWithContent((scope) => {
+            //   scope.drawContent();
+            //   if (row.isCurrent) scope.drawRect(barColor, barStart, barSize);
+            // });
+            // ```
+            .drawWithContent {
+                // What:     Draw the row's own fill and text first, then paint the bar on top of them.
+                // Why:      The bar lies in the row's start inset, outside the text, so drawing it last reaches
+                //           no glyph.
+                drawContent()
+                // What:     Paint the 4 dp accent bar at the row's start inset through the full row height,
+                //           only for the playing row.
+                // Why:      The bar is the third mark of D115 that, unlike the bold title, does not depend on
+                //           the script or the font, and it spans the whole row so a taller 200% text row keeps
+                //           it full height.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // if (row.isCurrent) {
+                //   drawRect({ color: barColor, x: barStartPx, y: 0, width: barWidthPx, height: rowHeightPx });
+                // }
+                // ```
+                if (row.isCurrent) {
+                    /** Width of the bar in pixels. */
+                    val barWidthPx: Float = PLAYING_ROW_BAR_WIDTH.toPx()
+                    // What:     `layoutDirection` says whether the row starts at its left or its right edge.
+                    // Why:      Drawing counts from the left, while the text starts on the right in a right-to-left
+                    //           language, and the bar belongs beside the start of the text.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // const left = direction === "ltr" ? barStart : rowWidth - barStart - barWidth;
+                    // ```
+                    /** Left edge of the bar in pixels, on the side where the row's text starts. */
+                    val barLeftPx: Float = if (layoutDirection == LayoutDirection.Ltr) {
+                        barStartDp.toPx()
+                    } else {
+                        size.width - barStartDp.toPx() - barWidthPx
+                    }
+                    drawRect(
+                        color = barColor,
+                        topLeft = Offset(x = barLeftPx, y = 0f),
+                        size = Size(width = barWidthPx, height = size.height),
+                    )
+                }
+            },
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
