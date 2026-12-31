@@ -152,7 +152,9 @@ impl Clock {
             return Err(invalid("Ogg sample position moved backwards"));
         };
         if available > duration || (!page.last && available != duration) {
-            return Err(invalid("Ogg sample position disagrees with packet durations"));
+            return Err(invalid(
+                "Ogg sample position disagrees with packet durations",
+            ));
         }
         if page.last && available < u64::from(self.skip) {
             return Err(invalid("Ogg stream ends before Opus pre-skip is complete"));
@@ -236,14 +238,18 @@ impl<R: Read> OpusReader<R> {
     fn read_page(&mut self) -> io::Result<()> {
         let page = self.pages.next()?;
         if !page.laces.is_empty() && page.continued == self.partial.is_empty() {
-            return Err(invalid("Ogg Opus packet continuation does not match its prefix"));
+            return Err(invalid(
+                "Ogg Opus packet continuation does not match its prefix",
+            ));
         }
         let mut body = page.body.as_slice();
         let mut packets = VecDeque::new();
         for &lace in &page.laces {
             let size = usize::from(lace);
             if self.partial.len() + size > MAX_AUDIO_PACKET_BYTES_PER_STREAM {
-                return Err(invalid("Ogg Opus packet exceeds the single-stream size limit"));
+                return Err(invalid(
+                    "Ogg Opus packet exceeds the single-stream size limit",
+                ));
             }
             // The page reader obtained exactly the sum of the segment lengths.
             let (segment, rest) = body.split_at(size);
