@@ -12,7 +12,7 @@ failed to get run: Get "https://api.github.com/repos/Aquaticats/Monochromatic/ac
 
 The other affected run IDs are `39095642563` and `39095647113`.
 Subsequent API responses show the workflows remain active.
-The [retained diagnostics and terminal consumer results][evidence]
+The retained diagnostics and terminal consumer results (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`)
 distinguish the local monitor failure from provider job outcomes.
 
 ## Root cause and boundary
@@ -118,5 +118,3 @@ The broader transport search was also checked;
 an empty narrow query does not establish a new defect.
 There is nothing actionable to file from this incident,
 and no upstream message was sent.
-
-[evidence]: ../audit/depot-native-consumers-and-variation-2026-10-18.evidence.json

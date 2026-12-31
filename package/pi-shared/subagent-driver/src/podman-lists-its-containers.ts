@@ -2,7 +2,7 @@
  Podman's own answer to which containers the account has: the JSON listing it prints for `podman ps --all --format json`, read into
  the id, names, labels and state this package's guard decides with.
 
- The field names and shape are copied from a real capture, `doc/audit/depot-toml-reconciliation-2026-10-17.evidence.json`
+ The field names and shape are copied from a real capture, the removed file `depot-toml-reconciliation-2026-10-17.evidence.json`
  (`podmanOperations`, the `ps --all --filter label=... --format json` entries): a JSON array whose objects hold `Id`, `Names`,
  `Labels` and `State`. An answer that is not that array is refused by the guard rather than guessed at.
 

@@ -131,7 +131,7 @@ The final VM workflow registers this as a separate,
 cohort-bound [artifact consumer](depot-vm-runtime-paths.md#standalone-natural-bundle-consumer).
 It runs after the failed original command only when the actual build and source/cohort guards succeeded.
 The source gate remains failed.
-The [retained controls](../audit/depot-vm-artifact-consumer-2026-10-17.evidence.json)
+The retained controls (removed file `depot-vm-artifact-consumer-2026-10-17.evidence.json`)
 keep the root-cwd download stop and the standalone bundle result separate.
 
 Guest cleanup also requires an outer guard:

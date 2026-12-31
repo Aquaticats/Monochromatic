@@ -508,7 +508,7 @@ The observed native records:
   and accepted it when the check passed.
 
 Source:
-`doc/audit/depot-runtime-pr-2026-10-18.evidence.json`,
+`doc/audit/depot-runtime-pr-2026-10-18.evidence.json` (removed),
 and `doc/planning/depot-runtime-orchestration-research.md:236-245`.
 
 Implication:
@@ -867,7 +867,7 @@ and no deploy steps are involved.
 
 ### The probe evidence treats "direct push" as outside the documented path
 
-`doc/audit/depot-registration-probe-2026-10-18.evidence.json`,
+`doc/audit/depot-registration-probe-2026-10-18.evidence.json` (removed),
 field `documentedRegistrationPath`,
 says:
 "A direct push is not the documented merge step."
@@ -895,7 +895,7 @@ The distinction matters because a registered trigger that never fired would prod
 The same section treats automatic registration as unproven and pauses it until research reports.
 That is too broad.
 The repository's `depot-runtime-pr` evidence records native `pull_request` workflows with Depot checks on PR #1766
-(`doc/audit/depot-runtime-pr-2026-10-18.evidence.json`),
+(`doc/audit/depot-runtime-pr-2026-10-18.evidence.json` (removed)),
 so registration is not absent in general.
 The open question is push registration on `main`.
 
@@ -1073,8 +1073,8 @@ Local observation commands:
 
 Repository records read:
 
-- `doc/audit/depot-registration-probe-2026-10-18.evidence.json`
-- `doc/audit/depot-runtime-pr-2026-10-18.evidence.json`
+- `doc/audit/depot-registration-probe-2026-10-18.evidence.json` (removed)
+- `doc/audit/depot-runtime-pr-2026-10-18.evidence.json` (removed)
 - `doc/planning/depot-runtime-orchestration-research.md:236-245`
 - `git show research/depot-runtime-base-20261018:.depot/workflows/research-runtime-pr.yml`
 - `doc/planning/depot-native-ci-capability-review.md:33`
@@ -1112,4 +1112,4 @@ The earlier direct-to-main probe was invalid for the timing,
 oracle,
 and cleanup reasons above,
 not because push registration was absent.
-The corrected control is recorded in `doc/audit/depot-registration-control-2026-10-18.evidence.json`.
+The corrected control is recorded in `doc/audit/depot-registration-control-2026-10-18.evidence.json` (removed).

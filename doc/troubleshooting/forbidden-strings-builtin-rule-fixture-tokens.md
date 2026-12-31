@@ -7,7 +7,7 @@ moved 2026-11-03 in `4a7706221a`.
 
 ## Symptom
 
-A merge commit that brings `doc/audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json`
+A merge commit that brings `doc/audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json` (removed)
 into a line of history that lacked it is refused by the commit guard,
 even though the file was already on `origin/main`:
 
@@ -166,9 +166,9 @@ Tradeoffs:
    (`git show 331cc20126:doc/audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json`).
 - Three other receipts pin the original as an input,
    by SHA-256 `5fd82136c26b007aba1dc7c7484d9bb974ac84bf568738e649a3b09a923fd72b` or the blob id above:
-   `depot-owned-allocation-ledger-2026-10-18.evidence.json`,
-   `depot-rust-legacy-input-version-joins-2026-10-18.evidence.json`
-   and `depot-rust-legacy-owner-search-2026-10-18.evidence.json`.
+   `depot-owned-allocation-ledger-2026-10-18.evidence.json` (removed),
+   `depot-rust-legacy-input-version-joins-2026-10-18.evidence.json` (removed)
+   and `depot-rust-legacy-owner-search-2026-10-18.evidence.json` (removed).
    Those pins were left as written:
    they describe the input those audits read,
    which is the original blob,

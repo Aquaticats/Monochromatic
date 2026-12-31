@@ -7,7 +7,7 @@ for 34 unique frozen Nextest cases.
 Its two shard commands nevertheless reported timings for zero candidates.
 The source is `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`,
 with harness `e1b2f76f62fbb7fea99eef4fca88443d54308455`.
-The [original receipt](../audit/depot-physical-test-shards-2026-10-18.evidence.json)
+The original receipt (removed file `depot-physical-test-shards-2026-10-18.evidence.json`)
 retains all five execution reports and stored result rows.
 
 The initial unresolved-history interpretation was incomplete.
@@ -52,7 +52,7 @@ The owning task is `.depot/research/test-shards:history-lookup` at harness `f446
 It ran inside native run `kjf78stmkb`,
 using the actual locked CLI and its job-scoped OIDC context.
 It made eight bounded read-only split requests and performed no test execution or upload.
-The [public receipt](../audit/depot-job-policy-history-2026-10-18.evidence.json) retains each argument vector,
+The public receipt (removed file `depot-job-policy-history-2026-10-18.evidence.json`) retains each argument vector,
 input candidate set and JSON response.
 
 The working catalog submits `monochromatic-git-policy-cli` as its classname candidate.

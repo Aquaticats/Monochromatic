@@ -3,7 +3,7 @@
 ## Symptom
 
 The isolated service-container research profile exposed separate checkout and runtime prerequisites.
-The [primary context receipt](../audit/depot-container-prerequisites-2026-10-18.evidence.json) retains source captures,
+The primary context receipt (removed file `depot-container-prerequisites-2026-10-18.evidence.json`) retains source captures,
 selected diagnostic lines and full returned-log hashes.
 
 GitHub run `39109462308`,
@@ -64,7 +64,7 @@ its catch returns `undefined` when LFS was not requested:
 The `if (!git)` branch at `src/git-source-provider.ts:77`
 prints the quoted diagnostics and awaits `githubApiHelper.downloadRepository`.
 Initialization failures other than a missing executable can reach this branch.
-The [direct original-image control](../audit/depot-original-service-git-2026-10-18.evidence.json)
+The direct original-image control (removed file `depot-original-service-git-2026-10-18.evidence.json`)
 separately proves that the original AMD64 image's default `PATH` contains no Git:
 `spawnSync('git', ['--version'])` returns `ENOENT`,
 every candidate path is absent,
@@ -75,7 +75,7 @@ That control does not reproduce the historical jobs' exact environment or qualif
 
 The loader diagnostic identifies the missing `libatomic.so.1` dependency for the actual Node 26 executable.
 The corrected derived image adds Debian `libatomic1=12.2.0-14+deb12u1`.
-Its [runtime receipt](../audit/depot-service-containers-2026-10-18.evidence.json)
+Its runtime receipt (removed file `depot-service-containers-2026-10-18.evidence.json`)
 checks executable identities and loaded library mappings for locked Node 26,
 separately from the base image's Node 24.
 This is an image prerequisite correction;
@@ -113,7 +113,7 @@ SHA256 `f282c0f6bb0ae4c13f80a715ecdfa6526b0f22da68f05562b431c46c4a0191d3`.
 Its existing Bake target is `ci-node26`.
 The measured package-install delta executes inside that derived image's Node build layer:
 `depot-buildkit-platform-campaign-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
-Its cited records are in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json`.
+Its cited records are in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json` (removed).
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ```javascript
@@ -185,7 +185,7 @@ then its actual copied Node `26.12.0` executable exits `127`:
 /research-node/node: error while loading shared libraries: libatomic.so.1: cannot open shared object file: No such file or directory
 ```
 
-The [primary material receipt](../audit/depot-material-owner-primary-2026-10-18.evidence.json)
+The primary material receipt (removed file `depot-material-owner-primary-2026-10-18.evidence.json`)
 retains the original failed-call hash and derived text.
 ImageMagick's version check passes in the same image;
 it does not qualify the copied Node executable.
@@ -200,7 +200,7 @@ FROM registry.fedoraproject.org/fedora:41
 RUN dnf install --assumeyes ImageMagick libstdc++ && dnf clean all
 ```
 
-The [correction admission](../audit/depot-design-libatomic-correction-admission-2026-10-18.evidence.json)
+The correction admission (removed file `depot-design-libatomic-correction-admission-2026-10-18.evidence.json`)
 binds source `73edb149b0a051e8047e32b447d93af335f537a8`.
 Its consumer-owned recipe adds Fedora `libatomic` to that same package list,
 preserving application source,
@@ -215,7 +215,7 @@ from `21:03:55` to `21:06:37 UTC`.
 Its actual locked Node version check and all thirteen authored programs pass,
 including the actual ImageMagick consumers,
 with source assertions unchanged and the owned container absent afterward.
-The [terminal receipt](../audit/depot-gnu-design-terminal-2026-10-18.evidence.json)
+The terminal receipt (removed file `depot-gnu-design-terminal-2026-10-18.evidence.json`)
 retains verified artifact members and actual program arguments/statuses.
 This verifies the Fedora prerequisite remedy for this image and binary.
 It is not a claim that the Debian package spelling works on Fedora,

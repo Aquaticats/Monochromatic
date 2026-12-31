@@ -12,7 +12,7 @@ The same stored login returned HTTP `200` from the exact scoped native `CIServic
 That distinguishes these observed request paths;
 it does not establish the server-side reason for the registry RPC rejection.
 
-The [sealed receipt](../audit/depot-native-snapshot-absence-2026-10-18.evidence.json)
+The sealed receipt (removed file `depot-native-snapshot-absence-2026-10-18.evidence.json`)
 and its source archive (`../audit/depot-native-snapshot-absence-2026-10-18.sources.json.gz`)
 retain the source contracts,
 selected authentication controls,

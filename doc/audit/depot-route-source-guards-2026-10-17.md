@@ -8,7 +8,7 @@ and compare configured metadata bytes directly with committed `HEAD` blobs.
 This extends the boundary already recorded in issue `#1114` to these separate trial helpers.
 No provider source mutation was observed,
 and application source was not changed.
-The [control evidence](depot-route-source-guards-2026-10-17.evidence.json) retains actual task output,
+The control evidence (removed file `depot-route-source-guards-2026-10-17.evidence.json`) retains actual task output,
 complete source identities,
 hashes,
 rejected fixtures,

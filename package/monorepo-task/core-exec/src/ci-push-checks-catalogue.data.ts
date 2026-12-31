@@ -1141,8 +1141,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
  other check needs.
 
  The dependency graph adds the crates the app's native library is built from. Beside them it reads the desktop player's
- manifest, whose version the app's Gradle build takes; detekt's rules; and the captured device pass one of its TypeScript
- tests reads.
+ manifest, whose version the app's Gradle build takes, and detekt's rules.
  */
 const ANDROID_APP_CHECKS: readonly PushCheck[] = [
   {
@@ -1157,7 +1156,6 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
       'package/music-player/desktop-app/Cargo.toml',
       'package/linter/kotlin/',
       'package/gradle/switch-library-sites/switch-library-sites.gradle.kts',
-      'doc/audit/depot-complete-android-2026-10-16.evidence.json',
     ],
     wholeTree: false,
     alwaysRun: false,

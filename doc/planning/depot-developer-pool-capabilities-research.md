@@ -16,7 +16,7 @@ or production routing.
 It separates current documentation,
 exercised behavior,
 and remaining acceptance work.
-[Fetched source hashes and runnable read-only harnesses][research-evidence] retain the primary-source collection.
+Fetched source hashes and runnable read-only harnesses (removed file `depot-developer-platform-research-2026-10-18.evidence.json`) retain the primary-source collection.
 
 ## Plan and independent usage pools
 
@@ -152,11 +152,11 @@ and destruction exited zero at `04:40:00.167Z`.
 The retained artifact was rehashed on 2026-10-18:
 21,474 bytes,
 SHA-256 `606cb2a627cc1dcf9bc99d4bb310e9e9ae00c05fcd4ef90b4dc951c0559663e1`.
-[The existing VM recovery evidence][vm-recovery] retains the source,
+The existing VM recovery evidence (removed file `depot-vm-recovery-2026-10-17.evidence.json`) retains the source,
 harness,
 artifact,
 and original task boundaries;
-[the platform evidence][research-evidence] retains this read-only recheck.
+the platform evidence (removed file `depot-developer-platform-research-2026-10-18.evidence.json`) retains this read-only recheck.
 No additional cloud allocation was started.
 
 The same run failed a later Windows guest-agent prerequisite.
@@ -374,7 +374,7 @@ An ordinary `stop` acknowledgement can precede terminal cleanup;
 `blocking: true` waits,
 and this research also checked the final state through a fresh lookup.
 
-The [SDK probe evidence][sdk-evidence] records default amd64 behavior,
+The SDK probe evidence (removed file `depot-developer-sandbox-sdk-2026-10-18.evidence.json`) records default amd64 behavior,
 architecture-specific probes,
 output-stream and nonzero-exit controls,
 filesystem artifact round trips,
@@ -613,7 +613,6 @@ remain grilling topics after the actionable research and probes are reconciled.
 [split-tests]: https://depot.dev/docs/ci/how-to-guides/split-tests
 [gha-tests]: https://depot.dev/docs/github-actions/observability/github-actions-test-results
 [sandbox]: https://depot.dev/docs/api/sandbox-sdk-reference
-[sdk-evidence]: ../audit/depot-developer-sandbox-sdk-2026-10-18.evidence.json
 [sdk-troubleshooting]: ../troubleshooting/depot-sandbox-runtime-registry-boundary.md
 [sdk-source]: https://github.com/depot/sandbox-sdk
 [agent-quickstart]: https://depot.dev/docs/agents/claude-code/quickstart
@@ -626,7 +625,5 @@ remain grilling topics after the actionable research and probes are reconciled.
 [caps]: https://depot.dev/blog/usage-caps
 [terms]: https://depot.dev/terms-of-service
 [docs-drift]: ../troubleshooting/depot-documentation-source-drift.md
-[research-evidence]: ../audit/depot-developer-platform-research-2026-10-18.evidence.json
-[vm-recovery]: ../audit/depot-vm-recovery-2026-10-17.evidence.json
 [coherent-report]: ../audit/tech-depot-complete-ci-trial-vet-2026-10-17.md
 [metal]: https://depot.dev/blog/announcing-depot-metal

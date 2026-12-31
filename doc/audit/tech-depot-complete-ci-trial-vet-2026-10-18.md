@@ -43,14 +43,14 @@ Routine native work can remain on free GitHub-hosted runners within the chosen b
 ([pricing][pricing],
 [runner eligibility][runner-overview],
 [public GitHub compute][github-billing],
-[executed native consumers][consumers]).
+executed native consumers (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`)).
 
 For native Depot CI compute considered alone,
 the financial ranking is Developer plus overage > Startup:
 Startup's additional USD 180 monthly fee buys USD 108 more native CI allowance.
 The executed model checks the pricing breakpoints and shows Developer remains cheaper at every usage level.
 This calculation does not combine the separate GitHub runner and build entitlements.
-The [expanded combined-product model](depot-combined-product-pricing-2026-10-18.evidence.json)
+The expanded combined-product model (removed file `depot-combined-product-pricing-2026-10-18.evidence.json`)
 includes explicit inputs where Startup costs less;
 do not generalize this single-product result to all CI or all Depot usage.
 Developer's tradeoffs are lower allowances,
@@ -58,7 +58,7 @@ variable overage and no Depot Mac access.
 Startup provides Mac access and larger separate product pools,
 but its USD 200 base fee consumes the user's entire monthly provider ceiling before extra charges.
 Usage across other pools or a measured need for paid Mac capacity can change that comparison
-([routing model][model],
+(routing model (removed file `depot-native-hybrid-routing-model-2026-10-18.evidence.json`),
 [plan terms][pricing],
 [native runner plans][runner-overview]).
 
@@ -70,15 +70,15 @@ The original registry records 770 primary gates:
 115 failed and one blocked by a failed prerequisite,
 plus 33 external gates with explicit dispositions.
 The native follow-up adds execution observations without changing that frozen gate inventory
-([original registry][registry],
-[native consumer reconciliation][consumers]).
+(original registry (removed file `depot-final-gates-and-intervals-2026-10-17.evidence.json`),
+native consumer reconciliation (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`)).
 
 No subscription or production workflow routing was changed.
 The authorized Startup trial was used for the Mac evaluation.
 Account-wide invoices and caps remain outside the chosen access scope;
 their absence limits billing certainty and does not prevent reporting this trial's result
 ([authorization][authorization],
-[routing model][model]).
+routing model (removed file `depot-native-hybrid-routing-model-2026-10-18.evidence.json`)).
 
 ## Immutable workloads and scope
 
@@ -87,7 +87,7 @@ Its four historical source cases and six original harnesses remain frozen.
 The source revisions,
 case hashes,
 770 primary definitions and original execution results remain in the
-[initial evaluation][initial] and [original registry][registry].
+[initial evaluation][initial] and original registry (removed file `depot-final-gates-and-intervals-2026-10-17.evidence.json`).
 
 The supplemental native cohorts are `native-runners-20261018T034256508Z`
 and `native-recovery-20261018T035939491Z`.
@@ -95,10 +95,10 @@ Their published manifests bind the unchanged source cases,
 new harness revisions and shared request clocks.
 The recovery changes the Windows runner bootstrap while preserving the original consumer step values.
 Native repetitions use the same harness revision
-([first manifest][manifest-first],
-[recovery manifest][manifest-second],
-[first execution][first-wave],
-[recovery execution][second-wave]).
+(first manifest (removed file `depot-complete-cohort-native-runners-20261018T034256508Z.json`),
+recovery manifest (removed file `depot-complete-cohort-native-recovery-20261018T035939491Z.json`),
+first execution (removed file `depot-native-runner-first-wave-2026-10-18.evidence.json`),
+recovery execution (removed file `depot-native-recovery-wave-2026-10-18.evidence.json`)).
 
 All six workflow runs and 12 allocated job rows are terminal.
 Ten job rows ran on actual `depot-*` runners;
@@ -107,7 +107,7 @@ The selected labels were `depot-windows-2025-4`,
 `depot-macos-15` and the unchanged `windows-11-arm`.
 The current Depot Windows catalog advertises Intel runners;
 the trial preserves actual native ARM coverage instead of inventing a Depot ARM label
-([consumer reconciliation][consumers],
+(consumer reconciliation (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`),
 [runner catalog][runner-types]).
 
 The report distinguishes the source case from the execution profile:
@@ -119,8 +119,8 @@ clean tracked status,
 Git tree,
 every retained input digest,
 published common bytes and provider artifact digests
-([first execution][first-wave],
-[recovery execution][second-wave]).
+(first execution (removed file `depot-native-runner-first-wave-2026-10-18.evidence.json`),
+recovery execution (removed file `depot-native-recovery-wave-2026-10-18.evidence.json`)).
 
 ## Gate and artifact-consumer results
 
@@ -133,9 +133,9 @@ Those outcomes match the last GitHub native Mac retry.
 The decode case that failed in the first GitHub attempt passes in both Depot attempts and the GitHub retry;
 that is repeat evidence,
 not an established root-cause fix
-([first execution][first-wave],
-[recovery execution][second-wave],
-[original consumer reconciliation][original-consumers]).
+(first execution (removed file `depot-native-runner-first-wave-2026-10-18.evidence.json`),
+recovery execution (removed file `depot-native-recovery-wave-2026-10-18.evidence.json`),
+original consumer reconciliation (removed file `depot-coherent-host-consumers-2026-10-17.evidence.json`)).
 
 Both desktop Mac repetitions execute the same 1433 identities:
 1406 pass and 27 fail,
@@ -144,17 +144,17 @@ The individual identities and outcomes match the GitHub reference.
 The two existing Clippy missing-return diagnostics remain.
 Original release builds and CLI consumers pass.
 The verifier's positive control removes an actual identity and confirms the comparison rejects the omission
-([first execution][first-wave],
-[recovery execution][second-wave],
-[consumer reconciliation][consumers]).
+(first execution (removed file `depot-native-runner-first-wave-2026-10-18.evidence.json`),
+recovery execution (removed file `depot-native-recovery-wave-2026-10-18.evidence.json`),
+consumer reconciliation (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`)).
 
 ### Windows
 
 The native source case builds its release binary and passes its original CLI consumer on Depot.
 Test compilation reproduces the frozen source's `E0433` diagnostics for unresolved `libc`;
 it executes no nextest identities in that blocked test step
-([first execution][first-wave],
-[recovery execution][second-wave]).
+(first execution (removed file `depot-native-runner-first-wave-2026-10-18.evidence.json`),
+recovery execution (removed file `depot-native-recovery-wave-2026-10-18.evidence.json`)).
 
 After the checkout recovery,
 both Depot desktop variants (`msvc-x64` and `gnu-x64-ucrt64`)
@@ -165,14 +165,14 @@ linker reporting,
 PE inspection,
 Bash runtime and launch checks pass.
 Source/common before-and-after pairs and all provider artifact digests verify
-([recovery execution][second-wave],
-[consumer reconciliation][consumers]).
+(recovery execution (removed file `depot-native-recovery-wave-2026-10-18.evidence.json`),
+consumer reconciliation (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`)).
 
 The original PowerShell file-capture assertion remains failed in every desktop Windows row.
 The independent merged-stream and uncaptured-console consumers both verify `music-player 0.1.3`.
 These are separate outcomes:
 the probes establish actual runtime output while the original assertion remains failed
-([consumer reconciliation][consumers]).
+(consumer reconciliation (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`)).
 
 ## Reliability and source failures
 
@@ -183,7 +183,7 @@ The recovery records an unset `core.longpaths` value,
 enables and verifies the supported option,
 then passes the original full checkout at the same 260-character path.
 The failed attempts remain included in the cost estimates
-([path measurements][paths],
+(path measurements (removed file `depot-native-checkout-paths-2026-10-18.evidence.json`),
 [verified recovery][long-paths]).
 
 Local `gh run watch` processes also encounter `net/http: TLS handshake timeout`.
@@ -191,7 +191,7 @@ Run metadata still shows active workflows after those monitors exit.
 Read-only watching resumes against the same run IDs,
 and all runs subsequently reach terminal states.
 No workflow is redispatched for this monitor transport failure
-([consumer reconciliation][consumers]).
+(consumer reconciliation (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`)).
 
 All observed nextest failure identities in the follow-up match retained source-failure records.
 The repeated Mac outcomes agree,
@@ -199,8 +199,8 @@ and the Windows test-compilation diagnostics remain tied to the historical sourc
 These observations do not establish a service-wide failure rate,
 an OOM cause for the earlier logger worker,
 or resolution of the initial evaluation's separate source incidents
-([first execution][first-wave],
-[recovery execution][second-wave],
+(first execution (removed file `depot-native-runner-first-wave-2026-10-18.evidence.json`),
+recovery execution (removed file `depot-native-recovery-wave-2026-10-18.evidence.json`),
 [initial failure boundaries][initial]).
 
 ## Provider allocation, cost, and critical paths
@@ -210,7 +210,7 @@ or USD 3.09 using first-step-to-terminal timestamps.
 Both include the failed initial Windows checkouts and the repetitions.
 These are observable timestamp proxies for resource cost,
 not independently retrieved Depot billing intervals or an invoice
-([consumer reconciliation][consumers],
+(consumer reconciliation (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`),
 [runner prices][runner-types]).
 
 The Mac catalog lists eight CPUs and 24 GB for `depot-macos-15`.
@@ -221,7 +221,7 @@ all with 17 GiB of memory (`18253611008` bytes).
 The label's published price is retained for pricing;
 the observed guest hardware is retained for interpretation
 ([runner catalog][runner-types],
-[hardware and variation][consumers]).
+hardware and variation (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`)).
 
 Native Mac job durations are 8 minutes 16 seconds and 7 minutes 1 second.
 Desktop Mac durations are 9 minutes 26 seconds and 5 minutes 55 seconds.
@@ -230,8 +230,8 @@ and failed jobs skip cache saving.
 The desktop pair reports different CPU counts.
 The observations therefore establish neither a warm-cache speedup nor a provider-only performance effect.
 Two samples do not establish a p50/p95 distribution
-([variation evidence][consumers],
-[cache observations][paths]).
+(variation evidence (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`),
+cache observations (removed file `depot-native-checkout-paths-2026-10-18.evidence.json`)).
 
 The user's waiting-time value is CAD 8.975 per hour,
 counting overlapping unfinished work once.
@@ -240,7 +240,7 @@ giving USD 6.340963685177335 per hour.
 The USD 180 Startup fee premium alone corresponds to about 28.39 hours of valued waiting.
 Paid acceleration needs to reduce the relevant unfinished-work interval to earn waiting-time credit;
 an isolated faster step is insufficient evidence of a graph-level improvement
-([routing model][model],
+(routing model (removed file `depot-native-hybrid-routing-model-2026-10-18.evidence.json`),
 [Bank of Canada observation][fx]).
 
 The original 108 coherent Depot attempts have USD 14.5637596 of gross compute proration.
@@ -251,21 +251,21 @@ That illustration excludes other product pools,
 storage,
 GitHub runner usage and additional or unpriced work.
 It is not a monthly workload forecast or an accepted complete-graph price
-([original accounting][accounting],
-[routing model][model]).
+(original accounting (removed file `depot-repository-accounting-2026-10-17.evidence.json`),
+routing model (removed file `depot-native-hybrid-routing-model-2026-10-18.evidence.json`)).
 
 The initial shared-request frontier remains 97 minutes 31.263 seconds.
 It is the last observed provider completion in that cohort,
 not an accepted complete-graph latency or reconstructed command dependency critical path.
 The native follow-up does not resolve that distinction
-([original registry][registry]).
+(original registry (removed file `depot-final-gates-and-intervals-2026-10-17.evidence.json`)).
 
 ## Adoption conditions and unresolved evidence
 
 The native capability correction is now backed by real consumers:
 Depot supplies Windows and Apple Silicon Mac compute through GitHub Actions.
 Standalone Depot CI retains its separate Linux-only sandbox scope
-([consumer reconciliation][consumers],
+(consumer reconciliation (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`),
 [Depot CI scope][ci-overview],
 [Depot runner scope][runner-overview]).
 
@@ -275,7 +275,7 @@ and evaluate the relevant unfinished-work interval using repeated measurements.
 The present evidence favors Developer as the base-plan candidate,
 with routine free GitHub work retained and selective paid execution evaluated per workload
 ([authorization][authorization],
-[routing model][model]).
+routing model (removed file `depot-native-hybrid-routing-model-2026-10-18.evidence.json`)).
 
 The retained limits remain explicit:
 
@@ -292,20 +292,10 @@ The retained limits remain explicit:
 These limits constrain production acceptance and savings claims.
 They do not turn the documented and executed native runner products into unsupported operating systems
 ([initial evaluation][initial],
-[original accounting][accounting],
-[native evidence][consumers]).
+original accounting (removed file `depot-repository-accounting-2026-10-17.evidence.json`),
+native evidence (removed file `depot-native-consumers-and-variation-2026-10-18.evidence.json`)).
 
 [initial]: tech-depot-complete-ci-trial-vet-2026-10-17.md
-[registry]: depot-final-gates-and-intervals-2026-10-17.evidence.json
-[accounting]: depot-repository-accounting-2026-10-17.evidence.json
-[original-consumers]: depot-coherent-host-consumers-2026-10-17.evidence.json
-[manifest-first]: depot-complete-cohort-native-runners-20261018T034256508Z.json
-[manifest-second]: depot-complete-cohort-native-recovery-20261018T035939491Z.json
-[first-wave]: depot-native-runner-first-wave-2026-10-18.evidence.json
-[second-wave]: depot-native-recovery-wave-2026-10-18.evidence.json
-[consumers]: depot-native-consumers-and-variation-2026-10-18.evidence.json
-[paths]: depot-native-checkout-paths-2026-10-18.evidence.json
-[model]: depot-native-hybrid-routing-model-2026-10-18.evidence.json
 [long-paths]: ../troubleshooting/depot-windows-long-path-checkout.md
 [authorization]: ../planning/depot-ci-trial.md
 [pricing]: https://depot.dev/pricing

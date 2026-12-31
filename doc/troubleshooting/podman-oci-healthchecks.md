@@ -14,7 +14,7 @@ container <owned-container> has no defined healthcheck
 ```
 
 The original failed aggregate remains in the
-[BuildKit evidence receipt](../audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json).
+BuildKit evidence receipt (removed file `depot-buildkit-platform-campaign-2026-10-18.evidence.json`).
 Successful HTTP responses alone did not satisfy its native-healthcheck assertion.
 
 ## Root cause

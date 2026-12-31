@@ -65,7 +65,7 @@ The audit examined all 13,860 regular-file or symlink members,
 found no missing members,
 and verified every conversion against its frozen LFS pointer.
 Full member inventories and retained logs are in the compressed raw receipts linked from
-[`depot-rust-coverage-2026-10-18.evidence.json`](../audit/depot-rust-coverage-2026-10-18.evidence.json).
+`depot-rust-coverage-2026-10-18.evidence.json` (removed).
 
 The research branch owns this runnable task:
 

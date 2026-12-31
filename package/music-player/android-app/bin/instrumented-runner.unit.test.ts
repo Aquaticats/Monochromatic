@@ -36,15 +36,12 @@ afterEach(function countTheTest() {
 },);
 
 /**
- Captured `am instrument` output of the complete device pass on 2026-10-16,
- read from the committed audit evidence.
+ Captured `am instrument` output of the complete device pass on 2026-10-16.
  */
-const CAPTURED_INSTRUMENTATION_OUTPUT = JSON.parse(
-  readFileSync(
-    join(import.meta.dirname, '../../../../doc/audit/depot-complete-android-2026-10-16.evidence.json',),
-    'utf8',
-  ),
-).rawInstrumentationOutput as string;
+const CAPTURED_INSTRUMENTATION_OUTPUT = readFileSync(
+  join(import.meta.dirname, 'captured-instrumentation-output-of-the-device-pass-of-2026-10-16.txt',),
+  'utf8',
+);
 
 /**
  Hand-built stand-in for one assumption-skipped case, written in the

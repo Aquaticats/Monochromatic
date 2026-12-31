@@ -103,7 +103,7 @@ console.log(JSON.stringify(rows));
 '''
 ```
 
-The [coherent early evidence](../audit/depot-coherent-early-results-2026-10-17.evidence.json)
+The coherent early evidence (removed file `depot-coherent-early-results-2026-10-17.evidence.json`)
 retains the actual controls,
 initial failure,
 source excerpt identity,
@@ -166,7 +166,7 @@ The private unit is inactive,
 the private adb server is stopped,
 all private sockets are closed,
 and owned ini/config hashes remain unchanged.
-The [coherent Android evidence](../audit/depot-coherent-android-2026-10-17.evidence.json) retains the producer join,
+The coherent Android evidence (removed file `depot-coherent-android-2026-10-17.evidence.json`) retains the producer join,
 complete device results,
 and verified cleanup.
 
@@ -190,7 +190,7 @@ Its frozen source-derived catalog reported 16 cases,
 two known context-fixture failures,
 and no skips.
 Explicit emulator/ADB cleanup completed and original configuration content remained unchanged.
-The [2026-10-18 device receipt](../audit/depot-android-consumer-2026-10-18.evidence.json) retains the APK identities,
+The 2026-10-18 device receipt (removed file `depot-android-consumer-2026-10-18.evidence.json`) retains the APK identities,
 raw instrumentation output,
 and cleanup results.
 No snapshot-preserving copy or new upstream fault is claimed.

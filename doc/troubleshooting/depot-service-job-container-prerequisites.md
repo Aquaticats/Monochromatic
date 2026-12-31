@@ -3,7 +3,7 @@
 ## Symptom
 
 The frozen-source service profile encountered separate prerequisites before its real HTTP consumer.
-The [prerequisite receipt](../audit/depot-container-prerequisites-2026-10-18.evidence.json)
+The prerequisite receipt (removed file `depot-container-prerequisites-2026-10-18.evidence.json`)
 keeps the failures distinct:
 
 - GitHub run `39108872769` failed with zero jobs.
@@ -95,7 +95,7 @@ export const MinimumGitVersion = new GitVersion('2.18')
 
 Thus the fallback log alone does not distinguish absent Git,
 version/initialization failure or a later download problem.
-The independent [original-image control](../audit/depot-original-service-git-2026-10-18.evidence.json)
+The independent original-image control (removed file `depot-original-service-git-2026-10-18.evidence.json`)
 proves Git `ENOENT` and absent default-PATH candidates in that exact AMD64 image,
 with working-Node and deliberately absent-command controls.
 It does not directly observe the historical job's PATH or establish Arm64 absence.

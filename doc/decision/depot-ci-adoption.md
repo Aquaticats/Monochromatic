@@ -106,11 +106,11 @@ and the closure workstream record.
   cache and Disk;
   SDK VM profiles.
 - Native `pull_request` and push-on-main registration are proven on both landing paths
-  ([registration evidence](../audit/depot-registration-control-2026-10-18.evidence.json)).
+  (registration evidence (removed file `depot-registration-control-2026-10-18.evidence.json`)).
   The weekly matrix still uses explicit dispatch for admission control;
   no automatic push trigger is relied on for the matrix.
   Duplicate execution of a side-effect-free workflow was observed on 2026-10-19
-  ([evidence](../audit/depot-duplicate-control-2026-10-18.evidence.json));
+  (evidence (removed file `depot-duplicate-control-2026-10-18.evidence.json`));
   explicit dispatch avoids that duplicate for the weekly matrix.
 - Paused-session SSH,
   `--ssh-after-step`,
