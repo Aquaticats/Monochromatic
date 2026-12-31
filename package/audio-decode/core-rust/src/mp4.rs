@@ -300,6 +300,9 @@ impl<R: Read + Seek> Reader<R> {
 }
 
 #[cfg(test)]
+#[path = "mp4_audio_tests.rs"]
+mod audio_tests;
+#[cfg(test)]
 #[path = "mp4_fragment_tests.rs"]
 mod fragment_tests;
 #[cfg(test)]
