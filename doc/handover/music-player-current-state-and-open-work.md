@@ -14,6 +14,38 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
+## Replace Symphonia in both apps, 2026-12-31T06:47:05-05:00
+
+The owner approved [D202](../../package/music-player/design/decisions.md).
+Codex implemented the [shared audio library](../../package/audio-decode/core-rust/README.md).
+Both players use it for Opus,
+explicit HE-AAC profiles,
+WAVE playback and FLAC frames.
+The application still uses Symphonia for its other formats,
+metadata,
+seeks and fallback cases.
+Inspect the [current player entry point](../../package/music-player/desktop-app/src/decode_open_from.rs)
+and the [Android path](../../package/music-player/android-app/rust/src/decode.rs)
+before changing a route.
+
+- Compare Ogg seeks with sequential playback.
+  Preserve offset starts,
+  trimmed packets,
+  the end of the track and interruptible held reads.
+- Compare WebM and Matroska seeks with sequential playback.
+  Include cues that point inside clusters,
+  lacing,
+  missing durations and partial files.
+  The standalone reader currently needs the tracks before the clusters.
+- Replace the FLAC reader and check the
+  [rewind cases](../troubleshooting/symphonia-flac-frames-joined-after-rewind.md).
+- Check MP4 edit lists and clock conversions before moving AAC,
+  ALAC and Opus to a new MP4 reader.
+- Retire the remaining readers,
+  decoders and tag paths only when the playback,
+  peak and File details checks agree on both platforms.
+  A release still needs a separate decision.
+
 ## Before 1.0
 
 The owner chose what 1.0 waits for on 2026-12-28

@@ -186,6 +186,14 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     let fixture_desktop = fixture_repository.join("package/music-player/desktop-app");
     for (from, to) in [
         (
+            package.join("../../audio-decode/core-rust/NOTICE.md"),
+            fixture_repository.join("package/audio-decode/core-rust/NOTICE.md"),
+        ),
+        (
+            package.join("../../audio-decode/core-rust/LICENSES/oggdec-MIT.txt"),
+            fixture_repository.join("package/audio-decode/core-rust/LICENSES/oggdec-MIT.txt"),
+        ),
+        (
             package.join("bin/third-party-notices.ts"),
             fixture_desktop.join("bin/third-party-notices.ts"),
         ),
@@ -329,6 +337,7 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
         .env("FAKE_SYSROOT", &sysroot)
         .output()
         .expect("node runs the script");
+    let generated = std::fs::read_to_string(&output);
     let stderr = String::from_utf8_lossy(&status.stderr);
     std::fs::remove_dir_all(&root).ok();
     assert!(
@@ -338,5 +347,12 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
     assert!(
         !stderr.contains("ENOENT"),
         "no fixture path is percent-encoded: {stderr}"
+    );
+    let generated = generated.expect("the notices are written");
+    assert!(generated.contains("libavformat/oggdec.c"));
+    let permission = include_str!("../../../audio-decode/core-rust/LICENSES/oggdec-MIT.txt");
+    assert!(
+        generated.contains(permission.trim()),
+        "the Ogg grant is included in full"
     );
 }

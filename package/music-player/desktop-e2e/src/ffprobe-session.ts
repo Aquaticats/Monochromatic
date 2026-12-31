@@ -19,6 +19,18 @@ import {
 import { WIDE_WINDOW, } from './layout.ts';
 import { quitAndWaitProcessGone, } from './quit-and-wait-process-gone.ts';
 import { SESSION_READY_MS, } from './timing.ts';
+import type { UiState, } from './ui-state.ts';
+
+/**
+ Checks the player has reached its wide track list.
+
+ @param state - latest window state
+
+ @returns whether the app has loaded the folder
+ */
+function isUnfoldedWithFolder(state: UiState,): boolean {
+  return (state.folder !== '') && state.unfolded;
+}
 
 /**
  Exercises File details with a runnable ffprobe that the app must leave alone.
@@ -59,9 +71,7 @@ export async function runFfprobeSession(context: RunContext,): Promise<void> {
     },
   },);
   await session.waitState({
-    predicate: function ready(state,): boolean {
-      return (state.folder !== '') && state.unfolded;
-    },
+    predicate: isUnfoldedWithFolder,
     what: 'the unfolded player page with the File details library',
     timeoutMs: SESSION_READY_MS,
   },);
@@ -85,7 +95,10 @@ export async function runFfprobeSession(context: RunContext,): Promise<void> {
         session,
         record,
         track: '02 ordinary.wav',
-        required: ['WAV, 16-bit', '48,000 Hz',],
+        required: [
+          'WAV, 16-bit',
+          '48,000 Hz',
+        ],
       },);
     },
   },);
@@ -97,7 +110,11 @@ export async function runFfprobeSession(context: RunContext,): Promise<void> {
         session,
         record,
         track: '03 archived.mka',
-        required: ['FLAC in Matroska', '44,100 Hz',],
+        required: [
+          'FLAC in Matroska',
+          '44,100 Hz',
+          'Invented title',
+        ],
       },);
     },
   },);
@@ -109,7 +126,10 @@ export async function runFfprobeSession(context: RunContext,): Promise<void> {
         session,
         record,
         track: '04 enhanced.m4a',
-        required: ['AAC in MP4', '44,100 Hz',],
+        required: [
+          'AAC in MP4',
+          '44,100 Hz',
+        ],
       },);
     },
   },);

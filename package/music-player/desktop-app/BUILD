@@ -1696,6 +1696,8 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../../audio-decode/core-rust/NOTICE.md",
+        "../../audio-decode/core-rust/LICENSES/oggdec-MIT.txt",
         "../../third-party-notices/core/package.json",
         "../../third-party-notices/core/rolldown.browser.config.ts",
         "../../third-party-notices/core/src/**",
@@ -5981,6 +5983,33 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# Type-check the notice generator used by both products. This Rust crate has no tsconfig.
+adhoc_tool(
+    name="lint.types",
+    runnable="//:node",
+    args=[
+        "../../monorepo-task/core-exec/src/tsrs-filter.ts",
+        "--ignoreConfig",
+        "--noEmit",
+        "--allowImportingTsExtensions",
+        "--module",
+        "nodenext",
+        "--target",
+        "esnext",
+        "--types",
+        "node",
+        "bin/third-party-notices.ts",
+    ],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME"],
     timeout=900,
     log_output=True,
 )
