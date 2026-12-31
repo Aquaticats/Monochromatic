@@ -46,13 +46,15 @@ const SCOPE_OPTIONS: readonly string[] = [
 
 /**
  Answers of the scope question, by the environment settings it reads, so one
- process asks the user manager once.
+ process asks a user manager that said yes once. A no is not kept: a manager that
+ was only busy answers later, and a long-lived process would go without scopes
+ for its whole life.
  */
 const SCOPE_QUESTION_ANSWERS = new Map<string, Promise<boolean>>();
 
 /**
- Tells whether a scope can be made in one environment, asking at most once per
- process for the same settings.
+ Tells whether a scope can be made in one environment, asking until the first yes
+ for the same settings.
 
  @param environment - environment the command will run in
 
@@ -100,6 +102,7 @@ async function scopeCanBeMade(environment: Readonly<NodeJS.ProcessEnv>,): Promis
         l,
       },)
         .debug(`the connection stands in this call's control group, no scope can be made: ${caughtValueText(error,)}`,);
+      SCOPE_QUESTION_ANSWERS.delete(key,);
       return false;
     }
   })();
