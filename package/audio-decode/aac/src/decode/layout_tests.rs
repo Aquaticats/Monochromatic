@@ -52,6 +52,33 @@ fn pce_height_extension_with_valid_crc() {
     assert_eq!(height_extension(b"Encoded by", 4), None);
 }
 
+/// A speaker group that cannot be paired must abandon the whole sniff
+/// instead of returning a partial mask and leaving the later rows unplaced.
+#[test]
+fn unpaired_back_speakers_keep_the_program_order() {
+    use crate::decode::layout_channel_sniffing::sniff_channel_order;
+    let mut map = vec![
+        Tag {
+            syn_ele: TYPE_SCE,
+            id: 0,
+            pos: POS_FRONT,
+        },
+        Tag {
+            syn_ele: TYPE_SCE,
+            id: 1,
+            pos: POS_BACK,
+        },
+        Tag {
+            syn_ele: TYPE_CPE,
+            id: 0,
+            pos: POS_BACK,
+        },
+    ];
+    let before = map.clone();
+    assert_eq!(sniff_channel_order(&mut map), 0);
+    assert_eq!(map, before);
+}
+
 #[test]
 fn mono_and_stereo_are_identity() {
     assert_eq!(order(1), vec![(TYPE_SCE, 0, 0)]);
