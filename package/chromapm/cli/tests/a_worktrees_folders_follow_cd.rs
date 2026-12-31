@@ -286,6 +286,19 @@ fn run_chromapm(
 }
 
 /// What:
+/// Answers the mode bits of a file or folder.
+/// Why:
+/// The record stands in a private folder with mode `0600` and the folders above it are `0700`.
+fn mode_bits(path: &Path) -> u32 {
+    use std::os::unix::fs::PermissionsExt;
+    return fs::metadata(path)
+        .expect("the path exists")
+        .permissions()
+        .mode()
+        & 0o777;
+}
+
+/// What:
 /// The text a command printed on both streams.
 /// Why:
 /// A failing assertion carries the command's own words,
@@ -468,16 +481,25 @@ fn a_plain_git_worktree_borrows_after_one_allow_command() {
     let allowed: Output = run_chromapm(
         &fixture,
         &worktree,
-        &[
-            "allow",
-            "--same-allowance-as",
-            &main_text,
-            "--yes",
-        ],
+        &["allow", "--same-allowance-as", &main_text, "--yes"],
     );
     assert!(allowed.status.success(), "{}", said(&allowed));
     let record: PathBuf = same_allowance_record(&fixture.state, &worktree);
     assert!(record.is_file(), "the allow command wrote the record");
+    assert_eq!(mode_bits(&record), 0o600, "the record is mode 0600");
+    let mut folder: Option<&Path> = record.parent();
+    while let Some(current) = folder {
+        if current == fixture.state {
+            break;
+        }
+        assert_eq!(
+            mode_bits(current),
+            0o700,
+            "the folder {} below the state folder is 0700",
+            current.display()
+        );
+        folder = current.parent();
+    }
     let main_scripts: String = fixture.project.join("scripts").display().to_string();
     for shell in SHELLS {
         let output: String = shell_entering(&fixture, shell, &worktree, "borrowed");
@@ -494,10 +516,7 @@ fn a_plain_git_worktree_borrows_after_one_allow_command() {
     let allowed_own: Output = run_chromapm(&fixture, &own, &["allow", "--yes"]);
     assert!(allowed_own.status.success(), "{}", said(&allowed_own));
     for shell in SHELLS {
-        let commands: String = format!(
-            "{}\ninner-tool\n",
-            cd_variable(shell, "TARGET")
-        );
+        let commands: String = format!("{}\ninner-tool\n", cd_variable(shell, "TARGET"));
         let output: String = shell_hooks::run_shell(
             &fixture,
             shell,
@@ -543,6 +562,28 @@ fn a_revoked_donor_and_a_chain_of_borrowed_allowances_give_nothing() {
             "{shell}: a chain of borrowed allowances reached the main folder:\n{last_output}"
         );
     }
+    let third: PathBuf = fixture.directory.path().join("third");
+    fs::create_dir_all(&third).expect("make a third folder");
+    write_list(&third, "inner-scripts\n");
+    let refused: Output = run_chromapm(
+        &fixture,
+        &third,
+        &[
+            "allow",
+            "--same-allowance-as",
+            &middle.display().to_string(),
+            "--yes",
+        ],
+    );
+    assert!(
+        !refused.status.success(),
+        "a folder that only borrows must not lend its donor: {}",
+        said(&refused)
+    );
+    assert!(
+        !same_allowance_record(&fixture.state, &third).exists(),
+        "the refused chain wrote no record"
+    );
     let forbidden: Output = run_chromapm(&fixture, &fixture.project, &["forbid"]);
     assert!(forbidden.status.success(), "{}", said(&forbidden));
     for shell in SHELLS {
@@ -734,6 +775,20 @@ fn doctor_reports_the_borrowed_folder_from_the_record() {
         text.contains(&main_text) && text.contains("borrows"),
         "doctor did not name the borrowed donor folder:\n{text}"
     );
+    let written: PathBuf = fixture.directory.path().join("written");
+    fs::create_dir_all(&written).expect("make a folder with a written record");
+    write_list(&written, "inner-scripts\n");
+    let written_record: PathBuf = same_allowance_record(&fixture.state, &written);
+    fs::create_dir_all(written_record.parent().expect("a record folder"))
+        .expect("make the record folder");
+    fs::write(&written_record, format!("{main_text}\n"))
+        .expect("write a record ending in a line break");
+    let written_doctor: Output = run_chromapm(&fixture, &written, &["doctor"]);
+    let written_text: String = said(&written_doctor);
+    assert!(
+        written_text.contains(&main_text) && written_text.contains("borrows"),
+        "doctor did not read a person-written record ending in a line break:\n{written_text}"
+    );
     let forged: PathBuf = fixture.directory.path().join("forged");
     fs::create_dir_all(&forged).expect("make the forged folder");
     write_list(&forged, "scripts\n");
@@ -764,7 +819,11 @@ fn install_same_allowance_as_writes_the_record_and_the_old_command_still_allows_
         r#"{"schemaVersion":1,"environment":{"folders":["scripts"]}}"#,
     )
     .expect("write the main plan");
-    for folder in [fixture.project.clone(), fixture.directory.path().join("dest"), fixture.directory.path().join("old")] {
+    for folder in [
+        fixture.project.clone(),
+        fixture.directory.path().join("dest"),
+        fixture.directory.path().join("old"),
+    ] {
         fs::create_dir_all(&folder).expect("make a checkout folder");
         fs::write(
             folder.join("chromapm.plan.jsonc"),

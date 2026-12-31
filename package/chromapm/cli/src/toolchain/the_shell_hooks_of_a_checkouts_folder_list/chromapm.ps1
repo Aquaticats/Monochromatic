@@ -73,7 +73,7 @@ function __chromapm_read_file {
 # What:
 #   Removes one trailing line end (a CRLF pair or a lone LF or CR) from a text.
 # Why:
-#   Git ends the `.git` file and the back pointer with a line break,
+#   A person may write the donor path in the record as one line,
 #   and the value used as a path is the text before it.
 #
 # In TS you'd write (pseudocode):
@@ -97,78 +97,55 @@ function __chromapm_without_line_end {
 }
 
 # What:
-#   Answers the main checkout of a linked Git worktree from this checkout's `.git` file and back pointer,
-#   or `$null` when this folder is not a linked worktree.
+#   Answers the donor folder recorded for this folder in the state folder,
+#   or `$null` when no record stands there.
 # Why:
-#   Rules 3 and 4 let a linked worktree borrow an allowed main checkout's folder allowance,
-#   and the back pointer under `.git/worktrees/<name>/gitdir` proves the `.git` file belongs to this folder.
+#   Rules 3 and 4 let a folder borrow the allowed folders of the donor its private record names,
+#   and the record stands in the person's state folder rather than in any `.git` file.
 #   It reads plain text with .NET file calls, so no program and no regular expression engine is started.
 #
 # In TS you'd write (pseudocode):
 # ```ts
-# function linkedWorktreeMain(root: string, rootPhys: string): string | null {
-#   const file = join(rootPhys, '.git');
+# function borrowedDonor(rootPhys: string, stateHome: string): string | null {
+#   const relative = rootPhys.startsWith('/') ? rootPhys.slice(1) : rootPhys;
+#   const file = stateHome + '/monochromatic-dev/allowed-lists/' + relative + '/same-allowance-as';
 #   if (!isFile(file)) return null;
-#   const line = withoutOneLineEnd(readFile(file));
-#   if (!line.startsWith('gitdir: ')) return null;
-#   const gitdir = line.slice('gitdir: '.length);
-#   if (!gitdir.startsWith('/')) return null;
-#   for (const segment of gitdir.slice(1).split('/')) if (!segment || segment === '.' || segment === '..') return null;
-#   const marker = '/.git/worktrees/';
-#   const at = gitdir.lastIndexOf(marker);
-#   if (at <= 0) return null;
-#   const main = gitdir.slice(0, at);
-#   const name = gitdir.slice(at + marker.length);
-#   if (!name || name.includes('/') || name === '.' || name === '..') return null;
-#   const back = withoutOneLineEnd(readFile(join(gitdir, 'gitdir')));
-#   if (back !== join(rootPhys, '.git') && back !== join(root, '.git')) return null;
-#   return main;
+#   let donor = readFile(file);
+#   if (!isDirectory(donor)) donor = withoutOneLineEnd(donor);
+#   if (!donor.startsWith('/') || donor.endsWith('/') || donor.includes('//')) return null;
+#   for (const segment of donor.slice(1).split('/')) if (!segment || segment === '.' || segment === '..') return null;
+#   return donor;
 # }
 # ```
-function __chromapm_linked_worktree_main {
-  param([string]$root, [string]$root_phys)
-  $git_file = __chromapm_join $root_phys '.git'
-  if (-not [System.IO.File]::Exists($git_file)) {
+function __chromapm_borrowed_donor {
+  param([string]$root_phys, [string]$state_home)
+  $relative = $root_phys
+  if ($relative.StartsWith('/')) {
+    $relative = $relative.Substring(1)
+  }
+  $record_file = $state_home + '/monochromatic-dev/allowed-lists/' + $relative + '/same-allowance-as'
+  if (-not [System.IO.File]::Exists($record_file)) {
     return $null
   }
-  if (-not (__chromapm_read_file $git_file)) {
+  if (-not (__chromapm_read_file $record_file)) {
     return $null
   }
-  $git_line = __chromapm_without_line_end $global:__chromapm_read_text
-  if (-not $git_line.StartsWith('gitdir: ', [System.StringComparison]::Ordinal)) {
+  $donor = $global:__chromapm_read_text
+  if (-not [System.IO.Directory]::Exists($donor)) {
+    $donor = __chromapm_without_line_end $donor
+  }
+  if (-not $donor.StartsWith('/', [System.StringComparison]::Ordinal)) {
     return $null
   }
-  $gitdir = $git_line.Substring(8)
-  if (-not $gitdir.StartsWith('/', [System.StringComparison]::Ordinal)) {
+  if ($donor.EndsWith('/') -or $donor.IndexOf('//') -ge 0) {
     return $null
   }
-  foreach ($segment in $gitdir.Substring(1).Split([char]'/')) {
+  foreach ($segment in $donor.Substring(1).Split([char]'/')) {
     if ($segment.Length -eq 0 -or $segment -ceq '.' -or $segment -ceq '..') {
       return $null
     }
   }
-  $marker = '/.git/worktrees/'
-  $at = $gitdir.LastIndexOf($marker, [System.StringComparison]::Ordinal)
-  if ($at -le 0) {
-    return $null
-  }
-  $main = $gitdir.Substring(0, $at)
-  $name = $gitdir.Substring($at + $marker.Length)
-  if ($name.Length -eq 0 -or $name.IndexOf('/') -ge 0 -or $name -ceq '.' -or $name -ceq '..') {
-    return $null
-  }
-  $back_file = __chromapm_join $gitdir 'gitdir'
-  if (-not [System.IO.File]::Exists($back_file)) {
-    return $null
-  }
-  if (-not (__chromapm_read_file $back_file)) {
-    return $null
-  }
-  $back = __chromapm_without_line_end $global:__chromapm_read_text
-  if ($back -cne (__chromapm_join $root_phys '.git') -and $back -cne (__chromapm_join $root '.git')) {
-    return $null
-  }
-  return $main
+  return $donor
 }
 
 # What:
@@ -481,12 +458,17 @@ function __chromapm_physical_path {
 #
 # In TS you'd write (pseudocode):
 # ```ts
-# function warnNotAllowed(root: string): void {
-#   process.stderr.write(`chromapm: ${root} has a folders list that is not allowed on this computer. Type: chromapm allow\n`);
+# function warnNotAllowed(root: string, kind: number): void {
+#   if (kind === 2) process.stderr.write(`chromapm: ${root} is a worktree with no borrowed folders on this computer. Type: chromapm allow\n`);
+#   else process.stderr.write(`chromapm: ${root} has a folders list that is not allowed on this computer. Type: chromapm allow\n`);
 # }
 # ```
 function __chromapm_warn_not_allowed {
-  param([string]$root)
+  param([string]$root, [int]$kind)
+  if ($kind -eq 2) {
+    [System.Console]::Error.WriteLine('chromapm: ' + $root + ' is a worktree with no borrowed folders on this computer. Type: chromapm allow')
+    return
+  }
   [System.Console]::Error.WriteLine('chromapm: ' + $root + ' has a folders list that is not allowed on this computer. Type: chromapm allow')
 }
 
@@ -617,9 +599,9 @@ function __chromapm_refresh {
       $apply_key = $list_key
       $apply_allowed = 1
     } else {
-      $main_raw = __chromapm_linked_worktree_main $root $root_phys
+      $donor_raw = __chromapm_borrowed_donor $root_phys $state_home
       $forbidden = 0
-      if ($null -ne $main_raw) {
+      if ($null -ne $donor_raw) {
         $relative = $root_phys
         if ($relative.StartsWith('/')) {
           $relative = $relative.Substring(1)
@@ -628,28 +610,28 @@ function __chromapm_refresh {
           $forbidden = 1
         }
       }
-      if ($null -ne $main_raw -and $forbidden -eq 0) {
-        $main_phys = ''
-        $main_text = ''
-        $main_key = ''
-        $main_allowed = 0
-        if ([System.IO.Directory]::Exists($main_raw)) {
-          $main_phys = __chromapm_physical_path $main_raw
-          if ($main_phys.Length -gt 0) {
-            $main_list = __chromapm_join $main_phys '.chromapm/environment.list'
-            if ([System.IO.File]::Exists($main_list)) {
-              if (__chromapm_read_file $main_list) {
-                $main_text = $global:__chromapm_read_text
-                $main_key = $global:__chromapm_read_base64
-                $main_relative = $main_phys
-                if ($main_relative.StartsWith('/')) {
-                  $main_relative = $main_relative.Substring(1)
+      if ($null -ne $donor_raw -and $forbidden -eq 0) {
+        $donor_phys = ''
+        $donor_text = ''
+        $donor_key = ''
+        $donor_allowed = 0
+        if ([System.IO.Directory]::Exists($donor_raw)) {
+          $donor_phys = __chromapm_physical_path $donor_raw
+          if ($donor_phys.Length -gt 0) {
+            $donor_list = __chromapm_join $donor_phys '.chromapm/environment.list'
+            if ([System.IO.File]::Exists($donor_list)) {
+              if (__chromapm_read_file $donor_list) {
+                $donor_text = $global:__chromapm_read_text
+                $donor_key = $global:__chromapm_read_base64
+                $donor_relative = $donor_phys
+                if ($donor_relative.StartsWith('/')) {
+                  $donor_relative = $donor_relative.Substring(1)
                 }
-                $main_allowed_file = $state_home + '/monochromatic-dev/allowed-lists/' + $main_relative + '/list'
-                if ([System.IO.File]::Exists($main_allowed_file)) {
-                  if (__chromapm_read_file $main_allowed_file) {
-                    if ($main_key -ceq $global:__chromapm_read_base64) {
-                      $main_allowed = 1
+                $donor_allowed_file = $state_home + '/monochromatic-dev/allowed-lists/' + $donor_relative + '/list'
+                if ([System.IO.File]::Exists($donor_allowed_file)) {
+                  if (__chromapm_read_file $donor_allowed_file) {
+                    if ($donor_key -ceq $global:__chromapm_read_base64) {
+                      $donor_allowed = 1
                     }
                   }
                 }
@@ -657,20 +639,20 @@ function __chromapm_refresh {
             }
           }
         }
-        if ($main_allowed -eq 1) {
-          if ($has_list -eq 1 -and $list_key -ceq $main_key) {
-            # What: rule 3: the worktree's own list has the bytes the main checkout's allowed copy holds.
+        if ($donor_allowed -eq 1) {
+          if ($has_list -eq 1 -and $list_key -ceq $donor_key) {
+            # What: rule 3: this folder's own list has the bytes the donor's allowed copy holds.
             # Why: the person allowed exactly these relative folders for this repository.
             $base_phys = $root_phys
             $apply_text = $list_text
             $apply_key = $list_key
             $apply_allowed = 1
           } else {
-            # What: rule 4: the worktree uses the main checkout's allowed list.
-            # Why: nobody can allow each worktree made each day, and the main checkout's allowance covers its worktrees.
-            $base_phys = $main_phys
-            $apply_text = $main_text
-            $apply_key = $main_key
+            # What: rule 4: this folder uses the donor's allowed list.
+            # Why: the person recorded that this folder may do what the donor may.
+            $base_phys = $donor_phys
+            $apply_text = $donor_text
+            $apply_key = $donor_key
             $apply_allowed = 1
             if ($has_list -eq 1 -and $is_agent -eq 0) {
               $hintable = 1
@@ -679,16 +661,20 @@ function __chromapm_refresh {
         }
       }
       if ($apply_allowed -eq 0 -and $has_list -eq 1) {
-        # What: rule 5, or a worktree whose own list is not allowed and whose main checkout is not allowed either.
+        # What: rule 5, or a folder whose own list is not allowed and whose donor is not allowed either.
         # Why: a person needs the one thing to type, and an agent shell gets the hint as before.
         $hintable = 1
+      } elseif ($apply_allowed -eq 0 -and $has_list -eq 0 -and [System.IO.File]::Exists($root_phys + '/.git')) {
+        # What: a plain Git worktree with no record and no list gets the one-line allow hint.
+        # Why: a worktree Git made needs one `chromapm allow` and nothing borrowed yet.
+        $hintable = 2
       }
     }
   }
   if ($root_phys -ceq $global:__chromapm_applied_root -and $base_phys -ceq $global:__chromapm_applied_base -and $apply_allowed -eq $global:__chromapm_applied_allowed -and $apply_key -ceq $global:__chromapm_applied_text -and $list_key -ceq $global:__chromapm_applied_own -and $hintable -eq $global:__chromapm_applied_hintable) {
-    if ($hintable -eq 1) {
+    if ($hintable -gt 0) {
       if ($global:__chromapm_hinted_root -cne $root_phys) {
-        __chromapm_warn_not_allowed $root_phys
+        __chromapm_warn_not_allowed $root_phys $hintable
         $global:__chromapm_hinted_root = $root_phys
       }
     } else {
@@ -710,8 +696,8 @@ function __chromapm_refresh {
   if ($root_phys.Length -eq 0) {
     return
   }
-  if ($hintable -eq 1) {
-    __chromapm_warn_not_allowed $root_phys
+  if ($hintable -gt 0) {
+    __chromapm_warn_not_allowed $root_phys $hintable
     $global:__chromapm_hinted_root = $root_phys
   }
   if ($apply_allowed -eq 0) {
