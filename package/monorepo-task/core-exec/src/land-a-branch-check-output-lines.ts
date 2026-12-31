@@ -424,19 +424,13 @@ export async function textOfCheck({
      */
     const relative = wholeLine.slice(wholePrefix.length,)
       .trim();
-    try {
-      return await readFile(
-        join(
-          worktree,
-          relative,
-        ),
-        'utf8',
-      );
-    }
-    catch (error) {
-      // A stand-in quick-checks runner prints its output without writing the log the real command writes.
-      void String(error,);
-    }
+    return await readFile(
+      join(
+        worktree,
+        relative,
+      ),
+      'utf8',
+    );
   }
   return reasons
     .filter(function isOutputLine(line: string,): boolean {
