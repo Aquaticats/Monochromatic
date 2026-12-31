@@ -1,9 +1,9 @@
 /**
- The five drift checks of the one push-checks workflow: the programs each one runs, and the sentence that repairs what it
+ The drift checks of the one push-checks workflow: the programs each one runs, and the sentence that repairs what it
  finds.
 
  The replaced `advisory-core.yml` printed its remedy as an `::error::` annotation from the same shell step that ran the
- check. A new workflow file's step budget is two code lines and no shell construct, so the five checks and their remedies
+ check. A new workflow file's step budget is two code lines and no shell construct, so the checks and their remedies
  live here, and what is checked is that each one runs the commands the replaced step ran, in order.
 
  @module
@@ -49,7 +49,7 @@ await describe({
       name: 'DRIFT_CHECKS',
       children: [
         it({
-          name: 'names the five checks the check chooser selected, each with the commands its replaced step ran and a remedy that names the task that repairs it',
+          name: 'names the checks the check chooser selected, each with the commands its replaced step ran and a remedy that names the task that repairs it',
           fn: async () => {
             expect(DRIFT_CHECKS.map(function nameOf(check,): string {
               return check.name;

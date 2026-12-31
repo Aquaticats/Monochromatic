@@ -313,11 +313,11 @@ function checkOfFastSubsetTask(task: FastSubsetTask,): PushCheck {
 //region The quick checks
 
 /**
- The drift checks of the push-checks workflow: the four `.github/workflows/advisory-core.yml` ran before it replaced it on
- 2026-12-06, and the sandbox dependency manifest check added after a merge that changed `pnpm-lock.yaml` without
- `sandbox-deps.json` reached `main` through the quick job.
+ The drift checks of the push-checks workflow: those `.github/workflows/advisory-core.yml` ran before this workflow
+ replaced it on 2026-12-06, and the sandbox dependency manifest check. A plain merge skips the quick checks of a landing,
+ and one of 2026-12-31 brought a changed `pnpm-lock.yaml` to `main` without its `sandbox-deps.json`.
 
- Each of the first four reads committed outputs rather than a range: `file-enforcer` renders the files it owns,
+ Each but the last reads committed outputs rather than a range: `file-enforcer` renders the files it owns,
  `chromapm` compares the plan with the lock, `pnpr` renders its own configuration, and the local pass reads the tree after
  the install. The gate read of the plan put scoping them to rest: a drift check that skips the tree it should have
  compared proves nothing, so they run at every head and their range is only what the reader is told. The sandbox

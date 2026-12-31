@@ -1,5 +1,5 @@
 /**
- The five drift checks of `.github/workflows/push-checks.yml`, run as one step each.
+ The drift checks of `.github/workflows/push-checks.yml`, run as one step each.
 
  A drift check compares what a tool renders with what the commit holds, and a reader of the run needs the command that
  repairs it: the replaced `advisory-core.yml` printed that `::error::` line from its own shell step. A new workflow file's
@@ -18,7 +18,7 @@ import {
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
 
-//region The five checks
+//region The drift checks
 
 /**
  One program a drift check runs, and what a failure of it tells the reader to do.
@@ -57,7 +57,7 @@ export type DriftCheck = {
 };
 
 /**
- The five drift checks, by the name the workflow gives each one.
+ The drift checks, by the name the workflow gives each one.
  */
 export const DRIFT_CHECKS: readonly DriftCheck[] = [
   {
@@ -166,7 +166,7 @@ export function checkNamed({ name, }: { readonly name: string; },): DriftCheck {
     .join(', ')}`,);
 }
 
-//endregion The five checks
+//endregion The drift checks
 
 //region Running one check
 

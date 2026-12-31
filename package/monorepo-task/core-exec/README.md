@@ -2411,7 +2411,7 @@ no reviewer from another vendor has read it.
   fetches `main` and the commit each quick check starts at when its range is a commit,
   then runs the scan,
   the lint of the changed static files,
-  the five drift checks,
+  the drift checks,
   the root lint tasks after the dependency preparation,
   `catalog-specifiers` when the check chooser selects it,
   and the container-limit ledger test,
@@ -2630,7 +2630,7 @@ no reviewer from another vendor has read it.
   chain,
   substitution or separator.
   `ci-push-checks-lint-changed.ts` holds the changed-file selection the replaced `advisory-core.yml` wrote in shell,
-  `ci-push-checks-drift-check.ts` holds the five drift checks and the sentence that repairs each,
+  `ci-push-checks-drift-check.ts` holds the drift checks and the sentence that repairs each,
   and `forbidden-strings-cli-install.ts` holds the scanner's release download and provenance check.
 - `src/push-checks-workflow.unit.test.ts` pins the file:
   the triggers,

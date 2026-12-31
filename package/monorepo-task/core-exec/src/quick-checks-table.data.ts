@@ -281,16 +281,15 @@ async function workflowFolderTests(
 
 //endregion The checks that look at a file's text
 
-//region The command the two Pants checks run
+//region The commands the two Pants checks and the sandbox manifest check run
 
 /**
  Check `sandbox-deps.json` against the manifest built from `pnpm-lock.yaml`.
  */
-const CHECK_BUILDS_COMMAND: Command = [
-  PANTS,
-  '--no-pantsd',
-  'run',
-  '//package/monorepo-task/pants-build:check.builds',
+const SANDBOX_DEPS_CHECK_COMMAND: Command = [
+  NODE,
+  'package/monorepo-task/pants-build/src/generate.ts',
+  '--check',
 ];
 
 /**
@@ -313,7 +312,7 @@ const SANDBOXED_EXTENSION_COMMAND: Command = [
   '//package/pi-plugin/openai-fast:verify.extension',
 ];
 
-//endregion The command the two Pants checks run
+//endregion The commands the two Pants checks and the sandbox manifest check run
 
 //region Every quick check
 
@@ -399,7 +398,7 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
       'sandbox-deps.json',
       'package/monorepo-task/pants-build/src/',
     ],
-    runs: [CHECK_BUILDS_COMMAND,],
+    runs: [SANDBOX_DEPS_CHECK_COMMAND,],
   },
   {
     name: 'the sandboxed tasks that load package/test-harness/core sources',
