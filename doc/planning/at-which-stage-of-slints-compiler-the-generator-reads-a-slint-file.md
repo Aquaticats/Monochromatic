@@ -1466,12 +1466,13 @@ These follow D214 and the rules above:
   `Cell`,
   `Info`) are a proposed shape;
   they may be renamed without changing the one-composable-per-component rule.
-- The slow-list audit on the emulator remains open and is not claimed here:
-  the trial's `SongList.kt` built only rows in view
-  (`built_count` from pane height and `first_row` from the scroll position),
-  so rows kept alive was not the cause
-  (corrected on 2026-12-31T14:50:03-05:00);
-  why its frames took longer is still unknown and belongs to the separate measurement.
+- Why the generated list of the trial drew its frames slower is measured in
+  [the frame-work audit record](../audit/music-player-generated-list-frame-work-2026-12-31.md):
+  its rows had no key of their own,
+  so when a song left at the top every row in view laid out its text again.
+  Every row of a generated list therefore carries the key of its item.
+  With the key the list still took about twice as long as the handwritten one,
+  and that rest is open.
 
 ## What was checked and by whom
 
