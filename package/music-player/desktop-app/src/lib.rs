@@ -1387,7 +1387,7 @@ mod test_scratch;
 /// Why:
 /// the sound-output tests need a sound server of their own,
 /// and the engine's real-sound test uses the same one.
-#[cfg(all(test, target_os = "linux", not(feature = "alsa-fallback")))]
+#[cfg(all(test, target_os = "linux"))]
 #[path = "output_pipewire_private_server.rs"]
 pub(crate) mod private_server;
 
