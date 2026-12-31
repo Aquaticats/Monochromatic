@@ -1,129 +1,142 @@
-# `unsafe` in rusty_aac
+# `unsafe` in the AAC decoder
 
 **Last audited**:
-2026-11-21 (DCT-IV rotation twins row;
-2026-10-04 use-protection-please,
-H-16).
+2026-12-31 (moved from the shared crate's vendor folder;
+edition 2024 explicit blocks for all unsafe functions).
 **Policy**:
-`unsafe` exists
-for exactly two purposes — explicit SIMD intrinsics,
-and filling freshly allocated
-capacity without a redundant zero fill.
-No FFI,
+`unsafe` exists for two purposes only:
+explicit SIMD intrinsics and filling freshly allocated capacity without a zero fill.
+There is no FFI,
 no `transmute`,
 no `static mut`,
-no
-`Box::leak`,
-no manual `Send`/`Sync`.
-Every `unsafe` block carries a `// SAFETY:`
-comment with its bounds argument;
-every `unsafe fn` carries a `# Safety` section
-(both enforced in CI by `tools/hardening/aac_pattern_rules.py`,
-rules R1/R2).
+no `Box::leak` and no manual `Send` or `Sync`.
+Every `unsafe` block carries a `// SAFETY:` comment with its bounds argument.
+Every `unsafe fn` carries a `# Safety` section.
 
-Building with `--no-default-features` removes every SIMD kernel:
-the remaining
-`unsafe` is class 2 only.
+Building with `--no-default-features` removes every SIMD kernel.
+The remaining `unsafe` is class 2 only.
 
-## Class 1 — SIMD kernels
+## Class 1: SIMD kernels
 
-Each kernel is a twin of a safe scalar function that stays in the tree as its
-**oracle** (`*_matches_scalar` tests compare `to_bits()`;
-the twins perform the
-scalar's exact products and sums in the same order,
-separate multiply and add,
-never FMA,
-so they are bit-identical by construction).
-The scalar function is also
-the fallback on every CPU without the ISA.
+Each kernel is a twin of a safe scalar function that stays in the tree as its oracle.
+The `*_matches_scalar` tests compare the twins to that oracle with `to_bits()`;
+the twins perform the same products and sums in the same order,
+with separate multiply and add and never FMA,
+so they are bit-identical by construction.
+The scalar function is also the fallback on every CPU without the ISA.
 
 The two obligations,
-and how each is discharged:
+and how they are discharged:
 
 1. **The ISA is present.**
-   AVX / AVX2 / AVX-512 are detected at runtime once
-   (`is_x86_feature_detected!`,
-   cached in the plan or a `OnceLock`) and every call
-   into a `#[target_feature]` function sits behind that flag.
-   SSE2 and NEON are
-   baseline on x86-64 and AArch64 respectively.
+   AVX is detected at runtime once with `is_x86_feature_detected!`,
+   cached in the plan or a `OnceLock`,
+   and every call into a `#[target_feature]` function sits behind that flag.
+   SSE2 and NEON are baseline on x86-64 and AArch64 respectively.
 2. **Every access is in bounds.**
-   Operands are fixed-size arrays (`[f32; 64]`,
-   `[Cpx; 64]`,
-   `[f32; 128]`) or slices the safe dispatcher re-bounds to the exact
-   length the kernel reads immediately before the call.
-   Pointer offsets are
-   functions of loop counters and those lengths — never of stream data.
-   Table
-   indices come from internal tables (`bitrev`,
-   twiddles) whose sizes are fixed at
-   plan construction.
+   Operands are fixed-size arrays or slices the safe dispatcher re-bounds to the
+   exact length the kernel reads immediately before the call.
+   Pointer offsets are functions of loop counters and those lengths,
+   never of stream data.
+   Table indices come from internal tables whose sizes are fixed at plan construction.
 
-| File | Kernel(s) | Bound (set by the safe caller) | Oracle test |
-|---|---|---|---|
-| `src/dsp.rs` | `Radix2Fft::run_avx`, `run_neon` (FFT under every IMDCT and both SBR QMF banks) | `buf` re-sliced to `n`; twiddles `stw.len() == n - 2` by construction | `fft_simd_matches_scalar`, `run_bitrev_matches_run` |
-| `src/dsp.rs` | `Pow2Dct4::rotate_in_sse`, `post_sse`, `dct4_post_sse` (IMDCT and QMF-synthesis DCT-IV pre/post rotations) | `x` re-sliced to `l = 2m`, `v`/`out` to `m`/`2m` by the dispatcher, `m % 4 == 0` | `imdct_rotations_sse_match_scalar`, `dct4_and_imdct_half_match_reference` |
-| `src/decode/synth.rs` | `fmul_window_sse`, `fmul_window_neon` (IMDCT overlap window) | all four slices re-sliced to `len` / `2·len` | `fmul_window_matches_reference` |
-| `src/sbr/qmf.rs` | `qmf_window_sse/_avx/_neon` (synthesis window), `ana_fold_avx` (analysis window + fold + pre-twiddle), `ana_post_avx` (analysis post-twiddle), `split_slot_avx`, `dct_post_avx` | `vb` / `win` re-sliced to `20·b` / `10·b`; `seg` to 320; fixed arrays elsewhere | `qmf_window_matches_scalar` (also the SSE twin directly), `ana_fold_matches_scalar`, `ana_post_matches_scalar`, `split_slot_matches_scalar`, `dct_post_matches_scalar` |
-| `src/sbr/dec.rs` | `hf_sums_avx` (inverse-filter covariance window sums, eight bands per pass) | `rows`/`out` sliced to exactly 8 by the caller; reads `rows[r][i]`, `r < 8`, `i < 40`, with unaligned 64-bit loads | `hf_sums_avx_matches_scalar` |
-| `src/encode.rs` | `quantize_band_avx2` (and its frame loop `quantize_bands_avx2`), `quantize_band_avx512` (opt-in feature), `xpow_avx2_raw` | `pow` / `sign` re-sliced to `out.len()` in `quantize_band`, and each band sliced with checked indexing in `quantize_bands_avx2`; `xpow_avx2_raw` writes `spec.len()` elements of capacity reserved for exactly that | `quantize_simd_matches_scalar`, `quantize_frame_matches_per_band_scalar`, `xpow_avx2_matches_scalar_with_tail` |
+### `src/dsp.rs`
 
-## Class 2 — filling fresh capacity
+- `Radix2Fft::run_avx`,
+  `Radix2Fft::stages_avx` and `Radix2Fft::run_neon`
+  are the FFT under every IMDCT and both SBR QMF banks.
+  The caller re-bounds `buf` to `n`,
+  and `stw.len() == n - 2` by construction.
+  Oracle tests:
+  `fft_simd_matches_scalar` and `run_bitrev_matches_run`.
+- `Pow2Dct4::rotate_in_sse`,
+  `Pow2Dct4::post_sse` and `Pow2Dct4::dct4_post_sse`
+  are the IMDCT and QMF-synthesis DCT-IV pre-rotations and post-rotations.
+  The dispatcher re-slices `x` to `l = 2m` and `v`/`out` to `m`/`2m`,
+  with `m % 4 == 0`.
+  Oracle tests:
+  `imdct_rotations_sse_match_scalar` and
+  `dct4_and_imdct_half_match_reference`.
+
+### `src/decode/synth.rs`
+
+- `fmul_window_sse` and `fmul_window_neon` are the IMDCT overlap window.
+  All four slices are re-sliced to `len` and `2 * len`.
+  The NEON helper `rev4` is register-only.
+  Oracle test:
+  `fmul_window_matches_reference`.
+
+### `src/sbr/qmf.rs`
+
+- `ana_fold_avx` is the analysis window,
+  fold and pre-twiddle;
+  `ana_post_avx` is the analysis post-twiddle.
+  `seg` is sliced to 320,
+  `a` has fixed 64 entries,
+  and the twiddle vectors have fixed lengths.
+  Oracle tests:
+  `ana_fold_matches_scalar` and `ana_post_matches_scalar`.
+- `split_slot_avx` splits a synthesis slot into real and imaginary arrays.
+  `slot.len() % 8 == 0` and `slot.len() <= 64`.
+  Oracle test:
+  `split_slot_matches_scalar`.
+- `dct_post_avx` is the synthesis butterfly over fixed-size arrays.
+  Oracle test:
+  `dct_post_matches_scalar`.
+- `qmf_window_sse`,
+  `qmf_window_avx` and `qmf_window_neon` are the synthesis
+  window.
+  `vb` and `win` are re-sliced to `20 * bands` and `10 * bands`.
+  Oracle test:
+  `qmf_window_matches_scalar`.
+
+### `src/sbr/dec.rs`
+
+- `hf_sums_avx` computes inverse-filter covariance window sums for eight bands.
+  The caller slices `rows` and `out` to exactly eight entries.
+  It reads `rows[r][i]` for `r < 8` and `i < 40` with unaligned 64-bit loads.
+  Oracle test:
+  `hf_sums_avx_matches_scalar`.
+
+## Class 2: filling fresh capacity
 
 Hot paths that compute every element of a new buffer write into
-`Vec::with_capacity` / `MaybeUninit` storage instead of zero-filling it first,
-then
-publish the length.
-The obligation is that **every element is written before the
-length is set or the slice is viewed as initialised**;
-each site's SAFETY comment
-states why.
+`Vec::with_capacity` or `MaybeUninit` storage instead of zero-filling it first,
+then publish the length.
+The obligation is that every element is written before the length is set
+or the slice is viewed as initialised.
+Each site's `// SAFETY:` comment states why.
 
-| File | Site | Why every element is written |
-|---|---|---|
-| `src/dsp.rs` | `mdct_fast` FFT buffers `re` / `im` | the pre-rotation loop writes index `p` for every `p < m` |
-| `src/dsp.rs` | `mdct_fast` output | `2p` covers the even indices, `L-1-2p` the odd ones, `L = 2M` |
-| `src/dsp.rs` | `Pow2Dct4::rotate_in_uninit` (IMDCT scratch) | `pre` and the pairs of `x` have `m` entries; the loop writes all `m` |
-| `src/encode.rs` | `analyze_long` windowed input | both halves written for every `n < FRAME_LEN` |
-| `src/encode.rs` | `Xpow::new` (AVX2 path) | `xpow_avx2_raw` writes all `n` elements of both buffers |
+### `src/dsp.rs`
 
-Measured value of the class (callgrind Ir,
-the memory-copies round):
-IMDCT scratch
-LC −1.8%;
-encoder MDCT / Xpow / long window −0.4% to −1.2% per site.
+- `mdct_fast` FFT buffers `re` and `im`:
+  the pre-rotation loop writes index `p` for every `p < m`.
+- `mdct_fast` output:
+  `2p` covers the even indices and `L - 1 - 2p` the odd ones,
+  with `L = 2M`.
+- `Pow2Dct4::rotate_in_uninit` and its scalar body:
+  `pre` and the pairs of `x` have `m` entries,
+  so the loop writes all `m` elements before the `MaybeUninit` slice is viewed
+  as initialised.
 
-## Inventory metrics
-
-`cargo geiger --all-features` baseline (2026-10-04):
-unsafe functions **13/13**,
-expressions **709/709** (each intrinsic call counts),
-impls 0/0,
-methods 2/2;
-zero
-runtime dependencies.
-The count must not grow without a row above (H-11).
+The local package changes keep these sites.
+They add no unsafe operations and remove none.
 
 ## Verification
 
-- Oracle tests run on x86-64 natively and on AArch64 under qemu (NEON twins).
-- The full decoder is checked end to end against FFmpeg on the ISO/IEC 14496-26
-  conformance streams (81 EXACT + 2 documented FFmpeg deviations),
-  and the
-  instruction-count bench prints an FNV checksum of every output sample,
-  which no
-  kernel change in the history of this crate has moved.
-- Miri,
-  the sanitizers and `cargo careful` — see the hardening plan
-  (`docs/plans/use-protection-please.md`,
-  H-23..H-25).
+- `cargo nextest run --release` runs every oracle test on x86-64.
+- `cargo clippy --all-targets --deny warnings` checks the x86-64 Linux build.
+- The `run_neon` and other AArch64 kernels compile under the
+  `aarch64-linux-android` target check.
+- The x86-64 Windows GNU target check covers the SSE and AVX paths without
+  executing them.
+- macOS and Windows MSVC checks run in the repository CI or on a rented machine.
 
 ## Changing this file
 
 Adding an `unsafe` block requires:
-a scalar oracle and a `*_matches_scalar` test
-(class 1) or a written argument that every element is initialised (class 2),
-a
-`// SAFETY:` comment,
-a row above,
+a scalar oracle and a `*_matches_scalar` test for class 1,
+or a written argument that every element is initialised for class 2;
+a `// SAFETY:` comment;
+an entry in this file;
 and a bump of the audit date.

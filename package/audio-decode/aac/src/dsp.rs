@@ -1069,37 +1069,44 @@ impl Radix2Fft {
         buf: &mut [[f32; 2]],
         permuted: bool,
     ) {
-        use std::arch::aarch64::*;
-        let n = self.n;
-        self.permute_and_first_stage(buf, permuted);
-        let p = buf.as_mut_ptr() as *mut f32;
-        let mask = [0x8000_0000u32, 0, 0x8000_0000, 0];
-        let neg_even = vld1q_u32(mask.as_ptr());
-        let mut half = 2;
-        while half < n {
-            let wbase = self.stw.as_ptr().add(half - 2) as *const f32;
-            let mut s = 0;
-            while s < n {
-                let mut j = 0;
-                while j < half {
-                    let pa = p.add(2 * (s + j));
-                    let pb = p.add(2 * (s + j + half));
-                    let a = vld1q_f32(pa);
-                    let b = vld1q_f32(pb);
-                    let w = vld1q_f32(wbase.add(2 * j));
-                    let wr = vtrn1q_f32(w, w);
-                    let wi = vtrn2q_f32(w, w);
-                    let x = vmulq_f32(b, wr);
-                    let y = vmulq_f32(vrev64q_f32(b), wi);
-                    let y = vreinterpretq_f32_u32(veorq_u32(vreinterpretq_u32_f32(y), neg_even));
-                    let t = vaddq_f32(x, y);
-                    vst1q_f32(pa, vaddq_f32(a, t));
-                    vst1q_f32(pb, vsubq_f32(a, t));
-                    j += 2;
+        // SAFETY: NEON is baseline on aarch64; `buf` has exactly `self.n` complex
+        // entries and `stw` holds every stage's twiddles (see `# Safety`).
+        unsafe {
+            use std::arch::aarch64::*;
+            let n = self.n;
+            self.permute_and_first_stage(buf, permuted);
+            let p = buf.as_mut_ptr() as *mut f32;
+            let mask = [0x8000_0000u32, 0, 0x8000_0000, 0];
+            let neg_even = vld1q_u32(mask.as_ptr());
+            let mut half = 2;
+            while half < n {
+                let wbase = self.stw.as_ptr().add(half - 2) as *const f32;
+                let mut s = 0;
+                while s < n {
+                    let mut j = 0;
+                    while j < half {
+                        let pa = p.add(2 * (s + j));
+                        let pb = p.add(2 * (s + j + half));
+                        let a = vld1q_f32(pa);
+                        let b = vld1q_f32(pb);
+                        let w = vld1q_f32(wbase.add(2 * j));
+                        let wr = vtrn1q_f32(w, w);
+                        let wi = vtrn2q_f32(w, w);
+                        let x = vmulq_f32(b, wr);
+                        let y_rot = vmulq_f32(vrev64q_f32(b), wi);
+                        let y = vreinterpretq_f32_u32(veorq_u32(
+                            vreinterpretq_u32_f32(y_rot),
+                            neg_even,
+                        ));
+                        let t = vaddq_f32(x, y);
+                        vst1q_f32(pa, vaddq_f32(a, t));
+                        vst1q_f32(pb, vsubq_f32(a, t));
+                        j += 2;
+                    }
+                    s += 2 * half;
                 }
-                s += 2 * half;
+                half *= 2;
             }
-            half *= 2;
         }
     }
 }
