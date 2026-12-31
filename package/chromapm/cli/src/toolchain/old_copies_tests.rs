@@ -1316,6 +1316,8 @@ fn the_first_cleanup_keeps_an_old_copy_until_yes_is_asked() {
     .expect("no folder record yet");
     scene.write_old_copy();
     scene.install_managed("0.4.5");
+    super::installed_folders::evidence_of(&scene.rig.scope, true)
+        .expect("the first cleanup makes the record");
     let plans = plan_old_copies(&scene.context(), &[]);
     let kept = plans.plans[0].kept.clone().unwrap_or_default();
     assert!(

@@ -250,12 +250,6 @@ fn read_hold(scope: &Scope) -> Option<Map<String, Value>> {
 /// function heldVersionPaths(scope: Scope): string[]
 /// ```
 pub fn held_version_paths(scope: &Scope) -> Vec<PathBuf> {
-    if record_absent(scope) {
-        let mut versions: BTreeSet<String> = BTreeSet::new();
-        add_version_paths(&scope.toolchain_root, &mut versions);
-        add_version_paths(&scope.other_toolchain_root, &mut versions);
-        return versions.into_iter().map(PathBuf::from).collect();
-    }
     let Some(hold) = read_hold(scope) else {
         return Vec::new();
     };
@@ -275,7 +269,7 @@ pub fn held_version_paths(scope: &Scope) -> Vec<PathBuf> {
 /// function holdActive(scope: Scope): boolean
 /// ```
 pub fn hold_active(scope: &Scope) -> bool {
-    return record_absent(scope) || hold_file(scope).exists();
+    return hold_file(scope).exists();
 }
 
 /// What:
@@ -289,11 +283,6 @@ pub fn hold_active(scope: &Scope) -> bool {
 /// function heldManagerInstallIds(scope: Scope): string[]
 /// ```
 pub fn held_manager_install_ids(scope: &Scope) -> BTreeSet<String> {
-    if record_absent(scope) {
-        let mut ids: BTreeSet<String> = BTreeSet::new();
-        add_manager_ids(scope, &mut ids);
-        return ids;
-    }
     let Some(hold) = read_hold(scope) else {
         return BTreeSet::new();
     };
@@ -313,9 +302,6 @@ pub fn version_is_held(
     scope: &Scope,
     path: &Path,
 ) -> bool {
-    if record_absent(scope) {
-        return true;
-    }
     let Some(hold) = read_hold(scope) else {
         return false;
     };
@@ -335,9 +321,6 @@ pub fn manager_install_is_held(
     scope: &Scope,
     id: &str,
 ) -> bool {
-    if record_absent(scope) {
-        return true;
-    }
     let Some(hold) = read_hold(scope) else {
         return false;
     };
@@ -357,9 +340,6 @@ pub fn old_copy_is_held(
     scope: &Scope,
     path: &Path,
 ) -> bool {
-    if record_absent(scope) {
-        return true;
-    }
     let Some(hold) = read_hold(scope) else {
         return false;
     };
