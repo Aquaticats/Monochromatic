@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2026-12-31T14:06:00-05:00.
+State of 2026-12-31T14:49:30-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -15,8 +15,8 @@ You pick your order,
 raise anything you think is sus with me as you go."
 All of it is gathered on the branch `fix/music-player-what-the-review-of-2026-12-31-found`,
 which has `main` with the new decoder in it and is not on `main` itself yet.
-The owner's answers are D205 to D216,
-what Claude settled from them is D217.
+The owner's answers are D205 to D216 and D218,
+what Claude settled is D217 and D219.
 
 Done on that branch,
 in both apps where both had the fault:
@@ -39,10 +39,23 @@ Going on:
 - Text that follows the system's size (D205).
   The table is in,
   and the system's size is read on Linux but not used yet.
-  Rows,
-  Settings and the controls are being rebuilt with flexboxes and layouts (D214),
+  The controls,
+  headers,
+  menu and messages grow with it;
+  rows and Settings are being rebuilt with flexboxes and layouts (D214),
   then the two are joined.
-- Names on two lines in both apps (D207) come after the lists.
+- Names on two lines in both apps (D207):
+  Android is going,
+  the desktop comes after its lists.
+- Roboto Flex in both apps,
+  with the playing title bold at the same width (D218).
+  Three pieces are going:
+  `font-variations` in our fork of Slint (`Aquaticat/slint`,
+  branch `font-variations`),
+  the desktop player on Slint's main branch,
+  and the font as a package of its own.
+  Then each app takes the font,
+  and the owner sees the text of the pull request to Slint before anything is posted.
 - A new window on a KWin screen of 150 percent
   ([7354](https://github.com/Aquaticats/Monochromatic/issues/7354)):
   the first try did not mend the real case.
@@ -50,12 +63,14 @@ Going on:
   ([7355](https://github.com/Aquaticats/Monochromatic/issues/7355)).
 - One of everything:
   theme colors and row templates are crates the desktop uses,
-  Android is being moved onto both;
-  the folder letters are next,
+  Android uses the colors and is being moved onto the templates;
+  the folder letters are going,
   then queue and session.
 - Android's screens written from the desktop's `.slint` files
   ([plan](../planning/compose-screens-from-slint-files.md)).
-  The owner tries the generated song list on a phone first.
+  The owner found the generated song list on a phone as good as the one written by hand.
+  [Where the generator reads a file](../planning/at-which-stage-of-slints-compiler-the-generator-reads-a-slint-file.md)
+  is proposed and being reviewed.
 - Tests that were ignored,
   the keyboard suite and the Android device tests in jobs at GitHub,
   each only if it is worth its cost (AGENTS.md,
@@ -87,6 +102,11 @@ They are not to be excused.
 AAC becomes a package of ours first,
 then MP3,
 then their comments.
+The rest of the port lacks about 1,800 comments;
+the MP4 reader goes first as the sample for the others,
+and the list of tag kinds becomes a table.
+On agents who go through this code the owner said:
+"Authorize the agent(s) to change/fix/improve as they go."
 
 ## Before 1.0
 
