@@ -361,46 +361,6 @@ const WINDOWS_VARIABLES: [(&str, &str); 2] = [("APPDATA", "config"), ("LOCALAPPD
 const WINDOWS_DOCUMENTS_FOLDER: &str = "Documents";
 
 /// What:
-///  `GIT_PROGRAM_NAME` is the program name a test starts for a bare `git`.
-///  Its sibling is the absolute path of an installed Git,
-///  which would skip any wrapper on `PATH`.
-/// Why:
-///  The search path is walked by this name alone,
-///  and a program called `git` in a folder of `PATH` is what a test finds.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const GIT_PROGRAM_NAME = 'git';
-/// ```
-const GIT_PROGRAM_NAME: &str = "git";
-
-/// What:
-///  `GIT_WRAPPER_NAME_PREFIX` is the start of the file name every installed copy and launcher of this repository's Git wrapper has.
-///  Its sibling is the whole installed name,
-///  which a version suffix or another launcher would not match.
-/// Why:
-///  A `git` whose links end at a file with this name is the wrapper and not the real Git.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const GIT_WRAPPER_NAME_PREFIX = 'monochromatic-git-policy-cli';
-/// ```
-const GIT_WRAPPER_NAME_PREFIX: &str = "monochromatic-git-policy-cli";
-
-/// What:
-///  `REAL_GIT_FOLDER_NAME` is the folder under the fresh root that PATH finds first when the wrapper stood first on the old PATH.
-///  Its sibling is a folder named after the Git program,
-///  which would put `git` in a folder of its own name rather than in a bin folder.
-/// Why:
-///  The folder holds one link named `git` and disappears with the fresh root when the process ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const REAL_GIT_FOLDER_NAME = 'bin';
-/// ```
-const REAL_GIT_FOLDER_NAME: &str = "bin";
-
-/// What:
 ///  The exit status of a test process that could get no empty home.
 ///  Its siblings are 101 (a failed Rust test) and 1 (any failure),
 ///  which would not tell this end from those.
@@ -427,22 +387,6 @@ pub const NO_EMPTY_HOME_STATUS: i32 = 97;
 /// let freshRoot: { owner: number; path: string } | undefined;
 /// ```
 static FRESH_ROOT: OnceLock<(u32, PathBuf)> = OnceLock::new();
-
-/// What:
-///  The `PATH` this process was started with,
-///  kept for `real_search_path`.
-///  Its sibling is a `PathBuf`,
-///  which holds one folder instead of a list separated by colons.
-/// Why:
-///  The empty home puts the real Git first on `PATH`,
-///  and a test about the wrapper asks for the value from before that change.
-///  A `OnceLock` holds it because the constructor runs before `main` and reads it once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const originalSearchPath: { value: string } = { value: '' };
-/// ```
-static ORIGINAL_SEARCH_PATH: OnceLock<std::ffi::OsString> = OnceLock::new();
 
 // What:
 //  `atexit` registers a function the C runtime calls when the process ends normally.
@@ -515,6 +459,35 @@ static INITIALIZE_ENVIRONMENT: extern "C" fn() = isolate_environment;
 #[used]
 #[unsafe(link_section = ".CRT$XCU")]
 static INITIALIZE_ENVIRONMENT: extern "C" fn() = isolate_environment;
+
+/// What:
+///  `mod real_git_on_the_search_path` declares the sibling file that finds the real Git behind the wrapper,
+///  puts it first on `PATH`,
+///  and answers the `PATH` of the start.
+///  Its sibling is `lib.rs`,
+///  which sets the home and calls the one function that builds the new `PATH`.
+/// Why:
+///  The lookup and its constants are one responsibility of their own,
+///  and keeping them beside `lib.rs` keeps this file under its line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as realGitOnTheSearchPath from './real_git_on_the_search_path.ts';
+/// ```
+mod real_git_on_the_search_path;
+
+/// What:
+///  `pub use real_git_on_the_search_path::real_search_path` keeps the public name in this crate's root.
+///  Its sibling is the module path,
+///  which moves the function when its file moves.
+/// Why:
+///  A test that means the wrapper calls `monochromatic_empty_home::real_search_path` as before.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { realSearchPath } from './real_git_on_the_search_path.ts';
+/// ```
+pub use real_git_on_the_search_path::real_search_path;
 
 /// What:
 ///  `fn is_zero_byte(byte: &u8) -> bool` tells whether one byte of the command line is the separator.
@@ -837,7 +810,7 @@ fn fresh_parent(root_name: &str) -> PathBuf {
 /// function makePrivate(path: string): void { fs.chmodSync(path, 0o700); }
 /// ```
 #[cfg(unix)]
-fn make_private(path: &Path) {
+pub(crate) fn make_private(path: &Path) {
     // What: `PermissionsExt::from_mode(PRIVATE_FOLDER_MODE)` builds the owner-only permission bits.
     // Why:  `set_permissions` writes those bits on the fresh folder.
     //
@@ -868,7 +841,7 @@ fn make_private(path: &Path) {
 /// function makePrivate(_path: string): void {}
 /// ```
 #[cfg(not(unix))]
-fn make_private(_path: &Path) {}
+pub(crate) fn make_private(_path: &Path) {}
 
 /// What:
 ///  `fn make_fresh_root(parent: &Path, root_name: &str) -> Option<PathBuf>` creates the one fresh root folder.
@@ -1215,272 +1188,6 @@ fn short_process_name(process_id: u32) -> String {
 }
 
 /// What:
-///  `fn real_git_behind_the_wrapper(search_path: &OsStr) -> Option<PathBuf>` looks along `search_path`
-///  and answers the first `git` that is not this repository's Git wrapper,
-///  but only when a wrapper stood before it.
-///  Its sibling is the first `git` on `PATH` whatever its name,
-///  which is the wrapper when the wrapper stands first.
-/// Why:
-///  The wrapper starts a commit service for the repository it is asked about,
-///  and from an empty home that service outlives the test and installs every tool of the repository again (issue 7386).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function realGitBehindTheWrapper(searchPath: string): string | undefined {
-///   let sawWrapper = false;
-///   for (const folder of searchPath.split(':')) {
-///     const candidate = join(folder, 'git');
-///     if (!existsSync(candidate)) continue;
-///     if (basename(realpathSync(candidate)).startsWith('monochromatic-git-policy-cli')) { sawWrapper = true; continue; }
-///     return sawWrapper ? candidate : undefined;
-///   }
-///   return undefined;
-/// }
-/// ```
-#[cfg(unix)]
-fn real_git_behind_the_wrapper(search_path: &std::ffi::OsStr) -> Option<PathBuf> {
-    // What: `saw_wrapper` remembers whether a wrapper stood before the first other Git.
-    // Why:  without a wrapper first there is nothing to repair and no folder is made.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let sawWrapper = false;
-    // ```
-    let mut saw_wrapper: bool = false;
-    // What: `env::split_paths(search_path)` walks each folder of the search path in its order.
-    // Why:  the first `git` that is not the wrapper is the one PATH should find.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const folder of searchPath.split(':')) { ... }
-    // ```
-    for folder in env::split_paths(search_path) {
-        // What: an empty folder names no place to look and is skipped.
-        // Why:  an empty entry on PATH means the current folder and is not a program folder of the person.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (folder === '') continue;
-        // ```
-        if folder.as_os_str().is_empty() {
-            continue;
-        }
-        // What: `folder.join(GIT_PROGRAM_NAME)` is the `git` this folder would run.
-        // Why:  the program PATH finds for a bare `git` sits in one of these folders.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const candidate = join(folder, 'git');
-        // ```
-        let candidate: PathBuf = folder.join(GIT_PROGRAM_NAME);
-        // What: `candidate.exists()` is true when a file or a link to one stands at this path.
-        // Why:  a folder without `git` is skipped and a dangling link names no program.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!existsSync(candidate)) continue;
-        // ```
-        if !candidate.exists() {
-            continue;
-        }
-        // What: `fs::canonicalize(candidate.as_path())` resolves every link and answers the real file's path.
-        // Why:  the last name of that path is what says whether PATH finds the wrapper or the real Git.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const end = realpathSync(candidate);
-        // ```
-        let Ok(end) = fs::canonicalize(candidate.as_path()) else {
-            // What: `return if saw_wrapper { Some(candidate) } else { None };` answers the candidate whose file cannot be resolved.
-            // Why:  a `git` whose links cannot be read is taken as the first other Git, and PATH stays unchanged before a wrapper.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // return sawWrapper ? candidate : undefined;
-            // ```
-            return if saw_wrapper { Some(candidate) } else { None };
-        };
-        // What: `end.file_name().is_some_and(...)` answers whether the resolved file's name starts with the wrapper's name.
-        // Why:  a link named `git` into a file called `monochromatic-git-policy-cli` is the wrapper.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const isWrapper = basename(end).startsWith('monochromatic-git-policy-cli');
-        // ```
-        let is_wrapper: bool = end
-            .file_name()
-            .is_some_and(|name| return name.to_string_lossy().starts_with(GIT_WRAPPER_NAME_PREFIX));
-        if is_wrapper {
-            // What: `saw_wrapper = true` remembers that PATH finds the wrapper before this Git.
-            // Why:  the first real Git behind a wrapper is the one that goes into the fresh folder.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // sawWrapper = true;
-            // ```
-            saw_wrapper = true;
-            continue;
-        }
-        // What: `return if saw_wrapper { Some(candidate) } else { None };` answers this Git when a wrapper stood before it.
-        // Why:  when this Git already stands first on PATH, PATH stays exactly as it was.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return sawWrapper ? candidate : undefined;
-        // ```
-        return if saw_wrapper { Some(candidate) } else { None };
-    }
-    // What: `return None` answers that no Git stands behind the wrapper on PATH.
-    // Why:  PATH then stays as it is and commands still find the wrapper they found before.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return undefined;
-    // ```
-    return None;
-}
-
-/// What:
-///  On Windows `fn real_git_behind_the_wrapper(search_path: &OsStr) -> Option<PathBuf>` answers nothing.
-///  Its sibling on Unix walks PATH and resolves links.
-/// Why:
-///  This repository installs its Git wrapper on Linux alone (`chromapm.plan.jsonc` names it with `"os": ["linux"]`),
-///  so no `git.exe` on a Windows PATH is ours and PATH stays as it was.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function realGitBehindTheWrapper(searchPath: string): string | undefined { return undefined; }
-/// ```
-#[cfg(not(unix))]
-fn real_git_behind_the_wrapper(_search_path: &std::ffi::OsStr) -> Option<PathBuf> {
-    return None;
-}
-
-/// What:
-///  `fn search_path_with_the_real_git(root: &Path, search_path: &OsStr) -> Option<OsString>`
-///  makes a `bin` folder under `root` with a link named `git` to the real Git behind the wrapper,
-///  and answers `search_path` with that folder in front.
-///  Its sibling is `real_git_behind_the_wrapper`,
-///  which only names the real Git and makes no folder.
-/// Why:
-///  A test started with the old PATH then finds the real Git first and never starts the wrapper's commit service.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function searchPathWithTheRealGit(root: string, searchPath: string): string | undefined {
-///   const realGit = realGitBehindTheWrapper(searchPath);
-///   if (realGit === undefined) return undefined;
-///   const bin = join(root, 'bin');
-///   mkdirSync(bin, { mode: 0o700 });
-///   symlinkSync(realGit, join(bin, 'git'));
-///   return `${bin}:${searchPath}`;
-/// }
-/// ```
-#[cfg(unix)]
-fn search_path_with_the_real_git(
-    root: &Path,
-    search_path: &std::ffi::OsStr,
-) -> Option<std::ffi::OsString> {
-    // What: `real_git_behind_the_wrapper(search_path)` names the first real Git behind the wrapper.
-    // Why:  no folder is made when PATH finds no wrapper or no other Git behind it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const realGit = realGitBehindTheWrapper(searchPath);
-    // ```
-    let Some(real_git) = real_git_behind_the_wrapper(search_path) else {
-        return None;
-    };
-    // What: `root.join(REAL_GIT_FOLDER_NAME)` is the folder that will stand first on PATH.
-    // Why:  it lies under the fresh root and is removed with it when the process ends.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const bin = join(root, 'bin');
-    // ```
-    let bin: PathBuf = root.join(REAL_GIT_FOLDER_NAME);
-    // What: `fs::create_dir(bin.as_path())` makes the one new folder that PATH will find first.
-    // Why:  it holds only the one link named `git`, so no other program shadows PATH's own.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!mkdirSync(bin)) return undefined;
-    // ```
-    if fs::create_dir(bin.as_path()).is_err() {
-        return None;
-    }
-    // What: `make_private(bin.as_path())` marks the folder owner-only.
-    // Why:  every fresh folder belongs to this test account alone.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // chmodSync(bin, 0o700);
-    // ```
-    make_private(bin.as_path());
-    // What: `std::os::unix::fs::symlink(real_git.as_path(), bin.join(GIT_PROGRAM_NAME))` links `bin/git` to the real Git.
-    // Why:  a bare `git` on the new PATH runs the real Git and not the wrapper.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!symlinkSync(realGit, join(bin, 'git'))) return undefined;
-    // ```
-    if std::os::unix::fs::symlink(real_git.as_path(), bin.join(GIT_PROGRAM_NAME)).is_err() {
-        return None;
-    }
-    // What: `bin.into_os_string()` gives the folder's text as the first value of the new PATH.
-    // Why:  the new PATH is the folder followed by the search path from before the isolation.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let withRealGit = bin;
-    // ```
-    let mut with_real_git: std::ffi::OsString = bin.into_os_string();
-    // What: `.push(":")` adds the separator between two folders of PATH.
-    // Why:  the fresh bin folder comes before every folder of the old PATH.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // withRealGit += ':';
-    // ```
-    with_real_git.push(":");
-    // What: `.push(search_path)` appends the old search path unchanged.
-    // Why:  every folder a test's programs need stays on PATH in its old order after the fresh bin folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // withRealGit += searchPath;
-    // ```
-    with_real_git.push(search_path);
-    // What: `return Some(with_real_git)` hands the new PATH to the constructor that sets it.
-    // Why:  the process can then set PATH to it in its one pre-main turn.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return withRealGit;
-    // ```
-    return Some(with_real_git);
-}
-
-/// What:
-///  On Windows `fn search_path_with_the_real_git(root: &Path, search_path: &OsStr) -> Option<OsString>` answers nothing.
-///  Its sibling on Unix makes the `bin` folder and its link.
-/// Why:
-///  No Windows `git.exe` is this repository's wrapper,
-///  and a symbolic link there needs a privilege the test account does not have.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function searchPathWithTheRealGit(root: string, searchPath: string): string | undefined { return undefined; }
-/// ```
-#[cfg(not(unix))]
-fn search_path_with_the_real_git(
-    _root: &Path,
-    _search_path: &std::ffi::OsStr,
-) -> Option<std::ffi::OsString> {
-    return None;
-}
-
-/// What:
 ///  `fn refuse_to_run_in_the_real_home(missing)` says what is missing and ends the process before its tests.
 ///  Its sibling is a plain `return`,
 ///  after which the tests would run with the real home.
@@ -1618,7 +1325,7 @@ extern "C" fn isolate_environment() {
     // const searchPathAtStart = process.env.PATH ?? '';
     // ```
     let search_path_at_start: std::ffi::OsString = env::var_os("PATH").unwrap_or_default();
-    // What: `search_path_with_the_real_git(root.as_path(), search_path_at_start.as_os_str())` builds the PATH with the real Git first when the wrapper stood first.
+    // What: `real_git_on_the_search_path::search_path_with_the_real_git` builds the PATH with the real Git first when the wrapper stood first.
     // Why:  a bare `git` in a test then finds the real Git and never the wrapper whose commit service would outlive the test.
     //
     // In TS you'd write (pseudocode):
@@ -1626,15 +1333,18 @@ extern "C" fn isolate_environment() {
     // const searchPathWithRealGit = searchPathWithTheRealGit(root, searchPathAtStart);
     // ```
     let search_path_with_real_git: Option<std::ffi::OsString> =
-        search_path_with_the_real_git(root.as_path(), search_path_at_start.as_os_str());
-    // What: `ORIGINAL_SEARCH_PATH.set(search_path_at_start)` records the old PATH once for `real_search_path`.
+        real_git_on_the_search_path::search_path_with_the_real_git(
+            root.as_path(),
+            search_path_at_start.as_os_str(),
+        );
+    // What: `real_git_on_the_search_path::record_search_path` keeps the old PATH for `real_search_path`.
     // Why:  a test about the wrapper asks for the PATH of its start, which the fresh bin folder changes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // originalSearchPath.value = searchPathAtStart;
     // ```
-    let _recorded: Result<(), std::ffi::OsString> = ORIGINAL_SEARCH_PATH.set(search_path_at_start);
+    real_git_on_the_search_path::record_search_path(search_path_at_start);
     // SAFETY: the loader calls this constructor on the process's one thread before main.
     // Another thread cannot read or write the environment concurrently, and `atexit` only records the callback.
     // The callback's root is already in `FRESH_ROOT` and nothing below panics.
@@ -1741,16 +1451,14 @@ extern "C" fn isolate_environment() {
                 env::set_var(variable, real_folder);
             }
         }
-        // What: `search_path_with_real_git` is the old PATH with the fresh `bin` folder, holding the real Git, in front.
+        // What: `real_git_on_the_search_path::give_the_process(search_path_with_real_git)` sets PATH to the old path with the real Git first when one was built.
         // Why:  a test started with the wrapper first on PATH then runs the real Git instead.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (searchPathWithRealGit !== undefined) process.env.PATH = searchPathWithRealGit;
+        // giveTheProcess(searchPathWithRealGit);
         // ```
-        if let Some(search_path) = search_path_with_real_git {
-            env::set_var("PATH", search_path);
-        }
+        real_git_on_the_search_path::give_the_process(search_path_with_real_git);
     }
 }
 
@@ -1797,46 +1505,6 @@ pub fn reach_the_real_session() {
             }
         }
     }
-}
-
-/// What:
-///  `pub fn real_search_path() -> OsString` answers the `PATH` this process was started with.
-///  Its sibling is the current `PATH`,
-///  which has the fresh `bin` folder with the real Git in front when the wrapper stood first.
-/// Why:
-///  A test about this repository's Git wrapper finds the wrapper only on the PATH of its start;
-///  this gives that value back so the test can hand it to the programs it starts.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function realSearchPath(): string { return originalSearchPath.value || (process.env.PATH ?? ''); }
-/// ```
-pub fn real_search_path() -> std::ffi::OsString {
-    // What: `ORIGINAL_SEARCH_PATH.get()` answers the PATH recorded when this process was isolated.
-    // Why:  a process that isolated no home, as in a `--list` run, keeps the PATH it was given.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const recorded = originalSearchPath.value;
-    // ```
-    if let Some(recorded) = ORIGINAL_SEARCH_PATH.get() {
-        // What: `recorded.clone()` copies the recorded value into the owned text this function returns.
-        // Why:  the static keeps its copy and the caller may change or drop the value it gets.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return recorded;
-        // ```
-        return recorded.clone();
-    }
-    // What: `env::var_os("PATH").unwrap_or_default()` answers the current PATH or empty text when there is none.
-    // Why:  a process that was not isolated has no recorded value and answers what it holds now.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return process.env.PATH ?? '';
-    // ```
-    return env::var_os("PATH").unwrap_or_default();
 }
 
 /// What:
