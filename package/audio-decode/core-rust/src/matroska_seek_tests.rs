@@ -216,6 +216,8 @@ fn later_moving_pictures_affect_the_room_but_still_codecs_do_not() {
         (b"V_VP9".as_slice(), true),
         (b"V_MJPEG", false),
         (b"V_PNG", false),
+        (b"V_GIF", false),
+        (b"V_WEBP", false),
     ] {
         let mut encoded = recording(None, &[]);
         let mut description = element(&[0xd7], &[2]);
@@ -228,6 +230,11 @@ fn later_moving_pictures_affect_the_room_but_still_codecs_do_not() {
             .expect("Tracks");
         encoded[tracks + 4] += entry.len() as u8;
         encoded.extend(entry);
+        let duration = element(&[0x44, 0x89], &20_000_f64.to_be_bytes());
+        encoded.extend(element(&[0x15, 0x49, 0xa9, 0x66], &duration));
+        let seconds = crate::matroska::moving_picture_duration(&mut Cursor::new(&encoded))
+            .expect("header only");
+        assert_eq!(seconds, video.then_some(20.0));
         encoded.extend(cluster(0));
         encoded.extend(group(0));
         let reader = OpusReader::open(Cursor::new(encoded)).expect("tracks");

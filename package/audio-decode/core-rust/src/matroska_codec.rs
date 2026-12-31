@@ -46,6 +46,8 @@ use std::io;
 pub(super) enum Codec {
     /// The existing Opus playback path constructs the decoder from this header.
     Opus(OpusHeader),
+    /// Matroska PCM stores a whole number of sample frames in each lace.
+    Pcm(super::pcm::Pcm),
     /// FLAC frames include their own block length and either a block or sample number.
     Flac(flac::StreamInfo),
     /// AAC access units have a constant number of output frames at the declared rate.
@@ -134,6 +136,7 @@ impl Codec {
     pub(super) fn rate(&self) -> u32 {
         return match self {
             Self::Opus(_) => opus::RATE,
+            Self::Pcm(pcm) => pcm.rate,
             Self::Flac(info) => info.sample_rate,
             Self::Aac(decoder) => decoder.rate(),
             Self::Vorbis(decoder) => decoder.rate(),
@@ -144,6 +147,7 @@ impl Codec {
     pub(super) fn channels(&self) -> u16 {
         return match self {
             Self::Opus(header) => u16::from(header.channels),
+            Self::Pcm(pcm) => pcm.channels,
             Self::Flac(info) => info.channels,
             Self::Aac(decoder) => decoder.channels(),
             Self::Vorbis(decoder) => decoder.channels() as u16,
@@ -179,6 +183,7 @@ impl Codec {
     ) -> io::Result<u32> {
         return match self {
             Self::Opus(_) => Packet::frames(data),
+            Self::Pcm(pcm) => pcm.frames(data.len()),
             Self::Aac(..) if data.is_empty() => Err(invalid("Empty Matroska AAC access unit")),
             Self::Aac(decoder) => Ok(decoder.packet_frames()),
             Self::Vorbis(decoder) => decoder.block_size(data),

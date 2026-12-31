@@ -98,6 +98,7 @@ fn read_block(
     end: u64,
     selected: &Track,
     packets: &mut VecDeque<Packet>,
+    inspect: bool,
 ) -> io::Result<Option<Audio>> {
     let length = end - input.at;
     let mut bytes = [0; PREFIX];
@@ -122,7 +123,44 @@ fn read_block(
     // into its result buffer instead of allocating a block and copying it back out.
     let offset = width as usize;
     let header = offset + size_of::<i16>() + 1;
-    if prefix[header - 1] & LACING == 0 {
+    let lacing = prefix[header - 1] & LACING;
+    // RFC 9559 section 10.3.4. Fixed lace sizes divide the remaining bytes equally.
+    // No PCM byte affects the frame count, so a seek only needs these headers.
+    const FIXED: u8 = 0x04;
+    if inspect
+        && let super::codec::Codec::Pcm(pcm) = &selected.codec
+        && matches!(lacing, 0 | FIXED)
+    {
+        let fixed = lacing == FIXED;
+        let count = if fixed {
+            usize::from(prefix[header]) + 1
+        } else {
+            1
+        };
+        let sample_bytes = length as usize - header - usize::from(fixed);
+        if (fixed && count == 1)
+            || !sample_bytes.is_multiple_of(count)
+            || sample_bytes / count > limit
+        {
+            return Err(invalid("invalid Matroska PCM lace sizes"));
+        }
+        let decoded_frames = pcm.frames(sample_bytes / count)?;
+        input.skip(end)?;
+        packets.extend((0..count).map(|_| {
+            return Packet {
+                data: Vec::new(),
+                decoded_frames,
+                start_frame: 0,
+                trim_start: 0,
+                trim_end: 0,
+            };
+        }));
+        return Ok(Some(Audio {
+            relative: i16::from_be_bytes([prefix[offset], prefix[offset + 1]]),
+            padding: 0,
+        }));
+    }
+    if lacing == 0 {
         let size = length as usize - header;
         if size > limit {
             return Err(invalid("Matroska packet exceeds the decoder limit"));
@@ -162,9 +200,10 @@ pub(super) fn audio(
     end: u64,
     kind: u32,
     packets: &mut VecDeque<Packet>,
+    inspect: bool,
 ) -> io::Result<Option<Audio>> {
     if kind == SIMPLE_BLOCK {
-        return read_block(input, end, selected, packets);
+        return read_block(input, end, selected, packets, inspect);
     }
     let mut seen = false;
     let mut group = None;
@@ -177,7 +216,7 @@ pub(super) fn audio(
                 if seen {
                     return Err(invalid("Matroska BlockGroup has more than one Block"));
                 }
-                group = read_block(input, limit, selected, packets)?;
+                group = read_block(input, limit, selected, packets, inspect)?;
                 seen = true;
             }
             DISCARD_PADDING => {

@@ -202,7 +202,7 @@ impl<R: Read + Seek> Playback<R> {
             // AAC-LC and Vorbis use one complete preceding packet to restore overlap.
             Codec::Aac(decoder) => u64::from(decoder.packet_frames()),
             Codec::Vorbis(decoder) => decoder.max_frames_per_packet() as u64,
-            Codec::Flac(_) => 0,
+            Codec::Flac(_) | Codec::Pcm(_) => 0,
             Codec::Opus(_) => return Err(invalid("Opus uses the shared Opus playback path")),
         };
         self.reader.seek_to_frame(target.saturating_sub(history))?;
@@ -226,6 +226,7 @@ fn decode(
     let front = u64::from(start);
     let back = u64::from(packet.trim_end);
     return match codec {
+        Codec::Pcm(pcm) => pcm.decode(&packet.data, start, packet.trim_end),
         Codec::Flac(stream) => stream.decode_packet(&packet.data, front, back),
         Codec::Aac(decoder) => decoder.decode(&packet.data, front, back),
         Codec::Vorbis(decoder) => {
