@@ -1,4 +1,5 @@
-//! Complete and partial MP3 playback against the players' MPEG-1 and MPEG-2 recordings.
+//! Complete and partial MP3 playback against MPEG-1,
+//! MPEG-2 and MPEG-2.5 recordings.
 //! FFmpeg n9.1 produced the PCM controls with `-map 0:a:0 -f f32le`.
 //! Frame byte addresses come from FFprobe `-show_packets`.
 
@@ -38,6 +39,11 @@ use std::io::{
 const TONE: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone.mp3");
 /// Mono MPEG-2 with a fully trimmed first packet and alternating packet sizes.
 const SEEK: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/seek.mp3");
+/// Mono MPEG-2.5 with several packets of bit-reservoir history at the midpoint.
+/// The input was Python's `random.Random(20261231).randbytes(8000 * 12 * 2)` on stdin.
+/// FFmpeg n9.1 encoded it with
+/// `-f s16le -ar 8000 -ac 1 -i pipe:0 -af volume=0.25 -c:a libmp3lame -b:a 8k seek-8khz.mp3`.
+const LOW_RATE: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/seek-8khz.mp3");
 /// The first audio frame starts after the 45-byte ID3 tag and 192-byte Info frame.
 const TAG_END: usize = 45;
 /// Byte position of packet zero from the independent demuxer.
@@ -77,9 +83,18 @@ fn rest<R: Read + Seek>(player: &mut Playback<R>) -> Vec<f32> {
 /// Compare PCM positions as well as counts.
 /// Losing a packet can preserve a plausible peak.
 #[test]
-fn gapless_lengths_and_reference_samples_match_both_mpeg_versions() {
+fn gapless_lengths_and_reference_samples_match_the_mpeg_versions() {
     for (bytes, rate, channels, count, first, last, peak) in [
         (TONE, 48_000, 2, 14_400, 0.002177, -0.004592961, 0.084048115),
+        (
+            LOW_RATE,
+            8_000,
+            1,
+            96_529,
+            0.008186077,
+            -0.12865837,
+            0.5409198,
+        ),
         (
             SEEK,
             22_050,
@@ -112,7 +127,7 @@ fn gapless_lengths_and_reference_samples_match_both_mpeg_versions() {
 /// must recover the same bit reservoir and overlap as sequential decoding.
 #[test]
 fn all_seeked_samples_equal_the_corresponding_sequential_suffix() {
-    for bytes in [TONE, SEEK] {
+    for bytes in [TONE, SEEK, LOW_RATE] {
         let reference = rest(&mut open(Cursor::new(bytes), true));
         for complete in [false, true] {
             let mut source = open(Cursor::new(bytes), complete);
@@ -126,6 +141,8 @@ fn all_seeked_samples_equal_the_corresponding_sequential_suffix() {
                 0.3,
                 0.7312,
                 1.19,
+                3.0,
+                (reference.len() / channels / 2) as f64 / rate,
                 source.duration_secs(),
                 5.0,
                 -1.0,
@@ -141,6 +158,64 @@ fn all_seeked_samples_equal_the_corresponding_sequential_suffix() {
             }
         }
     }
+}
+
+/// A seek at the 8 kHz recording's midpoint needs references more than one packet back.
+/// The earlier seek returned a sample error of 0.31005967 relative to continuous playback.
+#[test]
+fn low_rate_seek_recovers_the_original_main_data_before_filter_warmup() {
+    let mut source = open(Cursor::new(LOW_RATE), true);
+    let midpoint = 96_529_usize / 2;
+    source
+        .seek_seconds(midpoint as f64 / f64::from(source.rate()))
+        .expect("low rate seek");
+    let audible = source.next_chunk().expect("first block after seek");
+    // FFmpeg n9.1 f32le samples starting at physical PCM frame 48264.
+    let expected = [-0.35109976, 0.022716194, 0.06324489, -0.06562334];
+    assert!(audible.len() >= expected.len());
+    for (actual, control) in audible.iter().zip(expected) {
+        assert!((actual - control).abs() < TOLERANCE);
+    }
+}
+
+/// An optional LAME checksum protects the delay and padding fields.
+/// An invalid checksum must not remove samples on the basis of damaged fields.
+#[test]
+fn lame_tag_crc_controls_the_audible_interval() {
+    let mut recording = TONE.to_vec();
+    let encoder = recording
+        .windows(4)
+        .position(|value| return value == b"Lavc")
+        .expect("fixture encoder");
+    recording[encoder..encoder + 4].copy_from_slice(b"LAME");
+    // CRC-16/ARC over the frame prefix through the music CRC after changing Lavc to LAME.
+    // This value was computed independently with the reflected polynomial 0xa001.
+    let checksum = encoder + 34;
+    recording[checksum..checksum + 2].copy_from_slice(&0xe648_u16.to_be_bytes());
+    let valid = rest(&mut open(Cursor::new(&recording), true));
+    assert!(valid == rest(&mut open(Cursor::new(TONE), true)));
+    recording[checksum] ^= 1;
+    let untrimmed = rest(&mut open(Cursor::new(&recording), true));
+    assert!(untrimmed == rest(&mut open(Cursor::new(&TONE[AUDIO..]), true)));
+    assert!(untrimmed.len() > valid.len());
+}
+
+/// Replacing only the Info packet with a VBRI count preserves every encoded audio packet.
+#[test]
+fn vbri_metadata_is_not_an_extra_block_of_silence() {
+    let mut recording = TONE.to_vec();
+    let offset = TAG_END + 4 + 32;
+    recording[offset..AUDIO].fill(0);
+    recording[offset..offset + 6].copy_from_slice(b"VBRI\x00\x01");
+    let packets = ((TONE.len() - AUDIO) / PACKET_BYTES) as u32;
+    recording[offset + 14..offset + 18].copy_from_slice(&packets.to_be_bytes());
+    let mut source = open(Cursor::new(recording), false);
+    let frames = packets as usize * MPEG1_SAMPLES;
+    assert_eq!(
+        source.duration_secs(),
+        frames as f64 / f64::from(source.rate())
+    );
+    assert!(rest(&mut source) == rest(&mut open(Cursor::new(&TONE[AUDIO..]), false)));
 }
 
 /// A held file can return just a few bytes and then interrupt a partially filled packet.
