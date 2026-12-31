@@ -118,6 +118,14 @@ impl Decoder {
         return self.synthesis.channels();
     }
 
+    /// Maximum frames returned by decode,
+    /// used to bound seek history.
+    /// Two adjacent long blocks complete one half of a long block.
+    /// A shorter neighbor can only reduce this packet interval.
+    pub fn max_frames_per_packet(&self) -> usize {
+        return (1usize << self.synthesis.ident().blocksize_1) / 2;
+    }
+
     /// Return the mode's block size without changing overlap history.
     ///
     /// # Errors
