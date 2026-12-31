@@ -7,7 +7,7 @@ import { spawn as startProcess, } from 'node:child_process';
 import { shellLineFromWords, } from '../../exec-shell.ts';
 import { parseToolCommand, } from '../../libvirt-tools.ts';
 import { hostReach, } from '../hosts/host-address-that-answers.ts';
-import { HostNoAnswerError, } from '../hosts/ssh-command-run.ts';
+import { HostNoAnswerError, } from '../hosts/host-command-errors.ts';
 import {
   hostCommandTimeoutMs,
   hostSshCommand,

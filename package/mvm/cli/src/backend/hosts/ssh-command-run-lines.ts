@@ -27,10 +27,10 @@ import {
 } from './ssh-client.ts';
 import { runHostSshStream, } from './ssh-stream-client.ts';
 import {
-  dropKeptConnection,
   HostConnectionBrokeError,
   HostNoAnswerError,
-} from './ssh-command-run.ts';
+} from './host-command-errors.ts';
+import { dropKeptConnection, } from './ssh-command-run.ts';
 import {
   hostSocketFolder,
   hostSocketPath,

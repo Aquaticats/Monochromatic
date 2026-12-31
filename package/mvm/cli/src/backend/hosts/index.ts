@@ -64,6 +64,8 @@ export {
 export {
   HostConnectionBrokeError,
   HostNoAnswerError,
+} from './host-command-errors.ts';
+export {
   runOnHost,
   type HostCommandAnswer,
 } from './ssh-command-run.ts';

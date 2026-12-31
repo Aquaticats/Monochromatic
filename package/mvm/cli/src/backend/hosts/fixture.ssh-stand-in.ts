@@ -484,6 +484,10 @@ async function readWorld({
         },),)
       : undefined;
     /**
+     Dead addresses the alias world names, empty when none.
+     */
+    const deadAddresses = stringArrayOf(parsed.deadAddresses,);
+    /**
      Neighbour entries the alias world holds.
      */
     const neighbors = Array.isArray(parsed.neighbors)
@@ -502,9 +506,7 @@ async function readWorld({
       ...((typeof parsed.deadAddressDelayMs) === 'number'
         ? { deadAddressDelayMs: parsed.deadAddressDelayMs, }
         : {}),
-      ...(stringArrayOf(parsed.deadAddresses,).length > 0
-        ? { deadAddresses: stringArrayOf(parsed.deadAddresses,), }
-        : {}),
+      ...(deadAddresses.length > 0 ? { deadAddresses, } : {}),
       ...((typeof parsed.hostKeyAlias) === 'string' ? { hostKeyAlias: parsed.hostKeyAlias, } : {}),
       ...((typeof parsed.hostname) === 'string' ? { hostname: parsed.hostname, } : {}),
       ...((typeof parsed.port) === 'number' ? { port: parsed.port, } : {}),
@@ -6139,7 +6141,8 @@ async function printHostConfiguration(): Promise<number> {
   /**
    Arguments after the program and this file.
    */
-  const argv = process.argv.slice(2,);
+  const argv = process.argv
+    .slice(2,);
   /**
    Alias after the `-G` flag.
    */
@@ -6152,15 +6155,20 @@ async function printHostConfiguration(): Promise<number> {
     root: state,
   },);
   if (world.hostname !== undefined)
-    process.stdout.write(`hostname ${world.hostname}\n`,);
+    process.stdout
+      .write(`hostname ${world.hostname}\n`,);
   if (world.port !== undefined)
-    process.stdout.write(`port ${String(world.port,)}\n`,);
+    process.stdout
+      .write(`port ${String(world.port,)}\n`,);
   if (world.proxyJump !== undefined)
-    process.stdout.write(`proxyjump ${world.proxyJump}\n`,);
+    process.stdout
+      .write(`proxyjump ${world.proxyJump}\n`,);
   if (world.proxyCommand !== undefined)
-    process.stdout.write(`proxycommand ${world.proxyCommand}\n`,);
+    process.stdout
+      .write(`proxycommand ${world.proxyCommand}\n`,);
   if (world.hostKeyAlias !== undefined)
-    process.stdout.write(`hostkeyalias ${world.hostKeyAlias}\n`,);
+    process.stdout
+      .write(`hostkeyalias ${world.hostKeyAlias}\n`,);
   return 0;
 }
 
@@ -6288,7 +6296,8 @@ async function main(): Promise<number> {
       );
     return 0;
   }
-  if (process.argv.includes('-G',))
+  if (process.argv
+    .includes('-G',))
     return await printHostConfiguration();
   /**
    Parsed arguments.
@@ -6445,13 +6454,18 @@ async function main(): Promise<number> {
       );
     }
   }
+  /**
+   Dead addresses the alias world models, when it names any.
+   */
+  const { deadAddresses, } = world;
   if ((!keptOnly)
     && (parsed.operation === '')
     && (parsed.hostName === '')
-    && (world.deadAddresses !== undefined)
-    && (world.deadAddresses.length > 0)
-    && ((world.deadAddressDelayMs ?? 0) > 0))
-    await delay((world.deadAddresses.length * (world.deadAddressDelayMs ?? 0)),);
+    && (deadAddresses !== undefined)
+    && (deadAddresses.length > 0)
+    && ((world.deadAddressDelayMs ?? 0) > 0)) {
+    await delay((deadAddresses.length * (world.deadAddressDelayMs ?? 0)),);
+  }
   await appendFile(
     join(
       state,

@@ -111,6 +111,21 @@ const SPEED_ROUNDS = 5;
  */
 const SPEED_RATIO_LIMIT = 1.5;
 
+/**
+ The four dead loopback addresses the four-dead arm stands for.
+ */
+const FOUR_DEAD_ADDRESSES: readonly string[] = [
+  '127.0.0.2',
+  '127.0.0.3',
+  '127.0.0.4',
+  '127.0.0.5',
+];
+
+/**
+ The one loopback address whose listener answers in the speed case.
+ */
+const LIVING_LOOPBACK_ADDRESS = '127.0.0.1';
+
 //endregion Constants
 
 //region Helpers
@@ -118,7 +133,7 @@ const SPEED_RATIO_LIMIT = 1.5;
 /**
  One listener on a loopback address.
  */
-type LoopbackListener = {
+type LoopbackListener = AsyncDisposable & {
   readonly connections: () => number;
   readonly port: number;
   readonly close: () => Promise<void>;
@@ -133,7 +148,7 @@ type LoopbackListener = {
 
  @example
  ```ts
- const listener = await listenOn({ host: '127.0.0.1' });
+ await using listener = await listenOn({ host: '127.0.0.1' });
  ```
  */
 async function listenOn({ host, }: { readonly host: string; },): Promise<LoopbackListener> {
@@ -162,18 +177,23 @@ async function listenOn({ host, }: { readonly host: string; },): Promise<Loopbac
   const address = server.address();
   if (((typeof address) !== 'object') || (address === null))
     throw new Error(`the listener on ${host} has no bound address`,);
+  /**
+   Closes the server once.
+   */
+  async function closeServer(): Promise<void> {
+    /**
+     Promise resolved when the server closed.
+     */
+    const closed = once(
+      server,
+      'close',
+    );
+    server.close();
+    await closed;
+  }
   return {
-    close: async function close(): Promise<void> {
-      /**
-       Promise resolved when the server closed.
-       */
-      const closed = once(
-        server,
-        'close',
-      );
-      server.close();
-      await closed;
-    },
+    [Symbol.asyncDispose]: closeServer,
+    close: closeServer,
     connections: function connections(): number {
       return counted.connections;
     },
@@ -192,11 +212,7 @@ async function listenOn({ host, }: { readonly host: string; },): Promise<Loopbac
  ```
  */
 async function closedLoopbackPort(): Promise<number> {
-  /**
-   Listener whose port becomes free when it closes.
-   */
-  const listener = await listenOn({ host: '127.0.0.1', },);
-  await listener.close();
+  await using listener = await listenOn({ host: '127.0.0.1', },);
   return listener.port;
 }
 
@@ -294,17 +310,17 @@ async function writeWorld({
  Builds the environment of one host test: the stand-in ssh, an empty hosts file,
  and the given command bound.
 
- @param world - host world folders
-
  @param alias - alias the stand-in reads
 
  @param env - extra environment variables
+
+ @param state - stand-in ssh state folder
 
  @returns the environment variables
 
  @example
  ```ts
- const env = testEnv({ alias: 'a-host', env: {}, world });
+ const env = await testEnv({ alias: 'a-host', env: {}, state });
  ```
  */
 async function testEnv({
@@ -338,6 +354,23 @@ async function testEnv({
   };
 }
 
+/**
+ The middle of a list of durations.
+
+ @param durations - durations measured in milliseconds
+
+ @returns the middle duration, zero for an empty list
+ */
+function middleOf(durations: readonly number[],): number {
+  /**
+   Durations in order of size.
+   */
+  const sorted = durations.toSorted(function amountOrder(left, right,) {
+    return left - right;
+  },);
+  return sorted[Math.floor(sorted.length / 2)] ?? 0;
+}
+
 //endregion Helpers
 
 await describe({
@@ -348,50 +381,45 @@ await describe({
       name: 'reaches a host over the last address whose listener answers and hands ssh the address and host key alias',
       fn: async () => {
         const { state, } = await makeWorld();
-        const listener = await listenOn({ host: '127.0.0.1', },);
-        try {
-          await writeWorld({
+        await using listener = await listenOn({ host: '127.0.0.1', },);
+        await writeWorld({
+          alias: LAST_ADDRESS_ALIAS,
+          state,
+          world: {
+            hostname: 'localhost',
+            port: listener.port,
+          },
+        },);
+        await withEnv({
+          env: await testEnv({
             alias: LAST_ADDRESS_ALIAS,
+            env: { MVM_HOST_COMMAND_TIMEOUT_MS: '8000', },
             state,
-            world: {
-              hostname: 'localhost',
-              port: listener.port,
-            },
-          },);
-          await withEnv({
-            env: await testEnv({
+          },),
+          fn: async () => {
+            /**
+             What the host call answered.
+             */
+            const answer = await runOnHost({
               alias: LAST_ADDRESS_ALIAS,
-              env: { MVM_HOST_COMMAND_TIMEOUT_MS: '8000', },
-              state,
-            },),
-            fn: async () => {
-              /**
-               What the host call answered.
-               */
-              const answer = await runOnHost({
-                alias: LAST_ADDRESS_ALIAS,
-                words: ['echo',],
-              },);
-              expect(answer.status,).toBe(0,);
-            },
-          },);
-          /**
-           Calls the stand-in ssh logged.
-           */
-          const calls = await loggedCalls({ state, },);
-          /**
-           Opener of the kept connection, the call that connects.
-           */
-          const opener = calls.find(function opensConnection(call,) {
-            return call.opensConnection === true;
-          },);
-          expect(opener?.hostName,).toBe('127.0.0.1',);
-          expect(opener?.hostKeyAlias,).toBe(LAST_ADDRESS_ALIAS,);
-          expect(listener.connections(),).toBeGreaterThan(0,);
-        }
-        finally {
-          await listener.close();
-        }
+              words: ['echo',],
+            },);
+            expect(answer.status,).toBe(0,);
+          },
+        },);
+        /**
+         Calls the stand-in ssh logged.
+         */
+        const calls = await loggedCalls({ state, },);
+        /**
+         Opener of the kept connection, the call that connects.
+         */
+        const opener = calls.find(function opensConnection(call,) {
+          return call.opensConnection === true;
+        },);
+        expect(opener?.hostName,).toBe('127.0.0.1',);
+        expect(opener?.hostKeyAlias,).toBe(LAST_ADDRESS_ALIAS,);
+        expect(listener.connections(),).toBeGreaterThan(0,);
       },
       timeout: 30_000,
     },),
@@ -399,50 +427,45 @@ await describe({
       name: 'answers over ::1 when 127.0.0.1 refuses',
       fn: async () => {
         const { state, } = await makeWorld();
-        const listener = await listenOn({ host: '::1', },);
-        try {
-          await writeWorld({
+        await using listener = await listenOn({ host: '::1', },);
+        await writeWorld({
+          alias: FIRST_ADDRESS_REFUSES_ALIAS,
+          state,
+          world: {
+            hostname: 'localhost',
+            port: listener.port,
+          },
+        },);
+        await withEnv({
+          env: await testEnv({
             alias: FIRST_ADDRESS_REFUSES_ALIAS,
+            env: { MVM_HOST_COMMAND_TIMEOUT_MS: '8000', },
             state,
-            world: {
-              hostname: 'localhost',
-              port: listener.port,
-            },
-          },);
-          await withEnv({
-            env: await testEnv({
+          },),
+          fn: async () => {
+            /**
+             What the host call answered.
+             */
+            const answer = await runOnHost({
               alias: FIRST_ADDRESS_REFUSES_ALIAS,
-              env: { MVM_HOST_COMMAND_TIMEOUT_MS: '8000', },
-              state,
-            },),
-            fn: async () => {
-              /**
-               What the host call answered.
-               */
-              const answer = await runOnHost({
-                alias: FIRST_ADDRESS_REFUSES_ALIAS,
-                words: ['echo',],
-              },);
-              expect(answer.status,).toBe(0,);
-            },
-          },);
-          /**
-           Calls the stand-in ssh logged.
-           */
-          const calls = await loggedCalls({ state, },);
-          /**
-           Opener that connected over the address that answered.
-           */
-          const opener = calls.find(function opensConnection(call,) {
-            return call.opensConnection === true;
-          },);
-          expect(opener?.hostName,).toBe('::1',);
-          expect(opener?.hostKeyAlias,).toBe(FIRST_ADDRESS_REFUSES_ALIAS,);
-          expect(listener.connections(),).toBeGreaterThan(0,);
-        }
-        finally {
-          await listener.close();
-        }
+              words: ['echo',],
+            },);
+            expect(answer.status,).toBe(0,);
+          },
+        },);
+        /**
+         Calls the stand-in ssh logged.
+         */
+        const calls = await loggedCalls({ state, },);
+        /**
+         Opener that connected over the address that answered.
+         */
+        const opener = calls.find(function opensConnection(call,) {
+          return call.opensConnection === true;
+        },);
+        expect(opener?.hostName,).toBe('::1',);
+        expect(opener?.hostKeyAlias,).toBe(FIRST_ADDRESS_REFUSES_ALIAS,);
+        expect(listener.connections(),).toBeGreaterThan(0,);
       },
       timeout: 30_000,
     },),
@@ -467,7 +490,7 @@ await describe({
          */
         let caught: unknown;
         /**
-         When the host call started.
+         Milliseconds the host call took.
          */
         let elapsed = 0;
         await withEnv({
@@ -506,82 +529,77 @@ await describe({
       name: 'probes a plain alias and leaves a ProxyJump alias as it is today',
       fn: async () => {
         const { state, } = await makeWorld();
-        const listener = await listenOn({ host: '127.0.0.1', },);
-        try {
-          await writeWorld({
-            alias: PROXY_JUMP_ALIAS,
-            state,
-            world: {
-              hostname: 'localhost',
-              port: listener.port,
-              proxyJump: 'some-jump-host',
-            },
-          },);
-          await writeWorld({
-            alias: PLAIN_ALIAS,
-            state,
-            world: {
-              hostname: 'localhost',
-              port: listener.port,
-            },
-          },);
-          /**
-           Environment of both calls.
-           */
-          const env = await testEnv({
-            alias: PLAIN_ALIAS,
-            env: { MVM_HOST_COMMAND_TIMEOUT_MS: '8000', },
-            state,
-          },);
-          await withEnv({
-            env,
-            fn: async () => {
-              /**
-               What the ProxyJump alias's call answered.
-               */
-              const proxied = await runOnHost({
-                alias: PROXY_JUMP_ALIAS,
-                words: ['echo',],
-              },);
-              expect(proxied.status,).toBe(0,);
-              expect(listener.connections(),).toBe(0,);
-              /**
-               What the plain alias's call answered.
-               */
-              const plain = await runOnHost({
-                alias: PLAIN_ALIAS,
-                words: ['echo',],
-              },);
-              expect(plain.status,).toBe(0,);
-              expect(listener.connections(),).toBeGreaterThan(0,);
-            },
-          },);
-          /**
-           Calls the stand-in ssh logged.
-           */
-          const calls = await loggedCalls({ state, },);
-          /**
-           Calls of the ProxyJump alias that connected.
-           */
-          const proxiedConnections = calls.filter(function proxied(call,) {
-            return call.alias === PROXY_JUMP_ALIAS;
-          },);
-          for (const call of proxiedConnections) {
-            expect(call.hostName,).toBeUndefined();
-            expect(call.hostKeyAlias,).toBeUndefined();
-          }
-          expect(proxiedConnections.length,).toBeGreaterThan(0,);
-          /**
-           Opener of the plain alias.
-           */
-          const plainOpener = calls.find(function opensConnection(call,) {
-            return (call.alias === PLAIN_ALIAS) && (call.opensConnection === true);
-          },);
-          expect(plainOpener?.hostName,).toBe('127.0.0.1',);
+        await using listener = await listenOn({ host: '127.0.0.1', },);
+        await writeWorld({
+          alias: PROXY_JUMP_ALIAS,
+          state,
+          world: {
+            hostname: 'localhost',
+            port: listener.port,
+            proxyJump: 'some-jump-host',
+          },
+        },);
+        await writeWorld({
+          alias: PLAIN_ALIAS,
+          state,
+          world: {
+            hostname: 'localhost',
+            port: listener.port,
+          },
+        },);
+        /**
+         Environment of both calls.
+         */
+        const env = await testEnv({
+          alias: PLAIN_ALIAS,
+          env: { MVM_HOST_COMMAND_TIMEOUT_MS: '8000', },
+          state,
+        },);
+        await withEnv({
+          env,
+          fn: async () => {
+            /**
+             What the ProxyJump alias's call answered.
+             */
+            const proxied = await runOnHost({
+              alias: PROXY_JUMP_ALIAS,
+              words: ['echo',],
+            },);
+            expect(proxied.status,).toBe(0,);
+            expect(listener.connections(),).toBe(0,);
+            /**
+             What the plain alias's call answered.
+             */
+            const plain = await runOnHost({
+              alias: PLAIN_ALIAS,
+              words: ['echo',],
+            },);
+            expect(plain.status,).toBe(0,);
+            expect(listener.connections(),).toBeGreaterThan(0,);
+          },
+        },);
+        /**
+         Calls the stand-in ssh logged.
+         */
+        const calls = await loggedCalls({ state, },);
+        /**
+         Calls of the ProxyJump alias that connected.
+         */
+        const proxiedConnections = calls.filter(function proxied(call,) {
+          return call.alias === PROXY_JUMP_ALIAS;
+        },);
+        for (const call of proxiedConnections) {
+          expect(call.hostName,).toBeUndefined();
+          expect(call.hostKeyAlias,).toBeUndefined();
         }
-        finally {
-          await listener.close();
-        }
+        expect(proxiedConnections.length,).toBeGreaterThan(0,);
+        /**
+         Opener of the plain alias.
+         */
+        const plainOpener = calls.find(function opensConnection(call,) {
+          return (call.alias === PLAIN_ALIAS) && (call.opensConnection === true);
+        },);
+        expect(plainOpener?.hostName,).toBe('127.0.0.1',);
       },
       timeout: 30_000,
     },),
@@ -589,173 +607,160 @@ await describe({
       name: 'keeps a HostKeyAlias the account ssh configuration names',
       fn: async () => {
         const { state, } = await makeWorld();
-        const listener = await listenOn({ host: '127.0.0.1', },);
-        try {
-          await writeWorld({
+        await using listener = await listenOn({ host: '127.0.0.1', },);
+        await writeWorld({
+          alias: HOST_KEY_ALIAS,
+          state,
+          world: {
+            hostKeyAlias: CONFIGURED_KEY_ALIAS,
+            hostname: 'localhost',
+            port: listener.port,
+          },
+        },);
+        await withEnv({
+          env: await testEnv({
             alias: HOST_KEY_ALIAS,
+            env: { MVM_HOST_COMMAND_TIMEOUT_MS: '8000', },
             state,
-            world: {
-              hostKeyAlias: CONFIGURED_KEY_ALIAS,
-              hostname: 'localhost',
-              port: listener.port,
-            },
-          },);
-          await withEnv({
-            env: await testEnv({
+          },),
+          fn: async () => {
+            /**
+             What the host call answered.
+             */
+            const answer = await runOnHost({
               alias: HOST_KEY_ALIAS,
-              env: { MVM_HOST_COMMAND_TIMEOUT_MS: '8000', },
-              state,
-            },),
-            fn: async () => {
-              /**
-               What the host call answered.
-               */
-              const answer = await runOnHost({
-                alias: HOST_KEY_ALIAS,
-                words: ['echo',],
-              },);
-              expect(answer.status,).toBe(0,);
-            },
-          },);
-          /**
-           Calls the stand-in ssh logged.
-           */
-          const calls = await loggedCalls({ state, },);
-          /**
-           Opener that connected for this alias.
-           */
-          const opener = calls.find(function opensConnection(call,) {
-            return (call.alias === HOST_KEY_ALIAS) && (call.opensConnection === true);
-          },);
-          expect(opener?.hostName,).toBe('127.0.0.1',);
-          expect(opener?.hostKeyAlias,).toBe(CONFIGURED_KEY_ALIAS,);
-        }
-        finally {
-          await listener.close();
-        }
+              words: ['echo',],
+            },);
+            expect(answer.status,).toBe(0,);
+          },
+        },);
+        /**
+         Calls the stand-in ssh logged.
+         */
+        const calls = await loggedCalls({ state, },);
+        /**
+         Opener that connected for this alias.
+         */
+        const opener = calls.find(function opensConnection(call,) {
+          return (call.alias === HOST_KEY_ALIAS) && (call.opensConnection === true);
+        },);
+        expect(opener?.hostName,).toBe('127.0.0.1',);
+        expect(opener?.hostKeyAlias,).toBe(CONFIGURED_KEY_ALIAS,);
       },
       timeout: 30_000,
     },),
     it({
-      name: `takes no longer with four dead addresses before the living one than with the living one alone`,
+      name: 'takes no longer with four dead addresses before the living one than with the living one alone',
       fn: async () => {
         const { state, } = await makeWorld();
-        const listener = await listenOn({ host: '127.0.0.1', },);
-        try {
+        await using listener = await listenOn({ host: '127.0.0.1', },);
+        /**
+         Durations of the arm whose name has four dead addresses before the
+         living one.
+         */
+        const deadArm: number[] = [];
+        /**
+         Durations of the arm whose name has the living address alone.
+         */
+        const livingArm: number[] = [];
+        for (let round = 1; round <= SPEED_ROUNDS; round += 1) {
           /**
-           Durations of the arm whose name has four dead addresses before the
-           living one.
+           Alias of this round's four-dead-address arm.
            */
-          const deadArm: number[] = [];
+          const deadAlias = `reach-speed-dead-${String(round,)}`;
           /**
-           Durations of the arm whose name has the living address alone.
+           Alias of this round's living-alone arm.
            */
-          const livingArm: number[] = [];
-          for (let round = 1; round <= SPEED_ROUNDS; round += 1) {
-            /**
-             Alias of this round's four-dead-address arm.
-             */
-            const deadAlias = `reach-speed-dead-${String(round,)}`;
-            /**
-             Alias of this round's living-alone arm.
-             */
-            const livingAlias = `reach-speed-living-${String(round,)}`;
-            await writeWorld({
-              alias: deadAlias,
-              state,
-              world: {
-                deadAddressDelayMs: DEAD_ADDRESS_DELAY_MS,
-                deadAddresses: [
-                  '127.0.0.2',
-                  '127.0.0.3',
-                  '127.0.0.4',
-                  '127.0.0.5',
+          const livingAlias = `reach-speed-living-${String(round,)}`;
+          // oxlint-disable-next-line no-await-in-loop -- one round's worlds are written before its calls
+          await writeWorld({
+            alias: deadAlias,
+            state,
+            world: {
+              deadAddressDelayMs: DEAD_ADDRESS_DELAY_MS,
+              deadAddresses: FOUR_DEAD_ADDRESSES,
+              hostname: 'localhost',
+              port: listener.port,
+            },
+          },);
+          // oxlint-disable-next-line no-await-in-loop -- one round's worlds are written before its calls
+          await writeWorld({
+            alias: livingAlias,
+            state,
+            world: {
+              hostname: LIVING_LOOPBACK_ADDRESS,
+              port: listener.port,
+            },
+          },);
+          /**
+           Environment of both arms, naming the four dead addresses
+           `localhost` has in this case.
+           */
+          // oxlint-disable-next-line no-await-in-loop -- one round's environment is written before its arms
+          const env = await testEnv({
+            alias: deadAlias,
+            env: {
+              MVM_HOST_COMMAND_TIMEOUT_MS: '8000',
+              [ADDRESSES_ENV]: JSON.stringify({
+                localhost: [
+                  ...FOUR_DEAD_ADDRESSES,
+                  LIVING_LOOPBACK_ADDRESS,
                 ],
-                hostname: 'localhost',
-                port: listener.port,
-              },
-            },);
-            await writeWorld({
-              alias: livingAlias,
-              state,
-              world: {
-                hostname: '127.0.0.1',
-                port: listener.port,
-              },
-            },);
-            /**
-             Environment of both arms, naming the four dead addresses
-             `localhost` has in this case.
-             */
-            const env = await testEnv({
-              alias: deadAlias,
-              env: {
-                MVM_HOST_COMMAND_TIMEOUT_MS: '8000',
-                [ADDRESSES_ENV]: JSON.stringify({
-                  localhost: [
-                    '127.0.0.2',
-                    '127.0.0.3',
-                    '127.0.0.4',
-                    '127.0.0.5',
-                    '127.0.0.1',
-                  ],
-                },),
-              },
-              state,
-            },);
-            await withEnv({
-              env,
-              fn: async () => {
-                /**
-                 When the four-dead arm started.
-                 */
-                const deadStartedAt = Date.now();
-                // oxlint-disable-next-line no-await-in-loop -- the two arms of one round run in turns
-                const deadAnswer = await runOnHost({
-                  alias: deadAlias,
-                  words: ['echo',],
-                },);
-                deadArm.push(Date.now() - deadStartedAt,);
-                expect(deadAnswer.status,).toBe(0,);
-                /**
-                 When the living-alone arm started.
-                 */
-                const livingStartedAt = Date.now();
-                // oxlint-disable-next-line no-await-in-loop -- the two arms of one round run in turns
-                const livingAnswer = await runOnHost({
-                  alias: livingAlias,
-                  words: ['echo',],
-                },);
-                livingArm.push(Date.now() - livingStartedAt,);
-                expect(livingAnswer.status,).toBe(0,);
-              },
-            },);
-          }
+              },),
+            },
+            state,
+          },);
           /**
-           Middle duration of one arm.
+           Environment installed for both arms.
            */
-          const middleOf = function middleOf(durations: readonly number[],): number {
-            /**
-             Sorted durations.
-             */
-            const sorted = [...durations,].sort(function amountOrder(left, right,) {
-              return left - right;
-            },);
-            return sorted[Math.floor(sorted.length / 2)] ?? 0;
-          };
-          /**
-           Middle duration of the four-dead arm.
-           */
-          const deadMiddle = middleOf(deadArm,);
-          /**
-           Middle duration of the living-alone arm.
-           */
-          const livingMiddle = middleOf(livingArm,);
-          expect(deadMiddle,).toBeLessThanOrEqual(livingMiddle * SPEED_RATIO_LIMIT,);
+          // oxlint-disable-next-line no-await-in-loop -- one round's two arms run in turns
+          const measured = await withEnv({
+            env,
+            fn: async () => {
+              /**
+               When the four-dead arm started.
+               */
+              const deadStartedAt = Date.now();
+              /**
+               What the four-dead arm answered.
+               */
+              const deadAnswer = await runOnHost({
+                alias: deadAlias,
+                words: ['echo',],
+              },);
+              /**
+               When the living-alone arm started.
+               */
+              const livingStartedAt = Date.now();
+              /**
+               What the living-alone arm answered.
+               */
+              const livingAnswer = await runOnHost({
+                alias: livingAlias,
+                words: ['echo',],
+              },);
+              return {
+                deadStatus: deadAnswer.status,
+                deadMs: livingStartedAt - deadStartedAt,
+                livingMs: Date.now() - livingStartedAt,
+                livingStatus: livingAnswer.status,
+              };
+            },
+          },);
+          deadArm.push(measured.deadMs,);
+          livingArm.push(measured.livingMs,);
+          expect(measured.deadStatus,).toBe(0,);
+          expect(measured.livingStatus,).toBe(0,);
         }
-        finally {
-          await listener.close();
-        }
+        /**
+         Middle duration of the four-dead arm.
+         */
+        const deadMiddle = middleOf(deadArm,);
+        /**
+         Middle duration of the living-alone arm.
+         */
+        const livingMiddle = middleOf(livingArm,);
+        expect(deadMiddle,).toBeLessThanOrEqual(livingMiddle * SPEED_RATIO_LIMIT,);
       },
       timeout: 120_000,
     },),

@@ -10,7 +10,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import { hostReach, } from '../hosts/host-address-that-answers.ts';
-import { HostNoAnswerError, } from '../hosts/ssh-command-run.ts';
+import { HostNoAnswerError, } from '../hosts/host-command-errors.ts';
 import {
   hostCommandTimeoutMs,
   hostSshCommand,
