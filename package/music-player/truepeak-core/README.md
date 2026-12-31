@@ -690,6 +690,8 @@ so a changed code line changes the identity and a changed comment does not.
 which hashes the Symphonia family,
 `monochromatic-audio-decode`,
 `rusty-aac-decoder`,
+`rusty-mp3-decoder`,
+`rusty_vorbis`,
 `opus1` and `oxideav-opus` package versions,
 source lines (including git revisions),
 and checksums and ignores unrelated crates,
