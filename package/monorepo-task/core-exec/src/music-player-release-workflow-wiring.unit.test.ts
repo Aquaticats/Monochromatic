@@ -346,6 +346,13 @@ await describe({
             expect(flattened('detect',),).toContain(`PLATFORMS: \${{ github.event.inputs.platforms }}`,);
           },
         },),
+        it({
+          name: 'hands the way back to GitHub\'s machines to the plan, so the Mac leg changes machine with it',
+          fn: async function readsTheWayBack() {
+            expect(flattened('detect',),)
+              .toContain('PUSH_CHECKS_ON_GITHUB_MACHINES: \${{ vars.PUSH_CHECKS_ON_GITHUB_MACHINES }}',);
+          },
+        },),
       ],
     },),
 
@@ -408,9 +415,27 @@ await describe({
           fn: async function legRunners() {
             const desktop = flattened('build-desktop',);
             expect(desktop,).toContain(`runs-on: \${{ matrix.runner }}`,);
+            expect(desktop,).toContain(`name: Desktop (\${{ matrix.runner }})`,);
+            expect(desktop,).toContain(`platform: \${{ matrix.primary }}`,);
             expect(PLAN.legs.map(function runnerOf(leg,) {
               return leg.runner;
             },),).toContain('nscloud-macos-sequoia-arm64-6x14',);
+          },
+        },),
+        it({
+          name: 'names no Namespace machine in a job of the workflow without asking PUSH_CHECKS_ON_GITHUB_MACHINES',
+          fn: async function everyNamespaceMachineAsksTheVariable() {
+            for (const job of jobsOf(LINES,)) {
+              const text = job.lines
+                .filter(function notComment(line: string,): boolean {
+                  return !line.trim()
+                    .startsWith('#',);
+                },)
+                .join('\n',);
+              if (!text.includes('nscloud-',)) continue;
+              expect({ job: job.id, asked: text.includes("vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true'"), },)
+                .toStrictEqual({ job: job.id, asked: true, },);
+            }
           },
         },),
       ],

@@ -348,7 +348,7 @@ type MatrixRow = Readonly<Record<string, unknown>>;
 
  @example
  ```ts
- toMatrixRows(desktopHosts(PLATFORMS,));
+ toMatrixRows(desktopHosts({ platforms: PLATFORMS, },),);
  ```
  */
 function toMatrixRows(legs: readonly object[],): readonly MatrixRow[] {
@@ -417,7 +417,7 @@ const PUBLISH_TEST_RUNS: readonly { readonly runner: string | readonly string[];
 const DYNAMIC_MATRIX_ROWS: ReadonlyMap<string, readonly MatrixRow[]> = new Map<string, readonly MatrixRow[]>([
   [
     'needs.detect.outputs.desktop_matrix',
-    toMatrixRows(desktopHosts(PLATFORMS,),),
+    toMatrixRows(desktopHosts({ platforms: PLATFORMS, },),),
   ],
   // cargo-publish.yml builds one job per archive the crate registry lists, so its Windows legs are the registry's.
   [

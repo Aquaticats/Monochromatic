@@ -109,7 +109,7 @@ await describe({
         it({
           name: 'names every artifact folder the way its job uploads it, from the leg its job builds',
           fn: async function artifactNames() {
-            expect(desktopLegs(PLATFORMS,)
+            expect(desktopLegs({ platforms: PLATFORMS, },)
               .map(function desktopArtifact(leg,) {
                 return `asset-${leg.os}-${leg.arch}`;
               },)
@@ -138,6 +138,21 @@ await describe({
             },)?.releaseFiles,).toEqual(['macos-arm64.dmg',],);
           },
         },),
+        it({
+          name: 'names GitHub\'s arm64 macos-15 for the Mac while PUSH_CHECKS_ON_GITHUB_MACHINES is true, and Namespace\'s Mac otherwise',
+          fn: async function macRunnersAskTheVariable() {
+            const macos = platformsOf([MACOS_PLATFORM_ID,],);
+            expect(desktopLegs({ platforms: macos, },).map(function runnerOf(leg,) {
+              return leg.runner;
+            },),).toEqual(['nscloud-macos-sequoia-arm64-6x14',],);
+            expect(desktopLegs({ platforms: macos, onGitHubMachines: true, },)
+              .map(function runnerOf(leg,) {
+                return leg.runner;
+              },),).toEqual(['macos-15',],);
+            expect(JSON.stringify(desktopHosts({ platforms: macos, onGitHubMachines: true, },),),).not
+              .toContain('nscloud-',);
+          },
+        },),
       ],
     },),
 
@@ -151,7 +166,7 @@ await describe({
         it({
           name: 'gives the desktop job six legs, each with the runner, architecture and target its build reads',
           fn: async function desktopMatrix() {
-            const legs = desktopLegs(PLATFORMS,);
+            const legs = desktopLegs({ platforms: PLATFORMS, },);
             expect(legs.length,).toBe(6,);
             expect(legs.map(function targetOf(leg,) {
               return leg.target;
@@ -259,7 +274,7 @@ await describe({
           name: 'leave the Flatpak out of the desktop job, which has no leg for it',
           fn: async function flatpakHasNoLeg() {
             const chosen = platformsOf(['linux-flatpak-x64',],);
-            expect(desktopHosts(chosen,),).toEqual([],);
+            expect(desktopHosts({ platforms: chosen, },),).toEqual([],);
           },
         },),
         it({
