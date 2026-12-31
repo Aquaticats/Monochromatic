@@ -26,14 +26,14 @@ import {
 import { delimiter, dirname, join, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
 import {
-  createBashToolDefinition,
-  type ExtensionToolContext,
-} from '@earendil-works/pi-coding-agent';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  createBashToolDefinition,
+  type ExtensionToolContext,
+} from '@earendil-works/pi-coding-agent';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   endProcessGroupAndWait,

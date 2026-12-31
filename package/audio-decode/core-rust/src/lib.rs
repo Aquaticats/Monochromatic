@@ -37,3 +37,23 @@ pub mod matroska;
 // Why: Both players can now consume MP4 packets without launching an external process.
 // In TypeScript, `export * as aac from "./aac"`.
 pub mod aac;
+
+// What: Share priming, gain, packet trims and seeking between both Opus readers.
+// Why: The caller keeps its file access and cancellation policy.
+// In TypeScript, `export * as opus_playback from "./opus_playback"`.
+pub mod opus_playback;
+
+// What: Provide one reversible file probe and playback cursor.
+// Why: A missing filename on Android must not change how a file plays.
+// In TypeScript, `export * as playback from "./playback"`.
+pub mod playback;
+
+// What: Keep MP4 presentation timing independent of codec and storage.
+// Why: An edit can cut across more than one AAC or Opus access unit.
+// In TypeScript, `export * as mp4Clock from "./mp4_clock"`.
+pub mod mp4_clock;
+
+// What: Locate progressive MP4 audio packets in a complete seekable file.
+// Why: The timing table describes positions in time, not byte addresses.
+// In TypeScript, `export * as mp4 from "./mp4"`.
+pub mod mp4;

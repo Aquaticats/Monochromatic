@@ -2106,6 +2106,28 @@ reporting the merge commit on `origin/main` that brought it.
 Each step prints one line;
 the last line is `landed <commit>` or a line starting `not landed: ` beside a nonzero exit status.
 The quick checks and `--before-landing` keep their whole output under `<worktree>/.cache/land-a-branch-on-main/`.
+When the quick checks are red,
+`src/land-a-branch-running-the-checks.ts` runs the red checks again on `origin/main`
+in a disposable worktree under the main checkout's `.claude/worktrees/`,
+with `--base=<branch head>` so the diff names the branch's changed files,
+and removes that worktree afterwards.
+It compares each red check's output line by line,
+taking out the worktree's path,
+timestamps,
+durations,
+empty lines and log file names,
+and dropping the summary lines that only count findings.
+A branch output line that also stands in the output on `origin/main` is left to `main`;
+a line that stands only in the branch's output refuses the landing,
+so a new kind of check needs no new code and output that varies from run to run refuses by itself.
+When every branch output line stands on `origin/main`,
+the landing goes on and prints one line per finding as `left to main, not from this branch: <line>`.
+A finding only the branch has still refuses the landing,
+also when `origin/main` is red with another finding.
+On this computer on 2026-12-31,
+in a throwaway clone of this repository with one changed `README.md` whose bold heading made the repository linter check red,
+the second quick-checks run took 0.4 s,
+and the whole comparison including the disposable worktree took 13 s.
 Clippy,
 rustfmt and each crate's tests stay out of the command:
 a caller passes them with `--before-landing`.

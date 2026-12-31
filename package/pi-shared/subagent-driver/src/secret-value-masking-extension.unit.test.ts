@@ -28,12 +28,12 @@ import type {
   ToolResultEvent,
   ToolResultEventResult,
 } from '@earendil-works/pi-coding-agent';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   armSecretValueMasking,
   MASKING_ARMED_COMMAND,

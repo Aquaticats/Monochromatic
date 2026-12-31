@@ -14,33 +14,31 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Replace Symphonia in both apps, 2026-12-31T06:47:05-05:00
+## Replace Symphonia in both apps, 2026-12-31T07:40:34-05:00
 
-The owner approved [D202](../../package/music-player/design/decisions.md).
-Codex implemented the [shared audio library](../../package/audio-decode/core-rust/README.md).
-Both players use it for Opus,
-explicit HE-AAC profiles,
-WAVE playback and FLAC frames.
-The application still uses Symphonia for its other formats,
-metadata,
-seeks and fallback cases.
-Inspect the [current player entry point](../../package/music-player/desktop-app/src/decode_open_from.rs)
-and the [Android path](../../package/music-player/android-app/rust/src/decode.rs)
-before changing a route.
+[D202 and D203](../../package/music-player/design/decisions.md) define the scope and speed requirement.
+The [shared probe](../../package/audio-decode/core-rust/src/playback.rs) handles ordinary PCM and floating-point WAVE,
+native FLAC and seekable Ogg,
+Matroska and WebM carrying supported Opus tracks.
+Both players use the shared decoder for explicit HE-AAC profiles and Opus packets in MP4.
+The [desktop path](../../package/music-player/desktop-app/src/decode_open_from.rs)
+and [Android path](../../package/music-player/android-app/rust/src/decode.rs)
+retain Symphonia for MP4,
+MP3,
+Vorbis,
+AAC-LC,
+ALAC,
+AIFF,
+ADPCM,
+metadata and fallback inputs.
+Use the [release comparisons](../../package/audio-decode/core-rust.bench/README.md)
+to check readers against the previous player on the supported hardware.
 
-- Compare Ogg seeks with sequential playback.
-  Preserve offset starts,
-  trimmed packets,
-  the end of the track and interruptible held reads.
-- Compare WebM and Matroska seeks with sequential playback.
-  Include cues that point inside clusters,
-  lacing,
-  missing durations and partial files.
-  The standalone reader currently needs the tracks before the clusters.
-- Replace the FLAC reader and check the
-  [rewind cases](../troubleshooting/symphonia-flac-frames-joined-after-rewind.md).
-- Check MP4 edit lists and clock conversions before moving AAC,
-  ALAC and Opus to a new MP4 reader.
+- The [MP4 clock check](../../package/audio-decode/core-rust.bench/README.md) covers presentation times and trims.
+  Production MP4 packet offsets,
+  track selection and seeking still belong to Symphonia.
+  Compare complete MP4 reads and seeks before routing AAC,
+  ALAC or Opus through a replacement.
 - Retire the remaining readers,
   decoders and tag paths only when the playback,
   peak and File details checks agree on both platforms.

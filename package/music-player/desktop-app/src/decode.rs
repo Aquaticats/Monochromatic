@@ -1,11 +1,12 @@
 //! Decoding:
 //!  turn an audio file on disk into interleaved `f32` PCM samples.
 //!
-//! Symphonia selects the audio track.
-//! The shared Rust library decodes Opus and complete FLAC packets.
-//! Symphonia handles other packets,
-//! including FLAC outside the shared decoder's input format.
-//! The shared HE-AAC decoder also consumes the selected track's packets directly.
+//! The shared Rust readers probe seekable WAVE,
+//! native FLAC and
+//! Ogg,
+//! WebM or Matroska with Opus audio.
+//! Symphonia supplies the remaining formats and fallback packets,
+//! including MP4 packets for the shared HE-AAC and Opus decoders.
 //! Playback and both peak measurements use this same entry point.
 
 /// FFmpeg remains a reference for sample comparisons in tests.

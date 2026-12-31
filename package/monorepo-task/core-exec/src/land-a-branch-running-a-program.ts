@@ -35,6 +35,8 @@ type ProgramAnswer = {
 
  @param shell - whether a shell runs the program name as a command line
 
+ @param input - text for the program's standard input, when one is given
+
  @returns the exit status and both output streams
 
  @example
@@ -48,12 +50,14 @@ export async function run({
   cwd,
   environment,
   shell = false,
+  input,
 }: {
   readonly program: string;
   readonly args: readonly string[];
   readonly cwd: string;
   readonly environment: NodeJS.ProcessEnv;
-  readonly shell?: boolean
+  readonly shell?: boolean;
+  readonly input?: string
 },): Promise<ProgramAnswer> {
   /**
    The started process.
@@ -66,12 +70,25 @@ export async function run({
       env: environment,
       shell,
       stdio: [
-        'ignore',
+        'pipe',
         'pipe',
         'pipe',
       ],
     },
   );
+  /**
+   The input stream, or nothing when the caller gave no input.
+   */
+  const inputStream = child.stdin;
+  if (inputStream !== null) {
+    inputStream.on(
+      'error',
+      function ignoresClosedInput() {
+        // A child that exits before reading its input closes the pipe; its status below says how it ended.
+      },
+    );
+    inputStream.end(input,);
+  }
   try {
     /**
      Both output streams and the exit.

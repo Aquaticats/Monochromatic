@@ -108,11 +108,33 @@ impl Header<'_> {
 pub struct Decoder {
     stream: OpusDecoder,
     channels: usize,
-    samples: Box<[f32]>,
+    pub(crate) samples: Box<[f32]>,
     multiplier: f32,
 }
 
 impl Decoder {
+    /// What:
+    /// Reuse a header the Ogg or Matroska reader already parsed.
+    /// Why:
+    /// Gain is part of the file and must survive a seek.
+    /// In TypeScript,
+    /// `const scale = 10 ** (gain / (20 * 256))`.
+    pub(crate) fn from_stream(
+        width: u8,
+        gain: i16,
+    ) -> Result<Self, Error> {
+        let channels = match width {
+            1 => Channels::Mono,
+            2 => Channels::Stereo,
+            _ => return Err(Error::MalformedPacket),
+        };
+        let mut decoder = Self::new(channels)?;
+        if gain != 0 {
+            decoder.multiplier = 10.0_f64.powf(f64::from(gain) / (20.0 * 256.0)) as f32;
+        }
+        return Ok(decoder);
+    }
+
     /// What:
     /// Fix the output layout when the track opens.
     /// Why:

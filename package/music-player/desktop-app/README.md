@@ -909,6 +909,7 @@ on a release or a manual run of that workflow.
 
 ## Codecs
 
+For formats outside the shared readers,
 Symphonia identifies the container and the first supported audio track.
 Symphonia comes from [this project's fork](https://github.com/Aquaticat/Symphonia) (D195).
 The player lists `.flac`,
@@ -934,13 +935,14 @@ its first audio track plays,
 and a picture-only file is refused as having no audio track.
 An Ogg file joined from several streams (`cat a.ogg b.ogg > c.ogg`) plays only its first one
 ([issue 7331](https://github.com/Aquaticats/Monochromatic/issues/7331)).
-Seeking in a WebM or Matroska file retries from further back when a reader lands late or refuses,
-as the shared seek step does for every format;
-our fork's Symphonia handles Matroska cues and seeks without reopening the reader
-(see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md)).
+The [shared reader](../../audio-decode/core-rust/src/playback.rs) recognizes seekable files by their contents.
+For Opus in WebM and Matroska it follows cues and cluster boundaries,
+and it uses each block's discard padding to trim the final samples.
+Other tracks use
+[the fork's cue handling](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md).
 
 - The [shared Rust WAVE reader](../../audio-decode/core-rust/src/wave.rs) handles ordinary PCM and float files.
-  The [FLAC decoder](../../audio-decode/core-rust/src/flac.rs) receives compressed data from Symphonia.
+  The [FLAC reader](../../audio-decode/core-rust/src/flac_playback.rs) reads and seeks in native FLAC files.
   Files outside these paths retain the previous reader or decoder.
 - Symphonia decoders for MP3,
    Vorbis (Ogg),
@@ -950,14 +952,10 @@ our fork's Symphonia handles Matroska cues and seeks without reopening the reade
    Gapless decoding is on,
    so the lead-in and padding an M4A file cuts (its edit list or `iTunSMPB` comment)
    and a short last sample of a fixed-block track are not played.
-- The [shared Rust decoder](../../audio-decode/core-rust/README.md) uses `oxideav-opus` for Opus,
-   fed raw packets from Symphonia's Ogg,
-   Matroska and MP4 readers.
-   It produces floating-point samples at 48 kHz for mono and stereo tracks.
-   The encoder pre-skip and each packet's start and end trims are applied,
-   so an Opus song ends where the file says:
-   to the sample in Ogg and MP4,
-   to the millisecond in WebM and Matroska.
+- The [shared Rust decoder](../../audio-decode/core-rust/README.md) uses `opus1` for Opus.
+  It reads Ogg Opus and the first audio track of supported Matroska and WebM files.
+  Symphonia supplies MP4 and fallback packets.
+  Opus playback applies output gain and trims at 48 kHz for mono and stereo.
 - Both high-efficiency AAC profiles in MP4 use the [shared Rust decoder](../../audio-decode/core-rust/src/aac.rs).
   Symphonia supplies packets from the selected track even when video comes first.
 

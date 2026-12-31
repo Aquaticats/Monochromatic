@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T07:13:59-05:00
+## Writing handover at 2026-12-31T08:10:32-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -19,14 +19,37 @@ Permission to share this handover covers the handover alone.
 
 - Codex expanded the author’s title to **The Techie’s Dream of a World That Compiles**.
 - Codex wrote the description,
-  “A compiler can tell us we’re wrong in seconds. How long does it take a person to get us to listen?”
+  “We can run two versions of a program side by side. How do we compare two possible futures for the same person?”
 - Codex kept `philosophy` and added `accessibility` from the [site’s tag list](src/i18n/tag-names.ts).
 
 Codex compared the body before and after editing,
 built a disposable copy and checked the rendered post,
 English index,
 tag pages and RSS feed.
-The author has given no verdict on the new wording.
+The author set the tone for the revision.
+Codex proposed the wording.
+
+## How to write about people
+
+The author set these limits.
+
+> Do not make my situation "the point" or accuse the reader in any fashion.
+
+> We should always give people the most benefit of doubt. Everyone is reasonable where they stand.
+
+The author’s main reason for giving people the benefit of the doubt is practical.
+
+> having mercy (word used broadly) is the principle that would cause the least amount of grief.
+
+Start with what made a choice reasonable to the person facing it.
+Ask what they knew, what mattered to them and which alternatives they had.
+Where the record runs out, leave their private thoughts open.
+Apply the same care to people whose choices the essay questions.
+
+Codex withdraws the suggested ending that put a judgment about migration in the reader’s mouth.
+Keep the author’s “we techies” for shared experience.
+Give readers room to reach their own conclusions about the evidence.
+The argument should stand on its own without the author’s personal circumstances.
 
 ## Where to pick up the essay
 
@@ -39,26 +62,61 @@ Codex suggests one question to decide what stays.
 The author has yet to choose the cuts or length.
 Codex recommends about 1,600 words.
 
-- 300 words on “We have fast feedback loops” and the author’s own [security disclosure][security].
+- 300 words on “We have fast feedback loops” and [choosing a library](#what-went-into-choosing-a-library).
   Keep the hammer and the genuine wish to help.
-  AI helps the author write software.
-  Access to security verification and the cost of independent review limit what the author can assure users.
+  Show how much work goes into even a decision where we can test the alternatives.
 - 350 on the author’s definition of pre-solved problems.
   Grant that scaling works.
   Ask what justifies putting a delivery date on the benefits.
-- 250 on Amodei’s medical forecast and his own qualification about access.
-  Keep the person at the pharmacy counter in view.
+- 250 on Amodei’s medical forecast and access to treatments that already exist.
+  Include his own distinction between scientific progress and the prospects for wider access.
+  What has to happen between a successful trial and a patient getting treatment?
 - 500 on the choice Todd proposes.
-  Grant his ASI timeline and follow the same person through both donation decisions.
+  Grant his ASI timeline and explain why waiting might help more people.
+  Compare when help would reach the same person under each plan.
   Use Táíwò’s question to ask who would act on the advice.
 - 200 to return to the author at the keyboard.
   What can the author check, change and take responsibility for today?
   This gives collaboration a place in the ending.
 
-Codex would replace the run of “This is how” examples in the current draft with the personal account.
-The wheelchair, flying cars and agent counts compete with it for space.
+Codex suggests following the library example with [the limits of comparison](#what-a-choice-can-tell-us).
+The wheelchair, flying cars and agent counts compete with that argument for space.
 The arguments about intelligence, evil, eugenics and nuclear restraint need a separate essay about power.
 Keep the research notes available if the author chooses a different example.
+
+## What a choice can tell us
+
+The author describes a feature of working in software.
+
+> For tech, the alternative is often embarrassingly cheap or at least quantifiable.
+
+The author clarified what the scale of that work means.
+
+> The bigger point is my /choosing-technology pales when compared to choosing stuff for a human.
+
+Codex suggests letting the reader take in the 284,005 words spent on [one library choice][job].
+Then call it the easy case.
+We can give each library the same job and watch what happens.
+For a decision that changes the course of a life,
+even years of hindsight reveal only one outcome.
+Research can help estimate what the alternatives offered.
+How much of the difference can anyone observe for that same person?
+
+The author distinguishes this observation from victim blaming.
+A choice can explain why someone faces a particular hardship.
+That alone tells us little about what their life would have been like had they chosen differently.
+In the author’s migration example,
+staying can be even less feasible than leaving.
+The author calls this “picking the least-worse poison”.
+When every available option hurts,
+even the best decision can leave someone suffering.
+Keep migration hypothetical and leave questions of legal entitlement outside this outline.
+
+Codex suggests making the turn to [mercy](#how-to-write-about-people) here.
+Suppose the person really did make a mistake.
+They still deserve sympathy.
+How we respond is a choice too.
+Which response would cause the least grief for everyone affected?
 
 ## Distinctions to preserve when cutting
 
@@ -130,7 +188,6 @@ The author has made no final choice of wording.
   Keep it as the author’s example.
 - **Access to treatment.** The author points out that patients can struggle to get treatments that already exist.
   [Amodei acknowledges this gap][equity] and expresses less confidence about overcoming inequality.
-  Codex suggests a pharmacy counter as the transition from discovery to access.
   In [Statistics Canada’s 2021 survey][rx],
   among adults who took or were prescribed medication in the preceding year,
   17% without prescription insurance and 7% with it reported cost prevented them from following a prescription.
@@ -153,9 +210,12 @@ The author has made no final choice of wording.
 ## What happens to people while donors wait?
 
 The author asks “how individual humans disappear in the numbers”.
-Codex suggests following one person through both timelines.
-If a child falls ill before the promised advance reaches them,
-what did waiting mean for that child?
+Codex suggests starting with a donor who wants the money to do as much good as possible.
+If better information in two years would let the same donation protect more people,
+there is a reason to wait.
+There is also a reason to start now if a campaign needs funding today to reach people next year.
+Follow one child through both timelines.
+When would protection reach that child under each plan?
 Keep the example hypothetical unless there is a source for an individual’s story.
 
 The author supplied a screenshot of [Olúfẹ́mi O. Táíwò’s thread][taiwo] quoting Benjamin Todd.
@@ -183,6 +243,24 @@ Keep “ASI is not magic” tied to that last question.
 
 ## Material outside the proposed outline
 
+### The author’s experience
+
+The author gave permission to share this account on December 31, 2026.
+
+> Even now, I'm still having a "cold" that started in March.
+> Many doctors have looked at it and we just can't conclude anything.
+> I have all the usual cold symptoms except fever and it has never gotten away completely.
+
+The author added this point and gave permission to publish it.
+
+> My doctors have recommended me to do some expensive tests that I cannot afford
+> and insurance cannot cover due to my status.
+
+The author wants the personal circumstances to stay incidental.
+If included, a brief example of access to diagnostic tests is enough.
+Keep the quotation marks around “cold” and leave “status” unspecified.
+Whether those tests would explain the symptoms remains open.
+
 ### Effort, knowledge and power
 
 The author wants the work behind fast feedback to be visible.
@@ -204,10 +282,10 @@ The other already directs an institution that owns it.
 Who can refuse each of them?
 An access restriction can itself be one of the checks the author describes.
 
-The author proposed Vladimir Putin as an example of intelligence coexisting with wrongdoing.
-Codex suggests asking what happens when someone uses political skill to weaken a check on their own power.
-A single example can show that the two qualities coexist.
-It cannot establish how frequently they do.
+The author uses Vladimir Putin as an example of intelligence coexisting with wrongdoing.
+The author regards the judgment that Putin is evil as objective.
+That judgment tells us nothing about how Putin sees himself.
+That distinction guides the tone even if the example stays out of the essay.
 
 Codex suggests keeping the echo between “an absurd amount” and the author’s “absurdly slow checks and balances”.
 The programmer sees a result when something works.
@@ -266,6 +344,35 @@ Whose objection can change the outcome?
   Count the decisions that need independent judgment and the time available to check them.
 
 ## Evidence and open questions
+
+### What went into choosing a library
+
+The author asked Codex to measure the work done with [`choosing-technology`][choosing].
+The author’s shell prompt starts programs in the background.
+Which Windows library could help make sure they all stop when the shell exits?
+The [report][job] and its supporting evidence fill 60 files and total 284,005 words.
+They include [tests of which processes stayed alive][job-tests].
+
+Codex recalculated the scores for the ten finalists.
+The original weights put `win-custody` first and `windows` third.
+Only two weights came from the author’s requirements.
+With the other weights at their defaults,
+giving more weight to licensing and dependency policy put `windows` first.
+The [author chose `windows`][job-choice] after seeing the tradeoffs.
+
+Codex would keep the scoring details in the notes.
+The author being consulted illustrates [collaboration](#what-control-means-in-a-collaboration).
+The author’s main point here is [how much harder the human choice is](#what-a-choice-can-tell-us).
+
+At commit `0c5cef08b1f`,
+Codex matched 71 reports to recorded versions of the skill by checksum and one by commit.
+`wc --words` counted 423,542 words in those 72 reports.
+Including their 85 supporting Markdown files under `doc/audit/tech-*`
+and six directly cited `evidence-on-*` files brings the total to 1,088,472.
+The count includes commands, tables, repeated material and unfinished evaluations.
+It measures the written record and says nothing about how many hours the author spent on it.
+
+### Other examples
 
 - **PixelWerks One.** The author asked “Check PixelWerks One”.
   Codex checked the [advertised stair and curb features][stairs] and the [manufacturer’s reservation terms][price].
@@ -334,6 +441,10 @@ When the essay is ready,
 check the disclosure against the final text and give the author the public link.
 
 [security]: ../../../SECURITY.md#security-status
+[choosing]: ../../../.agents/skills/choosing-technology/SKILL.md#required-deliverables
+[job]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L12-L38
+[job-tests]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L4549-L4566
+[job-choice]: ../../async-prompt/cli/doc/the-windows-crate-makes-the-job-object-the-worker-holds.md?plain=1#L81-L109
 [king]: https://kinginstitute.stanford.edu/publications/autobiography-martin-luther-king-jr/chapter-20-march-washington
 [region]: https://www.anthropic.com/legal/supported-regions#:~:text=Use%20by%20persons
 [policy]: https://www.anthropic.com/news/updating-restrictions-of-sales-to-unsupported-regions

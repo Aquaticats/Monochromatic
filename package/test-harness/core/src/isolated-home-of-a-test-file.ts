@@ -31,6 +31,13 @@ const ORIGINAL_HOME = {
 };
 
 /**
+ Real runtime folder before isolation, empty when nothing named one.
+ */
+const ORIGINAL_RUNTIME = {
+  path: '',
+};
+
+/**
  Where a folder in the real home stands for a test that names it as a need.
 
  @param relativePath - folder path relative to the real home
@@ -56,6 +63,36 @@ export function realHomePath(relativePath: string,): string {
   if (recorded === undefined)
     throw new Error('realHomePath needs a home directory',);
   return `${recorded}/${relativePath}`;
+}
+
+/**
+ Where the real runtime folder of the person stands, for a test that has to reach their service manager or another
+ program of their session. Set `XDG_RUNTIME_DIR` to it in that test.
+
+ @returns the folder this process was started with, or systemd's own place for it when nothing named one
+
+ @example
+ ```ts
+ process.env.XDG_RUNTIME_DIR = realRuntimeDirectory();
+ ```
+ */
+export function realRuntimeDirectory(): string {
+  /**
+   What named the folder before isolation, or what names it now in a file without isolation.
+   */
+  const recorded = ORIGINAL_HOME.path === ''
+    ? process.env
+      .XDG_RUNTIME_DIR
+      ?? ''
+    : ORIGINAL_RUNTIME.path;
+  if (recorded !== '')
+    return recorded;
+  /**
+   Account this process runs as.
+   */
+  const { uid, } = process.getBuiltinModule('node:os',)
+    .userInfo();
+  return `/run/user/${String(uid,)}`;
 }
 
 /**
@@ -159,6 +196,7 @@ export function isolateTestFileEnvironment(): void {
     ?? env.USERPROFILE
     ?? os.homedir();
   ORIGINAL_HOME.path = realHome;
+  ORIGINAL_RUNTIME.path = env.XDG_RUNTIME_DIR ?? '';
   /**
    Folder under the real home where fresh test folders live.
    */
@@ -207,6 +245,10 @@ export function isolateTestFileEnvironment(): void {
   env.XDG_DATA_HOME = paths.data;
   env.XDG_RUNTIME_DIR = paths.run;
   env.XDG_STATE_HOME = paths.state;
+  // Cargo and rustup find the toolchain and the fetched crates in two folders of the home.
+  // They hold tools of the machine and nothing of the person, so every test keeps them, as the Rust crate monochromatic-empty-home does.
+  env.CARGO_HOME ??= `${realHome}/.cargo`;
+  env.RUSTUP_HOME ??= `${realHome}/.rustup`;
   delete env.DBUS_SESSION_BUS_ADDRESS;
   process.once(
     'exit',

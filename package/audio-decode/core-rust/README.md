@@ -2,7 +2,9 @@
 
 Both players use this Rust library to turn file bytes into interleaved floating-point samples.
 Playback and peak measurement use the same sample data.
-The crate forbids unsafe Rust.
+This crate forbids unsafe Rust.
+Its Opus decoder calls the safe interface of `opus1`.
+That dependency uses unsafe Rust internally for initialization and CPU-specific vector instructions.
 [The migration decision](../../music-player/design/decisions.md) sets the scope.
 
 ## What the players use
@@ -29,14 +31,21 @@ The crate forbids unsafe Rust.
 - [FLAC](src/flac.rs) checks the stream parameters,
   frame headers and checksums before handing back PCM.
   A frame count is per channel.
-  The container reader still supplies the compressed data.
+  The [native file reader](src/flac_playback.rs) reads metadata and frames from the original handle.
+  It uses seek points when available.
+  For FLAC inside another container the fallback reader supplies compressed packets.
   The existing decoder remains available if the new one cannot handle a packet.
   [Joined frames](src/flac_joined.rs) are split and checked one at a time after a rewind.
   The [reader fault](../../../doc/troubleshooting/symphonia-flac-frames-joined-after-rewind.md) explains the controls.
 
-## Reader work
+## Opening and seeking
 
-The [Ogg reader](src/ogg.rs) handles a single logical Opus stream in order.
+The [shared probe](src/playback.rs) matches the signature at the current byte offset.
+It leaves a forward-only input untouched and restores an unclaimed source for Symphonia.
+A cancelled read returns to the player.
+A partially available file opens without fetching its tail to estimate duration.
+
+The [Ogg reader](src/ogg.rs) handles a single logical Opus stream.
 It verifies page checksums and sequence numbers,
 skips comments without buffering cover art,
 and computes a sample range for each packet including the initial delay and last-page trims.
@@ -47,10 +56,32 @@ fixed and EBML lacing.
 The [Matroska and WebM reader](src/matroska.rs) selects the first audio track and handles Opus timing,
 including codec delay and final discard padding.
 It requires the track definitions before the audio clusters.
-Cue seeking,
-encryption,
+It uses cues and cluster boundaries for seeking.
+Encryption,
 codec-state changes and non-unit track scales remain outside this reader.
-Both players still use Symphonia for Opus container reads and seeks.
+The [playback cursor](src/opus_playback.rs) decodes through pre-skip and retains the last packet for nearby seeks.
+Longer jumps request up to 80 ms of decoder history.
+For WebM and Matroska the bounded duration lookup can use a declared estimate until the end is known.
+Symphonia still supplies MP4 packets and handles fallback formats.
+
+## MP4 presentation clock
+
+The [clock](src/mp4_clock.rs) takes the time-to-sample table,
+an optional edit list and the movie,
+media and output rates.
+Its index stores one entry per run of equal packet lengths.
+It converts absolute boundaries,
+so a fractional frame in one packet does not accumulate drift across later packets.
+The [edit reader](src/mp4_edits.rs) handles 32-bit and 64-bit entries,
+leading empty edits,
+an open end and a continuous unit-rate audio segment.
+It checks iTunes gapless metadata against the entire track before using it.
+The module rejects discontinuous edits and does not index fragmented tracks.
+
+[The comparison](../core-rust.bench/src/mp4_clock_tests.rs) checks presentation positions and trims
+with the packet reader used in production.
+The apps still open MP4 files with Symphonia.
+The test's extraction of timing boxes is limited to its known fixtures.
 
 ## Verification
 
@@ -62,6 +93,10 @@ the final state of the entropy decoder and the difference at every floating-poin
 The PCM check catches errors after entropy decoding,
 including changes to channel order and scaling.
 The [Ogg checks](src/ogg_fixture_tests.rs) independently verify the reader's timing against player fixtures.
+
+The [release comparison](../core-rust.bench/README.md) measures opening and full playback against the old path.
+Its controls use the same captured fixtures on a Ryzen desktop,
+Apple M1 and Pixel 6.
 
 ## Decoder selection, 2026-12-31T06:02:40-05:00
 
@@ -108,7 +143,7 @@ These results cover the fixtures and explicit profile signalling.
 ## Source and licence
 
 The FFmpeg source reference is release `n9.1`.
-The Opus decoder uses the standalone API of `oxideav-opus` with its framework features off.
+Opus decoding uses `opus1` and the header and packet checks use `oxideav-opus`.
 See [the notices](NOTICE.md) for the files,
 licences and copyright holders.
 The Rust port is distributed under the

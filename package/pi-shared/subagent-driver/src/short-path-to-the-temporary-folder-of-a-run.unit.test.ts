@@ -16,12 +16,12 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
-import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import {
   describe,
   expect,
   it,
+  realHomePath,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
@@ -79,7 +79,8 @@ async function makeFolder(prefix: string,): Promise<DisposableFolder> {
  */
 async function makeShortScratchRoot(): Promise<DisposableFolder> {
   return disposable(
-    await mkdtemp(join(homedir(), 'temp', 'p',),),
+    // A socket path holds few characters, so this folder stands in the real home, whose path is shorter than an empty one's.
+    await mkdtemp(realHomePath('temp/p',),),
   );
 }
 

@@ -110,3 +110,7 @@ fn check_playback(
     let current = crate::truepeak::resolve_current(path).expect("now-playing peak measurement");
     assert!(current.measured_peak.is_finite() && current.measured_peak > 0.0);
 }
+
+/// Benchmark the previous process-based source in the same player as its replacement.
+#[path = "decode_he_aac_speed_tests.rs"]
+mod speed;

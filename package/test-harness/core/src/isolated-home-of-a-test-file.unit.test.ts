@@ -204,6 +204,8 @@ async function runFixture({
   };
   delete env.MONOCHROMATIC_TEST_FILE_PROCESS;
   delete env.MONOCHROMATIC_LOG_DIRECTORY;
+  delete env.CARGO_HOME;
+  delete env.RUSTUP_HOME;
   const child = spawn(
     process.execPath,
     [...args, file,],
@@ -235,6 +237,7 @@ async function runFixture({
 type FixtureReport = {
   readonly bus: string;
   readonly cache: string;
+  readonly cargo: string;
   readonly config: string;
   readonly data: string;
   readonly home: string;
@@ -247,6 +250,7 @@ type FixtureReport = {
   readonly importState: string;
   readonly importTmpdir: string;
   readonly runtime: string;
+  readonly rustup: string;
   readonly state: string;
   readonly tmpdir: string;
 };
@@ -263,6 +267,7 @@ const REPORTING_BODY = [
   String.raw`      process.stdout.write('REPORT ' + JSON.stringify({`,
   String.raw`        bus: process.env.DBUS_SESSION_BUS_ADDRESS ?? '${ABSENT}',`,
   String.raw`        cache: process.env.XDG_CACHE_HOME ?? '${ABSENT}',`,
+  String.raw`        cargo: process.env.CARGO_HOME ?? '${ABSENT}',`,
   String.raw`        config: process.env.XDG_CONFIG_HOME ?? '${ABSENT}',`,
   String.raw`        data: process.env.XDG_DATA_HOME ?? '${ABSENT}',`,
   String.raw`        home: process.env.HOME ?? '${ABSENT}',`,
@@ -275,6 +280,7 @@ const REPORTING_BODY = [
   String.raw`        importState: valuesAtImport.state,`,
   String.raw`        importTmpdir: valuesAtImport.tmpdir,`,
   String.raw`        runtime: process.env.XDG_RUNTIME_DIR ?? '${ABSENT}',`,
+  String.raw`        rustup: process.env.RUSTUP_HOME ?? '${ABSENT}',`,
   String.raw`        state: process.env.XDG_STATE_HOME ?? '${ABSENT}',`,
   String.raw`        tmpdir: process.env.TMPDIR ?? '${ABSENT}',`,
   String.raw`      }) + '\n');`,
@@ -315,6 +321,7 @@ function reportOf(stdout: string,): FixtureReport {
   return {
     bus: textOf('bus',),
     cache: textOf('cache',),
+    cargo: textOf('cargo',),
     config: textOf('config',),
     data: textOf('data',),
     home: textOf('home',),
@@ -327,6 +334,7 @@ function reportOf(stdout: string,): FixtureReport {
     importState: textOf('importState',),
     importTmpdir: textOf('importTmpdir',),
     runtime: textOf('runtime',),
+    rustup: textOf('rustup',),
     state: textOf('state',),
     tmpdir: textOf('tmpdir',),
   };
@@ -362,6 +370,8 @@ await describe({
         expect(report.runtime,).toBe(join(fresh, 'run',),);
         expect(report.tmpdir,).toBe(join(fresh, 'tmp',),);
         expect(report.bus,).toBe(ABSENT,);
+        expect(report.cargo,).toBe(join(home, '.cargo',),);
+        expect(report.rustup,).toBe(join(home, '.rustup',),);
         expect(report.importHome,).toBe(fresh,);
         expect(report.importCache,).toBe(join(fresh, 'cache',),);
         expect(report.importConfig,).toBe(join(fresh, 'config',),);
@@ -411,6 +421,7 @@ await describe({
         expect(run.status,).toBe(0,);
         const report = reportOf(run.stdout,);
         expect(report.home,).toBe(home,);
+        expect(report.cargo,).toBe(ABSENT,);
         expect(report.bus,).toBe(SESSION_PLACES.DBUS_SESSION_BUS_ADDRESS,);
         expect(report.runtime,).toBe(SESSION_PLACES.XDG_RUNTIME_DIR,);
         const agentFolder = agentFolderOf(home,);
@@ -483,7 +494,7 @@ await describe({
       },
     },),
     it({
-      name: 'gives a test that names a real home folder the folder of the stand-in real home',
+      name: 'gives a test that names a real home folder or the real runtime folder the one of the stand-in person',
       fn: async () => {
         await using root = await temporaryRoot('isolated-home-real-',);
         const home = join(root.path, 'stand-in-home',);
@@ -492,7 +503,7 @@ await describe({
         await writeFile(join(realFolder, 'tool.txt',), 'real tool',);
         const file = await makePackage({
           body: [
-            `import { realHomePath } from ${JSON.stringify(HARNESS)};`,
+            `import { realHomePath, realRuntimeDirectory } from ${JSON.stringify(HARNESS)};`,
             String.raw`import { readFile } from 'node:fs/promises';`,
             String.raw`import { join } from 'node:path';`,
             String.raw`const folder = realHomePath('.cache/locked-tool');`,
@@ -503,6 +514,7 @@ await describe({
             '    fn: async () => {',
             String.raw`      const text = await readFile(join(folder, 'tool.txt'), 'utf8');`,
             String.raw`      process.stdout.write('REAL ' + folder + ' ' + text.trim() + '\n');`,
+            String.raw`      process.stdout.write('RUNTIME ' + realRuntimeDirectory() + '\n');`,
             '    },',
             '  })],',
             '});',
@@ -513,6 +525,7 @@ await describe({
         const run = await runFixture({ file, home, },);
         expect(run.status,).toBe(0,);
         expect(run.stdout,).toContain(`REAL ${realFolder} real tool`,);
+        expect(run.stdout,).toContain(`RUNTIME ${SESSION_PLACES.XDG_RUNTIME_DIR}`,);
         const agentFolder = agentFolderOf(home,);
         expect(readdirSync(agentFolder,),).toEqual([],);
       },

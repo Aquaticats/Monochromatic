@@ -43,7 +43,7 @@ const DISCARD_PADDING: u32 = 0x75a2;
 /// A new codec initialization record would require reconfiguring the decoder.
 const CODEC_STATE: u32 = 0xa4;
 /// The two lacing bits in a SimpleBlock or Block flags byte.
-const LACING: u8 = 0b0000_0110;
+pub(super) const LACING: u8 = 0b0000_0110;
 /// Read at most a track number,
 /// signed timestamp,
 /// flags and lace count to choose a track.

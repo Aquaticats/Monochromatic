@@ -19,15 +19,15 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import {
-  ExtensionRunner,
-  SessionManager,
-} from '@earendil-works/pi-coding-agent';
-import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  ExtensionRunner,
+  SessionManager,
+} from '@earendil-works/pi-coding-agent';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   armSecretValueMasking,
   createSecretValueMasking,

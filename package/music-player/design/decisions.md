@@ -7356,3 +7356,27 @@ Keep the precision and timing tests when optimizing.
 Distinguish measured hardware from the other supported targets.
 An emulator's decoding checks establish behavior,
 not phone speed.
+
+#### Decoder and speed checks, 2026-12-31T07:40:34-05:00
+
+The owner delegated implementation choices for this session in D202.
+Codex implemented and checked the change.
+No owner review of this revision is recorded.
+
+The first `oxideav-opus` decoder took more time than the previous C decoder on both Ryzen and M1.
+Commit `7f0b29f92ba` moved packet decoding to the Rust `opus1` implementation.
+Keep `oxideav-opus` for header and packet validation.
+The player calls a safe API.
+The dependency uses internal unsafe Rust for CPU-specific operations and initialization.
+The [source notices](../../audio-decode/core-rust/NOTICE.md) accompany both players.
+Use C Opus and the retired FFmpeg process only for comparisons.
+
+Commit `f6ba1dee1a5` connected both players to the shared FLAC,
+Ogg Opus and Matroska Opus readers.
+Preserve Opus pre-skip and padding in samples.
+The WebM control kept an extra 24 samples of `seek.webm`,
+while FFmpeg and the new reader both produced 57,600.
+Commit `be492254d93` reduced FLAC decoding time on the middle Tensor G1 CPU cluster.
+The [repeatable comparisons](../../audio-decode/core-rust.bench/README.md) keep startup and whole-file costs separate.
+These in-memory comparisons cover the reader and decoder.
+They do not settle overall playback latency or peak scan speed for every source.

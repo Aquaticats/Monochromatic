@@ -363,3 +363,35 @@ fn malformed_subframes_are_rejected_before_using_their_values() {
         assert!(decode_frame(&packet, 8).is_err(), "{name}");
     }
 }
+
+/// Compare every byte prefix at every alignment with one unary code at a time.
+/// Read past the last residual to catch a partial code consumed by mistake.
+#[test]
+fn unary_prefixes_preserve_the_next_field_at_every_alignment() {
+    use super::bits::Bits;
+    let width = u8::BITS as u8;
+    for offset in 0..width {
+        for byte in u8::MIN..=u8::MAX {
+            // A zero prefix followed by set bits exercises a run spanning bytes.
+            let mut data = [u8::MAX; size_of::<u64>() * 2];
+            let head = (u16::from(byte) << width | u16::from(u8::MAX)) >> offset;
+            data[..size_of::<u16>()].copy_from_slice(&head.to_be_bytes());
+            let mut fast = Bits::new(&data);
+            let mut slow = Bits::new(&data);
+            fast.read(offset).expect("leading bits");
+            slow.read(offset).expect("leading bits");
+            let mut results = [0; u8::BITS as usize];
+            fast.rice_partition(0, &mut results).expect("batch");
+            for value in results {
+                let folded = slow.zeros(u32::MAX).expect("one code");
+                let expected = i64::from(folded >> 1) ^ -i64::from(folded & 1);
+                assert_eq!(value, expected, "prefix {byte}, offset {offset}");
+            }
+            assert_eq!(
+                fast.read(width).expect("next"),
+                slow.read(width).expect("next")
+            );
+            assert_eq!(fast.unread_bytes(), slow.unread_bytes());
+        }
+    }
+}

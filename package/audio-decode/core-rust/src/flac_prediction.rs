@@ -1,7 +1,7 @@
 //! Reconstruct one FLAC channel from raw samples or predictions and residuals.
 //! Safe Rust port of FFmpeg n9.1 `libavcodec/flacdec.c` (Copyright (c) 2003 Alex Beregszaszi)
 //! and `libavcodec/flacdsp_template.c` (Copyright (c) 2012 Mans Rullgard).
-//! Modified on 2026-12-31 to share wide arithmetic across all sample widths.
+//! Modified on 2026-12-31 to choose exact arithmetic from per-channel bounds.
 //! LGPL-3.0-or-later.
 
 /// What:
@@ -223,11 +223,13 @@ fn predicted(
 /// sums[taps.length - 1] = taps[taps.length - 1] * sample;
 /// ```
 #[inline]
-fn contribute<const N: usize>(
-    sums: &mut [i64; N],
-    taps: &[i64; N],
-    sample: i64,
-) {
+fn contribute<const N: usize, T>(
+    sums: &mut [T; N],
+    taps: &[T; N],
+    sample: T,
+) where
+    T: Copy + std::ops::Add<Output = T> + std::ops::Mul<Output = T>,
+{
     // Traverse in order, reading each older contribution before overwriting it.
     for pos in 0..N - 1 {
         sums[pos] = sums[pos + 1] + taps[pos] * sample;
@@ -244,25 +246,62 @@ fn restore<const N: usize>(
     shift: u8,
     width: u8,
 ) -> io::Result<()> {
+    // Bound every partial sum, including the worst negative input.
+    // Sample and coefficient widths alone would reject many quiet filters.
+    // The sum of absolute coefficients is at most 32 times 2^14.
+    if width <= i32::BITS as u8
+        && coefficients.iter().map(|c| return c.abs()).sum::<i64>()
+            <= i64::from(i32::MAX) >> (width - 1)
+    {
+        return restore_using::<N, i32>(samples, coefficients, shift, width, |v| return v as i32);
+    }
     // Signed 64-bit sums fit 32 products of 15-bit coefficients and 33-bit samples.
-    let mut taps = [0_i64; N];
-    taps[..coefficients.len()].copy_from_slice(coefficients);
-    let mut sums = [0_i64; N];
+    return restore_using::<N, i64>(samples, coefficients, shift, width, std::convert::identity);
+}
+
+/// What:
+/// Choose the accumulator width once per subframe while retaining one prediction loop.
+/// Why:
+/// ARM can multiply narrow values faster.
+/// Only validated samples enter
+/// the filter.
+/// Add the untrusted residual at full width before checking it.
+/// In TypeScript,
+/// `const value = residual + widen(sum >> shift)`.
+fn restore_using<const N: usize, T>(
+    samples: &mut [i64],
+    coefficients: &[i64],
+    shift: u8,
+    width: u8,
+    cast: impl Fn(i64) -> T,
+) -> io::Result<()>
+where
+    T: Copy
+        + Into<i64>
+        + std::ops::Add<Output = T>
+        + std::ops::Mul<Output = T>
+        + std::ops::Shr<u8, Output = T>,
+{
+    let mut taps = [cast(0); N];
+    for (tap, &coefficient) in taps.iter_mut().zip(coefficients) {
+        *tap = cast(coefficient);
+    }
+    let mut sums = [cast(0); N];
     let (history, residuals) = samples.split_at_mut(coefficients.len());
     // Warm-up values were read at their encoded width.
     for &value in history.iter() {
-        contribute(&mut sums, &taps, value);
+        contribute(&mut sums, &taps, cast(value));
     }
     let limit = 1_i64 << (width - 1);
     for sample in residuals {
         // A signed shift rounds negative predictions down as required by FLAC.
-        let value = *sample + (sums[0] >> shift);
+        let value = *sample + (sums[0] >> shift).into();
         if !(-limit..limit).contains(&value) {
             // Never feed a value wider than the channel back into the predictor.
             return Err(invalid("FLAC prediction exceeds channel precision"));
         }
         *sample = value;
-        contribute(&mut sums, &taps, value);
+        contribute(&mut sums, &taps, cast(value));
     }
     return Ok(());
 }
