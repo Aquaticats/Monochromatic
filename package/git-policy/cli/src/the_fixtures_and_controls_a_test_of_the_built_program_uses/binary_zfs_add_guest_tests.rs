@@ -4552,7 +4552,6 @@ fn an_add_accepts_plain_lfs_files_its_clean_filter_reports_modified() {
         return;
     }
     let fixture: Fixture = Fixture::prepare();
-    let _restore = fixture.shared_restore(None);
     let source_commit: String = fixture.head_commit();
     let plain_files: [(&str, &[u8]); 4] = [
         ("clip.mp4", b"plain mp4 bytes\n"),
