@@ -266,6 +266,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-fs-path"
 version = "0.1.0-alpha.1"
 
@@ -278,6 +282,7 @@ name = "monochromatic-mutation-test-cli-cargo-mutants"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "monochromatic-empty-home",
  "monochromatic-fs-path",
  "monochromatic-javascript-text",
  "monochromatic-starting-and-watching-programs",
