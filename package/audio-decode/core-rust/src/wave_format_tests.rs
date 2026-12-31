@@ -37,6 +37,11 @@ fn extensible_integer_precision_ignores_low_padding_bits() {
     let bytes = [0xff, 0, 0, 0xc0, 0xff, 0, 0, 0x40];
     assert_eq!(decode(&extensible(PCM, 32, 24), &bytes), [-0.5, 0.5]);
     assert_eq!(decode(&extensible(PCM, 8, 0), &[0, 128]), [-1.0, 0.0]);
+    // 32 significant bits of 32 keep every bit; 1 of 32 keeps only the sign bit.
+    let full = [i32::MIN.to_le_bytes(), 0x4000_0000_i32.to_le_bytes()].concat();
+    assert_eq!(decode(&extensible(PCM, 32, 32), &full), [-1.0, 0.5]);
+    let sign_only = [i32::MIN.to_le_bytes(), 0x7fff_ffff_i32.to_le_bytes()].concat();
+    assert_eq!(decode(&extensible(PCM, 32, 1), &sign_only), [-1.0, 0.0]);
 }
 
 #[test]

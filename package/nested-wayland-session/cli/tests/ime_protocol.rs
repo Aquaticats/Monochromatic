@@ -19,6 +19,7 @@ use anyhow::{
 /// The control socket is line based;
 /// the client and compositor are child processes.
 use std::{
+    cell::RefCell,
     fs,
     io::{
         BufRead,
@@ -133,8 +134,9 @@ fn run_tool(
 
 /// One running headless session and the disposable folders it owns.
 struct Session {
-    /// The compositor process.
-    compositor: Child,
+    /// The compositor process,
+    /// in a cell because every wait asks it whether it still runs.
+    compositor: RefCell<Child>,
     /// The short runtime directory that holds the control socket and sockets.
     runtime: PathBuf,
     /// The session log with both compositor and hosted client output.
@@ -145,8 +147,9 @@ struct Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
-        let _ = self.compositor.kill();
-        let _ = self.compositor.wait();
+        let compositor = self.compositor.get_mut();
+        let _ = compositor.kill();
+        let _ = compositor.wait();
         let _ = fs::remove_dir_all(&self.runtime);
         let _ = fs::remove_dir_all(&self.home);
     }
@@ -218,7 +221,7 @@ fn start_program(
         .spawn()
         .context("starting the compositor")?;
     return Ok(Session {
-        compositor,
+        compositor: RefCell::new(compositor),
         runtime,
         log_path,
         home,
@@ -250,7 +253,7 @@ fn session_log(session: &Session) -> String {
 }
 
 /// Wait until `probe` returns a value,
-/// or fail with the session log.
+/// or fail with the session log as soon as the session has ended or the time is over.
 fn wait_for<T>(
     session: &Session,
     label: &str,
@@ -260,6 +263,16 @@ fn wait_for<T>(
     loop {
         if let Some(value) = probe()? {
             return Ok(value);
+        }
+        // A session that ended says why in its log, such as an input method that is not installed.
+        let ended = session
+            .compositor
+            .borrow_mut()
+            .try_wait()
+            .context("asking whether the session still runs")?;
+        if let Some(status) = ended {
+            let log = session_log(session);
+            bail!("the session ended ({status}) before {label} was there; session log:\n{log}");
         }
         if Instant::now() >= deadline {
             let log = session_log(session);

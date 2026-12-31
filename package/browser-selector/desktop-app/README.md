@@ -1,5 +1,61 @@
 # Browser Selector
 
+Browser Selector asks which browser or browser profile should open a link or a local web page.
+It is for Linux computers with more than one browser or profile.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/451be1deeb2f53fb4f8f3bf62bb6780d436e27e26abf9462911b7aa680222085/package/browser-selector/desktop-app/asset/readme/picker-dark.avif">
+  <img src="https://monochromatic-lfs.aquaticat.workers.dev/6f5cbe78cf1ccea0a0140b9d5360876dc5e5707ef868e585b3ab3e3f1fbf1509/package/browser-selector/desktop-app/asset/readme/picker-light.avif" width="560" alt="The picker window showing https://example.test/reading and four browser rows: Alder Browser, Birch Browser, Cedar Browser and Dune Browser">
+</picture>
+
+## Releases
+
+[Every release](https://github.com/Aquaticats/Monochromatic/releases?q=browser-selector-v&expanded=true)
+has an archive for Linux on x86_64 (Intel and AMD) and one for ARM64.
+Each one is tested,
+built and published by
+[a workflow](https://github.com/Aquaticats/Monochromatic/actions/workflows/browser-selector-release.yml).
+All of them are marked as pre-releases,
+because the program is still changing,
+so GitHub never shows one as the latest release.
+
+## Install
+
+Download the archive for your computer from [the releases](https://github.com/Aquaticats/Monochromatic/releases?q=browser-selector-v&expanded=true):
+`linux-x64` for x86_64 and `linux-arm64` for aarch64.
+It needs Linux on x86_64 or aarch64 with glibc 2.39 or newer,
+a Wayland or X11 desktop,
+a browser registered with it to choose from,
+GIO 2.66 or newer,
+`libsqlite3.so.0`,
+`libfontconfig.so.1`,
+`gio` and `update-desktop-database`.
+
+```sh
+# in the folder of the download
+tar --extract --gzip --file browser-selector-<version>-linux-x64.tar.gz
+cd browser-selector-<version>-linux-x64
+install --directory --mode=755 "$HOME/.local/bin" "$HOME/.local/share/applications"
+install --mode=755 monochromatic-browser-selector-file-pages-holder "$HOME/.local/bin"
+install --mode=755 monochromatic-browser-selector-server "$HOME/.local/bin"
+install --mode=755 monochromatic-browser-selector "$HOME/.local/bin"
+install --mode=644 monochromatic.browser-selector.desktop "$HOME/.local/share/applications"
+sed --in-place "s|Exec=monochromatic-browser-selector %u|Exec=$HOME/.local/bin/monochromatic-browser-selector %u|" "$HOME/.local/share/applications/monochromatic.browser-selector.desktop"
+update-desktop-database "$HOME/.local/share/applications"
+gio mime x-scheme-handler/http monochromatic.browser-selector.desktop
+gio mime x-scheme-handler/https monochromatic.browser-selector.desktop
+gio mime text/html monochromatic.browser-selector.desktop
+gio mime application/xhtml+xml monochromatic.browser-selector.desktop
+```
+
+The archive's `INSTALL.txt` lists the same steps,
+what to do when `$HOME/.local/share` is not your data folder,
+and what to do when the install path holds a character a desktop entry gives a meaning;
+its text is [`browser-selector-release-install-text.ts`](../../../package/monorepo-task/core-exec/src/browser-selector-release-install-text.ts).
+To run without installing,
+run `./monochromatic-browser-selector /path/to/page.html` in the unpacked folder;
+the three programs must stay side by side.
+
 A Slint picker for links and local web pages on Linux.
 It opens one window per request.
 The window waits for the desktop portal's color-scheme answer before it opens,

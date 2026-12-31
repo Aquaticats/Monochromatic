@@ -1,6 +1,8 @@
 # Running any command in a checkout of a pushed commit
 
-`mvm run-commit` runs one command line in a checkout of the current worktree's commit on a fresh machine and returns that command's output and exit code.
+`mvm run-commit` runs one command line in a checkout of the current worktree's commit,
+or of the commit `--commit <revision>` names,
+on a fresh machine and returns that command's output and exit code.
 It knows nothing of tasks,
 so any shell command line works.
 A line of several steps goes on after one that fails,
@@ -11,6 +13,9 @@ join steps with `&&` when a failure is to end the line.
 ```sh
 # Run one command line on a fresh machine from the worktree's prepared template
 mvm --backend beam run-commit -- uname -a
+
+# Run one command line in a checkout of an earlier revision
+mvm --backend beam run-commit --commit HEAD~1 -- uname -a
 
 # Keep the job on a virtual machine when a virtual-machine need is declared
 mvm --backend auto run-commit --needs-vm kernel-modules -- uname -a
@@ -97,7 +102,12 @@ Only a pushed commit can be checked out,
 because the machine fetches it anonymously from the public remote the worktree configures;
 the remote URL is stripped of credentials,
 query and fragment.
-Before any machine is made the command refuses a worktree with uncommitted or untracked changes and a commit the remote does not hold,
+`--commit <revision>` takes any revision `git rev-parse` takes and runs the machine in a checkout of that commit,
+whatever the worktree has checked out.
+The refusal of a worktree with uncommitted or untracked changes does not apply when `--commit` names the revision,
+because the machine is not expected to hold those files.
+Before any machine is made the command refuses a worktree with uncommitted or untracked changes unless `--commit` names the revision,
+and a commit the remote does not hold,
 naming the push command to run.
 A commit counts as pushed when any branch or tag the remote lists names it or reaches it through its history,
 so a commit that another push moved past on the same branch is still taken.

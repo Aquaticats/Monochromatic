@@ -58,6 +58,7 @@ const l = tagged({ tag: 'mvm', },);
  The parsed arguments one `run-commit` call carries.
  */
 export type RunCommitArguments = {
+  readonly commit?: string;
   readonly image?: string;
   readonly name?: string;
   readonly location?: string;
@@ -195,9 +196,12 @@ export async function prepareRunCommitPlan({
     style: guestOs === 'windows' ? 'windows' : 'posix',
   },);
   /**
-   Worktree whose HEAD is run.
+   Commit the guest checks out, the named revision or the worktree's HEAD.
    */
-  const source = await commitSourceOf({ root, },);
+  const source = await commitSourceOf({
+    ...(args.commit === undefined ? {} : { commit: args.commit, }),
+    root,
+  },);
   /**
    Folded words the worktree or caller's prefix gives, shared by every place.
    */

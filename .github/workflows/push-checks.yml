@@ -339,6 +339,12 @@ jobs:
       check-pnpr-config-drift-carry: ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
       check-pnpr-config-drift-fail: ${{ steps.plan.outputs.check-pnpr-config-drift-fail }}
       check-pnpr-config-drift-reason: ${{ steps.plan.outputs.check-pnpr-config-drift-reason }}
+      check-sandbox-deps-drift-runs: ${{ steps.plan.outputs.check-sandbox-deps-drift-runs }}
+      check-sandbox-deps-drift-since: ${{ steps.plan.outputs.check-sandbox-deps-drift-since }}
+      check-sandbox-deps-drift-record: ${{ steps.plan.outputs.check-sandbox-deps-drift-record }}
+      check-sandbox-deps-drift-carry: ${{ steps.plan.outputs.check-sandbox-deps-drift-carry }}
+      check-sandbox-deps-drift-fail: ${{ steps.plan.outputs.check-sandbox-deps-drift-fail }}
+      check-sandbox-deps-drift-reason: ${{ steps.plan.outputs.check-sandbox-deps-drift-reason }}
       check-rust-frozen-lockfile-runs: ${{ steps.plan.outputs.check-rust-frozen-lockfile-runs }}
       check-rust-frozen-lockfile-since: ${{ steps.plan.outputs.check-rust-frozen-lockfile-since }}
       check-rust-frozen-lockfile-record: ${{ steps.plan.outputs.check-rust-frozen-lockfile-record }}
@@ -613,6 +619,9 @@ jobs:
       - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1 ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-carry != '' }}
         run: echo pnpr-config-drift carried forward its last pass at this commit
+      - name: record sandbox-deps-drift ci-push-checks-sandbox-deps-v1 ${{ steps.plan.outputs.check-sandbox-deps-drift-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-sandbox-deps-drift-carry != '' }}
+        run: echo sandbox-deps-drift carried forward its last pass at this commit
       - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1 ${{ steps.plan.outputs.check-rust-frozen-lockfile-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-frozen-lockfile-carry != '' }}
         run: echo rust-frozen-lockfile carried forward its last pass at this commit
@@ -684,6 +693,7 @@ jobs:
       lint-skills-outcome: ${{ steps.lint-skills.outcome }}
       local-file-drift-outcome: ${{ steps.local-file-drift.outcome }}
       pnpr-config-drift-outcome: ${{ steps.pnpr-config-drift.outcome }}
+      sandbox-deps-drift-outcome: ${{ steps.sandbox-deps-drift.outcome }}
       toolchain-lock-drift-outcome: ${{ steps.toolchain-lock-drift.outcome }}
       unit-container-limit-core-outcome: ${{ steps.unit-container-limit-core.outcome }}
       package-test-kinds-outcome: ${{ steps.package-test-kinds.outcome }}
@@ -871,6 +881,16 @@ jobs:
       - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-pnpr-config-drift-record == 'on-success' && steps.pnpr-config-drift.outcome == 'success' }}
         run: echo The pnpr server configuration passed at this commit
+      - name: Sandbox dependency manifest drift
+        id: sandbox-deps-drift
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-sandbox-deps-drift-runs == 'true' }}
+        continue-on-error: true
+        env:
+          DRIFT_CHECK: sandbox-deps-manifest
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-drift-check.ts
+      - name: record sandbox-deps-drift ci-push-checks-sandbox-deps-v1
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-sandbox-deps-drift-record == 'on-success' && steps.sandbox-deps-drift.outcome == 'success' }}
+        run: echo The sandbox dependency manifest matches pnpm-lock.yaml at this commit
       - name: Check every committed plugin bundle against its source
         id: plugin-bundles
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-plugin-bundles-runs == 'true' }}
@@ -2791,6 +2811,7 @@ jobs:
             package/speed-comparison-in-turns/core-rust/
             package/test-harness/empty-home-rust/
             package/time-growth-with-input-size/core-rust/
+            package/waiting-in-tests/core-rust/
           sparse-checkout-cone-mode: false
       - name: Set up node
         uses: ./.github/actions/pants-setup
