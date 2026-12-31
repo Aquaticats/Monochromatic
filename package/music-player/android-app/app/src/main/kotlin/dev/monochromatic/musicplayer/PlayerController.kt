@@ -1356,6 +1356,7 @@ class PlayerController(
         queue.installPages(built.tracks.size.toUInt(), queuePagesOf(built.pages))
         pages = built.pages
         pageLookup = built.pageOfIndex
+
         // What:     `as?` answers the value when it is of that kind, else null; `?.packed` reads its packed list.
         // Why:      what is known of the tracks is kept in the columns of the list the app holds, so whoever keeps it
         //           is told which list that is. The empty library of a closed one says nothing: the folder switch
@@ -1422,7 +1423,9 @@ class PlayerController(
         val shown: Page = pages.getOrNull(page) ?: return null
         /** Stable identity of the shown page, which the shared queue knows its pages by. */
         val identity: String = pageIdentity(shown)
-        queue.setPage(identity)
+        if (identity != selectedPageIdentity) {
+            queue.setPage(identity)
+        }
         return identity
     }
 
