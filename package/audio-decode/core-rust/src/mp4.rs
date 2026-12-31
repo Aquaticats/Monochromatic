@@ -130,8 +130,10 @@ impl<R: Read + Seek> Reader<R> {
             Ok(value) => value,
             Err(error) => return Err((source, error)),
         };
-        let parsed = root::locate(&mut source, start, metadata_limit, tail_available)
-            .and_then(|movie| return Track::parse(movie, packet_limit, metadata_limit));
+        let parsed = match root::locate(&mut source, start, metadata_limit, tail_available) {
+            Ok(movie) => Track::parse(movie, packet_limit, metadata_limit),
+            Err(error) => Err(error),
+        };
         let track = match parsed {
             Ok(value) => value,
             Err(error) => {
@@ -171,16 +173,14 @@ impl<R: Read + Seek> Reader<R> {
     }
 
     pub fn largest_packet_bytes(&self) -> usize {
-        let first = self
-            .track
-            .index
-            .as_ref()
-            .map_or(0, |index| return index.largest * self.track.group as usize);
-        return self
-            .track
-            .fragments
-            .as_ref()
-            .map_or(first, |state| return first.max(state.largest));
+        let first = match &self.track.index {
+            Some(index) => index.largest * self.track.group as usize,
+            None => 0,
+        };
+        return match &self.track.fragments {
+            Some(state) => first.max(state.largest),
+            None => first,
+        };
     }
 
     /// A fragmented movie may omit the duration until its final segment.
@@ -195,11 +195,10 @@ impl<R: Read + Seek> Reader<R> {
     }
 
     pub(crate) fn fully_indexed(&self) -> bool {
-        return self
-            .track
-            .fragments
-            .as_ref()
-            .is_none_or(|state| return state.finished());
+        return match &self.track.fragments {
+            Some(state) => state.finished(),
+            None => true,
+        };
     }
 
     /// Only use a fixed packet width when both tables cover the whole track.
@@ -229,9 +228,10 @@ impl<R: Read + Seek> Reader<R> {
         self.next = if frame == 0 {
             0
         } else {
-            self.clock()
-                .packet_at(frame)
-                .unwrap_or_else(|| return self.clock().packet_count())
+            match self.clock().packet_at(frame) {
+                Some(number) => number,
+                None => self.clock().packet_count(),
+            }
         };
     }
 
@@ -278,19 +278,16 @@ impl<R: Read + Seek> Reader<R> {
         }
         let number = self.next;
         let mut count = 1;
-        let (start, size) = if let Some(range) = self
-            .track
-            .fragments
-            .as_ref()
-            .and_then(|state| return state.get(number))
-        {
+        let fragment_range = match &self.track.fragments {
+            Some(state) => state.get(number),
+            None => None,
+        };
+        let (start, size) = if let Some(range) = fragment_range {
             range
         } else {
-            let index = self
-                .track
-                .index
-                .as_ref()
-                .ok_or_else(|| return invalid("missing MP4 packet location"))?;
+            let Some(index) = self.track.index.as_ref() else {
+                return Err(invalid("missing MP4 packet location"));
+            };
             let (offset, length) = index.get(number);
             if group && self.track.group > 1 {
                 count =

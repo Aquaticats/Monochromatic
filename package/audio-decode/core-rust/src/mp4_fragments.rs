@@ -60,17 +60,18 @@ impl Pending {
         if let Some((length, previous)) = self.times.last_mut()
             && *previous == delta
         {
-            *length = length
-                .checked_add(count)
-                .ok_or_else(|| return invalid("MP4 run count overflow"))?;
+            let Some(next_length) = length.checked_add(count) else {
+                return Err(invalid("MP4 run count overflow"));
+            };
+            *length = next_length;
         } else {
             self.times.try_reserve(1).map_err(io::Error::other)?;
             self.times.push((count, delta));
         }
-        self.tick = self
-            .tick
-            .checked_add(u64::from(count) * u64::from(delta))
-            .ok_or_else(|| return invalid("MP4 fragment time overflow"))?;
+        let Some(next_tick) = self.tick.checked_add(u64::from(count) * u64::from(delta)) else {
+            return Err(invalid("MP4 fragment time overflow"));
+        };
+        self.tick = next_tick;
         return Ok(());
     }
 
@@ -174,12 +175,20 @@ impl Fragments {
         &self,
         number: u32,
     ) -> Option<(u64, usize)> {
-        let index = self
-            .runs
-            .partition_point(|entry| return entry.first <= number);
-        return index
-            .checked_sub(1)
-            .map(|i| return self.runs[i].get(number));
+        let mut low = 0;
+        let mut high = self.runs.len();
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if self.runs[middle].first <= number {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        let Some(index) = low.checked_sub(1) else {
+            return None;
+        };
+        return Some(self.runs[index].get(number));
     }
 
     pub(super) fn finished(&self) -> bool {
@@ -214,10 +223,9 @@ impl Fragments {
             let head = required(body, b"tfhd")?;
             let track = word(head, 4)?;
             let selected = track == self.selected;
-            let defaults = self
-                .tracks
-                .get(&track)
-                .ok_or_else(|| return invalid("unknown MP4 track fragment"))?;
+            let Some(defaults) = self.tracks.get(&track) else {
+                return Err(invalid("unknown MP4 track fragment"));
+            };
             let mut state =
                 runs::Track::parse(head, defaults, selected, self.origin, at, implicit)?;
             if selected {
@@ -276,8 +284,9 @@ impl Fragments {
             let mut end = at;
             for run in &pending.runs {
                 while run.start >= end {
-                    let data = root::header(input, at, self.limit)?
-                        .ok_or_else(|| return invalid("missing MP4 fragment media"))?;
+                    let Some(data) = root::header(input, at, self.limit)? else {
+                        return Err(invalid("missing MP4 fragment media"));
+                    };
                     at = data.body.end;
                     match &data.kind {
                         b"mdat" => {

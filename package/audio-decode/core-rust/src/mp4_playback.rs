@@ -224,8 +224,12 @@ impl<R: Read + Seek> Playback<R> {
                     "incomplete MP4 output frame",
                 ));
             }
-            let decoded = u32::try_from(samples.len() / width)
-                .map_err(|_| return io::Error::new(ErrorKind::InvalidData, "MP4 block too long"))?;
+            let decoded = match u32::try_from(samples.len() / width) {
+                Ok(frames) => frames,
+                Err(_) => {
+                    return Err(io::Error::new(ErrorKind::InvalidData, "MP4 block too long"));
+                }
+            };
             let span = if pcm {
                 self.reader.clock().pcm(number, decoded)?
             } else {

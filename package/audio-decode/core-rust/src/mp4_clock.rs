@@ -118,7 +118,10 @@ fn rescale(
         return Ok(value);
     }
     let output = u128::from(value) * u128::from(to) / u128::from(from);
-    return u64::try_from(output).map_err(|_| return invalid("MP4 frame position overflow"));
+    return match u64::try_from(output) {
+        Ok(scaled) => Ok(scaled),
+        Err(_) => Err(invalid("MP4 frame position overflow")),
+    };
 }
 
 #[path = "mp4_edits.rs"]
@@ -169,9 +172,10 @@ impl Tables<'_> {
                 tick,
                 delta,
             });
-            packet = packet
-                .checked_add(length)
-                .ok_or_else(|| return invalid("MP4 sample count overflow"))?;
+            let Some(next_packet) = packet.checked_add(length) else {
+                return Err(invalid("MP4 sample count overflow"));
+            };
+            packet = next_packet;
             // Both the cumulative packet count and the largest delta fit u32.
             tick += u64::from(length) * u64::from(delta);
         }
@@ -209,8 +213,15 @@ impl Clock {
 
     /// QuickTime uncompressed tracks use one media tick per interleaved frame.
     pub(crate) fn frame_clock(&self) -> bool {
-        return self.media_rate == self.output_rate
-            && self.runs.iter().all(|row| return row.delta == 1);
+        if self.media_rate != self.output_rate {
+            return false;
+        }
+        for row in &self.runs {
+            if row.delta != 1 {
+                return false;
+            }
+        }
+        return true;
     }
 
     /// Clip a contiguous PCM block from a validated one-tick sample table.
@@ -253,8 +264,17 @@ impl Clock {
         if number >= self.count {
             return Err(invalid("MP4 packet index outside the timing table"));
         }
-        let index = self.runs.partition_point(|run| return run.packet <= number);
-        let run = &self.runs[index - 1];
+        let mut low = 0;
+        let mut high = self.runs.len();
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if self.runs[middle].packet <= number {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        let run = &self.runs[low - 1];
         let tick = run.tick + u64::from(number - run.packet) * u64::from(run.delta);
         let first = rescale(tick, self.media_rate, self.output_rate)?;
         let next = rescale(
@@ -312,8 +332,17 @@ impl Clock {
             // count fits the product of two u32 fields.
             scaled as u64
         };
-        let index = self.runs.partition_point(|run| return run.tick <= tick);
-        let run = &self.runs[index - 1];
+        let mut low = 0;
+        let mut high = self.runs.len();
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if self.runs[middle].tick <= tick {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        let run = &self.runs[low - 1];
         let within = (tick - run.tick) / u64::from(run.delta);
         return Some(run.packet + within as u32);
     }

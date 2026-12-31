@@ -97,31 +97,39 @@ impl Track {
         if flags & !(BASE | DESCRIPTION | DURATION | SIZE | FLAGS | EMPTY | MOOF) != 0 {
             return Err(unsupported("unknown MP4 fragment header flags"));
         }
-        let mut fields = head
-            .get(8..)
-            .ok_or_else(|| return invalid("short MP4 fragment header"))?;
+        let Some(mut fields) = head.get(8..) else {
+            return Err(invalid("short MP4 fragment header"));
+        };
         let base = if flags & BASE != 0 {
             let value = u64::from_be_bytes(field(fields, 0)?);
             fields = &fields[size_of::<u64>()..];
-            origin
-                .checked_add(value)
-                .ok_or_else(|| return invalid("MP4 fragment base overflow"))?
+            let Some(next) = origin.checked_add(value) else {
+                return Err(invalid("MP4 fragment base overflow"));
+            };
+            next
         } else if flags & MOOF != 0 {
             moof
         } else {
             implicit
         };
-        let mut read = |mask, default| {
-            return if flags & mask == 0 {
-                Ok(default)
-            } else {
-                take(&mut fields)
-            };
+        let description = if flags & DESCRIPTION == 0 {
+            defaults.description
+        } else {
+            take(&mut fields)?
         };
-        let description = read(DESCRIPTION, defaults.description)?;
-        let duration = read(DURATION, defaults.duration)?;
-        let size = read(SIZE, defaults.size)?;
-        read(FLAGS, 0)?;
+        let duration = if flags & DURATION == 0 {
+            defaults.duration
+        } else {
+            take(&mut fields)?
+        };
+        let size = if flags & SIZE == 0 {
+            defaults.size
+        } else {
+            take(&mut fields)?
+        };
+        if flags & FLAGS != 0 {
+            take(&mut fields)?;
+        }
         if !fields.is_empty() || (selected && description != 1) {
             return Err(unsupported("unexpected MP4 fragment description"));
         }
@@ -159,9 +167,10 @@ impl Track {
         }
         let start = if flags & DATA_OFFSET != 0 {
             let relative = i64::from(take(&mut body)? as i32);
-            self.base
-                .checked_add_signed(relative)
-                .ok_or_else(|| return invalid("MP4 fragment offset overflow"))?
+            let Some(start) = self.base.checked_add_signed(relative) else {
+                return Err(invalid("MP4 fragment offset overflow"));
+            };
+            start
         } else {
             self.next
         };
@@ -220,17 +229,16 @@ impl Track {
                 }
             }
         }
-        self.next = start
-            .checked_add(bytes)
-            .ok_or_else(|| return invalid("MP4 fragment data overflow"))?;
+        let Some(next) = start.checked_add(bytes) else {
+            return Err(invalid("MP4 fragment data overflow"));
+        };
+        self.next = next;
         if self.selected {
             if largest as usize > packet_limit {
                 return Err(unsupported("oversized MP4 fragment packet"));
             }
-            if pending
-                .runs
-                .last()
-                .is_some_and(|last| return last.end > start)
+            if let Some(last) = pending.runs.last()
+                && last.end > start
             {
                 return Err(invalid("overlapping MP4 audio runs"));
             }
@@ -243,10 +251,10 @@ impl Track {
                 width: self.size,
                 offsets,
             });
-            pending.number = pending
-                .number
-                .checked_add(count)
-                .ok_or_else(|| return invalid("too many MP4 fragment samples"))?;
+            let Some(number) = pending.number.checked_add(count) else {
+                return Err(invalid("too many MP4 fragment samples"));
+            };
+            pending.number = number;
         }
         return Ok(());
     }
