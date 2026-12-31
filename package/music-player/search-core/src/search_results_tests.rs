@@ -421,56 +421,52 @@ fn words_opened_by_apostrophes_are_found_and_apostrophes_inside_words_stay_whole
     let apostrophes: &[char] = &['\'', '\u{2018}', '\u{2019}', '\u{02BC}'];
     for apostrophe in apostrophes {
         let till: String = format!("{apostrophe}Till I Collapse.flac");
-        let state: SearchState = search("till", &[till.as_str()]);
-        let result: &SearchResult = only(items_of(&state));
-        assert_eq!(
-            result.name,
-            format!("{apostrophe}Till I Collapse"),
-            "search after opening {apostrophe:?}"
-        );
-        assert_eq!(
-            result.tier,
-            crate::search_matcher::TIER_WORD_START,
-            "tier after opening {apostrophe:?}"
-        );
-        assert_eq!(
-            result.name_highlights,
-            vec![span(1, 5)],
-            "highlight after opening {apostrophe:?}"
-        );
         let midnight: String = format!("{apostrophe}Round Midnight.flac");
-        let state: SearchState = search("round", &[midnight.as_str()]);
-        let result: &SearchResult = only(items_of(&state));
-        assert_eq!(
-            result.name,
-            format!("{apostrophe}Round Midnight"),
-            "search after opening {apostrophe:?}"
-        );
-        assert_eq!(
-            result.name_highlights,
-            vec![span(1, 6)],
-            "highlight after opening {apostrophe:?}"
-        );
         let rock: String = format!("Rock {apostrophe}n{apostrophe} Roll.flac");
-        let state: SearchState = search("n", &[rock.as_str()]);
-        let result: &SearchResult = only(items_of(&state));
-        assert_eq!(
-            result.name,
-            format!("Rock {apostrophe}n{apostrophe} Roll"),
-            "search a word opened after a sign by {apostrophe:?}"
-        );
-        assert_eq!(
-            result.name_highlights,
-            vec![span(6, 7)],
-            "highlight a word opened after a sign by {apostrophe:?}"
-        );
-        let state: SearchState = search("roll", &[rock.as_str()]);
-        let result: &SearchResult = only(items_of(&state));
-        assert_eq!(
-            result.name_highlights,
-            vec![span(9, 13)],
-            "highlight the word after the closing {apostrophe:?}"
-        );
+        let cases: [(&str, &str, String, SearchHighlight); 4] = [
+            (
+                "till",
+                till.as_str(),
+                format!("{apostrophe}Till I Collapse"),
+                span(1, 5),
+            ),
+            (
+                "round",
+                midnight.as_str(),
+                format!("{apostrophe}Round Midnight"),
+                span(1, 6),
+            ),
+            (
+                "n",
+                rock.as_str(),
+                format!("Rock {apostrophe}n{apostrophe} Roll"),
+                span(6, 7),
+            ),
+            (
+                "roll",
+                rock.as_str(),
+                format!("Rock {apostrophe}n{apostrophe} Roll"),
+                span(9, 13),
+            ),
+        ];
+        for (query, path, expected_name, expected_highlight) in cases {
+            let state: SearchState = search(query, &[path]);
+            let result: &SearchResult = only(items_of(&state));
+            assert_eq!(
+                result.name, expected_name,
+                "search {query:?} for {apostrophe:?}"
+            );
+            assert_eq!(
+                result.tier,
+                crate::search_matcher::TIER_WORD_START,
+                "tier of {query:?} for {apostrophe:?}"
+            );
+            assert_eq!(
+                result.name_highlights,
+                vec![expected_highlight],
+                "highlight of {query:?} for {apostrophe:?}"
+            );
+        }
         let dont: String = format!("Don{apostrophe}t.flac");
         assert_eq!(
             search("t", &[dont.as_str()]),

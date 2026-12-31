@@ -212,25 +212,25 @@ fn parts_search_finds_words_after_signs_and_apostrophes_opening_words() {
     }
     let apostrophe_parts: SearchIndexParts = SearchIndexParts::new(1);
     assert!(apostrophe_parts.append(1, 0, prepare_batch(&apostrophe_names)));
-    let state: SearchState = apostrophe_parts.search("t");
-    let result_names: Vec<&str> = match &state {
+    let t_state: SearchState = apostrophe_parts.search("t");
+    let t_names: Vec<&str> = match &t_state {
         SearchState::Results {
             items,
             ..
         } => items.iter().map(|item| return item.name.as_str()).collect(),
         other => panic!("expected results for \"t\", got {other:?}"),
     };
-    let mut sorted_actual: Vec<&str> = result_names;
-    sorted_actual.sort_unstable();
-    let mut sorted_expected: Vec<&str> = vec![
+    let mut t_actual: Vec<&str> = t_names;
+    t_actual.sort_unstable();
+    let mut t_expected: Vec<&str> = vec![
         "'Till I Collapse",
         "‘Till I Collapse",
         "’Till I Collapse",
         "ʼTill I Collapse",
     ];
-    sorted_expected.sort_unstable();
+    t_expected.sort_unstable();
     assert_eq!(
-        sorted_actual, sorted_expected,
+        t_actual, t_expected,
         "an apostrophe after a letter keeps Don't whole while opening Till"
     );
     for (query, expected) in [
@@ -262,19 +262,19 @@ fn parts_search_finds_words_after_signs_and_apostrophes_opening_words() {
             ],
         ),
     ] {
-        let state: SearchState = apostrophe_parts.search(query);
-        let result_names: Vec<&str> = match &state {
+        let query_state: SearchState = apostrophe_parts.search(query);
+        let query_names: Vec<&str> = match &query_state {
             SearchState::Results {
                 items,
                 ..
             } => items.iter().map(|item| return item.name.as_str()).collect(),
             other => panic!("expected results for {query:?}, got {other:?}"),
         };
-        let mut sorted_expected: Vec<&str> = expected;
-        sorted_expected.sort_unstable();
-        let mut sorted_actual: Vec<&str> = result_names;
-        sorted_actual.sort_unstable();
-        assert_eq!(sorted_actual, sorted_expected, "parts search {query:?}");
+        let mut query_expected: Vec<&str> = expected;
+        query_expected.sort_unstable();
+        let mut query_actual: Vec<&str> = query_names;
+        query_actual.sort_unstable();
+        assert_eq!(query_actual, query_expected, "parts search {query:?}");
     }
 }
 
