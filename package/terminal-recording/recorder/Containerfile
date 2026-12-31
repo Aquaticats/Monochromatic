@@ -33,6 +33,11 @@ RUN test -n "${NODE_ARCHIVE_URL}" && test -n "${NODE_ARCHIVE_SHA256}" \
       && test -n "${RUST_TOOLCHAIN_VERSION}" \
     || { echo "one of the locked tool arguments is empty; build this image through pants --no-pantsd export-codegen //package/terminal-recording/recorder:image.build" >&2; exit 1; }
 
+# Node needs libatomic.so.1, and the base image holds only libgcc and libstdc++ of GCC's libraries.
+RUN pacman --sync --refresh --noconfirm --needed libatomic \
+    && pacman --sync --clean --clean --noconfirm \
+    && test -e /usr/lib/libatomic.so.1
+
 # Node 26.15.1 from the official release tarball, checksum verified against
 # the chromapm lock. Its headers stay in /opt/node/include/node, which node-gyp
 # reads with --nodedir, so no network fetch is needed while compiling node-pty.
