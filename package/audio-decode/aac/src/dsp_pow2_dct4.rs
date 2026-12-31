@@ -160,8 +160,9 @@ impl Pow2Dct4 {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// function newPow2Dct4(l: number): Pow2Dct4 { return { l, pre: preTable(l), post: postTable(l), fft:
-    /// new Radix2Fft(l / 2, -1) }; }
+    /// function newPow2Dct4(l: number): Pow2Dct4 {
+    ///   return { l, pre: preTable(l), post: postTable(l), fft: new Radix2Fft(l / 2, -1) };
+    /// }
     /// ```
     fn new(l: usize) -> Self {
         // What:
