@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Line that loads the hook the way the README tells a person to.
  */
 const HOME_BASHRC = 'eval "$(before-enter init bash)"\n';
@@ -75,8 +70,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -84,8 +78,7 @@ const scenario: Scenario = {
       text: `cat ${RULE_FILE}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the rule file',
       readingPauseMs: 1_500,
     },
@@ -94,8 +87,7 @@ const scenario: Scenario = {
       text: 'ls notes',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after listing the notes folder',
       readingPauseMs: 600,
     },
@@ -139,8 +131,7 @@ const scenario: Scenario = {
       label: 'files the rewritten line lists',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after listing the matching files',
     },
     {
@@ -148,8 +139,7 @@ const scenario: Scenario = {
       text: 'ls notes',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the file is still there',
       readingPauseMs: 1_500,
     },

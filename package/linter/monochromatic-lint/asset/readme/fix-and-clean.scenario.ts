@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Configuration file name in the invented home folder.
  */
 const CONFIG_FILENAME = 'monochromatic-lint.config.jsonc';
@@ -73,8 +68,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -86,8 +80,7 @@ const scenario: Scenario = {
       text: 'markdown/no-bare-urls',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the whitespace fix',
       readingPauseMs: 1_500,
     },
@@ -100,8 +93,7 @@ const scenario: Scenario = {
       text: 'This line holds two sentences.',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after checking the whitespace fix',
     },
     {
@@ -109,8 +101,7 @@ const scenario: Scenario = {
       text: `monochromatic-lint --fix-content ${NOTES_FILENAME}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the content fix',
     },
     {
@@ -123,8 +114,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after checking the content fix',
     },
     {
@@ -132,8 +122,7 @@ const scenario: Scenario = {
       text: `monochromatic-lint ${NOTES_FILENAME}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the clean run',
       readingPauseMs: 2_000,
     },

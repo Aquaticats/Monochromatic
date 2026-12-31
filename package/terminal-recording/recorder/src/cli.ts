@@ -365,7 +365,10 @@ async function runRemake(command: RemakeCommand,): Promise<number> {
     ...command.shell === undefined ? {} : { shell: command.shell, },
     ...command.concurrency === undefined ? {} : { concurrency: command.concurrency, },
   },);
-  for (const { castPath, failure, } of results) {
+  for (const {
+    castPath,
+    failure,
+  } of results) {
     if (failure === undefined)
       console.log(`recorded: ${castPath}`,);
     else
@@ -389,7 +392,9 @@ async function runContainer(command: ContainerCommand,): Promise<number> {
    */
   const scenario = scenarioInShell({
     scenario: await loadScenarioFile(command.scenarioPath,),
-    shell: shellNameOfExecutable(process.env.SHELL ?? '',),
+    shell: shellNameOfExecutable(process.env
+      .SHELL
+      ?? '',),
   },);
   /**
    Sample files staged beside the scenario on the host.

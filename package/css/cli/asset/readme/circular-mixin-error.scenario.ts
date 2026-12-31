@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -30,17 +25,15 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat src/cycle.css',
+      text: 'bat src/cycle.css',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading src/cycle.css',
     },
     {
@@ -52,8 +45,7 @@ const scenario: Scenario = {
       text: 'CircularCssMixinError: Circular @apply reference between mixins: --a -> --b -> --a',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refused build',
     },
     {

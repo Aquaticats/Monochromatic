@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -44,8 +39,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -59,8 +53,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the input files',
       readingPauseMs: 300,
     },
@@ -74,8 +67,7 @@ const scenario: Scenario = {
       label: 'stand-in pnpm ran with no warning',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after pnpm install',
       readingPauseMs: 1_500,
     },

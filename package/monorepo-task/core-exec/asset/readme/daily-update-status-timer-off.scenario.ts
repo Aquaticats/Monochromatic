@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the prepared repository.
- */
-const PROMPT = 'recorder@recording:~/Projects/update-demo$ ';
-
-/**
  Invented repository folder under the recorded home.
  */
 const REPOSITORY = 'Projects/update-demo';
@@ -37,7 +32,6 @@ function bashrcText(): string {
     'git init --quiet --initial-branch=main',
     'git config user.name demo',
     'git config user.email demo@example.invalid',
-    'git config color.ui false',
     'git config commit.gpgsign false',
     "export GIT_AUTHOR_DATE='2020-01-01T00:00:00 +0000'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
@@ -78,13 +72,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt in the prepared repository',
     },
     {
       kind: 'type',
-      text: 'cat chromapm.lock.json',
+      text: 'bat chromapm.lock.json',
     },
     {
       kind: 'waitFor',
@@ -93,8 +86,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the lock file',
       readingPauseMs: 300,
     },
@@ -109,8 +101,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the history',
       readingPauseMs: 300,
     },
@@ -125,8 +116,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the status sentence',
     },
     {

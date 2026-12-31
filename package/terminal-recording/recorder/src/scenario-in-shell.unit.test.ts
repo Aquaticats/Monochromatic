@@ -1,0 +1,240 @@
+/**
+ Tests for recording one scenario in every shell.
+ */
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  castOfShownText,
+  castStemInShell,
+  driveScenario,
+  parseCast,
+  parseCliArguments,
+  RECORDED_SHELL_NAMES,
+  scenarioInShell,
+  scenarioRows,
+  shellNameOfExecutable,
+  shellsOfScenario,
+  validateScenario,
+  type PtyExit,
+  type Scenario,
+} from '../dist/final/node/index.mjs';
+
+/**
+ Scenario that names no shell and whose first command reads differently in fish.
+ */
+const EVERY_SHELL: Scenario = {
+  name: 'status',
+  title: 'Status',
+  steps: [
+    { kind: 'waitForPrompt', },
+    { kind: 'type', text: 'echo $?', inShell: { fish: 'echo $status', }, },
+    { kind: 'waitForPrompt', },
+    { kind: 'type', text: 'exit', },
+    { kind: 'waitForExit', },
+  ],
+};
+
+/**
+ Texts a scenario types.
+ */
+function typedTexts({ steps, }: Scenario,): readonly string[] {
+  return steps.flatMap((step,) => step.kind === 'type' ? [step.text,] : []);
+}
+
+await describe({
+  name: scenarioInShell.name,
+  children: [
+    it({
+      name: 'types the text for the shell and the common text elsewhere',
+      fn: async () => {
+        expect(
+          typedTexts(scenarioInShell({ scenario: EVERY_SHELL, shell: 'fish', },),),
+        )
+          .toStrictEqual(['echo $status', 'exit',],);
+        expect(
+          typedTexts(scenarioInShell({ scenario: EVERY_SHELL, shell: 'zsh', },),),
+        )
+          .toStrictEqual(['echo $?', 'exit',],);
+      },
+    },),
+    it({
+      name: 'gives a scenario a shell of its own only when it names none',
+      fn: async () => {
+        const inBash: Scenario = { ...EVERY_SHELL, shell: 'bash', };
+        expect(shellsOfScenario(EVERY_SHELL,),).toStrictEqual(RECORDED_SHELL_NAMES,);
+        expect(shellsOfScenario(inBash,),).toStrictEqual(['bash',],);
+        expect(castStemInShell({ stem: 'status', scenario: EVERY_SHELL, shell: 'zsh', },),).toBe('status-in-zsh',);
+        expect(castStemInShell({ stem: 'status', scenario: inBash, shell: 'bash', },),).toBe('status',);
+      },
+    },),
+    it({
+      name: 'gives each awaited prompt a row, because it takes two',
+      fn: async () => {
+        expect(scenarioRows({ ...EVERY_SHELL, rows: 10, },),).toBe(
+          10 + EVERY_SHELL.steps.filter(({ kind, },) => kind === 'waitForPrompt').length,
+        );
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: validateScenario.name,
+  children: [
+    it({
+      name: 'keeps prompt waits and texts for single shells',
+      fn: async () => {
+        expect(validateScenario(EVERY_SHELL,),).toEqual(EVERY_SHELL,);
+      },
+    },),
+    it({
+      name: 'refuses a text for an unknown shell and an empty text',
+      fn: async () => {
+        for (const inShell of [{ nu: 'ls', }, { fish: '', }, 'fish',]) {
+          expect(() => validateScenario({
+            ...EVERY_SHELL,
+            steps: [{ kind: 'type', text: 'ls', inShell, }, { kind: 'waitForExit', },],
+          },)).toThrow('inShell',);
+        }
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: shellNameOfExecutable.name,
+  children: [
+    it({
+      name: 'finds each shell by its executable and refuses another program',
+      fn: async () => {
+        expect(shellNameOfExecutable('/usr/bin/zsh',),).toBe('zsh',);
+        expect(shellNameOfExecutable('/bin/bash',),).toBe('bash',);
+        expect(() => shellNameOfExecutable('/bin/dash',)).toThrow('/bin/dash',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: driveScenario.name,
+  children: [
+    it({
+      name: 'does not take the earlier prompt, drawn again before Enter, for the next one',
+      fn: async () => {
+        const dataListeners = new Set<(data: string) => void>();
+        const exitListeners = new Set<(event: PtyExit) => void>();
+        const writes: string[] = [];
+        const prompt = '\u001B[1;37mz\u001B[0m \u001B[1;32m❯\u001B[0m ';
+        const emit = (data: string,): void => {
+          for (const listener of dataListeners)
+            listener(data,);
+        };
+        const written: string[] = [];
+        const running = driveScenario({
+          scenario: scenarioInShell({ scenario: EVERY_SHELL, shell: 'zsh', },),
+          sleep: async () => {
+            // The viewing pace is not under test.
+          },
+          pty: {
+            write(data,): void {
+              writes.push(data,);
+              // A late part arrives while the first command is typed, and the prompt is drawn again.
+              if (writes.join('',) === 'e')
+                emit(`\u001B[1A${prompt}`,);
+              if (data === '\r') {
+                written.push(writes.splice(0,).join('',),);
+                if (written.length === 1)
+                  setTimeout(() => emit(`0\r\n${prompt}`,), 5,);
+                else
+                  for (const listener of exitListeners)
+                    listener({ exitCode: 0, },);
+              }
+            },
+            kill(): void {
+              // Nothing runs.
+            },
+            resize(): void {
+              // The size does not change.
+            },
+            onData(listener,) {
+              dataListeners.add(listener,);
+              return { dispose: () => dataListeners.delete(listener,), };
+            },
+            onExit(listener,) {
+              exitListeners.add(listener,);
+              return { dispose: () => exitListeners.delete(listener,), };
+            },
+          },
+        },);
+        emit(prompt,);
+        // Before the answer arrived, only the first command may have been entered.
+        await Promise.resolve();
+        await new Promise((resolve,) => setTimeout(resolve, 2,));
+        expect(written,).toStrictEqual(['echo $?\r',],);
+        await running;
+        expect(written,).toStrictEqual(['echo $?\r', 'exit\r',],);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: castOfShownText.name,
+  children: [
+    it({
+      name: 'keeps the header and the exit status and shows the text at once',
+      fn: async () => {
+        const castText = [
+          '{"version":3,"term":{"cols":80,"rows":24}}',
+          '[0.1, "o", "a"]',
+          '[0.2, "o", "b"]',
+          '[0.3, "x", "1"]',
+          '',
+        ].join('\n',);
+        const shown = parseCast(castOfShownText({ castText, shownText: 'shown', },),);
+        expect(shown.header,).toEqual(parseCast(castText,).header,);
+        expect(shown.events.map(({ code, data, },) => `${code}:${data}`),).toStrictEqual(['o:shown', 'x:1',],);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: parseCliArguments.name,
+  children: [
+    it({
+      name: 'reads the shell of record and remake and the packages to remake',
+      fn: async () => {
+        expect(parseCliArguments(['remake', 'package/a/cli', '--shell', 'fish', 'package/b/cli',],),).toEqual({
+          command: 'remake',
+          packagePaths: ['package/a/cli', 'package/b/cli',],
+          shell: 'fish',
+        },);
+        expect(parseCliArguments([
+          'record',
+          'a.scenario.ts',
+          '--cli',
+          'cli',
+          '--name',
+          'a',
+          '--out',
+          'asset/readme/a.cast',
+          '--shell',
+          'pwsh',
+        ],),).toMatchObject({ shell: 'pwsh', },);
+      },
+    },),
+    it({
+      name: 'refuses a remake without a package and an unknown shell',
+      fn: async () => {
+        expect(() => parseCliArguments(['remake',],)).toThrow('package folder',);
+        expect(() => parseCliArguments(['remake', 'package/a/cli', '--shell', 'nu',],)).toThrow('--shell must be one of',);
+      },
+    },),
+  ],
+},);

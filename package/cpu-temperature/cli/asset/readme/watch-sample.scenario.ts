@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that mounts the sample runtime, hwmon, CPUFreq and `/proc/stat`
  files over the paths the service reads inside a private user and mount
  namespace.
@@ -24,15 +19,13 @@ const HOME_BASHRC = [
   '# Invented shell start-up for the recording: enters a private user and mount',
   '# namespace and mounts the sample runtime, sensor and CPUFreq files over the',
   '# paths the service reads.',
-  'if [[ -z "$SAMPLE_SYSTEM_MOUNTED" ]]; then',
-  '  export SAMPLE_SYSTEM_MOUNTED=1',
-  '  exec unshare --user --map-root-user --mount --propagation private /bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i',
-  'fi',
-  String.raw`PS1='recorder@recording:\w$ '`,
+  "exec unshare --user --map-root-user --mount --propagation private /bin/bash --noprofile --norc -c '",
   'mount --bind "$HOME/sample-run" /run',
   'mount --bind "$HOME/sample-hwmon" /sys/class/hwmon',
   'mount --bind "$HOME/sample-cpufreq" /sys/devices/system/cpu/cpufreq',
   'mount --bind "$HOME/sample-proc-stat" /proc/stat',
+  'eval "exec $RECORDING_START"',
+  "'",
   '',
 ].join('\n',);
 
@@ -96,13 +89,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat sample-run/set-max-cpu-temp/target; echo',
+      text: 'bat sample-run/set-max-cpu-temp/target; echo',
     },
     {
       kind: 'waitFor',
@@ -110,8 +102,7 @@ const scenario: Scenario = {
       label: 'sample target',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the target',
     },
     {
@@ -124,8 +115,7 @@ const scenario: Scenario = {
       label: 'sample sensor reading in millidegrees',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the sensor reading',
     },
     {
@@ -138,8 +128,7 @@ const scenario: Scenario = {
       label: 'sample frequency floor in kilohertz',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the frequency floor',
     },
     {
@@ -152,8 +141,7 @@ const scenario: Scenario = {
       label: 'sample hardware maximum in kilohertz',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the hardware maximum',
     },
     {
@@ -166,8 +154,7 @@ const scenario: Scenario = {
       label: 'sample processor counters',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the processor counters',
     },
     {
@@ -190,8 +177,7 @@ const scenario: Scenario = {
       key: 'Control-C',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after stopping the watcher',
     },
     {
@@ -204,8 +190,7 @@ const scenario: Scenario = {
       label: 'journal names the limited policy',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the journal listing',
     },
     {
@@ -213,14 +198,13 @@ const scenario: Scenario = {
       text: 'setMaxCpuTemp release',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after releasing the ceilings',
       readingPauseMs: 500,
     },
     {
       kind: 'type',
-      text: 'cat sample-cpufreq/policy0/scaling_max_freq; echo',
+      text: 'bat sample-cpufreq/policy0/scaling_max_freq; echo',
     },
     {
       kind: 'waitFor',
@@ -228,8 +212,7 @@ const scenario: Scenario = {
       label: 'hardware maximum restored',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the released ceiling',
       readingPauseMs: 1_500,
     },

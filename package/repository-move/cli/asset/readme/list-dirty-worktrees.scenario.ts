@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the prepared repository.
- */
-const PROMPT = 'recorder@recording:~/Projects/demo$ ';
-
-/**
  Output file of the scan under the invented home folder.
  */
 const TABLE_FILE = '~/work.tsv';
@@ -32,7 +27,6 @@ function sampleRepositoryBashrc(): string {
     'git init --quiet --initial-branch=main',
     'git config user.name demo',
     'git config user.email demo@example.invalid',
-    'git config color.ui false',
     'git config commit.gpgsign false',
     "export GIT_AUTHOR_DATE='2020-01-01T00:00:00 +0000'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
@@ -68,8 +62,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt in the prepared repository',
     },
     {
@@ -77,8 +70,7 @@ const scenario: Scenario = {
       text: 'git status --short',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the clean main checkout',
       readingPauseMs: 300,
     },
@@ -92,14 +84,16 @@ const scenario: Scenario = {
       label: 'changed and untracked files in worktree a',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the worktree status',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: 'cat .claude/worktrees/a/{app.js,notes.txt}',
+      text: 'bat .claude/worktrees/a/{app.js,notes.txt}',
+      inShell: {
+        pwsh: 'bat .claude/worktrees/a/app.js .claude/worktrees/a/notes.txt',
+      },
     },
     {
       kind: 'waitFor',
@@ -107,8 +101,7 @@ const scenario: Scenario = {
       label: 'shown worktree files',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the worktree files',
       readingPauseMs: 700,
     },
@@ -123,14 +116,17 @@ const scenario: Scenario = {
       readingPauseMs: 1_000,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the scan',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
       text: `cut --fields=1-6 ${TABLE_FILE} | column --table --separator $'\\t'`,
+      inShell: {
+        fish: String.raw`cut --fields=1-6 ${TABLE_FILE} | column --table --separator \t`,
+        pwsh: `cut --fields=1-6 ${TABLE_FILE} | column --table --separator "\`t"`,
+      },
     },
     {
       kind: 'waitFor',
@@ -139,8 +135,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the table',
       readingPauseMs: 300,
     },

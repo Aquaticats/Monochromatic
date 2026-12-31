@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -64,13 +59,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat pnpm-workspace.yaml',
+      text: 'bat pnpm-workspace.yaml',
     },
     {
       kind: 'waitFor',
@@ -79,14 +73,13 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the pnpm catalog',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: 'cat node_modules/yaml/package.json',
+      text: 'bat node_modules/yaml/package.json',
     },
     {
       kind: 'waitFor',
@@ -95,14 +88,13 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the yaml manifest',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: 'cat rust-catalog.toml',
+      text: 'bat rust-catalog.toml',
     },
     {
       kind: 'waitFor',
@@ -111,14 +103,13 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the rust catalog',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: 'cat package/grp/crate/Cargo.toml',
+      text: 'bat package/grp/crate/Cargo.toml',
     },
     {
       kind: 'waitFor',
@@ -127,14 +118,13 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the crate manifest',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: 'cat package/grp/crate/Cargo.lock',
+      text: 'bat package/grp/crate/Cargo.lock',
     },
     {
       kind: 'waitFor',
@@ -143,8 +133,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the crate lockfile',
       readingPauseMs: 300,
     },
@@ -158,14 +147,13 @@ const scenario: Scenario = {
       label: 'cargo write confirmation',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the write',
       readingPauseMs: 1_500,
     },
     {
       kind: 'type',
-      text: 'cat rust-catalog.toml',
+      text: 'bat rust-catalog.toml',
     },
     {
       kind: 'waitFor',
@@ -173,8 +161,7 @@ const scenario: Scenario = {
       label: 'tightened anyhow line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the file',
       readingPauseMs: 2_000,
     },

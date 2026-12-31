@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Start notice the process writes to stderr while the logger file sink
  verifies concurrently in the parent and the privileged child.
  */
@@ -57,8 +52,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -66,8 +60,7 @@ const scenario: Scenario = {
       text: 'wg-quicker up wg0.conf',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after up',
       timeoutMs: 60_000,
     },
@@ -76,8 +69,7 @@ const scenario: Scenario = {
       text: 'wg-quicker down wg0.conf',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after down',
       timeoutMs: 60_000,
     },
@@ -86,8 +78,7 @@ const scenario: Scenario = {
       text: 'ip -4 rule show',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after ip rule',
     },
     {

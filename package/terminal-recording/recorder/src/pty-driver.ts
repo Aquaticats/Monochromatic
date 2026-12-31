@@ -352,7 +352,8 @@ export async function driveScenario({
           exitHandlers,
           scenario,
           step,
-          text: step.kind === 'waitFor' ? step.text : recordedShellOf(scenario.shell,).promptText,
+          text: step.kind === 'waitFor' ? step.text : recordedShellOf(scenario.shell,)
+            .promptText,
           index,
           timeoutMs: step.timeoutMs ?? DEFAULT_STEP_TIMEOUT_MS,
         },);

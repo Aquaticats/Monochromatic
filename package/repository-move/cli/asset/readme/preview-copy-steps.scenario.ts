@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented home folder.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that prepares the sample repository and empty move folders.
 
  @returns `.bashrc` text for the invented home folder
@@ -25,7 +20,6 @@ function sampleRepositoryBashrc(): string {
     'git init --quiet --initial-branch=main',
     'git config user.name demo',
     'git config user.email demo@example.invalid',
-    'git config color.ui false',
     'git config commit.gpgsign false',
     "export GIT_AUTHOR_DATE='2020-01-01T00:00:00 +0000'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
@@ -61,13 +55,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat Projects/demo/README.md',
+      text: 'bat Projects/demo/README.md',
     },
     {
       kind: 'waitFor',
@@ -75,8 +68,7 @@ const scenario: Scenario = {
       label: 'shown sample file',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the sample file',
       readingPauseMs: 300,
     },
@@ -90,14 +82,16 @@ const scenario: Scenario = {
       label: 'shown registered worktree',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the worktree list',
       readingPauseMs: 700,
     },
     {
       kind: 'type',
       text: 'repository-move-copy --pass=first --main=Projects/demo \\',
+      inShell: {
+        pwsh: "repository-move-copy --pass=first --main=Projects/demo `",
+      },
     },
     {
       kind: 'waitFor',
@@ -108,6 +102,9 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: '  --snapshots=snapshots --received=drive/received \\',
+      inShell: {
+        pwsh: "  --snapshots=snapshots --received=drive/received `",
+      },
     },
     {
       kind: 'waitFor',
@@ -126,8 +123,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the printed steps',
       readingPauseMs: 300,
     },

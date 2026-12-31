@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that maps the package's bin name to its installed bundle.
 
  @returns `.bashrc` text for the invented home folder
@@ -56,8 +51,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -71,8 +65,7 @@ const scenario: Scenario = {
       readingPauseMs: 900,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the files',
       readingPauseMs: 300,
     },
@@ -81,8 +74,7 @@ const scenario: Scenario = {
       text: "task-depends -s src/memo -o dist/memo -- sh -c 'cp -p src/memo dist/memo; echo built'",
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the stale run',
       readingPauseMs: 800,
     },
@@ -97,8 +89,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the updated output file',
       readingPauseMs: 300,
     },
@@ -113,8 +104,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_000,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the fresh check',
     },
     {

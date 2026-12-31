@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Command that creates a file, keeps it open on file descriptor 3 and removes
  its name.
  */
@@ -36,8 +31,7 @@ const scenario: Scenario = {
   rows: 8,
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -45,8 +39,7 @@ const scenario: Scenario = {
       text: HOLD_DELETED_FILE,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the deleted file was opened',
       readingPauseMs: 500,
     },
@@ -60,8 +53,7 @@ const scenario: Scenario = {
       label: 'canonicalize failure naming the path',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the failed command',
     },
     {
@@ -74,8 +66,7 @@ const scenario: Scenario = {
       label: 'identity line for the deleted open file',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the identity printed',
       readingPauseMs: 1_500,
     },

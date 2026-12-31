@@ -426,9 +426,11 @@ export async function recordScenarioToReadme(
    Shell the caller or the scenario names.
    */
   const shell = options.shell ?? loadedScenario.shell;
-  if ((shell === undefined) || (!shellsOfScenario(loadedScenario,).includes(shell,))) {
+  if ((shell === undefined) || (!shellsOfScenario(loadedScenario,)
+    .includes(shell,))) {
     throw new ScenarioError(
-      `scenario "${loadedScenario.name}" is recorded in ${shellsOfScenario(loadedScenario,).join(', ',)}; name one of them with --shell`,
+      `scenario "${loadedScenario.name}" is recorded in ${shellsOfScenario(loadedScenario,)
+        .join(', ',)}; name one of them with --shell`,
     );
   }
   /**

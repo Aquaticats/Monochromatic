@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the sample repository.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Package folder under the invented home's node_modules.
  */
 const INSTALLED_PACKAGE = 'node_modules/@monochromatic-dev/crate-release-cli';
@@ -34,7 +29,6 @@ function sampleBashrc(): string {
     'git config user.name "Example Author"',
     'git config user.email "author@example.invalid"',
     'git config commit.gpgsign false',
-    'git config color.ui false',
     'git config core.pager cat',
     "export GIT_AUTHOR_DATE='2026-01-02T00:00:00+00:00'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
@@ -101,13 +95,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat Projects/example/package/example-tool/cli/Cargo.toml',
+      text: 'bat Projects/example/package/example-tool/cli/Cargo.toml',
     },
     {
       kind: 'waitFor',
@@ -116,8 +109,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the manifest',
       readingPauseMs: 300,
     },
@@ -132,8 +124,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the registry',
       readingPauseMs: 300,
     },
@@ -148,14 +139,16 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the commit list',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
       text: 'crate-release-dispatch --crate example-tool --root Projects/example \\',
+      inShell: {
+        pwsh: "crate-release-dispatch --crate example-tool --root Projects/example `",
+      },
     },
     {
       kind: 'waitFor',
@@ -174,8 +167,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refusal',
       readingPauseMs: 300,
     },

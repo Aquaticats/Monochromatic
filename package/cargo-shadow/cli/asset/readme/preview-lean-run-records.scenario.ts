@@ -11,16 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented home.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
- Prompt of the recorded shell inside the example repository.
- */
-const REPO_PROMPT = 'recorder@recording:~/Projects/demo$ ';
-
-/**
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
@@ -41,8 +31,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -50,17 +39,15 @@ const scenario: Scenario = {
       text: 'cd Projects/demo',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt inside the example repository',
     },
     {
       kind: 'type',
-      text: 'cat target/verification/test-old-1/log.txt',
+      text: 'bat target/verification/test-old-1/log.txt',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the old record',
     },
     {
@@ -73,8 +60,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_000,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the dry run',
     },
     {

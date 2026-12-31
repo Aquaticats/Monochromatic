@@ -46,9 +46,10 @@ export function scenarioColumns(scenario: Scenario,): number {
  ```
  */
 export function scenarioRows(scenario: Scenario,): number {
-  return (scenario.rows ?? DEFAULT_ROWS) + scenario.steps
-    .filter(function isPrompt({ kind, },): boolean {
-      return kind === 'waitForPrompt';
-    },)
-    .length;
+  return (scenario.rows ?? DEFAULT_ROWS)
+    + scenario.steps
+      .filter(function isPrompt({ kind, },): boolean {
+        return kind === 'waitForPrompt';
+      },)
+      .length;
 }

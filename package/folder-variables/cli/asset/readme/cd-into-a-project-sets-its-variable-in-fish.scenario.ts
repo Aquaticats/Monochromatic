@@ -12,16 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell at the invented home.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
- Prompt of the recorded shell inside the invented project.
- */
-const PROJECT_PROMPT = 'recorder@recording:~/work/some-project$ ';
-
-/**
  Line that loads the hook from the fish start file.
  */
 const FISH_CONFIG = 'type -q folder-variables; and folder-variables init fish | source\n';
@@ -87,8 +77,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -101,8 +90,7 @@ const scenario: Scenario = {
       label: 'allowed file contents',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the allowed file',
       readingPauseMs: 1_200,
     },
@@ -116,8 +104,7 @@ const scenario: Scenario = {
       label: 'project file contents',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the project file',
       readingPauseMs: 1_200,
     },
@@ -126,8 +113,7 @@ const scenario: Scenario = {
       text: 'cd work/some-project',
     },
     {
-      kind: 'waitFor',
-      text: PROJECT_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt inside the project',
     },
     {
@@ -140,8 +126,7 @@ const scenario: Scenario = {
       label: 'variable inside the project',
     },
     {
-      kind: 'waitFor',
-      text: PROJECT_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after looking at the variable inside the project',
       readingPauseMs: 1_500,
     },
@@ -150,8 +135,7 @@ const scenario: Scenario = {
       text: 'cd ../..',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after leaving the project',
     },
     {
@@ -164,8 +148,7 @@ const scenario: Scenario = {
       label: 'variable after leaving the project',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after looking at the variable after leaving',
       readingPauseMs: 1_500,
     },

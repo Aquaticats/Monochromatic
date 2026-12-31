@@ -13,11 +13,6 @@ import type {
 } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented project folder.
- */
-const PROMPT = 'recorder@recording:~/Projects/demo$ ';
-
-/**
  Invented parent Pi session mapping the extension writes before spawn-pi runs.
  */
 const SESSION_MAPPING = JSON.stringify({
@@ -92,13 +87,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat notes.txt',
+      text: 'bat notes.txt',
     },
     {
       kind: 'waitFor',
@@ -106,8 +100,7 @@ const scenario: Scenario = {
       label: 'invented notes file shown first',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the notes file',
     },
     {
@@ -120,8 +113,7 @@ const scenario: Scenario = {
       label: 'spawn identifier printed by spawn-pi',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after spawn-pi returned',
     },
     {
@@ -129,13 +121,12 @@ const scenario: Scenario = {
       text: 'until grep -q session ~/stand-in.log; do sleep 0.1; done',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the child session completed',
     },
     {
       kind: 'type',
-      text: 'cat ~/stand-in.log',
+      text: 'bat ~/stand-in.log',
     },
     {
       kind: 'waitFor',
@@ -143,8 +134,7 @@ const scenario: Scenario = {
       label: 'child invocation reported by the stand-in terminal and pi',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the stand-in log',
     },
     {
@@ -157,8 +147,7 @@ const scenario: Scenario = {
       label: 'last assistant message forwarded to the parent Pi session',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the forwarded result',
       readingPauseMs: 1_500,
     },

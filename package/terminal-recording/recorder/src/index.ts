@@ -8,6 +8,9 @@ export * from './bash-command-coloring.ts';
 export * from './bash-command-parts-program.ts';
 export * from './color-change-remover.ts';
 export * from './finished-cast-text.ts';
+export * from './remake-recordings.ts';
+export * from './scenario-in-shell.ts';
+export * from './shown-cast-text.ts';
 export {
   containerFieldOf,
   containerRequirementArguments,
@@ -125,6 +128,7 @@ export {
   RECORDED_SHELL_NAMES,
   RECORDED_SHELLS,
   recordedShellOf,
+  shellNameOfExecutable,
   type RecordedShell,
   type RecordedShellName,
   type RecordedShellStartupFile,

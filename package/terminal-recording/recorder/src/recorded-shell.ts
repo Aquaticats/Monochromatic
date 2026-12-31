@@ -12,6 +12,7 @@ import { ScenarioError, } from './errors.ts';
 import { INVENTED_IDENTITY, } from './invented-recording-identity.ts';
 import {
   afterSetup,
+  BASH_COMMAND,
   bashStartupFileContent,
   fishStartupFileContent,
   pwshStartupFileContent,
@@ -59,8 +60,7 @@ export const RECORDED_SHELLS: Readonly<Record<RecordedShellName, RecordedShell>>
     name: 'bash',
     promptText: 'ba ❯',
     executable: INVENTED_IDENTITY.shell,
-    command:
-      '/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i',
+    command: BASH_COMMAND,
     startupFiles: [
       {
         relativePath: 'recording-bashrc',
@@ -164,7 +164,9 @@ export function shellNameOfExecutable(executable: string,): RecordedShellName {
    Shell with this executable.
    */
   const name = RECORDED_SHELL_NAMES.find(function hasExecutable(candidate,): boolean {
-    return RECORDED_SHELLS[candidate].executable === executable;
+    return RECORDED_SHELLS[candidate]
+      .executable
+      === executable;
   },);
   if (name === undefined)
     throw new ScenarioError(`the recorder does not know the shell "${executable}"`,);

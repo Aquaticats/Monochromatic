@@ -122,7 +122,7 @@ await describe({
               castPath: '/recording/output/demo.cast',
             },);
             const command = valueAfter(args, '--command',);
-            expect(command.startsWith('/usr/bin/fish ',),).toBe(true,);
+            expect(command,).toContain('recording-setup.bash /usr/bin/fish ',);
             expect(command,).toContain('--init-command',);
             expect(command,).toContain('/recording/input/recording-fish',);
           },
@@ -142,7 +142,7 @@ await describe({
             },);
             const command = valueAfter(args, '--command',);
             expect(command,).toBe(
-              'ZDOTDIR=/recording/input/recording-zsh /usr/bin/zsh --no-globalrcs --interactive',
+              '/bin/bash /recording/input/recording-setup.bash /usr/bin/env ZDOTDIR=/recording/input/recording-zsh /usr/bin/zsh --no-globalrcs --interactive',
             );
           },
         },),
@@ -161,7 +161,7 @@ await describe({
             },);
             const command = valueAfter(args, '--command',);
             expect(command,).toBe(
-              'XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh -NoLogo -Interactive',
+              '/bin/bash /recording/input/recording-setup.bash /usr/bin/env XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh -NoLogo -Interactive',
             );
           },
         },),
@@ -499,6 +499,7 @@ await describe({
             };
             await stageInputs({
               scenario,
+              promptProgramPath: cliPath,
               scenarioFilePath,
               cliExecutablePath: cliPath,
               commandName: 'demo',
@@ -542,6 +543,7 @@ await describe({
               try {
                 await stageInputs({
                   scenario,
+                  promptProgramPath: cliPath,
                   scenarioFilePath,
                   cliExecutablePath: cliPath,
                   ...bad,
@@ -589,6 +591,7 @@ await describe({
             };
             await stageInputs({
               scenario,
+              promptProgramPath: cliPath,
               scenarioFilePath,
               cliExecutablePath: cliPath,
               commandName: 'demo',
@@ -603,7 +606,7 @@ await describe({
               join(stagingDirectory, 'input', 'recording-fish',),
               'utf8',
             );
-            expect(startup,).toContain('function fish_prompt',);
+            expect(startup,).toContain('async-prompt init fish',);
             expect(startup,).toContain('$HOME/.config/fish/config.fish',);
           },
         },),
@@ -636,6 +639,7 @@ await describe({
             };
             await stageInputs({
               scenario,
+              promptProgramPath: cliPath,
               scenarioFilePath,
               cliExecutablePath: cliPath,
               commandName: 'demo',
@@ -656,7 +660,7 @@ await describe({
               ),
               'utf8',
             );
-            expect(startup,).toContain('function prompt',);
+            expect(startup,).toContain('async-prompt init pwsh',);
             expect(startup,).toContain('-PredictionSource None',);
             expect(startup,).toContain(
               '$HOME/.config/powershell/Microsoft.PowerShell_profile.ps1',
@@ -692,6 +696,7 @@ await describe({
             };
             await stageInputs({
               scenario,
+              promptProgramPath: cliPath,
               scenarioFilePath,
               cliExecutablePath: cliPath,
               commandName: 'demo',
@@ -706,7 +711,7 @@ await describe({
               join(stagingDirectory, 'input', 'recording-zsh', '.zshrc',),
               'utf8',
             );
-            expect(startup,).toContain("PROMPT='recorder@recording:%~$ '");
+            expect(startup,).toContain('async-prompt init zsh',);
             expect(startup,).toContain('unsetopt PROMPT_SP',);
             expect(startup,).toContain('source "$HOME/.zshrc"',);
           },

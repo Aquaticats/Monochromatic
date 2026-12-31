@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented parent session mapping the CLI reads to learn which session called it.
  */
 const PARENT_MAPPING =
@@ -81,13 +76,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat ~/.claude/spawn-results/.by-pid/4242; echo',
+      text: 'bat ~/.claude/spawn-results/.by-pid/4242; echo',
     },
     {
       kind: 'waitFor',
@@ -95,13 +89,12 @@ const scenario: Scenario = {
       label: 'shown invented parent session mapping',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the mapping',
     },
     {
       kind: 'type',
-      text: 'cat ~/Projects/notes/NOTES.md',
+      text: 'bat ~/Projects/notes/NOTES.md',
     },
     {
       kind: 'waitFor',
@@ -109,8 +102,7 @@ const scenario: Scenario = {
       label: 'shown invented notes file',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the notes file',
     },
     {
@@ -123,13 +115,12 @@ const scenario: Scenario = {
       label: 'printed spawn identifier',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the spawn',
     },
     {
       kind: 'type',
-      text: 'cat ~/stand-in/window.log',
+      text: 'bat ~/stand-in/window.log',
     },
     {
       kind: 'waitFor',
@@ -137,13 +128,12 @@ const scenario: Scenario = {
       label: 'what the stand-in terminal window shows',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the terminal window closed',
     },
     {
       kind: 'type',
-      text: 'cat ~/.claude/spawn-results/spawns/*.json; echo',
+      text: 'bat ~/.claude/spawn-results/spawns/*.json; echo',
     },
     {
       kind: 'waitFor',
@@ -151,8 +141,7 @@ const scenario: Scenario = {
       label: 'spawn record with the stopped result',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the spawn record',
       readingPauseMs: 1_500,
     },

@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented home.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Control socket path inside the invented home.
  */
 const SOCKET = 'nws.sock';
@@ -45,6 +40,21 @@ const START_SESSION = [
   '( RUST_LOG=warn monochromatic-nested-wayland-session --headless --gpu software',
   `--size 320x200 --socket ${SOCKET} -- ./tiny-window > ${SESSION_LOG} 2>&1 & )`,
 ].join(' ',);
+
+/**
+ The same start in the shells that have no `( … & )`.
+ */
+const START_SESSION_IN_SHELL = {
+  fish: [
+    'RUST_LOG=warn monochromatic-nested-wayland-session --headless --gpu software',
+    `--size 320x200 --socket ${SOCKET} -- ./tiny-window > ${SESSION_LOG} 2>&1 & disown`,
+  ].join(' ',),
+  pwsh: [
+    '$env:RUST_LOG = "warn"; Start-Process monochromatic-nested-wayland-session',
+    `-RedirectStandardError ${SESSION_LOG} -RedirectStandardOutput nws.out`,
+    `-ArgumentList "--headless --gpu software --size 320x200 --socket ${SOCKET} -- ./tiny-window"`,
+  ].join(' ',),
+} as const;
 
 /**
  Command that waits until the background session has logged the client's first
@@ -88,8 +98,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt after the client compiled',
       timeoutMs: 60_000,
     },
@@ -103,18 +112,17 @@ const scenario: Scenario = {
       label: 'summary of the tiny client',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the client source',
       readingPauseMs: 600,
     },
     {
       kind: 'type',
       text: START_SESSION,
+      inShell: START_SESSION_IN_SHELL,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after starting the background session',
     },
     {
@@ -122,8 +130,7 @@ const scenario: Scenario = {
       text: WAIT_FOR_FIRST_PAINT,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the client first painted',
       readingPauseMs: 600,
     },
@@ -138,8 +145,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_200,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the session log',
     },
     {
@@ -147,8 +153,7 @@ const scenario: Scenario = {
       text: `printf 'screenshot before.png\\n' | nc -N -U ${SOCKET}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the first screenshot',
       readingPauseMs: 600,
     },
@@ -157,8 +162,7 @@ const scenario: Scenario = {
       text: `printf 'type r\\n' | nc -N -U ${SOCKET}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after typing r into the client',
       readingPauseMs: 600,
     },
@@ -167,8 +171,7 @@ const scenario: Scenario = {
       text: WAIT_FOR_REPAINT,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the client repainted',
       readingPauseMs: 600,
     },
@@ -177,8 +180,7 @@ const scenario: Scenario = {
       text: `printf 'screenshot after.png\\n' | nc -N -U ${SOCKET}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the second screenshot',
       readingPauseMs: 600,
     },
@@ -192,8 +194,7 @@ const scenario: Scenario = {
       label: 'client paint line after the typed key',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the last client paint line',
     },
     {
@@ -213,8 +214,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after checking the screenshot',
     },
     {
@@ -222,8 +222,7 @@ const scenario: Scenario = {
       text: `printf 'quit\\n' | nc -N -U ${SOCKET}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after quitting the session',
       readingPauseMs: 600,
     },

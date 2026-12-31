@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Line that loads the hook the way the README tells a person to.
  */
 const HOME_BASHRC = 'eval "$(before-enter init bash)"\n';
@@ -69,8 +64,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -83,8 +77,7 @@ const scenario: Scenario = {
       label: 'numbers file contents',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the numbers file',
     },
     {
@@ -97,8 +90,7 @@ const scenario: Scenario = {
       label: 'rule file contents',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the rule file',
       readingPauseMs: 1_500,
     },
@@ -117,8 +109,7 @@ const scenario: Scenario = {
       label: 'rewritten line at the prompt',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the rewritten command',
       readingPauseMs: 1_500,
     },

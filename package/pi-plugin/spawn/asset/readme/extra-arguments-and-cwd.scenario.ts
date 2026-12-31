@@ -13,11 +13,6 @@ import type {
 } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented project folder.
- */
-const PROMPT = 'recorder@recording:~/Projects/demo$ ';
-
-/**
  Invented project folder the shell and parent Pi session start in.
  */
 const PROJECT_DIRECTORY = '/home/recorder/Projects/demo';
@@ -96,13 +91,15 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
       text: 'spawn-pi --cwd ~/Projects/notes \\',
+      inShell: {
+        pwsh: "spawn-pi --cwd ~/Projects/notes `",
+      },
     },
     {
       kind: 'waitFor',
@@ -112,6 +109,9 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: '--extra-arguments "--model openai/gpt-5.1 --thinking high" \\',
+      inShell: {
+        pwsh: "--extra-arguments \"--model openai/gpt-5.1 --thinking high\" `",
+      },
     },
     {
       kind: 'waitFor',
@@ -128,8 +128,7 @@ const scenario: Scenario = {
       label: 'spawn identifier printed by spawn-pi',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after spawn-pi returned',
     },
     {
@@ -137,13 +136,12 @@ const scenario: Scenario = {
       text: 'until grep -q session ~/stand-in.log; do sleep 0.1; done',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the child session completed',
     },
     {
       kind: 'type',
-      text: 'cat ~/stand-in.log',
+      text: 'bat ~/stand-in.log',
     },
     {
       kind: 'waitFor',
@@ -151,8 +149,7 @@ const scenario: Scenario = {
       label: 'invocation reported by the stand-in terminal and pi',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the stand-in log',
       readingPauseMs: 1_500,
     },

@@ -13,11 +13,6 @@ import type {
 } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented project folder.
- */
-const PROMPT = 'recorder@recording:~/Projects/demo$ ';
-
-/**
  Package manifest that lets the stand-in import the built package entry.
  */
 const STAND_IN_PACKAGE = JSON.stringify({
@@ -80,8 +75,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -94,8 +88,7 @@ const scenario: Scenario = {
       label: 'unlinked result written by spawn-pi',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the unlinked spawn',
     },
     {
@@ -103,13 +96,12 @@ const scenario: Scenario = {
       text: 'until grep -q environment ~/stand-in.log; do sleep 0.1; done',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the child session started',
     },
     {
       kind: 'type',
-      text: 'cat ~/stand-in.log',
+      text: 'bat ~/stand-in.log',
     },
     {
       kind: 'waitFor',
@@ -117,8 +109,7 @@ const scenario: Scenario = {
       label: 'invocation reported by the stand-in terminal and pi',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the stand-in log',
       readingPauseMs: 1_500,
     },

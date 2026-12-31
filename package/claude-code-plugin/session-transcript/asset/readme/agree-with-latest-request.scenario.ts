@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented session file in the recorded home folder.
  */
 const SESSION_FILE = 'session.jsonl';
@@ -165,8 +160,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -179,8 +173,7 @@ const scenario: Scenario = {
       label: 'shown invented session file',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the session file',
     },
     {
@@ -188,13 +181,16 @@ const scenario: Scenario = {
       text: `${COMMAND} ${SESSION_FILE} > ${REPORT_FILE}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the check wrote the report',
     },
     {
       kind: 'type',
       text: 'echo "exit status: $?"',
+      inShell: {
+        fish: 'echo "exit status: $status"',
+        pwsh: 'echo "exit status: $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',
@@ -202,8 +198,7 @@ const scenario: Scenario = {
       label: 'exit status of the agreeing check',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the exit status',
     },
     {
@@ -216,8 +211,7 @@ const scenario: Scenario = {
       label: 'verdict line of the report',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the report lines',
       readingPauseMs: 1_500,
     },

@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented home folder.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Package folder name under the invented home's node_modules.
  */
 const INSTALLED_PACKAGE =
@@ -83,13 +78,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat pnpm-workspace.yaml',
+      text: 'bat pnpm-workspace.yaml',
     },
     {
       kind: 'waitFor',
@@ -98,8 +92,7 @@ const scenario: Scenario = {
       readingPauseMs: 900,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the catalog',
     },
     {
@@ -113,8 +106,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the report',
     },
     {

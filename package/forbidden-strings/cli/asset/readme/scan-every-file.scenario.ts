@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented tail-format rules file with named literal and regex rules.
  */
 const RULES_TEXT = [
@@ -51,13 +46,16 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
       text: '(cd project && forbidden-strings --all)',
+      inShell: {
+        fish: 'env --chdir=project forbidden-strings --all',
+        pwsh: 'env --chdir=project forbidden-strings --all',
+      },
     },
     {
       kind: 'waitFor',
@@ -66,6 +64,10 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: 'echo "exit status: $?"',
+      inShell: {
+        fish: 'echo "exit status: $status"',
+        pwsh: 'echo "exit status: $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',

@@ -15,11 +15,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Name of the invented secret stored and given out in the recording.
  */
 const SECRET_NAME = 'DEMO_TOKEN';
@@ -128,8 +123,7 @@ const scenario: Scenario = {
   },
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -142,8 +136,7 @@ const scenario: Scenario = {
       label: 'rules file contents',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the rules',
       readingPauseMs: 1_500,
     },
@@ -197,8 +190,7 @@ const scenario: Scenario = {
       label: 'secret stored',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after storing the secret',
       readingPauseMs: 1_500,
     },
@@ -212,8 +204,7 @@ const scenario: Scenario = {
       label: 'the shell lacks the real value',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after comparing the shell variable',
       readingPauseMs: 1_500,
     },
@@ -227,8 +218,7 @@ const scenario: Scenario = {
       label: 'program named in the rules prints the real value',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the program printed the value',
       readingPauseMs: 2_000,
     },

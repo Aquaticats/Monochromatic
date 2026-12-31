@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  File name of the invented module in the recorded home.
  */
 const MODULE_FILE = 'basket.mjs';
@@ -59,8 +54,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -73,8 +67,7 @@ const scenario: Scenario = {
       label: 'invented module shown before the call',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the module',
     },
     {
@@ -87,8 +80,7 @@ const scenario: Scenario = {
       label: 'result of the coerced call',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the call',
     },
     {

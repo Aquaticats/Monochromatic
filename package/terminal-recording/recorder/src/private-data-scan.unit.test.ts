@@ -332,6 +332,7 @@ await describe({
             let caught: unknown;
             try {
               await recordScenarioToReadme({
+                shell: 'zsh',
                 scenarioFilePath: scenarioPath,
                 cliExecutablePath: cliPath,
                 commandName: 'demo',

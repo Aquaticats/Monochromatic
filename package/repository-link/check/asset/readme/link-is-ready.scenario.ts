@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented filesystem UUID of the 860 drive.
  */
 const DRIVE_UUID = '00000000-0000-4000-8000-000000000860';
@@ -40,7 +35,6 @@ function bashrcWithInventedDrive(): string {
   return [
     "exec /usr/bin/unshare --user --map-root-user --mount --propagation private /bin/bash --noprofile --norc -c '",
     'set -e',
-    String.raw`export PS1="recorder@recording:\w\$ "`,
     'mkdir -p "$HOME/.keepdev"',
     'touch "$HOME/.keepdev/null"',
     'mount --bind /dev/null "$HOME/.keepdev/null"',
@@ -56,7 +50,7 @@ function bashrcWithInventedDrive(): string {
     `printf "%s\\n" ${ROOT_COMMIT} > /mnt/encrypted/repository/example-repo/.git/monochromatic-root-commit`,
     'mkdir -p "$HOME/Projects"',
     'ln -s /mnt/encrypted/repository/example-repo "$HOME/Projects/example-repo"',
-    'exec /bin/bash --noprofile --norc -i',
+    'eval "exec $RECORDING_START"',
     "'",
     '',
   ].join('\n',);
@@ -100,22 +94,20 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
       timeoutMs: 10_000,
     },
     {
       kind: 'type',
-      text: 'cat ~/.config/monochromatic-dev/repository-link.json',
+      text: 'bat ~/.config/monochromatic-dev/repository-link.json',
     },
     {
       kind: 'waitFor',
       text: '"phase": "after"',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the identity file',
       readingPauseMs: 500,
     },
@@ -130,7 +122,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat ~/Projects/example-repo/.git/monochromatic-root-commit',
+      text: 'bat ~/Projects/example-repo/.git/monochromatic-root-commit',
     },
     {
       kind: 'waitFor',

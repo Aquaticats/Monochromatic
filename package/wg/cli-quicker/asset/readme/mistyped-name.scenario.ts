@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types, waits for and checks.
  */
 const scenario: Scenario = {
@@ -31,8 +26,7 @@ const scenario: Scenario = {
   },
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -40,8 +34,7 @@ const scenario: Scenario = {
       text: "wg-quicker up 'wg 0'",
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refused name',
       timeoutMs: 60_000,
     },

@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  The recorded user's app slice in the sample cgroup tree, and in procfs.
  */
 const APP_SLICE =
@@ -51,7 +46,6 @@ function bashrcWithSampleTrees(): string {
   return [
     "exec /usr/bin/unshare --user --map-root-user --mount --propagation private /bin/bash --noprofile --norc -c '",
     'set -e',
-    String.raw`export PS1="recorder@recording:\w\$ "`,
     'sample="$HOME/sample"',
     'app="$sample/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice"',
     String.raw`mkdir -p "$app/pi-a.service" "$app/app-monochromatic\\x2dupdates.slice" "$app/app-firefox@a.service" "$app/app-steam@a.service"`,
@@ -63,7 +57,7 @@ function bashrcWithSampleTrees(): string {
     `printf "0::${STEAM_CGROUP}\\n" > "$sample/proc/${STEAM_PROCESS}/cgroup"`,
     'mount --bind "$sample/cgroup" /sys/fs/cgroup',
     'mount --bind "$sample/proc" /proc',
-    'exec /bin/bash --noprofile --norc -i',
+    'eval "exec $RECORDING_START"',
     "'",
     '',
   ].join('\n',);
@@ -85,8 +79,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -94,17 +87,15 @@ const scenario: Scenario = {
       text: 'ls -1 --quoting-style=literal ~/sample/app.slice',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the cgroup names',
     },
     {
       kind: 'type',
-      text: 'cat /proc/*/cgroup',
+      text: 'bat /proc/*/cgroup',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the process cgroups',
     },
     {
@@ -112,8 +103,7 @@ const scenario: Scenario = {
       text: String.raw`find /proc -name exe -printf '%p -> %l\n' | sort`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the process executables',
     },
     {
@@ -121,8 +111,7 @@ const scenario: Scenario = {
       text: 'wg-quicker-exempt list-targets 1000',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the listing',
       readingPauseMs: 1_500,
     },

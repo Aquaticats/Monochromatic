@@ -177,7 +177,8 @@ function parseRemake(argv: readonly string[],): RemakeCommand {
         .push(argument,);
   }
   if (state.packagePaths
-    .length === 0)
+    .length
+    === 0)
     throw new CliUsageError('remake needs at least one package folder',);
   return {
     command: 'remake',

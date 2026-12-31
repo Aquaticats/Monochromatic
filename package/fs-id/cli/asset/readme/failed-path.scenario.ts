@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Command that asks about a missing path between two real ones and prints the
  status with the shell's own variable.
  */
@@ -31,8 +26,7 @@ const scenario: Scenario = {
   rows: 8,
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -50,8 +44,7 @@ const scenario: Scenario = {
       label: 'failing status printed by the shell',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the command failed',
       readingPauseMs: 1_500,
     },

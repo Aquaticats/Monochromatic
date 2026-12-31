@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented kernel release the headers tree is installed for.
  */
 const NEW_RELEASE = '42.0.0-1-cachyos';
@@ -70,13 +65,12 @@ const scenario: Scenario = {
   },
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat /etc/opensnitch-ebpf-module-rebuild.conf',
+      text: 'bat /etc/opensnitch-ebpf-module-rebuild.conf',
     },
     {
       kind: 'waitFor',
@@ -84,7 +78,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat /usr/lib/modules/*/build/Makefile',
+      text: 'bat /usr/lib/modules/*/build/Makefile',
     },
     {
       kind: 'waitFor',
@@ -93,7 +87,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat /usr/lib/modules/*/build/include/config/kernel.release',
+      text: 'bat /usr/lib/modules/*/build/include/config/kernel.release',
     },
     {
       kind: 'waitFor',
@@ -110,7 +104,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat /usr/lib/opensnitchd/ebpf/*.o',
+      text: 'bat /usr/lib/opensnitchd/ebpf/*.o',
     },
     {
       kind: 'waitFor',
@@ -127,6 +121,10 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: 'echo status $?',
+      inShell: {
+        fish: 'echo status $status',
+        pwsh: 'echo status $LASTEXITCODE',
+      },
     },
     {
       kind: 'waitFor',
@@ -135,7 +133,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'cat /usr/lib/opensnitchd/ebpf/*.o',
+      text: 'bat /usr/lib/opensnitchd/ebpf/*.o',
     },
     {
       kind: 'waitFor',

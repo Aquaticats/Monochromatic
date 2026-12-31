@@ -322,7 +322,10 @@ export async function replayRecordings(
         ),);
         continue;
       }
-      for (const { castPath, shell, } of listed.recordings) pendingResults.push(limit({
+      for (const {
+        castPath,
+        shell,
+      } of listed.recordings) pendingResults.push(limit({
         fn: replayOneScenario,
         args: [{
           packagePath: pkg.packagePath,
