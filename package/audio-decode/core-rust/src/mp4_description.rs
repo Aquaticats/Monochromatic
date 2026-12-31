@@ -9,7 +9,7 @@
 //! Why:
 //!     File details and playback both need the output rate,
 //!     channels and decoder records without reading compressed packets or creating an audio decoder yet.
-//!     ISO/IEC 14496-12 section 8.5.2 defines the AudioSampleEntry layout this parser bounds.
+//!     ISO/IEC 14496-12 defines the AudioSampleEntry layout this parser bounds.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

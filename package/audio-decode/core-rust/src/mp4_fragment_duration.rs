@@ -7,8 +7,8 @@
 //!     and a display estimate must come from a declaration that covers the whole track.
 //!     An `sidx` can describe only one segment in a larger file;
 //!     its duration is useful only when it reaches the file end.
-//!     ISO/IEC 14496-12 sections 8.6.2,
-//!     8.8.2 and 8.16.3 define these fields.
+//!     ISO/IEC 14496-12 defines the segment index,
+//!     movie extends and media header boxes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

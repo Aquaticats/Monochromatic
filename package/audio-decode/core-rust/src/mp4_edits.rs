@@ -116,15 +116,17 @@ fn hex_token(tokens: &mut std::str::SplitAsciiWhitespace<'_>) -> Option<u64> {
 /// Why:
 ///     Some files retain tags from another encode,
 ///     and a stale tag must not cut a song short.
-///     The field order is leading delay,
-///     decoded length and trailing padding in hex;
-///     the tag is accepted only when the three add up to the whole track.
+///     After the first field,
+///     the tag lists the start delay,
+///     trailing padding and retained length in hex;
+///     the tag is accepted only when the delay,
+///     length and padding add up to the whole track.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function tag(text: string, total: bigint): [bigint, bigint] | undefined {
 ///   const parts = text.trim().split(/\s+/);
-///   // skip first field, read delay, length and padding in hex
+///   // skip first field, read delay, padding and retained length in hex
 ///   if (delay + length + padding !== total) return undefined;
 ///   return [delay, delay + length];
 /// }
@@ -134,7 +136,7 @@ fn tag(
     total: u64,
 ) -> Option<Range<u64>> {
     let mut tokens = text.split_ascii_whitespace();
-    // The first field holds the encoder delay and priming description, not the length.
+    // The first field is a fixed leading word, not one of the three range numbers.
     hex_token(&mut tokens)?;
     let start = hex_token(&mut tokens)?;
     let padding = hex_token(&mut tokens)?;

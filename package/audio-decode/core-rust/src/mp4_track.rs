@@ -9,9 +9,9 @@
 //! Why:
 //!     The player plays only the first audio track and must never silently fall through to another song,
 //!     and it must reject external references or encrypted tracks before reading media bytes.
-//!     ISO/IEC 14496-12 sections 8.3,
-//!     8.4,
-//!     8.6 and 8.7 define these boxes.
+//!     ISO/IEC 14496-12 defines the track,
+//!     media,
+//!     edit and sample table boxes.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

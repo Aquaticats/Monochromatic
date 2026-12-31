@@ -8,7 +8,7 @@
 //!     A fragmented song arrives piece by piece,
 //!     so the clock must grow only after a whole fragment passes its checks.
 //!     A rejected fragment leaves the previous timing cursor untouched.
-//!     ISO/IEC 14496-12 sections 8.8.7 and 8.8.8 describe the fragment timing boxes,
+//!     ISO/IEC 14496-12 sections 8.8.7 and 8.8.8 describe the track fragment header and track run boxes,
 //!     and the W3C ISO BMFF byte stream format describes the media segments.
 //!
 //! In TS you'd write (pseudocode):

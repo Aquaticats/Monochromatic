@@ -10,8 +10,7 @@
 //!     The MP4 reader returns compressed packets by number and must check every offset and count once,
 //!     so a malformed table cannot point a decoder into metadata,
 //!     another track or an earlier packet.
-//!     ISO/IEC 14496-12 sections 8.7.3,
-//!     8.7.4 and 8.7.5 define the sample size,
+//!     ISO/IEC 14496-12 defines the sample size,
 //!     chunk and offset tables.
 //!
 //! In TS you'd write (pseudocode):

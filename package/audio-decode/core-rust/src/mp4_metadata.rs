@@ -9,7 +9,7 @@
 //! Why:
 //!     A two-hour looping movie header reached 12 MiB in the README measurement,
 //!     while the retained playback tables have a fixed metadata allowance.
-//!     ISO/IEC 14496-12 section 8.2.1 defines the container box layout this walk follows.
+//!     ISO/IEC 14496-12 defines the container box layout this walk follows.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
