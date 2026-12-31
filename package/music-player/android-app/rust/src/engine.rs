@@ -245,6 +245,8 @@ pub(crate) use self::engine_command::Command;
 /// ```
 #[path = "engine_quit.rs"]
 mod engine_quit;
+#[path = "engine_provider.rs"]
+mod provider;
 
 /// What:
 ///      `pub struct Engine { ... }`.
@@ -279,6 +281,8 @@ pub struct Engine {
     /// The track that plays and the one that can come next,
     /// each read into memory ahead of its decoder.
     read_ahead: crate::read_ahead::ReadAhead,
+    /// Dropping this handle interrupts a provider that has no random access.
+    provider_wakeup: Option<std::os::unix::net::UnixStream>,
     /// What:
     ///      `tx: Sender<Command>`.
     ///  The SEND end of the command channel.
@@ -495,6 +499,7 @@ impl Engine {
         return Ok(Engine {
             source_path: None,
             read_ahead: crate::read_ahead::ReadAhead::default(),
+            provider_wakeup: None,
             tx,
             worker: Some(worker),
             control,
@@ -553,6 +558,9 @@ impl Engine {
         // ```ts
         // const borrowed = fd; // "borrow": use it, but it is the JVM's to close
         // ```
+        if fd < 0 {
+            return Err(PlayerError::Unsupported("invalid file descriptor".to_owned()));
+        }
         let borrowed = unsafe { BorrowedFd::borrow_raw(fd) };
         // What:     `let file = std::fs::File::from(borrowed.try_clone_to_owned()?);`. Inner
         //           first: `borrowed.try_clone_to_owned()` asks the OS to DUPLICATE the fd
@@ -614,7 +622,19 @@ impl Engine {
         // }
         // ```
         // Read ahead from here on: a file that is in memory whole is closed.
-        let length = file.metadata().ok().map(|found| return found.len());
+        let metadata = file.metadata().ok();
+        if metadata.as_ref().is_some_and(|info| return !info.is_file()) {
+            // A provider pipe cannot satisfy the read-ahead drive's read_at calls.
+            let (stream, cancel) = provider::Provider::new(file)?;
+            self.read_ahead.forget_for_pipe();
+            self.provider_wakeup = Some(cancel);
+            self.tx
+                .send(Command::Load(Box::new(stream), None, starting_gain))
+                .map_err(PlayerError::engine_worker_gone)?;
+            return Ok(());
+        }
+        self.provider_wakeup = None;
+        let length = metadata.map(|found| return found.len());
         // What:     `self.read_ahead.play_file(token, file, length)` hands the open file to the
         //           read-ahead list, which keeps its identity beside it.
         // Why:      A second open of the same file finds these held bytes instead of reading the
@@ -671,7 +691,11 @@ impl Engine {
         token: u64,
         file: std::fs::File,
     ) -> bool {
-        let length = file.metadata().ok().map(|found| return found.len());
+        let metadata = file.metadata().ok();
+        if metadata.as_ref().is_some_and(|info| return !info.is_file()) {
+            return false;
+        }
+        let length = metadata.map(|found| return found.len());
         // What:     `self.read_ahead.hold_next_file(token, file, length)` lists the next held file
         //           under the open file's identity.
         // Why:      The estimate of the next track finds its held bytes too.
@@ -696,6 +720,7 @@ impl Engine {
         identity: Option<crate::read_ahead_held_file::FileIdentity>,
     ) -> Result<(), PlayerError> {
         self.source_path = None;
+        self.provider_wakeup = None;
         self.play_intent = play;
         self.control.loads_requested.fetch_add(1, Ordering::Release);
         self.control.playing.store(play, Ordering::Release);
@@ -759,6 +784,7 @@ impl Engine {
         let Some(source) = self.read_ahead.play_held_next(token) else {
             return NextLoad::NotHeld;
         };
+        self.provider_wakeup = None;
         // All of it is in memory, so the playing track needs no file of its own.
         self.source_path = None;
         self.play_intent = play;

@@ -84,7 +84,7 @@ use std::sync::Arc;
 /// ```ts
 /// // Built in: fs.FileHandle combines reading, seeking and stat
 /// ```
-use symphonia::core::io::MediaSource;
+use monochromatic_audio_decode::source::MediaSource;
 
 /// A file whose reads take a turn first and keep it while the reader keeps asking.
 ///
