@@ -5818,7 +5818,7 @@ not only on the daily schedule or in a release.
 
 The check's `reads` are the desktop inputs of `src/music-player-release-platform-inputs.ts`,
 the keyboard runner `package/music-player/desktop-e2e/`,
-and the four crates the desktop task declares beyond those inputs.
+and the five crate folders the desktop task declares beyond those inputs.
 The check narrows its shared inputs to its own workflow job,
 the two composite actions it uses,
 its step programs,
@@ -5882,9 +5882,8 @@ built that day.
 
 A changed-only push check costs about 15 to 17 runner minutes per player change.
 In December 2026,
-512 first-parent commits on `main` touched the desktop inputs or the keyboard runner,
-which would be about 8,500 machine-minutes a month,
-beside 8,142 first-parent commits in the month that changed neither and start nothing.
+512 of the 8,142 first-parent commits on `main` touched the desktop inputs or the keyboard runner,
+which at those two runs' lengths would be 8,100 to 8,800 machine-minutes a month.
 Once a day would cost at most about 500 machine-minutes a month and still catch a broken shortcut before most releases,
 while the release workflow's own `desktop-e2e` job keeps gating releases.
 The nightly schedule is the cheaper place to move the check if the owner judges the earlier catch by a day of protection
