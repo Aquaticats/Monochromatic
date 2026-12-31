@@ -16,7 +16,8 @@ copyright (c) 2019 to 2026,
 under the Mozilla Public License version 2.0.
 
 - `src/tag_values.rs` adapts the standardized field types from `symphonia-core/src/meta.rs`.
-- `src/tag_dictionary.rs` adapts the APE,
+- `src/standard_tag_table.rs` adapts the standardized field kinds from `symphonia-core/src/meta.rs`
+  and the APE,
   ID3,
   RIFF,
   iTunes and Vorbis comment names from `symphonia-metadata/src`.

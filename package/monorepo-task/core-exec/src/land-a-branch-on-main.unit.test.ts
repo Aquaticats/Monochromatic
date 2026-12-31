@@ -138,6 +138,9 @@ const { spawn, spawnSync } = require("node:child_process");
 const args = process.argv.slice(2);
 const realGit = ${JSON.stringify(standingGitProgram,)};
 const main = ${JSON.stringify(main,)};
+if (args[0] === "worktree" && process.env.FAKE_GIT_WORKTREE_FOLDERS) {
+  require("node:fs").appendFileSync(process.env.FAKE_GIT_WORKTREE_FOLDERS, args[1] + " " + process.cwd() + "\\n");
+}
 function run(argsToRun) {
   return spawnSync(realGit, argsToRun, { cwd: process.cwd(), env: process.env, stdio: "inherit" });
 }
@@ -477,7 +480,8 @@ await describe({
       name: 'lands when every finding of a red check stands on origin/main too and names what it left to main',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-main-same-',),);
-        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const askedIn = join(folder.path, 'worktree-commands.txt',);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', variables: { FAKE_GIT_WORKTREE_FOLDERS: askedIn, }, },);
         const findingOne = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `one.rs` is not listed in any top doc.';
         const findingTwo = 'The folder package/y/src holds module files but no mod.rs to list them in, so the file `two.rs` is not listed in any top doc.';
         const extraOnMain = 'The folder package/z/src holds module files but no mod.rs to list them in, so the file `extra.rs` is not listed in any top doc.';
@@ -545,6 +549,10 @@ await describe({
         },);
         expect(worktrees,).not.toContain(mainWorktree,);
         expect(existsSync(mainWorktree,),).toBe(false,);
+        // An add started in the main checkout is a clone of seconds; one started in a linked worktree copies for minutes.
+        const commands = (await readFile(askedIn, 'utf8',)).split('\n',);
+        expect(commands,).toContain(`add ${fixture.main}`,);
+        expect(commands,).toContain(`remove ${fixture.main}`,);
       },
     },),
     it({
@@ -683,6 +691,7 @@ await describe({
                   lines: [
                     lineOf(worktree, '12ms',),
                     'BUILD files: Pants read them all and lists 12 targets',
+                    'test tasks: of 12 tasks a job runs 11, and the rest are listed with what keeps them out',
                     '08:46:17.12 [INFO] Shutdown completed: "pants_run_of_the_branch"',
                     'monochromatic-git-policy-cli: the ignored-state copy an interrupted `git worktree add` owed "/r/.claude/worktrees/b" is still owed; the first command run in that worktree makes it, and this command does not wait for it.',
                     'monochromatic-git-policy-cli: the stage "/r/.claude/worktrees/.stage" was left by an interrupted `git worktree add` and was not changed.',

@@ -268,6 +268,7 @@ async function writeStandInSystemdRun({ folder, }: { readonly folder: string },)
 const STAND_IN_SYSTEMCTL_BODY = [
   "const fs = require('node:fs');",
   "const plan = JSON.parse(fs.readFileSync(process.env.STAND_IN_SYSTEMD_RUN_PLAN, 'utf8'));",
+  "if (plan.listOnceTheWriterIsAskedAbout !== undefined) { fs.writeFileSync(plan.listOnceTheWriterIsAskedAbout.file, plan.listOnceTheWriterIsAskedAbout.text); }",
   String.raw`const answer = plan.systemctl ?? { stdout: 'inactive\n', status: 3 };`,
   "if (answer.stderr) { process.stderr.write(answer.stderr); }",
   "if (answer.stdout !== undefined) { process.stdout.write(answer.stdout); }",
@@ -1998,6 +1999,65 @@ await describe({
             expect(ran.stderr,).toContain('started it with systemd-run',);
             expect(ran.stderr,).toContain('2026-12-26T21:01:00.000Z',);
             expect(ran.stderr,).toContain('start it with systemd-run --user --unit=keep-the-list-of-github-runs',);
+            expect((await systemdRunCallsOf(fixture,)).length,).toBe(1,);
+          },
+        },),
+        it({
+          name: 'goes on by a stale list while its writer runs, and takes the run from the list that comes later',
+          fn: async () => {
+            await using fixture = await makeFixture();
+            await writeList({
+              file: fixture.list,
+              askedAt: '2026-12-31T20:11:28.821Z',
+              lines: [lineOf({ id: 100, }),],
+            },);
+            await setPlan({
+              fixture,
+              served: {
+                list: [],
+                runs: {
+                  100: [{ json: {
+                    run_attempt: 1,
+                    status: 'completed',
+                  }, },],
+                },
+              },
+            },);
+            await setSystemdRunPlan({
+              fixture,
+              plan: {
+                systemctl: { stdout: 'active\n', status: 0 },
+                listOnceTheWriterIsAskedAbout: {
+                  file: fixture.list,
+                  text: [
+                    `# asked ${new Date()
+                      .toISOString()}${HEADER_SUFFIX}`,
+                    lineOf({
+                      id: 100,
+                      status: 'completed',
+                      conclusion: 'success',
+                    },),
+                    '',
+                  ].join('\n',),
+                },
+              },
+            },);
+            /**
+             What the waiter answered.
+             */
+            const ran = await runWaiter({
+              fixture,
+              words: [
+                '--run=100',
+                `--file=${fixture.list}`,
+                `--deadline-seconds=${String(COMMAND_DEADLINE_SECONDS,)}`,
+                '--period-seconds=0.02',
+                '--seconds-between-asks=0.05',
+              ],
+            },);
+            expect(ran.status,).toBe(0,);
+            expect(ran.stderr.split('its writer still runs',).length,).toBe(2,);
+            expect(ran.stderr,).toContain('journalctl --user --unit=keep-the-list-of-github-runs',);
             expect((await systemdRunCallsOf(fixture,)).length,).toBe(1,);
           },
         },),
