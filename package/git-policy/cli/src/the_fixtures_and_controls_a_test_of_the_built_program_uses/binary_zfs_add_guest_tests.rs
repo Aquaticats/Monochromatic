@@ -4778,6 +4778,88 @@ fn a_dirty_checkout_add_counts_the_git_listings_it_starts() {
     let _notes_gone: std::io::Result<()> = std::fs::remove_file(fixture.root.join("notes.txt"));
 }
 
+/// The slot the changed `.gitattributes` arm fills.
+const CHANGED_ATTRIBUTES_SLOT: &str = "changed-attributes";
+
+/// What:
+///  A changed `.gitattributes` file in the main checkout makes the route decline in one line,
+///  and Git's own checkout writes the worktree with the commit's attributes,
+///  leaving the main checkout's change untouched.
+/// Why:
+///  Another session's uncommitted `.gitattributes` rules must decide neither the new worktree's bytes
+///  nor whether the add ends.
+///  The route declines to the ladder,
+///  which ends in Git's own checkout,
+///  and the file on disk differs between the two rule sets
+///  (`eol=crlf` in the commit and `eol=lf` changed here).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const added = runAdd('changed-attributes');
+/// expect(stderr(added)).toContain('managed add declined: ');
+/// expect(readFile('slot/plain.txt')).toEqual("plain\r\n");
+/// expect(readFile('.gitattributes')).toEqual("plain.txt text eol=lf\n");
+/// ```
+#[test]
+fn a_changed_attributes_file_in_the_main_checkout_declines_to_gits_checkout() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let first: String = fixture.head_commit();
+    std::fs::write(
+        fixture.root.join(".gitattributes"),
+        b"plain.txt text eol=crlf\n",
+    )
+    .expect("the commit's attributes");
+    fixture.git(&["add", "--", ".gitattributes"]);
+    fixture.git(&[
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "--quiet",
+        "-m",
+        "attributes",
+    ]);
+    let changed: &[u8] = b"plain.txt text eol=lf\n";
+    std::fs::write(fixture.root.join(".gitattributes"), changed).expect("the changed attributes");
+    fixture.clear_the_slot(CHANGED_ATTRIBUTES_SLOT);
+    let added: Output = fixture.run_add(CHANGED_ATTRIBUTES_SLOT);
+    let said: String = String::from_utf8_lossy(added.stderr.as_slice()).into_owned();
+    assert!(
+        added.status.success(),
+        "the add from a checkout with a changed .gitattributes failed: {said}"
+    );
+    assert!(
+        said.lines().any(|line| {
+            return line.starts_with("managed add declined: ")
+                && line.contains(".gitattributes")
+                && line.contains("this slot takes the reflink or ordinary Git route.");
+        }),
+        "the add declines in one line and names the route: {said}"
+    );
+    assert!(
+        !said.contains("made the worktree as a ZFS clone"),
+        "Git's own checkout made the worktree, with no clone: {said}"
+    );
+    let slot: PathBuf = fixture.slot(CHANGED_ATTRIBUTES_SLOT);
+    assert_eq!(
+        std::fs::read(slot.join("plain.txt")).expect("the checked-out file"),
+        b"plain\r\n",
+        "the file on disk follows the commit's eol=crlf rule, not the changed eol=lf rule"
+    );
+    assert_eq!(
+        std::fs::read(fixture.root.join(".gitattributes")).expect("the changed attributes"),
+        changed,
+        "the changed .gitattributes in the main checkout is untouched afterwards"
+    );
+    fixture.clear_the_slot(CHANGED_ATTRIBUTES_SLOT);
+    fixture.git(&["reset", "--hard", first.as_str()]);
+    fixture.git(&["branch", "--delete", "--force", CHANGED_ATTRIBUTES_SLOT]);
+}
+
 //endregion The dirty checkout, restored to the commit the add asks for
 
 //region A write between the capture and the snapshot, on one attempt and on every attempt
