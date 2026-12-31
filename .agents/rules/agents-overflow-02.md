@@ -6,6 +6,17 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+EC1:
+Treat worktree changes you did not make as concurrent work:
+never restore,
+stash,
+or revert them;
+touch only task files.
+An unrelated change blocks your edit:
+say so and ask.
+
+### Git commit guidelines
+
 GCE:
 Commit before the next work step;
 unverified,
