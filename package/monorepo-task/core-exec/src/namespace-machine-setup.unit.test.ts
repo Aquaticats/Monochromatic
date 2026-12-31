@@ -232,7 +232,7 @@ const SHELL_JSON_FUNCTIONS = `
 json_escape() {
   local text="$1"
   text="\${text//\\\\/\\\\\\\\}"
-  text="\${text//\"/\\\\\"}"
+  text="\${text//"/\\\\"}"
   printf '%s' "$text"
 }
 json_words() {

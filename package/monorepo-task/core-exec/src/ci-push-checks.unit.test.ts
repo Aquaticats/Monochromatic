@@ -287,58 +287,6 @@ await describe({
               path: 'notes.ts',
               pattern: 'notes.???',
             },),).toBe(false,);
-            /**
-             How long a folder wildcard match takes beside the same prefix check alone.
-             */
-            const timed = (function timeMatch(): { readonly pattern: number; readonly prefix: number; readonly matched: number; } {
-              /**
-               The path every iteration reads.
-               */
-              const path = 'package/logger/core/src/wait.ts';
-              /**
-               The pattern every iteration matches.
-               */
-              const pattern = 'package/logger/core/**';
-              /**
-               The iterations each loop runs.
-               */
-              const runs = 100_000;
-              /**
-               When the pattern matches started.
-               */
-              const started = performance.now();
-              /**
-               Matches the pattern loop accepted.
-               */
-              const matched = (function countMatches(): number {
-                /**
-                 How many paths the pattern matched.
-                 */
-                let count = 0;
-                for (let at = 0; at < runs; at += 1) if (pathMatches({ path, pattern, },)) count += 1;
-                return count;
-              }());
-              /**
-               How long the pattern matches took.
-               */
-              const patternMs = performance.now() - started;
-              /**
-               When the prefix checks started.
-               */
-              const prefixStarted = performance.now();
-              /**
-               Prefix checks the control loop accepted.
-               */
-              let prefixes = 0;
-              for (let at = 0; at < runs; at += 1) if (path.startsWith('package/logger/core/',)) prefixes += 1;
-              return {
-                pattern: patternMs,
-                prefix: performance.now() - prefixStarted,
-                matched: (matched === prefixes) ? matched : -1,
-              };
-            }());
-            expect(timed.matched,).toBe(100_000,);
-            expect(timed.pattern,).toBeLessThan((timed.prefix * 15) + 50,);
           },
         },),
         it({

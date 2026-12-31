@@ -395,7 +395,7 @@ await describe({
                The declared files a change to which would not start the check.
                */
               const missed = TRACKED.filter(function isMissed(path: string,): boolean {
-                return declaredPaths.has(path,) && !selected.has(path,);
+                return declaredPaths.has(path,) && (!selected.has(path,));
               },);
               expect(placesOf(missed,),).toEqual([],);
             },

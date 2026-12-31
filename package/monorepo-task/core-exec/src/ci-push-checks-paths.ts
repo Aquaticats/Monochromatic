@@ -80,7 +80,10 @@ export function pathMatches({
   );
   if (!path.startsWith(literalPrefix,)) return false;
   if ((wildcardAt === (pattern.length - STAR_PAIR_LENGTH))
-    && pattern.startsWith('**', wildcardAt,)
+    && pattern.startsWith(
+      '**',
+      wildcardAt,
+    )
     && ((wildcardAt === 0) || (pattern.charAt(wildcardAt - 1,) === PATH_SEPARATOR))) return true;
   if ((wildcardAt === 0) && pattern.startsWith('**/',)) {
     /**

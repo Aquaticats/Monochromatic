@@ -324,26 +324,6 @@ const REPOSITORY_LINTABLE: LintableFolders = (function lintableOf(): LintableFol
 //region The job files of this checkout
 
 /**
- The files the Oxlint job runs in this checkout, read once and shared by every case that needs them.
- */
-let oxlintJobFiles: Promise<readonly string[]> | undefined;
-
-/**
- The files the Oxlint job runs in this checkout, read at its head commit.
-
- @returns each job file or imported package source folder
-
- @example
- ```ts
- await oxlintJobFilesOfCheckout();
- ```
- */
-function oxlintJobFilesOfCheckout(): Promise<readonly string[]> {
-  oxlintJobFiles ??= readOxlintJobFilesOfCheckout();
-  return oxlintJobFiles;
-}
-
-/**
  Reads the files the Oxlint job runs in this checkout at its head commit.
 
  @returns each job file or imported package source folder
@@ -383,6 +363,11 @@ async function readOxlintJobFilesOfCheckout(): Promise<readonly string[]> {
   if (read === undefined) throw new Error('the plan reads no files for the Oxlint job',);
   return await read();
 }
+
+/**
+ The files the Oxlint job runs in this checkout, read once for every case that needs them.
+ */
+const OXLINT_JOB_FILES = await readOxlintJobFilesOfCheckout();
 
 //endregion The job files of this checkout
 
@@ -674,8 +659,7 @@ await describe({
         return it({
           name: `run ${range.run} selects the packages the report names`,
           fn: async () => {
-            const jobFiles = await oxlintJobFilesOfCheckout();
-            expect(await oxlintJobFilesOfCheckout(),).toBe(jobFiles,);
+            const jobFiles = OXLINT_JOB_FILES;
             const selection = selectOxlintPackages({
               changed: {
                 start: range.start,
@@ -701,7 +685,7 @@ await describe({
         return it({
           name: `${range.range} reads its manifests by content and chooses no package for a version-only manifest`,
           fn: async () => {
-            const jobFiles = await oxlintJobFilesOfCheckout();
+            const jobFiles = OXLINT_JOB_FILES;
             const changed: ChangedPaths = {
               start: range.start,
               paths: new Set(range.paths,),

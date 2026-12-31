@@ -358,8 +358,14 @@ const READS_BY_TEXT = new Map<string, BuildDeclarationsRead>();
  ```
  */
 export function buildDeclarationsOf(text: string,): BuildDeclarationsRead {
+  /**
+   What this text held when it was read before.
+   */
   const cached = READS_BY_TEXT.get(text,);
   if (cached !== undefined) return cached;
+  /**
+   What this text holds, read now.
+   */
   const read = readBuildDeclarationsOf(text,);
   READS_BY_TEXT.set(
     text,

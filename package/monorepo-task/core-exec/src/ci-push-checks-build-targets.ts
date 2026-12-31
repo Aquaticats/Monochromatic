@@ -209,8 +209,14 @@ const TARGETS_BY_TEXT = new Map<string, ReadonlyMap<string, BuildTarget>>();
  ```
  */
 export function targetsIn(text: string,): ReadonlyMap<string, BuildTarget> {
+  /**
+   The targets of this text when it was read before.
+   */
   const cached = TARGETS_BY_TEXT.get(text,);
   if (cached !== undefined) return cached;
+  /**
+   The targets read now.
+   */
   const targets = readTargetsIn(text,);
   TARGETS_BY_TEXT.set(
     text,
