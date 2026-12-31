@@ -363,7 +363,7 @@ pub fn run_test_container_workflow(
             crate::gate_arguments_error::NativeVerificationError::new(reports.join("\n")),
         ));
     }
-    let image_tag: String = gate_image_tag_of(input.environment);
+    let image_tag: String = gate_image_tag_of(input.environment).to_owned();
     let test_image: String = format!("{NATIVE_TEST_IMAGE_REPOSITORY}:{image_tag}");
     let names_before = local_gate_live_image_names(input.podman_program, Some(input.environment))?;
     let context: NativeContext =

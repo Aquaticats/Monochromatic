@@ -9,64 +9,22 @@
 //! // import { SourceFolderMoveRefusalError } from './native-source-folder-move-types.ts';
 //! ```
 
-/// Import formatting for the refusal sentence.
-use std::fmt;
-
-/// A refusal the allow-list family throws with the TypeScript error class name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new SourceFolderMoveRefusalError(message);
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SourceFolderMoveRefusalError {
-    /// The refusal sentence.
-    pub message: String,
-}
-
-/// Construction and formatting of an allow-list refusal.
-impl SourceFolderMoveRefusalError {
-    /// Build the refusal with its exact sentence.
+crate::message_only_error!(
+    /// What:
+    ///  A refusal the allow-list family throws with the TypeScript error class name `SourceFolderMoveRefusalError`,
+    ///  whose sentence other modules read as the public field they already built.
+    /// Why:
+    ///  A line shape the tool cannot write stops the move,
+    ///  and malformed lines answer the same refusal through `wordOf`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// new SourceFolderMoveRefusalError(message);
+    /// throw new SourceFolderMoveRefusalError(message);
     /// ```
-    pub fn new(message: String) -> Self {
-        return Self {
-            message,
-        };
-    }
-
-    /// The TypeScript error class name.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name;
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "SourceFolderMoveRefusalError";
-    }
-}
-
-/// Display the refusal as its own message.
-impl fmt::Display for SourceFolderMoveRefusalError {
-    /// Write the refusal sentence.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.message;
-    /// ```
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(&self.message);
-    }
-}
-
-/// Mark the refusal as a standard error.
-impl std::error::Error for SourceFolderMoveRefusalError {}
+    SourceFolderMoveRefusalError,
+    "SourceFolderMoveRefusalError",
+    pub field
+);
 
 /// One word of a line,
 /// or the refusal the TypeScript reader throws.

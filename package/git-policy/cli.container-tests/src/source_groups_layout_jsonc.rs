@@ -13,55 +13,21 @@
 
 /// Import JSON values for the parsed block entries.
 use serde_json::Value;
-/// Import formatting for the refusal sentence.
-use std::fmt;
 
-/// A configuration whose text is no array of blocks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class UnreadableConfigurationError extends Error { override readonly name = 'UnreadableConfigurationError'; }
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UnreadableConfigurationError {
-    /// The refusal sentence,
-    /// which names the reader's own answer.
-    message: String,
-}
-
-/// Helpers on the configuration refusal.
-impl UnreadableConfigurationError {
-    /// Construct a refusal from its sentence.
-    pub fn new(message: String) -> Self {
-        return Self {
-            message,
-        };
-    }
-
-    /// The JavaScript error class name a reader sees.
-    pub fn name(&self) -> &'static str {
-        return "UnreadableConfigurationError";
-    }
-
-    /// The refusal sentence.
-    pub fn message(&self) -> &str {
-        return self.message.as_str();
-    }
-}
-
-/// Render the refusal as its sentence.
-impl fmt::Display for UnreadableConfigurationError {
-    /// Write the carried message.
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(&self.message);
-    }
-}
-
-/// Mark the refusal as a standard error.
-impl std::error::Error for UnreadableConfigurationError {}
+crate::message_only_error!(
+    /// What:
+    ///  A configuration whose text is no array of blocks,
+    ///  in the `UnreadableConfigurationError` class the TypeScript throws.
+    /// Why:
+    ///  The reader names the configuration's fault in the sentence a person sees.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// class UnreadableConfigurationError extends Error { override readonly name = 'UnreadableConfigurationError'; }
+    /// ```
+    UnreadableConfigurationError,
+    "UnreadableConfigurationError"
+);
 
 /// Whether one character is whitespace outside a string.
 ///

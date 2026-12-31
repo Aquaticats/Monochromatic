@@ -29,6 +29,7 @@ fn a_message_only_error_keeps_its_class_name_sentence_and_display() {
 #[test]
 fn a_private_constructor_still_builds_the_refusal() {
     let error: PrivateConstructorRefusal = PrivateConstructorRefusal::new("the private refusal");
+    assert_eq!(PrivateConstructorRefusal::NAME, "PrivateConstructorRefusal");
     assert_eq!(error.message(), "the private refusal");
     assert_eq!(error.name(), "PrivateConstructorRefusal");
     assert_eq!(format!("{error}"), "the private refusal");

@@ -18,20 +18,11 @@
 //! const answer = config[program];
 //! ```
 
-/// Import the serde derive that writes each recorded call as JSON.
-///
-/// What:
-///     `Serialize` derives the JSON writer for a record type;
-///     its sibling `Deserialize` reads JSON,
-///     which the stand-in does not need for its call records.
-/// Why:
-///     each recorded call is written to the call log as one JSON line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(call);
-/// ```
-use serde::Serialize;
+/// Import the shared stand-in call recorder and invoked name reader.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::{
+    invoked_program_name,
+    record_program_call,
+};
 /// Import the parsed JSON value the control and state files are read into.
 ///
 /// What:
@@ -58,32 +49,6 @@ use serde_json::Value;
 /// import { readFileSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
-/// Import the open options that append to the call log.
-///
-/// What:
-///     `OpenOptions` builds a file handle with chosen create and append flags;
-///     its sibling `fs::write` would overwrite the log on every call.
-/// Why:
-///     the stand-in appends one line per call to its call log.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { appendFileSync } from 'node:fs';
-/// ```
-use std::fs::OpenOptions;
-/// Import the `Write` trait that gives a file handle its writing methods.
-///
-/// What:
-///     `Write` is the trait with a byte sink's writing methods;
-///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
-/// Why:
-///     each recorded call is written to the log as one whole line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// fs.appendFileSync(callsPath, `${line}\n`);
-/// ```
-use std::io::Write;
 /// Import the borrowed filesystem path type.
 ///
 /// What:
@@ -161,39 +126,6 @@ use case_steps::{
     string_field,
     write_file,
 };
-
-/// One recorded program invocation.
-#[derive(Serialize)]
-struct CallRecord<'args> {
-    /// The stand-in name the invocation used.
-    program: &'args str,
-    /// Its complete argument array.
-    args: &'args [String],
-}
-
-/// Append one call record to the case's JSONL file.
-fn record_call(
-    case_dir: &Path,
-    program: &str,
-    args: &[String],
-) {
-    let record = CallRecord {
-        program,
-        args,
-    };
-    let line: String = match serde_json::to_string(&record) {
-        Ok(text) => text,
-        Err(_) => return,
-    };
-    let path: PathBuf = case_dir.join("calls.jsonl");
-    if let Ok(mut file) = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path.as_path())
-    {
-        let _written = file.write_all(format!("{line}\n").as_bytes());
-    }
-}
 
 /// Answer one mvm invocation from the config.
 fn run_mvm(
@@ -412,12 +344,8 @@ fn run_cp(
 
 /// Replay one invocation and exit with its status.
 fn main() {
-    let argv: Vec<String> = std::env::args().collect();
-    let program: String = match argv.first() {
-        Some(word) => basename_of(word.as_str()),
-        None => String::from("stand-in"),
-    };
-    let args: Vec<String> = argv.into_iter().skip(1).collect();
+    let program: String = invoked_program_name();
+    let args: Vec<String> = std::env::args().skip(1).collect();
     let case_dir: PathBuf = match std::env::var("CAPTURE_CASE_DIR") {
         Ok(text) => PathBuf::from(text),
         Err(_) => {
@@ -431,7 +359,13 @@ fn main() {
     };
     let delay_key: String = format!("{program}_record_delay_ms");
     sleep_milliseconds(integer_field(Some(&config), delay_key.as_str()).unwrap_or(0));
-    record_call(case_dir.as_path(), program.as_str(), args.as_slice());
+    record_program_call(
+        case_dir.as_path(),
+        "calls.jsonl",
+        program.as_str(),
+        args.as_slice(),
+        None,
+    );
     let status: i32 = match program.as_str() {
         "mvm" => run_mvm(&config, args.as_slice()),
         "podman" => run_podman(&config, args.as_slice()),

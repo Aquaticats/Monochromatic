@@ -17,6 +17,17 @@ use crate::crate_loop_placement_data::{
 };
 /// Import the shared Node relative path calculation.
 use crate::source_layout_node_paths::relative_posix;
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  A source file is named inside its folder as Node spells its last component.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path';
+/// posix.basename(path);
+/// ```
+use monochromatic_fs_path::basename;
 /// Import ordered maps for texts keyed by source path.
 use std::collections::BTreeMap;
 /// Import path types for the source root.
@@ -124,6 +135,5 @@ pub fn name_in_tree(
 /// path.slice(path.lastIndexOf('/') + 1);
 /// ```
 pub fn base_name_of(path: &str) -> &str {
-    // What: the text after the last slash, or the whole path when it has none.
-    return path.rsplit('/').next().unwrap_or(path);
+    return basename(path);
 }

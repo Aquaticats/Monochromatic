@@ -10,9 +10,10 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { join, normalize, relative } from '@monochromatic-dev/fs-path';
+/// import { basename, join, normalize, relative } from '@monochromatic-dev/fs-path';
 /// ```
 use monochromatic_fs_path::{
+    basename,
     join,
     normalize,
     relative,
@@ -40,6 +41,11 @@ fn folders(count: usize) -> String {
     return "/a".repeat(count);
 }
 
+/// A folder followed by so many trailing slashes.
+fn folder_then_slashes(count: usize) -> String {
+    return format!("/a{}", "/".repeat(count));
+}
+
 /// Each rule reads its path once,
 /// so twice the path takes about twice the time.
 ///
@@ -60,6 +66,14 @@ fn the_time_of_a_path_rule_grows_with_its_path() {
     assert_time_grows_linearly("joining", 10_000, folders, |path: &mut String| {
         std::hint::black_box(join(&[path.as_str(), path.as_str()]));
     });
+    assert_time_grows_linearly(
+        "base name",
+        10_000,
+        folder_then_slashes,
+        |path: &mut String| {
+            std::hint::black_box(basename(path.as_str()));
+        },
+    );
     assert_time_grows_linearly(
         "the way between two",
         10_000,

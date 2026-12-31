@@ -43,7 +43,7 @@ fn tag_fixture_cases_match() {
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name");
         let environment = string_map(&case["environment"]);
-        let tag: String = gate_image_tag_of(&environment);
+        let tag: String = gate_image_tag_of(&environment).to_owned();
         assert_eq!(
             Some(tag.as_str()),
             case["imageTag"].as_str(),

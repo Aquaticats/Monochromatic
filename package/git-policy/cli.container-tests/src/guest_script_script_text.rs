@@ -30,6 +30,8 @@ use crate::guest_script_time_bounds::STEP_START_NEVER_RECORDED_STATUS;
 use crate::guest_script_time_bounds::STEP_START_RECORD_POLL_SECONDS;
 /// Import how long the launcher waits for the step-start record before refusing.
 use crate::guest_script_time_bounds::STEP_START_RECORD_WAIT_SECONDS;
+/// Import the shared ASCII digit rule a `DONE=` status word follows.
+use crate::rented_options_javascript_text::is_ascii_digits;
 /// Import the JavaScript-compatible trimmer so generated script text drops whitespace the way `trim()` does.
 use monochromatic_javascript_text::trim_javascript;
 
@@ -247,19 +249,6 @@ pub enum DoneStatus {
     WithoutStatus,
 }
 
-/// Whether one word is decimal digits and nothing else.
-fn holds_only_digits(word: &str) -> bool {
-    if word.is_empty() {
-        return false;
-    }
-    for character in word.chars() {
-        if !character.is_ascii_digit() {
-            return false;
-        }
-    }
-    return true;
-}
-
 /// The status a detached script ended with,
 /// read from its `DONE=` line.
 ///
@@ -277,7 +266,7 @@ fn holds_only_digits(word: &str) -> bool {
 pub fn done_status_of(text: &str) -> DoneStatus {
     for line in text.split('\n') {
         if let Some(status) = line.strip_prefix(ENDED_MARK)
-            && holds_only_digits(status)
+            && is_ascii_digits(status)
         {
             return DoneStatus::Ended(status.to_owned());
         }

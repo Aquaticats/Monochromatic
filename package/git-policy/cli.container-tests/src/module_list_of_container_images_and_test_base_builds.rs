@@ -369,3 +369,9 @@ pub mod test_container_workflow_standin_podman;
 /// resolver and toolchain answers stay offline.
 #[path = "test_container_workflow_standin_other_roles.rs"]
 pub mod test_container_workflow_standin_other_roles;
+
+/// Shared call recording and prepared-answer replay for the stand-in programs.
+/// Why:
+///  Every inert stand-in appends one JSON line per call and emits its scripted answers through one rule.
+#[path = "stand_in_program_calls_and_answers.rs"]
+pub mod stand_in_program_calls_and_answers;

@@ -48,6 +48,8 @@ use crate::guest_options_bounds::{
 /// import type { GuestBackend } from './mvm-guest-backend.ts';
 /// ```
 use crate::guest_options_backend::GuestBackend;
+/// Import the shared ASCII digit rule a `DONE=` status word follows.
+use crate::rented_options_javascript_text::is_ascii_digits;
 
 /// The first word of the line a detached guest script writes when it ends,
 /// followed by its exit status.
@@ -850,48 +852,6 @@ pub enum DoneStatus {
 }
 
 /// What:
-///  Whether one word is ASCII decimal digits and nothing else;
-///  `word` is borrowed and the scan makes one pass because a pulled log has no bound.
-///  `bool` is the answer.
-/// Why:
-///  A `DONE=` line names a status only when its remainder is digits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function holdsOnlyDigits({ word }: { word: string }): boolean { ... }
-/// ```
-fn holds_only_digits(word: &str) -> bool {
-    // What: `word.is_empty()` tests for an empty status word.
-    // Why: Empty text is not a status.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (word.length === 0) return false;
-    // ```
-    if word.is_empty() {
-        // What: `false` is the empty-word answer.
-        // Why: A status needs at least one digit.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return false;
-        // ```
-        return false;
-    }
-    // What: `.chars().all(|character| return character.is_ascii_digit())`
-    // tests every character in one pass.
-    // Why: Only ASCII digits form a status word.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // for (const character of word) { if (code < 48 || code > 57) return false; }
-    // ```
-    return word
-        .chars()
-        .all(|character| return character.is_ascii_digit());
-}
-
-/// What:
 ///  The status a detached guest script ended with,
 ///  read from the first line of the log that is `DONE=` followed only by decimal digits.
 ///  `text` borrows the whole log (sibling `String` would copy the log) and
@@ -938,15 +898,15 @@ pub fn done_status_of(text: &str) -> DoneStatus {
         // const word = line.slice(ENDED_MARK.length);
         // ```
         if let Some(status_word) = word {
-            // What: `if holds_only_digits(status_word)` tests whether the
+            // What: `if is_ascii_digits(status_word)` tests whether the
             // remainder is a whole number.
             // Why: A line such as `DONE=x` names no status.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (!holdsOnlyDigits({ word })) continue;
+            // if (!isAsciiDigits(statusWord)) continue;
             // ```
-            if holds_only_digits(status_word) {
+            if is_ascii_digits(status_word) {
                 // What: `status_word.to_owned()` copies the digits into an
                 // owned String.
                 // Why: The returned `DoneStatus` outlives the borrowed log.

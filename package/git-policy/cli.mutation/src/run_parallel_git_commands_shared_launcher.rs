@@ -14,8 +14,6 @@
 //! // main(): options, planUnits, ensureUnitImages, mkdir, startPlantedControls, launchUnits
 //! ```
 
-/// Import the shared test image repository constant the image inspector names.
-use crate::git_campaign_inputs_gate_image_tag::NATIVE_TEST_IMAGE_REPOSITORY;
 /// Import the wrapper's launch records and error classification.
 use crate::git_mutation_parallel_launch::{
     GitMutationLaunchOutcome,
@@ -48,6 +46,8 @@ use crate::run_parallel_git_commands_launch_errors::{
     units_error_to_launcher_error,
     units_error_to_planted_error,
 };
+/// Import the shared test image repository constant the image inspector names.
+use git_policy_cli_container_tests::gate_manifest_image_tag::NATIVE_TEST_IMAGE_REPOSITORY;
 /// Import the shared unit state record.
 use git_policy_cli_container_tests::gate_verdict_unit_running::UnitState;
 /// Import the shared JavaScript-compatible trim.

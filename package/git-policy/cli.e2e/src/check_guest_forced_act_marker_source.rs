@@ -27,6 +27,8 @@
 /// throw new Error('the forced-act driver no longer declares EXPECTED_MARKERS as pub const EXPECTED_MARKERS = [...]');
 /// ```
 use crate::check_guest_forced_act_error::CheckGuestForcedActError;
+/// Import the shared ASCII digit rule the stated phase count follows.
+use git_policy_cli_container_tests::rented_options_javascript_text::is_ascii_digits;
 
 /// The declaration prefix the driver's marker list opens with.
 const LIST_OPENS: &str = "pub const EXPECTED_MARKERS";
@@ -252,19 +254,6 @@ pub fn markers_naming_no_phase(
     return Ok(stray);
 }
 
-/// Whether one word is decimal digits and nothing else.
-fn is_decimal_count(word: &str) -> bool {
-    if word.is_empty() {
-        return false;
-    }
-    for character in word.chars() {
-        if !character.is_ascii_digit() {
-            return false;
-        }
-    }
-    return true;
-}
-
 /// Read the phase count the arm's last line states.
 ///
 /// In TS you'd write (pseudocode):
@@ -284,7 +273,7 @@ pub fn the_phases_the_arm_states(source: &str) -> Result<usize, CheckGuestForced
         )));
     };
     let stated: &str = &source[value_start..value_start + relative_end];
-    if !is_decimal_count(stated) {
+    if !is_ascii_digits(stated) {
         return Err(CheckGuestForcedActError::plain(format!(
             "the forced act's arm states a phase count this guard does not read: {stated}"
         )));

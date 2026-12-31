@@ -18,8 +18,6 @@ use crate::source_placement_group_record::TheGroupOfEachTargetFolder;
 use serde::Serialize;
 /// Import sorted maps for decided rows.
 use std::collections::BTreeMap;
-/// Import formatting for the data-refusal sentence.
-use std::fmt;
 
 /// One row of the planning data's `placements` map.
 ///
@@ -361,71 +359,19 @@ pub struct PlacementInputs<'a> {
     pub source_folder: &'a str,
 }
 
-/// What the planning data could not answer,
-/// which no retry mends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class PlacementDataError extends Error {}
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PlacementDataError {
-    /// The refusal sentence naming the data file and shape.
-    message: String,
-}
-
-/// Helpers on the data refusal.
-impl PlacementDataError {
-    /// Build a refusal sentence from its text.
+crate::message_only_error!(
+    /// What:
+    ///  What the planning data could not answer,
+    ///  which no retry mends,
+    ///  under the `PlacementDataError` class name.
+    /// Why:
+    ///  Callers print the sentence naming the data file and shape,
+    ///  and fixtures compare both the class name and the sentence.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// new PlacementDataError(message);
+    /// class PlacementDataError extends Error {}
     /// ```
-    pub fn new(message: impl Into<String>) -> Self {
-        // The owned sentence kept for Display and fixture comparison.
-        let owned: String = message.into();
-        return Self {
-            message: owned,
-        };
-    }
-
-    /// The TypeScript error class name this error stands for.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const name = 'PlacementDataError';
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "PlacementDataError";
-    }
-
-    /// The refusal sentence.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.message
-    /// ```
-    pub fn message(&self) -> &str {
-        return self.message.as_str();
-    }
-}
-
-/// Render the refusal as its exact diagnostic sentence.
-impl fmt::Display for PlacementDataError {
-    /// Write the stored sentence.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// `${message}`
-    /// ```
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return write!(formatter, "{}", self.message);
-    }
-}
-
-/// The standard error trait for the data refusal.
-impl std::error::Error for PlacementDataError {}
+    PlacementDataError,
+    "PlacementDataError"
+);

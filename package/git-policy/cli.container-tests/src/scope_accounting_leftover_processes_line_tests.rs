@@ -104,3 +104,20 @@ fn process_labels_match_the_captured_argument_arrays() {
         }
     }
 }
+
+/// What:
+///  A program spelled with only slashes has no last component,
+///  as Node's `path.posix.basename` answers.
+/// Why:
+///  The standard path's file name would keep the slashes as the label.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(processLabelOf({ argv: ["//"] })).toBe("");
+/// ```
+#[test]
+fn process_label_of_slashes_only_program_matches_node_basename() {
+    // Node.js v26.15.1: path.posix.basename("//") is "".
+    let argv: Vec<String> = vec![String::from("//")];
+    assert_eq!(process_label_of(&argv), Some(String::new()));
+}

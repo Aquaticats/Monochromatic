@@ -19,6 +19,17 @@ use crate::source_groups_folder_rule_line::FolderRuleListError;
 use crate::source_placement_reading_the_source_tree::source_tree_files;
 /// Import Node-compatible dirname for source paths.
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  The link is named after the target folder's last segment and an index file by its name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path';
+/// posix.basename(path);
+/// ```
+use monochromatic_fs_path::basename;
 /// Import serialization for fixture comparisons.
 use serde::Serialize;
 /// Import paths for crate roots and relative paths.
@@ -84,11 +95,6 @@ pub struct LinkPlan {
     pub entry_path: String,
     /// What the link's own text holds relative to the `uses` folder.
     pub link_target: String,
-}
-
-/// The basename of a forward-slash path.
-fn basename_of(path: &str) -> String {
-    return path.rsplit('/').next().unwrap_or("").to_string();
 }
 
 /// The relative path from one absolute path to another,
@@ -173,7 +179,7 @@ pub fn group_folders_of(crate_root: &Path) -> Result<Vec<String>, FolderRuleList
         };
         let folder: String = dirname_of(&path);
         push_unique(&mut sources, folder.clone());
-        if basename_of(&path) == GROUP_INDEX_NAME {
+        if basename(path.as_str()) == GROUP_INDEX_NAME {
             push_unique(&mut indexes, folder);
         }
     }
@@ -271,7 +277,7 @@ pub fn link_of(
     from: &str,
     to: &str,
 ) -> LinkPlan {
-    let entry_path: String = format!("{from}/{USES_FOLDER_NAME}/{}", basename_of(to));
+    let entry_path: String = format!("{from}/{USES_FOLDER_NAME}/{}", basename(to));
     let uses_folder: PathBuf = crate_root.join(from).join(USES_FOLDER_NAME);
     let target_folder: PathBuf = crate_root.join(to);
     let link_target: String = relative_path_between(&uses_folder, &target_folder);
