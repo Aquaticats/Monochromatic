@@ -239,3 +239,19 @@ fn a_partial_page_can_be_retried_without_dropping_audio_or_querying_the_tail() {
     assert_eq!(reader.duration_secs(), complete.duration_secs());
     assert_eq!(reader.pages.input.tail_queries, 0);
 }
+
+#[test]
+fn file_details_stops_comments_before_the_setup_packet() {
+    for (bytes, channels, rate, frames) in [(MONO, 1, 22_050, 26_460), (STEREO, 2, 48_000, 14_400)]
+    {
+        let description =
+            crate::ogg::Description::read(&mut Cursor::new(bytes)).expect("Vorbis metadata");
+        assert_eq!(description.codec, "Vorbis");
+        assert_eq!(description.rate, rate);
+        assert_eq!(description.channels, channels);
+        assert_eq!(description.frames, Some(frames));
+        let packets = raw_packets(bytes);
+        let marker = b"\x03vorbis";
+        assert_eq!(description.comments(), &packets[1][marker.len()..]);
+    }
+}

@@ -6,6 +6,7 @@
 //! but audio starts on a fresh page.
 
 use crate::ogg::page::{
+    PACKET_LIMIT,
     Page,
     Pages,
     invalid,
@@ -15,12 +16,6 @@ use std::io::{
     self,
     Read,
 };
-
-/// The existing player accepted up to 16 MiB per partial Ogg packet
-/// (Symphonia's symphonia-format-ogg/src/logical.rs LogicalStream::MAX_PACKET_LEN).
-/// Retain that bound across continuation pages,
-/// including artwork and setup tables.
-const PACKET_LIMIT: usize = 16 * 1024 * 1024;
 
 /// What:
 /// Append one packet fragment after checking the cumulative size.

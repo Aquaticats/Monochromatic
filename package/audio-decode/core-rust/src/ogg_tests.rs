@@ -10,6 +10,7 @@ use super::{
 use crate::opus::RATE;
 use std::io::{
     self,
+    Cursor,
     ErrorKind,
     Read,
 };
@@ -309,5 +310,27 @@ fn truncated_audio_and_missing_end_marker_are_io_errors() {
         let error = reader.next_packet().expect_err("truncated");
         assert_eq!(error.kind(), ErrorKind::UnexpectedEof);
         assert_eq!(reader.bytes_read(), data.len() as u64);
+    }
+}
+
+#[test]
+fn file_details_joins_split_comments_without_requiring_the_final_audio_page() {
+    let segment = usize::from(u8::MAX);
+    let mut tags = TAGS.to_vec();
+    tags.resize(segment + 1, 0);
+    let first = one(0, -1, 1, &tags[..segment]);
+    let last = one(CONTINUE, 0, 2, &tags[segment..]);
+    let mut data = identification(0);
+    data.extend_from_slice(&first);
+    data.extend_from_slice(&last);
+    let description = super::Description::read(&mut Cursor::new(&data)).expect("partial metadata");
+    assert_eq!(description.frames, None);
+    assert_eq!(description.comments(), &tags[b"OpusTags".len()..]);
+    for malformed in [
+        one(BEGIN, 0, 0, b"Unknown"),
+        [identification(0), one(0, 0, 1, b"Not tags")].concat(),
+        [identification(0), first, one(0, 0, 2, &tags[segment..])].concat(),
+    ] {
+        assert!(super::Description::read(&mut Cursor::new(malformed)).is_err());
     }
 }
