@@ -1,6 +1,6 @@
 //! Shared conversion from decoded Opus samples to the interleaved `f32` stream the meter reads.
 //!
-//! Both apps call this one function after libopus decodes a packet,
+//! Both apps call this one function after the shared Opus decoder decodes a packet,
 //! so the encoder pre-skip drop,
 //! the packet's start and end trims,
 //! and the slice arithmetic live in the hashed measuring code instead of being duplicated in each app's decoder loop.

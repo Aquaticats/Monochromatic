@@ -210,8 +210,7 @@ mod read_ahead;
 /// What:
 ///      `pub mod opus;` the Opus decode path (`src/opus.rs`).
 /// Why:
-///       libopus-backed `Source` for Opus,
-///  which symphonia cannot decode.
+///       Adapt the shared Rust decoder to the player's streaming `Source` interface.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

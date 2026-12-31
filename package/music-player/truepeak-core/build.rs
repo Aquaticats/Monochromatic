@@ -1,4 +1,4 @@
-//! Build script that hashes truepeak-core's measuring source files into a compiled identity.
+//! Build script that hashes the local decoder and meter into a compiled identity.
 //!
 //! The hash comes only from source files,
 //! their relative paths,
@@ -27,8 +27,11 @@ fn main() {
     for relative in measuring_code::MEASURING_SOURCES {
         println!("cargo:rerun-if-changed={relative}");
     }
-    // Compute the stable identity over the canonicalized measuring sources.
-    let id = measuring_code::measuring_code_id(&root);
+    // Watching the directory also detects codec modules added or removed after this build.
+    let decoder_src = measuring_code::DECODER_SOURCE_DIR;
+    println!("cargo:rerun-if-changed={decoder_src}");
+    // Compute the stable identity over both sets of canonicalized production sources.
+    let id = measuring_code::measuring_code_id(&root, &root.join(decoder_src));
     // Cargo sets OUT_DIR to the build-script output folder.
     let out_dir =
         PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR for build scripts"));

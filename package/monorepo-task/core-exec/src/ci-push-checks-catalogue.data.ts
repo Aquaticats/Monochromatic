@@ -1121,6 +1121,7 @@ const ANDROID_APP_SHARED_INPUTS: readonly string[] = [
   'package/monorepo-task/core-exec/src/rust-closure-preparation-repository.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-types.ts',
   // The key reads the lock rows the two cached Rust tasks use through this reader.
+  'package/monorepo-task/core-exec/src/ci-push-checks-tool-lock-rows-digest.ts',
   'package/monorepo-task/core-exec/src/ci-push-checks-tool-lock-rows.ts',
   // The job follows the app's crates through these to hold the list its Rust cache key is made of.
   'package/monorepo-task/core-exec/src/ci-push-checks-cargo-tables.ts',

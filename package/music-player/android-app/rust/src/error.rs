@@ -9,6 +9,11 @@
 //!  formatted to text in `engine_worker.rs`.
 //!  (Think of this `//!` block as the file-level docstring that would sit at the very top of a TS module.)
 
+// What: Preserve the Rust packet decoder's original error.
+// Why: A malformed packet has a different cause from a failed container read.
+// In TypeScript, `import { opus } from "monochromatic-audio-decode"`.
+use monochromatic_audio_decode::opus;
+
 /// What:
 ///      `use std::fmt;` pulls in the standard-library formatting module.
 ///  It is the module that defines `Display` (the "pretty,
@@ -137,11 +142,11 @@ pub enum PlayerError {
         symphonia::core::errors::Error,
     ),
     /// What:
-    ///      `Opus(opus::Error)` is a tuple variant wrapping one `opus::Error` value (the libopus binding's error type;
+    ///      `Opus(opus::Error)` is a tuple variant wrapping one `opus::Error` value (the Opus binding's error type;
     ///  `opus::` is the crate path).
     ///  Sibling wrappers are the `std::io` and `symphonia` error types above.
     /// Why:
-    ///       Decoding an Opus packet via libopus can fail;
+    ///       Decoding an Opus packet via Opus can fail;
     ///  we preserve its error.
     ///
     /// In TS you'd write (pseudocode):
@@ -152,13 +157,13 @@ pub enum PlayerError {
         /// What:
         ///      Unnamed field `.0` of the `Opus` variant:
         ///  a wrapped `opus::Error`
-        ///           (the libopus binding's error type;
+        ///           (the Opus binding's error type;
         ///  siblings:
         ///  `std::io::Error`,
         ///  the `symphonia` error,
         ///  owned `String`).
         /// Why:
-        ///       Carries the libopus packet-decode failure for display and propagation.
+        ///       Carries the Opus packet-decode failure for display and propagation.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
