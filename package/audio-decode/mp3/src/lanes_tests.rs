@@ -7,6 +7,16 @@ use super::{
     Plain,
 };
 
+/// The bits of one sample,
+/// with every NaN folded to one marker.
+fn bits_of(sample: f32) -> u32 {
+    if sample.is_nan() {
+        return u32::MAX;
+    } else {
+        return sample.to_bits();
+    }
+}
+
 /// Every operation on `rows`,
 /// as bits.
 fn everything<L: Lanes>(rows: &[[f32; 8]; 8]) -> Vec<u32> {
@@ -22,32 +32,33 @@ fn everything<L: Lanes>(rows: &[[f32; 8]; 8]) -> Vec<u32> {
         let mut out = [0.0; 8];
         l.store(&mut out);
         // Which NaN comes of arithmetic is the CPU's business.
-        bits.extend(out.map(|sample| {
-            if sample.is_nan() {
-                return u32::MAX;
-            } else {
-                return sample.to_bits();
-            }
-        }));
+        bits.extend(out.map(bits_of));
     }
     return bits;
 }
 
+/// The next edge-case sample from the linear generator state.
+fn next_value(state: &mut u32) -> f32 {
+    *state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+    match *state >> 28 {
+        0 => return 0.0,
+        1 => return -0.0,
+        2 => return f32::NAN,
+        3 => return f32::INFINITY,
+        4 => return f32::MIN_POSITIVE / 4.0,
+        _ => return f32::from_bits(state.rotate_left(9) & 0xBFFF_FFFF),
+    }
+}
+
 /// A fresh grid of edge-case floats from the linear generator state.
 fn next_rows(state: &mut u32) -> [[f32; 8]; 8] {
-    return std::array::from_fn(|_| {
-        return std::array::from_fn(|_| {
-            *state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            match *state >> 28 {
-                0 => return 0.0,
-                1 => return -0.0,
-                2 => return f32::NAN,
-                3 => return f32::INFINITY,
-                4 => return f32::MIN_POSITIVE / 4.0,
-                _ => return f32::from_bits(state.rotate_left(9) & 0xBFFF_FFFF),
-            }
-        });
-    });
+    let mut rows = [[0.0; 8]; 8];
+    for row in &mut rows {
+        for value in row {
+            *value = next_value(state);
+        }
+    }
+    return rows;
 }
 
 #[test]
