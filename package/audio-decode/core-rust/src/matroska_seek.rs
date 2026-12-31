@@ -26,6 +26,9 @@ use std::io::{
     Seek,
 };
 
+/// Scan block headers when a seek cannot read whole packet payloads.
+#[path = "matroska_seek_block.rs"]
+mod block;
 /// Count buffered SimpleBlocks without allocating compressed packets.
 #[path = "matroska_duration.rs"]
 mod duration;
@@ -143,11 +146,14 @@ impl Index {
         // The point cache uses the same budget as a lookup and thins as a track grows.
         const LIMIT: usize = WINDOW as usize / size_of::<(u64, Mark)>();
         if self.marks.len() >= LIMIT {
-            let mut keep = false;
-            self.marks.retain(|_, _| {
-                keep = !keep;
-                return keep;
-            });
+            let keys: Vec<u64> = self.marks.keys().copied().collect();
+            let mut drop_entry = false;
+            for key in keys {
+                if drop_entry {
+                    self.marks.remove(&key);
+                }
+                drop_entry = !drop_entry;
+            }
             self.stride = self.stride.saturating_mul(2);
         }
         self.marks.insert(
@@ -165,7 +171,10 @@ impl Index {
         &mut self,
         end: u64,
     ) {
-        self.exact = self.origin.and_then(|start| return end.checked_sub(start));
+        self.exact = match self.origin {
+            Some(start) => end.checked_sub(start),
+            None => None,
+        };
     }
 }
 
@@ -299,12 +308,9 @@ impl<R: Read + Seek> Reader<R> {
             return Err(invalid("Matroska track contains no audio"));
         };
         let target = origin.saturating_add(relative.unwrap_or(u64::MAX));
-        let (&start, &known) = self
-            .index
-            .marks
-            .range(..=target)
-            .next_back()
-            .ok_or_else(|| return invalid("Matroska audio origin is missing"))?;
+        let Some((&start, &known)) = self.index.marks.range(..=target).next_back() else {
+            return Err(invalid("Matroska audio origin is missing"));
+        };
         let candidate = self.nearby(target, start, known, origin)?;
         self.resume(candidate)?;
         if relative.is_none() {
@@ -359,65 +365,6 @@ impl<R: Read + Seek> Reader<R> {
                 return Ok(());
             }
             previous = Some(current);
-        }
-    }
-
-    /// What:
-    ///     Scan packet timing from the header without reading sample data.
-    /// Why:
-    ///     Even a single second of stereo PCM can exceed the entire seek budget.
-    ///     Restore the start of the selected block so playback rereads its real bytes,
-    ///     including all laces and any DiscardPadding.
-    ///
-    /// In TS you would write:
-    /// `while (block.end <= target) skipPayload(block); rewind(block.start);`
-    fn locate_by_header(
-        &mut self,
-        target: u64,
-        mut exact: Option<Mark>,
-    ) -> io::Result<()> {
-        let mut previous = None;
-        loop {
-            let mark = Mark {
-                at: self.input.at,
-                cluster: self.cluster,
-                clock: self.clock,
-            };
-            if exact.is_some() {
-                // Do not index a provisional position before validating its geometry.
-                self.index.next_mark = u64::MAX;
-            }
-            let inspected = self.fill(Reading::HeaderSeek);
-            if exact.is_some() {
-                self.index.next_mark = 0;
-            }
-            inspected?;
-            if let Some(known) = exact.take()
-                && let super::codec::Codec::Pcm(pcm) = &self.track.codec
-                && self
-                    .ready
-                    .front()
-                    .is_some_and(|first| return first.decoded_frames != pcm.step)
-            {
-                // A resampler can alternate block sizes. Count from the closest
-                // exact checkpoint under the same bounded lookup allowance.
-                self.resume(known)?;
-                continue;
-            }
-            let Some(first) = self.ready.front() else {
-                if let Some(last) = previous {
-                    self.resume(last)?;
-                }
-                return Ok(());
-            };
-            if first.start_frame > target {
-                return self.resume(previous.unwrap_or(mark));
-            }
-            if self.clock.end() > target {
-                return self.resume(mark);
-            }
-            previous = Some(mark);
-            self.ready.clear();
         }
     }
 }
