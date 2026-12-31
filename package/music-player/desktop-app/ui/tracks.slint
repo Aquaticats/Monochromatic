@@ -107,8 +107,8 @@ export component TrackListPane inherits Rectangle {
     property <length> row-min-height: 48px;
     // Height of a track row with a second line.
     property <length> row-two-line-height: 72px;
-    // Height of a subfolder header, which holds its 16 px top gap, name line and count line.
-    property <length> header-height: 54px;
+    // Height of a subfolder header, which holds its 16 px top gap, name line, count line and 4 px room below the count.
+    property <length> header-height: 58px;
     // Horizontal inset of the row text from the pane edges, which keeps text clear of the current-row highlight.
     property <length> text-inset: 16px;
     // Hold time before a press opens the track menu.
@@ -446,11 +446,12 @@ export component TrackListPane inherits Rectangle {
                         }
                     }
 
-                    // Subfolder headers: primary name over a count line, with a 16 px gap above.
+                    // Subfolder headers: primary name over a count line, with a 16 px gap above and 4 px below.
                     if entry.kind == 1 : VerticalLayout {
                         padding-left: root.text-inset;
                         padding-right: root.text-inset;
                         padding-top: 16px;
+                        padding-bottom: 4px;
                         spacing: 2px;
 
                         header-text := Text {

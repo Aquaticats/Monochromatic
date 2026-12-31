@@ -333,8 +333,6 @@ export component CoverTopRow inherits Rectangle {
 export component HeaderActions inherits Rectangle {
     // True to show the search button before settings.
     in property <bool> show-search;
-    // True on the unfolded layout, where the search glyph is drawn in the quieter outline role.
-    in property <bool> unfolded;
     // Left edge of the search button: beside settings on the unfolded layout, and left of the Open pill on the cover.
     in property <length> search-x;
     // Invoked when the settings button is pressed.
@@ -356,7 +354,7 @@ export component HeaderActions inherits Rectangle {
         SearchGlyph {
             x: 12px;
             y: 12px;
-            fill: root.unfolded ? Theme.outline : Theme.on-surface;
+            fill: Theme.on-surface;
         }
     }
     IconTarget {

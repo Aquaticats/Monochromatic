@@ -34,7 +34,7 @@ const ROW_TWO_LINE_HEIGHT_PX: f32 = 72.0;
 /// Height of a subfolder header,
 /// in logical pixels.
 /// Mirrors `header-height` in `ui/tracks.slint`.
-const HEADER_HEIGHT_PX: f32 = 54.0;
+const HEADER_HEIGHT_PX: f32 = 58.0;
 
 /// What:
 /// `ScrollRequest` names why the track list scrolls on one projection.

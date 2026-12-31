@@ -214,6 +214,16 @@ private val TEXT_SPACING: Dp = 2.dp
 /** Space above a subfolder header, which sets it apart from the track rows above it. */
 private val HEADER_TOP_PADDING: Dp = 16.dp
 
+// What:     `private val HEADER_BOTTOM_PADDING: Dp = 4.dp` sets the room below a subfolder header's count line.
+// Why:      The room keeps the playing row's fill from nearly touching the count text, matching the desktop header.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const HEADER_BOTTOM_PADDING = 4;
+// ```
+/** Space below a subfolder header's count line, which keeps the next row clear of the text. */
+private val HEADER_BOTTOM_PADDING: Dp = 4.dp
+
 // What:     `internal val LocalTrackRowMenuOpener` carries the menu opener from the player host to every track row.
 // Why:      The track list is drawn through the player content, which takes no menu parameter, so the host provides the
 //           opener through this local instead of threading a new parameter through every screen.
@@ -415,6 +425,8 @@ fun trackListPane(
     val rowInsetPx: Int = with(LocalDensity.current) { ROW_VERTICAL_PADDING.roundToPx() }
     /** Inset in pixels of a subfolder header's text from the top of its box. */
     val headerInsetPx: Int = with(LocalDensity.current) { HEADER_TOP_PADDING.roundToPx() }
+    /** Inset in pixels of a subfolder header's text from the bottom of its box. */
+    val headerBottomInsetPx: Int = with(LocalDensity.current) { HEADER_BOTTOM_PADDING.roundToPx() }
     // What:     `val hop` is the empty strip this list opens at the hinge band (E3).
     // Why:      The row whose text the band would cut is placed just below the band with its box, fill, ring and tap
     //           target, and every row after it follows, so no text lands on a neighbour and the list stays continuous.
@@ -426,7 +438,15 @@ fun trackListPane(
     // const hop = useDerived(() => tabletopRowHopFor(textBlocks(listState.layoutInfo), bandInList(band, bounds)));
     // ```
     /** The strip this list opens, from the text of every entry it has laid out. */
-    val hop: TabletopRowHop by remember(listState, entries, tabletopBand, listBounds, rowInsetPx, headerInsetPx) {
+    val hop: TabletopRowHop by remember(
+        listState,
+        entries,
+        tabletopBand,
+        listBounds,
+        rowInsetPx,
+        headerInsetPx,
+        headerBottomInsetPx,
+    ) {
         derivedStateOf {
             if (tabletopBand == null) {
                 TabletopRowHop.ABSENT
@@ -437,6 +457,7 @@ fun trackListPane(
                         entries = entries,
                         rowInsetPx = rowInsetPx,
                         headerTopInsetPx = headerInsetPx,
+                        headerBottomInsetPx = headerBottomInsetPx,
                     ),
                     band = bandInList(tabletopBand, listBounds),
                 )
@@ -678,10 +699,10 @@ internal fun trackListCommand(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const listTextBlocks = (info, entries, rowInset, headerInset) => info.visibleItemsInfo.map((item) => {
+// const listTextBlocks = (info, entries, rowInset, headerTop, headerBottom) => info.visibleItemsInfo.map((item) => {
 //   const header = entries[item.index].kind === "header";
-//   return { child: item.index, topPx: item.offset + (header ? headerInset : rowInset),
-//     bottomPx: item.offset + item.size - (header ? 0 : rowInset) };
+//   return { child: item.index, topPx: item.offset + (header ? headerTop : rowInset),
+//     bottomPx: item.offset + item.size - (header ? headerBottom : rowInset) };
 // });
 // ```
 /**
@@ -691,12 +712,14 @@ internal fun trackListCommand(
  * @param entries the entries the list draws, which say whether an item is a header.
  * @param rowInsetPx inset of a row's text from its box, above and below.
  * @param headerTopInsetPx inset of a header's text from the top of its box.
+ * @param headerBottomInsetPx inset of a header's text from the bottom of its box.
  */
 private fun listTextBlocks(
     layoutInfo: LazyListLayoutInfo,
     entries: List<TrackListEntry>,
     rowInsetPx: Int,
     headerTopInsetPx: Int,
+    headerBottomInsetPx: Int,
 ): List<TabletopTextBlock> = layoutInfo.visibleItemsInfo.mapNotNull { item ->
     // The list can have outlived the entries it was built for.
     if (item.index >= entries.size) {
@@ -706,8 +729,8 @@ private fun listTextBlocks(
     val header: Boolean = rowIndexAt(entries, item.index) == null
     /** Inset of this entry's text from the top of its box. */
     val topInsetPx: Int = if (header) headerTopInsetPx else rowInsetPx
-    /** Inset of this entry's text from the bottom of its box: a header has no padding under its count. */
-    val bottomInsetPx: Int = if (header) 0 else rowInsetPx
+    /** Inset of this entry's text from the bottom of its box, which a header keeps below its count. */
+    val bottomInsetPx: Int = if (header) headerBottomInsetPx else rowInsetPx
     TabletopTextBlock(
         child = item.index,
         topPx = item.offset + topInsetPx,
@@ -938,6 +961,7 @@ private fun subfolderHeader(name: String, trackCount: Int) {
                 start = paneStartInset(ROW_HORIZONTAL_PADDING),
                 end = paneEndInset(ROW_HORIZONTAL_PADDING),
                 top = HEADER_TOP_PADDING,
+                bottom = HEADER_BOTTOM_PADDING,
             )
             .semantics { heading() },
     ) {

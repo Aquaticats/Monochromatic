@@ -832,7 +832,6 @@ export component AppWindow inherits Window {
         width: root.width;
         visible: root.route == 0;
         show-search: root.library-available;
-        unfolded: root.unfolded;
         search-x: root.unfolded ? root.width - 112px : cover-top.search-x;
         search => { root.open-search(); }
         settings => { root.open-settings(); }
