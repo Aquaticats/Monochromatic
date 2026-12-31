@@ -51,6 +51,7 @@ import {
   windowsPowerShellScriptFromWords,
   writeHostFileWhole,
 } from '../../../dist/final/node/index.mjs';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -152,12 +153,12 @@ async function withWorld<T>(
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '30000',
-    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_HOST_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN,],),
     MVM_UTMCTL_COMMAND: JSON.stringify(['utmctl',],),
     MVM_UTMCTL_TIMEOUT_MS: '10000',
     MVM_UTM_DATA_DIR: join(world.state, 'utm-data',),
     [WINDOWS_BASE_BUNDLE_ENV]: world.baseBundle,
-    MVM_UTM_SSH_COMMAND: JSON.stringify([process.execPath, WINDOWS_GUEST_SSH_STAND_IN,],),
+    MVM_UTM_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, WINDOWS_GUEST_SSH_STAND_IN,],),
     MVM_UTM_MACOS_SHUTDOWN_WAIT_MS: '200',
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };

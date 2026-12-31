@@ -166,6 +166,11 @@ export type ScanFixtureRepository = {
    Writes the workflow file at the current head, with or without the scope-semantics marker.
    */
   readonly writeWorkflowRevision: (marked: boolean,) => Promise<void>;
+  /**
+   Cuts the history behind each named commit, so the repository holds those commits the way a runner's checkout does after
+   one `git fetch --depth=1` for each of them.
+   */
+  readonly cutHistoryBehind: (labels: readonly string[],) => Promise<void>;
 };
 
 /**
@@ -423,6 +428,17 @@ export async function createScanFixtureRepository(
       await put({
         path: WORKFLOW_FILE_PATH,
         content: (marked ? workflowRevision.marked : workflowRevision.markerFree),
+      },);
+    },
+    async cutHistoryBehind(labels: readonly string[],): Promise<void> {
+      // `.git/shallow` lists the commits Git treats as having no parents, which is all a depth-one fetch leaves of them.
+      await put({
+        path: '.git/shallow',
+        content: labels.map(function lineOf(label: string,) {
+          return `${labelOf(label,)
+            .sha}\n`;
+        },)
+          .join('',),
       },);
     },
   };

@@ -74,6 +74,7 @@ import {
   prepareGcloudWorld,
   writeGcloudWorld,
 } from './fixture.gcloud-world.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Ledger vocabulary
 
@@ -545,7 +546,7 @@ async function startFarEndTunnelServer({
      Stand-in guest tunnel serving this WebSocket.
      */
     const farEnd = startProcess(
-      process.execPath,
+      STAND_IN_RUNTIME,
       [
         farEndScript,
         'compute',
@@ -1186,8 +1187,8 @@ async function runWhole({
           MVM_GCLOUD_DESTROY_POLL_MS: '1',
           MVM_GCLOUD_IAP_TUNNEL_URL: tunnels.url,
           MVM_GCLOUD_QUOTA_RETRY_MS: '1',
-          MVM_GCLOUD_SCP_COMMAND: JSON.stringify([process.execPath, standInSsh, 'scp',],),
-          MVM_GCLOUD_SSH_COMMAND: JSON.stringify([process.execPath, standInSsh, 'ssh',],),
+          MVM_GCLOUD_SCP_COMMAND: JSON.stringify([STAND_IN_RUNTIME, standInSsh, 'scp',],),
+          MVM_GCLOUD_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, standInSsh, 'ssh',],),
           MVM_GCLOUD_SSH_READY_POLL_MS: '1',
           MVM_PROGRAM_LEDGER_DIR: ledgerDir,
           MVM_PROVIDER_RECORDS_DIR: records,

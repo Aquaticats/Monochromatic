@@ -42,6 +42,7 @@ import {
   type MachineWorld,
   type WorldRegion,
 } from './fixture.aws-world.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
  Directory of the host's plain `git`.
@@ -213,7 +214,7 @@ function shellQuoted(word: string,): string {
  */
 function sshStandIn(tool: string,): string {
   return JSON.stringify([
-    process.execPath,
+    STAND_IN_RUNTIME,
     join(
       import.meta.dirname,
       'fixture.aws-ssh-stand-in.ts',

@@ -39,6 +39,7 @@ import { waitForStandInCalls, } from './fixture.wait-for-systemd-run-calls.ts';
 import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
 import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Disposable home and stand-ins
 
@@ -72,7 +73,7 @@ const {
 } = await import('./fixture.cli-harness.ts');
 await using session = await templateSession(home,);
 process.env.MVM_VIRSH_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   join(import.meta.dirname, 'fixture.fake-virsh.ts',),
 ],);
 
