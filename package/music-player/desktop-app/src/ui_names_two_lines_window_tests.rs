@@ -27,10 +27,7 @@ use std::time::{
 
 use i_slint_backend_testing::ElementHandle;
 use music_player::command::Update;
-use slint::{
-    ComponentHandle,
-    Model,
-};
+use slint::Model;
 
 use crate::ui_render_support::{
     Frame,
@@ -289,7 +286,7 @@ fn ends_in_dots(
     };
     let start_dot: usize = end.saturating_sub(9).max(left);
     let dot_rows: usize = (top..bottom)
-        .filter(|y| return (start_dot..=end).any(|x| return ink_at(x, y)))
+        .filter(|y| return (start_dot..=end).any(|x| return ink_at(x, *y)))
         .count();
     return dot_rows <= 4;
 }
