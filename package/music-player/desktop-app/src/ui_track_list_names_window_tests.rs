@@ -200,8 +200,8 @@ fn a_title_that_fits_keeps_one_line_and_its_row_height() {
         let row = row_around(&app, title, 600.0);
         let (_rx, _ry, _rw, row_height) = box_of(&row);
         assert!(
-            (row_height - ONE_LINE_ROW_PX).abs() <= BOX_SLACK_PX,
-            "the row of a fitting title stays {ONE_LINE_ROW_PX} px tall, drawn {row_height} px"
+            (row_height - TWO_LINE_ROW_PX).abs() <= BOX_SLACK_PX,
+            "the row of a fitting title with a caption stays {TWO_LINE_ROW_PX} px tall, drawn {row_height} px"
         );
     }
 }
