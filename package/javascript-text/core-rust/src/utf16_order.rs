@@ -28,8 +28,7 @@ pub fn javascript_order(
     left: &str,
     right: &str,
 ) -> Ordering {
-    let _ = (left, right);
-    todo!("the implementation lands after the red test run");
+    return left.encode_utf16().cmp(right.encode_utf16());
 }
 
 /// What:
@@ -37,8 +36,7 @@ pub fn javascript_order(
 ///  for a `sort_by` over names.
 /// Why:
 ///  `sort_by` hands its function references to the items,
-///  and a generic function over
-///  `AsRef<str>` takes them without a closure.
+///  and a generic function over `AsRef<str>` takes them without a closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -48,8 +46,7 @@ pub fn by_javascript_order<Name: AsRef<str>>(
     left: &Name,
     right: &Name,
 ) -> Ordering {
-    let _ = (left, right);
-    todo!("the implementation lands after the red test run");
+    return javascript_order(left.as_ref(), right.as_ref());
 }
 
 /// What:
@@ -64,6 +61,5 @@ pub fn by_javascript_order<Name: AsRef<str>>(
 /// values.sort();
 /// ```
 pub fn sort_javascript_order(values: &mut [String]) {
-    let _ = values;
-    todo!("the implementation lands after the red test run");
+    values.sort_by(|left, right| return javascript_order(left.as_str(), right.as_str()));
 }

@@ -29,8 +29,23 @@ pub fn push_javascript_json_string(
     output: &mut String,
     text: &str,
 ) {
-    let _ = (output, text);
-    todo!("the implementation lands after the red test run");
+    output.push('"');
+    for character in text.chars() {
+        match character {
+            '"' => output.push_str("\\\""),
+            '\\' => output.push_str("\\\\"),
+            '\u{0008}' => output.push_str("\\b"),
+            '\u{000C}' => output.push_str("\\f"),
+            '\n' => output.push_str("\\n"),
+            '\r' => output.push_str("\\r"),
+            '\t' => output.push_str("\\t"),
+            control if (control as u32) < 0x20 => {
+                output.push_str(format!("\\u{:04x}", control as u32).as_str());
+            }
+            other => output.push(other),
+        }
+    }
+    output.push('"');
 }
 
 /// What:
@@ -43,6 +58,7 @@ pub fn push_javascript_json_string(
 /// JSON.stringify(text);
 /// ```
 pub fn javascript_json_string(text: &str) -> String {
-    let _ = text;
-    todo!("the implementation lands after the red test run");
+    let mut output: String = String::with_capacity(text.len() + 2);
+    push_javascript_json_string(&mut output, text);
+    return output;
 }

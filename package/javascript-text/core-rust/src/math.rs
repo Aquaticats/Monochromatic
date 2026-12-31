@@ -24,8 +24,16 @@ pub fn javascript_min(
     left: f64,
     right: f64,
 ) -> f64 {
-    let _ = (left, right);
-    todo!("the implementation lands after the red test run");
+    if left.is_nan() || right.is_nan() {
+        return f64::NAN;
+    }
+    if left == 0.0 && right == 0.0 && (left.is_sign_negative() || right.is_sign_negative()) {
+        return -0.0;
+    }
+    if left < right {
+        return left;
+    }
+    return right;
 }
 
 /// What:
@@ -41,6 +49,14 @@ pub fn javascript_max(
     left: f64,
     right: f64,
 ) -> f64 {
-    let _ = (left, right);
-    todo!("the implementation lands after the red test run");
+    if left.is_nan() || right.is_nan() {
+        return f64::NAN;
+    }
+    if left == 0.0 && right == 0.0 && (left.is_sign_positive() || right.is_sign_positive()) {
+        return 0.0;
+    }
+    if left > right {
+        return left;
+    }
+    return right;
 }

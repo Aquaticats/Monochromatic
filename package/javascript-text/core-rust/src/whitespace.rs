@@ -23,8 +23,27 @@
 /// /^[\t\n\u000B\f\r \u00A0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]$/.test(character);
 /// ```
 pub fn is_javascript_whitespace(character: char) -> bool {
-    let _ = character;
-    todo!("the implementation lands after the red test run");
+    // The `Zs` block U+2000 to U+200A is a range; every other member is listed.
+    if ('\u{2000}'..='\u{200a}').contains(&character) {
+        return true;
+    }
+    return matches!(
+        character,
+        '\u{0009}'
+            | '\u{000a}'
+            | '\u{000b}'
+            | '\u{000c}'
+            | '\u{000d}'
+            | '\u{0020}'
+            | '\u{00a0}'
+            | '\u{1680}'
+            | '\u{2028}'
+            | '\u{2029}'
+            | '\u{202f}'
+            | '\u{205f}'
+            | '\u{3000}'
+            | '\u{feff}'
+    );
 }
 
 /// What:
@@ -38,8 +57,7 @@ pub fn is_javascript_whitespace(character: char) -> bool {
 /// text.trim();
 /// ```
 pub fn trim_javascript(text: &str) -> &str {
-    let _ = text;
-    todo!("the implementation lands after the red test run");
+    return text.trim_matches(is_javascript_whitespace);
 }
 
 /// What:
@@ -53,8 +71,7 @@ pub fn trim_javascript(text: &str) -> &str {
 /// text.trimStart();
 /// ```
 pub fn trim_javascript_start(text: &str) -> &str {
-    let _ = text;
-    todo!("the implementation lands after the red test run");
+    return text.trim_start_matches(is_javascript_whitespace);
 }
 
 /// What:
@@ -68,6 +85,5 @@ pub fn trim_javascript_start(text: &str) -> &str {
 /// text.trimEnd();
 /// ```
 pub fn trim_javascript_end(text: &str) -> &str {
-    let _ = text;
-    todo!("the implementation lands after the red test run");
+    return text.trim_end_matches(is_javascript_whitespace);
 }
