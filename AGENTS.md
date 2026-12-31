@@ -1070,6 +1070,12 @@ Install tools only with `pants --no-pantsd run //:chromapm.install` (CI uses loc
 Never compile a locked tool;
 chromapm builds a third-party tool without an archive.
 
+IFM:
+Our own programs reach the owner's computer from `main`,
+as soon as a repair is tested there.
+Releases are for people without a checkout.
+[How](doc/decision/our-own-programs-are-installed-from-main-on-the-owners-computer.md).
+
 ## Before editing code
 
 ### Match action scope to the request verb
