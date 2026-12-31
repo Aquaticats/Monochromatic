@@ -173,6 +173,7 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
             .collect();
     let letters_in_view: Vec<char> = LETTERS
         .iter()
+        .copied()
         .filter(|letter| {
             let heading_label = letter.to_string();
             let name_label = folder_name(*letter);
@@ -184,7 +185,6 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
                 .any(|(label, rect)| *label == name_label && overlaps_vertically(*rect, names_box));
             return heading_seen || name_seen;
         })
-        .copied()
         .collect();
     let cells: BTreeMap<char, (f32, f32, f32, f32)> =
         ElementHandle::find_by_element_id(app, "FolderPickerPane::cell-touch")
@@ -215,7 +215,7 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
     let (&whole_letter, &whole_rect) = whole;
     let at = LETTERS
         .iter()
-        .position(|letter| letter == whole_letter)
+        .position(|letter| *letter == whole_letter)
         .expect("a rail cell letter of the invented library");
     let offset_px = (at as f32 * CELL_PX - (whole_rect.1 - rail_top)).round() as i32;
     return DrawnState {
@@ -267,11 +267,11 @@ fn expected_offset(
     };
     let first = LETTERS
         .iter()
-        .position(|letter| letter == first_letter)
+        .position(|letter| *letter == *first_letter)
         .expect("first visible letter");
     let last = LETTERS
         .iter()
-        .position(|letter| letter == last_letter)
+        .position(|letter| *letter == *last_letter)
         .expect("last visible letter");
     let cell_px: i32 = CELL_PX as i32;
     let content_px: i32 = LETTERS.len() as i32 * cell_px;
