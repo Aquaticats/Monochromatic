@@ -16,7 +16,6 @@ import {
   symlink,
   writeFile,
 } from 'node:fs/promises';
-import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 import {
   describe,
@@ -79,7 +78,8 @@ async function makeFolder(prefix: string,): Promise<DisposableFolder> {
  */
 async function makeShortScratchRoot(): Promise<DisposableFolder> {
   return disposable(
-    await mkdtemp(join(homedir(), 'temp', 'p',),),
+    // The empty home's path is too long for the socket path, so the account's short standard runtime folder holds this fixture.
+    await mkdtemp(join('/run/user', String(process.getuid?.() ?? 1_000,), 'p',),),
   );
 }
 

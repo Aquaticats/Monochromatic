@@ -43,6 +43,10 @@ import {
   howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
 
+// The empty home gives this process a fresh XDG_RUNTIME_DIR that holds no manager socket, so this test asks the manager
+// through the account's standard runtime folder where its private socket lives.
+process.env.XDG_RUNTIME_DIR = join('/run/user', String(process.getuid?.() ?? 1_000,),);
+
 /**
  The image the test container runs, which was present in this machine's Podman image store on 2026-12-18. A machine that lacks it
  fails this test with the reason podman gave rather than pulling an image.
