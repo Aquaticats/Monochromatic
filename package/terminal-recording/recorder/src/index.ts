@@ -139,7 +139,6 @@ export {
   createPodmanRecordingEnvironment,
   createStagingDirectory,
   DEFAULT_CONTAINER_LIMITS,
-  DEFAULT_RECORDING_IMAGE,
   INVENTED_CONTAINER_GID,
   INVENTED_CONTAINER_UID,
   INVENTED_IDENTITY,
@@ -151,6 +150,7 @@ export {
   type EnvironmentRecordingResult,
   type RecordingEnvironment,
 } from './environment.ts';
+export * from './recording-image.ts';
 export {
   assertNoPrivateData,
   describePrivateDataFindings,

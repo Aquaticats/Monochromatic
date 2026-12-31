@@ -110,7 +110,6 @@ struct Recorder {
     reviews: Mutex<Vec<String>>,
     trashes: Mutex<Vec<String>>,
     deletions: Mutex<Vec<String>>,
-    aheads: Mutex<Vec<String>>,
 }
 
 impl Recorder {
@@ -122,7 +121,6 @@ impl Recorder {
             reviews: Mutex::new(Vec::new()),
             trashes: Mutex::new(Vec::new()),
             deletions: Mutex::new(Vec::new()),
-            aheads: Mutex::new(Vec::new()),
         };
     }
 }
@@ -186,19 +184,6 @@ impl WorkHandlers for Recorder {
             .lock()
             .expect("the control's own list")
             .push(item.parent.clone());
-        return self.verdict.clone();
-    }
-
-    /// A snapshot ahead names the worktree root to copy,
-    /// so the record is that root rather than a commit id.
-    fn snapshot_ahead(
-        &self,
-        item: &WorkItem,
-    ) -> Verdict {
-        self.aheads
-            .lock()
-            .expect("the control's own list")
-            .push(item.repository.display().to_string());
         return self.verdict.clone();
     }
 }
@@ -3453,25 +3438,23 @@ fn the_awaited_drain_deletes_a_removed_worktrees_subvolume() {
 }
 
 /// What:
-///  The snapshot ahead a drain claims runs the handler of its kind and is settled by its answer.
+///  An old `snapshot-ahead` record left by an earlier release ends as upkeep,
+///  and is neither failed nor left claimed.
 /// Why:
-///   It is the one kind of work a person's own add waits for,
-/// so a drain that claims the kind and forgets the step leaves the add waiting for a copy nothing makes
-///  and the claim taken,
-/// which no other control would see.
-/// The slow lane claims it beside the pushes,
-/// and a drain outside the service claims every kind
-/// (`SLOW_KINDS` and `SERVICE_KINDS` in `service_work_handlers_replanning_and_acceptance.rs`).
+///   The code that made and handed out snapshots ahead of an add is gone,
+///   and a queue on somebody's disk may still hold a record of that kind.
+///   The drain already treats a kind it has no step for as upkeep,
+///   so the old record runs the upkeep step and is settled done without an error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await drainPlannedWithAwaiting(dir, handlers, now, lease, TIMED, retrying, SERVICE_KINDS); expect(asked).toEqual([worktree]); expect(names(DONE)).toEqual([id])
+/// await drainPlannedWithAwaiting(dir, handlers, now, lease, TIMED, retrying, SERVICE_KINDS); expect(upkeeps).toEqual([worktree]); expect(names(DONE)).toEqual([id])
 /// ```
 #[test]
-fn the_awaited_drain_makes_a_snapshot_ahead() {
-    let repo: Repo = repo("work-awaited-snapshot-ahead");
-    let wanted: WorkItem = item(&repo, WorkKind::SnapshotAhead, OID, BRANCH);
-    enqueue_all(&repo, std::slice::from_ref(&wanted));
+fn an_old_snapshot_ahead_record_ends_as_upkeep() {
+    let repo: Repo = repo("work-old-snapshot-ahead");
+    let old: WorkItem = item(&repo, WorkKind::SnapshotAhead, OID, BRANCH);
+    enqueue_all(&repo, std::slice::from_ref(&old));
     let recorder: Recorder = Recorder::answering(Verdict::Done);
     let drained: Drained =
         crate::combining_two_versions_of_the_same_file::rerunning_a_merge_word_by_word::word_level_second_pass::tests::await_it(drain_planned_with_awaiting(
@@ -3486,27 +3469,27 @@ fn the_awaited_drain_makes_a_snapshot_ahead() {
         ));
     assert_eq!(
         recorder
-            .aheads
+            .upkeeps
             .lock()
             .expect("the control's own list")
             .as_slice(),
-        [repo.worktree.display().to_string()],
-        "the step asks its handler for the worktree the record names"
+        std::slice::from_ref(&repo.worktree),
+        "the old record runs the upkeep step the drain has for a kind with no step of its own"
     );
     assert_eq!(
         names(&repo, DONE),
-        vec![wanted.id()],
-        "the snapshot ahead is settled as done"
+        vec![old.id()],
+        "the old snapshot-ahead record is settled as done"
     );
     assert_eq!(
         names(&repo, FAILED),
         Vec::<String>::new(),
-        "no snapshot ahead is failed"
+        "no old snapshot-ahead record is failed"
     );
     assert_eq!(
         claimed_ids(&repo),
         Vec::<String>::new(),
-        "no snapshot ahead is left claimed"
+        "no old snapshot-ahead record is left claimed"
     );
     assert!(
         !drained.changes.iter().any(|change| {
@@ -3515,7 +3498,7 @@ fn the_awaited_drain_makes_a_snapshot_ahead() {
                 crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_waiting_branches::RetryChange::Plan { .. }
             );
         }),
-        "a drain that makes a snapshot ahead plans no retry: {:?}",
+        "an old snapshot-ahead record plans no retry: {:?}",
         drained.changes
     );
     remove(repo.root.as_path());
@@ -3787,9 +3770,7 @@ fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
 /// so it keeps its lease,
 ///  and the lease running out is what queues it again with one more try.
 /// Why:
-///  A copy of the source that cannot be deleted,
-/// and a snapshot ahead the service could not make,
-/// both answer `Retry` for a condition that can pass:
+///  A copy of the source that cannot be deleted answers `Retry` for a condition that can pass:
 /// a busy volume,
 /// a full disk,
 /// an I/O error.
@@ -3808,82 +3789,81 @@ fn a_repository_that_returns_before_the_forget_lands_keeps_its_retry() {
 /// and that pair says nothing about either side of the rule.
 #[test]
 fn a_retryable_answer_keeps_the_record_for_a_later_round() {
-    for kind in [WorkKind::SubvolumeDelete, WorkKind::SnapshotAhead] {
-        let repo: Repo = repo(format!("work-retryable-{}", kind.name()).as_str());
-        let wanted: WorkItem = item(&repo, kind, OID, BRANCH);
-        enqueue_all(&repo, std::slice::from_ref(&wanted));
-        let retrying: Recorder =
-            Recorder::answering(Verdict::Retry(String::from("the volume is busy")));
-        // The renewal is driven by this control and driven not at all, so no thread of the round is renaming the claim
-        //  the pass below takes: the take of a name a renewal moved is the one race the recovery leaves to the next pass.
-        let driver: DrivenRenewal = DrivenRenewal::default();
-        let wait: Option<Duration> = drain_with_renewal(
-            repo.common.as_path(),
-            &retrying,
-            &ClaimTime::read(),
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
-            Renewal::Driven(&driver),
-        );
-        assert_eq!(
-            claimed_ids(&repo),
-            vec![wanted.id()],
-            "{}: the record keeps its claim",
-            kind.name()
-        );
-        assert_eq!(
-            names(&repo, FAILED),
-            Vec::<String>::new(),
-            "{}: a retryable answer is no failure",
-            kind.name()
-        );
-        assert!(
-            wait.is_some(),
-            "{}: the round asks to be woken when that claim runs out",
-            kind.name()
-        );
-        // A reading taken now is a lease short of the claim, so the claim is still the round's and nothing takes it back.
-        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::requeue_expired(
-            work_directory(repo.common.as_path()).as_path(),
-            &ClaimTime::read(),
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
-            crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::MAX_TRIES,
-        );
-        assert_eq!(
-            claimed_ids(&repo),
-            vec![wanted.id()],
-            "{}: a claim whose lease has not run out is left alone",
-            kind.name()
-        );
-        // The lease has run out, which is what the wait above asked for: the record is queued again with one more try.
-        // The reading is two leases after the claim, not one, because a claim at exactly its lease still holds its record
-        //  (`work_item_tests.rs`, "a lease at its limit still holds"), and a claim's age is measured in whole milliseconds:
-        //  one lease after the claim is the same instant when nothing measurable has passed, which is how a reading and a
-        //  lease of nothing made this control pass or fail with the host's speed (release gate on `fc9f7f5f4b`, 2026-11-11).
-        crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::requeue_expired(
-            work_directory(repo.common.as_path()).as_path(),
-            &ClaimTime::read().advanced(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE.saturating_mul(2)),
-            crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
-            crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::MAX_TRIES,
-        );
-        assert_eq!(
-            names(&repo, PENDING),
-            vec![wanted.id()],
-            "{}: the record waits for the next round",
-            kind.name()
-        );
-        drain(
-            repo.common.as_path(),
-            &Recorder::answering(Verdict::Done),
-            &ClaimTime::read(),
-        );
-        assert_eq!(
-            names(&repo, DONE),
-            vec![wanted.id()],
-            "{}: the round after it finishes the work",
-            kind.name()
-        );
-        remove(repo.root.as_path());
-    }
+    let kind: WorkKind = WorkKind::SubvolumeDelete;
+    let repo: Repo = repo(format!("work-retryable-{}", kind.name()).as_str());
+    let wanted: WorkItem = item(&repo, kind, OID, BRANCH);
+    enqueue_all(&repo, std::slice::from_ref(&wanted));
+    let retrying: Recorder =
+        Recorder::answering(Verdict::Retry(String::from("the volume is busy")));
+    // The renewal is driven by this control and driven not at all, so no thread of the round is renaming the claim
+    //  the pass below takes: the take of a name a renewal moved is the one race the recovery leaves to the next pass.
+    let driver: DrivenRenewal = DrivenRenewal::default();
+    let wait: Option<Duration> = drain_with_renewal(
+        repo.common.as_path(),
+        &retrying,
+        &ClaimTime::read(),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
+        Renewal::Driven(&driver),
+    );
+    assert_eq!(
+        claimed_ids(&repo),
+        vec![wanted.id()],
+        "{}: the record keeps its claim",
+        kind.name()
+    );
+    assert_eq!(
+        names(&repo, FAILED),
+        Vec::<String>::new(),
+        "{}: a retryable answer is no failure",
+        kind.name()
+    );
+    assert!(
+        wait.is_some(),
+        "{}: the round asks to be woken when that claim runs out",
+        kind.name()
+    );
+    // A reading taken now is a lease short of the claim, so the claim is still the round's and nothing takes it back.
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::requeue_expired(
+        work_directory(repo.common.as_path()).as_path(),
+        &ClaimTime::read(),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::MAX_TRIES,
+    );
+    assert_eq!(
+        claimed_ids(&repo),
+        vec![wanted.id()],
+        "{}: a claim whose lease has not run out is left alone",
+        kind.name()
+    );
+    // The lease has run out, which is what the wait above asked for: the record is queued again with one more try.
+    // The reading is two leases after the claim, not one, because a claim at exactly its lease still holds its record
+    //  (`work_item_tests.rs`, "a lease at its limit still holds"), and a claim's age is measured in whole milliseconds:
+    //  one lease after the claim is the same instant when nothing measurable has passed, which is how a reading and a
+    //  lease of nothing made this control pass or fail with the host's speed (release gate on `fc9f7f5f4b`, 2026-11-11).
+    crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::requeue_expired(
+        work_directory(repo.common.as_path()).as_path(),
+        &ClaimTime::read().advanced(crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE.saturating_mul(2)),
+        crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::CLAIM_LEASE,
+        crate::pushing_after_a_commit_and_pushing_by_hand::the_claim_watch_note_that_names_one_repository_and_the_kinds_each_wake_names::service_work_kinds_and_a_wake::MAX_TRIES,
+    );
+    assert_eq!(
+        names(&repo, PENDING),
+        vec![wanted.id()],
+        "{}: the record waits for the next round",
+        kind.name()
+    );
+    drain(
+        repo.common.as_path(),
+        &Recorder::answering(Verdict::Done),
+        &ClaimTime::read(),
+    );
+    assert_eq!(
+        names(&repo, DONE),
+        vec![wanted.id()],
+        "{}: the round after it finishes the work",
+        kind.name()
+    );
+    remove(repo.root.as_path());
 }
 
 /// What:

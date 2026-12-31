@@ -1250,6 +1250,7 @@ files(
     sources=[
         "package/async-time/core/**",
         "package/caught-value/core/**",
+        "package/config/r2-bucket-worker-support/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
@@ -7018,6 +7019,14 @@ files(
         ".github/actions/repo-tools-setup/**",
         ".github/actions/pants-setup/**",
         ".github/workflows/site-publish.yml",
+    ],
+)
+
+files(
+    name="external_inputs_package_terminal-recording_recorder",
+    sources=[
+        "package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+        "package/test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts",
     ],
 )
 

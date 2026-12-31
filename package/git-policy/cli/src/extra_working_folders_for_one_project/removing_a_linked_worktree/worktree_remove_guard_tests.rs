@@ -1132,7 +1132,8 @@ fn a_removal_whose_snapshots_ahead_cannot_be_cleared_refuses_before_the_subvolum
     let worktree: PathBuf = clean_worktree(repo.as_path(), root.join("wt").as_path(), "topic");
     let admin: PathBuf = admin_of(repo.as_path(), "wt");
     let data: PathBuf = admin.join("monochromatic-git-policy-cli");
-    let pool: PathBuf = crate::extra_working_folders_for_one_project::the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over::worktree_snapshot_ahead::pool_folder(admin.as_path());
+    let pool: PathBuf =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_ahead_pool::pool_folder(admin.as_path());
     std::fs::create_dir_all(pool.as_path()).expect("the folder of the pool");
     // A folder this account may read and not write is the one shape in which the pool cannot be taken out of its name.
     std::fs::set_permissions(data.as_path(), std::fs::Permissions::from_mode(0o555))

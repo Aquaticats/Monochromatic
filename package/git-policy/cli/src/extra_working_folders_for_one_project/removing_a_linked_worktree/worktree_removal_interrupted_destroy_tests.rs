@@ -104,7 +104,8 @@ fn btrfs_a_recorded_destroy_is_finished_when_the_snapshots_ahead_are_the_only_th
     let common_dir: PathBuf = std::fs::canonicalize(repo.join(".git")).expect("common directory");
     let admin: PathBuf = common_dir.join("worktrees/wt");
     // The pool the commit service fills for a worktree an add copies from, with one finished snapshot in it.
-    let pool: PathBuf = crate::extra_working_folders_for_one_project::the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over::worktree_snapshot_ahead::pool_folder(admin.as_path());
+    let pool: PathBuf =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_ahead_pool::pool_folder(admin.as_path());
     std::fs::create_dir_all(pool.as_path()).expect("the folder of the snapshots ahead");
     let member: PathBuf = pool.join(".cli-git-worktree-ahead-0123456789abcdef-000001a1cae683dc-0123456789abcdef0123456789abcdef");
     subvolume_create_at(member.as_path()).expect("a snapshot the wrapper made ahead of an add");
