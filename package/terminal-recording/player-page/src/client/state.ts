@@ -16,12 +16,12 @@ export const INITIAL_SPEED: number = 1;
 /**
  Player theme used with a light system colour scheme.
  */
-const LIGHT_THEME: string = 'solarized-light';
+const LIGHT_THEME: string = 'modus-operandi';
 
 /**
  Player theme used with a dark system colour scheme.
  */
-const DARK_THEME: string = 'solarized-dark';
+const DARK_THEME: string = 'modus-vivendi';
 
 /**
  Media query that reports a dark system colour scheme.
@@ -70,7 +70,7 @@ export const state: PageState = {
 /**
  Returns the player theme matching the viewer's current colour scheme.
  
- @returns `solarized-dark` for dark scheme and `solarized-light` otherwise
+ @returns `modus-vivendi` for dark scheme and `modus-operandi` otherwise
  
  @internal
  */

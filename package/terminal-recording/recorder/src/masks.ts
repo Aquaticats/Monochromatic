@@ -35,12 +35,26 @@ export type TextMask = {
 const CLOCK_PATTERN = /(?:\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z|\d{4}-\d{2}-\d{2}[T ](?:\d{2}:\d{2}:\d{2}|\d{6})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?|\d{4}-\d{2}-\d{2}(?![T/\d-])|(?<!\d)\d{2}:\d{2}:\d{2}(?:\.\d+)?(?!\d))/gu;
 
 /**
+ Start of a masked word: a word boundary outside a terminal control sequence,
+ or the place right after a color change.
+
+ Without the first half, the `?2004h` that turns bracketed paste on reads as
+ 2004 hours when a colored prompt follows it. Without the second, the `m`
+ that ends a color change glues itself to the number behind it, and a colored
+ run time counts as a changed recording.
+ */
+const MASKED_WORD_START = String.raw`(?:(?<=\u001B\[[\d;:]{0,32}m)|\b(?<!\u001B\[[?\d;:]{0,32}))`;
+
+/**
  Duration-shaped text: a number followed by a time unit.
 
  Measured run times vary between replays and are not a change in the CLI.
  */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed number-and-unit syntax; no nested quantifiers, linear scan.
-const DURATION_PATTERN = /\b\d+(?:\.\d+)?\s?(?:ns|µs|us|ms|s|sec|secs|second|seconds|min|mins|minute|minutes|h|hr|hrs|hour|hours)\b/gu;
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed number-and-unit syntax; bounded lookbehind, no nested quantifiers, linear scan.
+const DURATION_PATTERN = new RegExp(
+  String.raw`${MASKED_WORD_START}\d+(?:\.\d+)?\s?(?:ns|µs|us|ms|s|sec|secs|second|seconds|min|mins|minute|minutes|h|hr|hrs|hour|hours)\b`,
+  'gu',
+);
 
 /**
  Version-shaped text: a dotted three-part version with an optional leading
@@ -50,7 +64,10 @@ const DURATION_PATTERN = /\b\d+(?:\.\d+)?\s?(?:ns|µs|us|ms|s|sec|secs|second|se
  hosts without the recorded session changing.
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed three-part version syntax; no nested quantifiers, linear scan.
-const VERSION_PATTERN = /\bv?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\b/gu;
+const VERSION_PATTERN = new RegExp(
+  String.raw`${MASKED_WORD_START}v?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\b`,
+  'gu',
+);
 
 /**
  Process-number-shaped text: `pid` or `process` followed by a number.
@@ -58,7 +75,10 @@ const VERSION_PATTERN = /\bv?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?\b/gu;
  Process numbers differ on every run.
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed pid label and digits; the blanks before a sign belong to the sign, so no two runs of blanks stand side by side and the scan is linear.
-const PROCESS_PATTERN = /\b(?:pid|PID|process)(?:\s*[:=#])?\s*\d+\b/gu;
+const PROCESS_PATTERN = new RegExp(
+  String.raw`${MASKED_WORD_START}(?:pid|PID|process)(?:\s*[:=#])?\s*\d+\b`,
+  'gu',
+);
 
 /**
  Generated logger file paths: the day folder, timestamp and UUID in each

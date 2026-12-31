@@ -77,14 +77,13 @@ and the asg limits and crate checksum are in
 
 ## Themes and the container image
 
-The light background and terminal foreground are the player page's tokens in
-`package/terminal-recording/player-page/src/page.css`
-(`#fdf6e3` and `#586e75`,
-contrast 4.99 to 1),
-and the dark ones are `#002b36` and `#93a1a1` (contrast 5.61 to 1).
-The sixteen ANSI colors are asg's Solarized palettes for those two schemes,
-with the player page's lighter and darker terminal foreground overrides,
-so a picture and the player agree.
+The colors are the [Modus themes](https://github.com/protesilaos/modus-themes):
+Operandi for the light pictures,
+and Vivendi for the dark ones,
+whose background is pure black.
+The player page's `package/terminal-recording/player-page/src/page.css` holds the same colors,
+so a new picture and the player agree.
+Every color that prints text has a contrast of at least 7 to 1 against its background.
 The command checks both themes for WCAG AA contrast on every run.
 
 `Containerfile` builds asg from the crates.io archive `asg-2.1.0.crate`

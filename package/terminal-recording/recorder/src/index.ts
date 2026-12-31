@@ -4,6 +4,7 @@
  private data and compared with declared masks.
  */
 
+export { createColorChangeRemover, } from './color-change-remover.ts';
 export {
   containerFieldOf,
   containerRequirementArguments,
