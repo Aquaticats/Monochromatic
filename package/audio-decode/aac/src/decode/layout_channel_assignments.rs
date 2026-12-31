@@ -50,7 +50,6 @@
 /// // import { BC, BFC, BFL, BFR, BL, BR, FC, FL, FLC, FR, FRC, LFE, LFE2, NONE, POS_FRONT, POS_LFE, POS_SIDE, SL, SR, TBC, TBL, TBR, TC, TFC, TFL, TFR, TSL, TSR, TYPE_CPE, TYPE_SCE, Tag, UNUSED } from './layout.ts';
 /// ```
 use super::layout::{
-    Tag,
     BC,
     BFC,
     BFL,
@@ -81,6 +80,7 @@ use super::layout::{
     TSR,
     TYPE_CPE,
     TYPE_SCE,
+    Tag,
     UNUSED,
 };
 

@@ -98,25 +98,9 @@ use super::layout::{
 /// // import { INITIAL_RNG, synth } from './index.ts';
 /// ```
 use super::{
-    synth,
     INITIAL_RNG,
+    synth,
 };
-/// What:
-///     `aot` is the module of Audio Object Type constants (AAC Main,
-///     LC,
-///     SSR,
-///     LTP,
-///     ER AAC LC/LTP/LD/ELD),
-///     read here to recognise supported profiles and low-delay ones.
-/// Why:
-///     `with_stream_config` matches `cfg.object_type` against these names,
-///     and `rewind_lc` requires the plain `aot::AAC_LC` profile.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { aot } from '../config.ts';
-/// ```
-use crate::config::aot;
 /// What:
 ///     `StreamConfig` carries everything an AudioSpecificConfig declared:
 ///     object type,
@@ -133,6 +117,22 @@ use crate::config::aot;
 /// // import type { StreamConfig } from '../config.ts';
 /// ```
 use crate::config::StreamConfig;
+/// What:
+///     `aot` is the module of Audio Object Type constants (AAC Main,
+///     LC,
+///     SSR,
+///     LTP,
+///     ER AAC LC/LTP/LD/ELD),
+///     read here to recognise supported profiles and low-delay ones.
+/// Why:
+///     `with_stream_config` matches `cfg.object_type` against these names,
+///     and `rewind_lc` requires the plain `aot::AAC_LC` profile.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import { aot } from '../config.ts';
+/// ```
+use crate::config::aot;
 /// What:
 ///     `SbrPhase` is the pair of noise and sinusoid table positions one SBR channel reached
 ///     before its last valid in-band header.

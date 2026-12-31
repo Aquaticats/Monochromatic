@@ -52,11 +52,11 @@
 /// // import { POS_BACK, POS_FRONT, POS_LFE, POS_SIDE, type Tag } from './layout.ts';
 /// ```
 use super::layout::{
-    Tag,
     POS_BACK,
     POS_FRONT,
     POS_LFE,
     POS_SIDE,
+    Tag,
 };
 /// What:
 ///     `E2C_ZERO` is a blank element-to-channel record that fills the sparse working list,
@@ -72,9 +72,9 @@ use super::layout::{
 /// // import { E2C_ZERO, LAYOUT_22POINT2, assign_channels } from './layout_channel_assignments.ts';
 /// ```
 use super::layout_channel_assignments::{
-    assign_channels,
     E2C_ZERO,
     LAYOUT_22POINT2,
+    assign_channels,
 };
 
 /// What:
