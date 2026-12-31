@@ -164,7 +164,9 @@ export {
 export {
   changedJobFilesOf,
   CORE_EXEC_PACKAGE_FOLDER,
+  SAMPLE_PACKAGE_LIMIT_MILLISECONDS,
   sampleTestRunWaysOf,
+  UNMEASURED_SAMPLE_COST,
   selectionWithSampleOf,
   type SampleProfile,
   type TestRunSample,

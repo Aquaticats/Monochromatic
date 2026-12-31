@@ -43,7 +43,9 @@ import {
   packageTestsShardWorksOf,
   packageTestWorksOfSelection,
   packageUnitTestTaskOf,
+  SAMPLE_PACKAGE_LIMIT_MILLISECONDS,
   sampleTestRunWaysOf,
+  UNMEASURED_SAMPLE_COST,
   selectTestedPackages,
   stepsNeededBy,
   testedPackagesOf,
@@ -1371,8 +1373,8 @@ await describe({
               'rust',
             ],);
             expect(allRunnerNeedWays()
-              .every(function chosenOrMissing(way: string,): boolean {
-                return result.ways.has(way,) || result.missing.includes(way,);
+              .every(function isAccountedFor(way: string,): boolean {
+                return result.ways.has(way,) || result.missing.includes(way,) || result.leftToTheDailyRun.includes(way,);
               },),).toBe(true,);
             expect(result.sample
               .every(function isTested(folder: string,): boolean {
@@ -1389,6 +1391,90 @@ await describe({
               needs: PACKAGE_TEST_RUNNER_NEEDS,
             },);
             expect(withoutImage.missing,).toContain('image:',);
+          },
+        },),
+        it({
+          name: 'leaves a way only a slow package fills to the daily run, unless nobody has measured that package',
+          fn: async () => {
+            /**
+             The package that needs something of the runner no other one needs.
+             */
+            const slow = 'package/slow/cli';
+            /**
+             A package with the same need, whose time each case sets.
+             */
+            const other = 'package/other/cli';
+            /**
+             The sample for the given times.
+
+             @param times - each package's measured time
+
+             @returns the sample
+
+             @example
+             ```ts
+             sampleFor({ 'package/slow/cli': 1_000 });
+             ```
+             */
+            function sampleFor(times: Readonly<Record<string, number>>,): ReturnType<typeof sampleTestRunWaysOf> {
+              return sampleTestRunWaysOf({
+                tested: new Map(Object.keys(times,)
+                  .map(function targetOf(folder,): readonly [string, PackageTestTarget] {
+                    return [
+                      folder,
+                      {
+                        folder,
+                        unitTestTask: `//${folder}:test:unit`,
+                        typeCheckTask: '',
+                        testTasks: [],
+                        lintTasks: [],
+                        taskDependencyFolders: [],
+                        tsconfigFolders: [],
+                        outsideReads: [],
+                        namedFileReads: [],
+                      },
+                    ];
+                  },),),
+                needs: Object.keys(times,)
+                  .map(function needOf(folder,) {
+                    return {
+                      folder,
+                      needs: ['own-control-group',],
+                      reason: 'its tests read their control group',
+                    };
+                  },),
+                millisecondsOf: function timeOf(folder: string,): number {
+                  return times[folder] ?? 0;
+                },
+              },);
+            }
+            /**
+             The time just over the limit.
+             */
+            const overTheLimit = SAMPLE_PACKAGE_LIMIT_MILLISECONDS + 1;
+            /**
+             The sample when only the slow package has the need.
+             */
+            const alone = sampleFor({ [slow]: overTheLimit, },);
+            expect(alone.sample,).toStrictEqual([],);
+            expect(alone.leftToTheDailyRun,).toContain('own-control-group',);
+            expect(alone.missing,).not.toContain('own-control-group',);
+            /**
+             The sample when a faster package has it too.
+             */
+            const withAnother = sampleFor({
+              [slow]: overTheLimit,
+              [other]: SAMPLE_PACKAGE_LIMIT_MILLISECONDS,
+            },);
+            expect(withAnother.ways
+              .get('own-control-group',),).toBe(other,);
+            expect(withAnother.leftToTheDailyRun,).toStrictEqual([],);
+            // A new package has no time yet, and the sample may be the first to try what it needs.
+            expect(sampleFor({ [slow]: UNMEASURED_SAMPLE_COST, },).ways
+              .get('own-control-group',),).toBe(slow,);
+            // The package with the programs is tested whenever one of them changes, however long it takes.
+            expect(sampleFor({ [CORE_EXEC_PACKAGE_FOLDER]: overTheLimit, },).ways
+              .get('own-control-group',),).toBe(CORE_EXEC_PACKAGE_FOLDER,);
           },
         },),
         it({

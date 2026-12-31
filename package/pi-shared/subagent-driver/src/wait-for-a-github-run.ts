@@ -51,6 +51,7 @@ import {
 } from './github-run-answer.ts';
 import { failureReportOfRun, } from './github-run-failure-report.ts';
 import {
+  graceOfRunningWriter,
   startGithubRunsWriterIfNeeded,
   writerStartStateOf,
 } from './github-runs-writer-start.ts';
@@ -223,7 +224,8 @@ const deadline = Date.now() + (deadlineSeconds * MILLISECONDS_PER_SECOND);
  Looks at the shared list until the run is over, the list goes stale or the deadline passes.
 
  When the list is absent or stale the wait starts the writer unit once, gives a started writer the same grace a stale list has
- today, and only counts the list stale again after that grace. A refusal of systemd-run is shown with its words and the command
+ today, and only counts the list stale again after that grace. A writer that still runs then keeps the wait going until the
+ deadline, since GitHub can refuse its asks for a while. A refusal of systemd-run is shown with its words and the command
  to type; a refusal from a guarded run's stand-in ends a stale wait at once, as it did before this command started the writer.
 
  @returns the status this command ends with
@@ -457,9 +459,20 @@ async function waitForRun(): Promise<number> {
       return WAIT_RUN_DEADLINE_STATUS;
     }
     if (stale && (afterStart >= writer.graceUntil)) {
-      process.stderr
-        .write(`${staleReason}; start it with ${writer.commandLine}\n`,);
-      return WAIT_RUN_STALE_LIST_STATUS;
+      /**
+       Whether the list's writer still runs, so a later ask of it can renew the list.
+       */
+      const goesOn = await graceOfRunningWriter({
+        writer,
+        staleReason,
+        deadline,
+        staleAfterMilliseconds,
+      },);
+      if (!goesOn) {
+        process.stderr
+          .write(`${staleReason}; start it with ${writer.commandLine}\n`,);
+        return WAIT_RUN_STALE_LIST_STATUS;
+      }
     }
     await wait(Math.min(
       periodSeconds * MILLISECONDS_PER_SECOND,
