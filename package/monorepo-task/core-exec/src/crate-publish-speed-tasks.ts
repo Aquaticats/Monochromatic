@@ -18,9 +18,20 @@ import {
   type BuildTarget,
 } from './ci-push-checks-build-targets.ts';
 import {
+  redReasonOf,
+  runStreamed,
+  TASK_ENDS_ITSELF,
+} from './ci-push-checks-package-tests-task.ts';
+import { crateRedReasonOf, } from './ci-push-checks-rust-tests-task.ts';
+import {
   pathFacts,
+  say,
 } from './github-actions-step-support.ts';
 import { measuresSpeed, } from './package-test-kinds-rust-test-profile.ts';
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 
 /**
  One speed task of a crate and how its output is judged.
@@ -139,4 +150,53 @@ export async function speedTasksOf({
       'utf8',
     ),
   },);
+}
+
+/**
+ Runs a crate's speed tasks one after another and says which task is red and why, or an empty text when all passed.
+
+ @param folder - the crate's package folder
+
+ @param cwd - the checkout root
+
+ @returns the red task and its reason, or an empty text
+
+ @example
+ ```ts
+ await speedTasksRedReasonOf({ folder: 'package/a/cli', cwd: process.cwd() }); // ''
+ ```
+ */
+export async function speedTasksRedReasonOf({
+  folder,
+  cwd = process.cwd(),
+}: {
+  readonly folder: string;
+  readonly cwd?: string;
+}): Promise<string> {
+  /* oxlint-disable eslint/no-await-in-loop -- the speed tasks run one after another so no two heavy steps share the machine. */
+  for (const {
+    task,
+    nextest,
+  } of await speedTasksOf({
+    folder,
+    cwd,
+  },)) {
+    /**
+     What the speed task left.
+     */
+    const run = await runStreamed({
+      file: PANTS_PROGRAM,
+      args: pantsExportCodegenArgsOf({ task, },),
+      cwd,
+      limitMilliseconds: TASK_ENDS_ITSELF,
+    },);
+    /**
+     Why the speed task is red, or an empty string.
+     */
+    const reason = nextest ? crateRedReasonOf({ run, },) : redReasonOf({ run, },);
+    if (reason !== '') return `the speed task ${task} of ${folder} is red: ${reason}`;
+    say(`The speed task ${task} of ${folder} passed.`,);
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  return '';
 }

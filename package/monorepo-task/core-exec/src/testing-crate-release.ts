@@ -35,5 +35,6 @@ export { cratePublishTestOf, } from './crate-publish-test-plan.ts';
 export {
   speedTasksIn,
   speedTasksOf,
+  speedTasksRedReasonOf,
   type SpeedTask,
 } from './crate-publish-speed-tasks.ts';
