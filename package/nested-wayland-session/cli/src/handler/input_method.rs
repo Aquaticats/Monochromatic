@@ -280,10 +280,21 @@ impl Dispatch<ZwpInputMethodV2, InputMethodUserData<Compositor>, Compositor> for
             zwp_input_method_v2::Request::SetPreeditString {
                 text,
                 ..
-            } => state.ime.set_preedit(text),
+            } => {
+                tracing::info!(text, "input method set preedit text");
+                state.ime.set_preedit(text);
+            }
             zwp_input_method_v2::Request::CommitString {
                 text,
-            } => state.ime.commit(text),
+            } => {
+                tracing::info!(text, "input method committed text");
+                state.ime.commit(text);
+            }
+            zwp_input_method_v2::Request::GrabKeyboard {
+                ..
+            } => {
+                tracing::info!("input method requested the keyboard grab");
+            }
             _ => {}
         }
         let grab_requested = matches!(&request, zwp_input_method_v2::Request::GrabKeyboard { .. });
