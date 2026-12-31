@@ -88,6 +88,9 @@ pub enum PolicyId {
     /// `shallow-fetch`:
     ///  a fetch or pull that would make a repository with linked worktrees shallow is refused.
     ShallowFetch,
+    /// `real-home`:
+    ///  a repository whose wrapper state lives under this account's home is refused from another home.
+    RealHome,
 }
 
 /// What:
@@ -284,6 +287,17 @@ pub const POLICY_REGISTRY: &[PolicyDescriptor] = &[
     PolicyDescriptor {
         id: PolicyId::ShallowFetch,
         name: "shallow-fetch",
+        default_severity: Severity::Error,
+        warn_safe: false,
+        accepts_options: false,
+        off_unless_listed: false,
+    },
+    // `warn_safe` is `false`: a `warn` lets the command serve a repository of this account from another home,
+    // so it earns the unsafe-`warn` notice.
+    // `off_unless_listed` is `false`: issue 7386 asks for the refusal in every repository, listed or not.
+    PolicyDescriptor {
+        id: PolicyId::RealHome,
+        name: "real-home",
         default_severity: Severity::Error,
         warn_safe: false,
         accepts_options: false,
