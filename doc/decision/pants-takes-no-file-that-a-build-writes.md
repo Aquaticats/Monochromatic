@@ -38,6 +38,10 @@ A type check builds nothing
 and Oxlint reads types the same way.
 Their tasks have `cache_scope="session"` where the package imports a built file:
 Pants answers them anew in every run.
+On four packages without a change since the run before,
+a type check took 2 to 6 seconds and Oxlint 6 to 10
+(2026-12-31,
+on the owner's busy computer).
 That is **Written by Claude**,
 and the owner has not accepted or rejected it.
 
