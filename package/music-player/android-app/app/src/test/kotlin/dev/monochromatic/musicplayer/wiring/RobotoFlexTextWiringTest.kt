@@ -369,13 +369,6 @@ class RobotoFlexTextWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** First line height of each title, in pixels, to report the scripts' fallback line heights. */
-        val lineHeights = listOf(LATIN_ROW_TITLE, LONG_ARABIC, LONG_JAPANESE, MIXED_TITLE, LONG_HEBREW)
-            .associateWith { title ->
-                val layout = layoutOfText(title)
-                layout.getLineBottom(0) - layout.getLineTop(0)
-            }
-        println("SCRIPT_LINE_HEIGHTS=$lineHeights")
         /** Width, line breaks and height of each row title before its song plays. */
         val before = mutableMapOf<String, Pair<TextLayoutResult, List<Int>>>()
         for (title in listOf(LONG_ARABIC, LONG_JAPANESE, MIXED_TITLE, LONG_HEBREW)) {
