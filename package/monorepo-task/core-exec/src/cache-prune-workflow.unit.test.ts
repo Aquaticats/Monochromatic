@@ -18,6 +18,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { ANDROID_APP_GRADLE_FAMILIES, } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 import { familyOfKey, } from '../dist/final/node/testing-publish-and-cache-steps.mjs';
 
 //region Building keys the way the workflow does
@@ -120,6 +121,13 @@ await describe({
           expect(familyOfKey(current,),).toBe(expected,);
           expect(familyOfKey(superseded,),).toBe(expected,);
         }
+      },
+    },),
+    it({
+      name: 'knows every family an Android leg keeps its Gradle results in',
+      fn: async () => {
+        for (const { family, } of ANDROID_APP_GRADLE_FAMILIES)
+          expect(familyOfKey(`${family}-Linux-X64-${lockHash('entry names',)}`,),).toBe(`${family}-Linux-X64`,);
       },
     },),
     it({
