@@ -230,6 +230,9 @@
       "reason": "its cost is the caller's: the advisor MCP server's startup speed test loads the server that resolves its paths through this shared code."
     }
   },
+  "package/fs-path/tool-folders-rust": {
+    "nothing-takes-time": "it joins a few short folder names in memory and asks no disk."
+  },
   "package/function-arity/core": {
     "nothing-takes-time": "it returns a wrapper that forwards one or two positional arguments to the wrapped function and calls it once per invocation, so nothing in it grows with an input."
   },
