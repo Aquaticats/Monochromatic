@@ -333,7 +333,7 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=extension_shared_reads,
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],

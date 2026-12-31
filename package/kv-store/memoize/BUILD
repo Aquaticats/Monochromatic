@@ -1315,7 +1315,7 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "LICENSES/**",
@@ -1501,7 +1501,7 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "LICENSES/**",
@@ -2022,6 +2022,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
+        "//package/kv-store/core:build",
         ":build.js.node",
         "//package/kv-store/core:build.js.node",
         "//:workspace_sources_package_kv-store_memoize",

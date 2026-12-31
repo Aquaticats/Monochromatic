@@ -1297,7 +1297,7 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "LICENSES/**",
@@ -1533,7 +1533,7 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "LICENSES/**",
@@ -2465,6 +2465,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
+        ":dist_final_node_after_build",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",

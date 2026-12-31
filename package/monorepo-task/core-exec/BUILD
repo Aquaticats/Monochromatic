@@ -772,7 +772,7 @@ adhoc_tool(
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=core_exec_shared_reads,
     extra_env_vars=[
@@ -913,7 +913,7 @@ adhoc_tool(
     workdir=".",
     workspace_invalidation_sources=core_exec_shared_reads,
     outputs_match_mode="allow_empty",
-    cache_scope="success",
+    cache_scope="session",
     environment="workspace",
 )
 
@@ -954,7 +954,7 @@ adhoc_tool(
     workdir=".",
     workspace_invalidation_sources=core_exec_shared_reads,
     outputs_match_mode="allow_empty",
-    cache_scope="success",
+    cache_scope="session",
     environment="workspace",
 )
 

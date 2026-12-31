@@ -395,6 +395,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
+        "//package/toml-edit/core:build",
         "//:workspace_sources_package_toml-edit_core.conformance",
     ],
     workdir=".",

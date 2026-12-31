@@ -1,10 +1,10 @@
 /**
- Guards that no committed task names a `files` list holding what one of its own build steps writes, and that leaving
- such a folder out of a list never lets a task be answered from the cache of another build.
+ Guards that Pants is handed no file a build step writes, and that a cached answer never stands for a built or generated
+ file the task did not make first.
 
- Pants lists a `files` target while it resolves a task's `execution_dependencies` and reads the listed files while the
- other dependencies run, so a build among them that deletes and writes a listed file ends the task before it starts
- (`doc/troubleshooting/pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md`).
+ Pants reads a task's `files` lists while build steps run, so a build that replaces or removes a listed file ends the
+ command (`doc/troubleshooting/pants-reads-a-listed-file-after-the-build-step-beside-it-deleted-it.md`). The decision is
+ `doc/decision/pants-takes-no-file-that-a-build-writes.md`.
  */
 
 import { existsSync, } from 'node:fs';
@@ -23,13 +23,15 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { listFilesWithGit, } from '@monochromatic-dev/test-harness-core/ts/list-files-with-git.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { listedWhileWritten, } from './lists-named-beside-the-step-that-writes-them-fixture.ts';
+import { cachedTasksThatReadABuildTheyDoNotRun, } from './cached-tasks-that-read-a-build-they-do-not-run-fixture.ts';
 import {
-  leftOutWithoutARebuild,
-  neitherListedNorRebuilt,
-} from './lists-that-leave-a-built-folder-out-fixture.ts';
+  foldersHiddenFromPants,
+  listsHoldingWhatAStepWrites,
+} from './lists-that-hold-what-a-step-writes-fixture.ts';
+import { leftOutWithoutARebuild, } from './lists-that-leave-a-built-folder-out-fixture.ts';
 import {
   targetsOfBuildFiles,
   targetsOfCheckout,
@@ -173,14 +175,18 @@ function orderingStep({
 
  @param reads - its `workspace_invalidation_sources`
 
+ @param cacheScope - its `cache_scope`
+
  @returns the declaration
  */
 function cachedTest({
   dependencies,
   reads,
+  cacheScope = 'success',
 }: {
   readonly dependencies: readonly string[];
   readonly reads: string;
+  readonly cacheScope?: string;
 },): string {
   return step({
     name: 'test.unit',
@@ -192,7 +198,7 @@ function cachedTest({
       },)
         .join(', ',)}]`,
       ...IN_CHECKOUT,
-      'cache_scope="success"',
+      `cache_scope="${cacheScope}"`,
       `workspace_invalidation_sources=["${reads}"]`,
     ],
   },);
@@ -241,6 +247,51 @@ async function readFixture(targets: readonly string[],): Promise<Checkout> {
 }
 
 /**
+ Ask about a throwaway package whose unit test imports the package's own build.
+
+ @param dependencies - `execution_dependencies` of its unit test task
+
+ @param cacheScope - `cache_scope` of that task
+
+ @returns what the check says
+ */
+async function cachedReaders({
+  dependencies,
+  cacheScope,
+}: {
+  readonly dependencies: readonly string[];
+  readonly cacheScope: string;
+},): Promise<readonly string[]> {
+  await using directory = await mkdtempDisposable(join(scratchRoot(), 'pants-cached-',),);
+  /**
+   Fixture checkout's folder.
+   */
+  const root = directory.path;
+  /**
+   The package's folder.
+   */
+  const folder = join(root, 'package/a/b',);
+  await mkdir(join(folder, 'src',), { recursive: true, },);
+  await Promise.all([
+    writeFile(join(folder, 'BUILD',), [
+      PACKAGE_LISTS,
+      nodeBuild({},),
+      cachedTest({ dependencies, reads: 'src/**', cacheScope, },),
+    ].join('\n',),),
+    writeFile(join(folder, 'rolldown.node.config.ts',), 'export { default, } from \'@scope/config-rolldown/.node.ts\';\n',),
+    writeFile(join(folder, 'src/a.unit.test.ts',), 'import { a, } from \'../dist/final/node/index.mjs\';\na();\n',),
+  ],);
+  return await cachedTasksThatReadABuildTheyDoNotRun({
+    checkout: await checkoutOf({
+      targets: await targetsOfBuildFiles({ root, buildFiles: ['package/a/b/BUILD',], },),
+      root,
+    },),
+    root,
+    sourceFiles: ['package/a/b/src/a.unit.test.ts',],
+  },);
+}
+
+/**
  Throw with every sentence, or pass.
 
  @param findings - one sentence for each fault
@@ -261,11 +312,14 @@ function expectNone({
 //endregion Fixtures
 
 /**
- This repository's targets, read once for the cases that ask about them.
+ This repository's folder, whose targets are read once for the cases that ask about them.
  */
-const committed = await read(
-  findMonorepoRoot(process.cwd(),),
-);
+const committedRoot = findMonorepoRoot(process.cwd(),);
+
+/**
+ Its targets with what each writes and runs.
+ */
+const committed = await read(committedRoot,);
 
 await describe({
   name: '',
@@ -274,20 +328,20 @@ await describe({
       name: 'the committed BUILD files',
       children: [
         it({
-          name: 'no task lists what one of its build steps writes',
+          name: 'no list a task names holds a file a build step writes',
           fn: async () => {
             expectNone({
-              findings: listedWhileWritten(committed,).map(function sentence(found,) {
-                return `task ${found.task} names the list ${found.list}, which holds ${found.written}, while the build step `
-                  .concat(`${found.step} writes it in the same task (${found.within})`,);
+              findings: listsHoldingWhatAStepWrites({
+                checkout: committed,
+                hidden: await foldersHiddenFromPants(committedRoot,),
               },),
-              said: 'places where Pants can read a listed file while a build step rewrites it',
+              said: 'places where Pants reads a file that a build step rewrites',
             },);
           },
           timeout: READING_TIMEOUT_MILLISECONDS,
         },),
         it({
-          name: 'a list leaves a built folder out only where the task rebuilds it in every run',
+          name: 'a cached task makes the generated files its lists leave out',
           fn: async () => {
             expectNone({
               findings: leftOutWithoutARebuild(committed,),
@@ -297,11 +351,19 @@ await describe({
           timeout: READING_TIMEOUT_MILLISECONDS,
         },),
         it({
-          name: 'a cached task lists or rebuilds each built folder of its package',
+          name: 'a cached task builds the built files its package imports',
           fn: async () => {
             expectNone({
-              findings: neitherListedNorRebuilt(committed,),
-              said: 'tasks whose key holds nothing of a built folder of their package',
+              findings: await cachedTasksThatReadABuildTheyDoNotRun({
+                checkout: committed,
+                root: committedRoot,
+                sourceFiles: [...new Set(await listFilesWithGit({
+                  repositoryRoot: committedRoot,
+                  filesAskedFor: 'tracked',
+                  pathspecs: [':(glob)package/*/*/**/*.ts', ':(glob)package/*/*/**/*.tsx', ':(glob)package/*/*/**/*.mts',],
+                },),),],
+              },),
+              said: 'tasks whose cached answer can hold for another build',
             },);
           },
           timeout: READING_TIMEOUT_MILLISECONDS,
@@ -309,59 +371,67 @@ await describe({
       ],
     },),
     describe({
-      name: listedWhileWritten.name,
+      name: listsHoldingWhatAStepWrites.name,
       children: [
         it({
-          name: 'names the task, the build step and the list reached through a dependency of a dependency',
+          name: 'names the list, the written folder and the step while Pants can see the folder',
           fn: async () => {
             /**
-             The build is two steps away from the task that lists its folder.
+             A task that lists a built folder.
              */
             const checkout = await readFixture([
               nodeBuild({},),
-              orderingStep({ name: '_step_0', dependencies: [':build.js.node',], },),
-              orderingStep({ name: '_step_1', dependencies: [':_step_0', ':build_outputs',], },),
+              orderingStep({ name: '_step_1', dependencies: [':build_outputs',], },),
             ],);
-            expect(listedWhileWritten(checkout,),).toStrictEqual([{
-              task: 'package/a/b:_step_1',
-              step: 'package/a/b:build.js.node',
-              list: 'package/a/b:build_outputs',
-              written: 'package/a/b/dist/final/node/**',
-              within: 'package/a/b:_step_1',
-            },],);
+            expect(listsHoldingWhatAStepWrites({ checkout, hidden: new Set(), },),).toStrictEqual([
+              'the list package/a/b:build_outputs holds package/a/b/dist/final/node/**, which package/a/b:build.js.node writes',
+            ],);
           },
         },),
         it({
-          name: 'names a list whose build step another step of the same task runs',
+          name: 'passes the same list once the folder is hidden from Pants',
           fn: async () => {
             /**
-             The listing step builds nothing; the step above it runs the build beside it.
+             The same task.
              */
             const checkout = await readFixture([
               nodeBuild({},),
-              orderingStep({ name: '_step_0', dependencies: [':build_outputs',], },),
-              orderingStep({ name: '_step_1', dependencies: [':_step_0', ':build.js.node',], },),
+              orderingStep({ name: '_step_1', dependencies: [':build_outputs',], },),
             ],);
-            expect(listedWhileWritten(checkout,),).toStrictEqual([{
-              task: 'package/a/b:_step_0',
-              step: 'package/a/b:build.js.node',
-              list: 'package/a/b:build_outputs',
-              written: 'package/a/b/dist/final/node/**',
-              within: 'package/a/b:_step_1',
-            },],);
+            expect(listsHoldingWhatAStepWrites({ checkout, hidden: new Set(['dist',],), },),).toStrictEqual([],);
           },
         },),
         it({
-          name: 'passes a list that leaves the written folder out',
+          name: 'passes a list no task names',
           fn: async () => {
             /**
-             The same chain, listing everything but what the build writes.
+             The build beside a list that only records.
              */
-            const checkout = await readFixture([
-              nodeBuild({},),
-              orderingStep({ name: '_step_1', dependencies: [':build.js.node', ':build_outputs_without_node',], },),
-            ],);
-            expect(listedWhileWritten(checkout,),).toStrictEqual([],);
+            const checkout = await readFixture([nodeBuild({},),],);
+            expect(listsHoldingWhatAStepWrites({ checkout, hidden: new Set(), },),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: foldersHiddenFromPants.name,
+      children: [
+        it({
+          name: 'reads the plain folder names and leaves wildcards, paths and exceptions out',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(scratchRoot(), 'pants-hidden-',),);
+            await writeFile(
+              join(directory.path, 'pants.toml',),
+              '[GLOBAL]\npants_ignore = [".*/", "!.claude-plugin/", "dist/", "package/a/b/build/", "**/uses/"]\n',
+            );
+            expect([...await foldersHiddenFromPants(directory.path,),],).toStrictEqual(['dist',],);
+          },
+        },),
+        it({
+          name: 'finds nothing in a checkout without the setting',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(join(scratchRoot(), 'pants-hidden-',),);
+            expect([...await foldersHiddenFromPants(directory.path,),],).toStrictEqual([],);
           },
         },),
       ],
@@ -435,21 +505,28 @@ await describe({
       ],
     },),
     describe({
-      name: neitherListedNorRebuilt.name,
+      name: cachedTasksThatReadABuildTheyDoNotRun.name,
       children: [
         it({
-          name: 'names a cached task that holds nothing of a built folder',
+          name: 'names a cached task whose package imports its own build, and what to do',
           fn: async () => {
-            /**
-             A test that neither lists nor builds its package's output.
-             */
-            const checkout = await readFixture([
-              nodeBuild({},),
-              cachedTest({ dependencies: [':sources',], reads: 'src/**', },),
+            expect(await cachedReaders({ dependencies: [':sources',], cacheScope: 'success', },),).toStrictEqual([
+              'package/a/b:test.unit is answered from the cache, package/a/b/src/a.unit.test.ts imports '
+                + 'package/a/b/dist/final/node/index.d.mts, and no step of the task builds it; give it cache_scope="session", or '
+                + 'run that build in the task',
             ],);
-            expect(neitherListedNorRebuilt(checkout,),).toStrictEqual([
-              'package/a/b:test.unit neither lists nor rebuilds package/a/b/dist/final/node/**',
-            ],);
+          },
+        },),
+        it({
+          name: 'passes a cached task that builds it first',
+          fn: async () => {
+            expect(await cachedReaders({ dependencies: [':sources', ':build.js.node',], cacheScope: 'success', },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'passes a task answered anew in every run',
+          fn: async () => {
+            expect(await cachedReaders({ dependencies: [':sources',], cacheScope: 'session', },),).toStrictEqual([],);
           },
         },),
       ],
