@@ -10,7 +10,7 @@ the shared packages and upstream activity.
 This estimates work.
 No replacement library was selected and no implementation change was approved.
 
-**Removing all Symphonia code while keeping FFmpeg out of playback would take an estimated 6 to 12 engineer-months**
+Removing all Symphonia code while keeping FFmpeg out of playback would take an estimated **6 to 12 engineer-months**
 if existing Rust components cover every required format.
 Writing those readers and decoders ourselves would be roughly **3 to 6 engineer-years**.
 Control over when we ship a fix is already ours through the fork.
@@ -24,7 +24,7 @@ No end-to-end migration or subsequent maintenance rate has been measured.
 
 ## Size of the partial FFmpeg port, 2026-12-31T04:58:20-05:00
 
-**Plan for 60,000 production lines of Rust and 20,000 lines of tests.**
+Plan for **60,000 production lines** of Rust and **20,000 lines of tests**.
 Codex measured the source and estimated the ranges.
 There has been no owner review of this estimate.
 This assumes we implement the [player's formats](../../package/music-player/desktop-app/README.md#codecs) ourselves,
@@ -308,7 +308,7 @@ The consumer called the public readers directly and used the same inputs and ass
 - Release `v0.6.1` at `ee35874b571a` passed the same 10 tests as upstream `main`.
   I compared outcomes by test name and checked that none were missing or skipped.
 
-**These cases deliberately target what the fork changed.**
+These cases deliberately target **what the fork changed**.
 The 79 failures on each upstream revision show which checks distinguish the readers.
 Several can fail because of the same behaviour.
 They do not measure the failure rate of files in a library.
