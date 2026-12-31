@@ -85,7 +85,8 @@ private const val LONG_LINE: String =
 
 /** An invented subfolder heading that needs more than two lines in the track list. */
 private const val LONG_HEADING: String =
-    "An invented subfolder heading that keeps going across the pane and needs more than two lines to show all of it"
+    "An invented subfolder heading that keeps going across the pane and needs more than two lines to show all of it, " +
+        "and another invented phrase makes this heading long enough for a third line at the heading's small type"
 
 /** An invented folder name that needs more than two lines in the picker. */
 private const val LONG_FOLDER: String =
