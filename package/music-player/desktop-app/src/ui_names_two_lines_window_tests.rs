@@ -278,17 +278,29 @@ fn ends_in_dots(
             .zip(background.iter())
             .any(|(a, b)| return a.abs_diff(*b) > INK_DIFFERENCE);
     };
-    let end: Option<usize> = (left..right).rev().find(|x| {
+    let leftmost: Option<usize> = (left..right).find(|x| {
         return (top..bottom).any(|y| return ink_at(*x, y));
     });
-    let Some(end) = end else {
-        return false;
+    let rightmost: Option<usize> = (left..right).rev().find(|x| {
+        return (top..bottom).any(|y| return ink_at(*x, y));
+    });
+    let dots_at_edge = |edge_start: usize, edge_end: usize| {
+        let dot_rows: usize = (top..bottom)
+            .filter(|y| return (edge_start..=edge_end).any(|x| return ink_at(x, *y)))
+            .count();
+        return dot_rows <= 4;
     };
-    let start_dot: usize = end.saturating_sub(9).max(left);
-    let dot_rows: usize = (top..bottom)
-        .filter(|y| return (start_dot..=end).any(|x| return ink_at(x, *y)))
-        .count();
-    return dot_rows <= 4;
+    if let Some(end) = rightmost
+        && dots_at_edge(end.saturating_sub(9).max(left), end)
+    {
+        return true;
+    }
+    if let Some(start) = leftmost
+        && dots_at_edge(start, (start + 9).min(right - 1))
+    {
+        return true;
+    }
+    return false;
 }
 
 /// What:

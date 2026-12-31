@@ -566,6 +566,7 @@ export component FolderPickerPane inherits Rectangle {
                     name-label := Text {
                         // The row height caps the name at two lines at the default size and at two growing lines at a
                         // larger size; preferred-height keeps the natural height so the tooltip shows only when cut.
+                        width: parent.width;
                         height: parent.height;
                         wrap: word-wrap;
                         overflow: elide;
