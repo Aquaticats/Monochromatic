@@ -5,7 +5,7 @@
 //!     then restores the sign.
 //! Why:
 //!     No release decoder code calls it;
-//!     it exists for the upstream pinned-bits test.
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`).
 //!     A worked example in numbers:
 //!     `asinh(0.0)` is `0.0`,
 //!     `asinh(1.0)` is about `0.881373587019543` (`ln(1 + sqrt(2))`),
@@ -87,7 +87,7 @@ const LN2: f64 = 0.693147180559945309417232121458176568; /* 0x3fe62e42,  0xfefa3
 ///     `sgn(x) * ln(|x| + sqrt(x^2 + 1))`.
 /// Why:
 ///     No decoder path calls it;
-///     the upstream pinned-bits test hashes it against libm 0.2.16.
+///     the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) hashes it against libm 0.2.16.
 ///     A worked example:
 ///     `asinh(1.0)` uses the middle branch `log1p(1 + 1/(sqrt(2) + 1))` and returns about `0.881373587019543`.
 ///

@@ -22,7 +22,7 @@
 //!     the double-precision evaluation before rounding
 //!     keeps the `f32` answer correctly rounded at the edge of the interval.
 //!     No release decoder code calls this kernel:
-//!     it exists for the upstream pinned-bits test
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`)
 //!     that hashes the complete original maths library.
 //!     A worked example in numbers:
 //!     `k_sinf(0.5)` is about `0.47942555f` (the `f32` nearest to `sin(0.5)`).

@@ -19,7 +19,7 @@
 //!     then scale by `2^k`.
 //! Why:
 //!     No release decoder code calls it;
-//!     it exists for the upstream pinned-bits test
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`)
 //!     that hashes the complete `libm` library,
 //!     using only operations that round the same on every target.
 //!     A worked example in numbers:
@@ -141,7 +141,7 @@ const P2: f32 = -2.7667332906e-3; /* -0xb55215.0p-32 */
 ///     and scaling by `2^k` with `scalbnf`.
 /// Why:
 ///     No decoder path calls it;
-///     the upstream pinned-bits test hashes its output against `libm` 0.2.16.
+///     the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) hashes its output against `libm` 0.2.16.
 ///     A worked example:
 ///     `expf(1.0f)` picks `k = 1`,
 ///     `r = 1 - ln2 = 0.3068528f`,

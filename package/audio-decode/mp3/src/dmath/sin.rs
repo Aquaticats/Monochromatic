@@ -13,9 +13,10 @@
 //!     built from the deterministic argument-reduction function `rem_pio2` and the
 //!     two short-interval polynomials `k_sin` and `k_cos`.
 //! Why:
-//!     The decoder's and encoder's twiddle tables (for example the synthesis window's
-//!     cosine factors and the IMDCT's sine constants) need a sine whose last bit does not
-//!     depend on which platform maths library is installed.
+//!     The table constants in `decode/imdct.rs`,
+//!     `decode/synthesis.rs` and `decode/stereo.rs` are built by calling `dsin` (through `Det`).
+//!     They need a sine
+//!     whose last bit does not depend on which platform maths library is installed.
 //!     A one-bit difference in a twiddle factor changes a decoded sample by one step,
 //!     and the repository requires the same song to measure identically on every computer.
 //!     A worked example in numbers:
@@ -115,8 +116,10 @@ use super::rem_pio2;
 ///     It reduces `x` into one of four quadrants and returns the matching sign of
 ///     `k_sin` or `k_cos` on the small remainder.
 /// Why:
-///     The decoder's twiddle tables and the encoder's analysis call this through the `Det`
-///     trait so the same song produces the same samples everywhere.
+///     `decode/imdct.rs`,
+///     `decode/synthesis.rs` and `decode/stereo.rs` call this through
+///     the `Det` trait while building their table constants,
+///     so the same song produces the same samples everywhere.
 ///     A worked example:
 ///     `sin(0.5)` reduces to quadrant 0 with remainder `0.5` and returns `k_sin(0.5, 0, 0)`,
 ///     about `0.479425538604203`;

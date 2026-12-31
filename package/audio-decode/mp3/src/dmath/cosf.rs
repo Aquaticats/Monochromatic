@@ -19,7 +19,7 @@
 //!     to `rem_pio2f` plus the short-interval kernels for larger angles.
 //! Why:
 //!     No release decoder code calls it;
-//!     it exists for the upstream pinned-bits test.
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`).
 //!     A worked example in numbers:
 //!     `cosf(0.0)` is `1.0f`,
 //!     `cosf(1.0)` is about `0.5403023f`,
@@ -152,7 +152,7 @@ const C4_PIO2: f64 = 4. * FRAC_PI_2; /* 0x401921FB, 0x54442D18 */
 ///     and uses `rem_pio2f` plus the short kernels for larger angles.
 /// Why:
 ///     No decoder path calls it;
-///     the upstream pinned-bits test hashes its output against libm 0.2.16.
+///     the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) hashes its output against libm 0.2.16.
 ///     A worked example:
 ///     `cosf(2.0f)` widens to `2.0`,
 ///     lies in the `> 3*pi/4` band of the first block,

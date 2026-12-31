@@ -20,7 +20,7 @@
 //! Why:
 //!     The test-only `cosf` calls it;
 //!     evaluating the polynomial in double precision keeps the narrowed `f32` answer accurate,
-//!     and the upstream pinned-bits test covers it.
+//!     and the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) covers it.
 //!     No release decoder code calls this kernel.
 //!     A worked example in numbers:
 //!     `k_cosf(0.5)` is about `0.87758255f`,

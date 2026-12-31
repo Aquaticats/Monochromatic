@@ -1,7 +1,6 @@
 //! What:
 //!     Sidecar tests for `tables.rs`:
-//!     check the scalefactor-band boundaries are
-//!     strictly increasing and cover the whole granule.
+//!     check the scalefactor-band boundaries are strictly increasing and cover the whole granule.
 //! Why:
 //!     They stay out of the shipped file by the repository's sidecar rule and still
 //!     reach the tables through `super::*`.

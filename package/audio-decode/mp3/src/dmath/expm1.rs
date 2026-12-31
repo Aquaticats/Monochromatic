@@ -16,7 +16,7 @@
 //!     `x^2/2` terms instead of losing them by subtracting two nearly equal numbers.
 //! Why:
 //!     No release decoder code calls it;
-//!     it exists for the upstream pinned-bits test.
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`).
 //!     A worked example in numbers:
 //!     for `x = 1e-10`,
 //!     a plain `exp(x) - 1` loses most digits (or rounds to zero),
@@ -158,7 +158,7 @@ const Q5: f64 = -2.01099218183624371326e-07; /* BE8AFDB7 6E09C32D */
 ///     accurate even when `x` is very small.
 /// Why:
 ///     No decoder path calls it;
-///     the upstream pinned-bits test hashes it against libm 0.2.16.
+///     the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) hashes it against libm 0.2.16.
 ///     A worked example:
 ///     `expm1(0.5)` is about `0.6487212707001282`,
 ///     while `expm1(1e-10)` returns `1.00000000005e-10` without cancellation.

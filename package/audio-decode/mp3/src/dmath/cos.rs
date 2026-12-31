@@ -108,7 +108,8 @@ use super::rem_pio2;
 ///     It reduces `x` into one of four quadrants and returns the matching sign of
 ///     `k_cos` or `k_sin` on the small remainder.
 /// Why:
-///     The decoder and encoder use it for deterministic twiddle tables.
+///     `decode/imdct.rs`,
+///     `decode/synthesis.rs` and `decode/stereo.rs` call it for deterministic table constants.
 ///     A worked example:
 ///     `cos(1.0)` is in quadrant 0 with remainder `1.0` and returns `k_cos(1.0, 0.0)`,
 ///     about `0.5403023058681398`;

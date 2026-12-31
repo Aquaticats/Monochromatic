@@ -71,9 +71,10 @@
 //!     then scale by `2^k`.
 //! Why:
 //!     The decoder never calls `exp`;
-//!     it exists because the upstream `libm` library included it and the pinned-bits test hashes it.
+//!     it exists because the upstream `libm` library included it and the pinned-bits test
+//!     `dmath::tests::every_function_gives_the_pinned_bits` hashes it.
 //!     It uses the same fixed IEEE 754 operations as the rest of `dmath`,
-//!     so any encoder or test using it gets the same last bit on every machine.
+//!     so the pinned-bits test gets the same last bit on every machine.
 //!     A worked example in numbers:
 //!     `exp(0.0)` is exactly `1.0`,
 //!     `exp(1.0)` is about `2.718281828459045`,
@@ -235,7 +236,7 @@ const P5: f64 = 4.13813679705723846039e-08; /* 0x3E663769, 0x72BEA4D0 */
 ///     and scaling by `2^k`.
 /// Why:
 ///     No decoder path calls it;
-///     the upstream pinned-bits test hashes it to keep the arithmetic identical to libm 0.2.16.
+///     the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) hashes it to keep the arithmetic identical to libm 0.2.16.
 ///     A worked example:
 ///     `exp(1.0)` picks `k = 1`,
 ///     `r = 1 - ln2 = 0.3068528194400547`,

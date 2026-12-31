@@ -66,7 +66,7 @@
 //!     and add `k * ln 2` in two parts.
 //! Why:
 //!     No release decoder code calls it;
-//!     it exists for the upstream pinned-bits test.
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`).
 //!     A worked example in numbers:
 //!     `log(1.0)` is exactly `0.0`,
 //!     `log(e)` is about `1.0`,
@@ -211,7 +211,7 @@ const LG7: f64 = 1.479819860511658591e-01; /* 3FC2F112 DF3E5244 */
 ///     and adds `k * ln 2`.
 /// Why:
 ///     No decoder path calls it;
-///     the upstream pinned-bits test hashes its output against libm 0.2.16.
+///     the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) hashes its output against libm 0.2.16.
 ///     A worked example:
 ///     `log(2.0)` reduces to `k = 1`,
 ///     `f = 0`;

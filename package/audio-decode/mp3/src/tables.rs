@@ -14,6 +14,14 @@
 //!     which a listener hears as a wrong loudness in that narrow frequency range.
 //!     They are data from the standards,
 //!     kept separate from the code so a reader can check a value against the table in the standard.
+//!     In this package `header.rs` reads `BITRATE_V1_L3`,
+//!     `BITRATE_V2_L3` and `SAMPLE_RATE`;
+//!     `decode/scalefactors.rs` reads `SCALEFAC_COMPRESS_V1`,
+//!     `lsf_scale_params` and `lsf_scale_params_intensity`;
+//!     `layer12.rs` imports `SAMPLE_RATE`;
+//!     and `decode/requantize.rs`,
+//!     `decode/stereo.rs` and `decode/huffman.rs` read `sfb_long_offsets`,
+//!     `sfb_short_offsets` and `PRETAB`.
 //!
 //! # What the band boundaries do to the sound, in numbers
 //!
@@ -59,8 +67,7 @@
 //! ```
 
 /// What:
-///     `BITRATE_V1_L3` maps the header's 4-bit `bitrate_index` to the bitrate in
-///     kbit/s for MPEG-1 Layer III.
+///     `BITRATE_V1_L3` maps the header's 4-bit `bitrate_index` to the bitrate in kbit/s for MPEG-1 Layer III.
 ///     `u32` (a 32-bit unsigned integer,
 ///     siblings `u8`,
 ///     `u16` and `i32`) is used because
@@ -80,13 +87,11 @@ pub const BITRATE_V1_L3: [u32; 16] = [
 ];
 
 /// What:
-///     `BITRATE_V2_L3` maps the header's 4-bit `bitrate_index` to kbit/s for MPEG-2 and
-///     MPEG-2.5 Layer III,
+///     `BITRATE_V2_L3` maps the header's 4-bit `bitrate_index` to kbit/s for MPEG-2 and MPEG-2.5 Layer III,
 ///     whose lower bitrates start at 8 kbit/s.
 ///     `u32` (siblings `u8`,
 ///     `u16`,
-///     `i32`) matches the header's bitrate field and the
-///     multiplication by 1000.
+///     `i32`) matches the header's bitrate field and the multiplication by 1000.
 /// Why:
 ///     MPEG-2 and MPEG-2.5 use a different bitrate table from MPEG-1;
 ///     reading the MPEG-1 table would make every 22 kHz stream's frame size wrong.
@@ -100,8 +105,7 @@ pub const BITRATE_V2_L3: [u32; 16] = [
 ];
 
 /// What:
-///     `SAMPLE_RATE` maps the header's 2-bit `samplerate_index` to the MPEG-1 base
-///     sample rate in Hz:
+///     `SAMPLE_RATE` maps the header's 2-bit `samplerate_index` to the MPEG-1 base sample rate in Hz:
 ///     44100,
 ///     48000 or 32000;
 ///     index 3 is reserved and holds 0.
@@ -123,8 +127,7 @@ pub const SAMPLE_RATE: [u32; 4] = [44100, 48000, 32000, 0];
 ///     Each `u8` (an 8-bit unsigned integer,
 ///     siblings `u16`,
 ///     `u32`,
-///     `i32`) holds a width
-///     of at most 4 bits,
+///     `i32`) holds a width of at most 4 bits,
 ///     so it uses the smallest unsigned type.
 ///     The 16-element array matches the 4-bit field,
 ///     and each pair is a two-element tuple.
@@ -170,8 +173,7 @@ pub const SCALEFAC_COMPRESS_V1: [(u8, u8); 16] = [
 ///     siblings `u8` too small for 576 and `u32` wider than needed).
 /// Why:
 ///     Requantization,
-///     region derivation and stereo band maps all ask which band a
-///     spectral line belongs to,
+///     region derivation and stereo band maps all ask which band a spectral line belongs to,
 ///     and every band has one billed volume;
 ///     the wrong row changes the loudness balance between frequencies.
 ///
@@ -213,8 +215,7 @@ pub const SFB_OFFSET_LONG_V1: [[u16; 23]; 3] = [
 /// Why:
 ///     A short block splits a granule into three windows of 192 lines,
 ///     and each window has its own 13 bands;
-///     the reorder step uses these boundaries to interleave the three windows into
-///     subband order,
+///     the reorder step uses these boundaries to interleave the three windows into subband order,
 ///     so a wrong table places whole frequency ranges in the wrong time slots.
 ///
 /// In TS you'd write (pseudocode):
@@ -282,8 +283,7 @@ pub const SFB_OFFSET_LONG_V2: [[u16; 23]; 3] = [
 ///     each 14 `u16` offsets covering the 192 lines of one window in 13 bands.
 /// Why:
 ///     As with the MPEG-1 short table,
-///     these boundaries drive the reorder of three
-///     short windows into the transform's input,
+///     these boundaries drive the reorder of three short windows into the transform's input,
 ///     and the LSF bands differ from MPEG-1
 ///     because each frequency bin is twice as wide.
 ///
@@ -305,8 +305,7 @@ pub const SFB_OFFSET_SHORT_V2: [[u16; 14]; 3] = [
 ];
 
 /// What:
-///     `SFB_OFFSET_LONG_V25_8000` is the long-block band boundary row for the
-///     MPEG-2.5 8000 Hz extension:
+///     `SFB_OFFSET_LONG_V25_8000` is the long-block band boundary row for the MPEG-2.5 8000 Hz extension:
 ///     23 `u16` offsets covering 22 bands up to line 576.
 ///     Its last bands are only two lines wide (`566, 568, 570, ...`) because at
 ///     8 kHz the top frequencies are packed into very narrow bands.
@@ -324,8 +323,7 @@ pub const SFB_OFFSET_LONG_V25_8000: [u16; 23] = [
 ];
 
 /// What:
-///     `SFB_OFFSET_SHORT_V25_8000` is the short-block band boundary row for the
-///     MPEG-2.5 8000 Hz extension:
+///     `SFB_OFFSET_SHORT_V25_8000` is the short-block band boundary row for the MPEG-2.5 8000 Hz extension:
 ///     14 `u16` offsets per window up to line 192,
 ///     with several two-line bands at the top.
 /// Why:
@@ -342,8 +340,7 @@ pub const SFB_OFFSET_SHORT_V25_8000: [u16; 14] =
 
 /// What:
 ///     `sfb_long_offsets` selects the long-block band boundary row for a sample rate
-///     and returns a borrowed `'static` reference to it (`&'static [u16; 23]` lives for
-///     the whole program;
+///     and returns a borrowed `'static` reference to it (`&'static [u16; 23]` lives for the whole program;
 ///     its siblings would be a copied array or a `Vec<u16>`).
 /// Why:
 ///     Callers only read the offsets and ask once per granule,
@@ -419,8 +416,7 @@ pub fn sfb_long_offsets(sample_rate: u32) -> &'static [u16; 23] {
 ///     copied array,
 ///     `Vec<u16>`).
 /// Why:
-///     The short-block reorder and intensity-stereo band maps need one of 14 offsets per
-///     window;
+///     The short-block reorder and intensity-stereo band maps need one of 14 offsets per window;
 ///     returning a reference to the constant row avoids a copy per call.
 ///     A worked example:
 ///     at 44100 Hz band 0 is lines 0..3 of each of the three windows,
@@ -477,12 +473,10 @@ pub fn sfb_short_offsets(sample_rate: u32) -> &'static [u16; 14] {
 ///     The values are `u8` (8-bit unsigned integers;
 ///     siblings `u16`,
 ///     `u32`,
-///     `i32`)
-///     because each is at most 3,
+///     `i32`) because each is at most 3,
 ///     and the 22 entries match the 22 long bands.
 /// Why:
-///     `preflag` lets the encoder boost the high-frequency bands to model a listener's
-///     tone masking;
+///     `preflag` lets the encoder boost the high-frequency bands to model a listener's tone masking;
 ///     adding these numbers raises those bands' volumes by whole scalefactor steps,
 ///     so a missing table entry would make quiet high frequencies too loud or too quiet.
 ///
@@ -496,22 +490,19 @@ pub const PRETAB: [u8; 22] = [
 
 /// What:
 ///     `NR_OF_SFB_BLOCK` is the MPEG-2 LSF band-count table,
-///     indexed
-///     `[blocknumber][blocktype][group]`:
+///     indexed `[blocknumber][blocktype][group]`:
 ///     six block-number rows (three non-intensity,
 ///     three intensity),
 ///     three block types (0 = long,
 ///     1 = short,
 ///     2 = mixed),
 ///     and four per-group counts that are `u8` (siblings `u16`,
-///     `u32`) because
-///     each count is at most 18.
+///     `u32`) because each count is at most 18.
 /// Why:
 ///     A `scalefac_compress` value selects one of these rows to say how many
 ///     scalefactor bands each of the four bit-width groups covers;
 ///     the parser then reads exactly that many fields,
-///     so a wrong count
-///     shifts every following bit in the granule's side information.
+///     so a wrong count shifts every following bit in the granule's side information.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -533,10 +524,8 @@ pub const NR_OF_SFB_BLOCK: [[[u8; 4]; 3]; 6] = [
 ///     `lsf_scale_params` turns the MPEG-2 non-intensity `scalefac_compress` number (up to 511)
 ///     and a block type (0 long,
 ///     1 short,
-///     2 mixed) into
-///     `(slen, nr)`:
-///     the four bit widths for the four scalefactor groups and the
-///     band counts for those groups,
+///     2 mixed) into `(slen, nr)`:
+///     the four bit widths for the four scalefactor groups and the band counts for those groups,
 ///     both as `[u8; 4]` arrays (8-bit unsigned integers;
 ///     siblings `u16`,
 ///     `u32`,
@@ -550,8 +539,7 @@ pub const NR_OF_SFB_BLOCK: [[[u8; 4]; 3]; 6] = [
 ///     The MPEG-2 scalefactor syntax packs three different tables into one number;
 ///     this function decodes the number into the widths and counts the bit reader needs.
 ///     A worked example:
-///     `lsf_scale_params(499, 0)` returns slen `[4, 4, 3, 0]` and
-///     `nr` `[6, 5, 7, 3]`,
+///     `lsf_scale_params(499, 0)` returns slen `[4, 4, 3, 0]` and `nr` `[6, 5, 7, 3]`,
 ///     meaning groups of 6 bands with 4-bit scalefactors,
 ///     5 bands with 4-bit,
 ///     7 with 3-bit,
@@ -664,16 +652,13 @@ pub fn lsf_scale_params(
 /// What:
 ///     `lsf_scale_params_intensity` is the right-channel variant of
 ///     [`lsf_scale_params`] for MPEG-2 intensity stereo (ISO 13818-3 2.4.3.2):
-///     it shifts `scalefac_compress` right by one bit to drop the
-///     `intensity_scale` LSB (the panning bit,
+///     it shifts `scalefac_compress` right by one bit to drop the `intensity_scale` LSB (the panning bit,
 ///     read separately),
 ///     then looks up the intensity block numbers 3,
-///     4 or 5 in
-///     [`NR_OF_SFB_BLOCK`],
+///     4 or 5 in [`NR_OF_SFB_BLOCK`],
 ///     returning `(slen, nr)` as two four-byte arrays.
 /// Why:
-///     An intensity-coded right channel sends its scalefactors with a different packing
-///     from the left channel;
+///     An intensity-coded right channel sends its scalefactors with a different packing from the left channel;
 ///     using the left table would read the wrong number of bits
 ///     and make the stereo image wrong or the rest of the frame unreadable.
 ///     A worked example:

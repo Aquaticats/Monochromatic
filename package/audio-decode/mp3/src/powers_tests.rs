@@ -14,8 +14,7 @@
 use super::*;
 
 /// What:
-///     Checks `exp2_16(n)` bit for bit against `2.dpowf(n / 16)` for exponents around the
-///     range the decoder uses,
+///     Checks `exp2_16(n)` bit for bit against `2.dpowf(n / 16)` for exponents around the range the decoder uses,
 ///     so the table of sixteenths matches the reference on every target.
 /// Why:
 ///     A last-bit mismatch in a band gain would make the decoded song differ between machines.

@@ -19,7 +19,7 @@
 //!     (split into a high part and a low correction).
 //! Why:
 //!     No release decoder code calls it;
-//!     it exists for the upstream pinned-bits test
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`)
 //!     that hashes the complete `libm` library.
 //!     A worked example in numbers:
 //!     `atanf(1.0)` is `pi/4`,
@@ -127,7 +127,7 @@ const A_T: [f32; 5] = [
 ///     evaluates the degree-9 polynomial and adds the region's constant with sign restored.
 /// Why:
 ///     No decoder path calls it;
-///     the upstream pinned-bits test hashes its output against libm 0.2.16.
+///     the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) hashes its output against libm 0.2.16.
 ///     A worked example:
 ///     `atanf(0.5)` takes the first region (`|x| < 0.4375` after no reduction) and evaluates `0.5 - 0.5*(s1 + s2)`,
 ///     about `0.4636476f`.

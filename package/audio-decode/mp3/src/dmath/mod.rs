@@ -1,4 +1,4 @@
-// Monochromatic: compile encoder-only math for the upstream pinned-bits test only.
+// Monochromatic: compile encoder-only math for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) only.
 //! What:
 //!     Deterministic maths functions copied from the Rust `libm` crate,
 //!     version 0.2.16,
@@ -11,14 +11,19 @@
 //!     `asinh`,
 //!     `sinh`,
 //!     `atanf`
-//!     and the `f32` variants that exist only for the upstream pinned-bits test.
+//!     and the `f32` variants that exist only for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`).
 //! Why:
 //!     A computer's built-in `powf`,
 //!     `sin` and `cos` call the platform maths library,
 //!     and two platforms can disagree in the last bit of the result.
-//!     The MP3 encoder turns such a difference into different quantization decisions and a different file,
-//!     and the decoder's requantization powers and cosine tables must give
-//!     the same samples on every computer so a song measures the same everywhere.
+//!     An MP3 encoder turns such a difference into different quantization decisions and a different file;
+//!     the decoder's callers need the same rounding too:
+//!     `powers.rs` builds its tables with `Det::dpowf`,
+//!     `decode/requantize.rs` uses `2f64.dpowf` as its fallback
+//!     and test reference,
+//!     and `decode/imdct.rs`,
+//!     `decode/synthesis.rs` and `decode/stereo.rs` call `Det::dcos`/`Det::dsin` for their table constants.
+//!     Together they give the same samples on every computer so a song measures the same everywhere.
 //!     These implementations use only IEEE 754 operations whose rounding every target rules the same way,
 //!     and they live here so the crate has no runtime dependency and a `libm` update cannot change its output.
 //!     A worked example:
@@ -169,7 +174,7 @@ mod exp;
 ///     `expf` is the module implementing single-precision `e^x`,
 ///     compiled only for tests.
 /// Why:
-///     It is part of the pinned-bits test set and unused by the decoder.
+///     It is part of the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) and unused by the decoder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -181,7 +186,7 @@ mod expf;
 ///     `expm1` is the module implementing `e^x - 1` accurately near zero,
 ///     compiled only for tests.
 /// Why:
-///     It is hashed by the upstream pinned-bits test and unused by the decoder.
+///     It is hashed by the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) and unused by the decoder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -238,7 +243,7 @@ mod k_sinf;
 ///     `log` is the module implementing the natural logarithm,
 ///     compiled only for tests.
 /// Why:
-///     It is hashed by the upstream pinned-bits test and not needed by the decoder.
+///     It is hashed by the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) and not needed by the decoder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -454,7 +459,8 @@ pub(crate) trait Det {
     /// What:
     ///     `dpowf` computes `self` raised to the power `y` with the deterministic algorithm.
     /// Why:
-    ///     Table builders and encoders need a power whose last bit does not depend on the platform's maths library.
+    ///     `powers.rs` builds its tables with it and `decode/requantize.rs` uses it as a reference,
+    ///     so the last bit must not depend on the platform's maths library.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -480,7 +486,9 @@ pub(crate) trait Det {
     /// What:
     ///     `dcos` computes the cosine of `self` in radians.
     /// Why:
-    ///     The decoder's tables and the encoder's analyses need a cosine that rounds the same on every platform.
+    ///     `decode/imdct.rs`,
+    ///     `decode/synthesis.rs` and `decode/stereo.rs` call it to build
+    ///     table constants that must round the same on every platform.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -543,7 +551,8 @@ macro_rules! det {
 //     `det!(f64, pow, exp, cos, sin)` implements `Det` for the production 64-bit float
 //     with the double-precision functions.
 // Why:
-//     The decoder and encoder do their calculations in `f64`;
+//     `powers.rs`, `decode/requantize.rs`, `decode/imdct.rs`, `decode/synthesis.rs` and
+//     `decode/stereo.rs` do their calculations in `f64`;
 //     this single line attaches `pow`, `sin` and `cos` as methods to every `f64` value.
 //
 // In TS you'd write (pseudocode):
@@ -981,7 +990,7 @@ fn with_set_low_word(
 }
 
 /// What:
-///     `tests` is the sidecar module holding the upstream pinned-bits test.
+///     `tests` is the sidecar module holding the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`).
 /// Why:
 ///     The repository rule `rust/tests-in-sidecars` keeps test code out of the shipped file,
 ///     while the sidecar remains a child module and can reach every private function in `dmath`.

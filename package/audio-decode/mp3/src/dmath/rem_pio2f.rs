@@ -23,7 +23,7 @@
 //!     computing the remainder in double precision from a float
 //!     angle keeps the low bits that the `f32` polynomial needs.
 //!     No release decoder code calls it:
-//!     it exists for the upstream pinned-bits test.
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`).
 //!     A worked example in numbers:
 //!     for `x = 2.0f`,
 //!     `n = 1` and `y = 0.4292036732051034` in `f64`,

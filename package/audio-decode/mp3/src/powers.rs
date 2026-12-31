@@ -9,6 +9,11 @@
 //!     so a song sounds the same on every computer only if both are rounded the same way there.
 //!     The system maths library differs in the last bit between processors,
 //!     so the values here are computed once from our deterministic `dpowf` and then looked up.
+//!     `decode/requantize.rs` and `decode/stereo.rs` call `exp2_16`;
+//!     `decode/requantize.rs`
+//!     and `decode/huffman.rs` call `low` and `power`,
+//!     which lazily builds `mid` and `all`;
+//!     the tests call `low` and `four_thirds`.
 //!
 //! # What the two powers do to the sound
 //!
@@ -53,13 +58,10 @@
 /// Import a cell that is initialized at most once and then shared as `&'static`.
 /// What:
 ///     `OnceLock<T>` is Rust's thread-safe lazy cell:
-/// `get_or_init` runs the
-///     initialization function only on the first call and hands out a reference
+/// `get_or_init` runs the initialization function only on the first call and hands out a reference
 ///     that lives for the rest of the program.
-///     Its siblings are `std::sync::LazyLock` (initialized by an expression at first
-///     read,
-/// but cannot return a reference built inside the initializer) and
-///     `std::cell::OnceCell` (same idea,
+///     Its siblings are `std::sync::LazyLock` (initialized by an expression at first read,
+/// but cannot return a reference built inside the initializer) and `std::cell::OnceCell` (same idea,
 /// but not safe to share between threads).
 /// Why:
 ///     Building the `level^(4/3)` table costs as much as decoding tens of frames,
@@ -78,10 +80,8 @@ use std::sync::OnceLock;
 ///     `Det` is the trait `dmath/mod.rs` defines on `f64` (and,
 /// for its tests,
 /// `f32`).
-///     `Det::dpowf` is a power function built only from IEEE 754 operations that round
-///     identically on every target,
-/// unlike the system `pow` which may differ in the
-///     last bit between processors.
+///     `Det::dpowf` is a power function built only from IEEE 754 operations that round identically on every target,
+/// unlike the system `pow` which may differ in the last bit between processors.
 /// Why:
 ///     A table entry must be bit-for-bit what the reference decoder computes,
 ///     so building the table calls `dpowf(4.0 / 3.0)` rather than `powf`.
@@ -101,8 +101,7 @@ use crate::dmath::Det;
 ///     `u64` and `i32`) because it is used in `0..LEVELS` loops that index arrays.
 /// Why:
 ///     It is one past the largest level `15 + 13 linbits` can produce,
-///     so the full
-///     table has an entry for every value the decoder can ask for.
+///     so the full table has an entry for every value the decoder can ask for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -114,8 +113,7 @@ pub const LEVELS: usize = 8207;
 ///     levels `0..255`.
 ///     It is `usize` (siblings `u32`,
 ///     `u64`,
-///     `i32`) because it is the length of a Rust
-///     array type and is used as a loop bound and index.
+///     `i32`) because it is the length of a Rust array type and is used as a loop bound and index.
 /// Why:
 ///     Building these 256 entries is cheap enough to do for every stream,
 ///     and almost every stream's largest coefficient is below 256.
@@ -143,14 +141,12 @@ pub const MID: usize = 2048;
 
 /// What:
 ///     `SIXTEENTHS` is the table of `2^(k/16)` for `k` from 0 to 15,
-///     stored as exact
-///     IEEE 754 bit patterns (`f64::from_bits` reads a `u64` of raw bits as an `f64`,
+///     stored as exact IEEE 754 bit patterns (`f64::from_bits` reads a `u64` of raw bits as an `f64`,
 ///     a 64-bit float whose siblings are `f32`,
 ///     32-bit,
 ///     and `f128`).
 ///     The bits are the rounded result of `2.dpowf(k / 16.0)`,
-///     not of the system's
-///     `pow`,
+///     not of the system's `pow`,
 ///     so the last bit is the same on every computer.
 /// Why:
 ///     `exp2_16` splits a power of two into a whole exponent and one of these 16 fractions;
@@ -294,8 +290,7 @@ pub fn low() -> &'static [f64; LOW] {
 ///     built from `low` the first time a stream needs a coefficient at or above 256.
 /// Why:
 ///     Loud streams can hold levels up to 2047;
-///     a separate table delays paying for
-///     the extra 1792 entries until a stream actually needs them.
+///     a separate table delays paying for the extra 1792 entries until a stream actually needs them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -310,8 +305,7 @@ pub fn mid() -> &'static [f64; MID] {
     ///           `Box<[f64; MID]>` puts the 16 KB array on the heap instead of the stack
     ///           (its siblings are a plain `[f64; MID]` and `Vec<f64>`).
     /// Why:
-    ///                The array is large enough that returning it by value could copy 16 KB on the
-    ///           stack,
+    ///                The array is large enough that returning it by value could copy 16 KB on the stack,
     ///           and `OnceLock` needs one stable allocation to hand out references to.
     ///
     /// In TS you'd write (pseudocode):
@@ -377,8 +371,7 @@ pub fn all() -> &'static [f64; LEVELS] {
 /// Why:
 ///     `OnceLock::get_or_init` takes a function pointer or closure with no arguments;
 ///     a named function carries no captured state,
-///     so the linter accepts it in place of a
-///     closure and the optimizer inlines the same code.
+///     so the linter accepts it in place of a closure and the optimizer inlines the same code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -402,8 +395,7 @@ fn low_table() -> [f64; LOW] {
 ///     `mid_table` builds the boxed 2048-entry table by extending `low` to `MID` levels.
 /// Why:
 ///     It is the named initializer `mid` hands to `OnceLock`,
-///     keeping the closure-free shape
-///     the linter asks for while reusing the low entries.
+///     keeping the closure-free shape the linter asks for while reusing the low entries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -427,8 +419,7 @@ fn mid_table() -> Box<[f64; MID]> {
 ///     `all_table` builds the boxed 8207-entry table by extending `mid` to `LEVELS` levels.
 /// Why:
 ///     It is the named initializer `all` hands to `OnceLock`,
-///     reusing the middle table's
-///     entries and avoiding a closure.
+///     reusing the middle table's entries and avoiding a closure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -448,16 +439,13 @@ fn all_table() -> Box<[f64; LEVELS]> {
 }
 
 /// What:
-///     `longer` takes a slice `start` of already-computed entries and returns a boxed array
-///     of exactly `N` entries:
+///     `longer` takes a slice `start` of already-computed entries and returns a boxed array of exactly `N` entries:
 ///     the old ones copied,
 ///     then `four_thirds(i)` for each new index.
 ///     The `const N: usize` is a compile-time length parameter (a generic constant,
-///     not a
-///     runtime value);
+///     not a runtime value);
 ///     `Box<[f64; N]>` is a heap-allocated fixed-size array,
-///     chosen over a
-///     plain array (too big for a comfortable stack return) and over `Vec<f64>` (no length field
+///     chosen over a plain array (too big for a comfortable stack return) and over `Vec<f64>` (no length field
 ///     or capacity check).
 /// Why:
 ///     Both the middle and full tables are the same extension step with different lengths;
@@ -515,8 +503,7 @@ fn longer<const N: usize>(start: &[f64]) -> Box<[f64; N]> {
 /// Why:
 ///     The inner requantization loop calls this for every coded line;
 ///     an inline array lookup for the common small level keeps that loop fast,
-///     while the
-///     `#[cold]` fallback keeps the hot path small and lets the compiler keep the lookup branch-free.
+///     while the `#[cold]` fallback keeps the hot path small and lets the compiler keep the lookup branch-free.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -548,8 +535,7 @@ pub fn power(
 
 /// What:
 ///     `high` looks up `level^(4/3)` in the middle or full table and,
-///     past the last valid
-///     level,
+///     past the last valid level,
 ///     computes it directly with `four_thirds`.
 /// Why:
 ///     It is marked `#[cold]` and `#[inline(never)]` so the larger tables and the rare

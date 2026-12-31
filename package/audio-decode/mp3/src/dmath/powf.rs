@@ -18,7 +18,7 @@
 //!     `2^n * e^(y' ln 2)` with fixed single-precision operations.
 //! Why:
 //!     No release decoder code calls it;
-//!     it exists for the upstream pinned-bits test
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`)
 //!     that hashes the complete original maths library.
 //!     A worked example in numbers:
 //!     `powf(2.0, 4.0/3.0)` is about `2.5198421f` (level 2's requantized amplitude),
@@ -448,7 +448,7 @@ const IVLN2_L: f32 = 7.0526075433e-06;
 ///     `2^n * e^(y' ln 2)` with the single-precision rational polynomial.
 /// Why:
 ///     No release decoder path calls it;
-///     the upstream pinned-bits test hashes its output against libm 0.2.16.
+///     the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) hashes its output against libm 0.2.16.
 ///     A worked example:
 ///     `powf(2.0, 4.0/3.0)` splits `log2(2) = 1`,
 ///     `y' = 1/3` and returns about `2.5198421f`.

@@ -5,7 +5,7 @@
 //!     restoring the sign at the end.
 //! Why:
 //!     No release decoder code calls it;
-//!     it exists for the upstream pinned-bits test.
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`).
 //!     A worked example in numbers:
 //!     `sinh(0.0)` is `0.0`,
 //!     `sinh(1.0)` is about `1.1752011936438014`,
@@ -59,7 +59,7 @@ use super::expo2;
 ///     or through `expo2(|x|)` for large arguments.
 /// Why:
 ///     No decoder path calls it;
-///     the upstream pinned-bits test hashes it against libm 0.2.16.
+///     the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) hashes it against libm 0.2.16.
 ///     A worked example:
 ///     `sinh(1.0)` computes `t = e - 1 = 1.718281828459045`,
 ///     then `0.5*(t + t/(t+1)) = 0.5*(1.71828 + 0.63212) = 1.1752011936438014`.

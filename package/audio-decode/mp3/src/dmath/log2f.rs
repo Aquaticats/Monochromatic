@@ -19,7 +19,7 @@
 //!     and add the integer exponent `k`.
 //! Why:
 //!     No release decoder code calls it;
-//!     it exists for the upstream pinned-bits test
+//!     it exists for the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`)
 //!     that hashes the complete `libm` library.
 //!     A worked example in numbers:
 //!     `log2f(1.0)` is exactly `0.0f`,
@@ -124,7 +124,7 @@ const LG4: f32 = 0.24279078841; /* 0xf89e26.0p-26 */
 ///     and adds `k`.
 /// Why:
 ///     No decoder path calls it;
-///     the upstream pinned-bits test hashes its output against libm 0.2.16.
+///     the pinned-bits test `dmath::tests::every_function_gives_the_pinned_bits` (in `dmath/mod_tests.rs`) hashes its output against libm 0.2.16.
 ///     A worked example:
 ///     `log2f(2.0f)` reduces to `k = 1`,
 ///     `f = 0`,
