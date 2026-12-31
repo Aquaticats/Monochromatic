@@ -75,16 +75,20 @@ fn every_packet_after_one_predecessor_reproduces_uninterrupted_audio() {
         let width = decoder.channels();
         let mut uninterrupted = Vec::new();
         let mut previous = None;
+        let mut longest = 0;
         for bytes in audio {
             let block = decoder.block_size(bytes).expect("mode");
             let frames = previous.map_or(0, |last| return (last + block) / 4);
             found_shrinking_window |= previous.is_some_and(|last| return last > block);
             let samples = decoder.decode(bytes).expect("continuous decode");
             assert_eq!(samples.len(), frames as usize * width);
+            longest = longest.max(samples.len() / width);
             assert!(samples.iter().all(|value| return value.is_finite()));
             uninterrupted.push(samples);
             previous = Some(block);
         }
+        // Both fixtures exercise consecutive long blocks.
+        assert_eq!(longest, decoder.max_frames_per_packet());
         // Explicitly exercise every possible primer, including the long block
         // whose early tail belongs to a following short block.
         for (pair, wanted) in audio.windows(2).zip(&uninterrupted[1..]) {
