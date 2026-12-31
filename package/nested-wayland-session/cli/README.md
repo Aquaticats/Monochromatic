@@ -240,6 +240,13 @@ and do not name the call that produced them;
   reads what Orca says without sound,
   and can pass each utterance to the user's own speech service with `--screen-reader-audible-voice`;
   see [Screen reader (Orca)](#screen-reader-orca).
+- Starts fcitx in a private session bus and HOME with `--input-method`,
+  serves `text-input-v3` and `input-method-v2`,
+  draws the candidate window into screenshots at the caret,
+  and answers the unfinished text,
+  committed text,
+  caret and candidate place as numbers with `ime`;
+  see [Input method (fcitx)](#input-method-fcitx).
 
 ## Requirements
 
@@ -267,6 +274,7 @@ At run time (present on virtually every Linux desktop):
 `--launcher-log`,
 `--accessibility`,
 or `--screen-reader` is used,
+`fcitx5` with `fcitx5-chinese-addons` when `--input-method` names Pinyin or Shuangpin is used,
 `at-spi2-registryd` (from `at-spi2-core`) and `speech-dispatcher` when `--accessibility` or `--screen-reader` is used,
 and `orca`,
 `bubblewrap`,
@@ -1642,11 +1650,76 @@ any other control character fails the whole command before a key is sent:
 `err type cannot send the control character U+0001 at position 1`.
 
 This delivers key events with text.
-An input method that composes a candidate and commits it through `text-input-v3` reaches a toolkit as `Ime::Commit`,
-which Slint turns into the same text.
-That protocol is not emulated:
-the compositor would have to serve `zwp_text_input_v3` and play the input method itself,
-and the client receives the same string either way.
+With `--input-method`,
+the same `type` and `key` events reach fcitx first through its keyboard grab,
+and text reaches the client through `text-input-v3` after composition;
+without that option the session still sends only key events with text.
+See [Input method (fcitx)](#input-method-fcitx).
+
+### Input method (fcitx)
+
+`--input-method [NAME]` starts fcitx beside the hosted program in a private `dbus-daemon`,
+with its own `HOME`,
+`XDG_CONFIG_HOME`,
+`XDG_DATA_HOME`,
+`XDG_CACHE_HOME` and `XDG_RUNTIME_DIR`,
+and serves `zwp_text_input_manager_v3`,
+`zwp_input_method_manager_v2` and `zwp_virtual_keyboard_manager_v1` on the nested display.
+Smithay provides the server side of all three;
+the compositor adds the globals only for this option,
+tracks the candidate surface and routes the popup into rendering and screenshots.
+A session without the option exposes none of these globals and behaves as before.
+The hosted program also has `GTK_IM_MODULE`,
+`QT_IM_MODULE`,
+`QT_IM_MODULES`
+and `SDL_IM_MODULE` removed,
+so toolkits speak `text-input-v3`.
+
+`NAME` chooses one launch method and optionally a profile for the private `fcitx5/profile`:
+
+- `fcitx`,
+  `fcitx5` or `org.fcitx.Fcitx5.desktop` starts fcitx directly from the `Fcitx 5` desktop entry.
+  `--input-method` with no name means this.
+- `launcher` or `fcitx5-wayland-launcher.desktop` starts
+  `/usr/lib/fcitx5-wayland-launcher --reopen`,
+  gives it a private Wayland connection in `WAYLAND_SOCKET`,
+  and lets it ask the session bus to start `org.fcitx.Fcitx5` when none is running,
+  wait a second,
+  hand that connection to fcitx,
+  and end when fcitx ends.
+- `pinyin` or `fcitx-pinyin` writes a private profile with `keyboard-us` and `pinyin`,
+  and makes Pinyin the default input method;
+  `shuangpin` or `fcitx-shuangpin` does the same for Shuangpin.
+- `launcher-pinyin` and `launcher-shuangpin` combine the launcher with that profile.
+
+When fcitx or the requested Chinese input method file is not installed,
+startup fails before any backend with one sentence naming what is missing.
+The desktop entry's `org_kde_plasma_window_management` interface is not advertised:
+one fullscreen program has no window list to manage.
+
+Keys from `key` and `type` reach fcitx's keyboard grab first,
+as in a real session.
+Fcitx commits text through `input-method-v2` to the client's `text-input-v3`
+and forwards unconsumed keys through the virtual keyboard.
+The `ime` control command reports what the compositor observed:
+
+```text
+ok ready=yes enabled=yes preedit=nihao committed= last-committed= caret=100,104,2,24 candidate=104,104,120,38
+```
+
+Every field is `name=value`:
+`ready` is `yes` once fcitx created its input method object,
+`enabled` is the focused program's text-input state,
+`preedit` is the unfinished text,
+`committed` is all committed text in order,
+`last-committed` is the newest committed text,
+text is percent-encoded,
+and `caret` and `candidate` are logical `x,y,w,h` rectangles on the nested screen or `none`.
+The candidate window is drawn into the screenshot at the caret the program reported.
+Without `--input-method`,
+`ime` answers `err no input method (start with --input-method; ...)`.
+The session works with `--headless --gpu software` at scale 1,
+1.5 and 2.
 
 ### Pointer input
 
@@ -2095,6 +2168,10 @@ It also checks that `title` and `app-id` follow the client's own title change.
   see [Cursor shape](#cursor-shape).
 - `a11y` reads the accessibility tree started by `--accessibility` or `--screen-reader orca`;
   see [Read the accessibility tree](#read-the-accessibility-tree).
+- `ime` reports the input method's preedit,
+  committed text,
+  caret rectangle and candidate window place;
+  see [Input method (fcitx)](#input-method-fcitx).
 - `speech --since N --quiet-ms M [--timeout-ms T] [--unregistered-app=status]`
   returns the recorded utterances after sequence number `N`,
   once no utterance is active and no new speech has arrived for `M` milliseconds,
@@ -2372,10 +2449,6 @@ and why.
   it has no window to restore.
   Use `screenshot` or `record`,
   or run without `--headless` to get the nested window.
-- An input method's `text-input-v3` commit:
-  typing arrives as key events with text,
-  which clients read the same way;
-   see [Typing text](#typing-text).
 - Keyboard layouts other than the compositor's default:
   `type` places US-layout characters on US-layout keys,
   so a different layout would type different characters for plain ASCII.

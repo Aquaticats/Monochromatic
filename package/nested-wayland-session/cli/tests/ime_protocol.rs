@@ -142,6 +142,8 @@ struct Session {
     runtime: PathBuf,
     /// The session log with both compositor and hosted client output.
     log_path: PathBuf,
+    /// The HOME and XDG folders this test created.
+    home: PathBuf,
 }
 
 impl Drop for Session {
@@ -149,6 +151,7 @@ impl Drop for Session {
         let _ = self.compositor.kill();
         let _ = self.compositor.wait();
         let _ = fs::remove_dir_all(&self.runtime);
+        let _ = fs::remove_dir_all(&self.home);
     }
 }
 
@@ -159,30 +162,33 @@ fn start(
 ) -> Result<Session> {
     let runtime_base = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
     let sequence = TEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let runtime =
-        PathBuf::from(runtime_base).join(format!("nws-ime-{}-{sequence}", std::process::id()));
+    let runtime = PathBuf::from(runtime_base).join(format!("i{sequence}"));
     let _ = fs::remove_dir_all(&runtime);
-    for sub in ["", "home", "config", "data", "cache", "runtime"] {
-        fs::create_dir_all(runtime.join(sub)).context("making the test directory")?;
+    fs::create_dir_all(&runtime).context("making the test directory")?;
+    let home = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("nws-ime-home-{}-{sequence}", std::process::id()));
+    let _ = fs::remove_dir_all(&home);
+    for sub in ["home", "config", "data", "cache"] {
+        fs::create_dir_all(home.join(sub)).context("making the test home")?;
     }
-    let log_path = runtime.join("session.log");
+    let log_path = home.join("session.log");
     let log = fs::File::create(&log_path).context("creating the session log")?;
     let client = client_binary()?;
     let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
     command.arg("--headless").arg("--gpu").arg("software");
     command.arg("--size").arg("640x360");
     command.arg("--scale").arg(scale);
-    command.arg("--socket").arg(runtime.join("control"));
+    command.arg("--socket").arg(runtime.join("c"));
     if let Some(value) = method {
         command.arg("--input-method").arg(value);
     }
     command.arg("--").arg(&client);
     command
         .env("XDG_RUNTIME_DIR", &runtime)
-        .env("HOME", runtime.join("home"))
-        .env("XDG_CONFIG_HOME", runtime.join("config"))
-        .env("XDG_DATA_HOME", runtime.join("data"))
-        .env("XDG_CACHE_HOME", runtime.join("cache"))
+        .env("HOME", home.join("home"))
+        .env("XDG_CONFIG_HOME", home.join("config"))
+        .env("XDG_DATA_HOME", home.join("data"))
+        .env("XDG_CACHE_HOME", home.join("cache"))
         .env("LC_ALL", "C.UTF-8")
         .env("LANG", "C.UTF-8")
         .env_remove("DISPLAY")
@@ -205,6 +211,7 @@ fn start(
         compositor,
         runtime,
         log_path,
+        home,
     });
 }
 
@@ -213,7 +220,7 @@ fn ask(
     session: &Session,
     request: &str,
 ) -> Result<String> {
-    let mut stream = UnixStream::connect(session.runtime.join("control"))
+    let mut stream = UnixStream::connect(session.runtime.join("c"))
         .context("connecting to the control socket")?;
     stream
         .set_read_timeout(Some(WAIT_BOUND))
@@ -313,14 +320,14 @@ fn parse_rectangle(text: &str) -> Result<(i32, i32, i32, i32)> {
     return Ok((parts[0], parts[1], parts[2], parts[3]));
 }
 
-/// Count pixels in the logical rectangle that differ from the client background.
-fn non_background_pixels(
+/// Count pixels in the logical rectangle that differ from one colour.
+fn differing_pixels(
     image: &image::DynamicImage,
     rect: (i32, i32, i32, i32),
     scale: f64,
+    background: [u8; 3],
 ) -> usize {
     let rgba = image.to_rgba8();
-    let background = [0x20, 0x40, 0x60];
     let left = ((rect.0 as f64) * scale).floor() as u32;
     let top = ((rect.1 as f64) * scale).floor() as u32;
     let right = (((rect.0 + rect.2) as f64) * scale).ceil() as u32;
@@ -365,14 +372,14 @@ fn exercise_composition(
             _ => Ok(None),
         },
     )?;
-    let before_path = session.runtime.join("before.png");
+    let before_path = session.runtime.join("b.png");
     let reply = ask(&session, &format!("screenshot {}", before_path.display()))?;
     if reply != "ok" {
         bail!("screenshot before typing answered {reply}");
     }
     let before = image::open(&before_path).context("opening the before screenshot")?;
     if scale == 1.0 {
-        let field_before = non_background_pixels(&before, (90, 70, 340, 30), scale);
+        let field_before = differing_pixels(&before, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
         if field_before != 0 {
             bail!("the field already had drawn text before typing: {field_before} pixels");
         }
@@ -419,17 +426,17 @@ fn exercise_composition(
     if candidate_rect.1 < caret_rect.1 || candidate_rect.1 > caret_rect.1 + 64 {
         bail!("candidate {candidate} is not placed at caret {caret}");
     }
-    let during_path = session.runtime.join("during.png");
+    let during_path = session.runtime.join("d.png");
     let reply = ask(&session, &format!("screenshot {}", during_path.display()))?;
     if reply != "ok" {
         bail!("screenshot during preedit answered {reply}");
     }
     let during = image::open(&during_path).context("opening the during screenshot")?;
-    let candidate_pixels = non_background_pixels(&during, candidate_rect, scale);
+    let candidate_pixels = differing_pixels(&during, candidate_rect, scale, [0x20, 0x40, 0x60]);
     if candidate_pixels == 0 {
         bail!("the candidate window at {candidate} drew no pixel in the screenshot");
     }
-    let preedit_pixels = non_background_pixels(&during, (90, 70, 340, 30), scale);
+    let preedit_pixels = differing_pixels(&during, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
     if preedit_pixels == 0 {
         bail!("the unfinished text drew no pixel in the field");
     }
@@ -457,13 +464,13 @@ fn exercise_composition(
     if preedit_after.as_deref() != Some("") {
         bail!("preedit after commit is {preedit_after:?}");
     }
-    let after_path = session.runtime.join("after.png");
+    let after_path = session.runtime.join("a.png");
     let reply = ask(&session, &format!("screenshot {}", after_path.display()))?;
     if reply != "ok" {
         bail!("screenshot after commit answered {reply}");
     }
     let after = image::open(&after_path).context("opening the after screenshot")?;
-    let committed_pixels = non_background_pixels(&after, (90, 70, 340, 30), scale);
+    let committed_pixels = differing_pixels(&after, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
     if committed_pixels == 0 {
         bail!("the committed text drew no pixel in the field");
     }
