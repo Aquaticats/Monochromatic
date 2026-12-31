@@ -301,6 +301,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/search-shadow/cli/BUILD',
     // The README picture command runs one asg container for each generated SVG, bounded by containerLimitArguments.
     'package/terminal-recording/readme-images/src/asg.ts',
+    // The comparison of two recordings runs one asciinema container for each, bounded by containerLimitArguments.
+    'package/terminal-recording/recorder/src/shown-cast-text.ts',
     'package/test-harness/core-matrix/src/container.ts',
     'package/upstream-fork/deepmerge-ts.fuzz/BUILD',
     'package/upstream-fork/deepmerge-ts.fuzz/src/campaign-container.ts',

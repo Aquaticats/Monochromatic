@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that puts the stand-in `pnpm` first on `PATH`, makes it update
  successfully, and starts the stand-in registry on loopback.
 
@@ -75,13 +70,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat pnpm-workspace.yaml package/agent-*/package.json',
+      text: 'bat pnpm-workspace.yaml package/agent-*/package.json',
     },
     {
       kind: 'waitFor',
@@ -90,8 +84,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the manifests',
       readingPauseMs: 300,
     },
@@ -100,8 +93,7 @@ const scenario: Scenario = {
       text: 'deps-update',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the successful update',
       readingPauseMs: 2_500,
     },

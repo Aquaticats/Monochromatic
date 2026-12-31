@@ -6,10 +6,26 @@
  recording.
  */
 
+import {
+  parseContainer,
+  type ContainerCommand,
+} from './cli-container-arguments.ts';
+import {
+  shellNamed,
+  valueAfter,
+} from './cli-option-values.ts';
+import {
+  parseRemake,
+  type RemakeCommand,
+} from './cli-remake-arguments.ts';
 import { CliUsageError, } from './errors.ts';
+import type { RecordedShellName, } from './recorded-shell.ts';
 import {
   parseReplayConcurrencyText,
 } from './replay-concurrency.ts';
+
+export type { ContainerCommand, } from './cli-container-arguments.ts';
+export type { RemakeCommand, } from './cli-remake-arguments.ts';
 
 /**
  Count of arguments after `compare`, which is the subcommand and two cast files.
@@ -30,15 +46,7 @@ export type RecordCommand = {
   readonly stagingRoot?: string;
   readonly installInHome: boolean;
   readonly stagePackageSource: boolean;
-};
-
-/**
- Options of the internal `run-in-container` subcommand.
- */
-export type ContainerCommand = {
-  readonly command: 'run-in-container';
-  readonly scenarioPath: string;
-  readonly castPath: string;
+  readonly shell?: RecordedShellName;
 };
 
 /**
@@ -67,37 +75,9 @@ export type ParsedCommand =
       readonly paths: readonly string[];
     }
     | RecordCommand
+    | RemakeCommand
     | ReplayCommand
     | ContainerCommand;
-
-/**
- Reads a flag's value from the next argument.
-
- @param argv - command-line arguments
- 
- @param index - flag position
- 
- @param flag - flag name for the error
-
- @returns the value after the flag
- */
-function valueAfter({
-  argv,
-  index,
-  flag,
-}: {
-  readonly argv: readonly string[];
-  readonly index: number;
-  readonly flag: string;
-},): string {
-  /**
-   Value following the flag.
-   */
-  const value = argv[index + 1];
-  if (value === undefined)
-    throw new CliUsageError(`${flag} needs a value`,);
-  return value;
-}
 
 /**
  Parses the `record` subcommand arguments.
@@ -122,6 +102,7 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     stagingRoot?: string;
     installInHome: boolean;
     stagePackageSource: boolean;
+    shell?: RecordedShellName;
   } = {
     installInHome: false,
     stagePackageSource: false,
@@ -195,6 +176,15 @@ function parseRecord(argv: readonly string[],): RecordCommand {
       index += 1;
       continue;
     }
+    if (argument === '--shell') {
+      state.shell = shellNamed(valueAfter({
+        argv,
+        index,
+        flag: argument,
+      },),);
+      index += 1;
+      continue;
+    }
     if (argument === '--install-in-home') {
       state.installInHome = true;
       continue;
@@ -230,6 +220,7 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     ...state.stagingRoot === undefined ? {} : { stagingRoot: state.stagingRoot, },
     installInHome: state.installInHome,
     stagePackageSource: state.stagePackageSource,
+    ...state.shell === undefined ? {} : { shell: state.shell, },
   };
 }
 
@@ -302,61 +293,6 @@ function parseReplay(argv: readonly string[],): ReplayCommand {
 }
 
 /**
- Parses the `run-in-container` subcommand arguments.
-
- @param argv - arguments after `run-in-container`
-
- @returns the internal container command
-
- @throws CliUsageError when an option is missing or unknown
- */
-function parseContainer(argv: readonly string[],): ContainerCommand {
-  /**
-   Options collected while scanning the argument list.
-   */
-  const state: {
-    scenarioPath?: string;
-    castPath?: string;
-  } = {};
-  for (let index = 0; index < argv.length; index += 1) {
-    /**
-     One argument being inspected.
-     */
-    const argument = argv[index];
-    if (argument === undefined)
-      continue;
-    if (argument === '--scenario') {
-      state.scenarioPath = valueAfter({
-        argv,
-        index,
-        flag: argument,
-      },);
-      index += 1;
-      continue;
-    }
-    if (argument === '--cast') {
-      state.castPath = valueAfter({
-        argv,
-        index,
-        flag: argument,
-      },);
-      index += 1;
-      continue;
-    }
-    throw new CliUsageError(`unknown run-in-container option ${argument}`,);
-  }
-  if (state.scenarioPath === undefined)
-    throw new CliUsageError('run-in-container needs --scenario <path>',);
-  if (state.castPath === undefined)
-    throw new CliUsageError('run-in-container needs --cast <path>',);
-  return {
-    command: 'run-in-container',
-    scenarioPath: state.scenarioPath,
-    castPath: state.castPath,
-  };
-}
-
-/**
  Parses the whole command line.
 
  @param argv - arguments after the program name
@@ -380,6 +316,8 @@ export function parseCliArguments(argv: readonly string[],): ParsedCommand {
     return { command: 'help', };
   if (first === 'record')
     return parseRecord(argv.slice(1,),);
+  if (first === 'remake')
+    return parseRemake(argv.slice(1,),);
   if (first === 'replay')
     return parseReplay(argv.slice(1,),);
   if (first === 'run-in-container')

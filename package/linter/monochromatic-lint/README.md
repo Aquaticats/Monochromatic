@@ -30,14 +30,52 @@ and the comparison with both earlier linters:
 Write a `monochromatic-lint.config.jsonc` naming the rules to run,
 then point `monochromatic-lint` at a file:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-still-light.svg">
-<img src="asset/readme/report-findings-animated-light.svg" width="1274" height="332" alt="Terminal recording: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-in-zsh-still-light.svg">
+<img src="asset/readme/report-findings-in-zsh-animated-light.svg" width="1274" alt="Terminal recording: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-in-bash-still-light.svg">
+<img src="asset/readme/report-findings-in-bash-animated-light.svg" width="1274" alt="Terminal recording in bash: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-in-fish-still-light.svg">
+<img src="asset/readme/report-findings-in-fish-animated-light.svg" width="1274" alt="Terminal recording in fish: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/report-findings-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-findings-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-findings-in-pwsh-still-light.svg">
+<img src="asset/readme/report-findings-in-pwsh-animated-light.svg" width="1274" alt="Terminal recording in PowerShell: monochromatic-lint prints two JSON Lines findings for notes.md, a bare URL and a missing line break.">
+</picture>
+</a>
+
+</details>
 
 Each finding is one JSON Lines record on standard output,
 and a clean run prints nothing.
@@ -46,14 +84,52 @@ and a clean run prints nothing.
 and `--fix-content` repairs content findings as well;
 this recording ends with a clean run that prints nothing:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-still-light.svg">
-<img src="asset/readme/fix-and-clean-animated-light.svg" width="1274" height="486" alt="Terminal recording: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-in-zsh-still-light.svg">
+<img src="asset/readme/fix-and-clean-in-zsh-animated-light.svg" width="1274" alt="Terminal recording: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-in-bash-still-light.svg">
+<img src="asset/readme/fix-and-clean-in-bash-animated-light.svg" width="1274" alt="Terminal recording in bash: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-in-fish-still-light.svg">
+<img src="asset/readme/fix-and-clean-in-fish-animated-light.svg" width="1274" alt="Terminal recording in fish: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/linter/monochromatic-lint/asset/readme/fix-and-clean-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/fix-and-clean-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fix-and-clean-in-pwsh-still-light.svg">
+<img src="asset/readme/fix-and-clean-in-pwsh-animated-light.svg" width="1274" alt="Terminal recording in PowerShell: monochromatic-lint --fix adds the missing line break, --fix-content wraps the bare URL, and a final run prints nothing.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.

@@ -104,9 +104,7 @@ without installing it.
   The owner on 2026-12-31,
   looking at the player page in dark mode:
   "We must use a color scheme (with parser?)
-  that's more expressive than whatever this is"
-  and
-  "bg in dark mode should always be oled black."
+  that's more expressive than whatever this is" and "bg in dark mode should always be oled black."
   See "Colors".
 - **Every recording in every shell,
   with our prompt**.
@@ -499,46 +497,113 @@ its readme can embed true video."
 
 **Written by Claude** on 2026-12-31.
 
-- **Palette**:
-  the [Modus themes](https://github.com/protesilaos/modus-themes),
-  Vivendi in dark mode and Operandi in light mode,
-  in the player page and in new README pictures.
-  Vivendi's background is `#000000`.
-  Every color that prints text has a contrast of at least 7 to 1,
-  and its six basic colors stand furthest apart of the palettes compared
-  (GitHub High Contrast,
-  Catppuccin Mocha,
-  Dracula+ High Contrast and Solarized).
-- **Why a palette is not enough**:
-  a palette only colors text that a recording marks with a color,
-  and 132 of the 152 README recordings in `asset/readme/` mark none.
-  The recorded prompt is plain,
-  bash does not color what is typed,
-  `cat` prints plain text,
-  and some scenarios turn Git's colors off with `color.ui false`.
-  So those recordings must be made again to gain color.
-- **What the recorder needed**:
-  a scenario waits for the words of a prompt whatever their color,
-  and the comparison masks a run time or a version that is printed in color.
-- **Trial**:
-  the `commit-named-files` recording of `package/git-policy/cli` made with a colored prompt,
-  Git's own colors and `bat` in place of `cat`,
-  in bash,
-  zsh with `zsh-syntax-highlighting`,
-  and fish.
-  The pictures are in
-  [the comparison page](terminal-recordings-with-color-compared.html).
-  Zsh and fish color commands,
-  options,
-  strings and existing files as they are typed.
-  Bash does not.
-  Fish refuses 28 typed lines in 23 of the recordings,
-  most of them for `$?`,
-  which zsh reads as bash does.
-- **A trap in zsh**:
-  `zsh-syntax-highlighting` colors nothing when it is loaded from a start file,
-  because `add-zle-hook-widget` gives up while the module `zsh/zle` is not loaded.
-  The trial hooked the two widgets by hand.
+### Palette
+
+The [Modus themes](https://github.com/protesilaos/modus-themes),
+Vivendi in dark mode and Operandi in light mode,
+in the player page and in new README pictures.
+Vivendi's background is `#000000`.
+Every color that prints text has a contrast of at least 7 to 1,
+and its six basic colors stand furthest apart of the palettes compared
+(GitHub High Contrast,
+Catppuccin Mocha,
+Dracula+ High Contrast and Solarized).
+
+### Why a palette is not enough
+
+A palette only colors text that a recording marks with a color,
+and 132 of the 152 README recordings in `asset/readme/` mark none.
+The recorded prompt is plain,
+bash does not color what is typed,
+`cat` prints plain text,
+and some scenarios turn Git's colors off with `color.ui false`.
+So those recordings must be made again to gain color.
+
+### What the recorder needed
+
+A scenario waits for the words of a prompt whatever their color,
+and the comparison masks a run time or a version that is printed in color.
+
+### Trial
+
+The `commit-named-files` recording of `package/git-policy/cli` made with a colored prompt,
+Git's own colors and `bat` in place of `cat`,
+in bash,
+zsh with `zsh-syntax-highlighting`,
+and fish.
+The pictures are in [the comparison page](terminal-recordings-with-color-compared.html).
+Zsh and fish color commands,
+options,
+strings and existing files as they are typed.
+Bash does not.
+Fish refuses 28 typed lines in 23 of the recordings,
+most of them for `$?`,
+which zsh reads as bash does.
+
+### A trap in zsh
+
+`zsh-syntax-highlighting` colors nothing when it is loaded from a start file,
+because `add-zle-hook-widget` gives up while the module `zsh/zle` is not loaded.
+The recorder's start file loads that module first
+([the record](../troubleshooting/zsh-syntax-highlighting-colors-nothing-when-loaded-from-a-start-file.md)).
+
+## One scenario in every shell
+
+**Written by Claude** on 2026-12-31,
+to carry out the owner's decision on every shell with `async-prompt`.
+Built in `package/terminal-recording/recorder` and `package/terminal-recording/readme-images`.
+
+### Which shells
+
+A scenario without `shell` is recorded in bash,
+zsh,
+fish and pwsh,
+and one that names a shell only in that one,
+because it is about that shell.
+The files are named `<name>-in-<shell>.cast`.
+
+### Sample setup
+
+Bash runs the scenario's `.bashrc` once and then starts the recorded shell in its place,
+so the folder and the variables carry over and no setup is written four times.
+Aliases and functions do not carry over,
+so those scenarios now put a command file on `PATH`.
+
+### The prompt
+
+`async-prompt` is built from the checkout and staged beside the recorded program,
+and each shell's start file loads it the way its README says.
+
+### Waiting for the prompt
+
+A new step `waitForPrompt` takes the place of waiting for `recorder@recording:~$ `.
+`async-prompt` draws a prompt again when a late part arrives,
+so the step only counts a prompt drawn after the last Enter.
+
+### Commands that differ
+
+A `type` step may give another text for a shell,
+such as `$status` in fish and `$LASTEXITCODE` in pwsh for `$?`.
+
+### Leaving the shell
+
+Plain `exit` ends PowerShell with 0 whatever the last command returned,
+so a scenario that expects a failure types `exit $LASTEXITCODE` there.
+
+### Comparing replays
+
+When late parts arrive differs from run to run,
+and with it the raw output.
+So the check compares what the terminal shows,
+as `asciinema convert` writes it to text,
+with the masks over clocks and durations.
+
+### What a README shows
+
+The zsh picture directly,
+the other shells in a collapsed section under it.
+A picture compresses to about 7 kB,
+so all shells can have pictures.
 
 ## Open questions
 

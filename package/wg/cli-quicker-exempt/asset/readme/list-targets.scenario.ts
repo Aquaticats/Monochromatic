@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  The recorded user's app slice in the sample cgroup tree, and in procfs.
  */
 const APP_SLICE =
@@ -41,33 +36,37 @@ const FIREFOX_PROCESS = '4321';
 const STEAM_PROCESS = '8765';
 
 /**
- Shell start-up that places an invented cgroup tree and procfs tree, mounts
- them where `list-targets` reads them, and starts an interactive shell in a
- private user and mount namespace before the first prompt.
-
- @returns `.bashrc` text for the sample file
+ Shell start-up that places an invented cgroup tree and procfs tree in the home
+ folder, and puts the command of the same name before the real one on `PATH`.
  */
-function bashrcWithSampleTrees(): string {
-  return [
-    "exec /usr/bin/unshare --user --map-root-user --mount --propagation private /bin/bash --noprofile --norc -c '",
-    'set -e',
-    String.raw`export PS1="recorder@recording:\w\$ "`,
-    'sample="$HOME/sample"',
-    'app="$sample/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice"',
-    String.raw`mkdir -p "$app/pi-a.service" "$app/app-monochromatic\\x2dupdates.slice" "$app/app-firefox@a.service" "$app/app-steam@a.service"`,
-    'ln -s cgroup/user.slice/user-1000.slice/user@1000.service/app.slice "$sample/app.slice"',
-    `mkdir -p "$sample/proc/${FIREFOX_PROCESS}" "$sample/proc/${STEAM_PROCESS}"`,
-    `ln -s /usr/lib/firefox/firefox "$sample/proc/${FIREFOX_PROCESS}/exe"`,
-    `ln -s /usr/bin/sleep "$sample/proc/${STEAM_PROCESS}/exe"`,
-    `printf "0::${FIREFOX_CGROUP}\\n" > "$sample/proc/${FIREFOX_PROCESS}/cgroup"`,
-    `printf "0::${STEAM_CGROUP}\\n" > "$sample/proc/${STEAM_PROCESS}/cgroup"`,
-    'mount --bind "$sample/cgroup" /sys/fs/cgroup',
-    'mount --bind "$sample/proc" /proc',
-    'exec /bin/bash --noprofile --norc -i',
-    "'",
-    '',
-  ].join('\n',);
-}
+const HOME_BASHRC = [
+  'app="$HOME/sample/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice"',
+  String.raw`mkdir -p "$app/pi-a.service" "$app/app-monochromatic\x2dupdates.slice" "$app/app-firefox@a.service" "$app/app-steam@a.service"`,
+  'ln -s cgroup/user.slice/user-1000.slice/user@1000.service/app.slice "$HOME/sample/app.slice"',
+  `mkdir -p "$HOME/sample/proc/${FIREFOX_PROCESS}" "$HOME/sample/proc/${STEAM_PROCESS}"`,
+  `ln -s /usr/lib/firefox/firefox "$HOME/sample/proc/${FIREFOX_PROCESS}/exe"`,
+  `ln -s /usr/bin/sleep "$HOME/sample/proc/${STEAM_PROCESS}/exe"`,
+  `printf "0::${FIREFOX_CGROUP}\\n" > "$HOME/sample/proc/${FIREFOX_PROCESS}/cgroup"`,
+  `printf "0::${STEAM_CGROUP}\\n" > "$HOME/sample/proc/${STEAM_PROCESS}/cgroup"`,
+  'chmod +x "$HOME/bin/wg-quicker-exempt"',
+  'export PATH="$HOME/bin:$PATH"',
+  '',
+].join('\n',);
+
+/**
+ Runs the real command with the sample trees where it reads them, in a private
+ user and mount namespace. The shell itself keeps the real `/proc`, which it
+ and its prompt need.
+ */
+const COMMAND_IN_SAMPLE_TREES = [
+  '#!/bin/sh',
+  "exec unshare --user --map-root-user --mount --propagation private /bin/sh -c '",
+  '  mount --bind "$HOME/sample/cgroup" /sys/fs/cgroup',
+  '  mount --bind "$HOME/sample/proc" /proc',
+  '  exec /recording/input/bin/wg-quicker-exempt "$@"',
+  "' sh \"$@\"",
+  '',
+].join('\n',);
 
 /**
  What the recorder types and waits for.
@@ -80,40 +79,41 @@ const scenario: Scenario = {
   sampleFiles: [
     {
       path: '.bashrc',
-      content: bashrcWithSampleTrees(),
+      content: HOME_BASHRC,
+    },
+    {
+      path: 'bin/wg-quicker-exempt',
+      content: COMMAND_IN_SAMPLE_TREES,
     },
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'ls -1 --quoting-style=literal ~/sample/app.slice',
+      // The slash makes fish's ls list the folder behind the link too.
+      text: 'ls -1 --quoting-style=literal ~/sample/app.slice/',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the cgroup names',
     },
     {
       kind: 'type',
-      text: 'cat /proc/*/cgroup',
+      text: 'bat ~/sample/proc/*/cgroup',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the process cgroups',
     },
     {
       kind: 'type',
-      text: String.raw`find /proc -name exe -printf '%p -> %l\n' | sort`,
+      text: String.raw`find ~/sample/proc -name exe -printf '%p -> %l\n' | sort`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the process executables',
     },
     {
@@ -121,8 +121,7 @@ const scenario: Scenario = {
       text: 'wg-quicker-exempt list-targets 1000',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the listing',
       readingPauseMs: 1_500,
     },
