@@ -179,10 +179,8 @@ pub fn help_error(arguments: &[OsString]) -> Option<Error> {
         // ```ts
         // const text = argument.toString('utf8'); if (!text) return undefined;
         // ```
-        match argument.to_str() {
-            Some(text) => words.push(text.to_owned()),
-            None => return None,
-        }
+        let text: &str = argument.to_str()?;
+        words.push(text.to_owned());
     }
     let filtered: Vec<String> = strip_global_flags(words.as_slice());
     // What: `Vec::with_capacity(filtered.len() + 1)` leaves room for the program name clap expects first.
@@ -200,7 +198,7 @@ pub fn help_error(arguments: &[OsString]) -> Option<Error> {
     // return parsed.error.kind === 'help' ? parsed.error : undefined;
     // ```
     match command().try_get_matches_from(argv) {
-        Ok(_matches) => None,
+        Ok(_matches) => return None,
         Err(error) => {
             if error.kind() == ErrorKind::DisplayHelp {
                 if is_scan_line(filtered.as_slice())

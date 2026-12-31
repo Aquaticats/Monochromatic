@@ -98,6 +98,7 @@ Run the mvm suite through it:
 MVM_PROGRAM_UNDER_TEST="$PWD/package/mvm/cli-rust/target/release/mvm" pants --no-pantsd export-codegen //package/mvm/cli:test.unit
 ```
 
-Its speed test compares `mvm --help` answered by this program with `node package/mvm/cli/src/cli.ts --help` directly,
+Its speed test compares a call it hands over (`mvm --version`,
+which today's program refuses) with the same call to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and holds the program to at most `1.25` times the direct program's time.
