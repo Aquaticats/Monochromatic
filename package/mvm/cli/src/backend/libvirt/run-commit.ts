@@ -49,6 +49,7 @@ import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
  ```
  */
 export async function libvirtRunCommit({
+  commit,
   memoryGiB,
   name,
   needs,
@@ -58,6 +59,7 @@ export async function libvirtRunCommit({
   vcpus,
   words,
 }: {
+  readonly commit?: string;
   readonly memoryGiB?: number;
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -75,6 +77,7 @@ export async function libvirtRunCommit({
    */
   const outcome = await runCommitWithPorts({
     args: {
+      ...(commit === undefined ? {} : { commit, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),
