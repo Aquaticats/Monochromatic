@@ -1,0 +1,1106 @@
+device,case,rounds,median_ratio,control_spread,paired_min,paired_max,control_min,control_max
+Ryzen 9 7950X,cues-aac.mka,9,0.327,1.152,0.221,0.523,0.630,1.293
+Ryzen 9 7950X,film-with-uncompressed-picture-and-sound.mkv,9,0.121,1.040,0.073,0.401,0.931,1.095
+Ryzen 9 7950X,first-sound.mkv,9,0.355,1.054,0.250,0.398,0.674,1.166
+Ryzen 9 7950X,generated/aiff-adpcm_ima_qt.aifc,9,0.282,1.002,0.222,0.318,0.875,1.043
+Ryzen 9 7950X,generated/aiff-pcm_alaw.aifc,9,0.135,1.006,0.110,0.264,0.817,1.186
+Ryzen 9 7950X,generated/aiff-pcm_f32be.aifc,9,0.172,1.000,0.122,0.227,0.970,1.194
+Ryzen 9 7950X,generated/aiff-pcm_f64be.aifc,9,0.178,1.001,0.145,0.214,0.988,1.138
+Ryzen 9 7950X,generated/aiff-pcm_mulaw.aifc,9,0.143,1.046,0.123,0.225,0.866,1.340
+Ryzen 9 7950X,generated/aiff-pcm_s16be.aifc,9,0.168,1.035,0.114,0.209,0.774,1.214
+Ryzen 9 7950X,generated/aiff-pcm_s16le.aifc,9,0.185,1.034,0.109,0.395,0.798,1.456
+Ryzen 9 7950X,generated/aiff-pcm_s24be.aifc,9,0.166,1.004,0.100,0.209,0.897,1.159
+Ryzen 9 7950X,generated/aiff-pcm_s32be.aifc,9,0.139,1.018,0.107,0.161,0.635,1.207
+Ryzen 9 7950X,generated/aiff-pcm_s8.aifc,9,0.145,1.115,0.132,0.208,0.700,1.131
+Ryzen 9 7950X,generated/apeafter-tone-aac.caf,9,0.461,1.025,0.328,0.554,0.722,1.259
+Ryzen 9 7950X,generated/apeafter-tone-flac.oga,9,0.428,1.001,0.376,0.668,0.837,1.085
+Ryzen 9 7950X,generated/apeafter-tone.aac,9,0.368,1.029,0.306,0.547,0.850,1.108
+Ryzen 9 7950X,generated/apeafter-tone.aac.m4a,9,0.263,1.004,0.212,0.278,0.558,1.352
+Ryzen 9 7950X,generated/apeafter-tone.flac,9,0.248,1.037,0.225,0.266,0.951,1.133
+Ryzen 9 7950X,generated/apeafter-tone.mka,9,0.405,1.003,0.257,0.457,0.949,1.356
+Ryzen 9 7950X,generated/apeafter-tone.mp3,9,0.271,1.036,0.150,0.329,0.723,1.774
+Ryzen 9 7950X,generated/apeafter-tone.ogg,9,0.199,1.016,0.158,0.225,0.795,1.324
+Ryzen 9 7950X,generated/apeafter-tone.opus,9,0.431,1.040,0.357,0.474,0.709,1.137
+Ryzen 9 7950X,generated/apeafter-tone.wav,9,0.285,1.056,0.235,0.317,0.938,1.099
+Ryzen 9 7950X,generated/apebefore-tone-aac.caf,9,0.212,1.004,0.169,1.234,0.886,1.226
+Ryzen 9 7950X,generated/apebefore-tone-flac.oga,9,0.309,1.030,0.230,0.501,0.465,1.236
+Ryzen 9 7950X,generated/apebefore-tone.aac,9,0.364,1.037,0.176,0.758,0.957,2.606
+Ryzen 9 7950X,generated/apebefore-tone.aac.m4a,9,0.256,1.029,0.202,0.286,0.902,1.489
+Ryzen 9 7950X,generated/apebefore-tone.flac,9,0.255,1.053,0.188,0.360,0.716,1.365
+Ryzen 9 7950X,generated/apebefore-tone.mka,9,0.411,1.031,0.237,0.713,0.798,2.489
+Ryzen 9 7950X,generated/apebefore-tone.mp3,9,0.268,1.005,0.251,0.310,0.908,1.085
+Ryzen 9 7950X,generated/apebefore-tone.ogg,9,0.165,1.041,0.108,0.181,0.828,1.466
+Ryzen 9 7950X,generated/apebefore-tone.opus,9,0.274,1.021,0.231,0.523,0.857,1.333
+Ryzen 9 7950X,generated/apebefore-tone.wav,9,0.355,1.001,0.259,0.524,0.921,1.718
+Ryzen 9 7950X,generated/caf-aac.m4a,9,0.276,1.127,0.162,0.364,0.682,1.200
+Ryzen 9 7950X,generated/caf-adpcm_ima_qt.m4a,9,0.238,1.010,0.201,0.275,0.875,1.225
+Ryzen 9 7950X,generated/caf-alac.m4a,9,0.232,1.018,0.154,0.252,0.932,1.250
+Ryzen 9 7950X,generated/caf-flac.m4a,9,0.182,1.077,0.168,0.294,0.676,1.596
+Ryzen 9 7950X,generated/caf-libopus.m4a,9,0.265,1.020,0.186,0.538,0.682,1.389
+Ryzen 9 7950X,generated/caf-pcm_alaw.m4a,9,0.211,1.001,0.144,0.271,0.774,1.236
+Ryzen 9 7950X,generated/caf-pcm_f32be.m4a,9,0.164,1.004,0.105,0.194,0.895,1.672
+Ryzen 9 7950X,generated/caf-pcm_f32le.m4a,9,0.192,1.012,0.121,0.216,0.692,1.197
+Ryzen 9 7950X,generated/caf-pcm_f64be.m4a,9,0.198,1.002,0.141,0.299,0.786,1.133
+Ryzen 9 7950X,generated/caf-pcm_mulaw.m4a,9,0.215,1.017,0.186,0.250,0.525,1.016
+Ryzen 9 7950X,generated/caf-pcm_s16be.m4a,9,0.170,1.096,0.107,0.309,0.931,1.493
+Ryzen 9 7950X,generated/caf-pcm_s16le.m4a,9,0.200,1.029,0.179,0.247,0.929,1.670
+Ryzen 9 7950X,generated/caf-pcm_s24be.m4a,9,0.177,1.001,0.115,0.214,0.939,1.192
+Ryzen 9 7950X,generated/caf-pcm_s24le.m4a,9,0.179,1.003,0.156,0.317,0.699,1.025
+Ryzen 9 7950X,generated/caf-pcm_s32le.m4a,9,0.168,1.014,0.059,0.179,0.336,1.966
+Ryzen 9 7950X,generated/caf-pcm_s8.m4a,9,0.276,1.010,0.255,7.773,0.957,1.045
+Ryzen 9 7950X,generated/caf-test-aac.m4a,9,0.214,1.011,0.095,0.226,0.928,3.485
+Ryzen 9 7950X,generated/chain-tone.flac,9,0.273,1.011,0.237,0.549,0.825,1.096
+Ryzen 9 7950X,generated/chain-tone.mp3,9,0.284,1.059,0.184,0.337,0.317,1.416
+Ryzen 9 7950X,generated/chain-tone.ogg,9,0.192,1.039,0.172,0.284,0.817,1.264
+Ryzen 9 7950X,generated/chain-tone.opus,9,0.372,1.004,0.280,0.644,0.617,1.148
+Ryzen 9 7950X,generated/flac-5.1.flac,9,0.292,1.150,0.126,0.370,0.434,1.309
+Ryzen 9 7950X,generated/flac-flac.flac,9,0.254,1.139,0.145,0.554,0.964,1.759
+Ryzen 9 7950X,generated/id3-ogg-flac.oga,9,0.296,1.012,0.244,0.423,0.960,1.264
+Ryzen 9 7950X,generated/id3-pcm.aifc,9,0.235,1.025,0.173,0.291,0.774,1.541
+Ryzen 9 7950X,generated/id3-seek.mp2,9,0.285,1.048,0.215,0.344,0.923,1.203
+Ryzen 9 7950X,generated/id3-slope.mp1,9,0.510,1.023,0.421,0.769,0.705,1.321
+Ryzen 9 7950X,generated/id3-tone.aac,9,0.404,1.046,0.255,0.438,0.698,1.375
+Ryzen 9 7950X,generated/id3-tone.aac.m4a,9,0.289,1.009,0.225,0.749,0.885,1.180
+Ryzen 9 7950X,generated/id3-tone.flac,9,0.282,1.072,0.250,0.340,0.823,1.300
+Ryzen 9 7950X,generated/id3-tone.mka,9,0.432,1.045,0.324,1.492,0.825,1.216
+Ryzen 9 7950X,generated/id3-tone.mp3,9,0.298,1.013,0.241,0.398,0.928,1.420
+Ryzen 9 7950X,generated/id3-tone.ogg,9,0.176,1.001,0.155,0.193,0.895,1.192
+Ryzen 9 7950X,generated/id3-tone.opus,9,0.265,1.020,0.227,0.347,0.731,1.264
+Ryzen 9 7950X,generated/id3-tone.wav,9,0.333,1.034,0.259,0.432,0.792,1.317
+Ryzen 9 7950X,generated/id3-tone.webm,9,0.376,1.022,0.294,0.476,0.866,1.548
+Ryzen 9 7950X,generated/id3v1after-tone-aac.caf,9,0.951,1.060,0.842,1.000,0.970,1.375
+Ryzen 9 7950X,generated/id3v1after-tone-flac.oga,9,0.471,1.071,0.252,0.837,0.443,2.442
+Ryzen 9 7950X,generated/id3v1after-tone.aac,9,0.479,1.005,0.359,0.569,0.735,1.364
+Ryzen 9 7950X,generated/id3v1after-tone.aac.m4a,9,0.335,1.070,0.185,0.395,0.826,1.055
+Ryzen 9 7950X,generated/id3v1after-tone.flac,9,0.367,1.093,0.246,0.421,0.802,1.274
+Ryzen 9 7950X,generated/id3v1after-tone.mka,9,0.435,1.029,0.318,0.486,0.807,1.178
+Ryzen 9 7950X,generated/id3v1after-tone.mp3,9,0.390,1.064,0.291,0.886,0.726,1.011
+Ryzen 9 7950X,generated/id3v1after-tone.ogg,9,0.152,1.132,0.077,0.360,0.517,1.519
+Ryzen 9 7950X,generated/id3v1after-tone.opus,9,0.442,1.007,0.224,0.963,0.702,1.239
+Ryzen 9 7950X,generated/id3v1after-tone.wav,9,0.395,1.110,0.222,0.702,0.515,1.733
+Ryzen 9 7950X,generated/libflac.oga,9,0.281,1.038,0.252,0.369,0.834,1.144
+Ryzen 9 7950X,generated/long.oga,9,0.509,1.030,0.450,0.529,0.920,1.125
+Ryzen 9 7950X,generated/matroska-aac.mka,9,0.420,1.022,0.278,0.696,0.500,1.563
+Ryzen 9 7950X,generated/matroska-ac3.mka,9,0.402,1.024,0.390,0.479,0.731,1.252
+Ryzen 9 7950X,generated/matroska-adpcm_ima_wav.mka,9,0.423,1.036,0.392,0.555,0.634,1.058
+Ryzen 9 7950X,generated/matroska-adpcm_ms.mka,9,0.417,1.033,0.361,0.467,0.876,1.241
+Ryzen 9 7950X,generated/matroska-alac.mka,9,0.434,1.022,0.395,0.449,0.933,1.075
+Ryzen 9 7950X,generated/matroska-eac3.mka,9,0.421,1.008,0.307,1.192,0.646,1.119
+Ryzen 9 7950X,generated/matroska-flac.mka,9,0.292,1.088,0.219,0.912,0.443,1.791
+Ryzen 9 7950X,generated/matroska-libmp3lame.mka,9,0.429,1.043,0.322,0.695,0.954,1.617
+Ryzen 9 7950X,generated/matroska-libopus.mka,9,0.426,1.048,0.414,0.460,0.857,1.450
+Ryzen 9 7950X,generated/matroska-libvorbis.mka,9,0.402,1.020,0.273,0.471,0.886,1.262
+Ryzen 9 7950X,generated/matroska-mp2.mka,9,0.429,1.002,0.404,0.442,0.891,1.040
+Ryzen 9 7950X,generated/matroska-pcm_f32le.mka,9,0.428,1.035,0.404,0.448,0.941,1.118
+Ryzen 9 7950X,generated/matroska-pcm_mulaw.mka,9,0.380,1.026,0.269,0.415,0.731,1.128
+Ryzen 9 7950X,generated/matroska-pcm_s16be.mka,9,0.414,1.017,0.378,0.955,0.814,1.206
+Ryzen 9 7950X,generated/matroska-pcm_s16le.mka,9,0.445,1.006,0.381,1.608,0.804,1.216
+Ryzen 9 7950X,generated/matroska-pcm_s24le.mka,9,0.449,1.196,0.329,0.949,0.787,1.631
+Ryzen 9 7950X,generated/matroska-pcm_u8.mka,9,0.462,1.027,0.413,0.600,0.874,1.301
+Ryzen 9 7950X,generated/mkv-live.mka,9,0.404,1.001,0.268,0.441,0.925,1.086
+Ryzen 9 7950X,generated/mov-aac.m4a,9,0.194,1.022,0.123,0.223,0.758,1.325
+Ryzen 9 7950X,generated/mov-adpcm_ima_qt.m4a,9,0.183,1.037,0.143,0.269,0.858,1.270
+Ryzen 9 7950X,generated/mov-alac.m4a,9,0.208,1.010,0.130,0.277,0.808,1.165
+Ryzen 9 7950X,generated/mov-flac.m4a,9,0.263,1.005,0.217,0.465,0.720,1.556
+Ryzen 9 7950X,generated/mov-libmp3lame.m4a,9,0.175,1.018,0.153,0.207,0.826,1.110
+Ryzen 9 7950X,generated/mov-pcm_alaw.m4a,9,0.190,1.026,0.129,0.218,0.547,1.087
+Ryzen 9 7950X,generated/mov-pcm_f32be.m4a,9,0.166,1.001,0.122,0.192,0.793,1.000
+Ryzen 9 7950X,generated/mov-pcm_mulaw.m4a,9,0.194,1.006,0.111,0.221,0.792,1.084
+Ryzen 9 7950X,generated/mov-pcm_s16be.m4a,9,0.185,1.018,0.140,0.203,0.826,1.065
+Ryzen 9 7950X,generated/mov-pcm_s16le.m4a,9,0.178,1.016,0.125,0.204,0.572,1.722
+Ryzen 9 7950X,generated/mov-pcm_s24le.m4a,9,0.159,1.021,0.126,0.183,0.907,1.211
+Ryzen 9 7950X,generated/mp4-aac.mp4,9,0.250,1.018,0.206,0.284,0.893,1.556
+Ryzen 9 7950X,generated/mp4-ac3.mp4,9,0.236,1.071,0.192,0.364,0.735,1.205
+Ryzen 9 7950X,generated/mp4-alac.mp4,9,0.245,1.066,0.170,0.601,0.843,1.942
+Ryzen 9 7950X,generated/mp4-faststart-cover.m4a,9,0.261,1.006,0.234,0.342,0.924,1.431
+Ryzen 9 7950X,generated/mp4-flac.mp4,9,0.233,1.058,0.218,0.255,0.656,1.195
+Ryzen 9 7950X,generated/mp4-fragmented-alac.m4a,9,0.256,1.068,0.192,0.281,0.909,1.729
+Ryzen 9 7950X,generated/mp4-fragmented.m4a,9,0.248,1.050,0.183,0.283,0.872,1.318
+Ryzen 9 7950X,generated/mp4-libmp3lame.mp4,9,0.245,1.022,0.215,0.286,0.822,1.167
+Ryzen 9 7950X,generated/mp4-libopus.mp4,9,0.232,1.052,0.173,0.325,0.757,1.262
+Ryzen 9 7950X,generated/mp4-libvorbis.mp4,9,0.252,1.101,0.177,0.283,0.832,1.238
+Ryzen 9 7950X,generated/mp4-mp2.mp4,9,0.250,1.018,0.167,0.326,0.910,1.211
+Ryzen 9 7950X,generated/mp4-pcm_f32le.mp4,9,0.233,1.011,0.186,0.245,0.849,1.066
+Ryzen 9 7950X,generated/mp4-pcm_s16le.mp4,9,0.219,1.018,0.152,0.271,0.888,1.209
+Ryzen 9 7950X,generated/mp4-pcm_s24be.mp4,9,0.224,1.032,0.127,0.321,0.868,1.989
+Ryzen 9 7950X,generated/ogg-5.1.ogg,9,0.188,1.032,0.163,0.278,0.789,1.315
+Ryzen 9 7950X,generated/ogg-flac.oga,9,0.295,1.010,0.210,0.349,0.569,1.462
+Ryzen 9 7950X,generated/ogg-libmp3lame.oga,9,0.261,1.023,0.227,0.308,0.875,1.316
+Ryzen 9 7950X,generated/ogg-libopus.oga,9,0.274,1.018,0.231,0.302,0.950,1.233
+Ryzen 9 7950X,generated/ogg-libspeex.oga,9,0.181,1.014,0.168,0.200,0.875,1.125
+Ryzen 9 7950X,generated/ogg-libvorbis.oga,9,0.176,1.210,0.138,0.217,0.718,1.105
+Ryzen 9 7950X,generated/ogg-pcm_s16le.oga,9,0.182,1.015,0.158,0.316,0.800,1.750
+Ryzen 9 7950X,generated/opus-5.1.ogg,9,0.287,1.040,0.229,0.320,0.903,1.174
+Ryzen 9 7950X,generated/pad-seek.mp2,9,0.328,1.062,0.220,0.389,0.787,1.296
+Ryzen 9 7950X,generated/pad-slope.mp1,9,0.488,1.021,0.456,0.560,0.948,1.129
+Ryzen 9 7950X,generated/pad-tone.aac,9,0.374,1.113,0.258,0.491,0.658,1.810
+Ryzen 9 7950X,generated/pad-tone.aac.m4a,9,0.226,1.108,0.174,0.290,0.872,1.135
+Ryzen 9 7950X,generated/pad-tone.flac,9,0.287,1.010,0.242,0.315,0.927,1.181
+Ryzen 9 7950X,generated/pad-tone.mka,9,0.411,1.032,0.373,0.626,0.838,1.185
+Ryzen 9 7950X,generated/pad-tone.mp3,9,0.283,1.015,0.189,0.312,0.705,1.357
+Ryzen 9 7950X,generated/pad-tone.ogg,9,0.175,1.010,0.119,0.187,0.596,1.041
+Ryzen 9 7950X,generated/pad-tone.opus,9,0.285,1.007,0.273,0.329,0.977,1.139
+Ryzen 9 7950X,generated/pad-tone.wav,9,0.358,1.003,0.224,0.397,0.779,1.083
+Ryzen 9 7950X,generated/pad-tone.webm,9,0.364,1.008,0.307,0.516,0.813,1.410
+Ryzen 9 7950X,generated/quicktime-no-ftyp.m4a,9,0.026,1.013,0.022,0.030,0.857,1.252
+Ryzen 9 7950X,generated/stream-caf-adpcm_ima_qt.m4a,9,0.692,1.253,0.529,0.895,0.941,1.375
+Ryzen 9 7950X,generated/stream-caf-pcm_s16be.m4a,9,0.617,1.006,0.364,0.756,0.731,1.556
+Ryzen 9 7950X,generated/w64-pcm_s16le.wav,9,0.003,1.052,0.003,0.004,0.872,1.133
+Ryzen 9 7950X,generated/wav-5.1.wav,9,0.289,1.001,0.230,0.344,0.845,1.381
+Ryzen 9 7950X,generated/wav-aac.wav,9,0.336,1.007,0.303,0.407,0.784,1.444
+Ryzen 9 7950X,generated/wav-adpcm_ima_wav.wav,9,0.289,1.046,0.243,0.491,0.826,1.087
+Ryzen 9 7950X,generated/wav-adpcm_ms.wav,9,0.307,1.046,0.254,0.410,0.928,1.250
+Ryzen 9 7950X,generated/wav-adpcm_yamaha.wav,9,0.368,1.013,0.218,0.387,0.423,1.069
+Ryzen 9 7950X,generated/wav-flac.wav,9,0.385,1.005,0.289,0.419,0.625,1.452
+Ryzen 9 7950X,generated/wav-libmp3lame.wav,9,0.381,1.009,0.250,0.411,0.477,1.097
+Ryzen 9 7950X,generated/wav-libvorbis.wav,9,0.276,1.192,0.222,0.452,0.508,1.368
+Ryzen 9 7950X,generated/wav-mp2.wav,9,0.362,1.141,0.185,0.677,0.714,3.062
+Ryzen 9 7950X,generated/wav-pcm_alaw.wav,9,0.276,1.014,0.242,0.348,0.652,1.255
+Ryzen 9 7950X,generated/wav-pcm_f32le.wav,9,0.314,1.021,0.270,0.342,0.956,1.164
+Ryzen 9 7950X,generated/wav-pcm_f64le.wav,9,0.312,1.029,0.270,0.378,0.940,1.312
+Ryzen 9 7950X,generated/wav-pcm_mulaw.wav,9,0.289,1.000,0.231,0.527,0.940,1.077
+Ryzen 9 7950X,generated/wav-pcm_s16le.wav,9,0.298,1.024,0.249,0.346,0.745,1.084
+Ryzen 9 7950X,generated/wav-pcm_s24le.wav,9,0.280,1.023,0.234,0.391,0.750,1.267
+Ryzen 9 7950X,generated/wav-pcm_s32le.wav,9,0.260,1.270,0.221,0.364,0.639,1.226
+Ryzen 9 7950X,generated/wav-pcm_s64le.wav,9,0.288,1.077,0.156,0.428,0.374,1.217
+Ryzen 9 7950X,generated/wav-pcm_u8.wav,9,0.296,1.009,0.286,0.316,0.976,1.059
+Ryzen 9 7950X,generated/wav-rf64.wav,9,0.003,1.025,0.002,0.004,0.845,1.193
+Ryzen 9 7950X,generated/webm-libopus.webm,9,0.385,1.007,0.213,0.672,0.759,1.205
+Ryzen 9 7950X,generated/webm-libvorbis.webm,9,0.384,1.050,0.242,0.460,0.774,1.308
+Ryzen 9 7950X,generated/wide.oga,9,0.280,1.000,0.235,0.298,0.825,1.225
+Ryzen 9 7950X,halves-aac.mka,9,0.392,1.118,0.310,0.458,0.934,1.298
+Ryzen 9 7950X,integer-depth.wav,9,0.412,1.029,0.302,0.523,0.867,1.206
+Ryzen 9 7950X,invented-flac-768khz.flac,9,0.282,1.244,0.190,0.333,0.733,1.421
+Ryzen 9 7950X,invented-ima-adpcm-3bits.wav,9,0.306,1.004,0.179,0.329,0.959,1.071
+Ryzen 9 7950X,invented-matroska.mka,9,0.434,1.012,0.271,0.548,0.772,1.243
+Ryzen 9 7950X,loud-32-bit-mid-side.flac,9,0.153,1.129,0.117,0.236,0.906,1.333
+Ryzen 9 7950X,matroska-alac.mka,9,0.407,1.019,0.280,1.090,0.778,1.631
+Ryzen 9 7950X,matroska-libmp3lame.mka,9,0.421,1.052,0.198,0.465,0.307,2.032
+Ryzen 9 7950X,matroska-mp2.mka,9,0.437,1.017,0.352,0.490,0.685,1.224
+Ryzen 9 7950X,nosound.opus,9,0.302,1.021,0.215,0.969,0.713,1.496
+Ryzen 9 7950X,offset.opus,9,0.292,1.030,0.216,0.409,0.751,1.537
+Ryzen 9 7950X,picture-only.mkv,9,0.356,1.050,0.270,0.464,0.828,1.378
+Ryzen 9 7950X,picture-only.webm,9,0.351,1.087,0.220,0.483,0.789,2.026
+Ryzen 9 7950X,seek-8khz.mp3,9,0.268,1.062,0.224,0.317,0.811,1.226
+Ryzen 9 7950X,seek.aac,9,0.358,1.015,0.251,0.412,0.762,1.577
+Ryzen 9 7950X,seek.aac.m4a,9,0.209,1.101,0.144,0.307,0.603,0.991
+Ryzen 9 7950X,seek.alac.m4a,9,0.177,1.067,0.105,0.322,0.734,0.991
+Ryzen 9 7950X,seek.flac,9,0.226,1.030,0.136,0.284,0.770,1.940
+Ryzen 9 7950X,seek.mka,9,0.430,1.015,0.388,0.498,0.881,1.189
+Ryzen 9 7950X,seek.mp2,9,0.278,1.006,0.193,0.327,0.955,1.063
+Ryzen 9 7950X,seek.mp3,9,0.241,1.040,0.135,0.302,0.828,1.211
+Ryzen 9 7950X,seek.ogg,9,0.256,1.067,0.216,0.306,0.813,1.311
+Ryzen 9 7950X,seek.opus,9,0.286,1.001,0.249,0.301,0.879,1.191
+Ryzen 9 7950X,seek.wav,9,0.182,1.094,0.086,0.289,0.300,2.533
+Ryzen 9 7950X,seek.webm,9,0.387,1.030,0.255,0.719,0.845,2.148
+Ryzen 9 7950X,slope.mp1,9,0.445,1.008,0.406,0.463,0.952,1.328
+Ryzen 9 7950X,test-pattern-with-sound.webm,9,0.417,1.063,0.383,0.500,0.911,1.266
+Ryzen 9 7950X,ticks.he-aac-v2.m4a,9,0.257,1.134,0.168,0.983,0.548,1.965
+Ryzen 9 7950X,tone-aac.caf,9,0.388,1.072,0.116,1.000,0.633,2.324
+Ryzen 9 7950X,tone-alac.caf,9,0.250,1.004,0.107,0.287,0.437,4.185
+Ryzen 9 7950X,tone-cover.flac,9,0.284,1.069,0.135,0.873,0.729,2.634
+Ryzen 9 7950X,tone-cover.m4a,9,0.323,1.131,0.135,0.716,0.291,1.152
+Ryzen 9 7950X,tone-flac.oga,9,0.305,1.063,0.147,0.407,0.528,1.375
+Ryzen 9 7950X,tone-ima.caf,9,0.231,1.007,0.161,0.243,0.896,1.525
+Ryzen 9 7950X,tone-opus.mp4,9,0.235,1.005,0.190,0.273,0.676,1.121
+Ryzen 9 7950X,tone-short-2.5.mka,9,0.420,1.045,0.387,0.487,0.988,1.153
+Ryzen 9 7950X,tone-short-2.5.mp4,9,0.218,1.059,0.111,0.294,0.604,1.061
+Ryzen 9 7950X,tone-short-2.5.opus,9,0.222,1.027,0.194,0.262,0.891,1.156
+Ryzen 9 7950X,tone.aac,9,0.353,1.005,0.333,0.438,0.881,1.169
+Ryzen 9 7950X,tone.aac.m4a,9,0.273,1.013,0.191,0.743,0.892,1.779
+Ryzen 9 7950X,tone.alac.m4a,9,0.256,1.032,0.179,0.279,0.684,1.127
+Ryzen 9 7950X,tone.flac,9,0.282,1.109,0.146,0.787,0.918,1.514
+Ryzen 9 7950X,tone.he-aac.m4a,9,0.236,1.076,0.163,0.261,0.791,1.117
+Ryzen 9 7950X,tone.mka,9,0.435,1.052,0.286,0.669,0.876,1.504
+Ryzen 9 7950X,tone.mkv,9,0.389,1.086,0.221,0.473,0.893,2.250
+Ryzen 9 7950X,tone.mp2,9,0.275,1.013,0.147,0.309,0.433,1.136
+Ryzen 9 7950X,tone.mp3,9,0.268,1.011,0.220,0.307,0.697,1.136
+Ryzen 9 7950X,tone.ogg,9,0.168,1.037,0.143,0.180,0.940,1.172
+Ryzen 9 7950X,tone.opus,9,0.280,1.043,0.230,0.316,0.926,1.263
+Ryzen 9 7950X,tone.wav,9,0.250,1.015,0.155,0.424,0.602,1.731
+Ryzen 9 7950X,tone.webm,9,0.433,1.003,0.296,0.658,0.863,1.162
+Ryzen 9 7950X,unfinished-matroska.mka,9,0.405,1.005,0.331,0.540,0.672,1.040
+Apple M1,cues-aac.mka,9,0.323,1.007,0.301,0.351,0.836,1.048
+Apple M1,film-with-uncompressed-picture-and-sound.mkv,9,0.127,1.001,0.126,0.128,0.990,1.007
+Apple M1,first-sound.mkv,9,0.337,1.005,0.333,0.348,0.995,1.011
+Apple M1,generated/aiff-adpcm_ima_qt.aifc,9,0.300,1.001,0.275,0.292,1.000,1.125
+Apple M1,generated/aiff-pcm_alaw.aifc,9,0.149,1.001,0.147,0.152,0.985,1.000
+Apple M1,generated/aiff-pcm_f32be.aifc,9,0.126,1.007,0.123,0.135,0.989,1.023
+Apple M1,generated/aiff-pcm_f64be.aifc,9,0.151,1.000,0.144,0.160,0.974,1.013
+Apple M1,generated/aiff-pcm_mulaw.aifc,9,0.148,1.010,0.147,0.149,0.985,1.030
+Apple M1,generated/aiff-pcm_s16be.aifc,9,0.146,1.004,0.147,0.151,0.973,1.014
+Apple M1,generated/aiff-pcm_s16le.aifc,9,0.149,1.001,0.146,0.151,0.973,1.027
+Apple M1,generated/aiff-pcm_s24be.aifc,9,0.135,1.005,0.137,0.139,0.988,1.025
+Apple M1,generated/aiff-pcm_s32be.aifc,9,0.121,1.006,0.119,0.154,0.968,1.022
+Apple M1,generated/aiff-pcm_s8.aifc,9,0.156,1.005,0.157,0.162,0.986,1.044
+Apple M1,generated/apeafter-tone-aac.caf,9,0.365,1.002,0.355,0.367,0.968,1.033
+Apple M1,generated/apeafter-tone-flac.oga,9,0.391,1.001,0.389,0.394,0.990,1.005
+Apple M1,generated/apeafter-tone.aac,9,0.293,1.009,0.284,0.292,0.985,1.015
+Apple M1,generated/apeafter-tone.aac.m4a,9,0.249,1.001,0.243,0.256,0.990,1.020
+Apple M1,generated/apeafter-tone.flac,9,0.211,1.002,0.208,0.216,0.974,1.014
+Apple M1,generated/apeafter-tone.mka,9,0.360,1.004,0.356,0.361,0.992,1.008
+Apple M1,generated/apeafter-tone.mp3,9,0.212,1.001,0.206,0.211,0.988,1.012
+Apple M1,generated/apeafter-tone.ogg,9,0.212,1.000,0.209,0.214,0.986,1.004
+Apple M1,generated/apeafter-tone.opus,9,0.357,1.003,0.354,0.360,0.990,1.010
+Apple M1,generated/apeafter-tone.wav,9,0.226,1.002,0.224,0.227,0.987,1.013
+Apple M1,generated/apebefore-tone-aac.caf,9,0.167,1.005,0.170,0.173,0.986,1.029
+Apple M1,generated/apebefore-tone-flac.oga,9,0.264,1.001,0.264,0.265,0.990,1.005
+Apple M1,generated/apebefore-tone.aac,9,0.295,1.000,0.292,0.296,0.985,1.030
+Apple M1,generated/apebefore-tone.aac.m4a,9,0.247,1.005,0.248,0.251,1.000,1.019
+Apple M1,generated/apebefore-tone.flac,9,0.213,1.003,0.205,0.209,0.987,1.013
+Apple M1,generated/apebefore-tone.mka,9,0.358,1.001,0.361,0.364,0.992,1.008
+Apple M1,generated/apebefore-tone.mp3,9,0.213,1.006,0.202,0.220,0.976,1.025
+Apple M1,generated/apebefore-tone.ogg,9,0.178,1.000,0.177,0.182,0.989,1.004
+Apple M1,generated/apebefore-tone.opus,9,0.229,1.002,0.229,0.230,0.990,1.005
+Apple M1,generated/apebefore-tone.wav,9,0.251,1.003,0.243,0.259,0.986,1.014
+Apple M1,generated/caf-aac.m4a,9,0.279,1.001,0.300,0.300,1.000,1.000
+Apple M1,generated/caf-adpcm_ima_qt.m4a,9,0.183,1.015,0.178,0.183,0.970,1.015
+Apple M1,generated/caf-alac.m4a,9,0.191,1.011,0.194,0.197,0.985,1.031
+Apple M1,generated/caf-flac.m4a,9,0.192,1.007,0.197,0.198,0.985,1.031
+Apple M1,generated/caf-libopus.m4a,9,0.265,1.001,0.286,0.286,1.000,1.000
+Apple M1,generated/caf-pcm_alaw.m4a,9,0.175,1.008,0.173,0.178,0.985,1.029
+Apple M1,generated/caf-pcm_f32be.m4a,9,0.138,1.004,0.127,0.147,0.939,1.050
+Apple M1,generated/caf-pcm_f32le.m4a,9,0.139,1.002,0.133,0.144,0.989,1.022
+Apple M1,generated/caf-pcm_f64be.m4a,9,0.160,1.004,0.153,0.167,1.000,1.026
+Apple M1,generated/caf-pcm_mulaw.m4a,9,0.175,1.008,0.171,0.175,0.986,1.029
+Apple M1,generated/caf-pcm_s16be.m4a,9,0.161,1.003,0.158,0.162,0.974,1.027
+Apple M1,generated/caf-pcm_s16le.m4a,9,0.161,1.003,0.160,0.162,0.973,1.014
+Apple M1,generated/caf-pcm_s24be.m4a,9,0.145,1.002,0.144,0.146,0.988,1.012
+Apple M1,generated/caf-pcm_s24le.m4a,9,0.147,1.001,0.145,0.148,0.976,1.012
+Apple M1,generated/caf-pcm_s32le.m4a,9,0.132,1.007,0.133,0.135,0.978,1.023
+Apple M1,generated/caf-pcm_s8.m4a,9,0.298,1.001,0.304,0.318,1.000,1.045
+Apple M1,generated/caf-test-aac.m4a,9,0.169,1.002,0.168,0.186,0.985,1.016
+Apple M1,generated/chain-tone.flac,9,0.211,1.003,0.215,0.222,0.973,1.056
+Apple M1,generated/chain-tone.mp3,9,0.218,1.000,0.217,0.221,0.975,1.039
+Apple M1,generated/chain-tone.ogg,9,0.198,1.000,0.197,0.199,0.994,1.006
+Apple M1,generated/chain-tone.opus,9,0.306,1.002,0.304,0.309,0.996,1.009
+Apple M1,generated/flac-5.1.flac,9,0.238,1.001,0.230,0.248,0.988,1.037
+Apple M1,generated/flac-flac.flac,9,0.215,1.001,0.208,0.224,0.986,1.014
+Apple M1,generated/id3-ogg-flac.oga,9,0.267,1.002,0.265,0.267,0.995,1.016
+Apple M1,generated/id3-pcm.aifc,9,0.193,1.005,0.187,0.201,0.977,1.012
+Apple M1,generated/id3-seek.mp2,9,0.285,1.007,0.278,0.282,0.975,1.026
+Apple M1,generated/id3-slope.mp1,9,0.446,1.001,0.437,0.456,0.987,1.014
+Apple M1,generated/id3-tone.aac,9,0.342,1.005,0.333,0.351,0.973,1.027
+Apple M1,generated/id3-tone.aac.m4a,9,0.270,1.001,0.269,0.274,0.981,1.019
+Apple M1,generated/id3-tone.flac,9,0.237,1.003,0.228,0.242,0.965,1.012
+Apple M1,generated/id3-tone.mka,9,0.378,1.002,0.375,0.380,0.992,1.023
+Apple M1,generated/id3-tone.mp3,9,0.241,1.007,0.234,0.249,0.988,1.024
+Apple M1,generated/id3-tone.ogg,9,0.192,1.000,0.191,0.196,0.993,1.004
+Apple M1,generated/id3-tone.opus,9,0.248,1.001,0.246,0.248,0.986,1.005
+Apple M1,generated/id3-tone.wav,9,0.270,1.005,0.261,0.280,1.000,1.013
+Apple M1,generated/id3-tone.webm,9,0.380,1.001,0.375,0.400,0.984,1.016
+Apple M1,generated/id3v1after-tone-aac.caf,9,0.738,1.000,0.719,0.742,1.000,1.032
+Apple M1,generated/id3v1after-tone-flac.oga,9,0.416,1.001,0.413,0.429,0.995,1.005
+Apple M1,generated/id3v1after-tone.aac,9,0.391,1.001,0.385,0.398,0.975,1.012
+Apple M1,generated/id3v1after-tone.aac.m4a,9,0.322,1.005,0.322,0.323,0.983,1.009
+Apple M1,generated/id3v1after-tone.flac,9,0.307,1.004,0.300,0.313,0.989,1.022
+Apple M1,generated/id3v1after-tone.mka,9,0.410,1.004,0.399,0.416,0.993,1.000
+Apple M1,generated/id3v1after-tone.mp3,9,0.304,1.001,0.299,0.307,0.989,1.011
+Apple M1,generated/id3v1after-tone.ogg,9,0.239,1.001,0.239,0.240,0.997,1.007
+Apple M1,generated/id3v1after-tone.opus,9,0.386,1.001,0.379,0.389,0.912,1.009
+Apple M1,generated/id3v1after-tone.wav,9,0.324,1.002,0.318,0.331,0.967,1.011
+Apple M1,generated/libflac.oga,9,0.232,1.001,0.231,0.235,0.990,1.010
+Apple M1,generated/long.oga,9,0.503,1.000,0.503,0.504,0.999,1.003
+Apple M1,generated/matroska-aac.mka,9,0.365,1.003,0.359,0.370,0.992,1.016
+Apple M1,generated/matroska-ac3.mka,9,0.372,1.001,0.366,0.379,0.992,1.016
+Apple M1,generated/matroska-adpcm_ima_wav.mka,9,0.378,1.002,0.378,0.381,0.992,1.017
+Apple M1,generated/matroska-adpcm_ms.mka,9,0.380,1.004,0.378,0.383,0.983,1.009
+Apple M1,generated/matroska-alac.mka,9,0.373,1.001,0.367,0.379,0.984,1.008
+Apple M1,generated/matroska-eac3.mka,9,0.382,1.001,0.380,0.383,0.992,1.008
+Apple M1,generated/matroska-flac.mka,9,0.369,1.002,0.363,0.377,0.992,1.000
+Apple M1,generated/matroska-libmp3lame.mka,9,0.373,1.002,0.373,0.382,0.992,1.008
+Apple M1,generated/matroska-libopus.mka,9,0.371,1.005,0.367,0.373,0.992,1.025
+Apple M1,generated/matroska-libvorbis.mka,9,0.341,1.003,0.341,0.345,0.992,1.015
+Apple M1,generated/matroska-mp2.mka,9,0.381,1.006,0.380,0.397,0.992,1.008
+Apple M1,generated/matroska-pcm_f32le.mka,9,0.376,1.001,0.374,0.379,0.992,1.000
+Apple M1,generated/matroska-pcm_mulaw.mka,9,0.378,1.003,0.373,0.385,0.991,1.017
+Apple M1,generated/matroska-pcm_s16be.mka,9,0.376,1.001,0.374,0.379,0.984,1.008
+Apple M1,generated/matroska-pcm_s16le.mka,9,0.381,1.005,0.374,0.387,0.992,1.008
+Apple M1,generated/matroska-pcm_s24le.mka,9,0.375,1.000,0.369,0.387,0.976,1.008
+Apple M1,generated/matroska-pcm_u8.mka,9,0.392,1.001,0.393,0.398,0.991,1.009
+Apple M1,generated/mkv-live.mka,9,0.351,1.003,0.345,0.353,0.991,1.028
+Apple M1,generated/mov-aac.m4a,9,0.183,1.001,0.181,0.183,0.988,1.012
+Apple M1,generated/mov-adpcm_ima_qt.m4a,9,0.201,1.007,0.194,0.209,0.974,1.013
+Apple M1,generated/mov-alac.m4a,9,0.190,1.005,0.187,0.191,0.988,1.013
+Apple M1,generated/mov-flac.m4a,9,0.282,1.002,0.300,0.300,1.000,1.000
+Apple M1,generated/mov-libmp3lame.m4a,9,0.175,1.003,0.176,0.181,0.963,1.013
+Apple M1,generated/mov-pcm_alaw.m4a,9,0.174,1.006,0.169,0.171,0.976,1.012
+Apple M1,generated/mov-pcm_f32be.m4a,9,0.141,1.001,0.136,0.145,0.982,1.009
+Apple M1,generated/mov-pcm_mulaw.m4a,9,0.174,1.003,0.167,0.182,0.988,1.024
+Apple M1,generated/mov-pcm_s16be.m4a,9,0.163,1.004,0.163,0.165,0.978,1.022
+Apple M1,generated/mov-pcm_s16le.m4a,9,0.163,1.003,0.163,0.165,0.989,1.022
+Apple M1,generated/mov-pcm_s24le.m4a,9,0.149,1.005,0.142,0.167,0.929,1.020
+Apple M1,generated/mp4-aac.mp4,9,0.224,1.003,0.225,0.228,0.989,1.011
+Apple M1,generated/mp4-ac3.mp4,9,0.221,1.007,0.220,0.222,0.989,1.011
+Apple M1,generated/mp4-alac.mp4,9,0.224,1.002,0.217,0.230,0.978,1.011
+Apple M1,generated/mp4-faststart-cover.m4a,9,0.231,1.003,0.232,0.236,0.989,1.011
+Apple M1,generated/mp4-flac.mp4,9,0.225,1.001,0.227,0.230,0.989,1.022
+Apple M1,generated/mp4-fragmented-alac.m4a,9,0.231,1.007,0.227,0.230,0.978,1.011
+Apple M1,generated/mp4-fragmented.m4a,9,0.234,1.002,0.227,0.235,0.978,1.024
+Apple M1,generated/mp4-libmp3lame.mp4,9,0.227,1.000,0.222,0.227,0.989,1.023
+Apple M1,generated/mp4-libopus.mp4,9,0.218,1.004,0.219,0.221,0.989,1.011
+Apple M1,generated/mp4-libvorbis.mp4,9,0.232,1.010,0.228,0.253,0.979,1.011
+Apple M1,generated/mp4-mp2.mp4,9,0.220,1.006,0.215,0.220,0.989,1.011
+Apple M1,generated/mp4-pcm_f32le.mp4,9,0.191,1.000,0.193,0.195,0.991,1.018
+Apple M1,generated/mp4-pcm_s16le.mp4,9,0.221,1.004,0.219,0.242,0.979,1.011
+Apple M1,generated/mp4-pcm_s24be.mp4,9,0.203,1.004,0.201,0.204,0.981,1.019
+Apple M1,generated/ogg-5.1.ogg,9,0.210,1.000,0.207,0.211,0.991,1.003
+Apple M1,generated/ogg-flac.oga,9,0.248,1.004,0.245,0.252,0.989,1.000
+Apple M1,generated/ogg-libmp3lame.oga,9,0.298,1.002,0.270,0.278,1.000,1.056
+Apple M1,generated/ogg-libopus.oga,9,0.230,1.004,0.229,0.231,0.995,1.010
+Apple M1,generated/ogg-libspeex.oga,9,0.202,1.001,0.204,0.208,0.980,1.021
+Apple M1,generated/ogg-libvorbis.oga,9,0.179,1.002,0.178,0.179,0.996,1.011
+Apple M1,generated/ogg-pcm_s16le.oga,9,0.298,1.000,0.270,0.278,0.947,1.000
+Apple M1,generated/opus-5.1.ogg,9,0.232,1.001,0.231,0.232,0.996,1.008
+Apple M1,generated/pad-seek.mp2,9,0.257,1.002,0.252,0.260,0.985,1.015
+Apple M1,generated/pad-slope.mp1,9,0.453,1.015,0.441,0.464,1.000,1.016
+Apple M1,generated/pad-tone.aac,9,0.318,1.003,0.314,0.325,0.984,1.016
+Apple M1,generated/pad-tone.aac.m4a,9,0.264,1.005,0.260,0.265,0.980,1.021
+Apple M1,generated/pad-tone.flac,9,0.228,1.006,0.219,0.236,0.973,1.014
+Apple M1,generated/pad-tone.mka,9,0.372,1.002,0.369,0.379,1.000,1.025
+Apple M1,generated/pad-tone.mp3,9,0.232,1.003,0.229,0.234,0.974,1.013
+Apple M1,generated/pad-tone.ogg,9,0.181,1.001,0.179,0.183,0.996,1.007
+Apple M1,generated/pad-tone.opus,9,0.233,1.001,0.229,0.237,0.985,1.005
+Apple M1,generated/pad-tone.wav,9,0.272,1.006,0.266,0.283,0.984,1.016
+Apple M1,generated/pad-tone.webm,9,0.376,1.003,0.371,0.381,0.983,1.009
+Apple M1,generated/quicktime-no-ftyp.m4a,9,0.027,1.000,0.026,0.026,0.996,1.004
+Apple M1,generated/stream-caf-adpcm_ima_qt.m4a,9,0.518,1.001,0.500,0.522,1.000,1.087
+Apple M1,generated/stream-caf-pcm_s16be.m4a,9,0.529,1.002,0.522,0.545,0.957,1.045
+Apple M1,generated/w64-pcm_s16le.wav,9,0.004,1.000,0.004,0.004,0.999,1.025
+Apple M1,generated/wav-5.1.wav,9,0.234,1.001,0.231,0.236,0.986,1.028
+Apple M1,generated/wav-aac.wav,9,0.366,1.002,0.357,0.370,0.931,1.037
+Apple M1,generated/wav-adpcm_ima_wav.wav,9,0.233,1.007,0.227,0.232,0.972,1.014
+Apple M1,generated/wav-adpcm_ms.wav,9,0.238,1.006,0.229,0.246,1.000,1.029
+Apple M1,generated/wav-adpcm_yamaha.wav,9,0.375,1.001,0.370,0.370,1.000,1.000
+Apple M1,generated/wav-flac.wav,9,0.375,1.000,0.370,0.370,1.000,1.000
+Apple M1,generated/wav-libmp3lame.wav,9,0.375,1.001,0.370,0.370,1.000,1.000
+Apple M1,generated/wav-libvorbis.wav,9,0.381,1.001,0.370,0.370,1.000,1.000
+Apple M1,generated/wav-mp2.wav,9,0.376,1.001,0.370,0.370,1.000,1.000
+Apple M1,generated/wav-pcm_alaw.wav,9,0.232,1.003,0.227,0.232,0.986,1.014
+Apple M1,generated/wav-pcm_f32le.wav,9,0.247,1.004,0.239,0.254,1.000,1.014
+Apple M1,generated/wav-pcm_f64le.wav,9,0.249,1.003,0.239,0.257,0.972,1.014
+Apple M1,generated/wav-pcm_mulaw.wav,9,0.233,1.004,0.225,0.241,0.972,1.014
+Apple M1,generated/wav-pcm_s16le.wav,9,0.235,1.000,0.231,0.236,0.986,1.042
+Apple M1,generated/wav-pcm_s24le.wav,9,0.235,1.005,0.230,0.241,0.973,1.028
+Apple M1,generated/wav-pcm_s32le.wav,9,0.237,1.007,0.233,0.241,0.986,1.029
+Apple M1,generated/wav-pcm_s64le.wav,9,0.258,1.001,0.258,0.262,0.985,1.015
+Apple M1,generated/wav-pcm_u8.wav,9,0.235,1.000,0.233,0.239,0.973,1.029
+Apple M1,generated/wav-rf64.wav,9,0.004,1.000,0.004,0.004,0.999,1.003
+Apple M1,generated/webm-libopus.webm,9,0.362,1.006,0.358,0.365,0.983,1.025
+Apple M1,generated/webm-libvorbis.webm,9,0.337,1.002,0.331,0.342,0.985,1.016
+Apple M1,generated/wide.oga,9,0.314,1.000,0.311,0.316,0.998,1.019
+Apple M1,halves-aac.mka,9,0.380,1.005,0.379,0.384,1.000,1.016
+Apple M1,integer-depth.wav,9,0.318,1.005,0.307,0.341,0.971,1.015
+Apple M1,invented-flac-768khz.flac,9,0.231,1.006,0.227,0.234,0.986,1.029
+Apple M1,invented-ima-adpcm-3bits.wav,9,0.256,1.001,0.256,0.260,0.985,1.031
+Apple M1,invented-matroska.mka,9,0.399,1.002,0.395,0.405,0.987,1.019
+Apple M1,loud-32-bit-mid-side.flac,9,0.186,1.001,0.179,0.182,0.984,1.033
+Apple M1,matroska-alac.mka,9,0.381,1.002,0.380,0.385,0.983,1.008
+Apple M1,matroska-libmp3lame.mka,9,0.380,1.005,0.380,0.385,0.983,1.008
+Apple M1,matroska-mp2.mka,9,0.392,1.002,0.388,0.415,0.992,1.009
+Apple M1,nosound.opus,9,0.258,1.003,0.256,0.289,0.911,1.149
+Apple M1,offset.opus,9,0.241,1.000,0.241,0.247,0.990,1.005
+Apple M1,picture-only.mkv,9,0.331,1.004,0.330,0.335,0.991,1.009
+Apple M1,picture-only.webm,9,0.322,1.009,0.315,0.323,0.991,1.018
+Apple M1,seek-8khz.mp3,9,0.236,1.000,0.234,0.239,0.972,1.043
+Apple M1,seek.aac,9,0.332,1.002,0.328,0.336,0.985,1.015
+Apple M1,seek.aac.m4a,9,0.175,1.002,0.172,0.176,0.988,1.023
+Apple M1,seek.alac.m4a,9,0.151,1.003,0.149,0.151,0.980,1.020
+Apple M1,seek.flac,9,0.167,1.004,0.164,0.168,0.985,1.015
+Apple M1,seek.mka,9,0.370,1.000,0.363,0.376,0.992,1.033
+Apple M1,seek.mp2,9,0.239,1.011,0.234,0.241,0.985,1.000
+Apple M1,seek.mp3,9,0.165,1.009,0.156,0.174,0.986,1.014
+Apple M1,seek.ogg,9,0.253,1.001,0.250,0.256,0.990,1.006
+Apple M1,seek.opus,9,0.241,1.001,0.237,0.243,0.996,1.008
+Apple M1,seek.wav,9,0.185,1.003,0.179,0.197,0.984,1.033
+Apple M1,seek.webm,9,0.352,1.001,0.347,0.352,0.991,1.017
+Apple M1,slope.mp1,9,0.433,1.009,0.427,0.431,0.970,1.015
+Apple M1,test-pattern-with-sound.webm,9,0.374,1.003,0.370,0.379,0.993,1.007
+Apple M1,ticks.he-aac-v2.m4a,9,0.239,1.004,0.231,0.246,0.989,1.023
+Apple M1,tone-aac.caf,9,0.166,1.004,0.165,0.171,0.970,1.016
+Apple M1,tone-alac.caf,9,0.189,1.006,0.182,0.198,0.970,1.015
+Apple M1,tone-cover.flac,9,0.264,1.006,0.258,0.275,0.975,1.012
+Apple M1,tone-cover.m4a,9,0.340,1.004,0.340,0.343,0.981,1.010
+Apple M1,tone-flac.oga,9,0.267,1.002,0.263,0.267,0.989,1.011
+Apple M1,tone-ima.caf,9,0.180,1.001,0.180,0.186,0.985,1.031
+Apple M1,tone-opus.mp4,9,0.211,1.002,0.207,0.210,0.989,1.011
+Apple M1,tone-short-2.5.mka,9,0.365,1.002,0.358,0.366,1.000,1.016
+Apple M1,tone-short-2.5.mp4,9,0.202,1.008,0.204,0.206,0.980,1.010
+Apple M1,tone-short-2.5.opus,9,0.195,1.001,0.194,0.196,0.992,1.004
+Apple M1,tone.aac,9,0.317,1.003,0.315,0.323,0.984,1.033
+Apple M1,tone.aac.m4a,9,0.252,1.003,0.246,0.258,0.980,1.020
+Apple M1,tone.alac.m4a,9,0.249,1.004,0.244,0.256,0.990,1.010
+Apple M1,tone.flac,9,0.216,1.006,0.218,0.222,0.986,1.028
+Apple M1,tone.he-aac.m4a,9,0.211,1.001,0.206,0.216,1.000,1.011
+Apple M1,tone.mka,9,0.367,1.002,0.362,0.367,0.976,1.008
+Apple M1,tone.mkv,9,0.364,1.002,0.364,0.366,0.984,1.000
+Apple M1,tone.mp2,9,0.230,1.002,0.227,0.264,0.955,1.031
+Apple M1,tone.mp3,9,0.216,1.002,0.215,0.219,0.987,1.026
+Apple M1,tone.ogg,9,0.179,1.002,0.176,0.180,0.996,1.007
+Apple M1,tone.opus,9,0.232,1.001,0.232,0.234,0.995,1.005
+Apple M1,tone.wav,9,0.231,1.008,0.231,0.239,0.986,1.042
+Apple M1,tone.webm,9,0.365,1.002,0.363,0.366,0.992,1.008
+Apple M1,unfinished-matroska.mka,9,0.355,1.001,0.356,0.357,0.991,1.009
+Tensor G1 CPU 6,cues-aac.mka,9,0.344,1.004,0.330,0.353,0.919,1.022
+Tensor G1 CPU 6,film-with-uncompressed-picture-and-sound.mkv,9,0.176,1.003,0.175,0.183,0.968,1.010
+Tensor G1 CPU 6,first-sound.mkv,9,0.312,1.003,0.297,0.320,0.971,1.026
+Tensor G1 CPU 6,generated/aiff-adpcm_ima_qt.aifc,9,0.449,1.005,0.440,0.470,0.980,1.030
+Tensor G1 CPU 6,generated/aiff-pcm_alaw.aifc,9,0.262,1.011,0.254,0.282,0.973,1.077
+Tensor G1 CPU 6,generated/aiff-pcm_f32be.aifc,9,0.253,1.002,0.230,0.262,0.979,1.014
+Tensor G1 CPU 6,generated/aiff-pcm_f64be.aifc,9,0.266,1.002,0.259,0.276,0.981,1.020
+Tensor G1 CPU 6,generated/aiff-pcm_mulaw.aifc,9,0.271,1.003,0.264,0.277,0.986,1.045
+Tensor G1 CPU 6,generated/aiff-pcm_s16be.aifc,9,0.254,1.006,0.248,0.263,0.981,1.025
+Tensor G1 CPU 6,generated/aiff-pcm_s16le.aifc,9,0.256,1.004,0.247,0.268,0.976,1.020
+Tensor G1 CPU 6,generated/aiff-pcm_s24be.aifc,9,0.246,1.007,0.238,0.262,0.977,1.014
+Tensor G1 CPU 6,generated/aiff-pcm_s32be.aifc,9,0.235,1.010,0.225,0.251,0.982,1.013
+Tensor G1 CPU 6,generated/aiff-pcm_s8.aifc,9,0.264,1.010,0.253,0.270,0.975,1.026
+Tensor G1 CPU 6,generated/apeafter-tone-aac.caf,9,0.441,1.011,0.413,0.463,0.992,1.111
+Tensor G1 CPU 6,generated/apeafter-tone-flac.oga,9,0.279,1.001,0.262,0.287,0.962,1.016
+Tensor G1 CPU 6,generated/apeafter-tone.aac,9,0.491,1.002,0.484,0.499,0.976,1.027
+Tensor G1 CPU 6,generated/apeafter-tone.aac.m4a,9,0.313,1.002,0.302,0.334,0.983,1.014
+Tensor G1 CPU 6,generated/apeafter-tone.flac,9,0.322,1.001,0.300,0.349,0.968,1.016
+Tensor G1 CPU 6,generated/apeafter-tone.mka,9,0.377,1.006,0.374,0.392,0.974,1.014
+Tensor G1 CPU 6,generated/apeafter-tone.mp3,9,0.327,1.004,0.325,0.345,0.965,1.020
+Tensor G1 CPU 6,generated/apeafter-tone.ogg,9,0.191,1.005,0.171,0.203,0.975,1.023
+Tensor G1 CPU 6,generated/apeafter-tone.opus,9,0.239,1.010,0.222,0.254,0.983,1.021
+Tensor G1 CPU 6,generated/apeafter-tone.wav,9,0.315,1.003,0.306,0.334,0.977,1.072
+Tensor G1 CPU 6,generated/apebefore-tone-aac.caf,9,0.259,1.003,0.248,0.276,0.970,1.020
+Tensor G1 CPU 6,generated/apebefore-tone-flac.oga,9,0.225,1.003,0.211,0.231,0.979,1.026
+Tensor G1 CPU 6,generated/apebefore-tone.aac,9,0.500,1.015,0.480,0.522,0.941,1.021
+Tensor G1 CPU 6,generated/apebefore-tone.aac.m4a,9,0.324,1.004,0.305,0.335,0.981,1.045
+Tensor G1 CPU 6,generated/apebefore-tone.flac,9,0.321,1.008,0.318,0.347,0.980,1.037
+Tensor G1 CPU 6,generated/apebefore-tone.mka,9,0.378,1.007,0.369,0.391,0.971,1.032
+Tensor G1 CPU 6,generated/apebefore-tone.mp3,9,0.342,1.014,0.317,0.359,0.979,1.043
+Tensor G1 CPU 6,generated/apebefore-tone.ogg,9,0.164,1.002,0.153,0.171,0.987,1.027
+Tensor G1 CPU 6,generated/apebefore-tone.opus,9,0.186,1.016,0.172,0.192,0.826,1.038
+Tensor G1 CPU 6,generated/apebefore-tone.wav,9,0.408,1.010,0.362,0.430,0.976,1.035
+Tensor G1 CPU 6,generated/caf-aac.m4a,9,0.410,1.002,0.389,0.415,0.969,1.054
+Tensor G1 CPU 6,generated/caf-adpcm_ima_qt.m4a,9,0.303,1.007,0.283,0.316,0.947,1.045
+Tensor G1 CPU 6,generated/caf-alac.m4a,9,0.283,1.029,0.257,0.299,0.950,1.019
+Tensor G1 CPU 6,generated/caf-flac.m4a,9,0.285,1.001,0.278,0.344,0.961,1.055
+Tensor G1 CPU 6,generated/caf-libopus.m4a,9,0.394,1.003,0.379,0.447,0.958,1.043
+Tensor G1 CPU 6,generated/caf-pcm_alaw.m4a,9,0.277,1.004,0.267,0.293,0.980,1.026
+Tensor G1 CPU 6,generated/caf-pcm_f32be.m4a,9,0.250,1.018,0.241,0.263,0.974,1.004
+Tensor G1 CPU 6,generated/caf-pcm_f32le.m4a,9,0.247,1.011,0.237,0.259,0.978,1.013
+Tensor G1 CPU 6,generated/caf-pcm_f64be.m4a,9,0.262,1.001,0.252,0.278,0.977,1.024
+Tensor G1 CPU 6,generated/caf-pcm_mulaw.m4a,9,0.291,1.005,0.281,0.326,0.980,1.015
+Tensor G1 CPU 6,generated/caf-pcm_s16be.m4a,9,0.269,1.007,0.220,0.304,0.963,1.466
+Tensor G1 CPU 6,generated/caf-pcm_s16le.m4a,9,0.263,1.002,0.243,0.284,0.971,1.025
+Tensor G1 CPU 6,generated/caf-pcm_s24be.m4a,9,0.247,1.016,0.245,0.262,0.978,1.051
+Tensor G1 CPU 6,generated/caf-pcm_s24le.m4a,9,0.251,1.002,0.239,0.255,0.982,1.019
+Tensor G1 CPU 6,generated/caf-pcm_s32le.m4a,9,0.241,1.005,0.232,0.253,0.978,1.018
+Tensor G1 CPU 6,generated/caf-pcm_s8.m4a,9,0.443,1.001,0.432,0.490,0.970,1.031
+Tensor G1 CPU 6,generated/caf-test-aac.m4a,9,0.267,1.000,0.256,0.273,0.980,1.025
+Tensor G1 CPU 6,generated/chain-tone.flac,9,0.337,1.001,0.329,0.348,0.973,1.017
+Tensor G1 CPU 6,generated/chain-tone.mp3,9,0.335,1.008,0.321,0.352,0.992,1.032
+Tensor G1 CPU 6,generated/chain-tone.ogg,9,0.186,1.017,0.172,0.192,0.946,1.030
+Tensor G1 CPU 6,generated/chain-tone.opus,9,0.222,1.002,0.215,0.231,0.974,1.013
+Tensor G1 CPU 6,generated/flac-5.1.flac,9,0.366,1.019,0.358,0.377,0.980,1.052
+Tensor G1 CPU 6,generated/flac-flac.flac,9,0.337,1.011,0.324,0.355,0.971,1.022
+Tensor G1 CPU 6,generated/id3-ogg-flac.oga,9,0.229,1.004,0.212,0.239,0.976,1.021
+Tensor G1 CPU 6,generated/id3-pcm.aifc,9,0.322,1.006,0.318,0.332,0.970,1.019
+Tensor G1 CPU 6,generated/id3-seek.mp2,9,0.391,1.003,0.384,0.414,0.980,1.025
+Tensor G1 CPU 6,generated/id3-slope.mp1,9,0.461,1.005,0.449,0.481,0.981,1.092
+Tensor G1 CPU 6,generated/id3-tone.aac,9,0.554,1.000,0.543,0.585,0.931,1.017
+Tensor G1 CPU 6,generated/id3-tone.aac.m4a,9,0.341,1.012,0.340,0.358,0.983,1.027
+Tensor G1 CPU 6,generated/id3-tone.flac,9,0.360,1.009,0.335,0.375,0.983,1.025
+Tensor G1 CPU 6,generated/id3-tone.mka,9,0.403,1.007,0.372,0.420,0.985,1.033
+Tensor G1 CPU 6,generated/id3-tone.mp3,9,0.363,1.006,0.348,0.371,0.986,1.018
+Tensor G1 CPU 6,generated/id3-tone.ogg,9,0.191,1.001,0.179,0.201,0.976,1.034
+Tensor G1 CPU 6,generated/id3-tone.opus,9,0.213,1.003,0.206,0.221,0.984,1.058
+Tensor G1 CPU 6,generated/id3-tone.wav,9,0.391,1.003,0.375,0.408,0.962,1.035
+Tensor G1 CPU 6,generated/id3-tone.webm,9,0.404,1.026,0.394,0.415,0.943,1.022
+Tensor G1 CPU 6,generated/id3v1after-tone-aac.caf,9,0.923,1.006,0.907,0.953,0.965,1.036
+Tensor G1 CPU 6,generated/id3v1after-tone-flac.oga,9,0.310,1.005,0.298,0.317,0.969,1.043
+Tensor G1 CPU 6,generated/id3v1after-tone.aac,9,0.578,1.003,0.565,0.624,0.976,1.020
+Tensor G1 CPU 6,generated/id3v1after-tone.aac.m4a,9,0.397,1.002,0.388,0.402,0.968,1.017
+Tensor G1 CPU 6,generated/id3v1after-tone.flac,9,0.425,1.004,0.420,0.440,0.977,1.020
+Tensor G1 CPU 6,generated/id3v1after-tone.mka,9,0.431,1.006,0.416,0.442,0.973,1.035
+Tensor G1 CPU 6,generated/id3v1after-tone.mp3,9,0.428,1.002,0.420,0.442,0.978,1.011
+Tensor G1 CPU 6,generated/id3v1after-tone.ogg,9,0.233,1.006,0.224,0.237,0.987,1.033
+Tensor G1 CPU 6,generated/id3v1after-tone.opus,9,0.284,1.016,0.268,0.291,0.983,1.207
+Tensor G1 CPU 6,generated/id3v1after-tone.wav,9,0.420,1.003,0.408,0.426,0.989,1.014
+Tensor G1 CPU 6,generated/libflac.oga,9,0.177,1.006,0.163,0.213,0.927,1.059
+Tensor G1 CPU 6,generated/long.oga,9,0.323,1.003,0.292,0.329,0.924,1.027
+Tensor G1 CPU 6,generated/matroska-aac.mka,9,0.381,1.000,0.374,0.392,0.969,1.032
+Tensor G1 CPU 6,generated/matroska-ac3.mka,9,0.388,1.001,0.379,0.404,0.984,1.016
+Tensor G1 CPU 6,generated/matroska-adpcm_ima_wav.mka,9,0.392,1.003,0.373,0.403,0.988,1.014
+Tensor G1 CPU 6,generated/matroska-adpcm_ms.mka,9,0.393,1.006,0.376,0.404,0.982,1.016
+Tensor G1 CPU 6,generated/matroska-alac.mka,9,0.384,1.005,0.379,0.395,0.980,1.009
+Tensor G1 CPU 6,generated/matroska-eac3.mka,9,0.390,1.005,0.379,0.401,0.984,1.016
+Tensor G1 CPU 6,generated/matroska-flac.mka,9,0.383,1.011,0.374,0.394,0.980,1.020
+Tensor G1 CPU 6,generated/matroska-libmp3lame.mka,9,0.387,1.012,0.378,0.399,0.960,1.021
+Tensor G1 CPU 6,generated/matroska-libopus.mka,9,0.388,1.003,0.369,0.394,0.980,1.018
+Tensor G1 CPU 6,generated/matroska-libvorbis.mka,9,0.349,1.009,0.337,0.366,0.978,1.014
+Tensor G1 CPU 6,generated/matroska-mp2.mka,9,0.392,1.011,0.376,0.401,0.977,1.014
+Tensor G1 CPU 6,generated/matroska-pcm_f32le.mka,9,0.384,1.007,0.379,0.400,0.982,1.016
+Tensor G1 CPU 6,generated/matroska-pcm_mulaw.mka,9,0.389,1.011,0.381,0.403,0.982,1.014
+Tensor G1 CPU 6,generated/matroska-pcm_s16be.mka,9,0.384,1.006,0.362,0.397,0.974,1.054
+Tensor G1 CPU 6,generated/matroska-pcm_s16le.mka,9,0.384,1.011,0.385,0.396,0.976,1.017
+Tensor G1 CPU 6,generated/matroska-pcm_s24le.mka,9,0.386,1.002,0.371,0.399,0.982,1.027
+Tensor G1 CPU 6,generated/matroska-pcm_u8.mka,9,0.404,1.011,0.397,0.417,0.984,1.024
+Tensor G1 CPU 6,generated/mkv-live.mka,9,0.376,1.007,0.371,0.392,0.953,1.027
+Tensor G1 CPU 6,generated/mov-aac.m4a,9,0.237,1.011,0.231,0.259,0.978,1.018
+Tensor G1 CPU 6,generated/mov-adpcm_ima_qt.m4a,9,0.294,1.014,0.290,0.326,0.979,1.029
+Tensor G1 CPU 6,generated/mov-alac.m4a,9,0.255,1.005,0.244,0.270,0.984,1.024
+Tensor G1 CPU 6,generated/mov-flac.m4a,9,0.389,1.001,0.379,0.398,0.969,1.031
+Tensor G1 CPU 6,generated/mov-libmp3lame.m4a,9,0.247,1.003,0.238,0.264,0.977,1.008
+Tensor G1 CPU 6,generated/mov-pcm_alaw.m4a,9,0.274,1.023,0.256,0.285,0.962,1.015
+Tensor G1 CPU 6,generated/mov-pcm_f32be.m4a,9,0.223,1.002,0.213,0.226,0.984,1.027
+Tensor G1 CPU 6,generated/mov-pcm_mulaw.m4a,9,0.271,1.010,0.259,0.286,0.980,1.024
+Tensor G1 CPU 6,generated/mov-pcm_s16be.m4a,9,0.233,1.002,0.223,0.243,0.982,1.019
+Tensor G1 CPU 6,generated/mov-pcm_s16le.m4a,9,0.230,1.000,0.227,0.236,0.941,1.014
+Tensor G1 CPU 6,generated/mov-pcm_s24le.m4a,9,0.225,1.010,0.212,0.227,0.987,1.043
+Tensor G1 CPU 6,generated/mp4-aac.mp4,9,0.296,1.005,0.294,0.313,0.985,1.009
+Tensor G1 CPU 6,generated/mp4-ac3.mp4,9,0.315,1.003,0.307,0.338,0.985,1.028
+Tensor G1 CPU 6,generated/mp4-alac.mp4,9,0.301,1.004,0.297,0.319,0.985,1.016
+Tensor G1 CPU 6,generated/mp4-faststart-cover.m4a,9,0.302,1.003,0.294,0.312,0.953,1.015
+Tensor G1 CPU 6,generated/mp4-flac.mp4,9,0.304,1.000,0.288,0.323,0.988,1.037
+Tensor G1 CPU 6,generated/mp4-fragmented-alac.m4a,9,0.312,1.007,0.301,0.321,0.974,1.047
+Tensor G1 CPU 6,generated/mp4-fragmented.m4a,9,0.312,1.018,0.301,0.335,0.985,1.028
+Tensor G1 CPU 6,generated/mp4-libmp3lame.mp4,9,0.302,1.002,0.301,0.319,0.984,1.013
+Tensor G1 CPU 6,generated/mp4-libopus.mp4,9,0.296,1.006,0.288,0.300,0.973,1.012
+Tensor G1 CPU 6,generated/mp4-libvorbis.mp4,9,0.312,1.008,0.297,0.329,0.975,1.023
+Tensor G1 CPU 6,generated/mp4-mp2.mp4,9,0.306,1.002,0.288,0.316,0.966,1.016
+Tensor G1 CPU 6,generated/mp4-pcm_f32le.mp4,9,0.319,1.014,0.299,0.325,0.934,1.018
+Tensor G1 CPU 6,generated/mp4-pcm_s16le.mp4,9,0.319,1.000,0.304,0.333,0.982,1.018
+Tensor G1 CPU 6,generated/mp4-pcm_s24be.mp4,9,0.320,1.004,0.298,0.333,0.982,1.015
+Tensor G1 CPU 6,generated/ogg-5.1.ogg,9,0.173,1.035,0.168,0.183,0.981,1.044
+Tensor G1 CPU 6,generated/ogg-flac.oga,9,0.204,1.009,0.196,0.212,0.973,1.051
+Tensor G1 CPU 6,generated/ogg-libmp3lame.oga,9,0.410,1.010,0.400,0.417,0.949,1.135
+Tensor G1 CPU 6,generated/ogg-libopus.oga,9,0.187,1.009,0.178,0.196,0.973,1.028
+Tensor G1 CPU 6,generated/ogg-libspeex.oga,9,0.152,1.014,0.148,0.166,0.965,1.064
+Tensor G1 CPU 6,generated/ogg-libvorbis.oga,9,0.166,1.012,0.163,0.175,0.956,1.024
+Tensor G1 CPU 6,generated/ogg-pcm_s16le.oga,9,0.396,1.002,0.389,0.427,0.967,1.034
+Tensor G1 CPU 6,generated/opus-5.1.ogg,9,0.197,1.021,0.181,0.212,0.964,1.190
+Tensor G1 CPU 6,generated/pad-seek.mp2,9,0.339,1.011,0.332,0.355,0.965,1.021
+Tensor G1 CPU 6,generated/pad-slope.mp1,9,0.433,1.001,0.426,0.446,0.975,1.026
+Tensor G1 CPU 6,generated/pad-tone.aac,9,0.532,1.006,0.526,0.568,0.989,1.038
+Tensor G1 CPU 6,generated/pad-tone.aac.m4a,9,0.329,1.014,0.316,0.342,0.984,1.038
+Tensor G1 CPU 6,generated/pad-tone.flac,9,0.341,1.006,0.332,0.345,0.977,1.012
+Tensor G1 CPU 6,generated/pad-tone.mka,9,0.386,1.006,0.374,0.395,0.978,1.021
+Tensor G1 CPU 6,generated/pad-tone.mp3,9,0.343,1.004,0.335,0.353,0.973,1.051
+Tensor G1 CPU 6,generated/pad-tone.ogg,9,0.170,1.007,0.167,0.181,0.970,1.039
+Tensor G1 CPU 6,generated/pad-tone.opus,9,0.191,1.010,0.180,0.204,0.942,1.064
+Tensor G1 CPU 6,generated/pad-tone.wav,9,0.435,1.007,0.410,0.450,0.976,1.010
+Tensor G1 CPU 6,generated/pad-tone.webm,9,0.388,1.009,0.377,0.400,0.970,1.044
+Tensor G1 CPU 6,generated/quicktime-no-ftyp.m4a,9,0.103,1.001,0.100,0.105,0.966,1.005
+Tensor G1 CPU 6,generated/stream-caf-adpcm_ima_qt.m4a,9,0.555,1.003,0.533,0.595,0.972,1.040
+Tensor G1 CPU 6,generated/stream-caf-pcm_s16be.m4a,9,0.539,1.001,0.522,0.566,0.990,1.019
+Tensor G1 CPU 6,generated/w64-pcm_s16le.wav,9,0.020,1.000,0.020,0.021,0.975,1.045
+Tensor G1 CPU 6,generated/wav-5.1.wav,9,0.328,1.003,0.317,0.341,0.984,1.028
+Tensor G1 CPU 6,generated/wav-aac.wav,9,0.446,1.004,0.427,0.482,0.962,1.024
+Tensor G1 CPU 6,generated/wav-adpcm_ima_wav.wav,9,0.333,1.000,0.315,0.351,0.984,1.098
+Tensor G1 CPU 6,generated/wav-adpcm_ms.wav,9,0.334,1.004,0.330,0.349,0.984,1.021
+Tensor G1 CPU 6,generated/wav-adpcm_yamaha.wav,9,0.447,1.004,0.436,0.475,0.970,1.023
+Tensor G1 CPU 6,generated/wav-flac.wav,9,0.451,1.017,0.429,0.484,0.970,1.024
+Tensor G1 CPU 6,generated/wav-libmp3lame.wav,9,0.444,1.005,0.426,0.473,0.984,1.033
+Tensor G1 CPU 6,generated/wav-libvorbis.wav,9,0.445,1.002,0.432,0.467,0.977,1.041
+Tensor G1 CPU 6,generated/wav-mp2.wav,9,0.443,1.003,0.431,0.459,0.977,1.031
+Tensor G1 CPU 6,generated/wav-pcm_alaw.wav,9,0.328,1.005,0.325,0.352,0.972,1.008
+Tensor G1 CPU 6,generated/wav-pcm_f32le.wav,9,0.337,1.001,0.325,0.357,0.981,1.033
+Tensor G1 CPU 6,generated/wav-pcm_f64le.wav,9,0.336,1.001,0.328,0.348,0.976,1.025
+Tensor G1 CPU 6,generated/wav-pcm_mulaw.wav,9,0.331,1.002,0.323,0.352,0.965,1.016
+Tensor G1 CPU 6,generated/wav-pcm_s16le.wav,9,0.337,1.013,0.321,0.346,0.969,1.020
+Tensor G1 CPU 6,generated/wav-pcm_s24le.wav,9,0.332,1.000,0.319,0.367,0.989,1.016
+Tensor G1 CPU 6,generated/wav-pcm_s32le.wav,9,0.329,1.000,0.319,0.344,0.969,1.020
+Tensor G1 CPU 6,generated/wav-pcm_s64le.wav,9,0.369,1.002,0.355,0.384,0.979,1.017
+Tensor G1 CPU 6,generated/wav-pcm_u8.wav,9,0.331,1.005,0.321,0.357,0.980,1.008
+Tensor G1 CPU 6,generated/wav-rf64.wav,9,0.019,1.003,0.018,0.022,0.966,1.019
+Tensor G1 CPU 6,generated/webm-libopus.webm,9,0.388,1.025,0.374,0.399,0.934,1.017
+Tensor G1 CPU 6,generated/webm-libvorbis.webm,9,0.345,1.009,0.334,0.364,0.970,1.012
+Tensor G1 CPU 6,generated/wide.oga,9,0.231,1.016,0.222,0.238,0.982,1.077
+Tensor G1 CPU 6,halves-aac.mka,9,0.379,1.011,0.366,0.396,0.979,1.020
+Tensor G1 CPU 6,integer-depth.wav,9,0.421,1.007,0.411,0.429,0.975,1.017
+Tensor G1 CPU 6,invented-flac-768khz.flac,9,0.332,1.008,0.316,0.348,0.974,1.009
+Tensor G1 CPU 6,invented-ima-adpcm-3bits.wav,9,0.334,1.001,0.322,0.345,0.982,1.013
+Tensor G1 CPU 6,invented-matroska.mka,9,0.374,1.006,0.360,0.388,0.972,1.059
+Tensor G1 CPU 6,loud-32-bit-mid-side.flac,9,0.269,1.021,0.255,0.282,0.965,1.060
+Tensor G1 CPU 6,matroska-alac.mka,9,0.387,1.003,0.369,0.400,0.979,1.030
+Tensor G1 CPU 6,matroska-libmp3lame.mka,9,0.387,1.000,0.380,0.402,0.980,1.020
+Tensor G1 CPU 6,matroska-mp2.mka,9,0.383,1.004,0.371,0.399,0.969,1.015
+Tensor G1 CPU 6,nosound.opus,9,0.206,1.015,0.191,0.257,0.979,1.015
+Tensor G1 CPU 6,offset.opus,9,0.189,1.012,0.176,0.198,0.970,1.027
+Tensor G1 CPU 6,picture-only.mkv,9,0.347,1.001,0.334,0.355,0.981,1.022
+Tensor G1 CPU 6,picture-only.webm,9,0.337,1.010,0.327,0.353,0.976,1.015
+Tensor G1 CPU 6,seek-8khz.mp3,9,0.346,1.002,0.338,0.365,0.972,1.030
+Tensor G1 CPU 6,seek.aac,9,0.523,1.013,0.520,0.546,0.978,1.046
+Tensor G1 CPU 6,seek.aac.m4a,9,0.236,1.013,0.229,0.250,0.941,1.027
+Tensor G1 CPU 6,seek.alac.m4a,9,0.228,1.005,0.216,0.240,0.978,1.022
+Tensor G1 CPU 6,seek.flac,9,0.268,1.006,0.261,0.285,0.974,1.022
+Tensor G1 CPU 6,seek.mka,9,0.387,1.004,0.373,0.411,0.979,1.029
+Tensor G1 CPU 6,seek.mp2,9,0.337,1.003,0.329,0.360,0.978,1.027
+Tensor G1 CPU 6,seek.mp3,9,0.264,1.008,0.255,0.281,0.969,1.027
+Tensor G1 CPU 6,seek.ogg,9,0.188,1.004,0.182,0.196,0.945,1.045
+Tensor G1 CPU 6,seek.opus,9,0.195,1.003,0.176,0.205,0.961,1.153
+Tensor G1 CPU 6,seek.wav,9,0.288,1.004,0.282,0.306,0.982,1.023
+Tensor G1 CPU 6,seek.webm,9,0.373,1.007,0.372,0.397,0.983,1.020
+Tensor G1 CPU 6,slope.mp1,9,0.428,1.003,0.422,0.431,0.969,1.033
+Tensor G1 CPU 6,test-pattern-with-sound.webm,9,0.398,1.004,0.389,0.402,0.978,1.022
+Tensor G1 CPU 6,ticks.he-aac-v2.m4a,9,0.378,1.002,0.366,0.383,0.974,1.027
+Tensor G1 CPU 6,tone-aac.caf,9,0.268,1.013,0.259,0.285,0.968,1.032
+Tensor G1 CPU 6,tone-alac.caf,9,0.284,1.006,0.277,0.300,0.979,1.026
+Tensor G1 CPU 6,tone-cover.flac,9,0.378,1.008,0.371,0.401,0.989,1.018
+Tensor G1 CPU 6,tone-cover.m4a,9,0.486,1.029,0.455,0.507,0.959,1.037
+Tensor G1 CPU 6,tone-flac.oga,9,0.228,1.001,0.217,0.238,0.981,1.025
+Tensor G1 CPU 6,tone-ima.caf,9,0.308,1.014,0.291,0.325,0.978,1.006
+Tensor G1 CPU 6,tone-opus.mp4,9,0.296,1.004,0.285,0.309,0.975,1.019
+Tensor G1 CPU 6,tone-short-2.5.mka,9,0.389,1.003,0.372,0.398,0.977,1.019
+Tensor G1 CPU 6,tone-short-2.5.mp4,9,0.294,1.006,0.284,0.308,0.978,1.026
+Tensor G1 CPU 6,tone-short-2.5.opus,9,0.150,1.006,0.145,0.154,0.969,1.027
+Tensor G1 CPU 6,tone.aac,9,0.519,1.012,0.500,0.542,0.958,1.023
+Tensor G1 CPU 6,tone.aac.m4a,9,0.323,1.007,0.314,0.352,0.983,1.041
+Tensor G1 CPU 6,tone.alac.m4a,9,0.337,1.006,0.309,0.346,0.968,1.044
+Tensor G1 CPU 6,tone.flac,9,0.345,1.005,0.338,0.362,0.975,1.026
+Tensor G1 CPU 6,tone.he-aac.m4a,9,0.290,1.004,0.279,0.297,0.973,1.012
+Tensor G1 CPU 6,tone.mka,9,0.386,1.007,0.380,0.395,0.979,1.024
+Tensor G1 CPU 6,tone.mkv,9,0.381,1.002,0.374,0.396,0.971,1.042
+Tensor G1 CPU 6,tone.mp2,9,0.335,1.003,0.324,0.357,0.973,1.017
+Tensor G1 CPU 6,tone.mp3,9,0.335,1.004,0.327,0.349,0.973,1.061
+Tensor G1 CPU 6,tone.ogg,9,0.167,1.001,0.149,0.170,0.913,1.025
+Tensor G1 CPU 6,tone.opus,9,0.191,1.012,0.179,0.198,0.965,1.016
+Tensor G1 CPU 6,tone.wav,9,0.328,1.011,0.320,0.343,0.975,1.004
+Tensor G1 CPU 6,tone.webm,9,0.381,1.006,0.367,0.392,0.977,1.012
+Tensor G1 CPU 6,unfinished-matroska.mka,9,0.381,1.003,0.364,0.389,0.980,1.015
+Tensor G1 CPU 4,cues-aac.mka,9,0.329,1.004,0.293,0.345,0.804,1.028
+Tensor G1 CPU 4,film-with-uncompressed-picture-and-sound.mkv,9,0.174,1.005,0.169,0.176,0.992,1.007
+Tensor G1 CPU 4,first-sound.mkv,9,0.315,1.008,0.295,0.321,0.981,1.020
+Tensor G1 CPU 4,generated/aiff-adpcm_ima_qt.aifc,9,0.391,1.007,0.391,0.428,0.976,1.025
+Tensor G1 CPU 4,generated/aiff-pcm_alaw.aifc,9,0.231,1.002,0.182,0.242,0.650,1.010
+Tensor G1 CPU 4,generated/aiff-pcm_f32be.aifc,9,0.198,1.001,0.196,0.209,0.995,1.005
+Tensor G1 CPU 4,generated/aiff-pcm_f64be.aifc,9,0.220,1.002,0.216,0.232,0.991,1.009
+Tensor G1 CPU 4,generated/aiff-pcm_mulaw.aifc,9,0.230,1.001,0.228,0.244,0.984,1.013
+Tensor G1 CPU 4,generated/aiff-pcm_s16be.aifc,9,0.216,1.009,0.208,0.246,0.986,1.017
+Tensor G1 CPU 4,generated/aiff-pcm_s16le.aifc,9,0.218,1.002,0.214,0.245,0.989,1.018
+Tensor G1 CPU 4,generated/aiff-pcm_s24be.aifc,9,0.207,1.000,0.204,0.206,0.997,1.008
+Tensor G1 CPU 4,generated/aiff-pcm_s32be.aifc,9,0.194,1.000,0.192,0.201,0.997,1.005
+Tensor G1 CPU 4,generated/aiff-pcm_s8.aifc,9,0.234,1.001,0.230,0.248,0.984,1.013
+Tensor G1 CPU 4,generated/apeafter-tone-aac.caf,9,0.391,1.003,0.384,0.399,0.975,1.016
+Tensor G1 CPU 4,generated/apeafter-tone-flac.oga,9,0.269,1.005,0.247,0.289,0.987,1.038
+Tensor G1 CPU 4,generated/apeafter-tone.aac,9,0.519,1.005,0.515,0.536,0.979,1.003
+Tensor G1 CPU 4,generated/apeafter-tone.aac.m4a,9,0.289,1.006,0.279,0.294,0.984,1.015
+Tensor G1 CPU 4,generated/apeafter-tone.flac,9,0.292,1.000,0.284,0.309,0.990,1.018
+Tensor G1 CPU 4,generated/apeafter-tone.mka,9,0.360,1.002,0.345,0.365,0.981,1.013
+Tensor G1 CPU 4,generated/apeafter-tone.mp3,9,0.301,1.001,0.296,0.314,0.985,1.008
+Tensor G1 CPU 4,generated/apeafter-tone.ogg,9,0.177,1.007,0.160,0.193,0.978,1.019
+Tensor G1 CPU 4,generated/apeafter-tone.opus,9,0.242,1.002,0.223,0.247,0.976,1.021
+Tensor G1 CPU 4,generated/apeafter-tone.wav,9,0.292,1.002,0.282,0.300,0.990,1.012
+Tensor G1 CPU 4,generated/apebefore-tone-aac.caf,9,0.234,1.006,0.193,0.366,0.644,1.239
+Tensor G1 CPU 4,generated/apebefore-tone-flac.oga,9,0.220,1.002,0.197,0.233,0.979,1.010
+Tensor G1 CPU 4,generated/apebefore-tone.aac,9,0.523,1.001,0.514,0.537,0.982,1.010
+Tensor G1 CPU 4,generated/apebefore-tone.aac.m4a,9,0.290,1.004,0.278,0.293,0.986,1.018
+Tensor G1 CPU 4,generated/apebefore-tone.flac,9,0.295,1.000,0.290,0.301,0.985,1.005
+Tensor G1 CPU 4,generated/apebefore-tone.mka,9,0.360,1.001,0.352,0.368,0.988,1.014
+Tensor G1 CPU 4,generated/apebefore-tone.mp3,9,0.304,1.005,0.297,0.318,0.990,1.015
+Tensor G1 CPU 4,generated/apebefore-tone.ogg,9,0.155,1.001,0.141,0.167,0.958,1.010
+Tensor G1 CPU 4,generated/apebefore-tone.opus,9,0.185,1.003,0.168,0.199,0.887,1.024
+Tensor G1 CPU 4,generated/apebefore-tone.wav,9,0.372,1.009,0.361,0.385,0.983,1.012
+Tensor G1 CPU 4,generated/caf-aac.m4a,9,0.344,1.003,0.333,0.348,0.974,1.034
+Tensor G1 CPU 4,generated/caf-adpcm_ima_qt.m4a,9,0.260,1.000,0.258,0.277,0.984,1.020
+Tensor G1 CPU 4,generated/caf-alac.m4a,9,0.260,1.004,0.252,0.275,0.997,1.013
+Tensor G1 CPU 4,generated/caf-flac.m4a,9,0.257,1.002,0.255,0.269,0.990,1.010
+Tensor G1 CPU 4,generated/caf-libopus.m4a,9,0.343,1.011,0.331,0.362,0.968,1.000
+Tensor G1 CPU 4,generated/caf-pcm_alaw.m4a,9,0.245,1.001,0.240,0.248,0.987,1.016
+Tensor G1 CPU 4,generated/caf-pcm_f32be.m4a,9,0.211,1.002,0.205,0.221,0.985,1.008
+Tensor G1 CPU 4,generated/caf-pcm_f32le.m4a,9,0.205,1.000,0.201,0.218,0.992,1.010
+Tensor G1 CPU 4,generated/caf-pcm_f64be.m4a,9,0.226,1.003,0.220,0.236,0.986,1.011
+Tensor G1 CPU 4,generated/caf-pcm_mulaw.m4a,9,0.255,1.002,0.249,0.266,0.990,1.032
+Tensor G1 CPU 4,generated/caf-pcm_s16be.m4a,9,0.228,1.007,0.216,0.241,0.988,1.009
+Tensor G1 CPU 4,generated/caf-pcm_s16le.m4a,9,0.225,1.000,0.221,0.227,0.982,1.029
+Tensor G1 CPU 4,generated/caf-pcm_s24be.m4a,9,0.221,1.001,0.211,0.226,0.989,1.011
+Tensor G1 CPU 4,generated/caf-pcm_s24le.m4a,9,0.211,1.003,0.210,0.225,0.994,1.008
+Tensor G1 CPU 4,generated/caf-pcm_s32le.m4a,9,0.202,1.001,0.199,0.213,0.992,1.016
+Tensor G1 CPU 4,generated/caf-pcm_s8.m4a,9,0.393,1.004,0.382,0.450,0.975,1.025
+Tensor G1 CPU 4,generated/caf-test-aac.m4a,9,0.242,1.002,0.191,0.255,0.651,1.013
+Tensor G1 CPU 4,generated/chain-tone.flac,9,0.298,1.007,0.297,0.314,0.992,1.013
+Tensor G1 CPU 4,generated/chain-tone.mp3,9,0.311,1.004,0.300,0.319,0.995,1.013
+Tensor G1 CPU 4,generated/chain-tone.ogg,9,0.178,1.011,0.173,0.201,0.969,1.037
+Tensor G1 CPU 4,generated/chain-tone.opus,9,0.225,1.000,0.209,0.233,0.882,1.039
+Tensor G1 CPU 4,generated/flac-5.1.flac,9,0.333,1.001,0.323,0.344,0.980,1.009
+Tensor G1 CPU 4,generated/flac-flac.flac,9,0.301,1.001,0.297,0.315,0.997,1.008
+Tensor G1 CPU 4,generated/id3-ogg-flac.oga,9,0.219,1.010,0.191,0.246,0.934,1.126
+Tensor G1 CPU 4,generated/id3-pcm.aifc,9,0.287,1.006,0.276,0.298,0.998,1.007
+Tensor G1 CPU 4,generated/id3-seek.mp2,9,0.369,1.003,0.360,0.790,0.988,1.015
+Tensor G1 CPU 4,generated/id3-slope.mp1,9,0.439,1.003,0.432,0.446,0.990,1.010
+Tensor G1 CPU 4,generated/id3-tone.aac,9,0.565,1.002,0.556,0.574,0.990,1.016
+Tensor G1 CPU 4,generated/id3-tone.aac.m4a,9,0.307,1.002,0.301,0.318,0.994,1.008
+Tensor G1 CPU 4,generated/id3-tone.flac,9,0.323,1.000,0.321,0.335,0.978,1.005
+Tensor G1 CPU 4,generated/id3-tone.mka,9,0.386,1.006,0.373,0.392,0.982,1.020
+Tensor G1 CPU 4,generated/id3-tone.mp3,9,0.333,1.005,0.327,0.341,0.988,1.016
+Tensor G1 CPU 4,generated/id3-tone.ogg,9,0.176,1.002,0.162,0.185,0.982,1.017
+Tensor G1 CPU 4,generated/id3-tone.opus,9,0.208,1.002,0.200,0.232,0.980,1.036
+Tensor G1 CPU 4,generated/id3-tone.wav,9,0.354,1.003,0.339,0.363,0.988,1.007
+Tensor G1 CPU 4,generated/id3-tone.webm,9,0.386,1.000,0.369,0.390,0.985,1.013
+Tensor G1 CPU 4,generated/id3v1after-tone-aac.caf,9,0.848,1.002,0.831,0.872,0.981,1.024
+Tensor G1 CPU 4,generated/id3v1after-tone-flac.oga,9,0.304,1.005,0.283,0.318,0.972,1.011
+Tensor G1 CPU 4,generated/id3v1after-tone.aac,9,0.610,1.007,0.602,0.619,0.983,1.007
+Tensor G1 CPU 4,generated/id3v1after-tone.aac.m4a,9,0.364,1.001,0.352,0.368,0.992,1.007
+Tensor G1 CPU 4,generated/id3v1after-tone.flac,9,0.402,1.001,0.387,0.407,0.996,1.015
+Tensor G1 CPU 4,generated/id3v1after-tone.mka,9,0.419,1.005,0.404,0.424,0.983,1.016
+Tensor G1 CPU 4,generated/id3v1after-tone.mp3,9,0.407,1.010,0.394,0.425,0.980,1.013
+Tensor G1 CPU 4,generated/id3v1after-tone.ogg,9,0.222,1.013,0.194,0.235,0.915,1.019
+Tensor G1 CPU 4,generated/id3v1after-tone.opus,9,0.282,1.001,0.264,0.291,0.973,1.023
+Tensor G1 CPU 4,generated/id3v1after-tone.wav,9,0.393,1.002,0.391,0.405,0.977,1.011
+Tensor G1 CPU 4,generated/libflac.oga,9,0.179,1.004,0.167,0.190,0.987,1.018
+Tensor G1 CPU 4,generated/long.oga,9,0.338,1.001,0.314,0.353,0.984,1.154
+Tensor G1 CPU 4,generated/matroska-aac.mka,9,0.363,1.005,0.326,0.369,0.796,1.009
+Tensor G1 CPU 4,generated/matroska-ac3.mka,9,0.370,1.000,0.357,0.402,0.940,1.010
+Tensor G1 CPU 4,generated/matroska-adpcm_ima_wav.mka,9,0.373,1.001,0.367,0.376,0.984,1.018
+Tensor G1 CPU 4,generated/matroska-adpcm_ms.mka,9,0.372,1.006,0.347,0.378,0.990,1.057
+Tensor G1 CPU 4,generated/matroska-alac.mka,9,0.369,1.006,0.357,0.377,0.981,1.010
+Tensor G1 CPU 4,generated/matroska-eac3.mka,9,0.369,1.008,0.365,0.377,0.983,1.009
+Tensor G1 CPU 4,generated/matroska-flac.mka,9,0.352,1.007,0.342,0.368,0.972,1.047
+Tensor G1 CPU 4,generated/matroska-libmp3lame.mka,9,0.365,1.007,0.360,0.378,0.983,1.014
+Tensor G1 CPU 4,generated/matroska-libopus.mka,9,0.361,1.001,0.320,0.372,0.984,1.266
+Tensor G1 CPU 4,generated/matroska-libvorbis.mka,9,0.338,1.006,0.322,0.345,0.991,1.018
+Tensor G1 CPU 4,generated/matroska-mp2.mka,9,0.370,1.003,0.360,0.378,0.991,1.007
+Tensor G1 CPU 4,generated/matroska-pcm_f32le.mka,9,0.366,1.007,0.359,0.374,0.986,1.003
+Tensor G1 CPU 4,generated/matroska-pcm_mulaw.mka,9,0.372,1.003,0.360,0.380,0.984,1.006
+Tensor G1 CPU 4,generated/matroska-pcm_s16be.mka,9,0.370,1.004,0.362,0.376,0.990,1.009
+Tensor G1 CPU 4,generated/matroska-pcm_s16le.mka,9,0.371,1.003,0.357,0.377,0.984,1.013
+Tensor G1 CPU 4,generated/matroska-pcm_s24le.mka,9,0.369,1.006,0.363,0.376,0.983,1.010
+Tensor G1 CPU 4,generated/matroska-pcm_u8.mka,9,0.390,1.003,0.377,0.397,0.985,1.014
+Tensor G1 CPU 4,generated/mkv-live.mka,9,0.352,1.001,0.345,0.358,0.986,1.017
+Tensor G1 CPU 4,generated/mov-aac.m4a,9,0.217,1.001,0.210,0.225,0.993,1.009
+Tensor G1 CPU 4,generated/mov-adpcm_ima_qt.m4a,9,0.268,1.001,0.258,0.292,0.990,1.010
+Tensor G1 CPU 4,generated/mov-alac.m4a,9,0.230,1.001,0.221,0.237,0.993,1.005
+Tensor G1 CPU 4,generated/mov-flac.m4a,9,0.344,1.009,0.337,0.372,0.980,1.020
+Tensor G1 CPU 4,generated/mov-libmp3lame.m4a,9,0.220,1.003,0.218,0.230,0.985,1.010
+Tensor G1 CPU 4,generated/mov-pcm_alaw.m4a,9,0.246,1.000,0.235,0.266,0.993,1.007
+Tensor G1 CPU 4,generated/mov-pcm_f32be.m4a,9,0.183,1.004,0.179,0.188,0.989,1.010
+Tensor G1 CPU 4,generated/mov-pcm_mulaw.m4a,9,0.237,1.001,0.231,0.248,0.990,1.005
+Tensor G1 CPU 4,generated/mov-pcm_s16be.m4a,9,0.198,1.002,0.195,0.205,0.989,1.007
+Tensor G1 CPU 4,generated/mov-pcm_s16le.m4a,9,0.198,1.003,0.194,0.204,0.987,1.011
+Tensor G1 CPU 4,generated/mov-pcm_s24le.m4a,9,0.189,1.003,0.183,0.193,0.992,1.043
+Tensor G1 CPU 4,generated/mp4-aac.mp4,9,0.263,1.005,0.254,0.270,0.991,1.007
+Tensor G1 CPU 4,generated/mp4-ac3.mp4,9,0.282,1.008,0.270,0.317,0.831,1.017
+Tensor G1 CPU 4,generated/mp4-alac.mp4,9,0.273,1.002,0.262,0.288,0.984,1.031
+Tensor G1 CPU 4,generated/mp4-faststart-cover.m4a,9,0.276,1.007,0.262,0.283,0.967,1.009
+Tensor G1 CPU 4,generated/mp4-flac.mp4,9,0.273,1.006,0.260,0.580,0.978,1.019
+Tensor G1 CPU 4,generated/mp4-fragmented-alac.m4a,9,0.276,1.004,0.268,0.285,0.989,1.072
+Tensor G1 CPU 4,generated/mp4-fragmented.m4a,9,0.281,1.001,0.272,0.289,0.998,1.006
+Tensor G1 CPU 4,generated/mp4-libmp3lame.mp4,9,0.266,1.004,0.258,0.281,0.983,1.012
+Tensor G1 CPU 4,generated/mp4-libopus.mp4,9,0.264,1.002,0.260,0.274,0.996,1.008
+Tensor G1 CPU 4,generated/mp4-libvorbis.mp4,9,0.274,1.003,0.263,0.288,0.988,1.017
+Tensor G1 CPU 4,generated/mp4-mp2.mp4,9,0.270,1.003,0.260,0.281,0.989,1.019
+Tensor G1 CPU 4,generated/mp4-pcm_f32le.mp4,9,0.263,1.001,0.256,0.276,0.981,1.038
+Tensor G1 CPU 4,generated/mp4-pcm_s16le.mp4,9,0.282,1.005,0.247,0.297,0.751,1.010
+Tensor G1 CPU 4,generated/mp4-pcm_s24be.mp4,9,0.268,1.004,0.255,0.279,0.970,1.014
+Tensor G1 CPU 4,generated/ogg-5.1.ogg,9,0.163,1.001,0.149,0.172,0.975,1.018
+Tensor G1 CPU 4,generated/ogg-flac.oga,9,0.202,1.002,0.194,0.224,0.967,1.035
+Tensor G1 CPU 4,generated/ogg-libmp3lame.oga,9,0.351,1.001,0.348,0.363,0.963,1.027
+Tensor G1 CPU 4,generated/ogg-libopus.oga,9,0.190,1.001,0.176,0.200,0.953,1.124
+Tensor G1 CPU 4,generated/ogg-libspeex.oga,9,0.138,1.012,0.133,0.149,0.963,1.008
+Tensor G1 CPU 4,generated/ogg-libvorbis.oga,9,0.156,1.005,0.143,0.174,0.978,1.025
+Tensor G1 CPU 4,generated/ogg-pcm_s16le.oga,9,0.346,1.027,0.338,0.372,0.993,1.041
+Tensor G1 CPU 4,generated/opus-5.1.ogg,9,0.200,1.009,0.183,0.214,0.964,1.016
+Tensor G1 CPU 4,generated/pad-seek.mp2,9,0.322,1.001,0.318,0.337,0.967,1.013
+Tensor G1 CPU 4,generated/pad-slope.mp1,9,0.405,1.002,0.316,0.420,0.642,1.020
+Tensor G1 CPU 4,generated/pad-tone.aac,9,0.560,1.006,0.556,0.572,0.986,1.003
+Tensor G1 CPU 4,generated/pad-tone.aac.m4a,9,0.295,1.007,0.290,0.327,0.987,1.025
+Tensor G1 CPU 4,generated/pad-tone.flac,9,0.314,1.001,0.301,0.320,0.985,1.036
+Tensor G1 CPU 4,generated/pad-tone.mka,9,0.368,1.006,0.363,0.375,0.984,1.010
+Tensor G1 CPU 4,generated/pad-tone.mp3,9,0.314,1.000,0.308,0.331,0.990,1.005
+Tensor G1 CPU 4,generated/pad-tone.ogg,9,0.158,1.005,0.144,0.262,0.994,1.019
+Tensor G1 CPU 4,generated/pad-tone.opus,9,0.188,1.001,0.166,0.200,0.881,1.049
+Tensor G1 CPU 4,generated/pad-tone.wav,9,0.395,1.010,0.379,0.405,0.976,1.022
+Tensor G1 CPU 4,generated/pad-tone.webm,9,0.364,1.005,0.350,0.375,0.986,1.012
+Tensor G1 CPU 4,generated/quicktime-no-ftyp.m4a,9,0.093,1.007,0.088,0.097,0.984,1.011
+Tensor G1 CPU 4,generated/stream-caf-adpcm_ima_qt.m4a,9,0.500,1.018,0.483,0.532,0.975,1.032
+Tensor G1 CPU 4,generated/stream-caf-pcm_s16be.m4a,9,0.487,1.006,0.474,0.513,0.964,1.032
+Tensor G1 CPU 4,generated/w64-pcm_s16le.wav,9,0.034,1.000,0.019,0.044,0.963,1.005
+Tensor G1 CPU 4,generated/wav-5.1.wav,9,0.305,1.001,0.297,0.318,0.961,1.008
+Tensor G1 CPU 4,generated/wav-aac.wav,9,0.388,1.006,0.384,0.406,0.980,1.010
+Tensor G1 CPU 4,generated/wav-adpcm_ima_wav.wav,9,0.299,1.002,0.294,0.314,0.977,1.005
+Tensor G1 CPU 4,generated/wav-adpcm_ms.wav,9,0.302,1.016,0.252,0.319,0.698,1.008
+Tensor G1 CPU 4,generated/wav-adpcm_yamaha.wav,9,0.419,1.005,0.393,0.466,0.971,1.020
+Tensor G1 CPU 4,generated/wav-flac.wav,9,0.395,1.005,0.387,0.405,0.985,1.010
+Tensor G1 CPU 4,generated/wav-libmp3lame.wav,9,0.395,1.007,0.382,0.415,0.980,1.025
+Tensor G1 CPU 4,generated/wav-libvorbis.wav,9,0.390,1.003,0.387,0.399,0.980,1.015
+Tensor G1 CPU 4,generated/wav-mp2.wav,9,0.389,1.013,0.386,0.397,0.980,1.015
+Tensor G1 CPU 4,generated/wav-pcm_alaw.wav,9,0.307,1.003,0.295,0.314,0.980,1.011
+Tensor G1 CPU 4,generated/wav-pcm_f32le.wav,9,0.306,1.001,0.299,0.320,0.997,1.065
+Tensor G1 CPU 4,generated/wav-pcm_f64le.wav,9,0.305,1.000,0.302,0.315,0.995,1.010
+Tensor G1 CPU 4,generated/wav-pcm_mulaw.wav,9,0.302,1.002,0.294,0.313,0.992,1.011
+Tensor G1 CPU 4,generated/wav-pcm_s16le.wav,9,0.304,1.002,0.286,0.313,0.992,1.038
+Tensor G1 CPU 4,generated/wav-pcm_s24le.wav,9,0.299,1.002,0.293,0.308,0.992,1.005
+Tensor G1 CPU 4,generated/wav-pcm_s32le.wav,9,0.300,1.001,0.293,0.306,0.975,1.005
+Tensor G1 CPU 4,generated/wav-pcm_s64le.wav,9,0.337,1.001,0.328,0.345,0.989,1.023
+Tensor G1 CPU 4,generated/wav-pcm_u8.wav,9,0.301,1.004,0.293,0.311,0.997,1.010
+Tensor G1 CPU 4,generated/wav-rf64.wav,9,0.020,1.001,0.018,0.022,0.989,1.052
+Tensor G1 CPU 4,generated/webm-libopus.webm,9,0.362,1.001,0.353,0.366,0.981,1.021
+Tensor G1 CPU 4,generated/webm-libvorbis.webm,9,0.332,1.001,0.291,0.339,0.809,1.018
+Tensor G1 CPU 4,generated/wide.oga,9,0.256,1.009,0.241,0.258,0.964,1.038
+Tensor G1 CPU 4,halves-aac.mka,9,0.361,1.001,0.352,0.366,0.975,1.007
+Tensor G1 CPU 4,integer-depth.wav,9,0.376,1.000,0.373,0.388,0.988,1.007
+Tensor G1 CPU 4,invented-flac-768khz.flac,9,0.297,1.000,0.292,0.313,0.987,1.008
+Tensor G1 CPU 4,invented-ima-adpcm-3bits.wav,9,0.302,1.002,0.294,0.320,0.992,1.011
+Tensor G1 CPU 4,invented-matroska.mka,9,0.371,1.002,0.361,0.377,0.984,1.027
+Tensor G1 CPU 4,loud-32-bit-mid-side.flac,9,0.234,1.000,0.231,0.236,0.988,1.006
+Tensor G1 CPU 4,matroska-alac.mka,9,0.367,1.001,0.360,0.374,0.987,1.016
+Tensor G1 CPU 4,matroska-libmp3lame.mka,9,0.370,1.005,0.356,0.375,0.978,1.012
+Tensor G1 CPU 4,matroska-mp2.mka,9,0.371,1.004,0.361,0.377,0.981,1.019
+Tensor G1 CPU 4,nosound.opus,9,0.181,1.005,0.166,0.233,0.960,1.017
+Tensor G1 CPU 4,offset.opus,9,0.187,1.005,0.173,0.196,0.987,1.040
+Tensor G1 CPU 4,picture-only.mkv,9,0.326,1.006,0.319,0.331,0.984,1.015
+Tensor G1 CPU 4,picture-only.webm,9,0.316,1.007,0.305,0.321,0.979,1.012
+Tensor G1 CPU 4,seek-8khz.mp3,9,0.313,1.001,0.304,0.325,0.992,1.005
+Tensor G1 CPU 4,seek.aac,9,0.557,1.008,0.549,0.572,0.983,1.007
+Tensor G1 CPU 4,seek.aac.m4a,9,0.211,1.002,0.206,0.219,0.983,1.004
+Tensor G1 CPU 4,seek.alac.m4a,9,0.190,1.003,0.183,0.200,0.996,1.012
+Tensor G1 CPU 4,seek.flac,9,0.242,1.007,0.205,0.246,0.997,1.371
+Tensor G1 CPU 4,seek.mka,9,0.366,1.008,0.336,0.374,0.968,1.140
+Tensor G1 CPU 4,seek.mp2,9,0.313,1.001,0.311,0.333,0.987,1.013
+Tensor G1 CPU 4,seek.mp3,9,0.243,1.005,0.236,0.257,0.990,1.006
+Tensor G1 CPU 4,seek.ogg,9,0.188,1.002,0.175,0.194,0.961,1.104
+Tensor G1 CPU 4,seek.opus,9,0.195,1.008,0.176,0.212,0.974,1.133
+Tensor G1 CPU 4,seek.wav,9,0.266,1.002,0.256,0.279,0.977,1.017
+Tensor G1 CPU 4,seek.webm,9,0.354,1.001,0.345,0.359,0.980,1.019
+Tensor G1 CPU 4,slope.mp1,9,0.405,1.006,0.398,0.418,0.990,1.077
+Tensor G1 CPU 4,test-pattern-with-sound.webm,9,0.380,1.005,0.346,0.385,0.981,1.214
+Tensor G1 CPU 4,ticks.he-aac-v2.m4a,9,0.334,1.006,0.324,0.345,0.987,1.011
+Tensor G1 CPU 4,tone-aac.caf,9,0.242,1.001,0.240,0.258,0.987,1.019
+Tensor G1 CPU 4,tone-alac.caf,9,0.257,1.005,0.251,0.266,0.984,1.016
+Tensor G1 CPU 4,tone-cover.flac,9,0.341,1.003,0.333,0.347,0.989,1.009
+Tensor G1 CPU 4,tone-cover.m4a,9,0.458,1.017,0.428,0.476,0.957,1.043
+Tensor G1 CPU 4,tone-flac.oga,9,0.221,1.003,0.201,0.228,0.991,1.068
+Tensor G1 CPU 4,tone-ima.caf,9,0.271,1.007,0.260,0.321,0.978,1.017
+Tensor G1 CPU 4,tone-opus.mp4,9,0.262,1.006,0.255,0.274,0.977,1.010
+Tensor G1 CPU 4,tone-short-2.5.mka,9,0.364,1.004,0.325,0.370,0.968,1.246
+Tensor G1 CPU 4,tone-short-2.5.mp4,9,0.264,1.009,0.253,0.271,0.991,1.019
+Tensor G1 CPU 4,tone-short-2.5.opus,9,0.154,1.001,0.131,0.156,0.916,1.031
+Tensor G1 CPU 4,tone.aac,9,0.555,1.000,0.552,0.559,0.970,1.021
+Tensor G1 CPU 4,tone.aac.m4a,9,0.293,1.000,0.281,0.297,0.987,1.012
+Tensor G1 CPU 4,tone.alac.m4a,9,0.299,1.004,0.293,0.304,0.993,1.023
+Tensor G1 CPU 4,tone.flac,9,0.305,1.005,0.300,0.323,0.987,1.008
+Tensor G1 CPU 4,tone.he-aac.m4a,9,0.260,1.002,0.247,0.267,0.979,1.016
+Tensor G1 CPU 4,tone.mka,9,0.366,1.006,0.353,0.371,0.982,1.012
+Tensor G1 CPU 4,tone.mkv,9,0.367,1.003,0.353,0.373,0.990,1.009
+Tensor G1 CPU 4,tone.mp2,9,0.316,1.007,0.312,0.318,0.980,1.003
+Tensor G1 CPU 4,tone.mp3,9,0.310,1.003,0.306,0.322,0.987,1.005
+Tensor G1 CPU 4,tone.ogg,9,0.157,1.002,0.143,0.163,0.977,1.012
+Tensor G1 CPU 4,tone.opus,9,0.187,1.005,0.175,0.204,0.977,1.016
+Tensor G1 CPU 4,tone.wav,9,0.303,1.010,0.293,0.315,0.983,1.031
+Tensor G1 CPU 4,tone.webm,9,0.365,1.002,0.350,0.368,0.968,1.015
+Tensor G1 CPU 4,unfinished-matroska.mka,9,0.351,1.003,0.348,0.363,0.989,1.014
+Tensor G1 CPU 0,cues-aac.mka,9,0.364,1.041,0.320,0.423,0.907,1.196
+Tensor G1 CPU 0,film-with-uncompressed-picture-and-sound.mkv,9,0.216,1.014,0.201,0.241,0.912,1.036
+Tensor G1 CPU 0,first-sound.mkv,9,0.389,1.005,0.340,0.410,0.901,1.037
+Tensor G1 CPU 0,generated/aiff-adpcm_ima_qt.aifc,9,0.432,1.005,0.425,0.467,0.980,1.014
+Tensor G1 CPU 0,generated/aiff-pcm_alaw.aifc,9,0.238,1.003,0.227,0.250,0.966,1.008
+Tensor G1 CPU 0,generated/aiff-pcm_f32be.aifc,9,0.199,1.004,0.190,0.222,0.985,1.026
+Tensor G1 CPU 0,generated/aiff-pcm_f64be.aifc,9,0.223,1.006,0.210,0.229,0.968,1.012
+Tensor G1 CPU 0,generated/aiff-pcm_mulaw.aifc,9,0.235,1.006,0.223,0.241,0.978,1.043
+Tensor G1 CPU 0,generated/aiff-pcm_s16be.aifc,9,0.224,1.004,0.210,0.228,0.981,1.001
+Tensor G1 CPU 0,generated/aiff-pcm_s16le.aifc,9,0.221,1.006,0.217,0.226,0.963,1.091
+Tensor G1 CPU 0,generated/aiff-pcm_s24be.aifc,9,0.203,1.005,0.194,0.218,0.969,1.029
+Tensor G1 CPU 0,generated/aiff-pcm_s32be.aifc,9,0.199,1.002,0.196,0.212,0.965,1.026
+Tensor G1 CPU 0,generated/aiff-pcm_s8.aifc,9,0.243,1.005,0.226,0.251,0.984,1.053
+Tensor G1 CPU 0,generated/apeafter-tone-aac.caf,9,0.362,1.002,0.347,0.382,0.982,1.038
+Tensor G1 CPU 0,generated/apeafter-tone-flac.oga,9,0.336,1.013,0.284,0.377,0.774,1.171
+Tensor G1 CPU 0,generated/apeafter-tone.aac,9,0.540,1.009,0.521,0.549,0.947,1.002
+Tensor G1 CPU 0,generated/apeafter-tone.aac.m4a,9,0.303,1.007,0.232,0.321,0.989,1.170
+Tensor G1 CPU 0,generated/apeafter-tone.flac,9,0.316,1.012,0.308,0.337,0.979,1.013
+Tensor G1 CPU 0,generated/apeafter-tone.mka,9,0.395,1.025,0.350,0.507,0.889,1.089
+Tensor G1 CPU 0,generated/apeafter-tone.mp3,9,0.331,1.013,0.311,0.357,0.972,1.016
+Tensor G1 CPU 0,generated/apeafter-tone.ogg,9,0.229,1.040,0.138,0.260,0.816,1.338
+Tensor G1 CPU 0,generated/apeafter-tone.opus,9,0.251,1.046,0.226,0.327,0.868,1.168
+Tensor G1 CPU 0,generated/apeafter-tone.wav,9,0.317,1.000,0.300,0.329,0.973,1.073
+Tensor G1 CPU 0,generated/apebefore-tone-aac.caf,9,0.237,1.000,0.218,0.270,0.923,1.017
+Tensor G1 CPU 0,generated/apebefore-tone-flac.oga,9,0.238,1.009,0.189,0.281,0.849,1.381
+Tensor G1 CPU 0,generated/apebefore-tone.aac,9,0.543,1.003,0.512,0.572,0.958,1.038
+Tensor G1 CPU 0,generated/apebefore-tone.aac.m4a,9,0.300,1.004,0.285,0.311,0.983,1.015
+Tensor G1 CPU 0,generated/apebefore-tone.flac,9,0.318,1.007,0.314,0.325,0.963,1.003
+Tensor G1 CPU 0,generated/apebefore-tone.mka,9,0.386,1.001,0.353,0.397,0.945,1.024
+Tensor G1 CPU 0,generated/apebefore-tone.mp3,9,0.340,1.009,0.332,0.351,0.987,1.062
+Tensor G1 CPU 0,generated/apebefore-tone.ogg,9,0.186,1.002,0.158,0.234,0.758,1.255
+Tensor G1 CPU 0,generated/apebefore-tone.opus,9,0.213,1.037,0.187,0.265,0.880,1.344
+Tensor G1 CPU 0,generated/apebefore-tone.wav,9,0.417,1.001,0.337,0.435,0.990,1.026
+Tensor G1 CPU 0,generated/caf-aac.m4a,9,0.306,1.005,0.299,0.333,0.973,1.015
+Tensor G1 CPU 0,generated/caf-adpcm_ima_qt.m4a,9,0.296,1.016,0.279,0.310,0.975,1.082
+Tensor G1 CPU 0,generated/caf-alac.m4a,9,0.264,1.003,0.258,0.271,0.978,1.016
+Tensor G1 CPU 0,generated/caf-flac.m4a,9,0.261,1.000,0.255,0.275,0.990,1.012
+Tensor G1 CPU 0,generated/caf-libopus.m4a,9,0.318,1.010,0.309,0.345,0.984,1.038
+Tensor G1 CPU 0,generated/caf-pcm_alaw.m4a,9,0.253,1.006,0.241,0.260,0.975,0.996
+Tensor G1 CPU 0,generated/caf-pcm_f32be.m4a,9,0.216,1.000,0.212,0.224,0.951,1.018
+Tensor G1 CPU 0,generated/caf-pcm_f32le.m4a,9,0.218,1.003,0.204,0.229,0.975,1.008
+Tensor G1 CPU 0,generated/caf-pcm_f64be.m4a,9,0.233,1.000,0.221,0.253,0.989,1.013
+Tensor G1 CPU 0,generated/caf-pcm_mulaw.m4a,9,0.282,1.000,0.268,0.310,0.953,1.029
+Tensor G1 CPU 0,generated/caf-pcm_s16be.m4a,9,0.225,1.004,0.220,0.241,0.996,1.012
+Tensor G1 CPU 0,generated/caf-pcm_s16le.m4a,9,0.227,1.004,0.219,0.240,0.984,1.011
+Tensor G1 CPU 0,generated/caf-pcm_s24be.m4a,9,0.208,1.010,0.198,0.270,0.906,1.013
+Tensor G1 CPU 0,generated/caf-pcm_s24le.m4a,9,0.223,1.004,0.204,0.228,0.981,1.013
+Tensor G1 CPU 0,generated/caf-pcm_s32le.m4a,9,0.200,1.003,0.192,0.211,0.976,1.017
+Tensor G1 CPU 0,generated/caf-pcm_s8.m4a,9,0.448,1.001,0.431,0.481,0.988,1.021
+Tensor G1 CPU 0,generated/caf-test-aac.m4a,9,0.246,1.000,0.234,0.256,0.975,1.032
+Tensor G1 CPU 0,generated/chain-tone.flac,9,0.333,1.003,0.294,0.344,0.977,1.408
+Tensor G1 CPU 0,generated/chain-tone.mp3,9,0.336,1.000,0.329,0.345,0.991,1.015
+Tensor G1 CPU 0,generated/chain-tone.ogg,9,0.216,1.067,0.178,0.277,0.740,1.307
+Tensor G1 CPU 0,generated/chain-tone.opus,9,0.239,1.095,0.204,0.316,0.706,1.133
+Tensor G1 CPU 0,generated/flac-5.1.flac,9,0.357,1.005,0.349,0.402,0.938,1.335
+Tensor G1 CPU 0,generated/flac-flac.flac,9,0.329,1.002,0.316,0.331,0.976,1.009
+Tensor G1 CPU 0,generated/id3-ogg-flac.oga,9,0.273,1.052,0.218,0.325,0.899,1.307
+Tensor G1 CPU 0,generated/id3-pcm.aifc,9,0.307,1.003,0.242,0.358,0.870,1.031
+Tensor G1 CPU 0,generated/id3-seek.mp2,9,0.400,1.007,0.400,0.417,0.968,1.018
+Tensor G1 CPU 0,generated/id3-slope.mp1,9,0.457,1.003,0.440,0.465,0.957,1.025
+Tensor G1 CPU 0,generated/id3-tone.aac,9,0.587,1.007,0.543,0.601,0.850,1.023
+Tensor G1 CPU 0,generated/id3-tone.aac.m4a,9,0.318,1.006,0.308,0.328,0.979,1.010
+Tensor G1 CPU 0,generated/id3-tone.flac,9,0.347,1.012,0.333,0.360,0.978,1.010
+Tensor G1 CPU 0,generated/id3-tone.mka,9,0.440,1.005,0.392,0.462,0.882,1.038
+Tensor G1 CPU 0,generated/id3-tone.mp3,9,0.364,1.026,0.344,0.391,0.873,1.019
+Tensor G1 CPU 0,generated/id3-tone.ogg,9,0.223,1.033,0.172,0.279,0.817,1.292
+Tensor G1 CPU 0,generated/id3-tone.opus,9,0.247,1.005,0.199,0.301,0.853,1.369
+Tensor G1 CPU 0,generated/id3-tone.wav,9,0.368,1.011,0.358,0.411,0.962,1.049
+Tensor G1 CPU 0,generated/id3-tone.webm,9,0.413,1.009,0.342,0.461,0.928,1.104
+Tensor G1 CPU 0,generated/id3v1after-tone-aac.caf,9,0.941,1.008,0.785,1.064,0.947,1.081
+Tensor G1 CPU 0,generated/id3v1after-tone-flac.oga,9,0.326,1.154,0.287,0.464,0.747,1.343
+Tensor G1 CPU 0,generated/id3v1after-tone.aac,9,0.628,1.009,0.615,0.634,0.967,1.010
+Tensor G1 CPU 0,generated/id3v1after-tone.aac.m4a,9,0.384,1.003,0.354,0.391,0.959,1.010
+Tensor G1 CPU 0,generated/id3v1after-tone.flac,9,0.425,1.018,0.384,0.463,0.826,1.070
+Tensor G1 CPU 0,generated/id3v1after-tone.mka,9,0.444,1.020,0.417,0.478,0.880,1.149
+Tensor G1 CPU 0,generated/id3v1after-tone.mp3,9,0.428,1.004,0.418,0.445,0.965,1.014
+Tensor G1 CPU 0,generated/id3v1after-tone.ogg,9,0.247,1.092,0.211,0.289,0.877,1.277
+Tensor G1 CPU 0,generated/id3v1after-tone.opus,9,0.326,1.141,0.267,0.392,1.004,1.323
+Tensor G1 CPU 0,generated/id3v1after-tone.wav,9,0.422,1.002,0.400,0.469,0.908,1.088
+Tensor G1 CPU 0,generated/libflac.oga,9,0.212,1.066,0.157,0.250,0.790,1.128
+Tensor G1 CPU 0,generated/long.oga,9,0.393,1.032,0.380,0.439,0.933,1.147
+Tensor G1 CPU 0,generated/matroska-aac.mka,9,0.407,1.022,0.358,0.433,0.899,1.033
+Tensor G1 CPU 0,generated/matroska-ac3.mka,9,0.394,1.009,0.364,0.455,0.948,1.053
+Tensor G1 CPU 0,generated/matroska-adpcm_ima_wav.mka,9,0.419,1.013,0.404,0.455,0.899,1.173
+Tensor G1 CPU 0,generated/matroska-adpcm_ms.mka,9,0.401,1.009,0.372,0.419,0.972,1.027
+Tensor G1 CPU 0,generated/matroska-alac.mka,9,0.395,1.020,0.361,0.444,0.944,1.051
+Tensor G1 CPU 0,generated/matroska-eac3.mka,9,0.399,1.014,0.380,0.443,0.900,1.010
+Tensor G1 CPU 0,generated/matroska-flac.mka,9,0.388,1.009,0.358,0.402,0.952,1.032
+Tensor G1 CPU 0,generated/matroska-libmp3lame.mka,9,0.396,1.019,0.368,0.456,0.890,1.050
+Tensor G1 CPU 0,generated/matroska-libopus.mka,9,0.392,1.005,0.371,0.414,0.946,1.090
+Tensor G1 CPU 0,generated/matroska-libvorbis.mka,9,0.361,1.008,0.336,0.394,0.973,1.030
+Tensor G1 CPU 0,generated/matroska-mp2.mka,9,0.391,1.006,0.324,0.414,0.869,1.121
+Tensor G1 CPU 0,generated/matroska-pcm_f32le.mka,9,0.381,1.020,0.316,0.418,0.983,1.103
+Tensor G1 CPU 0,generated/matroska-pcm_mulaw.mka,9,0.403,1.007,0.371,0.415,0.967,1.028
+Tensor G1 CPU 0,generated/matroska-pcm_s16be.mka,9,0.405,1.005,0.376,0.417,0.948,1.051
+Tensor G1 CPU 0,generated/matroska-pcm_s16le.mka,9,0.396,1.008,0.375,0.424,0.973,1.054
+Tensor G1 CPU 0,generated/matroska-pcm_s24le.mka,9,0.401,1.011,0.374,0.415,0.968,1.041
+Tensor G1 CPU 0,generated/matroska-pcm_u8.mka,9,0.401,1.016,0.379,0.449,0.748,1.234
+Tensor G1 CPU 0,generated/mkv-live.mka,9,0.381,1.004,0.345,0.391,0.972,1.029
+Tensor G1 CPU 0,generated/mov-aac.m4a,9,0.217,1.001,0.202,0.243,0.988,1.011
+Tensor G1 CPU 0,generated/mov-adpcm_ima_qt.m4a,9,0.319,1.010,0.305,0.333,0.977,1.016
+Tensor G1 CPU 0,generated/mov-alac.m4a,9,0.243,1.019,0.235,0.275,0.973,1.063
+Tensor G1 CPU 0,generated/mov-flac.m4a,9,0.321,1.004,0.313,0.354,0.983,1.012
+Tensor G1 CPU 0,generated/mov-libmp3lame.m4a,9,0.231,1.008,0.215,0.252,0.974,1.058
+Tensor G1 CPU 0,generated/mov-pcm_alaw.m4a,9,0.280,1.004,0.260,0.289,0.974,1.014
+Tensor G1 CPU 0,generated/mov-pcm_f32be.m4a,9,0.206,1.006,0.193,0.221,0.979,1.012
+Tensor G1 CPU 0,generated/mov-pcm_mulaw.m4a,9,0.279,1.007,0.260,0.316,0.916,1.043
+Tensor G1 CPU 0,generated/mov-pcm_s16be.m4a,9,0.207,1.005,0.187,0.313,0.970,1.063
+Tensor G1 CPU 0,generated/mov-pcm_s16le.m4a,9,0.216,1.001,0.211,0.225,0.987,1.029
+Tensor G1 CPU 0,generated/mov-pcm_s24le.m4a,9,0.203,1.003,0.186,0.297,0.951,1.047
+Tensor G1 CPU 0,generated/mp4-aac.mp4,9,0.276,1.003,0.260,0.290,0.963,1.069
+Tensor G1 CPU 0,generated/mp4-ac3.mp4,9,0.321,1.002,0.294,0.424,0.861,1.052
+Tensor G1 CPU 0,generated/mp4-alac.mp4,9,0.300,1.015,0.272,0.321,0.964,1.048
+Tensor G1 CPU 0,generated/mp4-faststart-cover.m4a,9,0.288,1.008,0.258,0.347,0.884,1.067
+Tensor G1 CPU 0,generated/mp4-flac.mp4,9,0.295,1.007,0.271,0.301,0.975,1.212
+Tensor G1 CPU 0,generated/mp4-fragmented-alac.m4a,9,0.305,1.005,0.286,0.318,0.977,1.019
+Tensor G1 CPU 0,generated/mp4-fragmented.m4a,9,0.301,1.006,0.286,0.312,0.906,1.047
+Tensor G1 CPU 0,generated/mp4-libmp3lame.mp4,9,0.290,1.009,0.279,0.301,0.972,1.022
+Tensor G1 CPU 0,generated/mp4-libopus.mp4,9,0.280,1.000,0.259,0.284,0.935,1.028
+Tensor G1 CPU 0,generated/mp4-libvorbis.mp4,9,0.307,1.009,0.291,0.329,0.972,1.100
+Tensor G1 CPU 0,generated/mp4-mp2.mp4,9,0.293,1.020,0.253,0.462,0.852,1.083
+Tensor G1 CPU 0,generated/mp4-pcm_f32le.mp4,9,0.318,1.002,0.284,0.340,0.971,1.086
+Tensor G1 CPU 0,generated/mp4-pcm_s16le.mp4,9,0.307,1.008,0.290,0.329,0.968,1.024
+Tensor G1 CPU 0,generated/mp4-pcm_s24be.mp4,9,0.297,1.003,0.281,0.313,0.984,1.026
+Tensor G1 CPU 0,generated/ogg-5.1.ogg,9,0.203,1.017,0.182,0.234,0.918,1.140
+Tensor G1 CPU 0,generated/ogg-flac.oga,9,0.252,1.022,0.201,0.288,0.858,1.187
+Tensor G1 CPU 0,generated/ogg-libmp3lame.oga,9,0.314,1.001,0.305,0.348,0.965,1.022
+Tensor G1 CPU 0,generated/ogg-libopus.oga,9,0.221,1.058,0.171,0.260,0.875,1.379
+Tensor G1 CPU 0,generated/ogg-libspeex.oga,9,0.172,1.057,0.142,0.200,0.768,1.140
+Tensor G1 CPU 0,generated/ogg-libvorbis.oga,9,0.203,1.065,0.150,0.224,0.895,1.317
+Tensor G1 CPU 0,generated/ogg-pcm_s16le.oga,9,0.317,1.006,0.303,0.356,0.981,1.025
+Tensor G1 CPU 0,generated/opus-5.1.ogg,9,0.227,1.105,0.186,0.266,0.769,1.198
+Tensor G1 CPU 0,generated/pad-seek.mp2,9,0.339,1.009,0.316,0.354,0.969,1.017
+Tensor G1 CPU 0,generated/pad-slope.mp1,9,0.418,1.007,0.405,0.448,0.928,1.016
+Tensor G1 CPU 0,generated/pad-tone.aac,9,0.599,1.000,0.590,0.620,0.987,1.049
+Tensor G1 CPU 0,generated/pad-tone.aac.m4a,9,0.305,1.009,0.302,0.318,0.987,1.014
+Tensor G1 CPU 0,generated/pad-tone.flac,9,0.334,1.017,0.323,0.354,0.901,1.019
+Tensor G1 CPU 0,generated/pad-tone.mka,9,0.396,1.003,0.362,0.430,0.931,1.031
+Tensor G1 CPU 0,generated/pad-tone.mp3,9,0.353,1.016,0.279,0.406,0.827,1.587
+Tensor G1 CPU 0,generated/pad-tone.ogg,9,0.182,1.141,0.150,0.222,0.780,1.209
+Tensor G1 CPU 0,generated/pad-tone.opus,9,0.244,1.001,0.182,0.273,0.824,1.166
+Tensor G1 CPU 0,generated/pad-tone.wav,9,0.396,1.029,0.357,0.447,0.978,1.035
+Tensor G1 CPU 0,generated/pad-tone.webm,9,0.389,1.004,0.381,0.393,0.990,1.037
+Tensor G1 CPU 0,generated/quicktime-no-ftyp.m4a,9,0.074,1.002,0.072,0.075,0.993,1.005
+Tensor G1 CPU 0,generated/stream-caf-adpcm_ima_qt.m4a,9,0.486,1.000,0.471,0.495,0.985,1.021
+Tensor G1 CPU 0,generated/stream-caf-pcm_s16be.m4a,9,0.465,1.003,0.454,0.479,0.983,1.013
+Tensor G1 CPU 0,generated/w64-pcm_s16le.wav,9,0.018,1.004,0.013,0.025,0.982,1.039
+Tensor G1 CPU 0,generated/wav-5.1.wav,9,0.325,1.002,0.288,0.339,0.961,1.243
+Tensor G1 CPU 0,generated/wav-aac.wav,9,0.407,1.006,0.397,0.422,0.977,1.014
+Tensor G1 CPU 0,generated/wav-adpcm_ima_wav.wav,9,0.322,1.004,0.312,0.384,0.988,1.031
+Tensor G1 CPU 0,generated/wav-adpcm_ms.wav,9,0.324,1.004,0.311,0.328,0.977,1.011
+Tensor G1 CPU 0,generated/wav-adpcm_yamaha.wav,9,0.413,1.002,0.395,0.429,0.984,1.093
+Tensor G1 CPU 0,generated/wav-flac.wav,9,0.408,1.000,0.400,0.425,0.985,1.017
+Tensor G1 CPU 0,generated/wav-libmp3lame.wav,9,0.403,1.003,0.393,0.436,0.991,1.033
+Tensor G1 CPU 0,generated/wav-libvorbis.wav,9,0.420,1.016,0.395,0.448,0.951,1.006
+Tensor G1 CPU 0,generated/wav-mp2.wav,9,0.432,1.001,0.398,0.490,0.973,1.031
+Tensor G1 CPU 0,generated/wav-pcm_alaw.wav,9,0.319,1.010,0.306,0.364,0.972,1.061
+Tensor G1 CPU 0,generated/wav-pcm_f32le.wav,9,0.327,1.003,0.319,0.332,0.969,1.014
+Tensor G1 CPU 0,generated/wav-pcm_f64le.wav,9,0.330,1.005,0.322,0.336,0.986,1.022
+Tensor G1 CPU 0,generated/wav-pcm_mulaw.wav,9,0.323,1.009,0.315,0.352,0.983,1.047
+Tensor G1 CPU 0,generated/wav-pcm_s16le.wav,9,0.323,1.007,0.315,0.343,0.957,1.013
+Tensor G1 CPU 0,generated/wav-pcm_s24le.wav,9,0.321,1.005,0.317,0.333,0.977,1.015
+Tensor G1 CPU 0,generated/wav-pcm_s32le.wav,9,0.321,1.002,0.315,0.359,0.980,1.017
+Tensor G1 CPU 0,generated/wav-pcm_s64le.wav,9,0.358,1.006,0.326,0.370,0.765,1.024
+Tensor G1 CPU 0,generated/wav-pcm_u8.wav,9,0.325,1.016,0.320,0.351,0.958,1.024
+Tensor G1 CPU 0,generated/wav-rf64.wav,9,0.023,1.001,0.017,0.036,0.993,1.040
+Tensor G1 CPU 0,generated/webm-libopus.webm,9,0.407,1.006,0.374,0.454,0.957,1.078
+Tensor G1 CPU 0,generated/webm-libvorbis.webm,9,0.352,1.013,0.327,0.369,0.968,1.022
+Tensor G1 CPU 0,generated/wide.oga,9,0.304,1.002,0.292,0.322,0.893,1.046
+Tensor G1 CPU 0,halves-aac.mka,9,0.401,1.033,0.381,0.457,0.920,1.112
+Tensor G1 CPU 0,integer-depth.wav,9,0.405,1.016,0.391,0.418,0.976,1.040
+Tensor G1 CPU 0,invented-flac-768khz.flac,9,0.313,1.003,0.306,0.328,0.972,1.023
+Tensor G1 CPU 0,invented-ima-adpcm-3bits.wav,9,0.323,1.001,0.315,0.338,0.987,1.012
+Tensor G1 CPU 0,invented-matroska.mka,9,0.378,1.008,0.344,0.398,0.968,1.039
+Tensor G1 CPU 0,loud-32-bit-mid-side.flac,9,0.241,1.001,0.215,0.259,0.823,1.035
+Tensor G1 CPU 0,matroska-alac.mka,9,0.387,1.005,0.360,0.398,0.985,1.024
+Tensor G1 CPU 0,matroska-libmp3lame.mka,9,0.386,1.000,0.385,0.468,0.956,1.045
+Tensor G1 CPU 0,matroska-mp2.mka,9,0.398,1.000,0.377,0.416,0.965,1.034
+Tensor G1 CPU 0,nosound.opus,9,0.227,1.027,0.171,0.303,0.923,1.043
+Tensor G1 CPU 0,offset.opus,9,0.219,1.026,0.201,0.302,0.866,1.131
+Tensor G1 CPU 0,picture-only.mkv,9,0.356,1.019,0.297,0.410,0.972,1.153
+Tensor G1 CPU 0,picture-only.webm,9,0.347,1.015,0.317,0.362,0.958,1.124
+Tensor G1 CPU 0,seek-8khz.mp3,9,0.342,1.011,0.329,0.363,0.965,1.016
+Tensor G1 CPU 0,seek.aac,9,0.593,1.000,0.582,0.605,0.985,1.016
+Tensor G1 CPU 0,seek.aac.m4a,9,0.215,1.002,0.210,0.220,0.988,1.004
+Tensor G1 CPU 0,seek.alac.m4a,9,0.198,1.008,0.182,0.211,0.965,1.027
+Tensor G1 CPU 0,seek.flac,9,0.235,1.009,0.212,0.240,0.969,1.252
+Tensor G1 CPU 0,seek.mka,9,0.409,1.006,0.396,0.528,0.902,1.111
+Tensor G1 CPU 0,seek.mp2,9,0.340,1.029,0.312,0.413,0.886,1.020
+Tensor G1 CPU 0,seek.mp3,9,0.259,1.001,0.245,0.268,0.962,1.017
+Tensor G1 CPU 0,seek.ogg,9,0.224,1.027,0.208,0.279,0.893,1.410
+Tensor G1 CPU 0,seek.opus,9,0.220,1.004,0.175,0.289,0.812,1.147
+Tensor G1 CPU 0,seek.wav,9,0.267,1.011,0.253,0.280,0.975,1.021
+Tensor G1 CPU 0,seek.webm,9,0.389,1.020,0.324,0.413,0.966,1.515
+Tensor G1 CPU 0,slope.mp1,9,0.420,1.002,0.403,0.444,0.973,1.013
+Tensor G1 CPU 0,test-pattern-with-sound.webm,9,0.434,1.002,0.389,0.558,0.974,1.043
+Tensor G1 CPU 0,ticks.he-aac-v2.m4a,9,0.391,1.025,0.344,0.429,0.941,1.095
+Tensor G1 CPU 0,tone-aac.caf,9,0.246,1.004,0.236,0.250,0.945,1.016
+Tensor G1 CPU 0,tone-alac.caf,9,0.261,1.011,0.249,0.267,0.952,1.015
+Tensor G1 CPU 0,tone-cover.flac,9,0.363,1.010,0.360,0.374,0.960,1.014
+Tensor G1 CPU 0,tone-cover.m4a,9,0.472,1.013,0.415,0.555,0.914,1.055
+Tensor G1 CPU 0,tone-flac.oga,9,0.260,1.028,0.205,0.327,0.769,1.366
+Tensor G1 CPU 0,tone-ima.caf,9,0.261,1.002,0.256,0.299,0.986,1.012
+Tensor G1 CPU 0,tone-opus.mp4,9,0.281,1.008,0.269,0.303,0.984,1.126
+Tensor G1 CPU 0,tone-short-2.5.mka,9,0.391,1.020,0.371,0.422,0.910,1.027
+Tensor G1 CPU 0,tone-short-2.5.mp4,9,0.276,1.005,0.265,0.290,0.980,1.022
+Tensor G1 CPU 0,tone-short-2.5.opus,9,0.177,1.066,0.165,0.224,0.917,1.155
+Tensor G1 CPU 0,tone.aac,9,0.594,1.004,0.551,0.622,0.961,1.044
+Tensor G1 CPU 0,tone.aac.m4a,9,0.296,1.027,0.287,0.333,0.898,1.040
+Tensor G1 CPU 0,tone.alac.m4a,9,0.310,1.007,0.302,0.328,0.972,1.023
+Tensor G1 CPU 0,tone.flac,9,0.326,1.009,0.320,0.336,0.981,1.038
+Tensor G1 CPU 0,tone.he-aac.m4a,9,0.270,1.001,0.253,0.278,0.982,1.023
+Tensor G1 CPU 0,tone.mka,9,0.388,1.010,0.365,0.404,0.963,1.033
+Tensor G1 CPU 0,tone.mkv,9,0.392,1.012,0.365,0.412,0.974,1.022
+Tensor G1 CPU 0,tone.mp2,9,0.346,1.003,0.333,0.364,0.970,1.015
+Tensor G1 CPU 0,tone.mp3,9,0.352,1.020,0.334,0.369,0.982,1.091
+Tensor G1 CPU 0,tone.ogg,9,0.209,1.151,0.144,0.231,0.873,1.326
+Tensor G1 CPU 0,tone.opus,9,0.229,1.002,0.178,0.265,0.776,1.218
+Tensor G1 CPU 0,tone.wav,9,0.319,1.007,0.304,0.350,0.955,1.024
+Tensor G1 CPU 0,tone.webm,9,0.386,1.032,0.341,0.442,0.864,1.086
+Tensor G1 CPU 0,unfinished-matroska.mka,9,0.381,1.023,0.334,0.399,0.948,1.049

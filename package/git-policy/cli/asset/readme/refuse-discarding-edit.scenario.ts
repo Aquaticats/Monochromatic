@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the prepared sample repository.
- */
-const REPO_PROMPT = 'recorder@recording:~/Projects/example-repo$ ';
-
-/**
  Repository configuration listing the discarding rule the recording shows.
  */
 const POLICY_CONFIGURATION = [
@@ -41,7 +36,6 @@ function sampleRepositoryBashrc(): string {
     'git config user.name "Example Author"',
     'git config user.email "author@example.com"',
     'git config commit.gpgsign false',
-    'git config color.ui false',
     'git config core.pager cat',
     String.raw`printf 'first note\n' > notes.txt`,
     'git add notes.txt monochromatic-git-policy-cli.config.jsonc',
@@ -71,24 +65,22 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt in the prepared repository',
       timeoutMs: 60_000,
     },
     {
       kind: 'type',
-      text: 'cat monochromatic-git-policy-cli.config.jsonc',
+      text: 'bat monochromatic-git-policy-cli.config.jsonc',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the policy configuration',
       readingPauseMs: 1_500,
     },
     {
       kind: 'type',
-      text: 'cat notes.txt',
+      text: 'bat notes.txt',
     },
     {
       kind: 'waitFor',
@@ -96,8 +88,7 @@ const scenario: Scenario = {
       label: 'uncommitted edit shown before discarding it',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the edit',
       readingPauseMs: 500,
     },
@@ -112,8 +103,7 @@ const scenario: Scenario = {
       readingPauseMs: 3_000,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refused restore',
       readingPauseMs: 300,
     },
@@ -122,14 +112,13 @@ const scenario: Scenario = {
       text: 'git diff -- notes.txt > backup.patch',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after saving the edit as a patch',
       readingPauseMs: 500,
     },
     {
       kind: 'type',
-      text: 'cat backup.patch',
+      text: 'bat backup.patch',
     },
     {
       kind: 'waitFor',
@@ -138,8 +127,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the saved patch',
       readingPauseMs: 300,
     },
@@ -148,14 +136,13 @@ const scenario: Scenario = {
       text: 'git restore --no-enforce-worktree -- notes.txt',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the named opt-out restored the file',
       readingPauseMs: 500,
     },
     {
       kind: 'type',
-      text: 'cat notes.txt',
+      text: 'bat notes.txt',
     },
     {
       kind: 'waitFor',
@@ -164,8 +151,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the restored file',
       readingPauseMs: 300,
     },
@@ -174,14 +160,13 @@ const scenario: Scenario = {
       text: 'git apply backup.patch',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after applying the saved patch',
       readingPauseMs: 500,
     },
     {
       kind: 'type',
-      text: 'cat notes.txt',
+      text: 'bat notes.txt',
     },
     {
       kind: 'waitFor',
@@ -190,8 +175,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the restored edit',
       readingPauseMs: 500,
     },

@@ -57,6 +57,11 @@ export const GRADLE_CHECKSUMS_STEP_PROGRAM =
   'package/monorepo-task/core-exec/src/write-gradle-checksums-on-a-rented-machine.ts';
 
 /**
+ The program that installs the highest Android NDK of GitHub's machines when this computer has another.
+ */
+export const ANDROID_NDK_PROGRAM = 'package/monorepo-task/core-exec/src/give-the-android-sdk-githubs-highest-ndk.ts';
+
+/**
  Repository-relative path of the step that moves Git branch catalog revisions to their branches' newest commit.
  */
 export const UPDATE_CATALOG_BRANCH_REVISIONS_PROGRAM =

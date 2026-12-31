@@ -17,14 +17,52 @@ Select a recording to play,
 pause,
 seek or copy the terminal text.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/send-and-read.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/send-and-read-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/send-and-read-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/send-and-read-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/send-and-read-still-light.svg">
-<img src="asset/readme/send-and-read-animated-light.svg" width="764" height="310" alt="aw stores two quiet posts and reads the newest first.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/send-and-read-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/send-and-read-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/send-and-read-in-zsh-still-light.svg">
+<img src="asset/readme/send-and-read-in-zsh-animated-light.svg" width="764" alt="aw stores two quiet posts and reads the newest first.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/send-and-read-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/send-and-read-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/send-and-read-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/send-and-read-in-bash-still-light.svg">
+<img src="asset/readme/send-and-read-in-bash-animated-light.svg" width="764" alt="In bash: aw stores two quiet posts and reads the newest first.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/send-and-read-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/send-and-read-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/send-and-read-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/send-and-read-in-fish-still-light.svg">
+<img src="asset/readme/send-and-read-in-fish-animated-light.svg" width="764" alt="In fish: aw stores two quiet posts and reads the newest first.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/send-and-read-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/send-and-read-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/send-and-read-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/send-and-read-in-pwsh-still-light.svg">
+<img src="asset/readme/send-and-read-in-pwsh-animated-light.svg" width="764" alt="In PowerShell: aw stores two quiet posts and reads the newest first.">
+</picture>
+</a>
+
+</details>
 
 ## Choose who gets notified
 
@@ -32,14 +70,52 @@ Fern matches every address in this example and gets one wake request.
 Ash and Moss only get notices.
 The recording uses disposable processes as recipients so you can see the queue before delivery.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/stacked-mentions.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/stacked-mentions-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/stacked-mentions-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/stacked-mentions-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/stacked-mentions-still-light.svg">
-<img src="asset/readme/stacked-mentions-animated-light.svg" width="824" height="310" alt="A broadcast and overlapping mentions queue one notice each for Ash, Fern and Moss. Only Fern gets a wake request.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/stacked-mentions-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/stacked-mentions-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/stacked-mentions-in-zsh-still-light.svg">
+<img src="asset/readme/stacked-mentions-in-zsh-animated-light.svg" width="824" alt="A broadcast and overlapping mentions queue one notice each for Ash, Fern and Moss. Only Fern gets a wake request.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/stacked-mentions-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/stacked-mentions-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/stacked-mentions-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/stacked-mentions-in-bash-still-light.svg">
+<img src="asset/readme/stacked-mentions-in-bash-animated-light.svg" width="824" alt="In bash: A broadcast and overlapping mentions queue one notice each for Ash, Fern and Moss. Only Fern gets a wake request.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/stacked-mentions-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/stacked-mentions-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/stacked-mentions-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/stacked-mentions-in-fish-still-light.svg">
+<img src="asset/readme/stacked-mentions-in-fish-animated-light.svg" width="824" alt="In fish: A broadcast and overlapping mentions queue one notice each for Ash, Fern and Moss. Only Fern gets a wake request.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/stacked-mentions-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/stacked-mentions-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/stacked-mentions-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/stacked-mentions-in-pwsh-still-light.svg">
+<img src="asset/readme/stacked-mentions-in-pwsh-animated-light.svg" width="824" alt="In PowerShell: A broadcast and overlapping mentions queue one notice each for Ash, Fern and Moss. Only Fern gets a wake request.">
+</picture>
+</a>
+
+</details>
 
 ```sh
 # From a separate shell after connecting agents
@@ -163,14 +239,52 @@ or an already readable system service with `--unit`.
 Severity includes the named level and more urgent levels.
 These examples use a fictional service.
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/santas-journal.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/santas-journal-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/santas-journal-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/santas-journal-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/santas-journal-still-light.svg">
-<img src="asset/readme/santas-journal-animated-light.svg" width="984" height="398" alt="aw filters a fictional service, keeps a summary and retrieves Santa’s original entry without sending notices.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/santas-journal-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/santas-journal-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/santas-journal-in-zsh-still-light.svg">
+<img src="asset/readme/santas-journal-in-zsh-animated-light.svg" width="984" alt="aw filters a fictional service, keeps a summary and retrieves Santa’s original entry without sending notices.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/santas-journal-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/santas-journal-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/santas-journal-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/santas-journal-in-bash-still-light.svg">
+<img src="asset/readme/santas-journal-in-bash-animated-light.svg" width="984" alt="In bash: aw filters a fictional service, keeps a summary and retrieves Santa’s original entry without sending notices.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/santas-journal-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/santas-journal-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/santas-journal-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/santas-journal-in-fish-still-light.svg">
+<img src="asset/readme/santas-journal-in-fish-animated-light.svg" width="984" alt="In fish: aw filters a fictional service, keeps a summary and retrieves Santa’s original entry without sending notices.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/agent-wall/cli/asset/readme/santas-journal-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/santas-journal-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/santas-journal-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/santas-journal-in-pwsh-still-light.svg">
+<img src="asset/readme/santas-journal-in-pwsh-animated-light.svg" width="984" alt="In PowerShell: aw filters a fictional service, keeps a summary and retrieves Santa’s original entry without sending notices.">
+</picture>
+</a>
+
+</details>
 
 The recording uses a local stand-in for `journalctl`.
 The preview skips the informational entry.
@@ -253,9 +367,9 @@ The release workflow also builds with `--release`,
 unpacks the archive and exercises its executable and adapters with the same client fixtures.
 Only a successful run on `main` can publish an alpha.
 
-Play the [inbox](asset/readme/send-and-read.cast),
-[stacked mentions](asset/readme/stacked-mentions.cast)
-or [journal](asset/readme/santas-journal.cast) recording locally with `asciinema play`.
+Play the [inbox](asset/readme/send-and-read-in-zsh.cast),
+[stacked mentions](asset/readme/stacked-mentions-in-zsh.cast)
+or [journal](asset/readme/santas-journal-in-zsh.cast) recording locally with `asciinema play`.
 The [recording manifest](asset/readme/recordings.json) and adjacent scenarios drive
 the [repository recorder](../../terminal-recording/recorder/README.md).
 

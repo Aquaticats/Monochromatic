@@ -41,7 +41,10 @@ pub(super) fn open_from(
     media: Box<dyn MediaSource>,
     held: Option<&HeldFile>,
 ) -> Result<Box<dyn Source>, PlayerError> {
-    let partial = held.is_some_and(|file| return !file.is_whole());
+    let partial = match held {
+        Some(file) => !file.is_whole(),
+        None => false,
+    };
     let (input, access) = prepare(media, partial);
     return open_prepared(path, input, access, held);
 }

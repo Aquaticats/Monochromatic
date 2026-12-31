@@ -17,12 +17,25 @@ import type {
 import {
   ReadmeImagesError,
 } from './errors.ts';
+import {
+  updatePackageReadme,
+} from './update-package-readme.ts';
 
 /**
  Number of positional arguments the command requires: cast path, description
  and still-frame time.
  */
 const REQUIRED_ARGUMENT_COUNT = 3;
+
+/**
+ Option that names a package whose README is brought up to date.
+ */
+const PACKAGE_OPTION = '--package';
+
+/**
+ Number of arguments with that option: the option and the folder.
+ */
+const PACKAGE_ARGUMENT_COUNT = 2;
 
 /**
  Exit status of a failed command or a usage mistake.
@@ -39,6 +52,7 @@ const SUCCESS_EXIT = 0;
  */
 export const USAGE: string = [
   'Usage: readme-images <cast> <description> <still-time>',
+  '       readme-images --package <folder>',
   '',
   'Renders <stem>-animated-light.svg, <stem>-animated-dark.svg,',
   '<stem>-still-light.svg and <stem>-still-dark.svg beside a cast under',
@@ -46,7 +60,11 @@ export const USAGE: string = [
   '',
   '  cast         repository path package/.../asset/readme/<name>.cast',
   '  description  short text saying what the recording shows',
-  '  still-time   still frame time in seconds, such as 2.5',
+  '  still-time   still frame time in seconds, such as 2.5, or end for the last screen',
+  '',
+  'With --package it draws every recording <name>-in-<shell>.cast of a package and',
+  'puts it into the README of the package: the zsh picture directly, the other',
+  'shells in a collapsed section under it. The descriptions stay as they are.',
   '',
 ].join('\n',);
 
@@ -101,6 +119,34 @@ export async function main({
   if (argv.includes('--help',) || argv.includes('-h',)) {
     stdout(USAGE,);
     return SUCCESS_EXIT;
+  }
+  if (argv[0] === PACKAGE_OPTION) {
+    /**
+     Package folder whose README is updated.
+     */
+    const [, packagePath,] = argv;
+    if ((packagePath === undefined) || (argv.length !== PACKAGE_ARGUMENT_COUNT)) {
+      stderr(`${USAGE}\n`,);
+      return FAILURE_EXIT;
+    }
+    try {
+      /**
+       Scenarios put into the README.
+       */
+      const stems = await updatePackageReadme({
+        repositoryRoot: repositoryRoot ?? await findRepositoryRoot({ startDirectory: cwd, },),
+        packagePath,
+      },);
+      stdout(`${packagePath}: ${stems.join(', ',)}\n`,);
+      return SUCCESS_EXIT;
+    }
+    catch (error) {
+      if (error instanceof ReadmeImagesError) {
+        stderr(`${error.message}\n`,);
+        return FAILURE_EXIT;
+      }
+      throw error;
+    }
   }
   if (argv.length !== REQUIRED_ARGUMENT_COUNT) {
     stderr(`${USAGE}\n`,);

@@ -184,7 +184,6 @@ test.beforeAll(async () => {
     stem: STEM,
     altText: ALT_TEXT,
     width: dimensions.width,
-    height: dimensions.height,
   },);
   /**
    Complete HTML page holding only the printed snippet.
@@ -250,6 +249,36 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await closeServer(serverState,);
+},);
+
+test('keeps its shape in a column narrower than the picture, as on GitHub', async ({ page, },) => {
+  await page.goto(serverState.pageUrl,);
+  // GitHub gives every README picture this rule and no height of its own.
+  await page.addStyleTag({ content: 'body { width: 100px; margin: 0; } img { max-width: 100%; }', },);
+  /**
+   Shown and own size of the picture.
+   */
+  const {
+    shownRatio,
+    ownRatio,
+    shownWidth,
+  } = await page.locator('picture img',)
+    .evaluate(async function sizes(element,) {
+      if (!(element instanceof HTMLImageElement))
+        throw new Error('the snippet has no img',);
+      await element.decode();
+      return {
+        shownRatio: element.clientWidth / element.clientHeight,
+        ownRatio: element.naturalWidth / element.naturalHeight,
+        shownWidth: element.clientWidth,
+      };
+    },);
+  expect(shownWidth,).toBeLessThan(svgDimensions(await readFile(
+    join(PICTURE_FIXTURE_FOLDER, 'colors-animated-light.svg',),
+    'utf8',
+  ),).width,);
+  // The shown height is a whole number of pixels.
+  expect(shownRatio,).toBeCloseTo(ownRatio, 0,);
 },);
 
 test.describe(

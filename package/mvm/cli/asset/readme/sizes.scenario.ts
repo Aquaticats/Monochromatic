@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that writes the dated Beam price-list copy before the first
  prompt.
 
@@ -48,13 +43,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat ~/.cache/mvm/price-lists/beam.json',
+      text: 'bat ~/.cache/mvm/price-lists/beam.json',
     },
     {
       kind: 'waitFor',
@@ -63,8 +57,7 @@ const scenario: Scenario = {
       readingPauseMs: 500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the price list',
       readingPauseMs: 300,
     },
@@ -78,8 +71,7 @@ const scenario: Scenario = {
       label: 'marked Beam size row',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the listing',
       readingPauseMs: 2_000,
     },

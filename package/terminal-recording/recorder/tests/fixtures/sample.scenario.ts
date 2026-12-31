@@ -11,8 +11,7 @@ const scenario: Scenario = {
   rows: 30,
   steps: [
     {
-      kind: 'waitFor',
-      text: 'recorder@recording:~$ ',
+      kind: 'waitForPrompt',
       label: 'invented shell prompt',
     },
     {

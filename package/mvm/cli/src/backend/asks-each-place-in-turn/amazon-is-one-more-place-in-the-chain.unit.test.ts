@@ -549,6 +549,7 @@ await describe({
           sandbox,
         },);
         expect(ran.exitCode,).toBe(0,);
+        expect(ran.stderr,).toContain('no VMs found',);
         const asked = await (async function markerThere() {
           try {
             return await readFile(marker, 'utf8',);

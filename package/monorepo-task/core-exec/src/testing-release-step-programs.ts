@@ -10,6 +10,7 @@
  @module
  */
 
+export * from './browser-selector-release-install-text.ts';
 export * from './elf-needs-from-objdump.ts';
 export * from './ide-release-install-text.ts';
 export * from './ide-release-layout.ts';

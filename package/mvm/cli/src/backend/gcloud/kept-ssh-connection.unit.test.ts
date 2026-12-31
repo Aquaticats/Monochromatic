@@ -35,6 +35,7 @@ import {
   checkedSandboxEnvironment,
   CLI_PATH,
   createSandbox,
+  MVM_UNDER_TEST,
   runCli,
   writeExecutable,
   type Sandbox,
@@ -407,11 +408,11 @@ await describe({
               },),
             '/bin/sh',
             '-c',
-            '"$1" "$2" --backend gcloud exec dev -- true; until [ -e "$3" ]; do sleep 0.1; done',
+            'release="$1"; shift; "$@" --backend gcloud exec dev -- true; until [ -e "$release" ]; do sleep 0.1; done',
             'sh',
-            process.execPath,
-            CLI_PATH,
             release,
+            MVM_UNDER_TEST.program,
+            ...MVM_UNDER_TEST.words,
           ],
           // Asked from here as the probe asks; what the service itself sees is
           // set above.
@@ -490,9 +491,9 @@ await describe({
         await box.exec('true',);
         const run = await finishedInTime({
           running: spawn(
-            process.execPath,
+            MVM_UNDER_TEST.program,
             [
-              CLI_PATH,
+              ...MVM_UNDER_TEST.words,
               ...BACKEND,
               'exec',
               '--stdin',
@@ -662,9 +663,9 @@ await describe({
       fn: async () => {
         await using box = await connectionCase({ world: { tunnelDelayMs: LAST_RESORT_MS, }, },);
         const call = spawn(
-          process.execPath,
+          MVM_UNDER_TEST.program,
           [
-            CLI_PATH,
+            ...MVM_UNDER_TEST.words,
             ...BACKEND,
             'exec',
             NAME,
@@ -694,9 +695,9 @@ await describe({
         await using box = await connectionCase();
         await box.exec('true',);
         const call = spawn(
-          process.execPath,
+          MVM_UNDER_TEST.program,
           [
-            CLI_PATH,
+            ...MVM_UNDER_TEST.words,
             ...BACKEND,
             'exec',
             NAME,

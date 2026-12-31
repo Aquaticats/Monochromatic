@@ -46,7 +46,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
-  CLI_PATH,
+  MVM_UNDER_TEST,
 } from '../../fixture.cli-harness.ts';
 import type { FakeGcloudRunWorld, } from './fixture.gcloud-run-cli-stand-in.ts';
 import { it, } from '../../fixture.test-limits.ts';
@@ -313,9 +313,9 @@ async function runBuiltCliOnFixture({
      */
     const result = await finishedInTime({
       running: spawn(
-        process.execPath,
+        MVM_UNDER_TEST.program,
         [
-          CLI_PATH,
+          ...MVM_UNDER_TEST.words,
           ...GCLOUD_RUN_WORDS,
           ...args,
         ],

@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell inside the prepared sample repository.
- */
-const REPO_PROMPT = 'recorder@recording:~/Projects/example-repo$ ';
-
-/**
  Repository configuration that allows staging both edited notes with `git add .`.
  */
 const POLICY_CONFIGURATION = [
@@ -40,7 +35,6 @@ function sampleRepositoryBashrc(): string {
     'git config user.name "Example Author"',
     'git config user.email "author@example.com"',
     'git config commit.gpgsign false',
-    'git config color.ui false',
     'git config core.pager cat',
     String.raw`printf 'first note\n' > notes.txt`,
     String.raw`printf 'second note\n' > todo.txt`,
@@ -72,24 +66,22 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt in the prepared repository',
       timeoutMs: 60_000,
     },
     {
       kind: 'type',
-      text: 'cat monochromatic-git-policy-cli.config.jsonc',
+      text: 'bat monochromatic-git-policy-cli.config.jsonc',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the policy configuration',
       readingPauseMs: 1_500,
     },
     {
       kind: 'type',
-      text: 'cat notes.txt',
+      text: 'bat notes.txt',
     },
     {
       kind: 'waitFor',
@@ -97,14 +89,13 @@ const scenario: Scenario = {
       label: 'edited note shown before committing it',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the note',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: 'cat todo.txt',
+      text: 'bat todo.txt',
     },
     {
       kind: 'waitFor',
@@ -112,8 +103,7 @@ const scenario: Scenario = {
       label: 'edited todo shown before committing the note',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the todo',
       readingPauseMs: 300,
     },
@@ -122,8 +112,7 @@ const scenario: Scenario = {
       text: 'git add .',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after staging both edits',
       readingPauseMs: 500,
     },
@@ -138,8 +127,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_500,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refused commit',
     },
     {
@@ -147,8 +135,7 @@ const scenario: Scenario = {
       text: 'git commit --quiet --message "Tidy notes" -- notes.txt',
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the named commit',
       readingPauseMs: 500,
     },
@@ -169,8 +156,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the named commit',
       readingPauseMs: 300,
     },
@@ -185,14 +171,13 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the status',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: 'cat todo.txt',
+      text: 'bat todo.txt',
     },
     {
       kind: 'waitFor',
@@ -201,8 +186,7 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: REPO_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the todo still there',
       readingPauseMs: 500,
     },
