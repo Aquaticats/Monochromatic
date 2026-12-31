@@ -93,8 +93,18 @@ impl Header<'_> {
         if let Self::PrefixedDOps(_) = self {
             parsed.output_gain_q7_8 = parsed.output_gain_q7_8.swap_bytes();
         }
-        return Ok(parsed.output_gain_linear() as f32);
+        return Ok(output_gain_multiplier(parsed.output_gain_q7_8));
     }
+}
+
+/// Turn the signed Q7.8 output gain into the linear sample multiplier.
+/// Why:
+/// The stream header path and the already-parsed container path must apply
+/// the same RFC 7845 section 5.1 power of ten to every sample.
+/// In TypeScript,
+/// `const scale = 10 ** (gain / (20 * 256));`.
+fn output_gain_multiplier(gain: i16) -> f32 {
+    return 10.0_f64.powf(f64::from(gain) / (20.0 * 256.0)) as f32;
 }
 
 /// Map a codec failure to the public error type.
@@ -143,7 +153,7 @@ impl Decoder {
         };
         let mut decoder = Self::new(channels)?;
         if gain != 0 {
-            decoder.multiplier = 10.0_f64.powf(f64::from(gain) / (20.0 * 256.0)) as f32;
+            decoder.multiplier = output_gain_multiplier(gain);
         }
         return Ok(decoder);
     }
