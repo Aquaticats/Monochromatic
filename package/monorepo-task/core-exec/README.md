@@ -7174,8 +7174,7 @@ and the id in the step's name is what tells their records apart:
 - `ci-push-checks-sandbox-deps-v1`:
   `sandbox-deps-drift`,
   which checks `sandbox-deps.json` against the manifest built from `pnpm-lock.yaml` without a build,
-  and runs only when
-  the lock,
+  and runs only when the lock,
   the manifest or its generator changed.
 - `ci-push-checks-plugin-bundles-v2`:
   `plugin-bundles`.

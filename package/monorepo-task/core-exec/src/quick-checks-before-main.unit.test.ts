@@ -202,16 +202,24 @@ await describe({
                 return check.name.includes('sandbox-deps.json against the manifest',);
               },);
             }
-            for (const path of [
+            /**
+             Whether each of the paths that call for the check does.
+             */
+            const called = await Promise.all([
               'pnpm-lock.yaml',
               'sandbox-deps.json',
               'package/monorepo-task/pants-build/src/sandbox.ts',
-            ]) expect(await selected(path,),).toBe(true,);
-            for (const path of [
+            ].map(selected,),);
+            expect(called,).toStrictEqual([true, true, true,],);
+            /**
+             Whether each of the paths that do not call for the check does not.
+             */
+            const notCalled = await Promise.all([
               'doc/notes.md',
               'pnpm-workspace.yaml',
               'package/logger/core/package.json',
-            ]) expect(await selected(path,),).toBe(false,);
+            ].map(selected,),);
+            expect(notCalled,).toStrictEqual([false, false, false,],);
           },
         },),
         it({

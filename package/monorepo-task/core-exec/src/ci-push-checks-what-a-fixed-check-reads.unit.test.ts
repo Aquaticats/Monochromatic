@@ -771,7 +771,10 @@ await describe({
               ['doc/notes.md', false,],
               ['package/logger/core/src/wait.ts', false,],
             ];
-            for (const [path, run,] of cases) {
+            /**
+             What the check chooser decides for each changed path.
+             */
+            const decided = await Promise.all(cases.map(async function decisionOf([path, run,]) {
               /**
                What the check chooser decides for that one changed path.
                */
@@ -782,15 +785,20 @@ await describe({
                   return '';
                 },
               },);
-              expect({
+              return {
                 path,
                 run: decisions.get('sandbox-deps-drift',)
                   ?.run,
-              },).toStrictEqual({
+                expected: run,
+              };
+            },),);
+            expect(decided,).toStrictEqual(cases.map(function expected([path, run,]) {
+              return {
                 path,
                 run,
-              },);
-            }
+                expected: run,
+              };
+            },),);
           },
         },),
       ],
