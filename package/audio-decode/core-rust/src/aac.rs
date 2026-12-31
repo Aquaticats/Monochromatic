@@ -179,10 +179,10 @@ impl Decoder {
     fn raw(&mut self) -> io::Result<&mut Raw> {
         return Ok(match &mut self.raw {
             Some(decoder) => decoder,
-            None => {
+            slot @ None => {
                 let fresh =
                     Raw::with_stream_config(self.layout.config.clone()).map_err(packet_error)?;
-                self.raw.insert(fresh)
+                slot.insert(fresh)
             }
         });
     }
