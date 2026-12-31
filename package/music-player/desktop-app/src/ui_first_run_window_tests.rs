@@ -143,17 +143,23 @@ fn no_height_or_text_scale_draws_the_old_words_in_the_controls() {
             let app = without_folder(width, 600.0);
             crate::ui_text_scale::set_text_scale(&app, scale);
             settle();
-            // A zero-height window draws no words at all; the old condition could only read true there because the short check needs a positive height.
-            for height in 1..=1000 {
+            for height in 0..=1000 {
                 app.window()
                     .set_size(slint::LogicalSize::new(width, height as f32));
                 settle();
                 assert_eq!(
-                    named(&app, NOTHING_CHOSEN),
-                    1,
-                    "scale {scale} {width} x {height}: said once in the pane"
+                    ElementHandle::find_by_element_type_name(&app, "FirstRunInControls").count(),
+                    0,
+                    "scale {scale} {width} x {height}: no words in the controls"
                 );
             }
+            app.window().set_size(slint::LogicalSize::new(width, 600.0));
+            settle();
+            assert_eq!(
+                named(&app, NOTHING_CHOSEN),
+                1,
+                "scale {scale} {width}: said once in the pane"
+            );
         }
     }
 }
