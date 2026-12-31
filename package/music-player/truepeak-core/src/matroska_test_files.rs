@@ -26,7 +26,7 @@ pub(crate) struct Layout {
     /// or one for no lacing.
     pub(crate) laces: usize,
     /// Sample rate in hertz;
-    /// one millisecond is this many frames.
+    /// each cluster spans exactly one second.
     pub(crate) rate: u32,
     /// Number of channels.
     pub(crate) channels: u16,
@@ -105,7 +105,8 @@ fn ebml_float(
 fn block_bytes(
     relative_ms: i16,
     laces: usize,
-    frame_bytes: &[u8],
+    layout: Layout,
+    first: usize,
 ) -> Vec<u8> {
     let mut payload: Vec<u8> = vec![0x81];
     payload.extend_from_slice(&relative_ms.to_be_bytes());
@@ -115,8 +116,14 @@ fn block_bytes(
         payload.push(0x84);
         payload.push((laces - 1) as u8);
     }
-    for _ in 0..laces {
-        payload.extend_from_slice(frame_bytes);
+    // Each frame carries its own absolute number. The first channel holds
+    // the low word. Stereo recordings add the high word for long seeks.
+    let count = layout.rate as usize / 100 * laces;
+    for index in first..first + count {
+        payload.extend_from_slice(&(index as u16).to_le_bytes());
+        if layout.channels == 2 {
+            payload.extend_from_slice(&((index >> u16::BITS) as u16).to_le_bytes());
+        }
     }
     return ebml(&[0xA3], &payload);
 }
@@ -151,8 +158,6 @@ fn cues_element(
 
 /// Builds an invented Matroska file from `layout`.
 pub(crate) fn build(layout: Layout) -> InventedFile {
-    let frame_bytes: Vec<u8> =
-        vec![0_u8; (layout.rate as usize / 100) * usize::from(layout.channels) * 2];
     let blocks_per_cluster = 100 / layout.laces;
     let mut header = ebml(&[0x1A, 0x45, 0xDF, 0xA3], &{
         let mut body = ebml_uint(&[0x42, 0x86], 1);
@@ -188,7 +193,9 @@ pub(crate) fn build(layout: Layout) -> InventedFile {
         let mut cluster_body = timestamp;
         for block_index in 0..blocks_per_cluster {
             let relative = (block_index * 10 * layout.laces) as i16;
-            cluster_body.extend(block_bytes(relative, layout.laces, &frame_bytes));
+            let first = cluster_index * layout.rate as usize
+                + block_index * layout.laces * (layout.rate as usize / 100);
+            cluster_body.extend(block_bytes(relative, layout.laces, layout, first));
         }
         let cluster = ebml(&[0x1F, 0x43, 0xB6, 0x75], &cluster_body);
         cluster_bytes = cluster.len();
