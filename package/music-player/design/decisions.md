@@ -7278,8 +7278,8 @@ because on opening Settings the person comes for the list.
 
 The owner asked about porting the portion of FFmpeg the music player needs to replace FFmpeg and Symphonia,
 then decided “Lets do this.”
-The owner chose “Replace libopus last (recommended)” and
-“Remove ffprobe once supported formats have equivalent metadata”.
+The owner chose “Remove ffprobe once supported formats have equivalent metadata”.
+The initial choice “Replace libopus last (recommended)” was superseded by “do it as soon as possible.”
 
 Both apps are to use one Rust library for the file formats and audio they play.
 The [benefits and limits](../../../doc/planning/music-player-without-symphonia.md)
@@ -7292,9 +7292,8 @@ user interface and true-peak meter stay.
   Replacing them must preserve the audible start and end,
   seeks,
   peak measurement and partial reads.
-- Keep `libopus` as the reference decoder while the container readers change.
-  Replace it last,
-  with the same packets and trims on both sides of the comparison.
+- Replace `libopus` first.
+  Keep the existing readers during the comparison so the old and new decoders get the same packets and trims.
 - Remove the File details fallback only after supported formats have equivalent metadata in both apps.
   Losing information on otherwise unreadable formats is an accepted consequence of that choice.
 - FFmpeg remains a reference for verification.
