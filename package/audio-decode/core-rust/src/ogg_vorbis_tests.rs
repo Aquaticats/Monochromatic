@@ -23,6 +23,9 @@ use std::io::{
 const MONO: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/seek.ogg");
 const STEREO: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone.ogg");
 
+#[path = "ogg_vorbis_page_tests.rs"]
+mod page_cases;
+
 /// Exercise the public dispatch path so a silent fallback cannot pass.
 fn open<R: Read + Seek>(
     input: R,
