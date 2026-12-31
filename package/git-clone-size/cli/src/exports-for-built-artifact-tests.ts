@@ -60,6 +60,13 @@ export {
   probeDeepen,
 } from './probe-deepen.ts';
 export {
+  countPathObjects,
+  NO_CHURN,
+  NO_TREE0,
+  partialChurn,
+  partialCommitCount,
+} from './probe-partial.ts';
+export {
   gitRevList,
   NO_REV_LIST,
 } from './rev-list.ts';

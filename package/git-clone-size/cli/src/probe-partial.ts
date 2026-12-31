@@ -136,7 +136,7 @@ export async function partialCommitCount(
  
  @returns number of object lines carrying a path
  */
-async function countPathObjects({ clonePath, }: { readonly clonePath: string; },): Promise<number> {
+export async function countPathObjects({ clonePath, }: { readonly clonePath: string; },): Promise<number> {
   /**
    Captured `rev-list --objects --all` listing and exit code.
    */
