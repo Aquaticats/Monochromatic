@@ -1410,15 +1410,8 @@ fn with_another_worktree(
         .join("another-worktree");
     fs::create_dir_all(&directory).expect("make the other worktree");
     fs::write(directory.join("chromapm.lock.json"), lock).expect("write the other lock");
-    rig.runner.answer(
-        "git -C",
-        &format!(
-            "worktree {}\n\nworktree {}\n",
-            rig.scope.root.display(),
-            directory.display()
-        ),
-        0,
-    );
+    super::installed_folders::record_folder(&rig.scope.state_dir, &directory, Some(lock))
+        .expect("record the other folder");
     return directory;
 }
 
@@ -1760,15 +1753,8 @@ fn a_worktree_whose_lock_is_a_link(
         fs::remove_file(&link).expect("the link from an earlier control is gone");
     }
     std::os::unix::fs::symlink(&target, &link).expect("link the lock");
-    rig.runner.answer(
-        "git -C",
-        &format!(
-            "worktree {}\n\nworktree {}\n",
-            rig.scope.root.display(),
-            other.display()
-        ),
-        0,
-    );
+    super::installed_folders::record_folder(&rig.scope.state_dir, &other, None)
+        .expect("record the other folder");
     return link;
 }
 
@@ -2077,15 +2063,8 @@ fn a_lock_that_cannot_be_read_through_keeps_every_install_whatever_the_shape_of_
             fs::create_dir_all(&other).expect("make the other worktree");
             let link: std::path::PathBuf = other.join("chromapm.lock.json");
             std::os::unix::fs::symlink(&link, &link).expect("link the link to itself");
-            rig.runner.answer(
-                "git -C",
-                &format!(
-                    "worktree {}\n\nworktree {}\n",
-                    rig.scope.root.display(),
-                    other.display()
-                ),
-                0,
-            );
+            super::installed_folders::record_folder(&rig.scope.state_dir, &other, None)
+                .expect("record the other folder");
             link
         } else {
             a_worktree_whose_lock_is_a_link(&rig, target)

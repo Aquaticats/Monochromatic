@@ -36,7 +36,6 @@ use super::prune_cargo::{
     the_line_about_a_version_a_lock_names_now,
     the_lock_a_control_rewrites_while_the_prune_runs,
 };
-use super::worktrees::worktree_lock_files;
 
 /// What:
 /// One version directory of `crate_name` under `root` whose install never finished,
@@ -350,62 +349,6 @@ fn a_lock_row_whose_route_is_not_text_keeps_the_crate_version_it_names() {
         "a row this build cannot place keeps the version it names: {removed:?}"
     );
     assert!(kept.is_dir(), "the version the row names is still there");
-}
-
-#[test]
-fn the_worktree_list_gives_each_lock_and_names_a_worktree_it_could_not_read() {
-    // What: the three shapes the worktree list can be in: a directory that is there, one git would prune, and one
-    //  git lists while its directory is missing and it does not prune.
-    // Why: a lock behind a missing directory cannot be read, and whether git would prune the entry says nothing
-    //  about whether that checkout still wants what its lock asked for, so both are carried out as unreadable
-    //  and the remedy differs between them: `git worktree prune` does nothing to a locked entry.
-    let rig = Rig::new();
-    let alive = rig._directory.path().join("alive");
-    fs::create_dir_all(&alive).expect("make");
-    let porcelain = format!(
-        "worktree {}\nHEAD abc\nbranch refs/heads/x\n\nworktree /gone/and/prunable\nHEAD def\ndetached\nprunable gitdir file points to non-existent location\n\n",
-        alive.display()
-    );
-    rig.runner.answer("git -C", &porcelain, 0);
-    let (files, unreadable) = worktree_lock_files(&rig.runner, &rig.scope.root).expect("lists");
-    assert_eq!(files, vec![alive.join("chromapm.lock.json")]);
-    assert_eq!(unreadable.len(), 1, "{unreadable:?}");
-    assert!(
-        unreadable[0].file.starts_with("/gone/and/prunable"),
-        "{:?}",
-        unreadable[0].file
-    );
-    assert!(
-        unreadable[0].remedy.contains("git worktree prune"),
-        "a prunable entry is cleared by prune: {}",
-        unreadable[0].remedy
-    );
-
-    let unmounted = Rig::new();
-    unmounted.runner.answer(
-        "git -C",
-        "worktree /mnt/offline/tree\nHEAD abc\ndetached\nlocked on a disk that is not mounted\n\n",
-        0,
-    );
-    let (nobody_here, locked_and_gone) =
-        worktree_lock_files(&unmounted.runner, &unmounted.scope.root).expect("lists");
-    assert!(nobody_here.is_empty(), "{nobody_here:?}");
-    assert!(
-        locked_and_gone[0].refusal().contains("/mnt/offline/tree")
-            && locked_and_gone[0].refusal().contains("nothing was deleted"),
-        "{:?}",
-        locked_and_gone[0]
-    );
-    assert!(
-        locked_and_gone[0].remedy.contains("git worktree unlock")
-            && !locked_and_gone[0].remedy.contains("`git worktree prune`"),
-        "a locked entry is not cleared by prune, so the remedy is unlock and remove: {}",
-        locked_and_gone[0].remedy
-    );
-
-    let failing = Rig::new();
-    failing.runner.fail("git -C", "not a repository");
-    assert!(worktree_lock_files(&failing.runner, &failing.scope.root).is_err());
 }
 
 /// What:
@@ -2123,28 +2066,3 @@ mod the_order_the_cleanup_uses_for_version_names_tests;
 
 /// Before switching the plan,
 /// an account may have checkouts from both generations.
-#[test]
-fn both_lock_files_in_one_registered_checkout_protect_installs() {
-    let rig = Rig::new();
-    let root = rig.scope.root.clone();
-    let old = root.join("chromapm.lock.json");
-    let current = root.join("chromapm.lock.json");
-    for path in [&old, &current] {
-        fs::write(path, r#"{"tools":{}}"#).expect("lock file");
-    }
-    rig.runner.answer(
-        "git -C",
-        &format!("worktree {}\nHEAD abc\n\n", root.display()),
-        0,
-    );
-    let (files, unreadable) = worktree_lock_files(&rig.runner, &root).expect("read locks");
-    assert!(unreadable.is_empty(), "{unreadable:?}");
-    assert!(
-        files.contains(&current) && files.contains(&old),
-        "{files:?}"
-    );
-    fs::remove_file(&current).expect("return to old layout");
-    let (older, missing) = worktree_lock_files(&rig.runner, &root).expect("read older lock");
-    assert!(missing.is_empty(), "{missing:?}");
-    assert_eq!(older, [old]);
-}

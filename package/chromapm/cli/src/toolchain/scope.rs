@@ -448,6 +448,9 @@ pub struct Scope {
     pub state_dir: PathBuf,
     /// The user's home directory.
     pub home: PathBuf,
+    /// Where the allowed copies of checkouts are kept:
+    /// `<state home>/monochromatic-dev/allowed-lists`.
+    pub allowed_lists_root: PathBuf,
 }
 
 /// What:
@@ -575,6 +578,7 @@ pub fn repo_scope(
         bin_config_file: toolchain_root.join("bin.config.json"),
         toolchain_root,
         other_toolchain_root,
+        allowed_lists_root: super::where_a_persons_allowances_stand::allowed_lists_root(env, &home),
         home,
     });
 }
@@ -625,6 +629,7 @@ pub fn global_scope(env: &EnvMap) -> Result<Scope, ToolchainError> {
         bin_config_file: toolchain_root.join("bin.config.json"),
         toolchain_root,
         other_toolchain_root,
+        allowed_lists_root: super::where_a_persons_allowances_stand::allowed_lists_root(env, &home),
         home,
     });
 }

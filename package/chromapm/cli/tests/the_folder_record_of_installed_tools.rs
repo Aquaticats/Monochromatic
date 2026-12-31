@@ -313,7 +313,7 @@ fn a_present_readable_parent_on_the_same_device_drops_the_entry() {
         metadata.ino(),
         "1.0.1",
     );
-    let pruned = fixture.run_in(&fixture.checkout(), &["store", "prune", "--dry-run"]);
+    let pruned = fixture.run_in(&fixture.checkout(), &["store", "prune"]);
     assert_eq!(
         pruned.status.code(),
         Some(0),
@@ -405,7 +405,7 @@ fn an_old_wrapper_installing_frozen_in_a_new_folder_records_it_and_removal_drops
     let entry: PathBuf = fixture.entry_file(&physical);
     assert!(entry.exists(), "install records the folder it installed for");
     fs::remove_dir_all(&new_work).expect("remove the folder without forget");
-    let pruned = fixture.run_in(&fixture.checkout(), &["store", "prune", "--dry-run"]);
+    let pruned = fixture.run_in(&fixture.checkout(), &["store", "prune"]);
     assert_eq!(
         pruned.status.code(),
         Some(0),

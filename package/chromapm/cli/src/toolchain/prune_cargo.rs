@@ -13,9 +13,9 @@
 //! Version-keyed installs let trees with different locks coexist,
 //! so nothing removes a version when the last lock naming it moves on.
 //! The known locks are this scope's own lock,
-//! the lock of every worktree `git worktree list` reports for the repository,
+//! the lock of every folder chromapm recorded as installed for,
 //! and any file given with `--lockfile`;
-//! the command refuses to delete anything when a listed worktree's lock cannot be read,
+//! the command refuses to delete anything when a recorded folder's lock cannot be read,
 //! because an unreadable lock might name a version that is about to be deleted,
 //! and a file given with `--lockfile` names versions or refuses the command:
 //! it may not be absent,

@@ -38,6 +38,8 @@ use super::super::the_lists_a_person_allowed::{
     allow_list,
     forbid_list,
 };
+/// Imports the folder record writer.
+use super::super::installed_folders::record_this_scope;
 /// Imports the search the hook and `doctor` make for the checkout a person stands in.
 use super::super::the_rule_that_holds_where_a_person_stands::place_the_hook_stands_in;
 /// Imports the question whether a worktree is forbidden and the way back.
@@ -230,6 +232,9 @@ pub(super) fn allow_verb(
     }
     return match allow_list(env, &scope.home, &scope.root, &list.bytes) {
         Ok(outcome) => {
+            if let Err(error) = record_this_scope(scope) {
+                return report(&error);
+            }
             if outcome.changed {
                 crate::notices::report_line(&format!(
                     "chromapm allow: allowed the folders list of {} on this computer",

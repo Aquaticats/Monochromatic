@@ -258,6 +258,9 @@ pub mod old_copy_remove;
 /// The older managed copies of this repository's tools in the root that does not hold the newest copy.
 pub mod managed_losers;
 
+/// The record of the folders this tool installed for.
+pub mod installed_folders;
+
 /// The worktrees of the repository and the lock file of each.
 pub mod worktrees;
 

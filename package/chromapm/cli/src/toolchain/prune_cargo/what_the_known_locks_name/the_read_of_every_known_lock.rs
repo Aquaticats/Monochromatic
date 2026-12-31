@@ -51,6 +51,7 @@ use super::super::super::published_archive::{
 /// Imports what tells a lock that is not there from one that is there and cannot be read through,
 /// and the shape of a lock the run could not read.
 use super::super::super::worktrees::{
+    KnownLocks,
     UnreadableLock,
     the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
 };
@@ -75,7 +76,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// What:
 /// The pairs of one known lock and whether the caller named it,
 /// in the order this run reads them:
-/// every lock a worktree list reported,
+/// every lock of a recorded folder,
 /// then each file given with `--lockfile`.
 /// Why:
 /// The read of the plan and the read taken again before each deletion both walk one list of files,
@@ -92,7 +93,7 @@ pub(crate) fn the_locks_in_the_order_this_run_reads_them<'a>(
     discovered: &'a [PathBuf],
     explicit: &'a [PathBuf],
 ) -> Vec<(&'a PathBuf, bool)> {
-    // What: one entry per lock a worktree list reported, which a caller did not name.
+    // What: one entry per lock of a recorded folder, which a caller did not name.
     // Why: a lock that is gone by the time it is read is one another run moved on, and it names none.
     //
     // In TS you'd write (pseudocode):
@@ -126,7 +127,7 @@ pub(crate) fn the_locks_in_the_order_this_run_reads_them<'a>(
 /// or the refusal of a lock this run cannot read.
 /// Why:
 /// The two lists differ in what an absent file means.
-/// A lock `git worktree list` reported may be gone by the time it is read (another run moved it on),
+/// A lock of a recorded folder may be gone by the time it is read (another run moved it on),
 /// so a missing one names none.
 /// A lock the caller named with `--lockfile` may not be missing:
 /// reading it as naming nothing would let this deletion command delete the version it names,
@@ -145,11 +146,6 @@ pub(crate) fn what_one_lock_names(
     file: &Path,
     named_by_the_caller: bool,
 ) -> Result<Option<NamedByTheLocks>, ToolchainError> {
-    let mut named: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    let mut archives: BTreeMap<String, NamedArchive> = BTreeMap::new();
-    let mut every_archive: BTreeMap<String, NamedArchive> = BTreeMap::new();
-    let mut copies: BTreeMap<String, NamedCopies> = BTreeMap::new();
-    let mut unknown_route_directories: BTreeSet<String> = BTreeSet::new();
     // What: this lock's text, or nothing when a lock no caller named is not there, or the refusal it earns.
     // Why: every reader below reads this one text, and a file that is gone names no version.
     //
@@ -184,7 +180,7 @@ pub(crate) fn what_one_lock_names(
                 // ```
                 return Ok(None);
             };
-            // What: the same refusal a lock the worktree list could not name prints: the file, what is wrong with
+            // What: the same refusal a lock the folder record could not name prints: the file, what is wrong with
             //  it, that nothing was deleted, and what a person does about it.
             // Why: one state read one way in two places is a sentence a person learns once.
             //
@@ -226,6 +222,28 @@ pub(crate) fn what_one_lock_names(
             )));
         }
     };
+    return what_a_locks_text_names(&text, file);
+}
+
+/// What:
+/// What a lock's text names in the four shapes the cleanup reads.
+/// Why:
+/// A recorded lock snapshot names versions without a file on disk,
+/// and the text reader is the one place that parses them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whatALocksTextNames(text: string, file: string): NamedByTheLocks
+/// ```
+pub(crate) fn what_a_locks_text_names(
+    text: &str,
+    file: &Path,
+) -> Result<NamedByTheLocks, ToolchainError> {
+    let mut named: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut archives: BTreeMap<String, NamedArchive> = BTreeMap::new();
+    let mut every_archive: BTreeMap<String, NamedArchive> = BTreeMap::new();
+    let mut copies: BTreeMap<String, NamedCopies> = BTreeMap::new();
+    let mut unknown_route_directories: BTreeSet<String> = BTreeSet::new();
     // What: the refusal a lock whose row this build cannot read earns, raised before any of the four readers
     //  below reads a row of it.
     // Why: each of those readers asks a row for its `route`, gets nothing back from a row that is not an object
@@ -240,7 +258,7 @@ pub(crate) fn what_one_lock_names(
     // const unreadable = theRowThisBuildCannotRead(text, file);
     // if (unreadable) throw new Error(`${unreadable.message}; nothing was deleted; ${theRemedyForALockThatIsNotALock(file)}`);
     // ```
-    if let Err(refusal) = the_row_this_build_cannot_read(&text, &file.display().to_string()) {
+    if let Err(refusal) = the_row_this_build_cannot_read(text, &file.display().to_string()) {
         return Err(ToolchainError::failure(format!(
             "{}; nothing was deleted; {}",
             refusal.text(),
@@ -257,7 +275,7 @@ pub(crate) fn what_one_lock_names(
     // let versions; try { versions = namedVersions(text, file); } catch (error) { throw new Error(`${error.message}; nothing was deleted; ${theRemedyForALockThatIsNotALock(file)}`); }
     // ```
     let versions_of_each_crate: BTreeMap<String, BTreeSet<String>> =
-        match named_versions(&text, &file.display().to_string()) {
+        match named_versions(text, &file.display().to_string()) {
             Ok(versions) => versions,
             Err(error) => {
                 return Err(ToolchainError::failure(format!(
@@ -281,7 +299,7 @@ pub(crate) fn what_one_lock_names(
     // let namedArchiveTools; try { namedArchiveTools = namedArchives(text, file); } catch (error) { throw new Error(`${error.message}; nothing was deleted; ${remedy}`); }
     // ```
     let named_archive_tools: BTreeMap<String, NamedArchive> =
-        match named_archives(&text, &file.display().to_string()) {
+        match named_archives(text, &file.display().to_string()) {
             Ok(found) => found,
             Err(error) => {
                 return Err(ToolchainError::failure(format!(
@@ -298,7 +316,7 @@ pub(crate) fn what_one_lock_names(
         slot.versions.extend(archive.versions);
         slot.first_bin = archive.first_bin;
     }
-    for (id, archive) in every_archive_named(&text) {
+    for (id, archive) in every_archive_named(text) {
         // What: the slot of the directory the id becomes, which is the name the pass over hidden names looks up.
         // Why: that pass stands at `<toolchain root>/<install dir name>` and asks this map about that name,
         //  so a slot keyed by the lock's spelling answers nothing for every id `install_dir_name` rewrites
@@ -330,7 +348,7 @@ pub(crate) fn what_one_lock_names(
     // for (const [directoryName, found] of read.copies) { ... }
     // unknownRouteDirectories.add(...read.unknownRouteDirectories);
     // ```
-    let read: TheCopiesOneLockNames = named_copies(&text, &file.display().to_string())?;
+    let read: TheCopiesOneLockNames = named_copies(text, &file.display().to_string())?;
     for (directory_name, found) in read.copies {
         let slot: &mut NamedCopies = copies.entry(directory_name).or_default();
         // What: every id this lock spells the directory name through, kept as written.
@@ -357,14 +375,13 @@ pub(crate) fn what_one_lock_names(
     // ```ts
     // return { crates: named, repositoryArchives: archives, everyArchive, copies, unknownRouteDirectories };
     // ```
-    return Ok(Some(NamedByTheLocks {
+    return Ok(NamedByTheLocks {
         crates: named,
         repository_archives: archives,
         every_archive,
         copies,
         unknown_route_directories,
-    }));
-}
+    });
 
 /// What:
 /// `from`'s rows added to `into`'s.
@@ -462,5 +479,23 @@ pub(crate) fn named_by_all(
     // ```ts
     // return named;
     // ```
+    return Ok(named);
+}
+
+/// What:
+/// The answer every known lock of `locks` gives,
+/// including the recorded rows of folders whose own lock cannot be read.
+/// Why:
+/// One list of locks decides both version cleanup and manager retirement,
+/// and a missing folder's recorded versions come from the record rather than a file.
+///
+pub(crate) fn named_by_known_locks(
+    locks: &KnownLocks,
+) -> Result<NamedByTheLocks, ToolchainError> {
+    let mut named: NamedByTheLocks = named_by_all(&locks.discovered, &locks.explicit)?;
+    for recorded in &locks.recorded {
+        let read: NamedByTheLocks = what_a_locks_text_names(&recorded.text, &recorded.file)?;
+        merge_what_one_lock_names(&mut named, read);
+    }
     return Ok(named);
 }

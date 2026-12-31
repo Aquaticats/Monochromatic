@@ -69,6 +69,7 @@ use super::what_the_known_locks_name::{
     NamedByTheLocks,
     TheVersionADeletionWouldTake,
     the_locks_in_the_order_this_run_reads_them,
+    what_a_locks_text_names,
     what_one_lock_names,
 };
 
@@ -182,6 +183,26 @@ pub(super) fn a_known_lock_names_this_now(
             crate::notices::say(&the_line_about_a_version_a_lock_names_now(
                 &about.path,
                 file,
+            ));
+            return true;
+        }
+    }
+    for recorded in &locks.recorded {
+        let parsed: NamedByTheLocks =
+            match what_a_locks_text_names(&recorded.text, &recorded.file) {
+                Ok(read) => read,
+                Err(_) => {
+                    crate::notices::say(&the_line_about_a_lock_this_run_cannot_read(
+                        &about.path,
+                        &recorded.file,
+                    ));
+                    return true;
+                }
+            };
+        if parsed.names(about) {
+            crate::notices::say(&the_line_about_a_version_a_lock_names_now(
+                &about.path,
+                &recorded.file,
             ));
             return true;
         }

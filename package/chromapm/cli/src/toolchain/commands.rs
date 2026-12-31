@@ -38,6 +38,8 @@ mod the_allow_and_forbid_verbs;
 mod the_bin_verb;
 /// The `doctor` verb.
 mod the_doctor_verb;
+/// The `forget` verb.
+mod the_forget_verb;
 /// The `init` verb.
 mod the_init_verb;
 /// The `install` verb.
@@ -66,6 +68,8 @@ use self::the_allow_and_forbid_verbs::{
 use self::the_bin_verb::bin_verb;
 /// Imports the `doctor` verb.
 use self::the_doctor_verb::doctor_verb;
+/// Imports the `forget` verb.
+use self::the_forget_verb::forget_verb;
 /// Imports the `init` verb.
 use self::the_init_verb::init_verb;
 /// Imports the `install` verb.
@@ -135,6 +139,9 @@ pub fn dispatch(
     offer_when_a_person_uses_a_command(name, &home, &variable);
     if name == "doctor" {
         return Some(doctor_verb(&home, &env));
+    }
+    if name == "forget" {
+        return Some(forget_verb(matches, &home, &env));
     }
     let global: bool = matches.get_flag("global");
     let scope: Scope = match resolve_scope_for_verb(name, global, &start_directory(), &env) {

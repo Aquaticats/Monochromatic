@@ -18,7 +18,7 @@
 //! inside a command the shell decides where a word ends,
 //! and inside a sentence the reader and the terminal decide where the line ends.
 //! Printed bare,
-//! a folder named `a space` made `git worktree unlock <the path>` five words,
+//! a folder named `a space` made a command naming `<the path>` five words,
 //! so the pasted command named files that are not there,
 //! and a home folder named with a line break turned one sentence into five lines,
 //! the second of which read as a line of the tool's own words

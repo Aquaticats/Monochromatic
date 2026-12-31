@@ -87,6 +87,8 @@ use super::super::the_folders_a_checkout_adds_to_path::{
 };
 /// Imports the allowed-list writer from `super::super::the_lists_a_person_allowed`.
 use super::super::the_lists_a_person_allowed::allow_list;
+/// Imports the folder record writer.
+use super::super::installed_folders::record_this_scope;
 /// Imports the write that leaves the marker a finished install announces itself by.
 use super::super::the_marker_an_install_leaves::leave_the_marker;
 
@@ -123,6 +125,7 @@ fn write_and_allow_the_folders_list(
     let folders = folders_for_plan(scope, &plan)?;
     let written = write_list_if_changed(scope, &folders)?;
     allow_list(env, &scope.home, &scope.root, &written.bytes)?;
+    record_this_scope(scope)?;
     if written.changed {
         crate::notices::report_line(&format!(
             "chromapm install: wrote the folders list {}",
