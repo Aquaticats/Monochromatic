@@ -48,6 +48,7 @@ import {
   acquireRunCommitLock,
   anonymousRemoteUrlOf,
   GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+  GCLOUD_PROJECT_ENV,
   GUEST_METRICS_VERSION,
   RUN_COMMIT_METRICS_PATH,
   RUN_RECORDS_DIR_ENV,
@@ -794,6 +795,8 @@ async function gcloudCliEnv({
     ...await gcloudHostKeyEnv({ sandbox, }),
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
+    // Name the stand-in's project so no gcloud call has to read it from config.
+    [GCLOUD_PROJECT_ENV]: 'stand-in-project',
     MVM_PROVIDER_RECORDS_DIR: records,
     PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
   };
@@ -3643,7 +3646,7 @@ await describe({
             expect(world.disks ?? [],).toHaveLength(1,);
             expect(world.disks?.[0]?.creationTimestamp,).not.toBe(oldTime,);
             expect(await gcloudCallsOf({ first: 'compute', second: 'disks', state, third: 'delete', },),)
-              .toEqual([['compute', 'disks', 'delete', `mvm-${templateName}`, '--zone=northamerica-northeast1-a', '--quiet', '--format=json',],],);
+              .toEqual([['compute', 'disks', 'delete', `mvm-${templateName}`, '--zone=northamerica-northeast1-a', '--quiet', `--project=stand-in-project`, '--format=json',],],);
           },
         },),
         it({
