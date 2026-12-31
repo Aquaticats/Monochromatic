@@ -431,7 +431,7 @@ async function runOne({
       '--',
       'sh',
       '-c',
-      'ip link set lo up && exec "$@"',
+      `if command -v ip >/dev/null 2>&1; then ip link set lo up; else python3 -c "import socket,fcntl,struct; s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); b=struct.pack('16sh',b'lo',0); f=struct.unpack('16sh',fcntl.ioctl(s.fileno(),0x8913,b))[1]; fcntl.ioctl(s.fileno(),0x8914,struct.pack('16sh',b'lo',f|1))"; fi; exec "$@"`,
       'sh',
       'strace',
       ...straceArguments,
@@ -562,27 +562,29 @@ async function main(): Promise<void> {
     console.error(`discover ${finished}/${testFiles.length} ${result.status} ${result.connections.length} ${result.seconds}s ${file}`);
     return result;
   });
-  const needing = discovery.filter(function hasConnections(result) { return result.connections.length > 0; });
+  const display = (entry: RunResult): RunResult => (temporaryControl !== undefined && entry.file === temporaryControl && positiveControl !== undefined ? { ...entry, file: positiveControl } : entry);
+  const mappedDiscovery = discovery.map(display);
+  const needing = mappedDiscovery.filter(function hasConnections(result) { return result.connections.length > 0; });
   const needPass = await runPool(needing, Math.min(workers, needing.length), async function offlinePass(entry) {
-    const result = await runOne({
-      file: entry.file,
+    const actualFile = (temporaryControl !== undefined && entry.file === positiveControl) ? temporaryControl : entry.file;
+    const ran = await runOne({
+      file: actualFile,
       root,
       workDirectory,
       preload,
       timeoutMs,
       offline: true,
-      environment: (entry.file.startsWith('package/mvm/cli/') ? { ...environmentBase, MVM_HOSTS_FILE: hostsFile } : environmentBase),
+      environment: (actualFile.startsWith('package/mvm/cli/') ? { ...environmentBase, MVM_HOSTS_FILE: hostsFile } : environmentBase),
       keepRuns,
     });
-    console.error(`offline ${result.status} ${result.seconds}s ${entry.file}`);
+    const result = display(ran);
+    console.error(`offline ${result.status} ${result.seconds}s ${result.file}`);
     return result;
   });
-  const indexed = new Map(discovery.map(function entryOf(result) { return [result.file, result]; }));
   for (const offline of needPass) {
-    indexed.set(`offline:${offline.file}`, offline);
     appendFileSync(outPath, `${JSON.stringify({ pass: 'offline', ...offline })}\n`);
   }
-  for (const entry of discovery) {
+  for (const entry of mappedDiscovery) {
     const offline = needPass.find(function matching(item) { return item.file === entry.file; });
     appendFileSync(outPath, `${JSON.stringify({
       pass: 'result',
@@ -602,7 +604,7 @@ async function main(): Promise<void> {
     filesWithConnections: needing.length,
     packages,
   })}\n`);
-  const rows = discovery.flatMap(function rowsOf(result) {
+  const rows = mappedDiscovery.flatMap(function rowsOf(result) {
     return result.connections.map(function row(connection) {
       const offline = needPass.find(function matching(item) { return item.file === result.file; });
       const needed = offline === undefined
