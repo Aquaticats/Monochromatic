@@ -79,11 +79,7 @@ const NO_FOLDER_ON_WINDOWS: [&str; 5] = ["", "relative", "C:relative", "/c/cache
 #[test]
 fn unix_systems_keep_the_folders_below_home_and_take_only_absolute_xdg_variables() {
     for system in [System::XdgUnix, System::Macos] {
-        for environment in [
-            Environment::default(),
-            every_xdg(""),
-            every_xdg("relative"),
-        ] {
+        for environment in [Environment::default(), every_xdg(""), every_xdg("relative")] {
             assert_eq!(
                 tool_folders(
                     std::ffi::OsStr::new(TOOL),
@@ -141,15 +137,9 @@ fn windows_takes_the_folders_windows_names_wherever_they_lie() {
             config: Some(PathBuf::from(
                 "\\\\server\\profiles\\example\\Roaming\\monochromatic-dev\\example",
             )),
-            state: Some(PathBuf::from(
-                "D:\\Local\\monochromatic-dev\\example",
-            )),
-            data: Some(PathBuf::from(
-                "D:\\Local\\monochromatic-dev\\example",
-            )),
-            cache: Some(PathBuf::from(
-                "D:\\Local\\monochromatic-dev\\example",
-            )),
+            state: Some(PathBuf::from("D:\\Local\\monochromatic-dev\\example",)),
+            data: Some(PathBuf::from("D:\\Local\\monochromatic-dev\\example",)),
+            cache: Some(PathBuf::from("D:\\Local\\monochromatic-dev\\example",)),
         },
     );
 }
@@ -193,18 +183,14 @@ fn windows_lets_an_absolute_xdg_variable_win() {
             Some(std::ffi::OsStr::new(WINDOWS_HOME)),
         ),
         ToolFolders {
-            config: Some(PathBuf::from(
-                "E:\\config\\monochromatic-dev\\example",
-            )),
+            config: Some(PathBuf::from("E:\\config\\monochromatic-dev\\example",)),
             state: Some(PathBuf::from(
                 "C:\\Users\\example\\AppData\\Local\\monochromatic-dev\\example",
             )),
             data: Some(PathBuf::from(
                 "C:\\Users\\example\\AppData\\Local\\monochromatic-dev\\example",
             )),
-            cache: Some(PathBuf::from(
-                "E:\\cache\\monochromatic-dev\\example",
-            )),
+            cache: Some(PathBuf::from("E:\\cache\\monochromatic-dev\\example",)),
         },
     );
 }
@@ -276,9 +262,7 @@ fn windows_only_placement_keeps_the_unix_cache_folder_without_the_publisher() {
             Some(std::ffi::OsStr::new(WINDOWS_HOME)),
         )
         .cache,
-        Some(PathBuf::from(
-            "D:\\Local\\monochromatic-dev\\example",
-        )),
+        Some(PathBuf::from("D:\\Local\\monochromatic-dev\\example",)),
     );
     let unix_environment = Environment {
         xdg_cache_home: Some(OsString::from("/xdg/cache")),

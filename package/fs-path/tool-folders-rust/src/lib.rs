@@ -453,10 +453,7 @@ fn windows_absolute_path(value: &OsStr) -> Option<PathBuf> {
     }
     if bytes.len() >= 2 && is_windows_separator(bytes[0]) && is_windows_separator(bytes[1]) {
         let rest: &[u8] = &bytes[2..];
-        if rest.len() >= 2
-            && (rest[0] == b'?' || rest[0] == b'.')
-            && is_windows_separator(rest[1])
-        {
+        if rest.len() >= 2 && (rest[0] == b'?' || rest[0] == b'.') && is_windows_separator(rest[1]) {
             let after_device: &[u8] = &rest[2..];
             if has_drive_root(after_device) {
                 return Some(PathBuf::from(value));
