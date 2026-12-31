@@ -7336,3 +7336,23 @@ duration,
 bit depth and data rate.
 This met the owner's condition for retiring `ffprobe` on the supported corpus.
 An unsupported file can lose information that only the external program could supply.
+
+### D203. Match or beat existing decoding speed (2026-12-31T07:00:22-05:00)
+
+The owner set the performance requirement for D202.
+“Everything must match or > speed of what we have currently.
+This is non-negotiable.
+We only support CPUs with AVX2+ on x86 and Tensor G1+ / Apple M1+ on ARM.”
+The owner added “And go nuts on optimizations.”
+
+Use the existing player as the comparison for each change and take turns with a repeated control.
+Compare the same work,
+including the output samples,
+seek position,
+first sound,
+peak measurement and reads from a partially available file.
+A faster average across a mixed playlist cannot erase a slower supported case.
+Keep the precision and timing tests when optimizing.
+Distinguish measured hardware from the other supported targets.
+An emulator's decoding checks establish behavior,
+not phone speed.
