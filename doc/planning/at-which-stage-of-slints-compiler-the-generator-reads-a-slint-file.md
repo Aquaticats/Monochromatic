@@ -561,7 +561,7 @@ The support code supplies the same pure functions for each builtin and layout ki
   and its preferred width is the single-line width.
 - Builtin layout info:
   `Text` and `TextInput` have horizontal `min` and `preferred` from their text,
-  and vertical `min = preferred = max` from their height at the width;
+  and vertical `min = preferred = height at the width` with `max` unbounded;
   their stretch defaults to 0.
   A builtin with a constant layout info (`Rectangle`,
   `Path`,
@@ -876,7 +876,8 @@ the owner should accept that wording change.
     For a column flex whose items need a measure callback (height-for-width text),
     the flex basis is `auto` so the item is measured at the width taffy assigns,
     not at its preferred width.
-    Every item has `flex-shrink: 1` under the wrapping solve,
+    Every item has `flex-shrink: 1` on the first solve,
+    wrapping or not,
     so items shrink in proportion to their basis,
     not their stretch,
     and a lone item on a line shrinks to its min whatever its stretch.
@@ -1238,13 +1239,15 @@ The early document does not have the lowered grid struct either,
 so adding it later means either writing those rules or taking them from the last form for that element.
 `states:` and `transitions:` also appear 0 times in the files;
 `animate` appears 21 times and the generator can map it to Compose animation specs on the animated property.
-No `TooltipArea`,
-`MenuBar`,
+No `MenuBar`,
 `TabWidget`,
-`RadioGroup` or standard `Button` from `std-widgets` is used
-except the three `ListView`s,
-`Palette` and `AboutSlint`.
-Those are refused until a Material 3 part for them exists.
+`RadioGroup` or standard `Button` from `std-widgets` is used;
+the three `ListView`s,
+`Palette` and `AboutSlint` are their only `std-widgets` imports.
+Those,
+plus the 23 builtin `Tooltip` children and the one `PopupWindow`,
+are in the passes above;
+other `std-widgets` parts are refused until a Material 3 part for them exists.
 
 ## Accessibility, focus, visibility and order
 
@@ -1413,7 +1416,8 @@ These follow D214 and the rules above:
   `infoV`) from the early tree's constraints and builtin types,
   plus the support measure policies:
   `SlintBoxLayout`,
-  `SlintFlexboxLayout`,
+  Compose `FlexBox` configuration and per-child `Modifier.flex` writing
+  (with `SlintFlexboxLayout` only if a measured case cannot use Compose `FlexBox`),
   `LazyColumn` list support with two-way `contentY`/`contentHeight`,
   and the pure `Info` arithmetic.
 - Support Kotlin written afresh from the rules in this page (no Slint source or translation in it):
@@ -1424,6 +1428,7 @@ These follow D214 and the rules above:
   scrollbars,
   timers,
   text input,
+  tooltips,
   screen-reader semantics,
   and animation for `animate`.
 - Material 3 parts for the player's `Palette`,
