@@ -158,6 +158,15 @@ fn cues_element(
 
 /// Builds an invented Matroska file from `layout`.
 pub(crate) fn build(layout: Layout) -> InventedFile {
+    return build_with_tick_error(layout, 0);
+}
+
+/// Timestamps rounded by a muxer can differ from the sample clock by a tick.
+/// Cues still identify the original cluster byte positions.
+pub(crate) fn build_with_tick_error(
+    layout: Layout,
+    extra_tick: u64,
+) -> InventedFile {
     let blocks_per_cluster = 100 / layout.laces;
     let mut header = ebml(&[0x1A, 0x45, 0xDF, 0xA3], &{
         let mut body = ebml_uint(&[0x42, 0x86], 1);
@@ -188,7 +197,8 @@ pub(crate) fn build(layout: Layout) -> InventedFile {
     let mut cluster_first_blocks: Vec<usize> = Vec::new();
     let mut cluster_bytes = 0;
     for cluster_index in 0..layout.clusters {
-        let timestamp = ebml_uint(&[0xE7], (cluster_index * 1000) as u64);
+        let correction = if cluster_index == 0 { 0 } else { extra_tick };
+        let timestamp = ebml_uint(&[0xe7], (cluster_index * 1000) as u64 + correction);
         cluster_first_blocks.push(timestamp.len());
         let mut cluster_body = timestamp;
         for block_index in 0..blocks_per_cluster {
