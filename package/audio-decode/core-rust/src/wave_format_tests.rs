@@ -40,6 +40,19 @@ fn extensible_integer_precision_ignores_low_padding_bits() {
 }
 
 #[test]
+fn header_reports_significant_bits_and_the_full_stored_rate_without_decoding() {
+    for (tag, width, precision) in [(PCM, 32, 24), (PCM, 64, 64), (FLOAT, 64, 64)] {
+        let format = extensible(tag, width, precision);
+        let bytes = wave(&[(b"fmt ", &format), (b"data", &[])]);
+        let reader = WaveReader::open(Cursor::new(bytes)).expect("supported PCM");
+        assert_eq!(reader.bits_per_sample(), u32::from(precision));
+        assert_eq!(reader.is_float(), tag == FLOAT);
+        let stored = u64::from(width) * u64::from(reader.channels());
+        assert_eq!(reader.bit_rate_bps(), stored * u64::from(reader.rate()));
+    }
+}
+
+#[test]
 fn finite_float_audio_preserves_headroom_and_nonfinite_values_fail() {
     let pair = [(-1.25_f32).to_le_bytes(), 2.0_f32.to_le_bytes()].concat();
     assert_eq!(decode(&extensible(FLOAT, 32, 32), &pair), [-1.25, 2.0]);
