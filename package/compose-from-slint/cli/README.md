@@ -1,33 +1,38 @@
 # compose-from-slint
 
-Writes Jetpack Compose Kotlin from a `.slint` window and stops,
-with the file and line in the `.slint`
-file,
+Writes Jetpack Compose Kotlin from a `.slint` file and stops,
+with the file and line in the `.slint` file,
 at everything it cannot write.
 It knows no app:
 it reads any `.slint` file with Slint's own compiler (`i-slint-compiler`,
 exact-pinned
-in the repository's Rust dependency catalog to the release the desktop player is built with).
+in the repository's Rust dependency catalog to the release the desktop player is built with),
+through `load_root_file_with_raw_type_loader`.
+That early document still holds written component,
+property,
+callback and element names,
+component boundaries and resolved expressions;
+the generator reads structure and expressions from it and does not use the compiler's lowered last form.
 
 ## What it writes
 
-One Kotlin file for the selected window plus a `support/` folder of Kotlin support files copied into
-the output once for all windows of an app.
-Each component becomes a composable named from the `.slint` file and one state class holding its
-properties (`Prop`),
-callbacks (`Cb`),
-item instances and the bindings the compiler lowered.
-Each item is placed by a `SlintCell` reading its compiler-solved geometry inside Compose's layout phase,
-so a changed property makes only what reads it redraw.
-What a screen reader hears (role,
-name,
-description,
-value,
-checked state and the declared actions)
-is written from the compiler's accessibility properties.
-Every generated file carries the GPL notice and the output exception of D213.
+One Kotlin file for the selected component plus a `support/` folder of Kotlin support files copied into
+the output once for all screens of an app.
+Each selected component becomes one state class and one composable under its written name,
+and each written element becomes one state field under its written id or a name from its type.
+Every written property is one `Prop`
+(`support/Props.kt`) that holds a value or a binding:
+an expression reads it as `.value`,
+a written binding installs `.bind { ... }` once in the state's `init`,
+and an assignment calls `.set(...)`,
+which clears the binding as Slint does.
+No property is written while Compose composes.
+A component's authored accessibility role,
+name and default action travel with the component that writes them,
+such as `FocusStop`,
+and are applied by that component's composable.
 
-The supported subset of this first piece:
+The supported subset of this piece:
 
 - elements:
   `Window`,
@@ -36,6 +41,12 @@ The supported subset of this first piece:
   `Image`,
   `TouchArea`,
   `Empty` and user components
+- layouts:
+  `HorizontalLayout` and `VerticalLayout`,
+  emitted as `SlintHorizontalLayout` and `SlintVerticalLayout` calls with `Cell` children;
+  those two composables and their state classes are written by the layout support package
+  (`package/compose-from-slint/compose-support`),
+  and `compile-test` uses a small stand-in for them
 - properties:
   place,
   size,
@@ -53,7 +64,8 @@ The supported subset of this first piece:
 - bindings,
   constants,
   conditions,
-  user functions and callbacks
+  `min` and `max`,
+  user callbacks and callbacks invoked from them
 - what a screen reader hears through `accessible-role`,
   `accessible-label`,
   `accessible-description`,
@@ -63,25 +75,22 @@ The supported subset of this first piece:
 Everything else is refused with its file and line,
 never skipped:
 
-- layouts (`VerticalLayout`,
-  `HorizontalLayout`,
+- `FlexboxLayout`,
   `GridLayout`,
-  `FlexboxLayout`) and `ListView`,
-  whose
-  reading stage is settled in `doc/planning/at-which-stage-of-slints-compiler-the-generator-reads-a-slint-file.md`
+  `ListView`,
+  `Flickable`,
+  `Timer`,
+  `TextInput` and `PopupWindow`
 - states,
   transitions and animations,
   two-way bindings and change callbacks
-- `for` repeaters,
+- `for` and `if` elements,
   popups,
   menus,
-  timers,
-  text input editing,
-  focus,
+  focus scopes,
   custom fonts,
   paths,
-  embedded
-  pictures and any element or function outside the list above
+  embedded pictures and any element or function outside the list above
 
 ## Running it
 
@@ -113,7 +122,11 @@ compose-from-slint \
 `example/` holds one `.slint` file per element and property,
 each with a sentence about what it shows
 on its first line.
-`tests/writing_a_window.rs` checks the output text of each and every refusal.
+`example/open_pill.slint` is the shortened `OpenPill` from the player's `bars.slint`,
+with `Theme`,
+`StateLayer`,
+`FolderOpenGlyph` and `FocusStop` as the smallest stand-ins under the written names.
+`tests/writing_a_window.rs` checks the generated names and bindings and every refusal.
 
 ## Checks
 
@@ -122,8 +135,19 @@ pants --no-pantsd export-codegen //package/compose-from-slint/cli:lint
 pants --no-pantsd export-codegen //package/compose-from-slint/cli:test
 ```
 
-The Kotlin output was not compiled here:
-no Kotlin/Compose toolchain is installed on this machine.
+`compile-test` is a small Gradle Android module of its own.
+Its `generateKotlin` task runs the generator on `OpenPill` and the four other examples,
+compiles the output with the Kotlin compiler and Compose,
+and runs one Robolectric test that draws `OpenPill`,
+reads its one TalkBack button named "Open folder",
+clicks it and changes `icon-only`.
+Run it after building the generator:
+
+```sh
+cd package/compose-from-slint/cli && cargo build --locked
+cd ../compile-test
+../../music-player/android-app/gradlew --project-dir . :app:testDebugUnitTest --no-daemon --console=plain
+```
 
 ## Status
 
