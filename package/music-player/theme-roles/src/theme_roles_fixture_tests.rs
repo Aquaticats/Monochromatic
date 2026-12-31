@@ -169,7 +169,7 @@ fn compare_fixture(text: &str) -> FixtureReport {
 /// `fixture_text()` reads the Android fixture next to the Android unit tests.
 /// Why:
 ///  the file lives in the Android package,
-/// so the path climbs out of the desktop package;
+/// so the path climbs out of this crate;
 /// a missing file fails the test with the path,
 /// because skipping would hide exactly the drift this guards against.
 /// The crate sits beside `android-app` under `package/music-player`,

@@ -21,8 +21,8 @@ import org.junit.Test
 
 // What:     `class ThemeRolesVectorTest` compares the Kotlin roles with the roles the desktop's Rust code derived.
 // Why:      D108 and A3 want the same root to give the same theme on both platforms. The file
-//           `src/test/resources/theme-roles-vector.txt` was written by the desktop's `theme_roles.rs` (see its header
-//           for the source hashes), and this test recomputes every line.
+//           `src/test/resources/theme-roles-vector.txt` was written by the shared theme-roles crate's `src/lib.rs` (see
+//           its header for the source hashes), and this test recomputes every line.
 //
 // In TS you'd write (pseudocode):
 // ```ts

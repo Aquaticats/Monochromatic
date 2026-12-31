@@ -4,7 +4,7 @@
 //!
 //! What:
 //! `derive_roles` turns the root (the system accent,
-//! or the Fold baseline when none exists) into every color role the window uses,
+//! or the Fold baseline when none exists) into every color role each app uses,
 //! for the dark and the light scheme.
 //! Each role has a lightness target,
 //! a chroma share and a hue offset,
@@ -215,7 +215,7 @@ use theme_roles_declaration::{
 ///      `pub struct ThemePalette { dark, light }`:
 /// both schemes derived from one root.
 /// Why:
-///       The window picks between them itself,
+///       Each app picks between them itself,
 /// so a scheme change needs no Rust round trip.
 ///
 /// In TS you'd write (pseudocode):

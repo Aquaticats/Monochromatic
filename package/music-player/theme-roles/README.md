@@ -18,8 +18,9 @@ checks and measurements live in the round's report.
 ## Public surface
 
 - `oklch`:
-  `Srgb8` and `Oklch` color values,
-  sRGB and OKLCH conversion,
+  `Srgb8`,
+  `SrgbUnit` and `Oklch` color values,
+  sRGB and OKLCH conversion for both 8-bit and unquantized float channels,
   gamut mapping by chroma reduction at constant lightness and hue,
   WCAG relative luminance and contrast,
   alpha-layer compositing,

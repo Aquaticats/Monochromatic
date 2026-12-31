@@ -48,8 +48,8 @@ macro_rules! define_role_set {
         ///      `pub struct RoleSet { ... }`:
         /// every color role of one scheme as finished sRGB.
         /// Why:
-        ///       The window receives one of these per scheme;
-        ///       names match the window's role fields and the Kotlin theme's field names in the shared fixture.
+        ///       Each app receives one of these per scheme;
+        ///       names match both apps' role fields and the shared fixture's field names.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -256,7 +256,7 @@ pub(super) struct SchemeSpec {
 /// the baseline targets of the dark scheme.
 /// Why:
 ///       Targets fitted to the Fold captures (the baseline root reproduces them);
-///       the desktop window before D108 held dark primary #BAC5EE,
+///       the desktop player before D108 held dark primary #BAC5EE,
 /// light primary #4E5E8B,
 ///       secondary container #353B4D and #DDE2F9,
 /// and so on.

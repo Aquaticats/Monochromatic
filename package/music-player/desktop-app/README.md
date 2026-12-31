@@ -2083,8 +2083,8 @@ to name `internal-types`,
 which the package `BUILD` and the repo `.cargo/config.toml` already do.
 
 Every other colour is derived from the root in OKLCH by the shared [`theme-roles`](../theme-roles/README.md) crate
-(`src/lib.rs`,
-math in `src/oklch.rs`):
+(the crate's `src/lib.rs` holds the roles,
+its `src/oklch.rs` the color math):
 each role has a lightness target,
 a chroma share and a hue offset,
 converted to sRGB with chroma reduction at constant lightness and hue (a binary search,
