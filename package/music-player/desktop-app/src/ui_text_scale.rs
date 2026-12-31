@@ -113,11 +113,16 @@ pub(crate) fn set_text_scale(
     FACTOR.set(text_scale);
     set_text_scale_on(app, text_scale);
     if let Some(index) = top_row {
-        let _lines = crate::ui_lists::publish_track_layout(
+        let lines = crate::ui_lists::publish_track_layout(
             app,
             &rows,
             crate::ui_lists::active_pane_width(app),
         );
+        let updated_rows = crate::ui_screen_projection::track_rows_with_lines(&rows, &lines);
+        app.set_track_rows(crate::ui_screen_projection::rows_in_the_shown_model(
+            app.get_track_rows(),
+            updated_rows,
+        ));
         let new_offset: f32 =
             crate::ui_lists::row_offset_at(index.min(rows.len().saturating_sub(1)));
         app.set_scroll_offset(new_offset);

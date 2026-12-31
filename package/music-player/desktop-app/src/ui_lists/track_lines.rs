@@ -103,8 +103,9 @@ struct LineCache {
     /// or None before any measurement.
     style: Option<LineStyleKey>,
     /// The capped line count and whether it was cut,
-    /// keyed by the text's role and its words.
-    lines: HashMap<(u8, String), (u8, bool)>,
+    /// keyed by the text's role,
+    /// weight and words.
+    lines: HashMap<(u8, i32, String), (u8, bool)>,
 }
 
 thread_local! {
@@ -316,15 +317,15 @@ fn cached_lines(
     width: f32,
 ) -> (u8, bool) {
     // What:
-    // `key` pairs the text's role with its words to look up or store one count.
+    // `key` pairs the text's role and weight with its words to look up or store one count.
     // Why:
-    // the same words in the title and in the caption can wrap differently because their sizes differ.
+    // the same words wrap differently at another size or when the playing row draws them bold.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const key = [role, text] as const;
+    // const key = [role, weight, text] as const;
     // ```
-    let key: (u8, String) = (role, text.to_owned());
+    let key: (u8, i32, String) = (role, weight, text.to_owned());
     let cached: Option<(u8, bool)> =
         LINE_CACHE.with(|cache| return cache.borrow().lines.get(&key).copied());
     if let Some(lines) = cached {

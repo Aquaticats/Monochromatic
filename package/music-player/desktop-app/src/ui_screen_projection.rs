@@ -244,18 +244,7 @@ pub(crate) fn project(app: &AppWindow) {
         &screen.rows,
         crate::ui_lists::active_pane_width(app),
     );
-    app.set_track_rows(model_of(
-        screen
-            .rows
-            .iter()
-            .enumerate()
-            .map(|(index, row)| {
-                let row_lines: crate::ui_screen_scroll::RowLines =
-                    lines.get(index).copied().unwrap_or_default();
-                return track_row_with_lines(row, row_lines);
-            })
-            .collect(),
-    ));
+    app.set_track_rows(model_of(track_rows_with_lines(&screen.rows, &lines)));
     apply_scroll_request(app, request, &screen.rows, anchor);
     app.set_current_folder(screen.folder_title.as_str().into());
     write_screen().shown_folder = screen.folder_title.clone();
@@ -282,23 +271,41 @@ pub(crate) fn project(app: &AppWindow) {
 }
 
 /// What:
-/// `track_row_with_lines` converts one plain list row and its measured lines into the window's `TrackListRow`.
+/// `track_rows_with_lines` converts the plain list rows and their measured lines into the window's `TrackListRow` values.
 /// Why:
 /// the window struct carries Slint strings and whether a text was cut at two lines,
-/// which the pure row model does not.
-fn track_row_with_lines(
-    row: &crate::ui_screen_rows::ListRow,
-    lines: crate::ui_screen_scroll::RowLines,
-) -> TrackListRow {
-    return TrackListRow {
-        kind: row.kind,
-        title: SharedString::from(row.title.as_str()),
-        supporting: SharedString::from(row.supporting.as_str()),
-        current: row.current,
-        index: row.index,
-        title_cut: lines.title_cut,
-        supporting_cut: lines.supporting_cut,
-    };
+/// which the pure row model does not,
+/// and a width or text-size change re-measures the lines so the tooltips follow.
+pub(crate) fn track_rows_with_lines(
+    rows: &[crate::ui_screen_rows::ListRow],
+    lines: &[crate::ui_screen_scroll::RowLines],
+) -> Vec<TrackListRow> {
+    return rows
+        .iter()
+        .enumerate()
+        .map(|(index, row)| {
+            // What:
+            // `row_lines` is the measured lines of this row, or the default when a row was not measured.
+            // Why:
+            // every drawn row carries the cut flags of its own measured lines.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const rowLines = lines[index] ?? { title: 1, supporting: 0, titleCut: false, supportingCut: false };
+            // ```
+            let row_lines: crate::ui_screen_scroll::RowLines =
+                lines.get(index).copied().unwrap_or_default();
+            return TrackListRow {
+                kind: row.kind,
+                title: SharedString::from(row.title.as_str()),
+                supporting: SharedString::from(row.supporting.as_str()),
+                current: row.current,
+                index: row.index,
+                title_cut: row_lines.title_cut,
+                supporting_cut: row_lines.supporting_cut,
+            };
+        })
+        .collect();
 }
 
 /// What:

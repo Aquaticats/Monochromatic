@@ -332,7 +332,12 @@ pub(crate) fn pane_width_changed(
         let offset: f32 = -window.global::<TrackLayout>().get_scroll_y();
         Some(row_at_px(&old_tops, offset.max(0.0)))
     };
-    let _lines: Vec<RowLines> = publish_track_layout(window, &rows, width);
+    let lines: Vec<RowLines> = publish_track_layout(window, &rows, width);
+    let updated_rows = crate::ui_screen_projection::track_rows_with_lines(&rows, &lines);
+    window.set_track_rows(crate::ui_screen_projection::rows_in_the_shown_model(
+        window.get_track_rows(),
+        updated_rows,
+    ));
     if let Some(index) = top_row {
         let new_tops: Vec<f32> = published().borrow().tops.clone();
         let new_offset: f32 = top_of_px(&new_tops, index);
