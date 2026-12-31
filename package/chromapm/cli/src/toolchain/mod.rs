@@ -47,6 +47,9 @@ pub mod commands;
 /// re-exported by `commands`.
 mod verb_grammar;
 
+/// The declared grammar of the verbs that answer a question another program asks.
+mod verb_grammar_of_questions_other_programs_ask;
+
 /// The bundle of seams every provider,
 /// observer and resolver receives.
 pub mod context;
@@ -154,6 +157,11 @@ pub mod archive_staging;
 
 /// The per-tree launcher for repository-published tools.
 pub mod launcher;
+
+/// `use`:
+/// switch a tool's program link to a build of the checkout,
+/// or back to the released program.
+pub mod use_program;
 
 /// The check that a launcher's records never lead back to the launcher or in a circle,
 /// so a launcher never starts itself.

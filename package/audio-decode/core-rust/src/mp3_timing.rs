@@ -37,7 +37,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No Node module parses MP3 headers; the Rust crate in src/vendor/rusty-mp3-decoder supplies it.
+/// // No Node module parses MP3 headers; the Rust crate in package/audio-decode/mp3 supplies it.
 /// type FrameHeader = {
 ///   crcProtected: boolean;
 ///   sideInfoLen(): number;

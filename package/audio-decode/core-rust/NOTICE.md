@@ -47,7 +47,7 @@ The port uses the version 3 or later option.
   copyright (c) 2003 Alex Beregszaszi.
 - `libavcodec/dct32_template.c`,
   copyright (c) 2001 and 2002 Fabrice Bellard.
-  The [ARM synthesis transform](src/vendor/rusty-mp3-decoder/src/decode/synthesis/dct32.rs)
+  The [ARM synthesis transform](../mp3/src/decode/synthesis/dct32.rs)
   computes four transforms together.
 - `libavcodec/alac.c` and `libavcodec/alacdsp.c`,
   copyright (c) 2005 David Hammerton.
@@ -73,7 +73,7 @@ The test suite uses the `opus` bindings to Xiph's C decoder as a reference.
 
 The [local AAC decoder](../aac/README.md) adapts `rusty_aac` 2.3.1.
 It imports the decoder and tests with modified synthesis window setup and signed spectral tables.
-The [local MP3 decoder](src/vendor/rusty-mp3-decoder/README.md) adapts `rusty_mp3` 1.9.0.
+The [local MP3 decoder](../mp3/README.md) adapts `rusty_mp3` 1.9.0.
 Both and the `rusty_vorbis` decoder are copyright 2026 Mata Network.
 The [Apache License 2.0](LICENSES/mata-network-Apache-2.0.txt)
 accompanies these decoders,
