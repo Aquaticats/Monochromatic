@@ -1,4 +1,76 @@
-# Music Player input coverage, 2026-12-31T11:51:21-05:00
+# Music Player input coverage
+
+## Library and fixture coverage, 2026-12-31T13:31:34-05:00
+
+Codex ran these checks for [D202](../../music-player/design/decisions.md).
+The owner said “No need to recheck” during the final device repetitions.
+No owner review of the changes is recorded.
+
+### Desktop library
+
+The library reader opened all 4,431 local files in the player's selected folder.
+It used read-only handles and recorded aggregate results.
+No music or private paths went into the test corpus.
+The checks covered first sound,
+the midpoint,
+rewinding to an identical first block and the File details format,
+sample rate and channels.
+
+After the clock and FLAC repairs,
+all 4,431 files produced nonempty,
+finite,
+complete interleaved frames through EOF.
+The measured total was 47,649,964,922 frames per channel across the recordings,
+or 272.645 hours at their respective sample rates.
+The first full run had 38 Opus failures and one FLAC failure.
+The final Rice optimization also passed a separate decode of all 1,626 FLAC files,
+returning the same 18,236,662,801 frames.
+These are decode and alignment checks.
+The test did not compare every file sample by sample to an independent player.
+
+- Commit `096bf047c5f` repaired the one initial Matroska rejection.
+  The Vorbis track had two consecutive packets at the same timestamp.
+  The first window had a timestamp but no declared delay.
+  Counting it as audible shifted seeks by 128 to 160 frames.
+  The fixed output contained 12,417,088 frames,
+  matching the sum of `ffprobe` frame lengths.
+  All 488 seek checks matched sequential samples,
+  including fresh opens and positions near the end.
+  [Synthetic controls](src/matroska_vorbis_clock_tests.rs) exercise gaps and reversed timestamps as well.
+- Commit `b88f9515f19` accepts an empty first residual partition when the predictor exactly fills it.
+  RFC 9639 section 9.2.7 requires a larger partition.
+  The observed frame had 4,608 samples divided into 256 partitions with 18 warm-up samples.
+  The reference FLAC tool accepted the file.
+  All 6,679,750 interleaved samples matched FFmpeg,
+  including the samples around frame 41,472 where the original reader stopped.
+- Commit `a880b4a3ef4` keeps Ogg Opus packets in sequence when container times drift.
+  RFC 7845 section 4 requires the nonfinal positions to match the sum of the packet durations.
+  On 37 affected files the discrepancy was one frame.
+  One other stream jumped by 1,254 frames.
+  FFmpeg and the previous player agreed on 35 lengths.
+  On three files the previous player removed an extra frame when the timestamp corrected itself midstream.
+  All 190 complete,
+  held and seek comparisons on these 38 files returned the expected remaining frame count from FFmpeg.
+  The [clock controls](src/ogg_opus_clock_tests.rs) keep the strict reader separate from player recovery.
+
+### Shared inputs
+
+The [updated comparison](fixture-audit-with-both-films-2026-12-31.tsv) covers 55 fixtures and 161 generated inputs.
+All 170 inputs the reference played reached EOF with both complete and held access.
+In total 186 played with complete access and 184 with held access.
+The current desktop library on M1 and the Windows GNU build under Wine each read all 55 headers.
+They both decoded and rewound all 52 recordings with the same rates,
+channels and sample counts.
+
+The reference and new counts differ on 30 files.
+The differences on shared inputs are unchanged from the original audit.
+The old film left the fixture set in `c8032740ef5`.
+The smaller `test-pattern-with-sound.webm` and the larger `film-with-uncompressed-picture-and-sound.mkv`
+each played 720,000 mono samples.
+The previous millisecond trim left 24 extra samples in each.
+The larger fixture in `a466192e620` also exercises playback beyond the read-ahead buffer.
+
+## Initial scope comparison, 2026-12-31T11:51:21-05:00
 
 Codex generated and checked this comparison for [D202](../../music-player/design/decisions.md).
 The owner has not reviewed this revision.
