@@ -46,8 +46,13 @@ android {
     }
 }
 
-val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
+val robolectricRuntime: Configuration = configurations.create("robolectricRuntime") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+
 dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")
@@ -57,11 +62,6 @@ dependencies {
     testImplementation("androidx.compose.ui:ui-test-junit4")
     "robolectricRuntime"("org.robolectric:android-all-instrumented:16-robolectric-13921718-2-i7")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
-}
-
-val robolectricRuntime: Configuration = configurations.create("robolectricRuntime") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
 }
 
 val robolectricRuntimeDir: Provider<Directory> = layout.buildDirectory.dir("robolectric-runtime")
