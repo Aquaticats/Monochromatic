@@ -365,18 +365,23 @@ fn last_trashed(path: &Path) -> Option<Trashed> {
 }
 
 /// What:
-/// `restore_from_trash` puts the file this player last trashed from `path` back where it was.
+/// `restore_from_trash` puts the file this player last trashed from `path` back where it was
+/// and answers the path where the file lies now.
 /// Why:
 /// Undo of Move to trash restores the file from the OS trash,
 /// so nothing is copied or re-created,
-/// and a file that has taken the name is left alone.
-pub fn restore_from_trash(path: &Path) -> Result<(), FileActionError> {
-    let outcome = match last_trashed(path) {
-        Some(trashed_file) => monochromatic_trash_and_put_back::put_back(&trashed_file),
-        None => Err(PutBackFailure::NotInTrash),
+/// and a file that has taken the name is left alone;
+/// the answer lets the player choose the row the restored file has now.
+pub fn restore_from_trash(path: &Path) -> Result<PathBuf, FileActionError> {
+    let Some(trashed_file) = last_trashed(path) else {
+        return Err(FileActionError::Restore(put_back_sentence(
+            THIS_SYSTEM,
+            &name_shown(path),
+            &PutBackFailure::NotInTrash,
+        )));
     };
-    return match outcome {
-        Ok(()) => Ok(()),
+    return match monochromatic_trash_and_put_back::put_back(&trashed_file) {
+        Ok(()) => Ok(trashed_file.original().to_path_buf()),
         Err(failure) => {
             tracing::warn!(path = %path.display(), %failure, "the file was not put back from the trash");
             Err(FileActionError::Restore(put_back_sentence(

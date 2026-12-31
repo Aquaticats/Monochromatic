@@ -3837,6 +3837,15 @@ playback stops,
 the elapsed time resets,
 a desktop notification "Track removed" names the file,
 and the view moves to the neighboring folder if the folder on screen is gone.
+When Undo puts back the song that was playing or chosen when it moved to the trash,
+the song is chosen again at the second where it stopped and waits paused:
+the line under the title,
+the seek bar and the marked row show it,
+and Play goes on from that second.
+When Undo brings the file back under another name,
+the row under the new name is chosen.
+Undo of any other song leaves the chosen song and the music as they are,
+and when the file cannot be put back nothing about the chosen song changes.
 The menu,
 the messages and Undo call the trash what the system calls it:
 "trash" on Linux,

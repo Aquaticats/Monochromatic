@@ -306,6 +306,10 @@ impl Controller {
             // ```ts
             // case "rescan": this.rescanEverything(); break;
             // ```
+            Command::RestoredFromTrash {
+                trashed,
+                restored,
+            } => self.restored_from_trash(&trashed, &restored),
             Command::Rescan => self.rescan_everything(),
             // What:     `Command::SourceChanged(change) => self.handle_source_changed(change)`. Refresh what the watcher named.
             // Why:      D113: the cost of a refresh follows what changed, not the size of the library.

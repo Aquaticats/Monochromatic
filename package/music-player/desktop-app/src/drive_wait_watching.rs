@@ -209,6 +209,9 @@ pub(crate) fn what_a_command_ends(command: &Command) -> CommandEnds {
         | Command::SelectPage(_)
         | Command::SetPageScope(_)
         | Command::SetVisibleTracks(_)
+        | Command::RestoredFromTrash {
+            ..
+        }
         | Command::Rescan
         | Command::SourceChanged(_)
         | Command::WindowLostFront

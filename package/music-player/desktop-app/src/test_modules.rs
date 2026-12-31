@@ -427,6 +427,11 @@ mod ui_rows_of_a_walk_tests;
 #[path = "ui_picker_behaviour_tests.rs"]
 mod ui_picker_behaviour_tests;
 
+/// Window tests of Undo after moving the playing song to the trash (D209).
+#[cfg(test)]
+#[path = "ui_trash_undo_tests.rs"]
+mod ui_trash_undo_tests;
+
 /// The Flatpak's change of zbus fits the zbus this app is built with.
 #[cfg(all(test, target_os = "linux"))]
 #[path = "flatpak_patch_of_zbus_tests.rs"]
