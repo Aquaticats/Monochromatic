@@ -2098,6 +2098,62 @@ fn a_lock_that_cannot_be_read_through_keeps_every_install_whatever_the_shape_of_
     }
 }
 #[test]
+fn the_host_tuple_is_one_question_for_a_run_that_judges_and_removes_a_rustup_entry() {
+    // L5 of the second-pass read of 0.2.7-alpha.28: the README said the tuple costs "one more question" per row, and
+    // the call log showed one `rustup show` for the run, one more per entry asked and one per removal's read-back.
+    // The answer is now asked once and passed along, so a removing `install` makes one `show` and no more.
+    let rig = Rig::new();
+    rig.runner.answer(
+        "rustup show",
+        "Default host: x86_64-unknown-linux-gnu\nrustup home:  /nowhere\n\ninstalled toolchains\n",
+        0,
+    );
+    let entry = an_entry(
+        &rig,
+        "rust",
+        Route::RustupToolchain,
+        Manager::Rustup,
+        "stable",
+        "stable",
+        &["rustc"],
+    );
+    plant_a_record(&rig, std::slice::from_ref(&entry));
+    rig.runner.answer(
+        "rustup toolchain list",
+        &a_rustup_listing_of(&["stable-x86_64-unknown-linux-gnu".to_string()]),
+        0,
+    );
+    rig.runner.answer("rustup toolchain uninstall", "", 0);
+    rig.runner.answer_after(
+        "rustup toolchain uninstall",
+        "rustup toolchain list",
+        &a_rustup_listing_of(&[]),
+        0,
+    );
+    let host: Host = Host::current();
+    let retirement = retire_with(
+        &without_a_lock(&rig, &host),
+        false,
+        Some(an_install_run_nobody_failed()),
+        &[],
+    )
+    .expect("a removal");
+    assert_eq!(retirement.removed.len(), 1, "{retirement:?}");
+    let shows: usize = rig
+        .runner
+        .lines()
+        .iter()
+        .filter(|line| return line.as_str() == "rustup show")
+        .count();
+    assert_eq!(
+        shows,
+        1,
+        "one question answers the plan and the removal's read-back: {:?}",
+        questions_asked(&rig)
+    );
+}
+
+#[test]
 fn a_host_tuple_that_cannot_be_read_keeps_every_rustup_toolchain_and_says_so_first() {
     // L3 of the second-pass read of 0.2.7-alpha.28 and F2 of the read of 0.2.7-alpha.29: with `rustup show` failing,
     // failing after printing or printing no first line, the released build compared rustup entries by their channel
@@ -4077,9 +4133,11 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
         .expect("the scope root has a parent");
     let conflicted: std::path::PathBuf = parent.join("a-worktree-mid-merge");
     let cut: std::path::PathBuf = parent.join("a-worktree-with-a-cut-lock");
-    let gone: std::path::PathBuf = parent.join("a-locked-worktree-with-no-directory");
+    let away_disk: std::path::PathBuf = parent.join("a-disk-that-is-not-mounted");
+    let gone: std::path::PathBuf = away_disk.join("a-locked-worktree-with-no-directory");
     fs::create_dir_all(&conflicted).expect("make the worktree mid-merge");
     fs::create_dir_all(&cut).expect("make the worktree with the cut lock");
+    fs::create_dir_all(&gone).expect("make the recorded folder on the disk that is away");
     fs::write(
         conflicted.join("chromapm.lock.json"),
         "{\n<<<<<<< HEAD\n  \"tools\": {}\n=======\n  \"tools\": {}\n>>>>>>> other\n}\n",
@@ -4100,6 +4158,7 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
         ),
         0,
     );
+    fs::remove_dir_all(&away_disk).expect("move the disk that holds the recorded folder away");
     let host: Host = Host::current();
     let retirement = retire_with(
         &without_a_lock(&rig, &host),
