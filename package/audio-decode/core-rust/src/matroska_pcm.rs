@@ -37,6 +37,8 @@ enum Encoding {
 pub(super) struct Pcm {
     pub(super) rate: u32,
     pub(super) channels: u16,
+    /// Learn the initial block geometry for cue timestamps rounded to segment ticks.
+    pub(super) step: u32,
     width: usize,
     encoding: Encoding,
 }
@@ -107,6 +109,7 @@ impl Pcm {
         return Ok(Self {
             rate,
             channels,
+            step: 0,
             width,
             encoding,
         });

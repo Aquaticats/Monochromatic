@@ -38,9 +38,6 @@ mod cues;
 /// ```
 #[path = "matroska_elements.rs"]
 pub mod elements;
-/// Bounded top-level header recovery for unfinished recordings.
-#[path = "matroska_resync.rs"]
-mod resync;
 /// Segment clock,
 /// first audio and moving picture selection.
 #[path = "matroska_layout.rs"]
@@ -48,6 +45,9 @@ mod layout;
 /// Interleaved PCM packet layout from the Audio element.
 #[path = "matroska_pcm.rs"]
 mod pcm;
+/// Bounded top-level header recovery for unfinished recordings.
+#[path = "matroska_resync.rs"]
+mod resync;
 pub use layout::moving_picture_duration;
 /// Source ownership,
 /// opening and track facts.
@@ -167,13 +167,13 @@ struct Reader<R> {
     ended: bool,
 }
 
-/// Seeking in PCM and counting frames can skip whole uncompressed payloads.
+/// Seeking by header and counting frames can skip whole uncompressed payloads.
 /// Only playback delivers bytes to a decoder.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Reading {
     Playback,
     Duration,
-    PcmSeek,
+    HeaderSeek,
 }
 
 /// Initialize and advance one sequential audio stream.

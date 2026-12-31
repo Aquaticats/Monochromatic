@@ -167,6 +167,7 @@ impl Codec {
     pub(super) fn quantum(&self) -> u32 {
         return match self {
             Self::Opus(_) => opus::RATE / 400,
+            Self::Pcm(pcm) => pcm.step,
             Self::Alac(decoder) => decoder.max_packet_frames(),
             Self::Mpeg(_, step) => *step,
             Self::Flac(info) if info.fixed_blocks => u32::from(info.max_block),
