@@ -267,7 +267,7 @@ internal fun licenseScrollOf(key: Key): LicenseScroll? = when (key) {
 // ```
 /** Reads the APK asset `THIRD-PARTY-LICENSES.txt` as UTF-8 text on the IO dispatcher. */
 suspend fun readLicenseNoticesAsset(context: Context): String = withContext(Dispatchers.IO) {
-    ""
+    context.assets.open(LICENSE_NOTICES_ASSET).use { stream -> stream.readBytes().decodeToString() }
 }
 
 // What:     `internal suspend fun loadLicenses(readNotices)` reads the notices and cuts them into blocks.
