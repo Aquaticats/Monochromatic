@@ -1,0 +1,60 @@
+//! What:
+//!  The text rules of ECMAScript,
+//!  so a Rust program reads and writes text as JavaScript does.
+//! Why:
+//!  Programs that reproduce a TypeScript tool need the same rules:
+//!  which characters
+//!  `String.prototype.trim` removes,
+//!  what `Number(text)` answers,
+//!  the order `Array.prototype.sort`
+//!  compares strings in,
+//!  how `JSON.stringify` quotes a string,
+//!  and what `Math.min` and `Math.max`
+//!  answer on NaN and negative zero.
+//!  Each is stated once here,
+//!  so every user gets the same answer.
+//!  [The README](../README.md) lists what the crate holds and why.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // index.ts
+//! export * from './whitespace.ts';
+//! export * from './number.ts';
+//! export * from './json_string.ts';
+//! export * from './utf16_order.ts';
+//! export * from './math.ts';
+//! ```
+
+/// Whitespace,
+/// the set `String.prototype.trim`,
+/// `trimStart` and `trimEnd` remove.
+pub mod whitespace;
+/// The `Number(text)` conversion and the number predicates and spelling beside it.
+pub mod number;
+/// JSON string quoting with the escapes `JSON.stringify` writes.
+pub mod json_string;
+/// UTF-16 code-unit order,
+/// as JavaScript compares and sorts strings.
+pub mod utf16_order;
+/// `Math.min` and `Math.max`,
+/// with JavaScript's NaN and signed-zero answers.
+pub mod math;
+
+#[cfg(test)]
+#[path = "whitespace_tests.rs"]
+mod whitespace_tests;
+#[cfg(test)]
+#[path = "number_tests.rs"]
+mod number_tests;
+#[cfg(test)]
+#[path = "json_string_tests.rs"]
+mod json_string_tests;
+#[cfg(test)]
+#[path = "utf16_order_tests.rs"]
+mod utf16_order_tests;
+#[cfg(test)]
+#[path = "math_tests.rs"]
+mod math_tests;
+#[cfg(test)]
+#[path = "javascript_answers_tests.rs"]
+mod javascript_answers_tests;
