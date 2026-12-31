@@ -55,8 +55,9 @@ import {
 /**
  Milliseconds the rented machine may spend building and listing the archive.
  Sized from the measured 2026-12-26 guest run: 7.3 minutes for the wrapper release build and about 3 minutes for the
- test build, with room for a cold rented machine and the list step; a build that outlives it stops rather than holding
- a run forever.
+ test build. The unoptimized archive built in 99.883 s wall (user 310.361 s, sys 19.682 s) from a clean target folder
+ on a rented 8-vCPU machine on 2026-12-31; room for a cold rented machine and the list step remains, and a build that
+ outlives it stops rather than holding a run forever.
  */
 export const ZFS_ADD_TESTS_RUN_COMMIT_TIMEOUT_MS = 1_800_000;
 
