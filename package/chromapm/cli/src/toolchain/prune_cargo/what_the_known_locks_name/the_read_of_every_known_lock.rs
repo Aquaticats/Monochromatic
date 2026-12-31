@@ -222,7 +222,7 @@ pub(crate) fn what_one_lock_names(
             )));
         }
     };
-    return what_a_locks_text_names(&text, file);
+    return Ok(Some(what_a_locks_text_names(&text, file)?));
 }
 
 /// What:

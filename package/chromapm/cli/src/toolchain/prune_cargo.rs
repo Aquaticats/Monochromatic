@@ -169,6 +169,7 @@ pub(crate) use self::what_a_failed_run_says_it_removed::{
 /// Re-exports what every known lock names,
 /// which a locked worktree lost to another run is allowed to be missing from.
 #[cfg(test)]
+#[cfg(test)]
 pub(crate) use self::what_the_known_locks_name::named_by_all;
 /// Re-exports what one lock's text names.
 pub use self::what_the_known_locks_name::named_versions;
