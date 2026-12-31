@@ -64,6 +64,25 @@ Longer jumps request up to 80 ms of decoder history.
 For WebM and Matroska the bounded duration lookup can use a declared estimate until the end is known.
 Symphonia still supplies MP4 packets and handles fallback formats.
 
+## MP4 presentation clock
+
+The [clock](src/mp4_clock.rs) takes the time-to-sample table,
+an optional edit list and the movie,
+media and output rates.
+Its index stores one entry per run of equal packet lengths.
+It converts absolute boundaries,
+so a fractional frame in one packet does not accumulate drift across later packets.
+The [edit reader](src/mp4_edits.rs) handles 32-bit and 64-bit entries,
+leading empty edits,
+an open end and a continuous unit-rate audio segment.
+It checks iTunes gapless metadata against the entire track before using it.
+The module rejects discontinuous edits and does not index fragmented tracks.
+
+[The comparison](../core-rust.bench/src/mp4_clock_tests.rs) checks presentation positions and trims
+with the packet reader used in production.
+The apps still open MP4 files with Symphonia.
+The test's extraction of timing boxes is limited to its known fixtures.
+
 ## Verification
 
 Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test` for the library.

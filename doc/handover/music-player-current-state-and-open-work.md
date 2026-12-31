@@ -34,8 +34,11 @@ metadata and fallback inputs.
 Use the [release comparisons](../../package/audio-decode/core-rust.bench/README.md)
 to check readers against the previous player on the supported hardware.
 
-- Check MP4 edit lists and clock conversions before moving AAC,
-  ALAC and Opus to a new MP4 reader.
+- The [MP4 clock check](../../package/audio-decode/core-rust.bench/README.md) covers presentation times and trims.
+  Production MP4 packet offsets,
+  track selection and seeking still belong to Symphonia.
+  Compare complete MP4 reads and seeks before routing AAC,
+  ALAC or Opus through a replacement.
 - Retire the remaining readers,
   decoders and tag paths only when the playback,
   peak and File details checks agree on both platforms.
