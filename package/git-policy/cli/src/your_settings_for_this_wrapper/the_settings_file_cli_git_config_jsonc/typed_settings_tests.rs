@@ -131,12 +131,13 @@ fn setting_lookup_returns_each_policy_row() {
     }
     // Changing the last row changes only that policy's answer.
     let last: usize = config.settings.len() - 1;
+    let last_id: PolicyId = config.settings[last].id;
     config.settings[last].severity = Severity::Warn;
     config.settings[last].explicit = true;
     assert_eq!(
-        config.setting(PolicyId::ShallowFetch),
+        config.setting(last_id),
         PolicySetting {
-            id: PolicyId::ShallowFetch,
+            id: last_id,
             severity: Severity::Warn,
             explicit: true,
         }

@@ -85,6 +85,11 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_name_desc
 /// The shallow-fetch check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_shallow_fetch::check_shallow_fetch;
+/// The decision which commands need no repository.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_require_root::{
+    RequireRootDecision,
+    decide_require_root,
+};
 /// The real-home check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_real_home::check_real_home;
@@ -448,6 +453,13 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                 );
             }
             PolicyId::RealHome => {
+                // What: A command that needs no repository never serves one.
+                // Why:  `git version` and `git config --global` must not ask Git for a repository location.
+                if decide_require_root(self.arguments.as_slice(), &[])
+                    != RequireRootDecision::NeedsRepositoryRoot
+                {
+                    return PolicyOutcome::Findings(Vec::new());
+                }
                 // What: The answer this command already asked for, when it did.
                 // Why:  The early gate runs before the commit service and the normal pass runs later.
                 if let Some(known) = &self.real_home_outcome {

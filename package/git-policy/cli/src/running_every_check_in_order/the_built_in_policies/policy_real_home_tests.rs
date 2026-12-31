@@ -36,7 +36,10 @@ use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::note_path;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_host_of_a_worktree::FALLBACK_FOLDER;
-use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_path;
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
+    SOCKET_DIRECTORY,
+    socket_path,
+};
 use std::ffi::{
     OsString,
 };
@@ -307,7 +310,7 @@ fn a_worktree_note_under_the_account_home_marks_the_repository() {
     )
     .expect("the journal folder goes");
     let notes: PathBuf = world.account_home.join(FALLBACK_FOLDER);
-    std::fs::create_dir_all(notes.as_path()).expect("the runtime folder");
+    std::fs::create_dir_all(notes.join(SOCKET_DIRECTORY)).expect("the runtime folder");
     std::fs::write(note_path(notes.as_path(), instance.as_str()), b"gitdir=\n")
         .expect("the worktree note");
     let mut facts: ScriptedFacts = facts_at(world.repository.as_path());
@@ -318,6 +321,11 @@ fn a_worktree_note_under_the_account_home_marks_the_repository() {
         Some(world.account_home.as_path()),
     ));
     assert_eq!(finding.code, REAL_HOME_CODE);
+    assert!(
+        finding.message.contains("repository of the test's own"),
+        "{}",
+        finding.message
+    );
 }
 
 /// What:
@@ -343,7 +351,7 @@ fn a_socket_under_the_account_home_marks_the_repository() {
     )
     .expect("the journal folder goes");
     let runtime: PathBuf = world.account_home.join(FALLBACK_FOLDER);
-    std::fs::create_dir_all(runtime.as_path()).expect("the runtime folder");
+    std::fs::create_dir_all(runtime.join(SOCKET_DIRECTORY)).expect("the runtime folder");
     std::fs::write(socket_path(runtime.as_path(), instance.as_str()), b"")
         .expect("the socket file");
     let mut facts: ScriptedFacts = facts_at(world.repository.as_path());
@@ -354,6 +362,11 @@ fn a_socket_under_the_account_home_marks_the_repository() {
         Some(world.account_home.as_path()),
     ));
     assert_eq!(finding.code, REAL_HOME_CODE);
+    assert!(
+        finding.message.contains("repository of the test's own"),
+        "{}",
+        finding.message
+    );
 }
 
 /// What:
