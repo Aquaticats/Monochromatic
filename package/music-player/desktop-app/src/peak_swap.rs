@@ -118,6 +118,10 @@ use truepeak_core::{
 mod current_track_measurements;
 /// Re-exports the shared count and the place a measurement holds while it decodes.
 pub(crate) use self::current_track_measurements::CurrentTrackMeasurements;
+/// How many of them may decode at once,
+/// for the test that skips through many songs.
+#[cfg(test)]
+pub(crate) use self::current_track_measurements::MEASUREMENTS_AT_ONCE;
 
 // What:     `#[derive(Clone, Debug)]` auto-generates cloning and debug
 //           formatting for `PeakGainResult`. `Clone` duplicates the owned path,

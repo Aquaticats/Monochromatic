@@ -17,6 +17,19 @@ use std::sync::{
     PoisonError,
 };
 
+/// How many current-track measurements may decode at once:
+/// the song that plays and two that a skip left.
+/// Why:
+/// a skipped song that is already decoding finishes,
+/// because its level is kept for the next play,
+/// and with a place for the playing song beside it a long file that was skipped does not hold up its level.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MEASUREMENTS_AT_ONCE = 3;
+/// ```
+pub(crate) const MEASUREMENTS_AT_ONCE: usize = 3;
+
 /// Counts of the current-track measurements and the newest track start.
 #[derive(Default)]
 struct Counts {
@@ -119,17 +132,17 @@ impl CurrentTrackMeasurements {
             }
             // What:     Take the free place and hold it while this track decodes.
             // Why:      Checking the generation, the free place and taking it happen under one lock;
-            //           two workers can never both see the place free.
+            //           two workers can never both take the last place.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (counts.running === 0) {
+            // if (counts.running < MEASUREMENTS_AT_ONCE) {
             //   counts.running += 1;
             //   ...
             //   return { free: () => { counts.running -= 1; wake.notifyAll(); } };
             // }
             // ```
-            if counts.running == 0 {
+            if counts.running < MEASUREMENTS_AT_ONCE {
                 counts.running += 1;
                 #[cfg(test)]
                 {

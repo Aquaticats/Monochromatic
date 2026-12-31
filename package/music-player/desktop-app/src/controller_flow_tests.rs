@@ -811,7 +811,7 @@ fn skipping_through_many_new_songs_leaves_at_most_two_skipped_measurements_runni
     let running = controller.peak_measurements.peak_active_for_test();
     controller.peak_measurements.release_for_test();
     assert!(
-        running <= 3,
+        running <= crate::peak_swap::MEASUREMENTS_AT_ONCE,
         "skipping through {TRACKS} new songs left {running} measurements running; only the playing song and at most two skipped songs may measure at once"
     );
     let ready_deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
@@ -828,4 +828,41 @@ fn skipping_through_many_new_songs_leaves_at_most_two_skipped_measurements_runni
         Some(TRACKS - 1),
         "the listener landed on the last song"
     );
+}
+
+/// The song a skip lands on is measured beside the one it left.
+/// What:
+/// two uncached files,
+/// the first one's measurement held so it never ends,
+/// and one press of Next.
+/// Why:
+/// a long mix can take a minute to measure,
+/// and the next song must not play at the unknown-level gain until that is over.
+#[test]
+fn the_next_song_is_measured_while_the_skipped_one_still_is() {
+    let library = Library::new("skip-one-measurement", &["A/01.flac", "A/02.flac"]);
+    let mut controller = library.controller();
+    controller.source_root = Some(library.root.clone());
+    controller.queue.set_tracks(vec![
+        library.root.join("A/01.flac"),
+        library.root.join("A/02.flac"),
+    ]);
+    controller.peak_measurements.hold_for_test();
+    controller.handle_command(Command::SetPlaybackMode(PlaybackMode::InOrder));
+    controller.handle_command(Command::SelectIndex(0));
+    controller.handle_command(Command::Play);
+    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
+    for running in 1..=2 {
+        while controller.peak_measurements.peak_active_for_test() < running {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "song {running} never got its place to be measured"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        if running == 1 {
+            controller.handle_command(Command::Next);
+        }
+    }
+    controller.peak_measurements.release_for_test();
 }
