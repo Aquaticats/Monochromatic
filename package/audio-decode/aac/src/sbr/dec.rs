@@ -93,6 +93,19 @@
 use self::inverse_filter::hf_inverse_filter;
 
 /// What:
+///     `SbrChannel` is the per-channel state struct from `dec/state.rs`,
+///     holding one channel's arrays and sequence positions.
+/// Why:
+///     The helper `phase_positions` accepts a reference to it to copy out the two positions
+///     without capturing anything.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SbrChannel } from './dec/state.ts';
+/// ```
+use self::state::SbrChannel;
+
+/// What:
 ///     `Work` is the struct from `work_scratch.rs` holding the arrays one element reuses while processing a frame:
 ///     the low-band window,
 ///     the high-band copy,
@@ -476,6 +489,86 @@ const ENV_ADJ: usize = 2;
 type Cpx = [f32; 2];
 
 /// What:
+///     `phase_positions` copies one channel's noise and sinusoid sequence positions
+///     out of its state as a pair of `usize` values.
+///     `usize` is the unsigned machine-width integer used for indices (siblings `u32`,
+///     `u64`,
+///     `i32`);
+///     the positions index the 512-entry noise table and the four-entry sinusoid phase pattern.
+/// Why:
+///     `SbrPhase` stores these two positions per channel,
+///     and a named function lets the map call hand over a function instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function phasePositions(channel: SbrChannel): [number, number] {
+///   return [channel.fIndexNoise, channel.fIndexSine];
+/// }
+/// ```
+fn phase_positions(channel: &SbrChannel) -> (usize, usize) {
+    // What:     The tail expression reads the two fields through the shared reference `channel`
+    //           and groups them in a tuple; no `;` returns the tuple.
+    // Why:      SbrPhase stores exactly this pair per channel.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [channel.fIndexNoise, channel.fIndexSine];
+    // ```
+    return (channel.f_indexnoise, channel.f_indexsine);
+}
+
+/// What:
+///     `new_work` allocates a fresh `Work` scratch struct on the heap.
+/// Why:
+///     `Option<Box<Work>>::unwrap_or_else` takes a zero-argument function;
+///     passing this named function replaces a capture-free closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function newWork(): Work {
+///   return new Work();
+/// }
+/// ```
+fn new_work() -> Box<Work> {
+    // What:     `Box::new(Work::new())` moves the struct built by `Work::new` into a heap box;
+    //           no `;` returns the box.
+    // Why:      The box is stored in the element state and moved out for one frame.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return new Work();
+    // ```
+    return Box::new(Work::new());
+}
+
+/// What:
+///     `new_synthesis_inputs` allocates the two 38-slot arrays of 64 complex subbands used as synthesis input,
+///     one per output channel,
+///     zero-filled.
+/// Why:
+///     The same allocation is needed whenever an element processes its first frame;
+///     a named function replaces a capture-free closure in `unwrap_or_else`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function newSynthesisInputs(): Cpx[][][] {
+///   const slots = () => Array.from({ length: 38 }, () => Array.from({ length: 64 }, () => [0, 0] as [number, number]));
+///   return [slots(), slots()];
+/// }
+/// ```
+fn new_synthesis_inputs() -> Box<[Vec<[Cpx; 64]>; 2]> {
+    // What:     The tail expression builds an array of two vectors, each a 38-entry vector of
+    //           64 `[0f32, 0f32]` pairs, and boxes the array.
+    // Why:      The synthesis bank reads 38 slots of 64 complex bands per channel.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return [zeroSlots(), zeroSlots()];
+    // ```
+    return Box::new([vec![[[0f32; 2]; 64]; 38], vec![[[0f32; 2]; 64]; 38]]);
+}
+
+/// What:
 ///     `apply` runs one frame of SBR on one AAC element after the core's inverse transform:
 ///     it reads the optional SBR payload,
 ///     filters the core samples into 32 subbands,
@@ -539,12 +632,12 @@ pub fn apply(
     // const psOn = dec.psOn();
     // ```
     let ps_on = dec.ps_on();
-    // What:     `el.sbr.get_or_insert_with(...)` returns the element's existing boxed SBR state,
-    //           or creates one with `SbrChannelState::new(ty)` on first use.
+    // What:     The first branch allocates the element's boxed SBR state on first use;
+    //           the `let ... else` then borrows it mutably as `sbr` (`&mut Box<SbrChannelState>`).
+    //           `let ... else` is Rust's early-exit binding:
+    //           the `else` block must diverge, here with `unreachable!`.
     //           `Box` is an owning pointer to a heap value (siblings `Rc` and an inline value);
     //           the heap keeps the element struct small and the state has one owner, the element.
-    //           `get_or_insert_with` takes a closure lazily and returns a mutable reference
-    //           `&mut Box<SbrChannelState>` to the state inside the element.
     // Why:      A stream without SBR never calls this function, and a stream with SBR allocates
     //           its state once and reuses it every frame.
     //
@@ -553,14 +646,16 @@ pub fn apply(
     // if (!el.sbr) el.sbr = new SbrChannelState(ty);
     // const sbr = el.sbr;
     // ```
-    let sbr = el
-        .sbr
-        .get_or_insert_with(|| return Box::new(SbrChannelState::new(ty)));
+    if el.sbr.is_none() {
+        el.sbr = Some(Box::new(SbrChannelState::new(ty)));
+    }
+    let Some(sbr) = el.sbr.as_mut() else {
+        unreachable!("SBR state was just created");
+    };
     // What:     `el.sbr_payload.take()` takes the optional `(payload, bits, crc)` tuple out of
-    //           the element, leaving `None` for the next frame.
-    //           `.is_some_and(...)` returns true only when a payload exists and the closure's
-    //           `decode_extension` call answers true (a valid header was read).
-    //           `&payload`, `&[u8]` and `&mut` borrow the bytes without copying.
+    //           the element, leaving `None` for the next frame; `if let Some(...)` destructures it.
+    //           `sbr.decode_extension(...)` reads the payload and answers whether it was a valid header.
+    //           `&payload` and `&[u8]` borrow the bytes without copying.
     // Why:      The payload is consumed by this frame only;
     //           whether it carried a valid header controls the seek-phase snapshot below.
     //
@@ -573,9 +668,10 @@ pub fn apply(
     //   header = sbr.decodeExtension(payload, bits, crc, ty, nts, psOn, 2 * coreRate);
     // }
     // ```
-    let header = el.sbr_payload.take().is_some_and(|(payload, bits, crc)| {
-        return sbr.decode_extension(&payload, bits, crc, ty, nts, ps_on, 2 * core_rate);
-    });
+    let mut header = false;
+    if let Some((payload, bits, crc)) = el.sbr_payload.take() {
+        header = sbr.decode_extension(&payload, bits, crc, ty, nts, ps_on, 2 * core_rate);
+    }
     // What:     `ext_rate < sbr.sample_rate` compares the stream's extension rate with the rate
     //           the SBR payload itself stated; true means downsampled SBR, whose synthesis output is
     //           `n` samples instead of `2 * n`.
@@ -648,10 +744,10 @@ pub fn apply(
     // ```ts
     // // Monochromatic: only restore a validated header that rebuilt the frequency tables.
     // ```
-    // What:     `(sbr.start && header)` is true when SBR is active and this frame had a valid header;
-    //           `.then(...)` runs the closure only for that true case and yields `Option<SbrPhase>`
-    //           (`Some(value)` or `None`), which is why the variable can be returned below.
-    //           The closure returns a `SbrPhase` literal holding the spectrum and both channels' positions.
+    // What:     `sbr.start && header` is true when SBR is active and this frame had a valid header;
+    //           the `if`/`else` expression then yields `Some(SbrPhase)` or `None`,
+    //           the two variants of `Option`.
+    //           The snapshot holds the spectrum and both channels' positions.
     // Why:      The caller (`decode/mod.rs`) records this snapshot so a later replayed header can
     //           restart the noise and sinusoid sequences at the same index as uninterrupted playback.
     //
@@ -661,10 +757,10 @@ pub fn apply(
     //   ? { spectrum: sbr.spectrum, positions: sbr.data.map(c => [c.fIndexNoise, c.fIndexSine] as [number, number]) }
     //   : undefined;
     // ```
-    let observed = (sbr.start && header).then(|| {
-        // What:     `saved.filter(...)` keeps the optional saved snapshot only when `sbr.reset` is true
-        //           and the saved spectrum equals the current one; the inner closure captures `sbr`.
-        //           `Some(phase)` then restores each channel's noise and sinusoid indices from it.
+    let observed = if sbr.start && header {
+        // What:     `if let Some(phase) = saved` runs only when a snapshot was passed in;
+        //           the inner `if` requires `sbr.reset` and an equal spectrum.
+        //           When both hold, each channel's noise and sinusoid indices are restored from it.
         // Why:      A new decoder starts those sequences at zero,
         //           so restoring them from a repeated, matching header makes a seek sound the same.
         //
@@ -677,16 +773,19 @@ pub fn apply(
         //   }
         // }
         // ```
-        if let Some(phase) = saved.filter(|p| return sbr.reset && p.spectrum == sbr.spectrum) {
+        if let Some(phase) = saved
+            && sbr.reset
+            && phase.spectrum == sbr.spectrum
+        {
             for (channel, (noise, sine)) in sbr.data.iter_mut().zip(phase.positions) {
                 channel.f_indexnoise = noise;
                 channel.f_indexsine = sine;
             }
         }
-        // What:     The tail expression builds `SbrPhase` with the current spectrum and each
-        //           channel's `(f_indexnoise, f_indexsine)` pair. `each_ref()` borrows both channels;
-        //           `.map(...)` turns each into the pair. No trailing `;` returns this value from
-        //           the enclosing closure, and `Some(...)` wraps it for the caller.
+        // What:     This builds the `SbrPhase` value with the current spectrum and each channel's
+        //           `(f_indexnoise, f_indexsine)` pair. `each_ref()` borrows both channels;
+        //           `.map(phase_positions)` calls the named helper on each.
+        //           The whole expression is wrapped in `Some(...)` to answer "a snapshot exists".
         // Why:      The snapshot must describe the state after restoration,
         //           so the player can store the sequence positions to repeat them on another seek.
         //
@@ -694,17 +793,23 @@ pub fn apply(
         // ```ts
         // return {
         //   spectrum: sbr.spectrum,
-        //   positions: [0, 1].map(i => [sbr.data[i].fIndexNoise, sbr.data[i].fIndexSine]),
+        //   positions: [0, 1].map(i => phasePositions(sbr.data[i])),
         // };
         // ```
-        return SbrPhase {
+        Some(SbrPhase {
             spectrum: sbr.spectrum,
-            positions: sbr
-                .data
-                .each_ref()
-                .map(|channel| return (channel.f_indexnoise, channel.f_indexsine)),
-        };
-    });
+            positions: sbr.data.each_ref().map(phase_positions),
+        })
+    } else {
+        // What:     `None` is the absent variant of `Option<SbrPhase>`.
+        // Why:      No validated header means no snapshot to report to the caller.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // undefined;
+        // ```
+        None
+    };
     // What:     When SBR is started, `dequant` turns the coded envelope and noise indices into
     //           linear gains for this frame, then `ready_for_dequant` is cleared so one payload
     //           is dequantised only once.
@@ -720,34 +825,25 @@ pub fn apply(
         sbr.ready_for_dequant = false;
     }
     // What:     `sbr.wk.take()` moves the optional boxed `Work` out of the state (leaving `None`),
-    //           and `unwrap_or_else` builds a new one when the slot was empty.
-    //           `Box::new(Work::new())` puts the large scratch struct on the heap;
-    //           `unwrap_or_else` takes a closure so the default is built only when needed.
+    //           and `unwrap_or_else` calls the named `new_work` only when the slot was empty.
+    //           `Box::new` inside `new_work` puts the large scratch struct on the heap.
     // Why:      `apply` borrows the state and the scratch separately,
     //           so the scratch is taken out for the loop and stored back at the end.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let wk = sbr.wk ??= Work.new(); sbr.wk = undefined;
+    // let wk = sbr.wk ??= newWork(); sbr.wk = undefined;
     // ```
-    let mut wk = sbr
-        .wk
-        .take()
-        .unwrap_or_else(|| return Box::new(Work::new()));
-    // What:     The same take-and-default for the synthesis input `xs`:
-    //           an array of two 38-slot arrays of 64 complex subbands, zero-filled on first use.
-    //           `vec![[[0f32; 2]; 64]; 38]` builds a 38-entry vector of 64 `Cpx` pairs;
-    //           the outer array holds two such vectors, one per output channel.
+    let mut wk = sbr.wk.take().unwrap_or_else(new_work);
+    // What:     The same take-and-default for the synthesis input `xs`, using the named
+    //           `new_synthesis_inputs`: an array of two 38-slot arrays of 64 complex subbands.
     // Why:      The synthesis input is written every frame but allocated once per element.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let xs = sbr.xs ??= [new Array(38).fill(0).map(() => new Array(64).fill([0, 0])), ...]; sbr.xs = undefined;
+    // let xs = sbr.xs ??= newSynthesisInputs(); sbr.xs = undefined;
     // ```
-    let mut xs = sbr
-        .xs
-        .take()
-        .unwrap_or_else(|| return Box::new([vec![[[0f32; 2]; 64]; 38], vec![[[0f32; 2]; 64]; 38]]));
+    let mut xs = sbr.xs.take().unwrap_or_else(new_synthesis_inputs);
     // What:     `for ch in 0..nch` loops over the element's one or two channels.
     // Why:      Each channel has its own QMF history, payload fields and output buffer.
     //
@@ -933,10 +1029,10 @@ pub fn apply(
         // ```
         let top = sbr.kx[1] + sbr.m[1];
         let [x0, x1] = &mut *xs;
-        // What:     `sbr.ps.as_mut()` borrows the optional PS state mutably;
-        //           `.filter(...)` keeps it only when `p.started()` is true.
-        //           A `match` on an `Option` has two arms: `Some(ps)` calls `ps.apply(x0, x1, top)`,
-        //           `None` copies the left subbands into the right with `copy_from_slice`.
+        // What:     `sbr.ps.as_mut()` borrows the optional PS state mutably as `Option<&mut Box<PsState>>`;
+        //           `match` then chooses between the started PS state and every other case.
+        //           `Some(ps) if ps.started()` calls `ps.apply(x0, x1, top)`;
+        //           `Some(_) | None` copies the left subbands into the right with `copy_from_slice`.
         // Why:      PS can be configured but not yet started by a payload,
         //           and a mono core in that state plays as dual mono until PS starts.
         //
@@ -945,9 +1041,9 @@ pub fn apply(
         // const ps = sbr.ps;
         // if (ps && ps.started()) ps.apply(x0, x1, top); else x1.set(x0);
         // ```
-        match sbr.ps.as_mut().filter(|p| return p.started()) {
-            Some(ps) => ps.apply(x0, x1, top),
-            None => x1.copy_from_slice(x0),
+        match sbr.ps.as_mut() {
+            Some(ps) if ps.started() => ps.apply(x0, x1, top),
+            Some(_) | None => x1.copy_from_slice(x0),
         }
         // What:     `out_ch = 2` tells the synthesis loop to produce two channels.
         // Why:      A mono HE-AAC v2 element with PS writes stereo output.
