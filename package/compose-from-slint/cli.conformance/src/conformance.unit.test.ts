@@ -7,7 +7,6 @@
  */
 
 import {
-  cp,
   mkdtemp,
   readFile,
   rm,
@@ -89,18 +88,10 @@ await describe({
         const work = await mkdtemp(join(scratchRoot(), 'compose-conformance-',),);
         try {
           /**
-           * The corpus of this run: every good example and the made-wrong fixture together in one directory.
-           */
-          const corpus = join(work, 'corpus',);
-          await cp(join(PACKAGE_ROOT, 'examples',), join(corpus, 'examples',), { recursive: true, },);
-          await cp(join(PACKAGE_ROOT, 'test-fixtures',), join(corpus, 'test-fixtures',), { recursive: true, },);
-          // The fixture's paths name its neighbours under the package root, which now sit two levels beside it.
-          await cp(join(PACKAGE_ROOT, 'fonts',), join(corpus, 'fonts',), { recursive: true, },);
-          /**
            * Output folder of this run's pictures and report.
            */
           const output = join(work, 'out',);
-          const result = await runBench(['--examples', join(corpus, 'examples',), '--fixtures', join(corpus, 'test-fixtures',), '--output', output,],);
+          const result = await runBench(['--examples', join(PACKAGE_ROOT, 'examples',), '--fixtures', join(PACKAGE_ROOT, 'test-fixtures',), '--output', output,],);
           expect(result.stderr,).toBe('',);
           // The made-wrong example must make the command end red, while the right ones still pass.
           expect(result.code,).not.toBe(0,);
