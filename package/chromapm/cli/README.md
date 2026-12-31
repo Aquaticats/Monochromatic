@@ -26,6 +26,10 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `store status` checks a downloaded archive against the lock,
   `store prune` deletes what a store keeps no more,
   and `cache delete` cleans cargo's registry cache.
+- `cache-folders` prints the cache,
+  store and build folders of `uv`,
+  `cargo` and `pnpm`
+  for its environment.
 - `allow` shows the folders a checkout's list adds to `PATH`,
   asks,
   and records that this computer allows the list,
@@ -1783,6 +1787,23 @@ llama-cpu-cli \
   and `--lockfile` protects a clone git does not list.
 - `chromapm store status <tool> <file> [--platform <id>]`:
   hashes a downloaded file and compares it with the lock's SHA-256 for that tool and platform.
+- `chromapm cache-folders [--folder <folder>]`:
+  prints one line for each cache,
+  store and build folder of `uv`,
+  `cargo` and `pnpm`
+  for the environment the command starts in,
+  with the owner,
+  the kind and the percent-encoded folder separated by tabs:
+  `uv`'s cache,
+  `cargo`'s build folder,
+  build-script output and registry cache,
+  and `pnpm`'s store.
+  A folder that does not exist yet is still printed.
+  It starts no other program,
+  uses no network,
+  writes nothing and exits 0.
+  `--folder <folder>` sets the folder that pnpm workspace files and relative paths resolve against,
+  defaulting to the current folder.
 - `chromapm bin [--json]`:
   prints the directory the executables are linked into;
   with `--json`,
