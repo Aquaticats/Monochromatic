@@ -118,6 +118,8 @@ export component TemplateEditor inherits Rectangle {
         );
     }
 
+    // Gap above the field outline, at least half the floating label's height so the label never covers what is above.
+    property <length> field-top: max(8px, Theme.body-small-line / 2);
     // Height of the area under the template field: the mistake lines when present, else the help, else nothing, but never
     // under 64 px (four lines). Typing opens and closes the help and the mistake lines on every keystroke, and a height that
     // followed them moved the Fields list up and down under the user's hands; 64 px holds the longest help (the signature and
@@ -403,13 +405,13 @@ export component TemplateEditor inherits Rectangle {
 
             // Template field with its notched label, then the mistake lines or help under it.
             Rectangle {
-                height: 8px + field-box.height + (root.supporting-height > 0px ? 4px + root.supporting-height : 0px);
+                height: root.field-top + field-box.height + (root.supporting-height > 0px ? 4px + root.supporting-height : 0px);
 
                 // Outline of the field, 4 px corners. The mistake state draws the error role at 2 px. Focus changes nothing
                 // here: the outline keeps its width and color, and the ring below shows the focus (D117).
                 field-box := Rectangle {
                     x: 16px;
-                    y: 8px;
+                    y: root.field-top;
                     width: root.width - 32px;
                     height: max(56px, max(field-input.preferred-height, Theme.body-large-line) + 16px);
                     border-radius: 4px;
