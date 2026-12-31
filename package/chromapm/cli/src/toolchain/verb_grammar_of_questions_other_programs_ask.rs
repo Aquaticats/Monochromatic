@@ -1,9 +1,11 @@
 //! What:
 //! The verbs that answer a question another program asks,
-//! such as the Git wrapper before it copies a checkout or commits a manifest.
+//! such as the Git wrapper before it copies a checkout or commits a manifest,
+//! and `forget`,
+//! with which the same program says that a folder is gone.
 //! Why:
 //! They print for a program and not for a person,
-//! they read only and open no connection,
+//! they open no connection and only `forget` writes,
 //! and the grammar of the verbs a person types stays in `verb_grammar.rs` within its line limit.
 
 /// The parser and its arguments.
@@ -90,5 +92,53 @@ pub(super) fn catalog_specifiers_command() -> Command {
                 .value_name("FILE")
                 .requires("which")
                 .help("A file of NUL-ended tracked paths, given on the second call when the workspace file changed"),
+        );
+}
+
+/// What:
+/// The `cache-folders` verb:
+/// the cache,
+/// store and build folders of uv,
+/// Cargo and pnpm.
+/// Why:
+/// The Git wrapper's guard and the doctor read them as a program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cacheFoldersCommand(): Command {
+///   return new Command('cache-folders').about('...').option('--folder <FOLDER>')
+/// }
+/// ```
+pub(super) fn cache_folders_command() -> Command {
+    return Command::new("cache-folders")
+        .about("Print each package manager cache, store and build folder for this environment (read-only, offline)")
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .value_name("FOLDER")
+                .value_parser(clap::value_parser!(std::path::PathBuf))
+                .help("The folder whose pnpm workspace and relative paths are read (default: the current folder)"),
+        );
+}
+
+/// What:
+/// The `forget` verb:
+/// drops a folder from the record of folders chromapm installed for.
+/// Why:
+/// The wrapper calls it when it removes a worktree,
+/// so the record needs no evidence of a folder a person has just taken away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forgetCommand(): Command { return new Command('forget').about('...').argument('<folder>') }
+/// ```
+pub(super) fn forget_command() -> Command {
+    return Command::new("forget")
+        .about("Drop a folder from the record of folders chromapm installed for")
+        .arg(
+            Arg::new("folder")
+                .required(true)
+                .value_name("FOLDER")
+                .help("The folder to forget in the record"),
         );
 }

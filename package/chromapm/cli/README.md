@@ -19,6 +19,7 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `install` (alias `i`) and `add` bring the lock's tools to this machine:
   `add` is the spelling that requires at least one request on its command line,
   and `install` given tools does the same work.
+  `install --folder <folder>` works on that checkout instead of the one the command was started in.
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
   `list` (alias `ls`) and `bin` move,
@@ -29,6 +30,10 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `store status` checks a downloaded archive against the lock,
   `store prune` deletes what a store keeps no more,
   and `cache delete` cleans cargo's registry cache.
+- `cache-folders` prints the cache,
+  store and build folders of `uv`,
+  `cargo` and `pnpm`
+  for its environment.
 - `allow` shows the folders a checkout's list adds to `PATH`,
   asks,
   and records that this computer allows the list,
@@ -738,6 +743,8 @@ The machine-global toolchain has the same two files in `${XDG_CONFIG_HOME:-$HOME
 every command takes `--global` to act on them.
 The repository scope is found from the working directory by the nearest `chromapm.plan.jsonc`,
 or from `MONOCHROMATIC_WORKTREE_ROOT`.
+`install --folder <folder>` uses that folder instead;
+a folder that is missing or holds no plan is refused in one line.
 
 A row taken out of the plan leaves on the next full `install`:
 the exposure link it declared,
@@ -1640,7 +1647,7 @@ llama-cpu-cli \
   writes nothing,
   installs nothing,
   and exits 1 when something would move.
-- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer]`:
+- `chromapm install [<tool>...] [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--folder <folder>]`:
   with a tool,
   first adds the ones the plan does not hold yet and then installs,
   as `pnpm i -g <package>` does
@@ -1667,6 +1674,8 @@ llama-cpu-cli \
   and one line names these tools.
   Only what is missing there is installed into the run's own data folder.
   chromapm itself only reads the account's folder.
+  With `--folder <folder>`,
+  the run acts on `<folder>` as if it had been started inside it.
 - `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--global]`:
   the same run as `install` with tools,
   with at least one tool required on its command line,
@@ -1905,6 +1914,27 @@ llama-cpu-cli \
   It exits 1 when the record entry cannot be removed.
 - `chromapm store status <tool> <file> [--platform <id>]`:
   hashes a downloaded file and compares it with the lock's SHA-256 for that tool and platform.
+- `chromapm cache-folders [--folder <folder>]`:
+  prints one line for each cache,
+  store and build folder of `uv`,
+  `cargo` and `pnpm`
+  for the environment the command starts in,
+  with the owner,
+  the kind and the percent-encoded folder separated by tabs:
+  `uv`'s cache,
+  `cargo`'s build folder,
+  build-script output and registry cache,
+  and `pnpm`'s store.
+  A folder that does not exist yet is still printed.
+  It starts no other program,
+  uses no network,
+  writes nothing and exits 0.
+  `--folder <folder>` sets the folder that pnpm workspace files and relative paths resolve against,
+  defaulting to the current folder.
+  It reads no Cargo configuration file,
+  as the wrapper's guard reads only the environment today.
+  It compares device numbers instead of pnpm's hard-link probe,
+  so it does not see a folder on the same file system that refuses a write.
 - `chromapm bin [--json]`:
   prints the directory the executables are linked into;
   with `--json`,

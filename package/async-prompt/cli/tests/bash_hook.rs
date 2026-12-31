@@ -22,6 +22,21 @@ use monochromatic_empty_home as _;
 
 mod bash_hook_fixtures;
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the file functions.
 /// What:
 /// `fs` reads the argument log,
@@ -50,18 +65,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// Import the time span type.
-/// What:
-/// `Duration` is a span of time used for bounded waits.
-/// Why:
-/// Every wait for output or a process ending has a deadline.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: setTimeout takes milliseconds.
-/// ```
-use std::time::Duration;
 
 /// Import the way to start the built program for the start-file test.
 /// What:
@@ -152,20 +155,12 @@ fn start_bash_with_hook(scratch: &BashHookScratch) -> InteractiveBash {
     // `scratch.start_bash(240)` starts bash on a 240-column pseudo-terminal in the fixture working folder.
     let mut bash: InteractiveBash = scratch.start_bash(240);
     // Wait for bash's own prompt before typing its first command.
-    bash.wait_for_bytes(
-        "initial bash prompt",
-        INITIAL_PROMPT.as_bytes(),
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("initial bash prompt", INITIAL_PROMPT.as_bytes(), A_HANG);
     // The source command is one line naming the generated hook file.
     let source_line: String = format!(". {}", quote_path(scratch.hook_file()));
     bash.send_line(&source_line);
     // The hook's rendered prompt shows the working folder's name.
-    bash.wait_for_bytes(
-        "first hook prompt",
-        WORK_FOLDER_NAME.as_bytes(),
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("first hook prompt", WORK_FOLDER_NAME.as_bytes(), A_HANG);
     return bash;
 }
 
@@ -185,7 +180,7 @@ fn wait_for_group_ended(
     label: &str,
 ) {
     // `wait_until` polls until the group list is empty.
-    wait_until(label, Duration::from_secs(5), || {
+    wait_until(label, A_HANG, || {
         return !group_is_alive(group);
     });
 }
@@ -206,7 +201,7 @@ fn wait_for_folder_ended(
     label: &str,
 ) {
     // `wait_until` checks whether the folder path still exists.
-    wait_until(label, Duration::from_secs(5), || {
+    wait_until(label, A_HANG, || {
         return !folder.exists();
     });
 }
@@ -229,12 +224,7 @@ fn wait_for_rendered_prompt(
     label: &str,
 ) {
     // `wait_for_bytes_after` waits for the folder name in output that came after `start`.
-    bash.wait_for_bytes_after(
-        label,
-        start,
-        WORK_FOLDER_NAME.as_bytes(),
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes_after(label, start, WORK_FOLDER_NAME.as_bytes(), A_HANG);
 }
 
 /// Several prompts in a row each start their own worker,
@@ -246,7 +236,7 @@ fn several_prompts_in_a_row_each_start_and_end_their_worker() {
     // `bash` is the live interactive shell with the hook sourced.
     let mut bash: InteractiveBash = start_bash_with_hook(&scratch);
     // The first prompt's slow stand-in logs its group.
-    let mut groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
+    let mut groups = scratch.wait_for_worker_log(1, A_HANG);
     // `current_group` is the group the active prompt's worker started.
     let mut current_group: i32 = groups[0].1;
     // The active worker's group still has its slow child.
@@ -278,7 +268,7 @@ fn several_prompts_in_a_row_each_start_and_end_their_worker() {
         wait_for_rendered_prompt(&mut bash, mark, "next prompt in the row");
         // The new prompt's slow stand-in logs one more group.
         let next_count: usize = groups.len() + 1;
-        groups = scratch.wait_for_worker_log(next_count, Duration::from_secs(5));
+        groups = scratch.wait_for_worker_log(next_count, A_HANG);
         // `next_group` is the newly started worker's group.
         let next_group: i32 = groups[next_count - 1].1;
         assert_ne!(
@@ -290,11 +280,9 @@ fn several_prompts_in_a_row_each_start_and_end_their_worker() {
         // The earlier results folder must be removed.
         wait_for_folder_ended(&current_folder, "earlier results folder removed");
         // Only the new prompt's results folder remains.
-        wait_until(
-            "one results folder for the new prompt",
-            Duration::from_secs(5),
-            || return results_folders(scratch.runtime()).len() == 1,
-        );
+        wait_until("one results folder for the new prompt", A_HANG, || {
+            return results_folders(scratch.runtime()).len() == 1;
+        });
         // `folders` is the new prompt's single results folder.
         let mut next_folders: Vec<PathBuf> = results_folders(scratch.runtime());
         let next_folder: PathBuf = next_folders.pop().expect("one new results folder");
@@ -320,11 +308,9 @@ fn several_prompts_in_a_row_each_start_and_end_their_worker() {
     let _output: Vec<u8> = bash.finish();
     wait_for_group_ended(current_group, "last worker group ended on shell exit");
     // The results folder and liveness path are gone after the shell ends.
-    wait_until(
-        "runtime folder empty after shell exit",
-        Duration::from_secs(5),
-        || return runtime_is_empty(scratch.runtime()),
-    );
+    wait_until("runtime folder empty after shell exit", A_HANG, || {
+        return runtime_is_empty(scratch.runtime());
+    });
 }
 
 /// A command starts,
@@ -337,7 +323,7 @@ fn a_command_ends_its_worker_when_it_starts() {
     // `bash` is the live interactive shell with the hook sourced.
     let mut bash: InteractiveBash = start_bash_with_hook(&scratch);
     // The first prompt's slow stand-in logs its group.
-    let groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
+    let groups = scratch.wait_for_worker_log(1, A_HANG);
     // `first_group` is the group the worker started for the initial prompt.
     let first_group: i32 = groups[0].1;
     // `folders` lists the initial prompt's results folder.
@@ -354,12 +340,7 @@ fn a_command_ends_its_worker_when_it_starts() {
     // The command prints a marker, sleeps so the test can look while it runs, then prints another.
     bash.send_line("printf 'CMD-STARTED\\n'; sleep 1; printf 'CMD-DONE\\n'");
     // Wait until the command has started printing itself.
-    bash.wait_for_bytes_after(
-        "command first marker",
-        mark,
-        b"CMD-STARTED",
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes_after("command first marker", mark, b"CMD-STARTED", A_HANG);
     // The worker must end when PS0 expands before the command runs, while the sleep is still going.
     wait_for_group_ended(first_group, "worker ended at command start");
     wait_for_folder_ended(&first_folder, "results folder removed at command start");
@@ -375,15 +356,10 @@ fn a_command_ends_its_worker_when_it_starts() {
         "no liveness path may remain during the command"
     );
     // Wait for the command's second marker and the next prompt.
-    bash.wait_for_bytes_after(
-        "command second marker",
-        mark,
-        b"CMD-DONE",
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes_after("command second marker", mark, b"CMD-DONE", A_HANG);
     wait_for_rendered_prompt(&mut bash, mark, "prompt after the command");
     // The next prompt starts its own worker.
-    let next_groups = scratch.wait_for_worker_log(2, Duration::from_secs(5));
+    let next_groups = scratch.wait_for_worker_log(2, A_HANG);
     // `next_group` is the new prompt's worker group.
     let next_group: i32 = next_groups[1].1;
     assert!(
@@ -393,11 +369,9 @@ fn a_command_ends_its_worker_when_it_starts() {
     // Exiting ends the last worker and cleans the runtime folder.
     let _output: Vec<u8> = bash.finish();
     wait_for_group_ended(next_group, "last worker group ended on shell exit");
-    wait_until(
-        "runtime folder empty after shell exit",
-        Duration::from_secs(5),
-        || return runtime_is_empty(scratch.runtime()),
-    );
+    wait_until("runtime folder empty after shell exit", A_HANG, || {
+        return runtime_is_empty(scratch.runtime());
+    });
 }
 
 /// An empty Enter ends the previous worker when the new prompt appears.
@@ -408,7 +382,7 @@ fn an_empty_enter_ends_the_worker() {
     // `bash` is the live interactive shell with the hook sourced.
     let mut bash: InteractiveBash = start_bash_with_hook(&scratch);
     // The first prompt's slow stand-in logs its group.
-    let groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
+    let groups = scratch.wait_for_worker_log(1, A_HANG);
     // `first_group` is the initial prompt's worker group.
     let first_group: i32 = groups[0].1;
     // `first_folder` is the initial prompt's results folder.
@@ -419,7 +393,7 @@ fn an_empty_enter_ends_the_worker() {
     bash.send_line("");
     wait_for_rendered_prompt(&mut bash, mark, "prompt after empty Enter");
     // The new prompt starts a new worker after the old one ended.
-    let next_groups = scratch.wait_for_worker_log(2, Duration::from_secs(5));
+    let next_groups = scratch.wait_for_worker_log(2, A_HANG);
     // `next_group` is the new prompt's worker group.
     let next_group: i32 = next_groups[1].1;
     wait_for_group_ended(first_group, "worker ended by empty Enter");
@@ -441,7 +415,7 @@ fn ctrl_c_at_the_prompt_ends_the_worker() {
     // `bash` is the live interactive shell with the hook sourced.
     let mut bash: InteractiveBash = start_bash_with_hook(&scratch);
     // The first prompt's slow stand-in logs its group.
-    let groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
+    let groups = scratch.wait_for_worker_log(1, A_HANG);
     // `first_group` is the initial prompt's worker group.
     let first_group: i32 = groups[0].1;
     // `first_folder` is the initial prompt's results folder.
@@ -452,7 +426,7 @@ fn ctrl_c_at_the_prompt_ends_the_worker() {
     bash.send("\x03");
     wait_for_rendered_prompt(&mut bash, mark, "prompt after Ctrl+C");
     // The new prompt starts a new worker after the old one ended.
-    let next_groups = scratch.wait_for_worker_log(2, Duration::from_secs(5));
+    let next_groups = scratch.wait_for_worker_log(2, A_HANG);
     // `next_group` is the new prompt's worker group.
     let next_group: i32 = next_groups[1].1;
     wait_for_group_ended(first_group, "worker ended by Ctrl+C");
@@ -474,7 +448,7 @@ fn a_command_of_several_lines_ends_the_worker_when_continuation_appears() {
     // `bash` is the live interactive shell with the hook sourced.
     let mut bash: InteractiveBash = start_bash_with_hook(&scratch);
     // The first prompt's slow stand-in logs its group.
-    let groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
+    let groups = scratch.wait_for_worker_log(1, A_HANG);
     // `first_group` is the initial prompt's worker group.
     let first_group: i32 = groups[0].1;
     // `first_folder` is the initial prompt's results folder.
@@ -488,7 +462,7 @@ fn a_command_of_several_lines_ends_the_worker_when_continuation_appears() {
         "continuation prompt",
         mark,
         CONTINUATION_PROMPT.as_bytes(),
-        Duration::from_secs(5),
+        A_HANG,
     );
     // The worker ends as soon as the continuation line appears, before the command is complete.
     wait_for_group_ended(first_group, "worker ended at PS2");
@@ -502,21 +476,16 @@ fn a_command_of_several_lines_ends_the_worker_when_continuation_appears() {
     let second_mark: usize = bash.collected().len();
     bash.send_line("two\"");
     // Both words print when the complete command runs.
-    bash.wait_for_bytes_after(
-        "multi-line command output",
-        second_mark,
-        b"one",
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes_after("multi-line command output", second_mark, b"one", A_HANG);
     bash.wait_for_bytes_after(
         "multi-line command second output",
         second_mark,
         b"two",
-        Duration::from_secs(5),
+        A_HANG,
     );
     wait_for_rendered_prompt(&mut bash, second_mark, "prompt after multi-line command");
     // The next prompt starts its own worker.
-    let next_groups = scratch.wait_for_worker_log(2, Duration::from_secs(5));
+    let next_groups = scratch.wait_for_worker_log(2, A_HANG);
     // `next_group` is the new prompt's worker group.
     let next_group: i32 = next_groups[1].1;
     assert!(
@@ -546,20 +515,16 @@ fn exit_status_reaches_render_and_start_and_survives() {
     // `bash` is the live interactive shell with the hook sourced.
     let mut bash: InteractiveBash = start_bash_with_hook(&scratch);
     // The first prompt's slow stand-in logs its group.
-    let _groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
+    let _groups = scratch.wait_for_worker_log(1, A_HANG);
     // Wait for the first prompt's two calls to appear in the log.
-    wait_until(
-        "first render and start calls logged",
-        Duration::from_secs(5),
-        || {
-            let text: String = fs::read_to_string(&call_log).unwrap_or_default();
-            return text
-                .lines()
-                .filter(|line| return line.starts_with("start "))
-                .count()
-                >= 1;
-        },
-    );
+    wait_until("first render and start calls logged", A_HANG, || {
+        let text: String = fs::read_to_string(&call_log).unwrap_or_default();
+        return text
+            .lines()
+            .filter(|line| return line.starts_with("start "))
+            .count()
+            >= 1;
+    });
     // `first_calls` is the logged argument text of the initial prompt.
     let first_calls: String = fs::read_to_string(&call_log).expect("read call log");
     // The initial prompt sees exit status zero and no command start time.
@@ -580,18 +545,14 @@ fn exit_status_reaches_render_and_start_and_survives() {
     bash.send_line("false");
     wait_for_rendered_prompt(&mut bash, mark, "prompt after false");
     // Wait for the next prompt's render and start calls.
-    wait_until(
-        "second render and start calls logged",
-        Duration::from_secs(5),
-        || {
-            let text: String = fs::read_to_string(&call_log).unwrap_or_default();
-            return text
-                .lines()
-                .filter(|line| return line.starts_with("start "))
-                .count()
-                >= 2;
-        },
-    );
+    wait_until("second render and start calls logged", A_HANG, || {
+        let text: String = fs::read_to_string(&call_log).unwrap_or_default();
+        return text
+            .lines()
+            .filter(|line| return line.starts_with("start "))
+            .count()
+            >= 2;
+    });
     // `calls` is the whole call log after the failing command.
     let calls: String = fs::read_to_string(&call_log).expect("read call log");
     // The last render and start calls must see status 1 and a noted start time.
@@ -624,19 +585,12 @@ fn exit_status_reaches_render_and_start_and_survives() {
     // The next command itself must still see `$?` as 1.
     let status_mark: usize = bash.collected().len();
     bash.send_line("echo \"status=$?\"");
-    bash.wait_for_bytes_after(
-        "status output",
-        status_mark,
-        b"status=1",
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes_after("status output", status_mark, b"status=1", A_HANG);
     // `bash.finish()` also checks the shell exits cleanly.
     let _output: Vec<u8> = bash.finish();
-    wait_until(
-        "runtime folder empty after shell exit",
-        Duration::from_secs(5),
-        || return runtime_is_empty(scratch.runtime()),
-    );
+    wait_until("runtime folder empty after shell exit", A_HANG, || {
+        return runtime_is_empty(scratch.runtime());
+    });
 }
 
 /// The prompt appearance time is noted once and passed to both `render` and `start` for the prompt.
@@ -655,18 +609,14 @@ fn prompt_appearance_time_reaches_render_and_start() {
     // `bash` is the live interactive shell with the hook sourced.
     let bash: InteractiveBash = start_bash_with_hook(&scratch);
     // The first prompt's slow stand-in logs its group.
-    let _groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
+    let _groups = scratch.wait_for_worker_log(1, A_HANG);
     // Wait until both the initial render and start calls are logged.
-    wait_until(
-        "first render and start calls logged",
-        Duration::from_secs(5),
-        || {
-            let text: String = fs::read_to_string(&call_log).unwrap_or_default();
-            let renders: bool = text.lines().any(|line| return line.starts_with("render "));
-            let starts: bool = text.lines().any(|line| return line.starts_with("start "));
-            return renders && starts;
-        },
-    );
+    wait_until("first render and start calls logged", A_HANG, || {
+        let text: String = fs::read_to_string(&call_log).unwrap_or_default();
+        let renders: bool = text.lines().any(|line| return line.starts_with("render "));
+        let starts: bool = text.lines().any(|line| return line.starts_with("start "));
+        return renders && starts;
+    });
     // `calls` is the logged argument text of the initial prompt.
     let calls: String = fs::read_to_string(&call_log).expect("read call log");
     // `first_render` and `first_start` are the initial prompt's two calls.
@@ -692,11 +642,9 @@ fn prompt_appearance_time_reaches_render_and_start() {
         "the prompt appearance time must be epoch seconds: {rendered_appeared_at}"
     );
     let _output: Vec<u8> = bash.finish();
-    wait_until(
-        "runtime folder empty after shell exit",
-        Duration::from_secs(5),
-        || return runtime_is_empty(scratch.runtime()),
-    );
+    wait_until("runtime folder empty after shell exit", A_HANG, || {
+        return runtime_is_empty(scratch.runtime());
+    });
 }
 
 /// `$!`,
@@ -722,9 +670,9 @@ fn background_jobs_status_and_job_control_survive() {
     // `bash` is the live interactive shell with the hook sourced.
     let mut bash: InteractiveBash = start_bash_with_hook(&scratch);
     // The first prompt's slow stand-in logs its group.
-    let _groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
+    let _groups = scratch.wait_for_worker_log(1, A_HANG);
     // Wait for the initial start call to be logged.
-    wait_until("first start call logged", Duration::from_secs(5), || {
+    wait_until("first start call logged", A_HANG, || {
         let text: String = fs::read_to_string(&call_log).unwrap_or_default();
         return text
             .lines()
@@ -746,17 +694,13 @@ fn background_jobs_status_and_job_control_survive() {
     let bg_mark: usize = bash.collected().len();
     bash.send_line("sleep 30 & printf '%s\\n' \"$!\" > \"$ASYNC_PROMPT_TEST_PID_FILE\"");
     wait_for_rendered_prompt(&mut bash, bg_mark, "prompt after background job");
-    wait_until(
-        "background pid file written",
-        Duration::from_secs(5),
-        || {
-            return pid_file.exists()
-                && !fs::read_to_string(&pid_file)
-                    .unwrap_or_default()
-                    .trim()
-                    .is_empty();
-        },
-    );
+    wait_until("background pid file written", A_HANG, || {
+        return pid_file.exists()
+            && !fs::read_to_string(&pid_file)
+                .unwrap_or_default()
+                .trim()
+                .is_empty();
+    });
     // `background_pid` is the recorded sleep process number.
     let background_pid: i32 = fs::read_to_string(&pid_file)
         .expect("read background pid file")
@@ -764,7 +708,7 @@ fn background_jobs_status_and_job_control_survive() {
         .parse()
         .expect("background pid is an integer");
     // Wait for the start call of the prompt after the background job.
-    wait_until("second start call logged", Duration::from_secs(5), || {
+    wait_until("second start call logged", A_HANG, || {
         let text: String = fs::read_to_string(&call_log).unwrap_or_default();
         return text
             .lines()
@@ -801,7 +745,7 @@ fn background_jobs_status_and_job_control_survive() {
         "job state output",
         state_mark,
         format!("BANG={background_pid}").as_bytes(),
-        Duration::from_secs(5),
+        A_HANG,
     );
     // `state_text` is the terminal text after the job state command started.
     let state_text: String = String::from_utf8_lossy(&bash.collected()[state_mark..]).into_owned();
@@ -824,7 +768,7 @@ fn background_jobs_status_and_job_control_survive() {
     let _output: Vec<u8> = bash.finish();
     // The background sleep must be gone after the kill.
     let process_path: PathBuf = PathBuf::from(format!("/proc/{background_pid}"));
-    wait_until("background sleep ended", Duration::from_secs(5), || {
+    wait_until("background sleep ended", A_HANG, || {
         return !process_path.exists();
     });
 }
@@ -838,11 +782,7 @@ fn a_plain_prompt_is_left_when_async_prompt_is_missing() {
     scratch.remove_async_prompt();
     // `bash` starts before the hook is sourced.
     let mut bash: InteractiveBash = scratch.start_bash(240);
-    bash.wait_for_bytes(
-        "initial bash prompt",
-        INITIAL_PROMPT.as_bytes(),
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("initial bash prompt", INITIAL_PROMPT.as_bytes(), A_HANG);
     // `mark` is the output offset before sourcing the hook.
     let mark: usize = bash.collected().len();
     bash.send_line(&format!(". {}", quote_path(scratch.hook_file())));
@@ -857,12 +797,7 @@ fn a_plain_prompt_is_left_when_async_prompt_is_missing() {
     // Typing still works at the plain prompt.
     let typing_mark: usize = bash.collected().len();
     bash.send_line("echo TYPING-OK");
-    bash.wait_for_bytes_after(
-        "typed command output",
-        typing_mark,
-        b"TYPING-OK",
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes_after("typed command output", typing_mark, b"TYPING-OK", A_HANG);
     wait_for_rendered_prompt(&mut bash, typing_mark, "plain prompt after typing");
     // No worker, results folder or liveness path was made.
     assert!(
@@ -883,11 +818,7 @@ fn a_plain_prompt_is_left_when_start_fails() {
     scratch.replace_async_prompt_with_script(&body);
     // `bash` starts before the hook is sourced.
     let mut bash: InteractiveBash = scratch.start_bash(240);
-    bash.wait_for_bytes(
-        "initial bash prompt",
-        INITIAL_PROMPT.as_bytes(),
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("initial bash prompt", INITIAL_PROMPT.as_bytes(), A_HANG);
     // `mark` is the output offset before sourcing the hook.
     let mark: usize = bash.collected().len();
     bash.send_line(&format!(". {}", quote_path(scratch.hook_file())));
@@ -896,12 +827,7 @@ fn a_plain_prompt_is_left_when_start_fails() {
     // Typing still works at the plain prompt.
     let typing_mark: usize = bash.collected().len();
     bash.send_line("echo TYPING-OK");
-    bash.wait_for_bytes_after(
-        "typed command output",
-        typing_mark,
-        b"TYPING-OK",
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes_after("typed command output", typing_mark, b"TYPING-OK", A_HANG);
     wait_for_rendered_prompt(&mut bash, typing_mark, "plain prompt after typing");
     // No results folder was left behind by a worker.
     assert!(
@@ -992,11 +918,7 @@ fn both_hooks_work_in_either_loading_order() {
         let async_hook: PathBuf = scratch.hook_file().to_path_buf();
         // `bash` starts before either hook is sourced.
         let mut bash: InteractiveBash = scratch.start_bash(240);
-        bash.wait_for_bytes(
-            "initial bash prompt",
-            INITIAL_PROMPT.as_bytes(),
-            Duration::from_secs(5),
-        );
+        bash.wait_for_bytes("initial bash prompt", INITIAL_PROMPT.as_bytes(), A_HANG);
         // `first_path` and `second_path` name the two hook files in this order.
         let (first_path, second_path): (&Path, &Path) = match order[0] {
             "before" => (before_hook.as_path(), async_hook.as_path()),
@@ -1012,7 +934,7 @@ fn both_hooks_work_in_either_loading_order() {
         // Once both are loaded, the next prompt is the async-prompt hook's rendered prompt.
         wait_for_rendered_prompt(&mut bash, mark, "prompt after loading both hooks");
         // `groups` accumulates each prompt's slow stand-in group.
-        let mut groups = scratch.wait_for_worker_log(1, Duration::from_secs(5));
+        let mut groups = scratch.wait_for_worker_log(1, A_HANG);
         // `first_group` is the worker group of the first hooked prompt.
         let first_group: i32 = groups[0].1;
         assert!(
@@ -1024,11 +946,11 @@ fn both_hooks_work_in_either_loading_order() {
         bash.send_line("typed");
         // Wait until the rewritten command creates its file.
         let rewritten_path: PathBuf = scratch.work().join("rewritten");
-        wait_until("before-enter rewrite ran", Duration::from_secs(5), || {
+        wait_until("before-enter rewrite ran", A_HANG, || {
             return rewritten_path.exists();
         });
         wait_for_rendered_prompt(&mut bash, rewrite_mark, "prompt after rewrite");
-        groups = scratch.wait_for_worker_log(2, Duration::from_secs(5));
+        groups = scratch.wait_for_worker_log(2, A_HANG);
         // `second_group` is the worker group of the prompt after the rewritten command.
         let second_group: i32 = groups[1].1;
         wait_for_group_ended(first_group, "worker ended by rewritten command");
@@ -1048,7 +970,7 @@ fn both_hooks_work_in_either_loading_order() {
             "before-enter question",
             hold_mark,
             b"as you typed it",
-            Duration::from_secs(5),
+            A_HANG,
         );
         // No command has run yet; the worker may still paint the prompt.
         assert!(
@@ -1062,13 +984,11 @@ fn both_hooks_work_in_either_loading_order() {
         // Enter confirms the held line and runs the rewritten `touch changed`.
         bash.send("\r");
         let changed_path: PathBuf = scratch.work().join("changed");
-        wait_until(
-            "before-enter confirmed line ran",
-            Duration::from_secs(5),
-            || return changed_path.exists(),
-        );
+        wait_until("before-enter confirmed line ran", A_HANG, || {
+            return changed_path.exists();
+        });
         wait_for_rendered_prompt(&mut bash, hold_mark, "prompt after held line");
-        groups = scratch.wait_for_worker_log(3, Duration::from_secs(5));
+        groups = scratch.wait_for_worker_log(3, A_HANG);
         // `third_group` is the worker group of the prompt after the held command.
         let third_group: i32 = groups[2].1;
         wait_for_group_ended(second_group, "worker ended by confirmed held line");
@@ -1083,11 +1003,9 @@ fn both_hooks_work_in_either_loading_order() {
         // Exiting ends the last worker and leaves the runtime folder empty.
         let _output: Vec<u8> = bash.finish();
         wait_for_group_ended(third_group, "last worker group ended on shell exit");
-        wait_until(
-            "runtime folder empty after shell exit",
-            Duration::from_secs(5),
-            || return runtime_is_empty(scratch.runtime()),
-        );
+        wait_until("runtime folder empty after shell exit", A_HANG, || {
+            return runtime_is_empty(scratch.runtime());
+        });
     }
 }
 
@@ -1112,23 +1030,17 @@ fn the_line_init_every_shell_writes_loads_in_real_bash() {
     let written: String = fs::read_to_string(&bashrc).expect("read the bashrc init wrote");
     assert!(written.contains("async-prompt init bash"), "{written}");
     let mut bash: InteractiveBash = scratch.start_bash(240);
-    bash.wait_for_bytes(
-        "initial bash prompt",
-        INITIAL_PROMPT.as_bytes(),
-        Duration::from_secs(5),
-    );
+    bash.wait_for_bytes("initial bash prompt", INITIAL_PROMPT.as_bytes(), A_HANG);
     let mark: usize = bash.collected().len();
     bash.send_line(". \"$HOME/.bashrc\"");
     bash.wait_for_bytes_after(
         "hook prompt from the start file",
         mark,
         WORK_FOLDER_NAME.as_bytes(),
-        Duration::from_secs(5),
+        A_HANG,
     );
     let _output: Vec<u8> = bash.finish();
-    wait_until(
-        "runtime folder empty after shell exit",
-        Duration::from_secs(5),
-        || return runtime_is_empty(scratch.runtime()),
-    );
+    wait_until("runtime folder empty after shell exit", A_HANG, || {
+        return runtime_is_empty(scratch.runtime());
+    });
 }
