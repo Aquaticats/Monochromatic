@@ -26,7 +26,7 @@ export const BOX_TOLERANCE_PX = 0.5;
  * engines shape letters differently, so 6 px (a little over the measured largest gap) is allowed; a box gets no such
  * slack.
  */
-export const TEXT_SIZE_TOLERANCE_PX = 6;
+export const TEXT_SIZE_TOLERANCE_PX = 1;
 
 /**
  Largest difference in logical pixels allowed for any element's left or top edge.
