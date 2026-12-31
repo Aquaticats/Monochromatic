@@ -66,6 +66,10 @@ export const FAMILIES: readonly RegExp[] = [
   // What the lint rule prefer-readonly-parameter-types worked out, restored and saved by push-checks.yml: one family, and the
   // digest `hashFiles` makes of all its results follows it.
   /^(?<family>readonly-parameter-evidence-v1)-[0-9a-f]{64}$/u,
+  // The Rust library of desktop-notification/core, restored and saved by the action desktop-notification-library: the runner
+  // and the compiler's release are the family, because the jobs of one run use two compilers, and the digest of what the
+  // library is built from follows them.
+  /^(?<family>desktop-notification-library-v1-[A-Za-z0-9]+-[A-Za-z0-9]+-[0-9A-Za-z.-]+)-[0-9a-f]{64}$/u,
 ];
 /* oxlint-enable no-restricted-syntax/no-regex */
 

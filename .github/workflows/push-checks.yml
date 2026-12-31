@@ -769,10 +769,9 @@ jobs:
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-forbidden-strings-record == 'on-success' && steps.forbidden-strings.outcome == 'success' }}
         run: echo The forbidden-strings scan passed at this commit
 # Directory walks must see the same files as the plan. The scan above reads every file Git lists, the games among them,
-# so the games leave the checkout only after it. README.md shows one game's picture, and monochromatic-lint before the
-# release that asks Git's index calls a picture that is not checked out gone.
+# so the games leave the checkout only after it.
       - name: Leave games out of the quick checks
-        run: git sparse-checkout set --no-cone '/*' '!/package/game/' '/package/game/gold-inside-out/flight.png'
+        run: git sparse-checkout set --no-cone '/*' '!/package/game/'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools the quick checks run
@@ -981,6 +980,9 @@ jobs:
           containers: 'false'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
+      - name: Take the desktop notification library an earlier run compiled
+        continue-on-error: true
+        uses: ./.github/actions/desktop-notification-library
       - name: Install the repository tools the Oxlint check runs
         uses: ./.github/actions/repo-tools-setup
         with:
@@ -1125,6 +1127,9 @@ jobs:
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: ${{ steps.needs.outputs.rust }}
+      - name: Take the desktop notification library an earlier run compiled
+        continue-on-error: true
+        uses: ./.github/actions/desktop-notification-library
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
       - name: Build, type check and test the packages this push selected
@@ -1952,6 +1957,9 @@ jobs:
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: cargo-shadow
+      - name: Take the desktop notification library an earlier run compiled
+        continue-on-error: true
+        uses: ./.github/actions/desktop-notification-library
       - name: Run the fast-subset tasks this push selected
 # Each heavy Linux job runs this one program over its own tasks, which the program picks by the job's id (GITHUB_JOB).
 # One loop per job, not one job per task: a loop bills one rounded minute where a matrix bills one per leg. Every

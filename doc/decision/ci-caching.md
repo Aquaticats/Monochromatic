@@ -750,6 +750,36 @@ The entry is about 12 MB.
   Each of several would store its own part,
   and the newest part would stand for the whole.
 
+## The desktop notification library
+
+The action `.github/actions/desktop-notification-library` gives three jobs of `push-checks.yml` the Rust library of
+`package/desktop-notification/core` an earlier run of `main` compiled:
+`package-tests`,
+`oxlint-packages` and `heavy-linux`.
+In run `53024264411` on 2026-12-31 eight of their machines compiled it,
+32 to 57 seconds each and 323 seconds together,
+although nothing in it had changed.
+The library is 2 MB.
+
+Its key is `desktop-notification-library-v1-<runner.os>-<runner.arch>-<compiler>-<digest>`.
+`<compiler>` is the release `rustc` names,
+because some of these jobs install the locked nightly and the others use the machine's own compiler;
+without it each would delete the other's entry as superseded.
+`<digest>` covers the files of the crates `c-library` and `core-rust`,
+`.cargo/config.toml`,
+the whole version of the compiler and the settings for Cargo in the environment,
+as `package/desktop-notification/core/src/what-the-library-is-built-from.ts` works it out.
+
+The build program `bin/build-rust-library.ts` works the digest out again and compares it with the one stored beside the
+library,
+so a restored library is used only when it is the one this machine would compile.
+That also spares the build on a person's computer when nothing has changed.
+A unit test asks Cargo for the crates the library is compiled from,
+and fails when one of this repository is missing in the digest.
+Only `main` stores,
+as everywhere in this document,
+and only when a job ends green.
+
 ## Rules for the music player workflows
 
 These apply to `music-player-release.yml`,
