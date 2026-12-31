@@ -504,8 +504,8 @@ fn the_tick_both_files_were_born_in(
 #[test]
 fn two_files_on_both_sides_of_a_full_second_share_the_tick_a_control_takes() {
     let fixture: Fixture = fixture("births-around-a-full-second");
-    let before: PathBuf = fixture.root().join("before");
-    let after: PathBuf = fixture.root().join("after");
+    let before: PathBuf = fixture.root.join("before");
+    let after: PathBuf = fixture.root.join("after");
     std::fs::write(before.as_path(), b"").expect("the first file");
     let now: Duration = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
