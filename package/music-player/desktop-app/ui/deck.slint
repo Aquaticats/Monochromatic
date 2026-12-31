@@ -577,6 +577,7 @@ export component TransportDeck inherits Rectangle {
         size: root.font-sub;
         family: root.font-family;
     }
+    // The playing-track button already speaks the subtitle, so the drawn line adds no accessible text.
     subtitle-text := Text {
         visible: !root.state-shown;
         x: root.pad-x;
@@ -584,6 +585,7 @@ export component TransportDeck inherits Rectangle {
         width: root.avail;
         height: max(self.preferred-height, root.font-sub * 1.33);
         text: root.subtitle;
+        accessible-role: none;
         font-size: root.font-sub;
         font-family: root.font-family;
         color: Theme.on-surface-variant;
@@ -699,13 +701,13 @@ export component TransportDeck inherits Rectangle {
     // Fixed width of each time label, rounded up to whole pixels, so the clock text never moves the slider.
     property <length> time-w: root.round-up-px(m-time.preferred-width);
     // Keep the first visible digit at the deck inset even before a minute boundary.
+    // The seek bar already speaks the elapsed time, so the drawn clock adds no accessible text.
     elapsed-text := Text {
         x: root.pad-x;
         y: root.seek-y;
         width: root.time-w;
         height: root.target;
-        accessible-role: text;
-        accessible-label: root.elapsed-label;
+        accessible-role: none;
         text: DeckLabels.clock-face(root.elapsed-label, root.font-family);
         font-size: root.font-time;
         font-family: root.font-family;
@@ -715,13 +717,13 @@ export component TransportDeck inherits Rectangle {
         wrap: no-wrap;
     }
     // Anchor the duration to the same outside edge even if the slider has no space.
+    // The seek bar already speaks the total time, so the drawn clock adds no accessible text.
     total-text := Text {
         x: root.width - root.pad-x - self.width;
         y: root.seek-y;
         width: root.time-w;
         height: root.target;
-        accessible-role: text;
-        accessible-label: root.total-label;
+        accessible-role: none;
         text: root.duration-face;
         font-size: root.font-time;
         font-family: root.font-family;

@@ -49,11 +49,13 @@ component TextSizeRow inherits Rectangle {
     }
     height: root.stacked ? 12px + label-line.preferred-height + 4px + 48px + 8px : root.row-height;
 
+    // The number stepper speaks the setting's name and value, so the drawn label adds no accessible text.
     label-line := Text {
         x: 16px;
         y: root.stacked ? 12px : (root.height - self.preferred-height) / 2;
         width: root.stacked ? parent.width - 32px : parent.width - 16px - 12px - 184px - 8px;
         text: root.label;
+        accessible-role: none;
         font-size: Theme.body-large;
         color: Theme.on-surface;
         wrap: word-wrap;
@@ -329,12 +331,14 @@ export component TextSizePage inherits Rectangle {
                         radius-bl: root.group-radius;
                         radius-br: root.group-radius;
                     }
+                    // The reset row's button already speaks its title and line.
                     reset-title := Text {
                         x: 16px;
                         y: 14px;
                         width: parent.width - 16px - 16px;
                         height: 24px;
                         text: "Reset text sizes";
+                        accessible-role: none;
                         font-size: Theme.body-large;
                         color: root.text-sizes-default ? Theme.on-surface.with-alpha(0.38) : Theme.on-surface;
                         overflow: elide;
@@ -345,6 +349,7 @@ export component TextSizePage inherits Rectangle {
                         width: parent.width - 16px - 16px;
                         height: 20px;
                         text: root.text-sizes-default ? "All four are at their default sizes" : "Put all four back to their default sizes";
+                        accessible-role: none;
                         font-size: Theme.body-medium;
                         color: Theme.on-surface-variant;
                         overflow: elide;

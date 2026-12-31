@@ -58,11 +58,13 @@ component MemoryRow inherits Rectangle {
     }
     height: root.stacked ? 12px + label-line.preferred-height + 4px + 48px + 8px : root.row-height;
 
+    // The number stepper speaks the setting's name and value, so the drawn label adds no accessible text.
     label-line := Text {
         x: 16px;
         y: root.stacked ? 12px : (root.height - self.preferred-height) / 2;
         width: root.stacked ? parent.width - 32px : parent.width - 16px - 12px - 192px - 8px;
         text: root.label;
+        accessible-role: none;
         font-size: Theme.body-large;
         color: Theme.on-surface;
         wrap: word-wrap;
@@ -319,12 +321,14 @@ export component MemoryPage inherits Rectangle {
                         radius-bl: root.group-radius;
                         radius-br: root.group-radius;
                     }
+                    // The reset row's button already speaks its title and line.
                     reset-title := Text {
                         x: 16px;
                         y: 14px;
                         width: parent.width - 16px - 16px;
                         height: 24px;
                         text: "Reset to Automatic";
+                        accessible-role: none;
                         font-size: Theme.body-large;
                         color: root.memory-chosen ? Theme.on-surface : Theme.on-surface.with-alpha(0.38);
                         overflow: elide;
@@ -335,6 +339,7 @@ export component MemoryPage inherits Rectangle {
                         width: parent.width - 16px - 16px;
                         height: 20px;
                         text: root.reset-line;
+                        accessible-role: none;
                         font-size: Theme.body-medium;
                         color: Theme.on-surface-variant;
                         overflow: elide;

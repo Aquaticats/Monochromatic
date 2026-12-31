@@ -292,10 +292,12 @@ export component FolderPickerPane inherits Rectangle {
                     hovered: cell-touch.has-hover;
                     pressed: cell-touch.pressed;
                 }
+                // The cell's touch area is the named radio button, so the drawn letter adds no accessible text.
                 Text {
                     width: parent.width;
                     height: parent.height;
                     text: cell.label;
+                    accessible-role: none;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                     font-size: Theme.label-large;
@@ -429,6 +431,7 @@ export component FolderPickerPane inherits Rectangle {
                     color: Theme.primary;
                 }
                 // Name label: plain text in the 48 px target, empty for heading rows.
+                // A folder name is one named list item, so the drawn label adds no accessible text.
                 name-label := Text {
                     x: 4px;
                     y: 0px;
@@ -437,6 +440,7 @@ export component FolderPickerPane inherits Rectangle {
                     wrap: no-wrap;
                     overflow: elide;
                     text: entry.section-start ? "" : entry.name;
+                    accessible-role: none;
                     // 14 px by default (2 px under Android's 16 px). The Rust side measures the name at the heavier selected
                     // weight and the same size, so selecting a name never changes its width and the flow never re-wraps.
                     font-size: TextSize.folder-name;

@@ -1122,33 +1122,43 @@ fn the_match_highlight_keeps_square_corners_and_the_result_copy_is_unchanged() {
             );
         }
     });
-    let labels: Vec<String> =
+    let pieces: Vec<ElementHandle> =
         ElementHandle::find_by_element_id(&rendered.app, "SearchPage::title-text")
             .filter(|element| return box_of(element).2 > 0.0)
-            .filter_map(|element| {
-                return element
-                    .accessible_label()
-                    .map(|label| return label.to_string());
-            })
             .collect();
     assert_eq!(
-        labels,
-        vec!["Lan", "tern 0", "Lan", "tern 1"],
-        "the result copy is the pieces the model made, in order"
+        pieces.len(),
+        4,
+        "the result copy is the two pieces of each of two results"
     );
-    let parents: Vec<String> =
+    let labels: Vec<String> = pieces
+        .iter()
+        .filter_map(|element| {
+            return element
+                .accessible_label()
+                .map(|label| return label.to_string());
+        })
+        .collect();
+    assert!(
+        labels.is_empty(),
+        "the drawn pieces add no accessible label: {labels:?}"
+    );
+    let parents: Vec<ElementHandle> =
         ElementHandle::find_by_element_id(&rendered.app, "SearchPage::parent-text")
             .filter(|element| return box_of(element).2 > 0.0)
-            .filter_map(|element| {
-                return element
-                    .accessible_label()
-                    .map(|label| return label.to_string());
-            })
             .collect();
-    assert_eq!(
-        parents,
-        vec!["Aster Vale", "Aster Vale"],
-        "the second line is unchanged"
+    assert_eq!(parents.len(), 2, "the second line of both results");
+    let parent_labels: Vec<String> = parents
+        .iter()
+        .filter_map(|element| {
+            return element
+                .accessible_label()
+                .map(|label| return label.to_string());
+        })
+        .collect();
+    assert!(
+        parent_labels.is_empty(),
+        "the drawn parent line adds no accessible label: {parent_labels:?}"
     );
 }
 

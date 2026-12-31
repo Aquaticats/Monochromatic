@@ -3007,6 +3007,16 @@ and is told apart from the page by a 1 px `outline-variant` outline.
 Every control the keyboard lands on is the element a screen reader hears,
 with its role,
 its name and its state.
+Drawn text inside a row or control adds no accessible name of its own:
+a track row's title and second line,
+a Settings row's title and line,
+the Open folder label,
+the folder pane's names and letters,
+the menu labels,
+shortcuts and inline values,
+and the deck's clocks and subtitle add none,
+so a screen reader walking the window piece by piece meets them once,
+in the element that says them.
 In the track list and the folder names the keyboard sits on the list,
 and the list hands the focus to the drawn row that has the ring (D197).
 A row of the track list,

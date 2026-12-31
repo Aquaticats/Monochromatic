@@ -299,7 +299,7 @@ export component SearchPage inherits Rectangle {
                             // A result is one list item that opens it, announced with its name, kind and parent folder;
                             // the current track says "Current track, playing" or "Current track, paused" in its
                             // description, like the Android search row's state description, and no row is a toggle button.
-                            // The pieces of the title and the parent line stay as they are and add no label of their own.
+                            // The pieces of the title and the parent line add no accessibility stop of their own.
                             accessible-role: list-item;
                             accessible-label: row.spoken;
                             accessible-description: row.current ? (row.playing ? "Current track, playing" : "Current track, paused") : "";
@@ -375,6 +375,7 @@ export component SearchPage inherits Rectangle {
                                     x: 0px;
                                     width: parent.width;
                                     text: segment.text;
+                                    accessible-role: none;
                                     font-size: Theme.body-large;
                                     // The playing track's name is bold like the song list's, and a match stays bold on its fill.
                                     font-weight: (row.current || segment.emphasized) ? 700 : 400;
@@ -402,6 +403,7 @@ export component SearchPage inherits Rectangle {
                                     x: 0px;
                                     width: parent.width;
                                     text: segment.text;
+                                    accessible-role: none;
                                     font-size: Theme.body-medium;
                                     font-weight: segment.emphasized ? 700 : 400;
                                     color: Theme.on-surface-variant;
