@@ -1,8 +1,8 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T08:27:26-05:00
+## Writing handover at 2026-12-31T09:00:27-05:00
 
-**The author supplied the essay. Its body is unchanged by AI coaching.**
+**The author wrote the body of the local site draft. Codex has left it unchanged.**
 OpenAI Codex wrote this handover,
 edited the title and description,
 added a tag,
@@ -14,6 +14,10 @@ The draft is local and uncommitted at `src/content/en/the-techie-s-dream.mdx` in
 The author asked for coaching and edits to the frontmatter.
 Keep the body in the author’s hands.
 Permission to share this handover covers the handover alone.
+The author also shared [separate AI drafts](#what-to-take-from-the-three-drafts) for critique.
+If the author uses prose from any of them,
+credit that contribution in the published essay.
+The account of the site draft only covers what is in it now.
 
 ## What Codex changed
 
@@ -54,6 +58,49 @@ Keep the author’s “we techies” for shared experience.
 Give readers room to reach their own conclusions about the evidence.
 The argument should stand on its own without the author’s personal circumstances.
 
+## What to take from the three drafts
+
+The author asked “What'd you think?” and requested findings in the handover.
+Codex read the December 31 copies of `the-techie-s-dream-*-version.mdx` and their annotations.
+The names here follow the filenames.
+The ChatGPT file credits Codex.
+The author has chosen no version or wording.
+Counts use `wc --words` on Pandoc’s plain text after removing frontmatter,
+comments, headings, reference definitions and credits.
+Line numbers refer to the annotated files.
+
+**Codex ranks ChatGPT first, Claude second and Gemini third for this essay.**
+
+- **ChatGPT, 2,055 words.** The reader sees the same action twice and learns two different things about it.
+  The author picked the recommended library (lines 33 to 42 and 225 to 253).
+  The click alone cannot show how much say the author had.
+  A passenger can get off at St. George before and after Museum gets elevators (lines 269 to 323 and 1237 to 1269).
+  The trip can stay identical while the passenger gains a choice.
+  This makes the author’s point about judging someone’s choices without putting a judgment in the reader’s mouth.
+  The library arithmetic and the grant details each last long enough to lose sight of that connection.
+- **Claude, 1,767 words.** The clearest structure.
+  Start with a quick answer, the chance to try both alternatives and the ability to undo a choice.
+  Lose speed in the trial, then comparison and reversal in the donation decision.
+  Keep the good hammer (lines 125 to 132) and the ordinary morning after a net has done its job (389 to 399).
+  The ending lists lessons once the reader has already felt them.
+  ChatGPT’s passenger gives the last word to the person living with the decision.
+- **Gemini, 2,843 words.** The most useful check on what gets lost in a cut.
+  Lines 143 to 165 compare Amodei’s clocks.
+  Lines 289 to 337 give both cases that Todd considers and the cost to each child.
+  Claude gets to that choice with fewer competing examples.
+  Gemini spends 1,096 words between the headings on medicine and the donor decision,
+  then opens a hiring argument just as the essay is ending.
+  Keep its question about whose objection can change the outcome (line 419).
+  Let the library choice and the passenger answer it.
+
+The strongest turn in the ChatGPT draft comes at lines 561 to 583.
+How confident would we have to be to start research?
+How confident would we have to be to ask somebody to wait for it?
+The forecast stays the same.
+The person bearing the cost of being wrong changes.
+That is what the author’s **pre-solved** adds.
+We can start making decisions on the strength of a solution long before anyone can use it.
+
 ## Where to pick up the essay
 
 Read the latest draft before coaching.
@@ -63,30 +110,40 @@ Codex suggests one question to decide what stays.
 **When do we start counting a technical advance as a problem solved for the person who needs it?**
 
 The author has yet to choose the cuts or length.
-Codex recommends about 1,600 words.
+Codex suggests about 1,600 words using ChatGPT’s return to the station.
+The shorter title **The Techie’s Dream** fits that structure.
+The longer title on the site still suits Claude’s return to the compiler.
+Use the author’s own words for any first-person motives, memories or promises.
+In particular, Claude’s claim that nobody gets hurt by a software mistake goes far beyond this library test.
 
-- 300 words on “We have fast feedback loops” and [choosing a library](#what-went-into-choosing-a-library).
-  Keep the hammer and the genuine wish to help.
-  Show how much work goes into even a decision where we can test the alternatives.
-- 350 on the author’s definition of pre-solved problems.
-  Grant that scaling works.
-  Ask what justifies putting a delivery date on the benefits.
-- 250 on [when Amodei starts counting](#check-what-the-prediction-promises).
-  Start with his warning about the limits of intelligence.
-  Codex suggests using [remission and relapse](#what-the-medical-forecasts-would-take) to revisit fast feedback.
-  Compare the two forecasts and distinguish scientific progress from access to treatment.
-  What has to happen between a successful trial and a patient getting treatment?
-- 500 on [the choice Todd proposes](#what-happens-to-people-while-donors-wait).
-  Grant the arrival date and make both cases it supports.
-  Weigh saving one child now against saving two later.
-  Explain what the first child stands to lose even if the forecast comes true.
-  Use Táíwò’s question to ask who would act on the advice.
-- 200 to return to the author at the keyboard.
-  What can the author check, change and take responsibility for today?
-  This gives collaboration a place in the ending.
+- **250 words on the library.** Open with [third place and the recommendation](#what-went-into-choosing-a-library).
+  Keep the 284,005 words and the author’s “We have fast feedback loops.”
+  Let the reader see the work that bought that speed.
+  Explain in one sentence why changing priorities changes the ranking.
+  Call it the easy case.
+- **150 on the old directions.** Show the choice at St. George.
+  What can a perfect count of passengers tell us about [the trip they wanted](#what-a-choice-can-tell-us)?
+  Asking someone is cheap.
+  Giving them the option can take years.
+- **400 on the dream.** Keep the good hammer, the wish to help and the author’s definition of pre-solved.
+  Grant that scaling works and let ASI appear on both sides of the problem.
+  Start with [Amodei’s qualification and compare the two clocks](#check-what-the-prediction-promises).
+  ChatGPT omits the investor forecast and Claude leaves the starting date unclear.
+  Keep [one medical example](#what-the-medical-forecasts-would-take).
+  End with the difference between starting research and asking someone else to wait.
+- **600 on the decision to wait.** [Give Todd his full argument](#what-happens-to-people-while-donors-wait).
+  Grant the arrival date, the two later lives and the full cost of losing the first.
+  Use ChatGPT’s paired admissions at lines 771 to 794.
+  Telling one child’s story can hide the other two.
+  Reporting the net gain can hide the first.
+  Return to what a commitment now lets organizers do before 2028.
+- **200 on the new directions.** Name a documented funding decision.
+  Return to the same passenger taking the same trip by choice.
+  End on the word **and** and what it took to put it in the directions.
+  That brings us back to the keyboard without a list of lessons.
 
-Codex suggests following the library example with [the limits of comparison](#what-a-choice-can-tell-us).
 The wheelchair, flying cars and agent counts compete with that argument for space.
+Codex would also leave Táíwò, Jev and the author’s medical circumstances in the notes for this version.
 The arguments about intelligence, evil, eugenics and nuclear restraint need a separate essay about power.
 Keep the research notes available if the author chooses a different example.
 
