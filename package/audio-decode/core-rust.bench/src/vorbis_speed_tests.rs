@@ -2,10 +2,8 @@
 //! Verify every audible sample before timing startup,
 //! a complete drain and repeated seeks.
 
-#[path = "vorbis_previous_seek.rs"]
-mod previous_seek;
-
 use crate::previous_player;
+use crate::previous_seek::Previous;
 use monochromatic_audio_decode::playback::{
     Access,
     Opened,
@@ -24,7 +22,6 @@ use monochromatic_speed_comparison_in_turns::{
         Turns,
     },
 };
-use previous_seek::Previous;
 use std::{
     hint::black_box,
     io::Cursor,

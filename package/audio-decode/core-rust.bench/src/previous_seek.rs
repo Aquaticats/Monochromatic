@@ -85,7 +85,7 @@ impl Previous {
         let media = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
         let reader = symphonia::default::get_probe()
             .probe(&Hint::new(), media, Default::default(), Default::default())
-            .expect("reference Ogg");
+            .expect("reference container");
         let track = reader
             .first_track_known_codec(TrackType::Audio)
             .expect("audio");
@@ -93,7 +93,7 @@ impl Previous {
             .codec_params
             .as_ref()
             .and_then(|p| return p.audio())
-            .expect("Vorbis");
+            .expect("audio parameters");
         let decoder = symphonia::default::get_codecs()
             .make_audio_decoder(params, &AudioDecoderOptions::default())
             .expect("reference decoder");
