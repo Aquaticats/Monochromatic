@@ -81,3 +81,7 @@ export {
   preparedClosureCratesOf,
   preparedClosureFoldersOf,
 } from './ci-push-checks-rust-sample.ts';
+export {
+  CLOSURE_TOOLS_LOCK_ROWS,
+  closureToolsRowsDigestOf,
+} from './ci-push-checks-closure-tools-stored.ts';
