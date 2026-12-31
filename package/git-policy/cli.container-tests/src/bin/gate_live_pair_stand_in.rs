@@ -246,8 +246,8 @@ fn run_container(arguments: &[String]) -> ExitCode {
         if let Err(code) = wait_manifest_contains(clippy_id.as_str()) {
             return code;
         }
-        write_live(std::io::stdout(), suite.stdout.as_str());
-        write_live(std::io::stderr(), suite.stderr.as_str());
+        write_live(std::io::stdout(), suite.stdout.as_str(), false);
+        write_live(std::io::stderr(), suite.stderr.as_str(), false);
         return ExitCode::from(u8::try_from(suite.exit).unwrap_or(0));
     }
     if let Err(code) = wait_marker(SUITE_RUN_MARKER) {
@@ -266,8 +266,8 @@ fn run_container(arguments: &[String]) -> ExitCode {
     {
         return code;
     }
-    write_live(std::io::stdout(), clippy.stdout.as_str());
-    write_live(std::io::stderr(), clippy.stderr.as_str());
+    write_live(std::io::stdout(), clippy.stdout.as_str(), false);
+    write_live(std::io::stderr(), clippy.stderr.as_str(), false);
     return ExitCode::from(u8::try_from(clippy.exit).unwrap_or(0));
 }
 

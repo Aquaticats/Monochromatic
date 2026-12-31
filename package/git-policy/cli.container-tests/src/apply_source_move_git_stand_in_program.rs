@@ -10,7 +10,7 @@
 //! ```
 
 /// Import the shared stand-in call recorder.
-use git_policy_cli_container_tests::stand_in_program_calls_and_answers::append_record_line;
+use crate::stand_in_program_calls_and_answers::append_record_line;
 /// Import serialization for one recorded call line.
 use serde::Serialize;
 /// Import path types for the call log and repository root check.
