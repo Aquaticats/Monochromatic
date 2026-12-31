@@ -79,18 +79,17 @@ Nothing else was decided for it.
 
 ## What a caller chooses
 
-- **The placement**:
+- The placement:
   `PublisherPlacement::Everywhere` puts `monochromatic-dev/<tool>` on every system,
   as the TypeScript twin does;
   `PublisherPlacement::WindowsOnly` puts it there on Windows alone.
   `monochromatic-lint` chooses `WindowsOnly` for its cache,
-  because its Linux and macOS folder
-  `$XDG_CACHE_HOME/monochromatic-lint` or `~/.cache/monochromatic-lint`
+  because its Linux and macOS folder `$XDG_CACHE_HOME/monochromatic-lint` or `~/.cache/monochromatic-lint`
   predates the publisher folder and must not move.
   On Windows that folder is `%LOCALAPPDATA%\monochromatic-dev\monochromatic-lint`.
-- **The tool name**:
+- The tool name:
   the folder below `monochromatic-dev` is the name the caller gives.
-- **Which kind**:
+- Which kind:
   the caller takes `config`,
   `state`,
   `data` or `cache` from the four folders.
