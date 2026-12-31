@@ -61,6 +61,59 @@ pub(super) unsafe fn matrixing_avx(
     unsafe { expand_g_avx(&acc, dst) };
 }
 
+/// What:
+///     Reverses the eight lanes of an AVX register:
+///     lane 0 becomes lane 7 and so
+///     on,
+///     inside each 128-bit half first and then swapping the halves.
+/// Why:
+///     `expand_g_avx` maps the 32 sums `G` to the 64 history values by walking
+///     them backwards with a minus sign;
+///     this instruction pair does the
+///     reversal in two register operations.
+///
+/// # Safety
+///     AVX must be available.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx")]
+#[inline]
+unsafe fn reverse_avx_lanes(x: std::arch::x86_64::__m256) -> std::arch::x86_64::__m256 {
+    use std::arch::x86_64::*;
+    // SAFETY: AVX per this fn's contract; both intrinsics are register-only.
+    unsafe {
+        let r = _mm256_permute_ps(x, 0x1B);
+        return _mm256_permute2f128_ps(r, r, 0x01);
+    }
+}
+
+/// What:
+///     Moves the eight lanes of `x` up by one position and brings `p`'s top lane
+///     into lane 0:
+///     `[p7, x0, x1, x2, x3, x4, x5, x6]`.
+/// Why:
+///     `expand_g_avx` builds the reversed negated runs of history values by
+///     shifting each register one lane forward and feeding the next register's
+///     top lane in.
+///
+/// # Safety
+///     AVX must be available.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx")]
+#[inline]
+unsafe fn shift_avx_up_one_lane(
+    x: std::arch::x86_64::__m256,
+    p: std::arch::x86_64::__m256,
+) -> std::arch::x86_64::__m256 {
+    use std::arch::x86_64::*;
+    // SAFETY: AVX per this fn's contract; all three intrinsics are register-only.
+    unsafe {
+        let t = _mm256_permute2f128_ps(x, p, 0x03);
+        let rx = _mm256_permute_ps(x, 0x93);
+        let rt = _mm256_permute_ps(t, 0x93);
+        return _mm256_blend_ps(rx, rt, 0x11);
+    }
+}
+
 /// **D14** — [`expand_g`] in registers:
 /// the 32 `G[m]` (four accumulators,
 /// `G[8v..8v + 8]` in `acc[v]`) become the 64 `V` values by reversal,
@@ -102,32 +155,20 @@ pub(super) unsafe fn expand_g_avx(
     unsafe {
         let sign = _mm256_set1_ps(-0.0);
         let zero = _mm256_setzero_ps();
-        // Reverse eight lanes: within each 128-bit half, then swap the halves.
-        let rev = |x: __m256| {
-            let r = _mm256_permute_ps(x, 0x1B);
-            return _mm256_permute2f128_ps(r, r, 0x01);
-        };
-        // `[p7, x0, x1, .. x6]`: x moved up one lane, p's top lane shifted in.
-        let shift1 = |x: __m256, p: __m256| {
-            let t = _mm256_permute2f128_ps(x, p, 0x03); // [p.hi, x.lo]
-            let rx = _mm256_permute_ps(x, 0x93); // per half [x3, x0, x1, x2]
-            let rt = _mm256_permute_ps(t, 0x93); // per half lane 0 = t[3]
-            return _mm256_blend_ps(rx, rt, 0x11);
-        };
         // N[v] = -reverse(G[8v..8v + 8]).
         let n: [__m256; 4] = [
-            _mm256_xor_ps(rev(acc[0]), sign),
-            _mm256_xor_ps(rev(acc[1]), sign),
-            _mm256_xor_ps(rev(acc[2]), sign),
-            _mm256_xor_ps(rev(acc[3]), sign),
+            _mm256_xor_ps(reverse_avx_lanes(acc[0]), sign),
+            _mm256_xor_ps(reverse_avx_lanes(acc[1]), sign),
+            _mm256_xor_ps(reverse_avx_lanes(acc[2]), sign),
+            _mm256_xor_ps(reverse_avx_lanes(acc[3]), sign),
         ];
         let d = dst.as_mut_ptr();
         _mm256_storeu_ps(d, acc[2]); // V[0..8]   = G[16..24]
         _mm256_storeu_ps(d.add(8), acc[3]); // V[8..16]  = G[24..32]
-        _mm256_storeu_ps(d.add(16), shift1(n[3], zero)); // [+0, -G31 .. -G25]
-        _mm256_storeu_ps(d.add(24), shift1(n[2], n[3])); // [-G24 .. -G17]
-        _mm256_storeu_ps(d.add(32), shift1(n[1], n[2])); // [-G16 .. -G9]
-        _mm256_storeu_ps(d.add(40), shift1(n[0], n[1])); // [-G8 .. -G1]
+        _mm256_storeu_ps(d.add(16), shift_avx_up_one_lane(n[3], zero)); // [+0, -G31 .. -G25]
+        _mm256_storeu_ps(d.add(24), shift_avx_up_one_lane(n[2], n[3])); // [-G24 .. -G17]
+        _mm256_storeu_ps(d.add(32), shift_avx_up_one_lane(n[1], n[2])); // [-G16 .. -G9]
+        _mm256_storeu_ps(d.add(40), shift_avx_up_one_lane(n[0], n[1])); // [-G8 .. -G1]
         _mm256_storeu_ps(d.add(48), _mm256_xor_ps(acc[0], sign)); // -G[0..8]
         _mm256_storeu_ps(d.add(56), _mm256_xor_ps(acc[1], sign)); // -G[8..16]
     }
