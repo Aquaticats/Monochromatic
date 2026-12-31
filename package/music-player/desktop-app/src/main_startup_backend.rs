@@ -129,11 +129,11 @@ impl CustomApplicationHandler for FitWindowToScreenOnResume {
         };
         let preferred_width = app.get_opening_width();
         let preferred_height = app.get_opening_height();
-        let monitor = event_loop.primary_monitor();
-        let available_pixels = monitor.as_ref().and_then(|monitor| {
+        let primary_monitor = event_loop.primary_monitor();
+        let available_pixels = primary_monitor.as_ref().and_then(|monitor| {
             return window_initial_size::available_content_pixels(monitor.scale_factor());
         });
-        let slint_scale = monitor.as_ref().map_or(1.0, |monitor| {
+        let slint_scale = primary_monitor.as_ref().map_or(1.0, |monitor| {
             return window_initial_size::slint_scale_factor(monitor.scale_factor());
         });
         let fitted = window_initial_size::fitted_size(
@@ -150,7 +150,7 @@ impl CustomApplicationHandler for FitWindowToScreenOnResume {
             available_pixels = ?available_pixels,
             "setting the first window size"
         );
-        if monitor.is_none()
+        if primary_monitor.is_none()
             && let Some(override_scale) = window_initial_size::slint_scale_factor_override()
         {
             let width = (f64::from(fitted.width) * override_scale).round() as u32;
@@ -158,7 +158,7 @@ impl CustomApplicationHandler for FitWindowToScreenOnResume {
             app.window()
                 .set_size(slint::PhysicalSize::new(width, height));
         } else {
-            if monitor.is_none() {
+            if primary_monitor.is_none() {
                 self.waiting_for_wayland_window_size = true;
             }
             app.window()

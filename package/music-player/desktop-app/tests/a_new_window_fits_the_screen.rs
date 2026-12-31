@@ -83,25 +83,27 @@ fn measured_window(log: &str) -> Option<MeasuredWindow> {
     let window = new_window_in(&messages)?;
     let destination = messages
         .iter()
-        .filter(|message| message.kind == "wp_viewport" && message.name == "set_destination")
+        .filter(|message| return message.kind == "wp_viewport" && message.name == "set_destination")
         .filter_map(|message| {
             return Some((
                 message.arguments.first()?.parse::<u32>().ok()?,
                 message.arguments.get(1)?.parse::<u32>().ok()?,
             ));
         })
-        .last();
-    let frame = destination.or_else(|| window.frame_sizes.last().copied())?;
+        .next_back();
+    let frame = destination.or_else(|| return window.frame_sizes.last().copied())?;
     let bounds = messages
         .iter()
-        .filter(|message| message.kind == "xdg_toplevel" && message.name == "configure_bounds")
+        .filter(|message| {
+            return message.kind == "xdg_toplevel" && message.name == "configure_bounds";
+        })
         .filter_map(|message| {
             return Some((
                 message.arguments.first()?.parse::<u32>().ok()?,
                 message.arguments.get(1)?.parse::<u32>().ok()?,
             ));
         })
-        .last()?;
+        .next_back()?;
     return Some((frame, bounds));
 }
 
@@ -122,10 +124,10 @@ fn preferred_scale(log: &str) -> Option<u32> {
         .lines()
         .filter_map(message_of)
         .filter(|message| {
-            message.kind == "wp_fractional_scale_v1" && message.name == "preferred_scale"
+            return message.kind == "wp_fractional_scale_v1" && message.name == "preferred_scale";
         })
         .filter_map(|message| return message.arguments.first()?.parse::<u32>().ok())
-        .last();
+        .next_back();
 }
 
 /// What:
