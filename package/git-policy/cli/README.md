@@ -5700,7 +5700,8 @@ and the add's own when none does:
   The frozen lockfile and pnpm's release-age and supply-chain checks still decide what is accepted.
   One line on standard error says the wrapper did and names the package.
   Any other offline failure starts no online install.
-  A later merge that changes `pnpm-lock.yaml` in a linked worktree or the main checkout hands the service this same relink,
+  A later merge that changes `pnpm-lock.yaml` in a linked worktree or the main checkout
+  hands the service this same relink,
   and says plainly when the service will relink it,
   or when no service can take it
   (see "Merging").
@@ -7012,7 +7013,8 @@ the retry and what a service killed while holding the sweep leaves.
 See "What a worktree snapshot holds,
 and when the wrapper removes one".
 
-A merge that moves `pnpm-lock.yaml` in the main checkout or a linked worktree that holds both `pnpm-lock.yaml` and a `node_modules` inside it
+A merge that moves `pnpm-lock.yaml` in the main checkout or a linked worktree
+that holds both `pnpm-lock.yaml` and a `node_modules` inside it
 hands the commit service a relink record for that worktree's pnpm install,
 with the same frozen offline-first install a new worktree gets,
 including its one online install after missing offline metadata.

@@ -5958,7 +5958,7 @@ the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::packa
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice fn take_notices
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record const RELINK_REFERENCE
 # The main checkout's merge hands its relink to the service with the proof and identities of the checkout it proved
-#  (Refs #7376).
+#  (commit 3021e46898f, Refs #7376).
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record enum RelinkProof
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record enum SearchPathOfTheAdd
 the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record field RelinkEntry::proof
