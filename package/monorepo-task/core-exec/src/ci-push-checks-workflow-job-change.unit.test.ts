@@ -191,7 +191,7 @@ await describe({
       fn: async () => {
         for (const change of [
           WORKFLOW.replace('    needs: quick\n    if: always()', '    needs: plan\n    if: always()',),
-          WORKFLOW.replace('    if: always()', "    if: needs.plan.outputs.x == 'true'",),
+          WORKFLOW.replace('    if: always()', "    if: needs.choose-checks.outputs.x == 'true'",),
           WORKFLOW.replace('    timeout-minutes: 30', '    timeout-minutes: 5',),
         ]) {
           expect(workflowJobChangedOf({ before: WORKFLOW, after: change, job: 'oxlint-packages', },),).toBe(true,);

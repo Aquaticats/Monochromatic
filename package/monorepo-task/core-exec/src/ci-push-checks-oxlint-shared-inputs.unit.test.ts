@@ -360,7 +360,7 @@ async function readOxlintJobFilesOfCheckout(): Promise<readonly string[]> {
       },),
   },);
   const read = inputs.jobFilesReaders.get('oxlint-packages',);
-  if (read === undefined) throw new Error('the plan reads no files for the Oxlint job',);
+  if (read === undefined) throw new Error('the check chooser reads no files for the Oxlint job',);
   return await read();
 }
 

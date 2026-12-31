@@ -37,7 +37,7 @@ import {
   testedPackagesOf,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 import { testedCratesOf, } from '../dist/final/node/ci-push-checks-rust-tests-testing.mjs';
-import { gitIn, } from './ci-push-checks-plan-fixture.ts';
+import { gitIn, } from './ci-push-checks-chooser-fixture.ts';
 
 //region Fixtures
 
@@ -205,7 +205,7 @@ async function commitFiles({
 }
 
 /**
- Runs Git in a fixture through the program runner the plan gives every read.
+ Runs Git in a fixture through the program runner the check chooser gives every read.
 
  @param fixture - the fixture repository
 

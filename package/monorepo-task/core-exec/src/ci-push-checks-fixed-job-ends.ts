@@ -73,7 +73,7 @@ export type FixedJobCheck = {
    */
   readonly job: string;
   /**
-   The packages or tasks the plan selected for it.
+   The packages or tasks the check chooser selected for it.
    */
   readonly packages: string;
 };
@@ -87,7 +87,7 @@ export type FixedJobEnd = {
    */
   readonly endMilliseconds: number;
   /**
-   What the plan assumed for a time no measured list holds.
+   What the check chooser assumed for a time no measured list holds.
    */
   readonly assumptions: readonly string[];
 };

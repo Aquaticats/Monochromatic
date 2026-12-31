@@ -36,6 +36,7 @@ import {
   answerStandInGuestPush,
 } from '../gcloud/fixture.gcloud-guest-files.ts';
 import { setStandInMachinesState, } from './fixture.aws-machines-stand-in.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 /**
  How long the plugin that never ends by itself stays: one hour, far above the ten seconds a test gives it to go.
@@ -167,7 +168,7 @@ function startPlugin(kind: string,): ChildProcess {
    Plugin process.
    */
   const plugin = spawn(
-    process.execPath,
+    STAND_IN_RUNTIME,
     [
       import.meta.filename,
       kind,

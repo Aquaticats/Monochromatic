@@ -7,8 +7,8 @@
  `package/linter/kotlin` and the detekt check then reuses the linter build output the tests left. The remaining tasks
  are assigned longest first, each to the leg with the least work so far, as the other sharded checks fill theirs.
 
- Imports only `node:` modules and sibling files that do, because the plan runs in the quick job with the runner's own
- Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs in the quick job with the
+ runner's own Node.
 
  @module
  */
@@ -114,9 +114,9 @@ export function androidAppMillisecondsOf({
 /**
  How many matrix legs one run needs: three when the app check runs, one when only the linter check or neither runs.
 
- @param runs - whether the plan selected the app check
+ @param runs - whether the check chooser selected the app check
 
- @param linterKotlinRuns - whether the plan selected the Kotlin linter's check
+ @param linterKotlinRuns - whether the check chooser selected the Kotlin linter's check
 
  @returns at least one leg, and never more legs than the app's tasks
 
@@ -214,9 +214,9 @@ export function androidAppShardTasksOf({
  The matrix a workflow's `fromJSON` reads for the Android app's legs: each leg names its shard, whether the Kotlin
  linter's test runs there, the tools its tasks need, and whether it saves the Gradle build cache.
 
- @param runs - whether the plan selected the app check
+ @param runs - whether the check chooser selected the app check
 
- @param linterKotlinRuns - whether the plan selected the Kotlin linter's check
+ @param linterKotlinRuns - whether the check chooser selected the Kotlin linter's check
 
  @returns one JSON line holding the matrix's legs as an array
 

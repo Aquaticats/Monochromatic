@@ -38,7 +38,7 @@ import {
   type TakePluginBundlesProgramRequest,
   type TakePluginBundlesProgramRunner,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
-import { gitIn, } from './ci-push-checks-plan-fixture.ts';
+import { gitIn, } from './ci-push-checks-chooser-fixture.ts';
 
 //region Fixtures
 

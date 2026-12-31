@@ -20,7 +20,7 @@ import {
   type PackagePushResult,
 } from './ci-push-checks-passed-packages-verdicts.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
-import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
+import { packageInputsOf, } from './ci-push-checks-chooser-package-inputs.ts';
 import { recordEntriesInJobsOf, } from './ci-push-checks-records-marks.ts';
 import { finishedRunsOf, } from './ci-push-checks-records-run-list.ts';
 import {

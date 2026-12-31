@@ -26,7 +26,7 @@ import {
   namedFuzzTasksDecisionOf,
 } from './ci-push-checks-fuzz-check.ts';
 import { fuzzTasksShardMatrixOf, } from './ci-push-checks-fuzz-shards.ts';
-import { guardInspectionPlannerOf, } from './ci-push-checks-guard-inspections-plan.ts';
+import { guardInspectionChooserOf, } from './ci-push-checks-guard-inspections-chooser.ts';
 import { oneShardMatrix, } from './ci-push-checks-per-package-shards.ts';
 import type { TestableFuzzTasks, } from './ci-push-checks-fuzz-targets.ts';
 import { decideOxlintCheck, } from './ci-push-checks-oxlint-check-decision.ts';
@@ -56,7 +56,7 @@ import type { RunKind, } from './ci-push-checks-decision.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import type { RootBuildImpactReader, } from './ci-push-checks-what-a-root-build-change-reaches.ts';
-import type { PackagePlanner, } from './ci-push-checks-package-planner.ts';
+import type { PackageChooser, } from './ci-push-checks-package-chooser.ts';
 import type { PackageDecision, } from './ci-push-checks-per-package-decision.ts';
 import {
   NOTHING_FOUND,
@@ -69,7 +69,7 @@ import {
 } from './ci-push-checks-types.ts';
 
 /**
- The planner of one check that decides package by package, or nothing for a check that decides as one.
+ The chooser of one check that decides package by package, or nothing for a check that decides as one.
 
  @param id - the check's id
 
@@ -109,14 +109,15 @@ import {
 
  @param jobFilesReaders - for each check that took all of the task folder as a shared input, by its id
 
- @returns the planner, or nothing
+ @returns the chooser, or nothing
 
  @example
  ```ts
- packagePlannerOf({ id: 'oxlint-packages', record, kind, requestChanged, rangeAt, graph, cargoFolders, testable, browserSuites, crates, headCommit, textAt });
+ packageChooserOf({ id: 'oxlint-packages', record, kind, requestChanged, rangeAt, graph, cargoFolders, testable,
+ browserSuites, crates, headCommit, textAt });
  ```
  */
-export function packagePlannerOf({
+export function packageChooserOf({
   id,
   record,
   kind,
@@ -162,11 +163,11 @@ export function packagePlannerOf({
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
   readonly buildTextOf?: (folder: string,) => string;
   readonly oxlintSample?: SampleProfile;
-},): Absence<PackagePlanner> {
+},): Absence<PackageChooser> {
   /**
-   The guard inspections planner, when this is that check.
+   The guard inspections chooser, when this is that check.
    */
-  const guardPlanner = guardInspectionPlannerOf({
+  const guardChooser = guardInspectionChooserOf({
     id,
     run: {
       record,
@@ -181,7 +182,7 @@ export function packagePlannerOf({
     textAt,
     ...(textsAt === undefined ? {} : { textsAt, }),
   },);
-  if (guardPlanner.present) return guardPlanner;
+  if (guardChooser.present) return guardChooser;
   /**
    This check's reader of the root `BUILD`, when it reads that file by its content.
    */

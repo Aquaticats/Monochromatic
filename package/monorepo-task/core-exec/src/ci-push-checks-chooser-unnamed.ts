@@ -1,5 +1,5 @@
 /**
- The words the plan writes for a check a manual run did not name.
+ The words the check chooser writes for a check a manual run did not name.
 
  @module
  */

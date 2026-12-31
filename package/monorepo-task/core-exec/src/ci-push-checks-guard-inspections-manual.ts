@@ -1,7 +1,7 @@
 /**
  The cases a manual run of the guard inspections check names in its `cases` input.
 
- Imports only sibling files that do, because the plan runs with the runner's own Node.
+ Imports only sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

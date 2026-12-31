@@ -68,7 +68,7 @@ export function crateTestMillisecondsOf(folder: string,): number {
 
  @param packages - the plan's crate list, or empty when nothing is selected
 
- @param takesNamespaceMachine - whether the plan chose a Namespace machine for the check
+ @param takesNamespaceMachine - whether the check chooser chose a Namespace machine for the check
 
  @returns one JSON line holding the matrix's legs as an array
 

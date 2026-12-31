@@ -10,7 +10,6 @@
  @module
  */
 
-import { spawnSync, } from 'node:child_process';
 import {
   access,
   mkdir,
@@ -26,6 +25,8 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Disposable home and runtime folder
 
@@ -134,14 +135,6 @@ const SSH_STAND_IN = join(
   import.meta.dirname,
   '../hosts/fixture.ssh-stand-in.ts',
 );
-
-/**
- Interpreter that runs the stand-in: bun starts it in about 11 ms against
- node's 54 ms, and node runs it when bun is absent.
- */
-const STAND_IN_RUNTIME = (spawnSync('bun', ['--version',], { stdio: 'ignore', },).status === 0)
-  ? 'bun'
-  : process.execPath;
 
 /**
  Stand-in base bytes, made up here.

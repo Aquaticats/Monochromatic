@@ -3,7 +3,7 @@
  edges, declared file reads, built paths named by literal paths, and the present rule for a package whose imports or
  manifest the graph cannot trust.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

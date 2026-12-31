@@ -356,7 +356,7 @@ async function selectedAfter({
    */
   const recorded = 'a'.repeat(40,);
   /**
-   The commit the plan validates.
+   The commit the check chooser validates.
    */
   const head = 'f'.repeat(40,);
   /**

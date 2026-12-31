@@ -5,7 +5,7 @@
  does not name counts until somebody judges it. `ci-push-checks-job-steps.unit.test.ts` fails for a step of one of these
  jobs that the table lacks, so a new step is judged before its branch lands.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

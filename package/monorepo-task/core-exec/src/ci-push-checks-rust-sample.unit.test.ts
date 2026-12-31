@@ -643,7 +643,7 @@ await describe({
               ['rust-tests', ['package/monorepo-task/core-exec/src/ci-push-checks-job-files-as-shared-inputs.ts', 'package/monorepo-task/core-exec/src/rust-ubuntu-packages.ts',],],
             ],);
             /**
-             The lint configuration text the plan reads.
+             The lint configuration text the check chooser reads.
              */
             const config = readFileSync(join(REPOSITORY_ROOT, 'monochromatic-lint.config.jsonc',), 'utf8',);
             /**

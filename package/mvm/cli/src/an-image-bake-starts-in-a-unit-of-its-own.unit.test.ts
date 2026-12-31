@@ -44,6 +44,7 @@ import {
   waitForSystemdRunCalls,
 } from './fixture.wait-for-systemd-run-calls.ts';
 import { it, } from './fixture.test-limits.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -103,7 +104,7 @@ function useStandInEnvironment(sandbox: Sandbox,): Disposable {
     MVM_FAKE_PODMAN_DIR: join(sandbox.home, 'fake-podman-state',),
     MVM_FAKE_VIRSH_DIR: sandbox.state,
     MVM_PODMAN_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       join(import.meta.dirname, 'fixture.fake-podman.ts',),
     ],),
     PATH: sandbox.bin,
@@ -293,7 +294,7 @@ await describe({
           `--setenv=XDG_RUNTIME_DIR=${FIXED_ENVIRONMENT.XDG_RUNTIME_DIR}`,
           `--setenv=DBUS_SESSION_BUS_ADDRESS=${FIXED_ENVIRONMENT.DBUS_SESSION_BUS_ADDRESS}`,
           `--setenv=MVM_PODMAN_COMMAND=${JSON.stringify([
-            process.execPath,
+            STAND_IN_RUNTIME,
             join(import.meta.dirname, 'fixture.fake-podman.ts',),
           ],)}`,
           `--setenv=MVM_FAKE_PODMAN_DIR=${join(sandbox.home, 'fake-podman-state',)}`,

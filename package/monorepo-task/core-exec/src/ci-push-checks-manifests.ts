@@ -2,9 +2,9 @@
  The dependency graph a check's coverage follows: `workspace:*` entries in `package.json` files and `path =` entries in
  `Cargo.toml` files.
 
- A change to a package selects every check whose subject depends on it, so the plan follows both kinds of entry to their
- folder and closes the relation over the whole graph. This is bootstrapping code: it imports `node:` builtins only and
- scans text rather than parsing it with expressions, so a manifest from any branch costs one linear read.
+ A change to a package selects every check whose subject depends on it, so the check chooser follows both kinds of entry
+ to their folder and closes the relation over the whole graph. This is bootstrapping code: it imports `node:` builtins
+ only and scans text rather than parsing it with expressions, so a manifest from any branch costs one linear read.
 
  @module
  */

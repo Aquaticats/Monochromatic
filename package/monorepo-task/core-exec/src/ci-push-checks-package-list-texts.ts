@@ -9,7 +9,7 @@
  A linter configuration is compared by its blocks, and a changed layout block names the package folders its `files`
  patterns cover.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

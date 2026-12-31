@@ -37,6 +37,7 @@ import { assertMvmFoldersInsideHome, } from './fixture.mvm-folders-inside-home.t
 import type { FixedImageSpec, } from '../dist/final/node/index.mjs';
 import { qcow2Header, } from './fixture.qcow2-header.ts';
 import { it, } from './fixture.test-limits.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -67,7 +68,7 @@ await using _session = await templateSession(home,);
  Stand-in `virsh` this package ships for its tests.
  */
 process.env.MVM_VIRSH_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   join(
     import.meta.dirname,
     'fixture.fake-virsh.ts',

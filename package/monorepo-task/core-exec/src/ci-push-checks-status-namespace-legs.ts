@@ -86,11 +86,11 @@ export function legShardsOf({
   const text = plan[`${RUNS_KEY_LEAD}${id}${MATRIX_KEY_TAIL}`];
   if (text === undefined) return {
     read: false,
-    problem: `the plan wrote no check-${id}-matrix`,
+    problem: `the check chooser wrote no check-${id}-matrix`,
   };
   try {
     /**
-     The matrix as the plan wrote it.
+     The matrix as the check chooser wrote it.
      */
     const parsed: unknown = JSON.parse(text,);
     if (!Array.isArray(parsed,)) return {

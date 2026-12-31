@@ -326,16 +326,18 @@ export function startEndedRun({
  ```
  */
 export async function until({
+  afterMilliseconds = LAST_RESORT_MS,
   holds,
   what,
 }: {
+  readonly afterMilliseconds?: number;
   readonly holds: () => boolean | Promise<boolean>;
   readonly what: string;
 },): Promise<void> {
   /**
    When the wait gives up.
    */
-  const deadline = Date.now() + LAST_RESORT_MS;
+  const deadline = Date.now() + afterMilliseconds;
   while (Date.now() < deadline) {
     // oxlint-disable-next-line no-await-in-loop -- one read per poll
     if (await holds())

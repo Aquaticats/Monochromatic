@@ -57,6 +57,7 @@ import {
   type MachineWorld,
   type WorldRegion,
 } from './fixture.aws-world.ts';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region World
 
@@ -172,7 +173,7 @@ async function machineCase(world: AwsWorld,) {
    */
   function sshStandIn(tool: string,): string {
     return JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       join(
         import.meta.dirname,
         'fixture.aws-ssh-stand-in.ts',

@@ -7,10 +7,10 @@
  can never hide its changes from later runs; a revision from before the marker scanned only its own push range, so its head
  is not a validated tree. With no suitable candidate the run scans the current tree, the only coverage-safe answer.
 
- The candidates come from one source, behind the interface {@link BaselineCandidateSource}, because the next round replaces
- "a successful `push` run of this exact workflow" with a per-check record read through the jobs API. Everything below the
- interface asks the same questions of any source: is this commit here, does this head descend from it, did its revision
- carry the marker, and how far is it from the head.
+ The candidates come from one of two sources, behind the interface {@link BaselineCandidateSource}: the commit the
+ push-checks workflow hands over, or the run list of that workflow for a scan started outside it. Either way a commit has
+ to be in this checkout and its revision has to carry the marker. Only a commit from the run list is also asked whether
+ this head descends from it, because the workflow has settled that before it hands a commit over.
 
  @module
  */
@@ -66,7 +66,7 @@ const BASELINE_CONCLUSION = 'success';
 export const RECORDED_BASELINE_VARIABLE = 'FORBIDDEN_STRINGS_BASELINE';
 
 /**
- The word the plan writes when a check's range is the whole tree rather than a commit.
+ The word the check chooser writes when a check's range is the whole tree rather than a commit.
  */
 const WHOLE_TREE = 'whole-tree';
 
@@ -85,6 +85,14 @@ export type BaselineCandidateSource = {
    @throws {@link BaselineUnavailableError} When the list cannot be read at all
    */
   readonly listCandidateHeads: () => Promise<readonly string[]>;
+  /**
+   Whether this source names only commits it has already found among the ancestors of this run's head.
+
+   The push-checks workflow finds its commit in a checkout that holds the history. The scan runs in one that holds this
+   run's commit and that one alone, where Git answers "is this an ancestor" with "no" for every commit. Asking again
+   there made each push scan the whole tree from 2026-12-25 to 2026-12-31.
+   */
+  readonly namesOnlyAncestors: boolean;
 };
 
 /**
@@ -134,6 +142,7 @@ export function ghRunListCandidateSource(
   },
 ): BaselineCandidateSource {
   return {
+    namesOnlyAncestors: false,
     async listCandidateHeads(): Promise<readonly string[]> {
       /**
        What `gh run list` printed.
@@ -181,7 +190,7 @@ export function ghRunListCandidateSource(
 }
 
 /**
- Reads the baseline from the push-checks plan's answer for this scan's own check.
+ Reads the baseline from the check chooser's answer for this scan's own check.
 
  The plan read the check's last passing commit out of the workflow's own past runs, under the semantics marker
  `ci-push-checks-changed-tree-v1`, and its answer is that commit or `whole-tree`. Every rule the run-list source applies
@@ -212,6 +221,7 @@ export function recordedBaselineCandidateSource({
   const named = since ?? process.env[variable]
     ?? '';
   return {
+    namesOnlyAncestors: true,
     listCandidateHeads(): Promise<readonly string[]> {
       if (named === WHOLE_TREE) return Promise.resolve([],);
       return Promise.resolve(named === '' ? [] : [named,],);
@@ -234,6 +244,8 @@ export type ValidatedBaseline = {
 
  @param candidates - The head commits the source listed, newest first
 
+ @param candidatesAreAncestors - Whether the source has already found every candidate among the ancestors of the head
+
  @param head - This run's own commit
 
  @param cwd - The checkout the questions are asked of
@@ -244,16 +256,18 @@ export type ValidatedBaseline = {
 
  @example
  ```ts
- const baseline = await selectValidatedBaseline({ candidates, head, cwd, });
+ const baseline = await selectValidatedBaseline({ candidates, candidatesAreAncestors: false, head, cwd, });
  ```
  */
 export async function selectValidatedBaseline(
   {
     candidates,
+    candidatesAreAncestors,
     head,
     cwd,
   }: {
     readonly candidates: readonly string[];
+    readonly candidatesAreAncestors: boolean;
     readonly head: string;
     readonly cwd: string;
   },
@@ -264,6 +278,7 @@ export async function selectValidatedBaseline(
   const answers = await Promise.all(candidates.map(function ask(candidate: string,) {
     return candidateDistance({
       candidate,
+      isAncestor: candidatesAreAncestors,
       head,
       cwd,
     },);
@@ -321,6 +336,8 @@ type BaselineDistance = {
 
  @param candidate - The head commit an earlier run reported
 
+ @param isAncestor - Whether the source has already found the candidate among the ancestors of the head
+
  @param head - This run's own commit
 
  @param cwd - The checkout the questions are asked of
@@ -329,16 +346,18 @@ type BaselineDistance = {
 
  @example
  ```ts
- const answer = await candidateDistance({ candidate, head, cwd });
+ const answer = await candidateDistance({ candidate, isAncestor: false, head, cwd });
  ```
  */
 async function candidateDistance(
   {
     candidate,
+    isAncestor,
     head,
     cwd,
   }: {
     readonly candidate: string;
+    readonly isAncestor: boolean;
     readonly head: string;
     readonly cwd: string;
   },
@@ -349,11 +368,11 @@ async function candidateDistance(
     cwd,
   },)))
     return { serves: false, };
-  if (!(await commitDescends({
+  if ((!isAncestor) && (!(await commitDescends({
     ancestor: candidate,
     descendant: head,
     cwd,
-  },)))
+  },))))
     return { serves: false, };
   /**
    That revision's own copy of the workflow, which says whether its push runs proved their head tree.

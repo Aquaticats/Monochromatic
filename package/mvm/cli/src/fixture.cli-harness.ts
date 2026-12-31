@@ -48,6 +48,7 @@ import {
   standInPauseEnvironment,
 } from './fixture.stand-in-pause.ts';
 import { finishedInTime, } from './fixture.wait-with-an-end.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Paths
 
@@ -413,7 +414,7 @@ export function fakeVirshEnv(sandbox: Sandbox,): Readonly<Record<string, string>
     MVM_FAKE_VIRSH_DIR: sandbox.state,
     XDG_RUNTIME_DIR: sandbox.home,
     MVM_VIRSH_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       FAKE_VIRSH_PATH,
     ],),
   };
@@ -715,7 +716,7 @@ export function cliEnvironment({
     ),
     MVM_QEMU_IMG_COMMAND: '',
     MVM_PODMAN_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       join(
         import.meta.dirname,
         'fixture.fake-podman.ts',

@@ -2,7 +2,7 @@
  A reader of the files each job runs, for the checks that took all of `package/monorepo-task/` as a shared input; what a
  check does with them is in `ci-push-checks-job-files-as-shared-inputs.ts`.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

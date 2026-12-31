@@ -18,6 +18,7 @@ import {
   mkdirSync,
   readFileSync,
   rmSync,
+  watch,
   writeFileSync,
 } from 'node:fs';
 import {
@@ -27,7 +28,6 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { setTimeout as delay, } from 'node:timers/promises';
 import { fileURLToPath, } from 'node:url';
 
 import {
@@ -162,6 +162,7 @@ type Fixture = {
   readonly root: string;
   readonly binDirectory: string;
   readonly logPath: string;
+  readonly flockLogPath: string;
   readonly gateDirectory: string;
   readonly releasePath: string;
   readonly lockPath: string;
@@ -200,12 +201,24 @@ async function createFixture(base: string,): Promise<Fixture> {
   const binDirectory = join(base, 'bin',);
   const gateDirectory = join(base, 'gate',);
   const logPath = join(base, 'rolldown.log',);
+  const flockLogPath = join(binDirectory, 'flock.log',);
   const lockPath = join(root, '.cache', 'oxlint-config-build.lock',);
   const configPackageDirectory = join(root, 'package', 'config', 'oxlint',);
   mkdirSync(binDirectory, { recursive: true, },);
   mkdirSync(gateDirectory, { recursive: true, },);
   writeFixtureSync(join(binDirectory, 'rolldown',), `#!${process.execPath}\n${STAND_IN_ROLLDOWN_COMMONJS}`,);
   chmodSync(join(binDirectory, 'rolldown',), 0o755,);
+  writeFixtureSync(
+    join(binDirectory, 'flock',),
+    String.raw`#!${process.execPath}
+const { appendFileSync } = require('node:fs');
+const { spawnSync } = require('node:child_process');
+appendFileSync(${JSON.stringify(flockLogPath,)}, JSON.stringify(process.argv.slice(2)) + '\n');
+const result = spawnSync('/usr/bin/flock', process.argv.slice(2), { stdio: 'inherit' });
+process.exit(result.status ?? 1);
+`,
+  );
+  chmodSync(join(binDirectory, 'flock',), 0o755,);
   await Promise.all([
     writeFixtureFile({ root, path: 'pants.toml', text: '', },),
     writeFixtureFile({ root, path: 'pnpm-lock.yaml', text: '', },),
@@ -223,6 +236,7 @@ async function createFixture(base: string,): Promise<Fixture> {
     root,
     binDirectory,
     logPath,
+    flockLogPath,
     gateDirectory,
     releasePath: join(gateDirectory, GATE_RELEASE_FILE,),
     lockPath,
@@ -453,6 +467,45 @@ function buildCount(fixture: Fixture,): number {
     .length;
 }
 
+/**
+ Wait until a fixture's helper reaches its next `flock` invocation.
+
+ @param fixture - fixture whose lock wrapper log to watch
+ @param invocation - one-based invocation number to wait for
+ @returns arguments of the waited invocation
+ */
+function waitForFlockCall({ fixture, invocation, }: {
+  readonly fixture: Fixture;
+  readonly invocation: number;
+},): Promise<readonly string[]> {
+  function readCalls(): readonly (readonly string[])[] {
+    if (!existsSync(fixture.flockLogPath,)) {
+      return [];
+    }
+    return readFileSync(fixture.flockLogPath, 'utf8',)
+      .split('\n',)
+      .filter(function isRun(line: string,): boolean {
+        return line !== '';
+      },)
+      .map(function parsed(line: string,): readonly string[] {
+        return JSON.parse(line,) as readonly string[];
+      },);
+  }
+  return new Promise<readonly string[]>(function wait(resolve, reject,) {
+    const watcher = watch(fixture.binDirectory, function changed(): void {
+      const calls = readCalls();
+      if (calls.length >= invocation) {
+        watcher.close();
+        resolve(calls[invocation - 1] ?? [],);
+      }
+    },);
+    watcher.on('error', function failed(error: Error): void {
+      watcher.close();
+      reject(error,);
+    },);
+  },);
+}
+
 //endregion Running the helper
 
 //region Cases
@@ -494,8 +547,10 @@ await describe({
           overrides: { [ROLLDOWN_GATE_VARIABLE]: fixture.gateDirectory, },
         },);
         await first.waitForStarted();
+        const secondFlockCall = waitForFlockCall({ fixture, invocation: 2, },);
         const second = startEnsure({ fixture, },);
-        await delay(300,);
+        const secondFlockArgs = await secondFlockCall;
+        expect(secondFlockArgs,).toContain(fixture.lockPath,);
         expect(second.output(),).not.toContain(STAND_IN_STARTED_PREFIX,);
         writeFileSync(fixture.releasePath, '',);
         const [firstRun, secondRun,] = await Promise.all([first.result, second.result,],);

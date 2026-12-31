@@ -6,7 +6,7 @@
  package check and the closure rule check. A check without a reader here keeps the file as a shared input that selects
  everything.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

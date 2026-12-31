@@ -58,7 +58,7 @@ const CALLS_FILE = 'closure-calls.jsonl';
 const LOCK = { tools: { rust: { version: 'nightly-2000-01-01', }, }, };
 
 /**
- The package list the plan would write, two packages so that a folder can be shared between them.
+ The package list the check chooser would write, two packages so that a folder can be shared between them.
  */
 const PACKAGES = 'package/a/core package/b/core';
 

@@ -34,14 +34,14 @@ import {
 } from './ci-push-checks-manifest-reads.ts';
 import { boundedRunOf, } from './ci-push-checks-nightly-machines.ts';
 import { listedFoldersOf, } from './ci-push-checks-per-package-shards.ts';
-import { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
+import { packageInputsOf, } from './ci-push-checks-chooser-package-inputs.ts';
 import { recordsOfRun, } from './ci-push-checks-run-records.ts';
 import { manifestGraphOf, } from './ci-push-checks-manifests.ts';
 import {
   planDetailsOf,
   runKindOf,
-} from './ci-push-checks-plan.ts';
-import { outputLinesOf, } from './ci-push-checks-plan-lines.ts';
+} from './ci-push-checks-chooser.ts';
+import { outputLinesOf, } from './ci-push-checks-chooser-lines.ts';
 import { comparisonOf, } from './ci-push-checks-comparison.ts';
 import {
   RUNS_READ_LIMIT,
@@ -74,7 +74,7 @@ export const runProgram: typeof runProgramOf = runProgramOf;
 //region The event's own names
 
 /**
- The events the workflow starts on, which are the only ones the plan decides for.
+ The events the workflow starts on, which are the only ones the check chooser decides for.
  */
 const KNOWN_EVENTS: readonly WorkflowEventName[] = [
   'push',
@@ -343,7 +343,7 @@ export function changedPathsReader({
 
  @returns the line the run's log ends with, saying what was planned
 
- @throws {@link SelectionError} when an input the plan needs is missing, or a read it needs fails
+ @throws {@link SelectionError} when an input the check chooser needs is missing, or a read it needs fails
 
  @example
  ```ts
@@ -559,8 +559,8 @@ export async function decideRun({
     'utf8',
   );
   /**
-   What each check's line says about whether it starts: a check reported failed starts nothing, one the plan selected
-   runs, and every other check stays skipped.
+   What each check's line says about whether it starts: a check reported failed starts nothing, one the check chooser
+   selected runs, and every other check stays skipped.
    */
   const checkLines = decisions.map(function lineOf(decision: {
     readonly id: string;
