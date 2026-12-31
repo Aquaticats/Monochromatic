@@ -558,6 +558,7 @@ dependencies = [
  "hyper-rustls",
  "hyper-util",
  "monochromatic-disposable-test-folders",
+ "monochromatic-empty-home",
  "monochromatic-jsonc-edit",
  "monochromatic-putting-a-hook-into-every-shell",
  "regex",
@@ -580,6 +581,10 @@ dependencies = [
  "libc",
  "tokio",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-jsonc-edit"
