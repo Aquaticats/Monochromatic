@@ -39,6 +39,16 @@ export const INCLUDED: NamespaceUse = {
 };
 
 /**
+ What may be used beyond the plan, until the large jobs rent spot machines: the cache runs out days before the unit
+ minutes do, and beyond the plan it costs $0.002 a GB-hour, so these are $25. The owner's answer of 2026-12-31 stands in
+ `doc/decision/ci-provider.md`.
+ */
+export const ALLOWED_BEYOND: NamespaceUse = {
+  unitMinutes: 0,
+  cacheGigabyteHours: 12_500,
+};
+
+/**
  What is kept free for the jobs that run when the stop is decided and those that start before the next look: all 160
  processors of the plan for 40 minutes, which is ten machines with a cache volume of 100 GB each. Ten of those minutes
  are the wait until the next look, and thirty are for the jobs that have started by then.
@@ -53,8 +63,8 @@ export const KEPT_FREE: NamespaceUse = {
 //region The billing period
 
 /**
- One part of a billing period that lies in one month, as `YYYY-MM-DD`, both days included. Namespace answers for one
- month at a time.
+ The question about one part of a billing period that lies in one month, as `YYYY-MM-DD`. Namespace answers for one month
+ at a time.
  */
 export type PeriodPart = {
   /**
@@ -62,7 +72,9 @@ export type PeriodPart = {
    */
   readonly from: string;
   /**
-   The last day.
+   The day before the last one the answer covers. Namespace counts the day after the one it is asked up to as well: asked
+   from the 26th to the 26th of December 2026 it answered for the 26th and the 27th, although its documentation calls
+   both ends inclusive. Asked for the last day itself, the first of a month would count in both parts.
    */
   readonly to: string;
 };
@@ -74,7 +86,7 @@ export type PeriodPart = {
 
  @param month - the month counted from zero, which may lie outside the year
 
- @param day - the day, where zero is the last day of the month before
+ @param day - the day, where zero is the last day of the month before and minus one the day before that
 
  @returns the day's text
 
@@ -138,7 +150,7 @@ export function billingPeriodOf({ now, }: { readonly now: Date; },): {
         to: dayOf({
           year,
           month: month + 1,
-          day: 0,
+          day: -1,
         },),
       },
       {
@@ -150,7 +162,7 @@ export function billingPeriodOf({ now, }: { readonly now: Date; },): {
         to: dayOf({
           year,
           month: month + 1,
-          day: BILLING_START_DAY - 1,
+          day: BILLING_START_DAY - 2,
         },),
       },
     ],
@@ -206,8 +218,9 @@ export function decisionOf({
   /**
    Whether either amount would run out with the jobs that are still to end.
    */
-  const usedUp = ((used.unitMinutes + KEPT_FREE.unitMinutes) >= INCLUDED.unitMinutes)
-    || ((used.cacheGigabyteHours + KEPT_FREE.cacheGigabyteHours) >= INCLUDED.cacheGigabyteHours);
+  const usedUp = ((used.unitMinutes + KEPT_FREE.unitMinutes) >= (INCLUDED.unitMinutes + ALLOWED_BEYOND.unitMinutes))
+    || ((used.cacheGigabyteHours + KEPT_FREE.cacheGigabyteHours)
+      >= (INCLUDED.cacheGigabyteHours + ALLOWED_BEYOND.cacheGigabyteHours));
   if (usedUp) return onGitHub ? 'leave' : 'stop';
   /**
    Whether this rule stopped the machines and the period it did so for is over.

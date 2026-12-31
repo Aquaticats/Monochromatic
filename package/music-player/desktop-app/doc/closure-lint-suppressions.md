@@ -61,21 +61,11 @@ because none of the three functions passes an argument to its callable.
 No loop can,
 because a loop cannot run on another thread,
 and `catch_unwind` is the only way to turn a panic into a value.
-The sites:
-
-- `src/search_feed.rs`,
-  `prepare_in_order`:
-  the statement `thread::scope(|scope| ...)` holds the scope closure and the closure of each `scope.spawn`,
-  which carry the counters and the work list that the preparer threads share.
-- `src/search_index_query.rs`,
-  `tier_in_parallel`:
-  the `return thread::scope(...)` statement holds the scope closure and the closure of each `scope.spawn`,
-  which carry `self`,
-  the bucket slice and the terms for one worker.
-- `src/measure.rs`,
-  `spawn_queue_measurement`'s statement `let outcome = std::panic::catch_unwind(...)`:
-  the closure carries the sweep job.
-  The fail-closed worker depends on turning a panic of one sweep into a value instead of ending the worker.
+The rule knows these functions
+(section "Criterion" of [its README](../../../linter/monochromatic-lint-closure/README.md)),
+and leaves a closure alone that carries state into one of them.
+So `prepare_in_order` in `src/search_feed.rs` and the sweep in `src/measure/spawn_sweep.rs` need no attribute,
+and an `expect` there would itself be reported as unfulfilled.
 
 ## What replaced the other suppressions
 
