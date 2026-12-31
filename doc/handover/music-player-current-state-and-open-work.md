@@ -45,46 +45,66 @@ the trash in the Flatpak
 the font as a package (`package/font/roboto-flex`),
 and the playback controls as one layout.
 
+Names on two lines in every list of both apps,
+Android in Roboto Flex with the graded title,
+Android's rows whole in their first frame,
+its folder letters from the shared crate,
+hidden playback controls that draw nothing,
+and the sound,
+keyboard and device tests at night are on it too.
+
 What the branch still waits for:
 
-- Names on two lines on the desktop (D207):
-  the song list,
-  and Search with the folder names,
-  each on a branch of its own.
-- The hidden playback controls draw 13 frames at each change of the time since they are one layout.
-- On Android:
-  Roboto Flex with the graded title (D218),
-  rows that have their second line in their first frame,
-  and the folder letters from the shared crate.
-- The sound,
-  keyboard and Android device tests at night (their checks are not green on the branch before that).
+- The desktop's song list lays out every name again at each change of the pane's width,
+  not only those in view.
+  An agent takes each name's width once instead
+  (`perf/music-player-desktop-app-the-song-lists-heights-come-from-each-names-width-once`);
+  its files hold the last findings of Clippy.
+- Stored samples are turned into sound up to fifteen times slower on `main` since the afternoon of 2026-12-31
+  (`package/audio-decode/core-rust/src/pcm.rs`,
+  commit 6527b1dc59c);
+  the repair is on
+  `perf/audio-decode-core-rust-stored-samples-become-sound-by-vector-instructions-again`.
+- Then both suites once more on the merged branch.
 
 What comes after the branch,
 and does not hold it:
 
 - The desktop on Slint's main branch,
-  with `font-variations` from our fork (`Aquaticat/slint`).
-  Slint has no screen reader there since it moved to winit 0.31,
-  so `accesskit_winit` is forked too (`Aquaticat/accesskit`,
+  with `font-variations` and the screen reader from our forks
+  (`Aquaticat/slint`,
+  branch `music-player`,
+  and `Aquaticat/accesskit`;
   D218).
   Then the desktop takes Roboto Flex,
   and a title no longer breaks at another word when its song starts.
   The owner sees the text of the pull request to Slint before anything is posted.
 - One of everything:
-  the play queue is being made one crate,
-  the session (what a restart remembers) follows.
+  the play queue is one crate and the desktop plays from it
+  (`refactor/music-player-the-play-queue-is-one-crate`,
+  merged after this branch has landed;
+  the desktop's whole suite has not run on it).
+  Android is being moved onto it,
+  which also ends a fault there:
+  with Shuffle the folder on,
+  Next can play a song from the folder shown before.
+  The session (what a restart remembers) follows.
 - Android's screens written from the desktop's `.slint` files
   ([plan](../planning/compose-screens-from-slint-files.md)).
-  The first program wrote Kotlin with the compiler's names and is not merged.
-  The second reads the early document,
-  and its box layouts are written beside it;
-  a bench compares each example with Slint's own drawing.
-- Why the generated list is slower than the handwritten one
-  ([what is known](../audit/music-player-generated-list-frame-work-2026-12-31.md)).
-  The owner:
-  "We gotta investigate more on perf diff of generated list vs handwritten list."
-  The handwritten list was measured at exactly one period of the display,
-  so its real cost is not known yet.
+  The generator reads the early document and writes one composable for each component,
+  and box layouts give Slint's places and sizes in nineteen drawings;
+  neither is merged.
+  Being written:
+  the first component on the real layouts,
+  flexbox,
+  `if` and `for`,
+  and `ListView`.
+  A list in the form the generator is to write is as fast as the handwritten one on the emulator
+  ([the measurement](../audit/the-new-song-list-form-is-as-fast-as-the-handwritten-one-2026-12-31.md)).
+  On 2026-12-31 at 17:56 the owner said "yes" to the generated list going on their phone:
+  once the generator itself has written the list and its tests are green,
+  it is installed there beside the handwritten one,
+  and both are measured.
 - Freya beside Slint for the desktop window (D220),
   on the branch `try/music-player-desktop-window-in-freya`,
   which is never merged.
@@ -114,12 +134,13 @@ No release has it.
 Its files,
 those of [the file facts](../../package/audio-file-facts/core-rust/README.md) and the decoders are explained line by line for somebody who knows only TypeScript.
 The containers,
-the file facts and most of AAC are on `main`.
-AAC is a package of ours (`package/audio-decode/aac`);
-two of its long files (HE-AAC's high tones and its stereo) and the setup of its decoder are being explained,
-then its unused measuring points (`src/prof.rs` and the feature `profile`) go.
-The MP3 decoder is being made a package the same way,
-and its explanations follow.
+the file facts and AAC (`package/audio-decode/aac`) are done and on `main`,
+without a finding of the linter or of Clippy for Linux and the Mac.
+MP3 is a package of ours too (`package/audio-decode/mp3`);
+eight agents explain it,
+each some of its files,
+and the linter and Clippy for the Mac stay red until they have finished.
+The comparison programs (`package/audio-decode/core-rust.bench`) are explained by a ninth.
 After that the linter runs over all of it once more.
 On agents who go through this code the owner said:
 "Authorize the agent(s) to change/fix/improve as they go."
