@@ -516,6 +516,38 @@ fn tag_checksum(prefix: &[u8]) -> u16 {
 }
 
 /// What:
+///     `is_nonzero` reports whether a borrowed byte is not zero.
+///     `byte: &u8` borrows one byte from a slice iterator so the predicate matches the iterator item type.
+///     Its sibling `is_zero` tests the opposite value for the VBRI zero-gap check.
+/// Why:
+///     Naming the test keeps the side-information and VBRI scans as iterator methods without an avoidable closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isNonzero(byte: number): boolean { return byte !== 0; }
+/// ```
+fn is_nonzero(byte: &u8) -> bool {
+    // `*byte != 0` reads the borrowed byte and compares it with zero.
+    return *byte != 0;
+}
+
+/// What:
+///     `is_zero` reports whether a borrowed byte equals zero.
+///     `byte: &u8` borrows one byte from a slice iterator so the predicate matches the iterator item type.
+///     Its sibling `is_nonzero` tests the opposite value for the side-information zero check.
+/// Why:
+///     Naming the test keeps the VBRI gap scan as an iterator method without an avoidable closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isZero(byte: number): boolean { return byte === 0; }
+/// ```
+fn is_zero(byte: &u8) -> bool {
+    // `*byte == 0` reads the borrowed byte and compares it with zero.
+    return *byte == 0;
+}
+
+/// What:
 ///     `trims` reads the two 12-bit LAME priming and padding fields from a recognized encoder’s tag.
 ///     `data: &[u8]` borrows the whole metadata frame,
 ///     `offset: usize` is where the LAME extension starts,
@@ -784,20 +816,18 @@ pub(super) fn metadata(
     let offset = HEADER + header.side_info_len();
     // What:
     //     `data.get(side..offset)?` borrows the side-information area between header/CRC and signature.
-    //     The loop below checks that every byte there is zero;
-    //     the first nonzero byte makes this function return `None`.
+    //     `.iter().any(is_nonzero)` returns true when any byte there is nonzero;
+    //     that makes this function return `None`.
     // Why:
     //     A zeroed side-information area distinguishes a metadata frame from incidental text in audio data.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // for (const byte of data.subarray(side, offset)) if (byte !== 0) return undefined;
+    // if (data.subarray(side, offset).some(isNonzero)) return undefined;
     // ```
-    for &byte in data.get(side..offset)? {
+    if data.get(side..offset)?.iter().any(is_nonzero) {
         // A nonzero side-information byte means this frame is ordinary audio, not a metadata tag.
-        if byte != 0 {
-            return None;
-        }
+        return None;
     }
     // What:
     //     `if matches!(data.get(offset..)?.first_chunk::<4>()?, b"Xing" | b"Info")` checks the four signature bytes at `offset`.
@@ -930,19 +960,17 @@ pub(super) fn metadata(
     // ```
     if data.get(VBRI..VBRI + 6)? == b"VBRI\x00\x01" {
         // What:
-        //     This loop checks the bytes between `offset` and `VBRI` for a nonzero value;
-        //     the first nonzero byte makes this candidate not a VBRI tag and returns `None`.
+        //     `data.get(offset..VBRI)?` borrows the bytes between the side-information offset and the VBRI signature,
+        //     and `.iter().all(is_zero)` is true only when every one of them is zero.
         // Why:
         //     Only a completely zeroed gap before the signature counts as a metadata frame.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // for (const byte of data.subarray(offset, VBRI)) if (byte !== 0) return undefined;
+        // if (!data.subarray(offset, VBRI).every(isZero)) return undefined;
         // ```
-        for &byte in data.get(offset..VBRI)? {
-            if byte != 0 {
-                return None;
-            }
+        if !data.get(offset..VBRI)?.iter().all(is_zero) {
+            return None;
         }
         // What:
         //     `Some(timing(header, field(data, VBRI + 14)?, 0, 0))` reads the frame count at VBRI offset 14
