@@ -588,7 +588,7 @@ pub fn render_from_files(
     // What:
     // `rustix::process::geteuid().is_root()` asks whether this process's effective user is root.
     // Why:
-    // Starship's username default colours root red bold and other users yellow bold.
+    // Root is drawn purple bold and other users yellow bold.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -598,7 +598,7 @@ pub fn render_from_files(
     // On Unix `rustix::process::geteuid().is_root()` asks whether this process's effective user is root;
     // on Windows no Unix effective user exists, so it is never root.
     // Why:
-    // Starship's username default colours root red bold and other users yellow bold,
+    // Root is drawn purple bold and other users yellow bold,
     // and Windows has no such root account.
     //
     // In TS you'd write (pseudocode):

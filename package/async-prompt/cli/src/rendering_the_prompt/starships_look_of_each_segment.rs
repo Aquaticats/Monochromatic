@@ -78,11 +78,13 @@ use crate::rendering_the_prompt::what_render_is_given_and_gives::PromptRenderInp
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { paint, styleFromStarship } from './styles_of_text_and_colours.ts';
+/// import { paint, styleFromStarship, styleOfSomethingWrong, type TextStyle } from './styles_of_text_and_colours.ts';
 /// ```
 use crate::rendering_the_prompt::styles_of_text_and_colours::{
+    TextStyle,
     paint,
     style_from_starship,
+    style_of_something_wrong,
 };
 
 /// Import the visible-name function.
@@ -225,6 +227,7 @@ fn version_text(
 /// `style: "cyan bold"`,
 /// `read_only: "🔒"`,
 /// `read_only_style: "red"`,
+/// drawn yellow because red says that something is wrong,
 /// `truncation_length: 3`,
 /// `truncation_symbol: ""`,
 /// `home_symbol: "~"`.
@@ -346,11 +349,12 @@ fn directory_segment(
     // `rustix::fs::access(working_folder, rustix::fs::Access::WRITE_OK)` asks whether the folder is writable;
     // `.is_err()` treats a refusal as read-only.
     // Why:
-    // Starship's default format appends `read_only` (`🔒`) in `read_only_style` (`red`) when the folder is not writable.
+    // Starship's default format appends `read_only` (`🔒`) in `read_only_style` when the folder is not writable;
+    // yellow here, because red says that something is wrong.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!canWrite(workingFolder)) painted += paint('🔒', styleFromStarship('red'), false);
+    // if (!canWrite(workingFolder)) painted += paint('🔒', styleFromStarship('yellow'), false);
     // ```
     // What:
     // On Unix `access(..., WRITE_OK)` asks whether the account may write the folder;
@@ -375,8 +379,8 @@ fn directory_segment(
         Err(_) => false,
     };
     if !folder_is_writable {
-        // `paint("🔒", style_from_starship("red"), false)` builds the red lock text.
-        painted.push_str(&paint("🔒", style_from_starship("red"), false));
+        // `paint("🔒", style_from_starship("yellow"), false)` builds the lock text.
+        painted.push_str(&paint("🔒", style_from_starship("yellow"), false));
     }
     // What:
     // `painted.push(' ')` appends Starship's trailing space outside the styled path.
@@ -394,18 +398,19 @@ fn directory_segment(
 /// What:
 /// Returns the styled `username` or `user` segment text when Starship's user condition holds.
 /// `user` is the optional borrowed user name;
-/// `user_is_root` chooses the red root style;
+/// `user_is_root` chooses the root style;
 /// `String` is the owned styled text.
 /// Why:
 /// Starship 1.28.0 `src/configs/username.rs:25-30` defaults:
 /// `format: "[$user]($style) in "` and `style_user: "yellow bold"`,
-/// `style_root: "red bold"`.
+/// `style_root: "red bold"`,
+/// drawn purple because red says that something is wrong.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function userSegment(user: string | undefined, isRoot: boolean): string | undefined {
 ///   if (user === undefined) return undefined;
-///   const style = isRoot ? 'red bold' : 'yellow bold';
+///   const style = isRoot ? 'purple bold' : 'yellow bold';
 ///   return paint(visible(user), styleFromStarship(style), false) + ' in ';
 /// }
 /// ```
@@ -431,14 +436,14 @@ fn user_segment(
     // What:
     // `if user_is_root` picks Starship's root style; otherwise its usual user style.
     // Why:
-    // Starship paints root red bold and other users yellow bold.
+    // Root has to stand out from other users, who are yellow bold, without the red Starship gives it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const style = isRoot ? 'red bold' : 'yellow bold';
+    // const style = isRoot ? 'purple bold' : 'yellow bold';
     // ```
     let style_text: &str = if user_is_root {
-        "red bold"
+        "purple bold"
     } else {
         "yellow bold"
     };
@@ -465,13 +470,14 @@ fn user_segment(
 /// `format: "[$ssh_symbol$hostname]($style) in "`,
 /// `ssh_symbol: "🌐 "`,
 /// `ssh_only: true`,
-/// `style: "green dimmed bold"`.
+/// `style: "green dimmed bold"`,
+/// drawn without `dimmed` because dim says that a value is not fresh.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function hostSegment(host: string | undefined): string | undefined {
 ///   if (host === undefined) return undefined;
-///   return paint('🌐 ' + visible(host), styleFromStarship('green dimmed bold'), false) + ' in ';
+///   return paint('🌐 ' + visible(host), styleFromStarship('green bold'), false) + ' in ';
 /// }
 /// ```
 fn host_segment(host: Option<&String>) -> Option<String> {
@@ -500,8 +506,8 @@ fn host_segment(host: Option<&String>) -> Option<String> {
     // const content = `🌐 ${shown}`;
     // ```
     let content: String = format!("🌐 {shown}");
-    // `paint(&content, style_from_starship("green dimmed bold"), false)` styles the symbol and host.
-    let painted: String = paint(&content, style_from_starship("green dimmed bold"), false);
+    // `paint(&content, style_from_starship("green bold"), false)` styles the symbol and host.
+    let painted: String = paint(&content, style_from_starship("green bold"), false);
     // What:
     // `Some(format!("{painted} in "))` adds Starship's unstyled `" in "` suffix and wraps it as present.
     // Why:
@@ -523,13 +529,15 @@ fn host_segment(host: Option<&String>) -> Option<String> {
 /// Starship 1.28.0 `src/configs/container.rs:20-22` defaults:
 /// `format: "[$symbol \\[$name\\]]($style) "`,
 /// `symbol: "⬢"`,
-/// `style: "red bold dimmed"`.
+/// `style: "red bold dimmed"`,
+/// drawn blue because red says that something is wrong,
+/// and without `dimmed` because dim says that a value is not fresh.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function containerSegment(marker: ContainerOrNetworkNamespaceMarker | undefined): string | undefined {
 ///   if (marker?.kind !== 'container') return undefined;
-///   return paint(`⬢ [${visible(marker.name)}]`, styleFromStarship('red bold dimmed'), false) + ' ';
+///   return paint(`⬢ [${visible(marker.name)}]`, styleFromStarship('blue bold'), false) + ' ';
 /// }
 /// ```
 fn container_segment(marker: Option<&ContainerOrNetworkNamespaceMarker>) -> Option<String> {
@@ -559,8 +567,8 @@ fn container_segment(marker: Option<&ContainerOrNetworkNamespaceMarker>) -> Opti
     // const content = `⬢ [${shown}]`;
     // ```
     let content: String = format!("⬢ [{shown}]");
-    // `paint(&content, style_from_starship("red bold dimmed"), false)` styles it.
-    let painted: String = paint(&content, style_from_starship("red bold dimmed"), false);
+    // `paint(&content, style_from_starship("blue bold"), false)` styles it.
+    let painted: String = paint(&content, style_from_starship("blue bold"), false);
     // What:
     // `Some(format!("{painted} "))` adds Starship's trailing space outside the styled group.
     // Why:
@@ -582,13 +590,14 @@ fn container_segment(marker: Option<&ContainerOrNetworkNamespaceMarker>) -> Opti
 /// Starship 1.28.0 `src/configs/netns.rs:20-22` defaults:
 /// `format: "[$symbol \\[$name\\]]($style) "`,
 /// `symbol: "🛜"`,
-/// `style: "blue bold dimmed"`.
+/// `style: "blue bold dimmed"`,
+/// drawn without `dimmed` because dim says that a value is not fresh.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function netnsSegment(marker: ContainerOrNetworkNamespaceMarker | undefined): string | undefined {
 ///   if (marker?.kind !== 'network-namespace') return undefined;
-///   return paint(`🛜 [${visible(marker.name)}]`, styleFromStarship('blue bold dimmed'), false) + ' ';
+///   return paint(`🛜 [${visible(marker.name)}]`, styleFromStarship('blue bold'), false) + ' ';
 /// }
 /// ```
 fn netns_segment(marker: Option<&ContainerOrNetworkNamespaceMarker>) -> Option<String> {
@@ -618,8 +627,8 @@ fn netns_segment(marker: Option<&ContainerOrNetworkNamespaceMarker>) -> Option<S
     // const content = `🛜 [${shown}]`;
     // ```
     let content: String = format!("🛜 [{shown}]");
-    // `paint(&content, style_from_starship("blue bold dimmed"), false)` styles it.
-    let painted: String = paint(&content, style_from_starship("blue bold dimmed"), false);
+    // `paint(&content, style_from_starship("blue bold"), false)` styles it.
+    let painted: String = paint(&content, style_from_starship("blue bold"), false);
     // What:
     // `Some(format!("{painted} "))` adds Starship's trailing space outside the styled group.
     // Why:
@@ -779,11 +788,16 @@ pub fn text_from_stored_value(
         // `format: "([\\[$all_status$ahead_behind\\]]($style) )"`, `style: "red bold"`.
         // The worker result fills the status slot inside the styled bracket group, followed by a trailing space.
         // Why:
-        // The look wraps the status result and its brackets in Starship's red bold style.
+        // The look wraps the status result and its brackets in one style:
+        // yellow bold, and red bold only when `=` says that files are in conflict,
+        // because red says that something is wrong.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // case 'git-status': return `${paint(`[${shown}]`, styleFromStarship('red bold'), dimmed)} `;
+        // case 'git-status': {
+        //   const style = shown.includes('=') ? styleOfSomethingWrong() : styleFromStarship('yellow bold');
+        //   return `${paint(`[${shown}]`, style, dimmed)} `;
+        // }
         // ```
         "git-status" => {
             // What:
@@ -796,8 +810,14 @@ pub fn text_from_stored_value(
             // const bracketed = `[${shown}]`;
             // ```
             let bracketed: String = format!("[{shown}]");
-            // `painted` is the bracketed status in red bold, dimmed when old.
-            let painted: String = paint(&bracketed, style_from_starship("red bold"), dimmed);
+            // `=` is the mark for files in conflict and stands for nothing else in a status.
+            let status_style: TextStyle = if shown.contains('=') {
+                style_of_something_wrong()
+            } else {
+                style_from_starship("yellow bold")
+            };
+            // `painted` is the bracketed status in its style, dimmed when old.
+            let painted: String = paint(&bracketed, status_style, dimmed);
             // `format!("{painted} ")` adds Starship's trailing space outside the style.
             format!("{painted} ")
         }
@@ -844,10 +864,11 @@ pub fn text_from_stored_value(
         // What:
         // `"bun"` uses `src/configs/bun.rs:24-27`:
         // `format: "via [$symbol($version )]($style)"`, `version_format: "v${raw}"`,
-        // `symbol: "🥟 "`, `style: "bold red"`.
+        // `symbol: "🥟 "`, `style: "bold red"`,
+        // drawn purple because red says that something is wrong.
         // Why:
         // The worker's raw version result becomes Starship's `via 🥟 v... ` look.
-        "bun" => version_tool_segment(segment_name, &shown, "🥟 ", "bold red", dimmed),
+        "bun" => version_tool_segment(segment_name, &shown, "🥟 ", "bold purple", dimmed),
         // What:
         // `"nodejs"` uses `src/configs/nodejs.rs:25-28` and the owner's preset
         // `docs/public/presets/toml/no-nerd-font.toml:17-18`, which changes `nodejs.symbol` to `[⬢](bold green) `:
@@ -858,10 +879,11 @@ pub fn text_from_stored_value(
         "nodejs" => version_tool_segment(segment_name, &shown, "⬢ ", "bold green", dimmed),
         // What:
         // `"rust"` uses `src/configs/rust.rs:24-27`: `via [$symbol($version )]($style)`,
-        // `version_format: "v${raw}"`, symbol `🦀 `, style `bold red`.
+        // `version_format: "v${raw}"`, symbol `🦀 `, style `bold red`,
+        // drawn yellow because red says that something is wrong.
         // Why:
         // The worker's version result becomes Starship's Rust segment look.
-        "rust" => version_tool_segment(segment_name, &shown, "🦀 ", "bold red", dimmed),
+        "rust" => version_tool_segment(segment_name, &shown, "🦀 ", "bold yellow", dimmed),
         // What:
         // `"zig"` uses `src/configs/zig.rs:24-27`: `via [$symbol($version )]($style)`,
         // `version_format: "v${raw}"`, symbol `↯ `, style `bold yellow`.
@@ -890,10 +912,12 @@ pub fn text_from_stored_value(
         "c" => version_tool_segment(segment_name, &shown, "C ", "149 bold", dimmed),
         // What:
         // `"java"` uses `src/configs/java.rs:24-28`: `via [$symbol($version )]($style)`,
-        // `version_format: "v${raw}"`, style `red dimmed`, symbol `☕ `.
+        // `version_format: "v${raw}"`, style `red dimmed`, symbol `☕ `,
+        // drawn yellow because red says that something is wrong,
+        // and without `dimmed` because dim says that a value is not fresh.
         // Why:
         // The worker's version result becomes Starship's Java segment look.
-        "java" => version_tool_segment(segment_name, &shown, "☕ ", "red dimmed", dimmed),
+        "java" => version_tool_segment(segment_name, &shown, "☕ ", "yellow", dimmed),
         // What:
         // `"gradle"` uses `src/configs/gradle.rs:25-28`: `via [$symbol($version )]($style)`,
         // `version_format: "v${raw}"`, symbol `🅶 `, style `bold bright-cyan`.

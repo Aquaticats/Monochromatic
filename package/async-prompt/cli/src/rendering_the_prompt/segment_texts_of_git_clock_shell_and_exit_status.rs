@@ -28,11 +28,13 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { paint, styleFromStarship } from './styles_of_text_and_colours.ts';
+/// import { paint, styleFromStarship, styleOfSomethingWrong, type TextStyle } from './styles_of_text_and_colours.ts';
 /// ```
 use crate::rendering_the_prompt::styles_of_text_and_colours::{
+    TextStyle,
     paint,
     style_from_starship,
+    style_of_something_wrong,
 };
 
 /// Import the safe display text helper.
@@ -535,27 +537,27 @@ pub(super) fn shell_segment(shell: PromptShell) -> String {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function characterSegment(exitStatus: number): string {
-///   const style = exitStatus === 0 ? 'bold green' : 'bold red';
-///   return paint('❯', styleFromStarship(style), false) + ' ';
+///   const style = exitStatus === 0 ? styleFromStarship('bold green') : styleOfSomethingWrong();
+///   return paint('❯', style, false) + ' ';
 /// }
 /// ```
 pub(super) fn character_segment(exit_status: i32) -> String {
     // What:
-    // `if exit_status == 0` picks Starship's success symbol style; any other status picks the error style.
+    // `if exit_status == 0` picks Starship's success symbol style; any other status says that something is wrong.
     // Why:
     // `character.success_symbol` is `[❯](bold green)` and `error_symbol` is `[❯](bold red)`.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const style = exitStatus === 0 ? 'bold green' : 'bold red';
+    // const style = exitStatus === 0 ? styleFromStarship('bold green') : styleOfSomethingWrong();
     // ```
-    let style_text: &str = if exit_status == 0 {
-        "bold green"
+    let style: TextStyle = if exit_status == 0 {
+        style_from_starship("bold green")
     } else {
-        "bold red"
+        style_of_something_wrong()
     };
-    // `paint("❯", style_from_starship(style_text), false)` paints Starship's default prompt character.
-    let painted: String = paint("❯", style_from_starship(style_text), false);
+    // `paint("❯", style, false)` paints Starship's default prompt character.
+    let painted: String = paint("❯", style, false);
     // What:
     // `format!("{painted} ")` adds the plain trailing space from `character.format: "$symbol "`.
     // Why:

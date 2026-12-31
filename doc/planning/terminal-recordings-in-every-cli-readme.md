@@ -134,6 +134,9 @@ without installing it.
   A trial on `commit-named-files` colored each of its typed commands,
   with `tree-sitter-bash`,
   the grammar `before-enter` already reads bash with.
+  The recorder is to call a small Rust program of this repository for it,
+  because the Rust crates `tree-sitter` and `tree-sitter-bash` are in use here already,
+  while their npm packages would be new dependencies.
   Unlike zsh and fish it does not underline a file that exists,
   because the finished recording does not say which files did.
   **Written by Claude**:
@@ -539,11 +542,6 @@ its readme can embed true video."
 
 ## Open questions
 
-- Whether `async-prompt` stops dimming the container,
-  host and network namespace labels.
-  It copies that look from Starship,
-  while dim in `async-prompt` means an old value whose fresh one is coming.
-  To be settled before every recording is made again.
 - What the owner thinks of each finished group,
   which reaches the next group.
 

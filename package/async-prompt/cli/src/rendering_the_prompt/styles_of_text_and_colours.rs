@@ -5,11 +5,19 @@
 //! whose styles name colours and attributes as words;
 //! the prompt writes those as terminal escape sequences,
 //! and an old slow value adds the dim attribute to the same style.
+//! Only that adds it:
+//! a style itself has no place for dim,
+//! because dim says that a value is not fresh and nothing else
+//! (`doc/decision/async-prompt-dims-only-a-value-that-is-not-fresh.md`).
+//! Nor can a style name red:
+//! red says that something is wrong,
+//! and only `style_of_something_wrong` gives it
+//! (`doc/decision/async-prompt-prints-red-only-when-something-is-wrong.md`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // styles_of_text_and_colours.ts
-//! type TextStyle = { foreground?: Color; background?: Color; bold: boolean; dimmed: boolean };
+//! type TextStyle = { foreground?: Color; background?: Color; bold: boolean };
 //! function styleFromStarship(text: string): TextStyle;
 //! function paint(text: string, style: TextStyle, dimmed: boolean): string;
 //! ```
@@ -43,7 +51,8 @@
 enum Color {
     /// ANSI black (foreground 30).
     Black,
-    /// ANSI red (foreground 31).
+    /// ANSI red (foreground 31),
+    /// which only `style_of_something_wrong` uses.
     Red,
     /// ANSI green (foreground 32).
     Green,
@@ -84,7 +93,7 @@ enum Color {
 /// because no colour means the terminal default.
 /// Why:
 /// One parsed style is applied to each segment's visible text,
-/// and a dimmed old value reuses the same style with `dimmed` set.
+/// and `paint` adds dim to it for an old value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,7 +101,6 @@ enum Color {
 ///   foreground?: Color;
 ///   background?: Color;
 ///   bold: boolean;
-///   dimmed: boolean;
 /// };
 /// ```
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -105,8 +113,6 @@ pub struct TextStyle {
     background: Option<Color>,
     /// Whether the text is bold (SGR 1).
     bold: bool,
-    /// Whether the text is faint (SGR 2).
-    dimmed: bool,
 }
 
 /// What:
@@ -190,11 +196,10 @@ fn parse_color(token: &str) -> Option<Color> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // switch (token) { case 'red': return 'red'; ... default: return undefined; }
+    // switch (token) { case 'green': return 'green'; ... default: return undefined; }
     // ```
     return match token {
         "black" => Some(Color::Black),
-        "red" => Some(Color::Red),
         "green" => Some(Color::Green),
         "yellow" => Some(Color::Yellow),
         "blue" => Some(Color::Blue),
@@ -213,24 +218,29 @@ fn parse_color(token: &str) -> Option<Color> {
 /// Why:
 /// Every segment look names its Starship style string once,
 /// and this function turns it into SGR attributes.
+/// Starship's word `dimmed` sets nothing here,
+/// like any word that names no colour,
+/// because dim is kept for a value that is not fresh,
+/// and neither does `red`,
+/// which is kept for something wrong.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function styleFromStarship(text: string): TextStyle {
-///   let style = { bold: false, dimmed: false };
+///   let style = { bold: false };
 ///   for (const token of text.toLowerCase().split(/\\s+/)) { ... }
 ///   return style;
 /// }
 /// ```
 pub fn style_from_starship(text: &str) -> TextStyle {
-    // `TextStyle::default()` starts a style with no colour, not bold and not dimmed.
+    // `TextStyle::default()` starts a style with no colour and not bold.
     // Its sibling struct literal would spell every absent default out.
     // Why:
     // Each token in the style string turns on one attribute or sets one colour.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let style: TextStyle = { bold: false, dimmed: false };
+    // let style: TextStyle = { bold: false };
     // ```
     let mut style: TextStyle = TextStyle::default();
     // `for token in text.split_whitespace()` walks the space-separated tokens.
@@ -253,7 +263,7 @@ pub fn style_from_starship(text: &str) -> TextStyle {
         let lower: String = token.to_lowercase();
         // What:
         // `match lower.as_str()` picks the attribute or colour word.
-        // `"bold"` sets `bold`, `"dimmed"` sets `dimmed`,
+        // `"bold"` sets `bold`,
         // and any other word is tried as a colour with `parse_color`.
         // Why:
         // That covers every token in the Starship default styles this package uses.
@@ -262,7 +272,6 @@ pub fn style_from_starship(text: &str) -> TextStyle {
         // ```ts
         // switch (lower) {
         //   case 'bold': style.bold = true; break;
-        //   case 'dimmed': style.dimmed = true; break;
         //   default: { const color = parseColor(lower); if (color) style.foreground = color; }
         // }
         // ```
@@ -271,11 +280,6 @@ pub fn style_from_starship(text: &str) -> TextStyle {
                 // What: `style.bold = true` turns the bold attribute on.
                 // Why: SGR 1 makes the segment's text bold.
                 style.bold = true;
-            }
-            "dimmed" => {
-                // What: `style.dimmed = true` turns the faint attribute on.
-                // Why: SGR 2 makes the segment's text dim, which Starship uses for some defaults and old values.
-                style.dimmed = true;
             }
             _colour_word => {
                 // What:
@@ -298,7 +302,7 @@ pub fn style_from_starship(text: &str) -> TextStyle {
     }
     // `return style;` hands the parsed style back explicitly.
     // Why:
-    // The caller paints text with it or copies it with `dimmed` set.
+    // The caller paints text with it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -308,36 +312,27 @@ pub fn style_from_starship(text: &str) -> TextStyle {
 }
 
 /// What:
-/// Returns a copy of a style with the dim attribute turned on.
-/// `TextStyle` is copied because it is a small Copy value (siblings:
-/// `&TextStyle`,
-/// borrowed,
-/// or `&mut TextStyle`,
-/// changed in place).
+/// Returns the one style that is red:
+/// bold red.
 /// Why:
-/// An old slow-segment value keeps its own colour and boldness and only adds faintness.
+/// Red says that something is wrong,
+/// such as a command that failed or a conflict that Git cannot settle.
+/// Every segment that says so takes its style from here,
+/// and no Starship style string can name red,
+/// so nothing else turns red by being copied from Starship.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function withDimmed(style: TextStyle): TextStyle {
-///   return { ...style, dimmed: true };
+/// function styleOfSomethingWrong(): TextStyle {
+///   return { foreground: 'red', bold: true };
 /// }
 /// ```
 #[must_use]
-pub fn with_dimmed(style: TextStyle) -> TextStyle {
-    // What:
-    // `TextStyle { dimmed: true, ..style }` copies every field from `style`
-    // and writes `true` into `dimmed`; the tail expression returns it.
-    // Why:
-    // The old value must keep its own foreground colour and boldness while gaining faintness.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return { ...style, dimmed: true };
-    // ```
+pub fn style_of_something_wrong() -> TextStyle {
     return TextStyle {
-        dimmed: true,
-        ..style
+        foreground: Some(Color::Red),
+        bold: true,
+        ..TextStyle::default()
     };
 }
 
@@ -427,16 +422,19 @@ fn append_foreground(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sgrPrefix(style: TextStyle): string | undefined {
+/// function sgrPrefix(style: TextStyle, dimmed: boolean): string | undefined {
 ///   const parts: string[] = [];
 ///   if (style.bold) parts.push('1');
-///   if (style.dimmed) parts.push('2');
+///   if (dimmed) parts.push('2');
 ///   if (style.foreground) parts.push(fgCode(style.foreground));
 ///   if (style.background) parts.push(bgCode(style.background));
 ///   return parts.length === 0 ? undefined : `\x1b[${parts.join(';')}m`;
 /// }
 /// ```
-fn sgr_prefix(style: TextStyle) -> Option<String> {
+fn sgr_prefix(
+    style: TextStyle,
+    dimmed: bool,
+) -> Option<String> {
     // `String::new()` starts an empty parameter list.
     // Why:
     // Attributes and colours append their parameter separated by `;`.
@@ -464,8 +462,8 @@ fn sgr_prefix(style: TextStyle) -> Option<String> {
         // `parameters.push('1')` appends the bold SGR parameter.
         parameters.push('1');
     }
-    // `if style.dimmed` tests the faint flag.
-    if style.dimmed {
+    // `if dimmed` adds faintness for a value that is not fresh.
+    if dimmed {
         // `if !parameters.is_empty()` adds a separator only when a parameter came before.
         if !parameters.is_empty() {
             // `parameters.push(';')` appends the separator between SGR parameters.
@@ -585,8 +583,7 @@ fn sgr_prefix(style: TextStyle) -> Option<String> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function paint(text: string, style: TextStyle, dimmed: boolean): string {
-///   const finalStyle = dimmed ? { ...style, dimmed: true } : style;
-///   const prefix = sgrPrefix(finalStyle);
+///   const prefix = sgrPrefix(style, dimmed);
 ///   return prefix === undefined ? text : prefix + text + '\x1b[0m';
 /// }
 /// ```
@@ -609,26 +606,15 @@ pub fn paint(
         return String::new();
     }
     // What:
-    // `if dimmed { with_dimmed(style) } else { style }` picks the final style,
-    // adding faintness only for an old value.
-    // Why:
-    // The fresh value keeps Starship's own style, while the old one adds the dim attribute.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const finalStyle = dimmed ? withDimmed(style) : style;
-    // ```
-    let final_style: TextStyle = if dimmed { with_dimmed(style) } else { style };
-    // What:
-    // `sgr_prefix(final_style)` returns `Option<String>`; `Some(prefix)` is the opening escape bytes.
+    // `sgr_prefix(style, dimmed)` returns `Option<String>`; `Some(prefix)` is the opening escape bytes.
     // Why:
     // Plain text with no attributes or colours is copied without escapes.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const prefix = sgrPrefix(finalStyle);
+    // const prefix = sgrPrefix(style, dimmed);
     // ```
-    match sgr_prefix(final_style) {
+    match sgr_prefix(style, dimmed) {
         // What: `Some(prefix)` is the opening SGR sequence for this style.
         // Why: The text sits between that sequence and a reset.
         //
