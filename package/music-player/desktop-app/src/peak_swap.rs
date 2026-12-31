@@ -419,6 +419,10 @@ pub(crate) fn prepare_track_gain(
     on_measured: Option<MeasureNotify>,
 ) -> PendingPeakMeasurement {
     let fingerprint = peakcache::fingerprint(path);
+    // What:     `let measurements: Arc<CurrentTrackMeasurements> = Arc::default();`. Make one shared
+    //           count for this lone measurement.
+    // Why:      This test helper starts one worker, so nothing else shares its limit.
+    let measurements: Arc<CurrentTrackMeasurements> = Arc::default();
     return prepare_track_gain_from(
         path,
         cache,
@@ -427,7 +431,7 @@ pub(crate) fn prepare_track_gain(
         private_levels,
         on_measured,
         fingerprint,
-        &CurrentTrackMeasurements::default(),
+        &measurements,
     );
 }
 

@@ -40,11 +40,11 @@ pub(crate) mod controller_restore;
 #[path = "controller_playing_flag.rs"]
 mod playing_flag;
 
-/// Imports the path types that the controller's opened folder and tracks use.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// Imports the owned path type that the controller's opened folder and tracks use.
+use std::path::PathBuf;
+/// Import the borrowed path type the sibling tests name through this module.
+#[cfg(test)]
+use std::path::Path;
 
 /// What:
 ///      `use crate::command::Update;`.
