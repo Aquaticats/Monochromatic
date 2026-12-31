@@ -1,11 +1,10 @@
 //! Decoding:
 //!  turn an audio file (or an Android `content://` file descriptor) into interleaved `f32` PCM samples.
 //!
-//! One demux path (symphonia probes the container and demuxes packets) feeds two decode paths:
-//!  symphonia's own decoders for FLAC/WAV/MP3/Vorbis/AAC/ALAC,
-//!  and the `opus` crate (libopus) for Opus,
-//!  because the symphonia 0.6 meta-crate exposes no
-//! Opus decoder (the `symphonia-codec-opus` crate exists but is not wired into the `all` feature set).
+//! Symphonia probes containers and supplies encoded packets.
+//! The shared Rust library decodes Opus and complete FLAC packets.
+//! Symphonia handles other packets,
+//! including FLAC outside the shared decoder's input format.
 //!
 //! Three entry points all funnel into `open_media_source`,
 //!  which probes and routes:
@@ -82,7 +81,7 @@ use std::path::Path;
 ///  0.6 moved well-known codec ids into a `well_known` sub-module and made each codec family
 ///           (audio/video/subtitle) its own id type.
 /// Why:
-///       We compare the track's codec id against it to route Opus to libopus.
+///       We compare the track's codec id against it to select the shared Rust Opus decoder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -451,6 +450,12 @@ pub trait Source: Send {
     ) -> Result<(), PlayerError>;
 }
 
+/// Connect WAVE playback to the same Source trait as the fallback decoders.
+#[path = "decode_wave.rs"]
+mod wave;
+/// Select PCM by signature even for descriptors with no file name.
+use monochromatic_audio_decode::wave::WaveProbe;
+
 /// The same probe and route,
 /// given the held file the source reads when there is one.
 pub(crate) fn open_media_source_with_held(
@@ -458,6 +463,18 @@ pub(crate) fn open_media_source_with_held(
     hint: Hint,
     held: Option<monochromatic_file_read_ahead::HeldFile>,
 ) -> Result<Box<dyn Source>, PlayerError> {
+    // Provider streams can be pipes. Never consume their prefix without a way to rewind it.
+    let seekable = source.is_seekable();
+    let remaining = match WaveProbe::open(source, seekable)? {
+        WaveProbe::Ready(wave) => {
+            // PCM has no moving picture, so it can use the full audio read-ahead room.
+            if let Some(file) = held.as_ref() {
+                file.set_room_bytes(file.full_room_bytes());
+            }
+            return Ok(Box::new(wave));
+        }
+        WaveProbe::Other(input) => input,
+    };
     // What:     `MediaSourceStream::new(source, Default::default())`. `source` is the already
     //           boxed media source, moved in. `Default::default()` builds the default options
     //           struct (type inferred from the arg).
@@ -467,7 +484,7 @@ pub(crate) fn open_media_source_with_held(
     // ```ts
     // const mss = new MediaSourceStream(source, {});
     // ```
-    let mss = MediaSourceStream::new(source, Default::default());
+    let mss = MediaSourceStream::new(remaining, Default::default());
 
     // What:     `symphonia::default::get_probe().probe(&hint, mss, FormatOptions::default(), MetadataOptions::default())?`.
     //           `get_probe()` returns the global format prober; `.probe(...)` sniffs the
@@ -567,7 +584,7 @@ pub(crate) fn open_media_source_with_held(
 
     // What:     `if is_opus { ... } else { ... }`. Branch on the Opus flag computed above
     //           (the `track`/`format` borrow has ended, so `format` can move).
-    // Why:      Opus needs the libopus path; everything else uses symphonia.
+    // Why:      Opus maintains its own decoder state across packets.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -577,7 +594,7 @@ pub(crate) fn open_media_source_with_held(
         // What:     `OpusSource::new(format, track, track_id)?`. Calls the Opus source
         //           constructor, MOVING `format` and the owned `track` into it. `?` unwraps
         //           or returns the error.
-        // Why:      Build the libopus-backed source.
+        // Why:      Build the source that uses the shared Rust Opus decoder.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -600,7 +617,7 @@ pub(crate) fn open_media_source_with_held(
     } else {
         // What:     `SymphoniaSource::new(format, track, track_id)?`. Builds the
         //           symphonia-decoder source, moving `format`/`track` in.
-        // Why:      Decode FLAC/WAV/MP3/Vorbis/AAC/ALAC with symphonia.
+        // Why:      Read container packets for FLAC and the other Symphonia-supported codecs.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -1317,25 +1334,47 @@ impl SymphoniaSource {
             // ```
             self.origin.get_or_insert(starts_at.max(0));
 
-            // What:     `match self.decoder.decode(&packet) { ... }`. Decode the packet;
-            //           `&packet` lends it read-only. Returns a `GenericAudioBufferRef` (an
-            //           enum over sample formats) borrowing the decoder.
-            // Why:      Turn the packet into PCM, handling skippable errors.
+            // What: the selected decoder's parameters include the FLAC STREAMINFO payload.
+            // Why: the codec id also identifies FLAC inside a container with a different extension.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // let audio; try { audio = decoder.decode(packet); } catch (e) { ... }
+            // const params = decoder.codecParams();
             // ```
-            match self.decoder.decode(&packet) {
-                // What:     `Ok(decoded) => { ... }`. `decoded` is the decoded buffer reference
-                //           (borrows the decoder).
-                // Why:      Refresh the spec and copy out interleaved f32.
+            let params = self.decoder.codec_params();
+            // What: each `let` in this condition borrows the next piece of a complete FLAC frame.
+            // Why: the shared decoder trims in whole frames. If the metadata or packet is
+            // unsupported, give the original bytes to the existing decoder exactly once.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const decoded = tryFlac(params, packet) ?? decodeWithSymphonia(packet);
+            // ```
+            let decoded_packet = if params.codec == symphonia::core::codecs::audio::well_known::CODEC_ID_FLAC
+                // Borrow the codec metadata without copying it for this packet.
+                && let Some(info) = params.extra_data.as_deref()
+                // Only use the shared path for a valid playback layout.
+                && let Ok(stream) = monochromatic_audio_decode::flac::StreamInfo::read(info)
+                // Preserve the packet for fallback and pass both gapless trims unchanged.
+                && let Ok(samples) = stream.decode_packet(
+                    &packet.data,
+                    packet.trim_start.get(),
+                    packet.trim_end.get(),
+                ) {
+                self.spec.rate = stream.sample_rate;
+                self.spec.channels = stream.channels;
+                // Already interleaved in the player's float format.
+                Ok(samples)
+            } else {
+                // What: `map` transforms only successful Symphonia buffers.
+                // Why: leave the existing skip and fatal-error handling common to both routes.
                 //
                 // In TS you'd write (pseudocode):
                 // ```ts
-                // // decoded is the decoded audio buffer
+                // const decoded = decoder.decode(packet);
+                // return decoded.copyToInterleaved();
                 // ```
-                Ok(decoded) => {
+                self.decoder.decode(&packet).map(|decoded| {
                     // What:     `let spec = decoded.spec();`. `.spec()` returns `&AudioSpec`
                     //           (0.5's `SignalSpec` was replaced by `AudioSpec`). Borrows
                     //           `decoded` read-only.
@@ -1394,17 +1433,14 @@ impl SymphoniaSource {
                     // decoded.copyToVecInterleaved(out);
                     // ```
                     decoded.copy_to_vec_interleaved(&mut out);
-
-                    // What:     `if out.is_empty() { continue; }`. A 0-frame packet (e.g.
-                    //           Vorbis priming) yields nothing; fetch the next packet instead
-                    //           of signalling EOF.
-                    // Why:      An empty return means EOF to callers; do not confuse a priming
-                    //           packet with end-of-stream.
-                    //
-                    // In TS you'd write (pseudocode):
-                    // ```ts
-                    // if (out.length === 0) continue;
-                    // ```
+                    // The mapped result owns the interleaved samples.
+                    return out;
+                })
+            };
+            // Both routes use the same seek position, empty-packet handling and replay cache.
+            match decoded_packet {
+                // A fully trimmed packet has no audible frames and the loop advances.
+                Ok(out) => {
                     // What:     `drop_before_the_place` cuts off the frames before the place a seek asked for.
                     //           `&mut self.place` lends the place so that it can be cleared once reached.
                     // Why:      The first sound after a seek is then the sound at the place.
