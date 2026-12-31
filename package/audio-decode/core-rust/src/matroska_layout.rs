@@ -125,9 +125,8 @@ fn read_scale(
     return Ok((scale, duration));
 }
 
-/// Read only as far as the opening cluster.
-/// Remember the cue location without seeking out of the player's held data.
-pub(super) fn layout(input: &mut Input<impl Read + Seek>) -> io::Result<Layout> {
+/// Validate the EBML document before either playback or the held-file probe.
+fn find_segment(input: &mut Input<impl Read + Seek>) -> io::Result<Element> {
     let Some(header) = input.next(None)? else {
         return Err(unsupported("Missing EBML document"));
     };
@@ -144,6 +143,45 @@ pub(super) fn layout(input: &mut Input<impl Read + Seek>) -> io::Result<Layout> 
         }
         input.skip(element.limit()?)?;
     };
+    return Ok(segment);
+}
+
+/// Read just the declared duration and track types needed by a held-file probe.
+/// No positive duration,
+/// no audio or only static artwork leaves the full window.
+pub fn moving_picture_duration(source: &mut (impl Read + Seek)) -> io::Result<Option<f64>> {
+    let mut input = Input::open(source)?;
+    let segment = find_segment(&mut input)?;
+    let mut seconds = None;
+    let mut video = false;
+    while let Some(element) = input.next(segment.end)? {
+        match element.id {
+            INFO => {
+                let (scale, duration) = read_scale(&mut input, element.limit()?)?;
+                seconds = duration
+                    .map(|ticks| return ticks.round() * scale as f64 / 1_000_000_000.0)
+                    .filter(|value| return value.is_finite() && *value > 0.0);
+            }
+            TRACKS => {
+                video = super::tracks::has_sound_and_video(&mut input, element.limit()?)?;
+                if !video {
+                    return Ok(None);
+                }
+            }
+            CLUSTER => break,
+            _ => input.skip(element.limit()?)?,
+        }
+        if video && seconds.is_some() {
+            return Ok(seconds);
+        }
+    }
+    return Ok(None);
+}
+
+/// Read only as far as the opening cluster.
+/// Remember the cue location without seeking out of the player's held data.
+pub(super) fn layout(input: &mut Input<impl Read + Seek>) -> io::Result<Layout> {
+    let segment = find_segment(input)?;
     let mut scale = DEFAULT_SCALE;
     let base = input.at;
     let mut audio = None;

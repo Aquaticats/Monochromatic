@@ -40,7 +40,9 @@ fn select(movie: &[u8]) -> io::Result<(&[u8], bool)> {
         let handler = required(media, b"hdlr")?;
         match handler.get(8..12) {
             Some(b"soun") if audio.is_none() => audio = Some(body),
-            Some(b"vide") => video = true,
+            Some(b"vide") if !video => {
+                video = super::picture::moving(&mut io::Cursor::new(media), 0..media.len() as u64)?;
+            }
             None => return Err(invalid("short MP4 handler")),
             _ => {}
         }
