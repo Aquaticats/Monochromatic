@@ -229,7 +229,9 @@ fn rail_offset(
     let cell_px: i32 = cell_height.round() as i32;
     let mut places: Vec<RailLetterPlace> = Vec::with_capacity(data.cells.len());
     for at in 0..data.cells.len() {
-        let top_px: i32 = i32::try_from(at).unwrap_or(i32::MAX).saturating_mul(cell_px);
+        let top_px: i32 = i32::try_from(at)
+            .unwrap_or(i32::MAX)
+            .saturating_mul(cell_px);
         places.push(RailLetterPlace {
             top_px,
             bottom_px: top_px.saturating_add(cell_px),

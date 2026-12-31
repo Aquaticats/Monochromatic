@@ -17,11 +17,11 @@ use std::collections::BTreeMap;
 use i_slint_backend_testing::ElementHandle;
 use music_player::command::Update;
 use slint::ComponentHandle;
+use slint::LogicalPosition;
 use slint::platform::{
     PointerEventButton,
     WindowEvent,
 };
-use slint::LogicalPosition;
 
 use crate::AppWindow;
 use crate::FolderLayout;
@@ -186,12 +186,12 @@ fn drawn_state(app: &AppWindow) -> DrawnState {
         .filter(|letter| {
             let heading_label = letter.to_string();
             let name_label = folder_name(*letter);
-            let heading_seen = headings
-                .iter()
-                .any(|(label, rect)| *label == heading_label && overlaps_vertically(*rect, names_box));
-            let name_seen = names
-                .iter()
-                .any(|(label, rect)| *label == name_label && overlaps_vertically(*rect, names_box));
+            let heading_seen = headings.iter().any(|(label, rect)| {
+                *label == heading_label && overlaps_vertically(*rect, names_box)
+            });
+            let name_seen = names.iter().any(|(label, rect)| {
+                *label == name_label && overlaps_vertically(*rect, names_box)
+            });
             return heading_seen || name_seen;
         })
         .collect();
@@ -478,7 +478,10 @@ fn the_rail_waits_while_pressed_and_catches_up_after_release() {
 /// Opening on a folder far down the alphabet puts its letter on the rail at once.
 #[test]
 fn opens_with_the_current_folders_letter_on_the_rail() {
-    let middle = LETTERS.iter().position(|letter| *letter == 'M').expect("M in alphabet");
+    let middle = LETTERS
+        .iter()
+        .position(|letter| *letter == 'M')
+        .expect("M in alphabet");
     let app = window_with_letters_playing(SHORT_HEIGHT, middle);
     // Two frames: the open timer runs on the first and the rail must stand at its place without a glide.
     advance(32);
@@ -534,7 +537,8 @@ fn scrolling_the_rail_by_hand_works_and_leaves_the_names_alone() {
     let before_names = app.global::<FolderLayout>().get_scroll_y();
     let before_rail = drawn_state(&app);
     let rail_box = box_of(&on_screen(&app, "FolderPickerPane::rail"));
-    let position = LogicalPosition::new(rail_box.0 + rail_box.2 / 2.0, rail_box.1 + rail_box.3 / 2.0);
+    let position =
+        LogicalPosition::new(rail_box.0 + rail_box.2 / 2.0, rail_box.1 + rail_box.3 / 2.0);
     wheel_at(&app, position, -240.0);
     let after = drawn_state(&app);
     assert!(
