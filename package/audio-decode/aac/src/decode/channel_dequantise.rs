@@ -178,5 +178,4 @@ pub(crate) fn dequantise_bands(
         }
         dequant_wbase += glen;
     }
-    cd.quant = std::mem::take(quant);
 }
