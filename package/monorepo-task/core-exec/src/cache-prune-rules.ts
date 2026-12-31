@@ -55,6 +55,9 @@ export const FAMILIES: readonly RegExp[] = [
   // The Git Ubuntu packages the Rust tests check's prepare-runner keeps, restored and saved by push-checks.yml: the
   // family, then the Git release, the Ubuntu release and the runner image's package digest follow it.
   /^(?<family>git-apt-packages-v1)-[0-9]+\.[0-9]+\.[0-9]+-[a-z]+-[0-9a-f]{64}$/u,
+  // The copy of this repository every job starts from, saved by store-the-repository-for-the-next-jobs.yml: one family, and
+  // the run that stored it follows it.
+  /^(?<family>stored-repository-v1)-[0-9]+-[0-9]+$/u,
 ];
 /* oxlint-enable no-restricted-syntax/no-regex */
 
