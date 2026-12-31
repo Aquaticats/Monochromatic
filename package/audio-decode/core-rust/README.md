@@ -13,6 +13,14 @@ The crate forbids unsafe Rust.
   Its clock is 48 kHz.
   Let it decode the initial delay before cutting inaudible frames.
   Reset its prediction history after changing the reader's position.
+  Both apps apply the signed output gain before peak measurement and playback.
+  The MP4 reader supplies big-endian gain bytes,
+  while Ogg and Matroska use little-endian fields.
+- [HE-AAC and HE-AAC v2](src/aac.rs) consume raw units and configuration from the selected MP4 track.
+  The output clock includes spectral band replication.
+  Parametric stereo can turn a mono core into two output channels.
+  After a seek the reader supplies 250 ms of history where available.
+  The decoder discards those samples before returning the requested sound.
 - [WAVE](src/wave.rs) reads little-endian RIFF PCM and floating-point data.
   The [playback probe](src/wave_playback.rs) returns the original input for another reader
   when it cannot claim the file.
@@ -23,6 +31,8 @@ The crate forbids unsafe Rust.
   A frame count is per channel.
   The container reader still supplies the compressed data.
   The existing decoder remains available if the new one cannot handle a packet.
+  [Joined frames](src/flac_joined.rs) are split and checked one at a time after a rewind.
+  The [reader fault](../../../doc/troubleshooting/symphonia-flac-frames-joined-after-rewind.md) explains the controls.
 
 ## Reader work
 
@@ -34,6 +44,12 @@ It preserves the starting position in a cropped stream.
 [Matroska block parsing](src/matroska_block.rs) separates packets sharing one block,
 including Xiph,
 fixed and EBML lacing.
+The [Matroska and WebM reader](src/matroska.rs) selects the first audio track and handles Opus timing,
+including codec delay and final discard padding.
+It requires the track definitions before the audio clusters.
+Cue seeking,
+encryption,
+codec-state changes and non-unit track scales remain outside this reader.
 Both players still use Symphonia for Opus container reads and seeks.
 
 ## Verification
@@ -63,6 +79,32 @@ so it could not preserve peaks above full scale.
 This comparison covers synthetic input and the selected configurations.
 It is neither a perceptual listening test nor an exhaustive conformance result.
 
+## AAC selection, 2026-12-31T06:31:54-05:00
+
+Codex tested `aac-decoder` 0.0.3 directly with its unsafe-code lint set to forbid,
+without a Symphonia adapter.
+The decoder is a Rust implementation of the AAC specifications.
+FFmpeg 9.1 provided floating-point reference samples.
+Every channel of every packet was compared.
+
+- `tone.he-aac.m4a` gave 88,064 stereo frames at 44,100 Hz.
+  The largest absolute sample difference was 0.00000106.
+- `ticks.he-aac-v2.m4a` gave 106,496 stereo frames at 48,000 Hz.
+  The largest absolute sample difference was 0.00003464.
+  The test fixture was generated with GStreamer's `audiotestsrc` in ticks mode,
+  48 buffers of 2,048 samples and volume 0.20.
+  `fdkaacenc` encoded the stereo signal at 32,000 bits per second with profile `he-aac-v2`.
+  `mp4mux` wrote the file.
+
+The same HE-AAC v1 trial on `oxideav-aac` 0.2.1 reached the same maximum difference,
+but required the framework crate and a separate float capture step.
+`rusty_aac` 2.3.1 reached 0.00000385.
+Its scalar build failed the unsafe-code check in `dsp.rs` and `encode.rs`.
+The [HE-AAC tests](src/aac_tests.rs) check packet trimming and restart,
+and the player suites check full-track playback,
+seeking and peak measurement.
+These results cover the fixtures and explicit profile signalling.
+
 ## Source and licence
 
 The FFmpeg source reference is release `n9.1`.
@@ -72,3 +114,44 @@ licences and copyright holders.
 The Rust port is distributed under the
 [GNU Lesser General Public License version 3 or later](LICENSES/LGPL-3.0-or-later.txt)
 with the [underlying GPL terms](LICENSES/GPL-3.0-or-later.txt).
+
+## Player checks, 2026-12-31T06:52:27-05:00
+
+Codex and the implementation agents checked the migration on Linux and an Android emulator.
+The Rust decoder tests passed 72 cases.
+On the FLAC comparisons,
+all 184,860 floating-point samples across the five player FLAC fixtures matched FFmpeg exactly.
+The WAVE checks compared every decoded sample of the ordinary player fixtures with the original signed PCM.
+An additional signed 64-bit test file preserves its title and also exercises the File details fallback.
+The clock comparisons used 214 Opus packets from the four playable Ogg fixtures.
+The Matroska checks covered regular and 2.5 ms frames,
+including an initial packet that is entirely encoder delay.
+
+- The complete Linux desktop run passed all 2,681 enabled tests with 28 skipped by the suite.
+  After metadata integration,
+  68 targeted desktop checks passed,
+  including File details,
+  playback and the seek tests.
+  The focused HE-AAC tests also passed after the seek history adjustment.
+- The shared meter passed 332 tests with two opt-in benchmarks skipped.
+  The metadata library passed 44 tests.
+  Both app lockfiles include `oxideav-opus` and `aac-decoder` without the C Opus bindings.
+- Android passed all 251 host-native tests.
+  Both Android native targets built.
+  The x86-64 emulator exercised the JNI decoder on Opus and FLAC paths and on Opus,
+  FLAC and MP3 file descriptors.
+  A second benchmark invocation put HE-AAC and HE-AAC v2 data in the same test paths,
+  so that run also checked recognition by file contents.
+  This does not establish physical-device audio quality or battery usage.
+- The Linux release build passed the focused desktop UI scenario with a working `ffprobe` stand-in.
+  The control invoked it.
+  The player displayed WAVE,
+  Matroska and MP4 details plus “Unknown” for an unreadable file,
+  without invoking the stand-in.
+  The [dialog check](../../music-player/desktop-app/src/audio_file_facts_tests.rs)
+  exercises the 38 playable fixtures in the player corpus.
+- The shared notice generator produced the original Ogg permission grant and the decoder credits for both products.
+  The build does not constitute a published release.
+
+[The open work](../../../doc/handover/music-player-current-state-and-open-work.md)
+tracks the remaining Symphonia paths.
