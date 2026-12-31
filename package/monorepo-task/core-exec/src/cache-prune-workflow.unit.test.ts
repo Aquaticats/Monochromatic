@@ -78,6 +78,17 @@ await describe({
       },
     },),
     it({
+      name: 'keeps one desktop notification library for each compiler',
+      fn: async () => {
+        for (const compiler of ['1.103.0-nightly', '1.102.1',]) {
+          for (const digest of ['a', 'b',]) {
+            expect(familyOfKey(`desktop-notification-library-v1-Linux-X64-${compiler}-${digest.repeat(64,)}`,),)
+              .toBe(`desktop-notification-library-v1-Linux-X64-${compiler}`,);
+          }
+        }
+      },
+    },),
+    it({
       name: 'groups git-apt-packages-v1 keys under one family across Git, Ubuntu and image releases',
       fn: async () => {
         expect(familyOfKey(`git-apt-packages-v1-2.56.0-resolute-${'a'.repeat(64)}`,),).toBe('git-apt-packages-v1',);
