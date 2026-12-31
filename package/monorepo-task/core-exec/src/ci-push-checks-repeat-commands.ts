@@ -72,6 +72,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     `DRIFT_CHECK=pnpr-server-config ${RUN_DRIFT_CHECK}`,
   ],
   [
+    'sandbox-deps-drift',
+    `DRIFT_CHECK=sandbox-deps-manifest ${RUN_DRIFT_CHECK}`,
+  ],
+  [
     'lint',
     `SINCE=${SINCE_PLACEHOLDER} ${RUN_OWN_PROGRAM}ci-push-checks-lint-changed.ts`,
   ],

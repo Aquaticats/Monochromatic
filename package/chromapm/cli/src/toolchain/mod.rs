@@ -31,6 +31,10 @@ pub mod across_roots;
 /// The plan and lock agreement validator and the offline projection.
 pub mod agree;
 
+/// The cache,
+/// store and build folders of the package managers.
+pub mod cache_folders;
+
 /// `bin`:
 /// the program directories as JSON.
 pub mod bin_paths;

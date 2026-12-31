@@ -106,5 +106,11 @@
     "folder": "reading_a_typed_command_and_deciding_what_runs",
     "file": "push_stacking_the_upstream_record",
     "why": "It reads the upstream a typed push asked Git to record and writes those branch settings locally without a second push."
+  },
+  "native/what_happens_when_you_type_a_command/reading_a_typed_command_and_deciding_what_runs/worktree_removal_of_a_folder_whose_registration_is_gone.rs": {
+    "crate": "cli",
+    "folder": "reading_a_typed_command_and_deciding_what_runs",
+    "file": "worktree_removal_of_a_folder_whose_registration_is_gone",
+    "why": "It serves a typed removal of a folder whose .git file names a missing registration of this repository through the plain-folder hand-over with a force, refuses it without one, and leaves every other folder to Git."
   }
 }

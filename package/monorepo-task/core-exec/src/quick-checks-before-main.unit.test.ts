@@ -188,6 +188,41 @@ await describe({
           },
         },),
         it({
+          name: 'chooses the sandbox-deps check only when the lock, the manifest or the generator changed',
+          fn: async () => {
+            /**
+             Whether the change calls for the sandbox-deps check.
+             */
+            async function selected(path: string,): Promise<boolean> {
+              const chosen = await selectQuickChecks({
+                checks: QUICK_CHECKS,
+                change: changeOf([path,],),
+              },);
+              return chosen.some(function isSandboxDeps(check,) {
+                return check.name.includes('sandbox-deps.json against the manifest',);
+              },);
+            }
+            /**
+             Whether each of the paths that call for the check does.
+             */
+            const called = await Promise.all([
+              'pnpm-lock.yaml',
+              'sandbox-deps.json',
+              'package/monorepo-task/pants-build/src/sandbox.ts',
+            ].map(selected,),);
+            expect(called,).toStrictEqual([true, true, true,],);
+            /**
+             Whether each of the paths that do not call for the check does not.
+             */
+            const notCalled = await Promise.all([
+              'doc/notes.md',
+              'pnpm-workspace.yaml',
+              'package/logger/core/package.json',
+            ].map(selected,),);
+            expect(notCalled,).toStrictEqual([false, false, false,],);
+          },
+        },),
+        it({
           name: 'chooses the harness-first import-order check when a package manifest or a unit test file below package/ changed',
           fn: async () => {
             const manifestAndTest = await selectQuickChecks({

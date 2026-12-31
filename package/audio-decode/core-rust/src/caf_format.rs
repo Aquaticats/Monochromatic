@@ -890,107 +890,17 @@ impl Decoder {
             } => match (*float, *bits, *little) {
                 (false, 16, false) => Ok(pcm::signed16(data, -1, i16::from_be_bytes)),
                 (false, 16, true) => Ok(pcm::signed16(data, -1, i16::from_le_bytes)),
-                (false, 24, false) => Ok(pcm::integers(data, -1, signed24_big)),
-                (false, 24, true) => Ok(pcm::integers(data, -1, signed24_little)),
-                (false, 32, false) => Ok(pcm::integers(data, -1, signed32_big)),
-                (false, 32, true) => Ok(pcm::integers(data, -1, signed32_little)),
+                (false, 24, false) => Ok(pcm::integers(data, -1, pcm::signed24_big)),
+                (false, 24, true) => Ok(pcm::integers(data, -1, pcm::signed24_little)),
+                (false, 32, false) => Ok(pcm::integers(data, -1, pcm::signed32_big)),
+                (false, 32, true) => Ok(pcm::integers(data, -1, pcm::signed32_little)),
                 (true, 32, false) => pcm::floats(data, f32::from_be_bytes),
                 (true, 32, true) => pcm::floats(data, f32::from_le_bytes),
-                (true, 64, false) => pcm::floats(data, float64_big),
-                (true, 64, true) => pcm::floats(data, float64_little),
+                (true, 64, false) => pcm::floats(data, pcm::float64_big),
+                (true, 64, true) => pcm::floats(data, pcm::float64_little),
                 // A combination the description check did not allow cannot be decoded.
                 _ => Err(invalid("invalid CAF sample representation")),
             },
         };
     }
-}
-
-/// What:
-///     `signed24_big` reads one three-byte big-endian integer and sign-extends it by its high byte.
-/// Why:
-///     `pcm::integers` takes a named unpacking function,
-///     and CAF's 24-bit big-endian layout needs this one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed24Big([a, b, c]: Uint8Array): bigint {
-///   return BigInt((a << 24 | b << 16 | c << 8) >> 8);
-/// }
-/// ```
-fn signed24_big([a, b, c]: [u8; 3]) -> i64 {
-    // Put the three bytes in the top of a 32-bit word, then shift right eight bits with sign extension.
-    return i64::from(i32::from_be_bytes([a, b, c, 0]) >> 8);
-}
-
-/// What:
-///     `signed24_little` reads one three-byte little-endian integer and sign-extends it by its high byte.
-/// Why:
-///     CAF stores little-endian 24-bit samples least-significant byte first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed24Little([a, b, c]: Uint8Array): bigint {
-///   return BigInt((a | b << 8 | c << 16 | 0 << 24) >> 8);
-/// }
-/// ```
-fn signed24_little([a, b, c]: [u8; 3]) -> i64 {
-    // Put the three bytes in the low three bytes of a 32-bit word, shift right eight bits, and widen.
-    return i64::from(i32::from_le_bytes([0, a, b, c]) >> 8);
-}
-
-/// What:
-///     `signed32_big` reads one four-byte big-endian integer as signed 64-bit.
-/// Why:
-///     `pcm::integers` expects a named unpacking function of this shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed32Big(word: Uint8Array): bigint { return BigInt(new DataView(word.buffer).getInt32(0, false)); }
-/// ```
-fn signed32_big(word: [u8; 4]) -> i64 {
-    // Read four bytes big-endian as signed 32-bit, then widen to signed 64-bit.
-    return i64::from(i32::from_be_bytes(word));
-}
-
-/// What:
-///     `signed32_little` reads one four-byte little-endian integer as signed 64-bit.
-/// Why:
-///     CAF stores little-endian 32-bit samples least-significant byte first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function signed32Little(word: Uint8Array): bigint { return BigInt(new DataView(word.buffer).getInt32(0, true)); }
-/// ```
-fn signed32_little(word: [u8; 4]) -> i64 {
-    // Read four bytes little-endian as signed 32-bit, then widen to signed 64-bit.
-    return i64::from(i32::from_le_bytes(word));
-}
-
-/// What:
-///     `float64_big` reads one big-endian double-precision sample and narrows it to the player's single precision.
-/// Why:
-///     `pcm::floats` works in 32-bit floats,
-///     and a double must lose its excess precision through this named function.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function float64Big(word: Uint8Array): number { return Math.fround(new DataView(word.buffer).getFloat64(0, false)); }
-/// ```
-fn float64_big(word: [u8; 8]) -> f32 {
-    // Read the eight bytes as a big-endian double and narrow to single precision.
-    return f64::from_be_bytes(word) as f32;
-}
-
-/// What:
-///     `float64_little` reads one little-endian double-precision sample and narrows it to the player's single precision.
-/// Why:
-///     CAF stores little-endian 64-bit floats least-significant byte first.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function float64Little(word: Uint8Array): number { return Math.fround(new DataView(word.buffer).getFloat64(0, true)); }
-/// ```
-fn float64_little(word: [u8; 8]) -> f32 {
-    // Read the eight bytes as a little-endian double and narrow to single precision.
-    return f64::from_le_bytes(word) as f32;
 }

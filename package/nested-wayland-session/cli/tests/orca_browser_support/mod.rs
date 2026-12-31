@@ -114,9 +114,11 @@ pub fn runtime_directory() -> PathBuf {
 
 /// The real user home,
 /// used only to find AppArmor-allowed Firefox profile parents.
+/// `HOME` itself names the empty folder every Rust test runs with,
+/// where that profile lets Firefox write nothing.
 #[must_use]
 pub fn real_home_directory() -> PathBuf {
-    return PathBuf::from(std::env::var_os("HOME").expect("HOME is set"));
+    return monochromatic_empty_home::real_home_path("");
 }
 
 /// A directory created for one test and removed when it goes away.

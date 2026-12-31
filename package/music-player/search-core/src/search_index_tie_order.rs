@@ -287,13 +287,6 @@ pub(crate) fn first_of_tie_on_threads<'view, V: ResultView + Sync + ?Sized>(
         "ordering a large tie on several threads"
     );
     // `thread::scope` starts threads that may borrow, and waits for all of them before it returns.
-    #[cfg_attr(
-        dylint_lib = "monochromatic_lint_closure",
-        expect(
-            avoidable_closure,
-            reason = "std::thread::scope takes only a callable bounded by the scope, and the scoped spawn takes only a callable that borrows the view, the collator and the slice; no named function can carry them and no loop can start the threads"
-        )
-    )]
     return thread::scope(|scope| {
         let mut workers: Vec<thread::ScopedJoinHandle<'_, Vec<Named<'view>>>> = Vec::new();
         for slice in candidates.chunks(slice_len) {
