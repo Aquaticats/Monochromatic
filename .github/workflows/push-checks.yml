@@ -2345,6 +2345,7 @@ jobs:
         package/music-player/truepeak-core/**
         package/sound-engine/core-rust/**
         package/speed-comparison-in-turns/core-rust/**
+        package/test-harness/empty-home-rust/**
         package/time-growth-with-input-size/core-rust/**
         package/waiting-in-tests/core-rust/**
         !**/target/**
