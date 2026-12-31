@@ -226,8 +226,8 @@ fn a_missing_folder_exits_zero() {
             .any(|line| return line.owner == "uv" && line.path == missing.as_os_str().as_bytes())
     );
     /* A folder argument that does not exist is still answered. */
-    let output: Output = cache_folders(&fixture, &[], Some(missing.as_path()));
-    assert!(output.status.success());
+    let missing_answer: Output = cache_folders(&fixture, &[], Some(missing.as_path()));
+    assert!(missing_answer.status.success());
 }
 
 /// A path with a space,

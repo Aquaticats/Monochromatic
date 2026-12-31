@@ -213,32 +213,33 @@ fn cargo_answers_match_the_wrapper_cases_and_cargo_rules() {
     /* Relative values are resolved against the folder, as Cargo resolves
      * them against its working directory (`doc/book/src/reference/config.md`,
      * `build.target-dir`). */
-    let variable = from_pairs(&[("HOME", home_text.as_str()), ("CARGO_TARGET_DIR", "target")]);
-    let folders: Vec<CacheFolder> =
-        cache_folders(&variable, Platform::Unix, Some(folder.as_path()));
+    let target_variable =
+        from_pairs(&[("HOME", home_text.as_str()), ("CARGO_TARGET_DIR", "target")]);
+    let target_folders: Vec<CacheFolder> =
+        cache_folders(&target_variable, Platform::Unix, Some(folder.as_path()));
     assert_eq!(
-        folders
+        target_folders
             .iter()
             .find(|entry| return entry.owner == "cargo" && entry.kind == "build")
             .map(|entry| return entry.path.clone()),
         Some(folder.join("target"))
     );
     /* Cargo's registry cache sits under CARGO_HOME, whose default is HOME/.cargo. */
-    let variable = from_pairs(&[("HOME", home_text.as_str()), ("CARGO_HOME", "/cargo")]);
-    let folders: Vec<CacheFolder> =
-        cache_folders(&variable, Platform::Unix, Some(folder.as_path()));
+    let cargo_home_variable = from_pairs(&[("HOME", home_text.as_str()), ("CARGO_HOME", "/cargo")]);
+    let cargo_home_folders: Vec<CacheFolder> =
+        cache_folders(&cargo_home_variable, Platform::Unix, Some(folder.as_path()));
     assert_eq!(
-        folders
+        cargo_home_folders
             .iter()
             .find(|entry| return entry.owner == "cargo" && entry.kind == "registry")
             .map(|entry| return entry.path.clone()),
         Some(PathBuf::from("/cargo/registry"))
     );
-    let variable = from_pairs(&[("HOME", home_text.as_str())]);
-    let folders: Vec<CacheFolder> =
-        cache_folders(&variable, Platform::Unix, Some(folder.as_path()));
+    let default_variable = from_pairs(&[("HOME", home_text.as_str())]);
+    let default_folders: Vec<CacheFolder> =
+        cache_folders(&default_variable, Platform::Unix, Some(folder.as_path()));
     assert_eq!(
-        folders
+        default_folders
             .iter()
             .find(|entry| return entry.owner == "cargo" && entry.kind == "registry")
             .map(|entry| return entry.path.clone()),
@@ -324,11 +325,11 @@ fn pnpm_store_follows_pnpm_on_every_platform() {
         "packages: []\nstoreDir: ${HOME}/ws-store # comment\n",
     )
     .expect("write workspace");
-    let variable = from_pairs(&[("HOME", home_text.as_str())]);
-    let folders: Vec<CacheFolder> =
-        cache_folders(&variable, Platform::Unix, Some(nested.as_path()));
+    let workspace_variable = from_pairs(&[("HOME", home_text.as_str())]);
+    let workspace_folders: Vec<CacheFolder> =
+        cache_folders(&workspace_variable, Platform::Unix, Some(nested.as_path()));
     assert_eq!(
-        folders
+        workspace_folders
             .iter()
             .find(|entry| return entry.owner == "pnpm")
             .map(|entry| return entry.path.clone()),
@@ -339,10 +340,10 @@ fn pnpm_store_follows_pnpm_on_every_platform() {
         "packages: []\nstoreDir: relative-store\n",
     )
     .expect("rewrite workspace");
-    let folders: Vec<CacheFolder> =
-        cache_folders(&variable, Platform::Unix, Some(nested.as_path()));
+    let relative_folders: Vec<CacheFolder> =
+        cache_folders(&workspace_variable, Platform::Unix, Some(nested.as_path()));
     assert_eq!(
-        folders
+        relative_folders
             .iter()
             .find(|entry| return entry.owner == "pnpm")
             .map(|entry| return entry.path.clone()),
@@ -359,30 +360,33 @@ fn pnpm_store_follows_pnpm_on_every_platform() {
     )
     .expect("write config");
     let config_home_text: String = config_home.to_string_lossy().into_owned();
-    let variable = from_pairs(&[
+    let global_variable = from_pairs(&[
         ("HOME", home_text.as_str()),
         ("XDG_CONFIG_HOME", config_home_text.as_str()),
     ]);
     let outside: PathBuf = fixture.path().join("outside");
     std::fs::create_dir_all(outside.as_path()).expect("outside");
-    let folders: Vec<CacheFolder> =
-        cache_folders(&variable, Platform::Unix, Some(outside.as_path()));
+    let global_folders: Vec<CacheFolder> =
+        cache_folders(&global_variable, Platform::Unix, Some(outside.as_path()));
     assert_eq!(
-        folders
+        global_folders
             .iter()
             .find(|entry| return entry.owner == "pnpm")
             .map(|entry| return entry.path.clone()),
         Some(PathBuf::from("/global-config-store"))
     );
-    let variable = from_pairs(&[
+    let environment_variable = from_pairs(&[
         ("HOME", home_text.as_str()),
         ("XDG_CONFIG_HOME", config_home_text.as_str()),
         ("PNPM_CONFIG_STORE_DIR", "/env-store"),
     ]);
-    let folders: Vec<CacheFolder> =
-        cache_folders(&variable, Platform::Unix, Some(outside.as_path()));
+    let environment_folders: Vec<CacheFolder> = cache_folders(
+        &environment_variable,
+        Platform::Unix,
+        Some(outside.as_path()),
+    );
     assert_eq!(
-        folders
+        environment_folders
             .iter()
             .find(|entry| return entry.owner == "pnpm")
             .map(|entry| return entry.path.clone()),
