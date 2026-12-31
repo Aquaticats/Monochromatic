@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Matroska PCM has no CodecPrivate initialization record.
-//! RFC 9559 section 5.1.4.1.19 supplies the Audio fields.
+//! RFC 9559 section 5.1.4.1.29 supplies the Audio fields.
 //! The Matroska codec
 //! mappings for A_PCM/INT/LIT,
 //! A_PCM/INT/BIG and A_PCM/FLOAT/IEEE supply byte order.
