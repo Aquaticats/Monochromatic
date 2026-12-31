@@ -1,4 +1,4 @@
-// Monochromatic: omit the Layer II bit window and use the writer only in decoder tests.
+// Monochromatic: use the writer only in decoder tests.
 //! MSB-first bit I/O over the main-data byte stream.
 //!
 //! MP3 main data (scalefactors + Huffman symbols) is a tight bitstream read
@@ -125,6 +125,27 @@ impl<'a> BitReader<'a> {
         bits
     }
 
+
+    /// The bits from here on,
+    /// 57 of them or more,
+    /// at the top of a word:
+    /// zeros past the
+    /// end,
+    /// as [`peek`](Self::peek) has them.
+    #[inline]
+    pub(crate) fn window(&self) -> u64 {
+        let at = self.pos >> 3;
+        let word = if let Some(w) = self.data.get(at..).and_then(|d| d.first_chunk()) {
+            u64::from_be_bytes(*w)
+        } else {
+            let mut buf = [0u8; 8];
+            for (b, &d) in buf.iter_mut().zip(self.data.iter().skip(at)) {
+                *b = d;
+            }
+            u64::from_be_bytes(buf)
+        };
+        word << (self.pos & 7)
+    }
 
     /// Advance the bit cursor by `n` bits (after a [`peek`](Self::peek)).
     pub fn skip(&mut self, n: u32) {

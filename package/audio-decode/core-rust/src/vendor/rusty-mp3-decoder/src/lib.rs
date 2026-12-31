@@ -1,7 +1,7 @@
 //! Derived from rusty_mp3 1.9.0 by Mata Network,
 //! Apache-2.0.
 //! Modified for Monochromatic.
-//! Retain the Layer III frame decoder only.
+//! Retain the MPEG audio frame decoders only.
 //! The parent crate owns stream probing,
 //! tags,
 //! gapless playback and seeking.
@@ -15,6 +15,7 @@ mod dmath;
 pub mod error;
 pub mod frame;
 pub mod header;
+pub mod layer12;
 mod lanes;
 mod powers;
 pub mod tables;
