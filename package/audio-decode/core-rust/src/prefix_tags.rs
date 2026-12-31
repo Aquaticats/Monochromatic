@@ -44,6 +44,22 @@ pub struct ApeHeader {
     read_only: bool,
 }
 
+/// What:
+///     `little_endian_word` reads one four-byte little-endian field of a fixed APE record.
+///     `fixed` borrows the 32-byte record,
+///     and `from` is the field's byte offset.
+/// Why:
+///     Version,
+///     size,
+///     item count and flags are four adjacent little-endian words,
+///     and one helper keeps the slice conversion out of each field read.
+fn little_endian_word(
+    fixed: &[u8; RECORD],
+    from: usize,
+) -> u32 {
+    return u32::from_le_bytes(fixed[from..from + 4].try_into().expect("fixed APE field"));
+}
+
 /// The low bit is the optional read-only marker.
 /// Other low bits are reserved.
 fn record(
@@ -54,13 +70,10 @@ fn record(
     if !fixed.starts_with(APE) || fixed[24..] != [0; 8] {
         return None;
     }
-    let word = |from: usize| {
-        return u32::from_le_bytes(fixed[from..from + 4].try_into().expect("fixed APE field"));
-    };
-    let version = word(8);
-    let size = word(12);
-    let items = word(16);
-    let flags = word(20);
+    let version = little_endian_word(fixed, 8);
+    let size = little_endian_word(fixed, 12);
+    let items = little_endian_word(fixed, 16);
+    let flags = little_endian_word(fixed, 20);
     let paired = flags & CONTAINS_HEADER != 0;
     if version != 2000
         || (flags & IS_HEADER != 0) != header
@@ -129,7 +142,10 @@ fn checked(
     };
     input.seek(SeekFrom::Start(other))?;
     input.read_exact(&mut fixed)?;
-    return Ok(record(&fixed, !header).filter(|value| return value == &layout));
+    if record(&fixed, !header) == Some(layout) {
+        return Ok(Some(layout));
+    }
+    return Ok(None);
 }
 
 /// Validate a record while preserving an unrelated playback or metadata cursor.
@@ -210,18 +226,18 @@ fn scan(
         data = &data[..n - ID3V1];
     }
     let before = start + data.len() as u64;
-    let Some(footer) = data
-        .last_chunk::<RECORD>()
-        .and_then(|bytes| return record(bytes, false))
-    else {
+    let Some(last_record) = data.last_chunk::<RECORD>() else {
         return Ok(before);
     };
-    let Some(at) = before
-        .checked_sub(footer.bytes)
-        .filter(|&pos| return pos >= origin)
-    else {
+    let Some(footer) = record(last_record, false) else {
         return Ok(before);
     };
+    let Some(at) = before.checked_sub(footer.bytes) else {
+        return Ok(before);
+    };
+    if at < origin {
+        return Ok(before);
+    }
     if footer.has_header {
         input.seek(SeekFrom::Start(at))?;
         let mut header = [0; RECORD];

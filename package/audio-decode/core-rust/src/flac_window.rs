@@ -71,6 +71,15 @@ pub(super) struct Window {
     hint: usize,
 }
 
+/// What:
+///     `is_sync_byte` reports whether a borrowed byte is `0xff`,
+///     the first byte of a FLAC frame sync code.
+/// Why:
+///     A seek search skips bytes until this predicate finds the first possible header.
+fn is_sync_byte(byte: &u8) -> bool {
+    return *byte == 0xff;
+}
+
 /// Move a single window through the compressed audio data.
 impl Window {
     /// Use at most a verbatim block for the initial read,
@@ -125,10 +134,10 @@ impl Window {
         &mut self,
         count: usize,
     ) -> io::Result<()> {
-        self.offset = self
-            .offset
-            .checked_add(count as u64)
-            .ok_or_else(|| return invalid("FLAC frame byte offset overflow"))?;
+        let Some(offset) = self.offset.checked_add(count as u64) else {
+            return Err(invalid("FLAC frame byte offset overflow"));
+        };
+        self.offset = offset;
         self.first += count;
         return Ok(());
     }
@@ -254,7 +263,7 @@ impl Window {
                 self.fill(source, self.hint.max(MAX_HEADER * 2))?;
             }
             let data = self.available();
-            let Some(skip) = data.iter().position(|&byte| return byte == 0xff) else {
+            let Some(skip) = data.iter().position(is_sync_byte) else {
                 if data.is_empty() {
                     break;
                 }

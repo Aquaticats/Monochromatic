@@ -28,17 +28,20 @@ pub trait MediaSource: Read + Seek + Send + Sync {
 
 impl MediaSource for File {
     fn is_seekable(&self) -> bool {
-        return self
-            .metadata()
-            .is_ok_and(|metadata| return metadata.is_file());
+        return match self.metadata() {
+            Ok(metadata) => metadata.is_file(),
+            Err(_) => false,
+        };
     }
 
     fn byte_len(&self) -> Option<u64> {
-        return self
-            .metadata()
-            .ok()
-            .filter(|info| return info.is_file())
-            .map(|info| return info.len());
+        let Ok(metadata) = self.metadata() else {
+            return None;
+        };
+        if !metadata.is_file() {
+            return None;
+        }
+        return Some(metadata.len());
     }
 }
 
@@ -113,9 +116,13 @@ impl Window {
             self.end = Some(self.consumed);
             return Ok(0);
         }
-        self.consumed = self.consumed.checked_add(count as u64).ok_or_else(|| {
-            return io::Error::new(ErrorKind::InvalidData, "stream position overflow");
-        })?;
+        let Some(next) = self.consumed.checked_add(count as u64) else {
+            return Err(io::Error::new(
+                ErrorKind::InvalidData,
+                "stream position overflow",
+            ));
+        };
+        self.consumed = next;
         let kept = count.min(REPLAY_BYTES);
         let oldest = self.bytes.len().saturating_sub(REPLAY_BYTES - kept);
         self.bytes.drain(..oldest);
@@ -186,17 +193,22 @@ impl Seek for Window {
         let target = match to {
             SeekFrom::Start(position) => Some(position),
             SeekFrom::Current(delta) => self.position.checked_add_signed(delta),
-            SeekFrom::End(delta) => self
-                .end
-                .ok_or_else(|| {
-                    return io::Error::new(
+            SeekFrom::End(delta) => {
+                let Some(end) = self.end else {
+                    return Err(io::Error::new(
                         ErrorKind::Unsupported,
                         "the end of the stream is unknown",
-                    );
-                })?
-                .checked_add_signed(delta),
-        }
-        .ok_or_else(|| return io::Error::new(ErrorKind::InvalidInput, "seek outside the stream"))?;
+                    ));
+                };
+                end.checked_add_signed(delta)
+            }
+        };
+        let Some(target) = target else {
+            return Err(io::Error::new(
+                ErrorKind::InvalidInput,
+                "seek outside the stream",
+            ));
+        };
         if target < self.consumed - self.bytes.len() as u64 {
             return Err(io::Error::new(
                 ErrorKind::Unsupported,

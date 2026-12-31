@@ -73,6 +73,15 @@ impl Padding {
 /// even when all those bytes fall in a run of leading file padding.
 const LENGTH_ZEROS: usize = size_of::<u32>() - 1;
 
+/// What:
+///     `is_nonzero` reports whether a borrowed byte is not zero.
+/// Why:
+///     Both the signature window and the padding chunk scan use the same
+///     predicate to find the first non-zero byte through `position`.
+fn is_nonzero(byte: &u8) -> bool {
+    return *byte != 0;
+}
+
 fn find(
     input: &mut (impl Read + Seek),
     mut offset: u64,
@@ -102,10 +111,7 @@ fn find(
             continue;
         }
         // Scan only padding, never arbitrary payload for an accidental frame sync.
-        let mut zeros = bytes
-            .iter()
-            .position(|byte| return *byte != 0)
-            .unwrap_or(bytes.len());
+        let mut zeros = bytes.iter().position(is_nonzero).unwrap_or(bytes.len());
         if zeros == SIGNATURE {
             // Read at most one KiB at a time from a damaged all-zero source.
             let mut chunk = [0; 1024];
@@ -123,16 +129,20 @@ fn find(
                     Err(error) if error.kind() == ErrorKind::Interrupted => continue,
                     Err(error) => return Err(error),
                 };
-                if let Some(nonzero) = chunk[..count].iter().position(|byte| return *byte != 0) {
+                if let Some(nonzero) = chunk[..count].iter().position(is_nonzero) {
                     zeros += nonzero;
                     break;
                 }
                 zeros += count;
             }
         }
-        offset = offset.checked_add(zeros as u64).ok_or_else(|| {
-            return io::Error::new(ErrorKind::InvalidData, "padding offset overflow");
-        })?;
+        let Some(next) = offset.checked_add(zeros as u64) else {
+            return Err(io::Error::new(
+                ErrorKind::InvalidData,
+                "padding offset overflow",
+            ));
+        };
+        offset = next;
         input.seek(SeekFrom::Start(offset))?;
         input.read_exact(&mut bytes)?;
         // Restore length bytes only when the next signature really is
