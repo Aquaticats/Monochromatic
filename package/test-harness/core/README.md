@@ -119,6 +119,9 @@ and is removed when the file ends,
 including when it fails;
 a killed file leaves only that folder.
 `DBUS_SESSION_BUS_ADDRESS` is removed and `XDG_RUNTIME_DIR` is a fresh folder.
+`CARGO_HOME` and `RUSTUP_HOME` keep naming the folders of the real home,
+also when they were not set before:
+they hold the machine's Rust tools and nothing of the person.
 A package without the setting runs as before.
 
 The test file must import the harness before any other runtime import,
@@ -130,6 +133,8 @@ and for one started by hand with `node`.
 The harness export `realHomePath(relativePath)` returns a path in the real home,
 so a test that needs something real there names it in its file with that one call;
 the folder itself is not copied or changed.
+`realRuntimeDirectory()` does the same for the real `XDG_RUNTIME_DIR`,
+for a test that has to reach the person's service manager.
 
 ## Scratch root and temporary directories
 

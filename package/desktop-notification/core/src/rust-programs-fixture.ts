@@ -4,7 +4,6 @@
  @module
  */
 
-import { realHomePath, } from '@monochromatic-dev/test-harness-core/ts';
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { join, } from 'node:path';
@@ -68,12 +67,6 @@ async function builtPrograms(args: readonly string[],): Promise<unknown> {
       ...args,
     ],
     {
-      env: {
-        ...process.env,
-        // The locked toolchain and the fetched crates live in rustup's and cargo's real home folders, which the empty home does not have.
-        CARGO_HOME: realHomePath('.cargo',),
-        RUSTUP_HOME: realHomePath('.rustup',),
-      },
       stdio: [
         'ignore',
         'pipe',
