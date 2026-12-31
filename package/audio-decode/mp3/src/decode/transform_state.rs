@@ -24,7 +24,9 @@
 //!     The decoder's state divides cleanly into an ENTROPY half (the bit reservoir,
 //!     side info and Huffman work) and this TRANSFORM half.
 //!     Nothing is shared between them,
-//!     which is what let the upstream crate run the two stages as a pipeline on separate threads.
+//!     which is why the two stages can own separate state;
+//!     in this repository the shared player calls [`super::frame_decoder::Mp3Decode::decode_frame`],
+//!     which runs both stages in one call.
 //! Gotcha:
 //!     The synthesis history is a ring whose newest position is stored in `synth_head`.
 //!     A mono granule advances only channel 0's head,
@@ -115,7 +117,7 @@ use super::{
 ///     scalefactors and requantize),
 ///     while the IMDCT overlap and synthesis FIFO belong to the TRANSFORM stage.
 ///     Nothing is shared,
-///     which is what lets the two stages run as a pipeline on separate threads in the upstream crate.
+///     which is why the two stages can own separate state and why their files are separate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -321,13 +323,15 @@ impl TransformState {
     }
 
     /// FACTORED selects the AArch64 fast path.
-    /// The original bitwise reference remains selectable by the upstream tests.
+    /// The original bitwise reference stays selectable by the oracle tests in `decode_tests.rs`,
+    /// which call this method with `FACTORED = false`.
     /// Stage 2 for one granule:
     /// alias reduction → hybrid IMDCT → polyphase synthesis,
     /// appending interleaved PCM.
     /// Sequential per channel (the overlap
     /// and FIFO carry across granules),
-    /// which is why the pipeline parallelises ACROSS stages rather than across granules.
+    /// so granules must run in order;
+    /// a pipeline could parallelise across stages rather than across granules.
     ///
     /// What:
     ///     `fn granule_to_pcm<FACTORED>(gi, spectrum, channels, pcm)` runs one granule through the three transform passes
@@ -340,7 +344,7 @@ impl TransformState {
     /// Why:
     ///     The overlap tail and synthesis ring carry from granule to granule,
     ///     so granules run sequentially per channel;
-    ///     that is why the upstream pipeline parallelises across stages rather than across granules.
+    ///     so granules run in order and a pipeline could parallelise across stages instead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

@@ -303,8 +303,9 @@ pub fn decode(
     } else {
         // MPEG-2/2.5 (LSF): bit-lengths + per-group band counts are DERIVED from
         // scalefac_compress (no fixed table), and there's one granule/frame so no
-        // scfsi reuse. Non-intensity channels only (the i_stereo right channel uses
-        // a different derivation — not emitted here, and rare).
+        // scfsi reuse.
+        // Non-intensity channels use `lsf_scale_params`; the i_stereo right channel uses
+        // `lsf_scale_params_intensity` below.
         //
         // LSF decode is BIT-EXACT vs FFmpeg (and minimp3): long + short, 77–81 dB across
         // sine/piano/vocal. This scheme fixed the scalefactors (was −5.9 dB / broken); the

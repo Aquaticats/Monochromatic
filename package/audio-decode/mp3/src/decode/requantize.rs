@@ -610,8 +610,9 @@ pub(crate) fn short_runs(
 ///     `nz` is the rzero boundary:
 ///     the index past the last coefficient Huffman decoded.
 /// Why:
-///     The upstream two-pass path keeps this full clear and write as a reference;
-///     the live decoder uses [`apply_coded`] onto a spectrum it already knows is zero above the touched range.
+///     The test `fused_dequant_matches_two_pass` in `huffman.rs` uses this full clear-and-write path as its reference;
+///     the live decode path through `super::entropy_stage::entropy` uses [`apply_coded`]
+///     onto a spectrum it already knows is zero above the touched range.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
