@@ -167,13 +167,7 @@ pub(super) fn read<R: Read>(pages: &mut Pages<R>) -> io::Result<OpusHeader> {
     if !header_ends(&id)? {
         return Err(invalid("OpusHead must fit on the first Ogg page"));
     }
-    let parsed = OpusHead::parse(&id.body).map_err(|_| return invalid("Invalid OpusHead packet"))?;
-    if parsed.mapping_family != 0 {
-        return Err(io::Error::new(
-            io::ErrorKind::Unsupported,
-            "Ogg Opus playback requires channel mapping family zero",
-        ));
-    }
+    let header = OpusHeader::parse(&id.body)?;
     // A separate cursor lends the reader back immediately after the header.
     Comments {
         pages,
@@ -183,10 +177,29 @@ pub(super) fn read<R: Read>(pages: &mut Pages<R>) -> io::Result<OpusHeader> {
         total_bytes: 0,
     }
     .finish()?;
-    return Ok(OpusHeader {
-        channels: parsed.channel_count,
-        pre_skip: parsed.pre_skip,
-        input_rate: parsed.input_sample_rate,
-        output_gain_q8: parsed.output_gain_q7_8,
-    });
+    return Ok(header);
+}
+
+impl OpusHeader {
+    /// What:
+    /// Parse the Opus identification record shared by Ogg and Matroska.
+    /// Why:
+    /// Use the same channel and gain interpretation in both readers.
+    /// In TypeScript,
+    /// `const header = OpusHeader.parse(bytes)`.
+    pub(crate) fn parse(bytes: &[u8]) -> io::Result<Self> {
+        let parsed = OpusHead::parse(bytes).map_err(|_| return invalid("Invalid OpusHead packet"))?;
+        if parsed.mapping_family != 0 {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "Opus playback requires channel mapping family zero",
+            ));
+        }
+        return Ok(Self {
+            channels: parsed.channel_count,
+            pre_skip: parsed.pre_skip,
+            input_rate: parsed.input_sample_rate,
+            output_gain_q8: parsed.output_gain_q7_8,
+        });
+    }
 }

@@ -69,7 +69,7 @@ impl Packet {
     /// A broken time field in one packet would shift the entire page.
     /// In TypeScript,
     /// `duration = frameCount * frameTenthsMs * rate / 10000`.
-    fn parse(data: Vec<u8>) -> io::Result<Self> {
+    pub(crate) fn parse(data: Vec<u8>) -> io::Result<Self> {
         let parsed = OpusPacket::parse(&data).map_err(|_| return invalid("Invalid Opus packet"))?;
         // RFC 6716 section 3.2.5 caps the packet at 120 ms, or 1,200 tenths.
         const TENTHS_PER_SECOND: u32 = 10_000;
