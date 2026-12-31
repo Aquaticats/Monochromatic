@@ -7,12 +7,14 @@ import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
+import dev.monochromatic.musicplayer.AnalysisFailures
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
@@ -20,6 +22,7 @@ import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.trackUriAt
 import org.junit.Assert.assertEquals
@@ -154,17 +157,89 @@ class UnplayableRowWiringTest {
         }
         composeTestRule.onAllNodes(
             hasText(titleOf(1)) and hasText(UNPLAYABLE_LINE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
-        ).fetchSemanticsNodes()
+        ).assertCountEquals(1)
         assertEquals("only the damaged row loses its old line", 3, countNodesWithText("mp3"))
         val tree = nodesOf(rootView())
-        val rowWithMark = tree.filter { node -> textsUnder(tree, node).contains(UNPLAYABLE_LINE) }
-        assertTrue("TalkBack receives the unplayable words: ${tree.map { it.info.text }}", rowWithMark.isNotEmpty())
+        val rowWithMark = tree.filter { node -> node.info.isClickable && textsUnder(tree, node).contains(titleOf(1)) }
+        assertEquals("one clickable row carries the damaged title", 1, rowWithMark.size)
         assertTrue(
-            "the mark reaches TalkBack with the row's title",
-            rowWithMark.any { node ->
-                val texts = textsUnder(tree, node)
-                texts.contains(titleOf(1)) && texts.contains(UNPLAYABLE_LINE)
-            },
+            "the mark reaches TalkBack with the row's title: ${textsUnder(tree, rowWithMark.single())}",
+            textsUnder(tree, rowWithMark.single()).contains(UNPLAYABLE_LINE),
         )
+    }
+
+    /** A measurement that now carries a peak clears the mark, as a successful measurement does on desktop. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aSuccessfulMeasurementClearsTheRowMark() {
+        controller.openLibrary(alpha(count = 4))
+        engine.unreadable += controller.trackUriAt(1)
+        controller.playIndex(0)
+        showHost()
+        change { controller.handleNaturalEnd() }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            countNodesWithText(UNPLAYABLE_LINE) == 1
+        }
+        change {
+            controller.mergeMeasures(
+                mapOf(
+                    controller.trackUriAt(1) to
+                        TrackMeasure(durationSec = 12.0, peakDbtp = -1.5, peakExact = true),
+                ),
+            )
+        }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countNodesWithText(UNPLAYABLE_LINE) == 0 }
+        assertEquals("every row shows its own line again", 4, countNodesWithText("mp3"))
+    }
+
+    /** A tapped song that cannot be played keeps its in-app answer and also marks its row. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aTappedDamagedSongMarksItsRow() {
+        controller.openLibrary(alpha(count = 4))
+        engine.unreadable += controller.trackUriAt(1)
+        showHost()
+        change { controller.activateRow(1, autoPlayOnSelect = false) }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            countNodesWithText(UNPLAYABLE_LINE) == 1
+        }
+        composeTestRule.onAllNodes(
+            hasText(titleOf(1)) and hasText(UNPLAYABLE_LINE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+        ).assertCountEquals(1)
+    }
+
+    /** A file whose analysis failed marks its row, and a measurement with a peak clears that mark too. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun anAnalysisFailureMarksItsRowUntilAMeasurementHasAPeak() {
+        controller.openLibrary(alpha(count = 4))
+        showHost()
+        val damagedUri: String = controller.trackUriAt(1)
+        change { AnalysisFailures.rememberFailedUris(listOf(damagedUri)) }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            countNodesWithText(UNPLAYABLE_LINE) == 1
+        }
+        composeTestRule.onAllNodes(
+            hasText(titleOf(1)) and hasText(UNPLAYABLE_LINE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+        ).assertCountEquals(1)
+        change {
+            controller.mergeMeasures(
+                mapOf(damagedUri to TrackMeasure(durationSec = 12.0, peakDbtp = -1.5, peakExact = true)),
+            )
+        }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countNodesWithText(UNPLAYABLE_LINE) == 0 }
+    }
+
+    /** Another whole library forgets the old marks, as a newly opened list does on desktop. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aNewLibraryForgetsTheRowMark() {
+        controller.openLibrary(alpha(count = 4))
+        engine.unreadable += controller.trackUriAt(1)
+        controller.playIndex(0)
+        showHost()
+        change { controller.handleNaturalEnd() }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            countNodesWithText(UNPLAYABLE_LINE) == 1
+        }
+        change { controller.openLibrary(alpha(count = 4)) }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countNodesWithText(UNPLAYABLE_LINE) == 0 }
+        assertEquals("every row shows its own line in the new list", 4, countNodesWithText("mp3"))
     }
 }

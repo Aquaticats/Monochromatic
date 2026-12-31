@@ -308,6 +308,18 @@ fun trackListEntries(
     }
 }
 
+// What:     `internal const val UNPLAYABLE_ROW_TEXT: String = "Can't be played"` is the second line of a track row
+//           whose song could not be played.
+// Why:      D122 gives this wording on the desktop and makes the row mark the only in-window sign of such a file, so
+//           Android's row says the same words in its own second line.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const UNPLAYABLE_ROW_TEXT = "Can't be played";
+// ```
+/** Second line shown for a song that could not be played, as on the desktop (D122). */
+internal const val UNPLAYABLE_ROW_TEXT: String = "Can't be played"
+
 // What:     `fun supportingLineOf(displayPath: String, measure: TrackMeasure?, template: String): String?` gives the
 //           supporting line of one track row.
 // Why:      A row's line depends only on its own path, its own measure and the template, so a row can compute its
@@ -321,11 +333,17 @@ fun trackListEntries(
 /**
  * Supporting line of one track row from its display path and measure, or null when the template shows nothing.
  * A non-null [folderOverride] replaces the folder field; an empty text means no folder is known for the song.
+ * An [unplayable] track's line is [UNPLAYABLE_ROW_TEXT] regardless of the template and folder.
  */
 fun supportingLineOf(
     displayPath: String,
     measure: TrackMeasure?,
     template: String,
     folderOverride: String? = null,
+    unplayable: Boolean = false,
 ): String? =
-    supportingLineFor(ParsedTemplateCache.parsedFor(template), trackFieldsFor(displayPath, measure, folderOverride))
+    if (unplayable) {
+        UNPLAYABLE_ROW_TEXT
+    } else {
+        supportingLineFor(ParsedTemplateCache.parsedFor(template), trackFieldsFor(displayPath, measure, folderOverride))
+    }

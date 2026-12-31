@@ -761,6 +761,11 @@ fun playerHost(
             pageItems = state.pageItems,
             template = trackRowsTemplate,
             measureOf = { index -> controller.uriAt(index)?.let { uri -> controller.uiState.measures[uri] } },
+            unplayableOf = { index ->
+                controller.uriAt(index)?.let { uri ->
+                    uri in controller.uiState.unplayable || uri in AnalysisFailures.failedUris
+                } ?: false
+            },
             folderNameAt = virtualFolderNames?.let { names ->
                 { index: Int -> controller.uriAt(index)?.let { uri -> names[uri] } ?: "" }
             },

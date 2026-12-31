@@ -590,6 +590,41 @@ class PlayerController(
     /** The failed loads of the walk in progress, which the next load begun afresh forgets. */
     private val unplayableWalk: UnplayableWalk = UnplayableWalk()
 
+    // What:     `private var unplayableUris: Set<String> = emptySet()` names tracks whose row says they cannot be
+    //           played.
+    // Why:      D122 keeps the row's second line as the only in-window sign of such a file; a successful open, a
+    //           fresh measurement with a peak, or a new list forgets the entry as on the desktop.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private unplayableUris: Set<string> = new Set();
+    // ```
+    /** URIs of tracks whose row says they cannot be played. */
+    private var unplayableUris: Set<String> = emptySet()
+
+    /** Records that the file of [uri] could not be opened, so its row says so (D122). */
+    private fun markUnplayable(uri: String) {
+        if (uri in unplayableUris) {
+            return
+        }
+        unplayableUris = unplayableUris + uri
+        uiState = uiState.copy(unplayable = unplayableUris)
+    }
+
+    /** Forgets that the files at [uris] could not be played, as a successful decode or measurement does on desktop. */
+    internal fun forgetUnplayable(uris: Collection<String>) {
+        if (uris.isEmpty() || unplayableUris.isEmpty()) {
+            return
+        }
+        /** The marks whose tracks are not in [uris]. */
+        val kept: Set<String> = unplayableUris.filterTo(LinkedHashSet()) { uri -> uri !in uris }
+        if (kept.size == unplayableUris.size) {
+            return
+        }
+        unplayableUris = kept
+        uiState = uiState.copy(unplayable = unplayableUris)
+    }
+
     /**
      * Records the artist tag of [uri] and republishes the media session so its notification shows the artist line.
      *
@@ -985,6 +1020,10 @@ class PlayerController(
                 }
                 return@setOnLoadFailed
             }
+            // A chosen file that cannot be opened keeps its in-app answer and its row mark (D122, D128).
+            if (reason != LoadFailure.TIMED_OUT) {
+                markUnplayable(uri)
+            }
             // Forget the failed track as loaded, so Play loads it again instead of resuming the previous track.
             if (behind) {
                 openingUri = null
@@ -1005,6 +1044,9 @@ class PlayerController(
                 heldForVolume = null
                 reloading = null
             }
+            // A file that opened decodes again, so its row no longer says it cannot be played (D122).
+            forgetUnplayable(listOf(uri))
+            AnalysisFailures.forgetFailedUris(listOf(uri))
             loadedUri = uri
             detachedDisplayPath = null
             // What:     `earlySavedRestore = null` forgets the early restore whose track has now opened.
@@ -1181,7 +1223,7 @@ class PlayerController(
      * Opens a library that was built off the main thread: swaps it in, clears the selection and the loading flag.
      * Search is indexed from it only when [feedSearch] is true, because a streaming scan feeds it batch by batch.
      */
-    fun openBuilt(built: BuiltLibrary, feedSearch: Boolean) {
+    fun openBuilt(built: BuiltLibrary, feedSearch: Boolean, whole: Boolean = true) {
         // Read from the list that is about to go, as the new one may not hold the loaded track (yet).
         // What:     `?.let { ... }` runs the block only for a loaded track, `?.displayPath` reads on only when the
         //           list has it, and `?:` gives the resumed track's saved name otherwise.
@@ -1198,7 +1240,7 @@ class PlayerController(
         val loading: Boolean = isLoading
         // Before the list, so the owner knows this is the whole list and not a part still arriving.
         isLoading = false
-        installParts(built)
+        installParts(built, whole)
         // What:     `pendingSavedSelection = null` drops a saved track that waited for an earlier folder's walk.
         // Why:      opening another library clears the selection, and no later walk restores the old folder's track;
         //           a place that arrived while the kept list was still arriving waits for this list.
@@ -1290,9 +1332,14 @@ class PlayerController(
     // }
     // ```
     /** Adopts the URIs, queue, pages and page lookup of [built]. */
-    private fun installParts(built: BuiltLibrary) {
+    private fun installParts(built: BuiltLibrary, whole: Boolean = true) {
         installedLists += 1
         libraryUnavailable = false
+        // A whole new list, including another folder's empty one, forgets row marks as desktop does (D122).
+        if (whole) {
+            unplayableUris = emptySet()
+            AnalysisFailures.forgetAllFailedUris()
+        }
         // The list's columns are what is known of each song's file; the playing song keeps its facts if it leaves.
         HeldTrackFacts.hold(this, (built.uris as? PackedUris)?.packed, playing = loadedUri)
         uris = built.uris
@@ -1482,7 +1529,7 @@ class PlayerController(
     private fun restoreSelectedTrack(built: BuiltLibrary, session: Session, feedSearch: Boolean) {
         // Before the list, so the owner knows this is the whole list and not a part still arriving.
         isLoading = false
-        installParts(built)
+        installParts(built, whole = true)
         if (feedSearch) {
             searchHost?.libraryReplaced(built.displayPaths, built.uris)
         }
@@ -1776,7 +1823,7 @@ class PlayerController(
     // }
     // ```
     /** Reconciles with a library that was built off the main thread; see [reconcileLibrary]. */
-    fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean, followCurrent: Boolean = true) {
+    fun reconcileBuilt(built: BuiltLibrary, feedSearch: Boolean, followCurrent: Boolean = true, whole: Boolean = true) {
         /** URI of the loaded track before the swap. */
         val playingUri: String? = loadedUri
         /** URI of the track still opening behind the loaded one before the swap, or null. */
@@ -1787,7 +1834,7 @@ class PlayerController(
         val selectedPath: String? = selectedUri?.let { uri -> trackAt(indexOfUri(uri))?.displayPath }
         /** Whether the selected track was sounding. */
         val wasPlaying: Boolean = isPlaying
-        installParts(built)
+        installParts(built, whole)
         if (feedSearch) {
             searchHost?.libraryReplaced(built.displayPaths, built.uris)
         }
@@ -2912,6 +2959,16 @@ class PlayerController(
         if (updates.isEmpty()) {
             return
         }
+        // A track whose measurement now has a peak decodes again, so its row mark goes as on desktop (D113, D122).
+        /** URIs of tracks whose update carries a peak. */
+        val decoded: MutableSet<String> = LinkedHashSet()
+        for ((uri, measure) in updates) {
+            if (measure.peakDbtp != null) {
+                decoded += uri
+            }
+        }
+        forgetUnplayable(decoded)
+        AnalysisFailures.forgetFailedUris(decoded)
         uiState = uiState.copy(measures = boundedMeasures(uiState.measures, updates, keep = loadedUri))
     }
 
@@ -3483,6 +3540,11 @@ class PlayerController(
     // ```
     /** Passes the unreadable track [uri] by loading the next one the move would have reached, and reports it. */
     private fun walkPastUnplayable(uri: String, reason: LoadFailure, whilePlaying: Boolean = false) {
+        // The file could not be opened, so its row says so even when the notification cannot be posted (D122, D123).
+        // A timeout says the music library did not answer, not that this file is broken.
+        if (reason != LoadFailure.TIMED_OUT) {
+            markUnplayable(uri)
+        }
         /** Whether the failed track was opening behind the shown one, which therefore goes on. */
         val behind: Boolean = uri == openingUri
         if (!behind) {
@@ -3963,6 +4025,7 @@ class PlayerController(
             // ```
             loading = isLoading,
             libraryUnavailable = libraryUnavailable,
+            unplayable = unplayableUris,
         )
         prepareNextAhead()
         // What:     `onStateChanged?.invoke()` SAFE-CALLs `.invoke()` on the nullable

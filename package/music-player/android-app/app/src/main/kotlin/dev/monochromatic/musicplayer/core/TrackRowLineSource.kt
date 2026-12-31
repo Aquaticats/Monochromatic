@@ -33,17 +33,22 @@ package dev.monochromatic.musicplayer.core
  *     tracks state reads (a Compose composition) learns of a change to that measure through this call
  * @param folderNameAt folder a row's song lies in as its provider tells it, or null when that is not part of a
  *     virtual folder; an empty text means the provider told none, which shows nothing invented
+ * @param unplayableOf answers whether the track at a load-order index could not be played, so its row says so
  */
 class TrackRowLineSource(
     private val template: String,
     private val pathOf: (Int) -> String?,
-    private val measureOf: (Int) -> TrackMeasure?,
     private val folderNameAt: ((Int) -> String?)? = null,
+    private val unplayableOf: (Int) -> Boolean = { false },
+    private val measureOf: (Int) -> TrackMeasure?,
 ) {
     /** Returns the supporting line of the row at [indexInLibrary], or null when the template shows nothing for it. */
     fun lineOf(indexInLibrary: Int, knownPath: String? = null): String? {
         /** Display path of the row, or null when the index is not on this page. */
         val displayPath: String = knownPath ?: pathOf(indexInLibrary) ?: return null
+        if (unplayableOf(indexInLibrary)) {
+            return UNPLAYABLE_ROW_TEXT
+        }
         /** The row's measure, read once for every evaluation of its line. */
         val measure: TrackMeasure? = measureOf(indexInLibrary)
         /** Folder the provider told for this row, when this source is a virtual folder. */
@@ -92,6 +97,7 @@ class TrackRowLineSource(
             pageItems: List<PageEntry>,
             template: String,
             folderNameAt: ((Int) -> String?)? = null,
+            unplayableOf: (Int) -> Boolean = { false },
             measureOf: (Int) -> TrackMeasure?,
         ): TrackRowLineSource = TrackRowLineSource(
             template = template,
@@ -100,8 +106,9 @@ class TrackRowLineSource(
                 val position: Int = pageItems.positionOfTrack(index)
                 if (position < 0) null else pageItems[position].name
             },
-            measureOf = measureOf,
             folderNameAt = folderNameAt,
+            unplayableOf = unplayableOf,
+            measureOf = measureOf,
         )
     }
 }

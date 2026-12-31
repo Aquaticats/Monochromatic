@@ -2840,9 +2840,10 @@ on its own low-importance channel `analysis-failure`,
 and tapping it opens the app.
 When it cannot be posted (the notification permission is denied,
 notifications or the channel are off,
-or the post fails) nothing is shown in the app:
-one warning without file names goes to the log,
-and the file keeps no row mark.
+or the post fails) no notification is shown:
+one warning without file names goes to the log.
+The failed file's row still says "Can't be played" in its second line,
+as on the desktop (D122).
 The tap-time message `Could not play <file>` stays in the app.
 The measures that the open page shows are read again when the analysis measured their tracks (`MeasureInvalidation`).
 
