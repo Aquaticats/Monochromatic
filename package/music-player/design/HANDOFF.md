@@ -370,7 +370,9 @@ The phone and both installed players were left as found.
 ## Presentation policy correction (2026-09-09)
 
 The user withdrew the general requirement to display HTML in a visible browser window.
-Keep building self-contained review forms and verifying their rendered content and interactions.
+Keep building review forms that are self-contained except for their images,
+video and audio,
+and verifying their rendered content and interactions.
 Headless browser verification is valid;
 window activation,
 minimization,
@@ -1402,9 +1404,9 @@ The project holds itself to these working standards:
    and the correction that "no chips" meant the styling and not the wrapped layout.
    Write that field into the form first,
    so it cannot be dropped at the end.
-- **Every design-question round is one self-contained HTML form**.
-  Embed its visual candidates,
-   pros,
+- **Every design-question round is one HTML form that links its pictures**.
+  Show its visual candidates from image files beside it;
+  put in the form its pros,
    cons,
    ranked recommendation and free-text field;
   require no external stylesheet,

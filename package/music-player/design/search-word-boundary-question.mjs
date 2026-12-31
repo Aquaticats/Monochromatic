@@ -4,7 +4,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-// Embed only status-sanitized native Fold frames; leave raw capture metadata in private scratch.
+// Show only status-sanitized native Fold frames; leave raw capture metadata in private scratch.
 const root = process.cwd();
 const render = join(
   root,
@@ -56,7 +56,7 @@ const captures = Object.fromEntries([
     }
     return [
       variant,
-      `data:image/png;base64,${png.toString('base64')}`
+      `../render/${name}`
     ];
   }))
 ]));
@@ -69,7 +69,7 @@ if (command === 'build') {
   if (template.split('__WORD_BOUNDARY_CAPTURES__')
     .length
     !== 2) {
-    throw new Error('Expected one embedded word-boundary capture slot.');
+    throw new Error('Expected one word-boundary capture slot.');
   }
   writeFileSync(
     outputFile,
@@ -97,7 +97,7 @@ if (command === 'build') {
         end
       )),
     ) !== JSON.stringify(captures))) {
-    throw new Error('Embedded word-boundary frames differ from native sanitized evidence.');
+    throw new Error('Word-boundary frames named by the page differ from native sanitized evidence.');
   }
   for (const marker of [
     'D59',

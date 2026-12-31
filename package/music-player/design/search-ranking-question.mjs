@@ -4,7 +4,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-// Embed only the sanitized aligned native evidence, never raw status-bearing captures.
+// Show only the sanitized aligned native evidence, never raw status-bearing captures.
 const root = process.cwd();
 const render = join(
   root,
@@ -68,7 +68,7 @@ const captures = Object.fromEntries([
         }
         return [
           position,
-          `data:image/png;base64,${png.toString('base64')}`
+          `../render/${name}`
         ];
       }))
     ]))
@@ -107,7 +107,7 @@ const highlightCaptures = Object.fromEntries([
     }
     return [
       scheme,
-      `data:image/png;base64,${png.toString('base64')}`
+      `../render/${name}`
     ];
   }))
 ]));
@@ -155,7 +155,7 @@ if (command === 'build') {
         end
       )),
     ) !== JSON.stringify(captures))) {
-    throw new Error('Embedded ranking rasters differ from the sanitized aligned Fold sources.');
+    throw new Error('Ranking rasters named by the page differ from the sanitized aligned Fold sources.');
   }
   const highlightBegin = html.indexOf('const highlightCaptures = ');
   const highlightEnd = html.indexOf(
@@ -170,10 +170,9 @@ if (command === 'build') {
         highlightEnd
       )),
     ) !== JSON.stringify(highlightCaptures))) {
-    throw new Error('Embedded light/dark OS-accent highlights differ from sanitized native sources.');
+    throw new Error('Light/dark OS-accent highlights named by the page differ from sanitized native sources.');
   }
   for (const required of [
-    'D58',
     'D59',
     'OKLCH',
     'Scope D',

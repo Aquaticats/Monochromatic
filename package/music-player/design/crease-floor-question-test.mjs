@@ -14,7 +14,7 @@ import { join } from 'node:path';
 const scratchBase = join(import.meta.dirname, 'node_modules', '.monochromatic', 'music-player-design');
 mkdirSync(scratchBase, { recursive: true });
 
-//region The E2 floor review's count is the cohort it actually embeds, as the build and the validate message both say
+//region The E2 floor review's count is the cohort it actually shows, as the build and the validate message both say
 const root = process.cwd();
 const fixture = mkdtempSync(join(scratchBase, 'crease-floor-review-'));
 const questions = join(fixture, 'questions');
@@ -47,20 +47,20 @@ function invoke(command) {
   });
 }
 // The cohort size comes from the built page, never from a number written into this test.
-const embeddedCount = () => new Set(
-  [...readFileSync(output, 'utf8').matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/gu)]
+const shownCount = () => new Set(
+  [...readFileSync(output, 'utf8').matchAll(/"(render\/[^"]+\.png)"/gu)]
     .map(match => match[1])
 ).size;
 try {
   const build = invoke('build');
   if (build.status !== 0) throw new Error(`E2 fixture build failed: ${build.stderr}`);
-  const count = embeddedCount();
+  const count = shownCount();
   if (count !== floors.length * states.length) {
-    throw new Error(`E2 review embeds ${count} distinct captures; the fixture copies ${floors.length * states.length}.`);
+    throw new Error(`E2 review shows ${count} distinct captures; the fixture copies ${floors.length * states.length}.`);
   }
   const built = `${count} native player/Search E2 states`;
   if (!(namesCount(build.stdout, count) && build.stdout.includes('native player/Search E2 states'))) {
-    throw new Error(`Build message does not name the ${count} captures it embeds: ${build.stdout.trim()}`);
+    throw new Error(`Build message does not name the ${count} captures it shows: ${build.stdout.trim()}`);
   }
   const untouched = invoke('validate');
   if (untouched.status !== 0) throw new Error(`Committed E2 review did not validate: ${untouched.stderr}`);
@@ -72,7 +72,7 @@ try {
   if (!(namesCount(diagnostic, count) && diagnostic.includes('sanitized native captures'))) {
     throw new Error(`Validate message does not name the ${count} captures it compares: ${diagnostic}`);
   }
-  console.log(`E2 floor review: ${count} embedded captures are named by the build message and by the validate message.`);
+  console.log(`E2 floor review: ${count} captures are named by the build message and by the validate message.`);
 } finally {
   rmSync(fixture, { recursive: true, force: true });
 }

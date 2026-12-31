@@ -14,12 +14,17 @@
 
 //region Constants
 
-// Literal that opens an embedded base64 PNG payload inside a `data:` URL.
-const PNG_DATA_URL_PREFIX = 'data:image/png;base64,';
+// Opens a double-quoted attribute value.
+const ATTRIBUTE_VALUE_OPEN = '="';
 
-// Characters the base64 alphabet adds to the ASCII letters and digits: the two extra symbols and the padding
-// character.
-const BASE64_SYMBOLS = '+/=';
+// Attributes a review names an image in.
+const IMAGE_ATTRIBUTES = [
+  'src',
+  'srcset'
+];
+
+// Ending of every PNG file name.
+const PNG_FILE_SUFFIX = '.png';
 
 // Fixed head every search-filename capture name starts with.
 const SEARCH_FILENAME_CAPTURE_PREFIX = 'search-filename-';
@@ -102,59 +107,55 @@ export function containsAnyLiteral({ text, candidates, ignoreAsciiCase }) {
 
 //endregion ASCII case folding
 
-//region Base64 payloads
+//region Image references
 
-// Whether one UTF-16 code unit belongs to the base64 alphabet.
-function isBase64Character({ character }) {
-  if (character === '')
-    return false;
-  if ((character >= 'A') && (character <= 'Z'))
-    return true;
-  if ((character >= 'a') && (character <= 'z'))
-    return true;
-  if ((character >= '0') && (character <= '9'))
-    return true;
-  return BASE64_SYMBOLS.includes(character);
+// Whether the attribute whose `="` starts at `at` is named `name`: the name ends there and whitespace starts it, so
+// `data-src` is not `src`.
+function isAttributeNamed({ text, at, name }) {
+  const nameAt = at - name.length;
+  return (nameAt > 0)
+    && text.startsWith(
+      name,
+      nameAt
+    )
+    && (text.charAt(nameAt - 1)
+      .trim()
+      === '');
 }
 
-// Every base64 PNG payload a document embeds, in document order.
+// Every PNG a document names in a double-quoted `src` or `srcset`, in document order.
 //
-// The regular expression this replaced, `[...text.matchAll(/data:image\/png;base64,([A-Za-z0-9+/=]+)/g)]`, reported
-// the maximal base64 run after each prefix and resumed after that run, so a payload was never reported twice and a
-// prefix with no base64 character after it reported nothing. This scan keeps both properties: the run is maximal
-// because the walk stops at the first code unit outside the alphabet, and the next search resumes one code unit past a
-// prefix that carried no payload, which is the position the pattern engine itself retried from.
-export function findPngDataPayloads({ text }) {
-  const payloads = [];
-  // A `for` initializer rather than a function-root `let`: the counter belongs to the loop, and
-  // `no-restricted-syntax/no-function-root-let` keeps a mutable root binding from leaking into every statement after
-  // it.
-  for (let searchFrom = 0; searchFrom < text.length;) {
-    const prefixAt = text.indexOf(
-      PNG_DATA_URL_PREFIX,
-      searchFrom
+// A review names its captures relative to itself and never carries their bytes, so what a reader sees is the named
+// file. Each `="` is visited once and the search resumes past its closing quote, so the cost is linear.
+export function findPngReferences({ text }) {
+  const references = [];
+  for (let at = text.indexOf(ATTRIBUTE_VALUE_OPEN); at !== (-1);) {
+    const valueStart = at + ATTRIBUTE_VALUE_OPEN.length;
+    const valueEnd = text.indexOf(
+      '"',
+      valueStart
     );
-    if (prefixAt === (-1))
+    if (valueEnd === (-1))
       break;
-    const payloadStart = prefixAt + PNG_DATA_URL_PREFIX.length;
-    let payloadEnd = payloadStart;
-    while ((payloadEnd < text.length) && isBase64Character({ character: text.charAt(payloadEnd) }))
-      payloadEnd += 1;
-    if (payloadEnd === payloadStart) {
-      // The pattern engine advanced one code unit after a prefix that carried no payload; so does this scan.
-      searchFrom = payloadStart;
-      continue;
-    }
-    payloads.push(text.slice(
-      payloadStart,
-      payloadEnd
-    ));
-    searchFrom = payloadEnd;
+    const value = text.slice(
+      valueStart,
+      valueEnd
+    );
+    if (value.endsWith(PNG_FILE_SUFFIX) && IMAGE_ATTRIBUTES.some(name => isAttributeNamed({
+      text,
+      at,
+      name
+    })))
+      references.push(value);
+    at = text.indexOf(
+      ATTRIBUTE_VALUE_OPEN,
+      valueEnd + 1
+    );
   }
-  return payloads;
+  return references;
 }
 
-//endregion Base64 payloads
+//endregion Image references
 
 //region Capture names
 
@@ -187,7 +188,7 @@ function isNonEmptyNamedSlug({
   return true;
 }
 
-// Whether a name is one the filename review may embed.
+// Whether a name is one the filename review may show.
 //
 // The regular expression this replaced, `/^search-filename-(?:comparison|actual-player)-[a-z0-9-]+\.png$/`, accepted
 // one of two fixed source axes, then a non-empty slug from `[a-z0-9-]`, then the `.png` suffix, anchored at both ends.
