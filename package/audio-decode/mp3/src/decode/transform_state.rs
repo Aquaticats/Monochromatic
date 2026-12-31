@@ -366,20 +366,23 @@ impl TransformState {
         } = self;
         // The same spectrum in both channels: one signal, played by both speakers.
         // From equal states it gives equal samples and equal states.
-        // What: define a small helper returning the window shape fields that affect the IMDCT.
-        // Why: two channels with different window shapes cannot share one transform even if their lines are equal.
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const windows = (g: GranuleSideInfo) => [g.windowSwitching, g.blockType, g.mixedBlock];
-        // ```
-        let windows =
-            |g: &GranuleSideInfo| return (g.window_switching, g.block_type, g.mixed_block);
         // What: borrow both channel line arrays as `l` and `r`.
         // Why: the equality test and the per-channel loops read these two arrays.
         let [l, r] = &spectrum.lines;
         // What: decide whether both channels are identical in spectrum and window shape.
-        // Why: only then can one channel's transform stand in for both speakers.
-        let same = channels == 2 && windows(&gi[0]) == windows(&gi[1]) && crate::alike(l, r);
+        // Why: only then can one channel's transform stand in for both speakers;
+        // the three window fields affect the IMDCT, so different window shapes forbid sharing.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const same = channels === 2 && gi[0].windowSwitching === gi[1].windowSwitching
+        //   && gi[0].blockType === gi[1].blockType && gi[0].mixedBlock === gi[1].mixedBlock
+        //   && alike(l, r);
+        // ```
+        let same = channels == 2
+            && gi[0].window_switching == gi[1].window_switching
+            && gi[0].block_type == gi[1].block_type
+            && gi[0].mixed_block == gi[1].mixed_block
+            && crate::alike(l, r);
         // What: if the channels just became identical and the twin shortcut was off,
         // test whether their stored histories are also identical.
         // Why: equal spectra still give different samples when the previous overlap or synthesis history differs.
@@ -550,21 +553,33 @@ fn live_subbands(lines: &[f32; GRANULE_LINES]) -> usize {
     // What: split the 576 lines into 32 chunks of 18 lines each.
     // Why: alias reduction and the IMDCT work subband by subband.
     let (subbands, _) = lines.as_chunks::<SUBBAND_LINES>();
-    // What: define a predicate checking whether one subband's lines are all +0.0.
-    // Why: the reverse scan stops at the first subband that carries any nonzero bit.
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const silent = (sb: Float32Array) => sb.reduce((any, x) => any | floatBits(x), 0) === 0;
-    // ```
-    let silent = |sb: &&[f32; SUBBAND_LINES]| {
-        return sb.iter().fold(0, |any, x| return any | x.to_bits()) == 0;
-    };
-    // What: count the trailing all-silent subbands and subtract that count from 32.
-    // Why: the result is the prefix of live subbands the transform must process.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return subbands.length - countTrailing(subbands, silent);
-    // ```
-    return subbands.len() - subbands.iter().rev().take_while(silent).count();
+    // What: start with all 32 subbands considered live.
+    // Why: the loop below removes the silent ones from the top down.
+    let mut live = subbands.len();
+    // What: keep walking down while the topmost remaining subband is all +0.0.
+    // Why: only a contiguous silent tail can be skipped without touching any live subband.
+    while live > 0 {
+        // What: OR together the raw bit patterns of every line in this subband.
+        // Why: the OR is zero only when every line is exactly +0.0;
+        // `-0.0` has a sign bit and therefore counts as nonzero.
+        let mut any = 0u32;
+        // What: visit every line of the subband at `live - 1`.
+        // Why: each line contributes its bit pattern to the silence test.
+        for x in subbands[live - 1].iter() {
+            // What: mix this line's bits into the accumulator.
+            // Why: one nonzero bit makes the subband live.
+            any |= x.to_bits();
+        }
+        // What: stop as soon as this subband has any nonzero bit.
+        // Why: subbands below it may be live or silent but the silent tail ends here.
+        if any != 0 {
+            break;
+        }
+        // What: drop this silent subband from the live count.
+        // Why: the transform and alias reduction may skip it.
+        live -= 1;
+    }
+    // What: return the number of live subbands from the bottom.
+    // Why: callers use it as the prefix length the transform must process.
+    return live;
 }
