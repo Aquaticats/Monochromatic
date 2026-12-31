@@ -18,6 +18,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
+import { ANDROID_APP_GRADLE_FAMILIES, } from '../dist/final/node/ci-push-checks-android-app-testing.mjs';
 import { familyOfKey, } from '../dist/final/node/testing-publish-and-cache-steps.mjs';
 
 //region Building keys the way the workflow does
@@ -78,6 +79,17 @@ await describe({
       },
     },),
     it({
+      name: 'keeps one desktop notification library for each compiler',
+      fn: async () => {
+        for (const compiler of ['1.103.0-nightly', '1.102.1',]) {
+          for (const digest of ['a', 'b',]) {
+            expect(familyOfKey(`desktop-notification-library-v1-Linux-X64-${compiler}-${digest.repeat(64,)}`,),)
+              .toBe(`desktop-notification-library-v1-Linux-X64-${compiler}`,);
+          }
+        }
+      },
+    },),
+    it({
       name: 'groups git-apt-packages-v1 keys under one family across Git, Ubuntu and image releases',
       fn: async () => {
         expect(familyOfKey(`git-apt-packages-v1-2.56.0-resolute-${'a'.repeat(64)}`,),).toBe('git-apt-packages-v1',);
@@ -109,6 +121,13 @@ await describe({
           expect(familyOfKey(current,),).toBe(expected,);
           expect(familyOfKey(superseded,),).toBe(expected,);
         }
+      },
+    },),
+    it({
+      name: 'knows every family an Android leg keeps its Gradle results in',
+      fn: async () => {
+        for (const { family, } of ANDROID_APP_GRADLE_FAMILIES)
+          expect(familyOfKey(`${family}-Linux-X64-${lockHash('entry names',)}`,),).toBe(`${family}-Linux-X64`,);
       },
     },),
     it({

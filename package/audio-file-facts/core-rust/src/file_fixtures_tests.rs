@@ -79,6 +79,31 @@ fn flac_reads_vorbis_comments_picture_and_sound() {
     );
 }
 
+/// Track and disc pairs split into number and total under every spelling.
+#[test]
+fn alternate_pair_spellings_split_into_number_and_total() {
+    let comments: Vec<String> = vec![
+        "TRACK_NUMBER=4/12".to_string(),
+        "DISC_NUMBER=1/2".to_string(),
+    ];
+    let file = flac_file(&comments, false);
+    let facts = read_facts(Box::new(Cursor::new(file)), Some("flac")).expect("flac reads");
+    let groups = ordered_groups(Some(&facts), &app_for_tests());
+    assert_eq!(
+        find_row(&groups, "", "Track").map(row_text),
+        Some("4 of 12")
+    );
+    assert_eq!(find_row(&groups, "", "Disc").map(row_text), Some("1 of 2"));
+    assert_eq!(
+        find_row(&groups, "Other tags", "TRACK_NUMBER").map(row_text),
+        None
+    );
+    assert_eq!(
+        find_row(&groups, "Other tags", "DISC_NUMBER").map(row_text),
+        None
+    );
+}
+
 /// WAV RIFF INFO tags and PCM sound facts come from the invented file.
 #[test]
 fn wav_reads_riff_info_tags() {

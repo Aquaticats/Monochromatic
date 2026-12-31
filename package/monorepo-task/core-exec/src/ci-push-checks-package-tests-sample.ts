@@ -49,6 +49,20 @@ export const CORE_EXEC_PACKAGE_FOLDER = 'package/monorepo-task/core-exec';
 export const UNMEASURED_SAMPLE_COST: number = Number.MAX_SAFE_INTEGER;
 
 /**
+ Milliseconds in a minute.
+ */
+const MILLISECONDS_PER_MINUTE = 60_000;
+
+/**
+ How long a package may take to be tried for the way it runs alone: five minutes, which the owner chose on 2026-12-31. The
+ daily run tests every package, so a slower one is left to it and to the pushes that change it. That day two ways stood in
+ only one package each: `package/mvm/cli` ran 284 test files to try a control group of its own, and
+ `package/pi-shared/subagent-driver` 254 to try a user manager, together 16 of the about 32 machine minutes the tests of
+ such a run took (run 53024264411).
+ */
+export const SAMPLE_PACKAGE_LIMIT_MILLISECONDS: number = 300_000;
+
+/**
  The ways of running a package's checks that `ci-push-checks-package-tests-one-package.ts` tells apart: its type check,
  its unit tests, its window test and its other test tasks, and a package with no unit test task.
  */
@@ -115,6 +129,10 @@ export type TestRunSample = {
    */
   readonly missing: readonly string[];
   /**
+   Each way only packages over {@link SAMPLE_PACKAGE_LIMIT_MILLISECONDS} fill, which the daily run tries.
+   */
+  readonly leftToTheDailyRun: readonly string[];
+  /**
    The chosen package folders, each once, ordered.
    */
   readonly sample: readonly string[];
@@ -138,6 +156,33 @@ function measuredMillisecondsOf(folder: string,): number {
 }
 
 /**
+ Whether a package takes too long to be tried for one way alone. The package that holds the programs is not one of them,
+ because it is tested whenever one of them changes, and neither is a package nobody has measured.
+
+ @param folder - the package folder
+
+ @param milliseconds - its measured time
+
+ @returns whether the sample leaves it out
+
+ @example
+ ```ts
+ isTooSlowForTheSample({ folder: 'package/mvm/cli', milliseconds: 825_000 }); // true
+ ```
+ */
+function isTooSlowForTheSample({
+  folder,
+  milliseconds,
+}: {
+  readonly folder: string;
+  readonly milliseconds: number;
+},): boolean {
+  return (folder !== CORE_EXEC_PACKAGE_FOLDER)
+    && (milliseconds !== UNMEASURED_SAMPLE_COST)
+    && (milliseconds > SAMPLE_PACKAGE_LIMIT_MILLISECONDS);
+}
+
+/**
  The one way a package is linted, for a check that tells its packages apart by nothing else.
 
  @returns the name of that way alone
@@ -153,7 +198,8 @@ function waysOfALintedPackage(): readonly string[] {
 
 /**
  The packages to try for one commit: for each way the tests run, the tested package of that way with the least measured
- time, ties going to the earlier folder path.
+ time, ties going to the earlier folder path. A package over {@link SAMPLE_PACKAGE_LIMIT_MILLISECONDS} is not tried for the
+ package tests; a check that brings ways of its own keeps every package.
 
  @param tested - the packages the check can test in the commit under test
 
@@ -163,7 +209,7 @@ function waysOfALintedPackage(): readonly string[] {
 
  @param profile - ways and cost when another check chooses its own job sample
 
- @returns the chosen package by way, the missing ways and the sample folders
+ @returns the chosen package by way, the missing ways, the ways left to the daily run and the sample folders
 
  @example
  ```ts
@@ -236,9 +282,28 @@ export function sampleTestRunWaysOf({
     readonly folder: string;
     readonly cost: number
   }>();
+  /**
+   Whether the ways are those of the package tests, whose slow packages are left to the daily run.
+   */
+  const leavesSlowPackages = (tested !== undefined) && (profile?.waysOf === undefined);
+  /**
+   The ways a package left out for its time fills.
+   */
+  const waysOfSlowPackages = new Set<string>();
   for (const folder of profile?.candidates ?? tested?.keys()
     ?? []) {
+    /**
+     Whether this package is left out.
+     */
+    const isLeftOut = leavesSlowPackages && isTooSlowForTheSample({
+      folder,
+      milliseconds: millisecondsOf(folder,),
+    },);
     for (const way of new Set(waysOf(folder,),)) {
+      if (isLeftOut) {
+        waysOfSlowPackages.add(way,);
+        continue;
+      }
       /**
        The package chosen for this way so far.
        */
@@ -274,7 +339,10 @@ export function sampleTestRunWaysOf({
         ];
       },),),
     missing: allWays.filter(function isMissing(way: string,): boolean {
-      return !chosen.has(way,);
+      return (!chosen.has(way,)) && (!waysOfSlowPackages.has(way,));
+    },),
+    leftToTheDailyRun: allWays.filter(function isLeft(way: string,): boolean {
+      return (!chosen.has(way,)) && waysOfSlowPackages.has(way,);
     },),
     sample: orderedFoldersOf([...chosen.values(),]
       .map(function folderOf(entry,): string {
@@ -403,13 +471,23 @@ export function selectionWithSampleOf(request: {
   const counted = request.profile
     ?.counted
     ?? 'package';
+  /**
+   The ways the sample does not try.
+   */
+  const { leftToTheDailyRun, } = sample;
+  /**
+   What the note says of them.
+   */
+  const left = leftToTheDailyRun.length === 0
+    ? ''
+    : `; only packages over ${String(SAMPLE_PACKAGE_LIMIT_MILLISECONDS / MILLISECONDS_PER_MINUTE,)} minutes need ${namedListOf(leftToTheDailyRun,)}, so the daily run tries that`;
   return {
     all: false,
     packages: orderedFoldersOf([
       ...beforeSample,
       ...sample.sample,
     ],),
-    note: `a program that runs the ${runs} changed: ${namedListOf(changedJobFiles,)}; the sample adds ${String(added.length,)} ${counted}(s)`,
+    note: `a program that runs the ${runs} changed: ${namedListOf(changedJobFiles,)}${left}; the sample adds ${String(added.length,)} ${counted}(s)`,
   };
 }
 
