@@ -121,7 +121,8 @@ The site uses `title` as the page heading and adds the post to the language inde
 tag pages and RSS feed.
 Choose tags from [the site's tag list](src/i18n/tag-names.ts).
 If you introduce a new tag,
-give it a display name in `en`, `ca` and `zh` in that file before building.
+give it a display name in `en`,
+`ca` and `zh` in that file before building.
 
 For a translation,
 use the same filename in `src/content/ca/` for Catalan or `src/content/zh/` for Chinese.
@@ -151,7 +152,10 @@ Pushing to `main` alone leaves the live site unchanged.
 2.  Open [site-publish](https://github.com/Aquaticats/Monochromatic/actions/workflows/site-publish.yml)
     and select **Run workflow** on `main`.
 3.  Paste the hash into **Full commit hash to publish**.
-    Clear **Build, test and sweep only, no release, no mirror write** to publish.
+    Clear **Build,
+    test and sweep only,
+    no release,
+    no mirror write** to publish.
     Leave **Upload every file** unchecked.
 4.  Select **Run workflow** and check that `verify` passes.
     Open the post on `aquati.cat` at the same path you previewed.
