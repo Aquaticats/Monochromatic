@@ -51,6 +51,11 @@ GitHub [sends the e-mail about a scheduled run](https://docs.github.com/en/actio
 to the person who last changed its schedule,
 if that person has e-mail for GitHub Actions turned on.
 
+It also fails when GitHub could not process the newest result of a part.
+That happened to the first such scan on 2026-12-31:
+the job of the large Rust part ended green,
+GitHub recorded "Unknown Error" for its result and kept the 2,221 older findings.
+
 A finding is closed by repairing it or by dismissing it with a reason on the Security page.
 Whoever reads a finding closes it in the same go:
 the 77 findings of the Git wrapper were read on 2026-12-27 and stayed open.
