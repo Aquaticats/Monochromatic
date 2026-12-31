@@ -1159,18 +1159,17 @@ fn the_subfolder_heading_count_keeps_the_least_room_above_the_playing_row() {
         "Aster Vale/Moonrise.flac".to_owned(),
         "Aster Vale/Live/Still Water.flac".to_owned(),
     ];
-    let (app, _host) = window_with(
-        WIDE_WINDOW_PX,
-        WINDOW_HEIGHT_PX,
-        &names,
-        Some(1),
-    );
+    let (app, _host) = window_with(WIDE_WINDOW_PX, WINDOW_HEIGHT_PX, &names, Some(1));
     // What:     `count` is the count text of the one visible subfolder header in the wide right pane.
     // Why:      the header's count line is what the user sees under the subfolder name.
     let mut counts: Vec<ElementHandle> = ElementHandle::find_by_accessible_label(&app, "1 track")
         .filter(|element| return box_of(element).0 >= WIDE_WINDOW_PX / 2.0)
         .collect();
-    assert_eq!(counts.len(), 1, "one subfolder heading count in the right pane");
+    assert_eq!(
+        counts.len(),
+        1,
+        "one subfolder heading count in the right pane"
+    );
     let count = counts.remove(0);
     let (_count_x, count_y, _count_w, count_h) = box_of(&count);
     // What:     `playing` is the right pane's track row that is the playing row.
