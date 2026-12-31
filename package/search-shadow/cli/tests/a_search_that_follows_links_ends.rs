@@ -17,6 +17,8 @@
 //! expect(result.timedOut).toBe(false);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Imports the file-system module,
 /// used to make the folder tree,
 /// links and capture files.

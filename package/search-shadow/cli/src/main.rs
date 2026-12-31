@@ -14,6 +14,10 @@
 //! process.exit(SHADOWED_NAMES.includes(invokedAs) ? runShim(invokedAs, process.argv.slice(2)) : runCli(process.argv));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// `use search_shadow::...` imports items from this package's own library crate
 /// (`search_shadow` is declared in `Cargo.toml`).

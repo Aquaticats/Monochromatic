@@ -23,6 +23,8 @@
 //! test('a pnpm this account may execute is started and the one behind it does not run', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Includes the world builder from its own file in this test's folder.
 #[path = "a_pnpm_this_account_may_not_execute/world.rs"]
 mod world;

@@ -54,6 +54,8 @@
 //! test('a pnpm this shadow may not read says how to make the next line name what is missing', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Includes the world builder from its own file in this test's folder.
 #[path = "what_a_refused_start_says/world.rs"]
 mod world;

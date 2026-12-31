@@ -23,6 +23,8 @@
 //! test('a working pnpm behind neither prints nothing of the sentence', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `use std::fs;` imports the file-system module,
 /// which writes the fixture scripts and reads the program this test patches.
