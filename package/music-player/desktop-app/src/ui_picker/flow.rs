@@ -24,18 +24,8 @@ const PADDING: f32 = 8.0;
 /// The narrowest name row,
 /// which is the touch target.
 const MIN_WIDTH: f32 = 48.0;
-/// Least height of a name row at 100 percent.
-/// Mirrors the 48 px touch target in `name-height` of `ui/folders.slint`.
+/// Height of a name row.
 pub(crate) const NAME_HEIGHT: f32 = 48.0;
-
-/// What:
-/// `name_height_for_scaled_px` gives the height of a folder name row from the scaled name size.
-/// Why:
-/// `name-height` in `ui/folders.slint` is `max(48px, Sp.of(TextSize.folder-name / 1px) * 1.5)`,
-/// and the flow must leave the same row height the pane draws.
-pub(crate) fn name_height_for_scaled_px(scaled_px: f32) -> f32 {
-    return NAME_HEIGHT.max(scaled_px * 1.5);
-}
 /// The gap above every heading but the first.
 const SECTION_GAP: f32 = 16.0;
 
@@ -75,8 +65,6 @@ pub(crate) struct Flow {
     pub(crate) line_width: f32,
     /// The height of a heading line without its gap.
     pub(crate) heading_height: f32,
-    /// The height of a name row.
-    pub(crate) name_height: f32,
 }
 
 /// Width of a name row whose text is `text_width` wide,
@@ -116,7 +104,6 @@ impl Flow {
         rows: Rows<'_>,
         line_width: f32,
         heading_height: f32,
-        name_height: f32,
     ) -> Self {
         let mut line_rows: Vec<u32> = Vec::new();
         let mut line_tops: Vec<f32> = Vec::new();
@@ -140,7 +127,7 @@ impl Flow {
                 }
                 line_rows.push(position);
                 line_tops.push(top);
-                open = Some((width, name_height));
+                open = Some((width, NAME_HEIGHT));
                 continue;
             }
             if let Some((_used, height)) = open {
@@ -162,7 +149,6 @@ impl Flow {
             line_tops,
             line_width,
             heading_height,
-            name_height,
         };
     }
 
@@ -232,7 +218,7 @@ impl Flow {
             x,
             y,
             width: row_width(rows.widths[row], self.line_width),
-            height: self.name_height,
+            height: NAME_HEIGHT,
         };
     }
 }

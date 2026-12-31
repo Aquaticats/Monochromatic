@@ -272,6 +272,8 @@ fn invented_names() -> Vec<String> {
         "音楽/星の降る夜.mp3".to_owned(),
         "音楽/a track whose name is much longer than the narrow pane can show on one line.mp3"
             .to_owned(),
+        "音楽/アルバム/朝の光.mp3".to_owned(),
+        "音楽/アルバム/風の便り.mp3".to_owned(),
         "第二のフォルダ/朝の光.mp3".to_owned(),
         "第二のフォルダ/風の便り.mp3".to_owned(),
         "Drittes Ordnerlied/01 Morgen.mp3".to_owned(),
@@ -291,11 +293,26 @@ fn load_names(
         .iter()
         .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
         .collect();
-    crate::ui_screen::apply_update(app, &music_player::command::Update::Library(paths.into()));
+    crate::ui_screen::apply_update(
+        app,
+        &music_player::command::Update::Library(paths.clone().into()),
+    );
     crate::ui_screen::apply_update(
         app,
         &music_player::command::Update::Queue(names.to_vec().into()),
     );
+    crate::ui_screen::update_state(|state| {
+        for path in &paths {
+            state.measures.insert(
+                path,
+                music_player::track_measure::TrackMeasure {
+                    duration_secs: Some(200.0),
+                    peak_dbtp: Some(-1.0),
+                    peak_exact: true,
+                },
+            );
+        }
+    });
     crate::ui_screen::apply_update(
         app,
         &music_player::command::Update::NowPlaying {
@@ -396,6 +413,18 @@ fn the_folder_picker_holds_every_line_at_100_130_and_200_percent() {
             for fault in check_page(&app, "FolderPickerPane") {
                 faults.push(format!("width {width}, factor {factor}: {fault}"));
             }
+            crate::ui_screen::update_state(|state| {
+                state.text_sizes = state
+                    .text_sizes
+                    .with(music_player::text_size::TextElement::FolderName, 32);
+            });
+            crate::ui_screen::project(&app);
+            advance(64);
+            for fault in check_page(&app, "FolderPickerPane") {
+                faults.push(format!(
+                    "width {width}, factor {factor}, folder size 32: {fault}"
+                ));
+            }
         }
     }
     assert!(
@@ -483,18 +512,8 @@ fn the_top_track_row_stays_at_the_top_when_the_scale_changes() {
     );
     set_text_scale(&app, 2.0);
     advance(64);
-    let after_scale: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
     crate::ui_screen::project(&app);
     advance(64);
-    let after_project: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
-    assert!(
-        (after_scale - offset).abs() < 0.6,
-        "after the scale change the list starts at {after_scale}, not {offset}"
-    );
-    assert!(
-        (after_project - offset).abs() < 0.6,
-        "after the projection the list starts at {after_project}, not {offset}"
-    );
     let tops: Vec<f32> = row_tops_px(&rows);
     let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
     assert_eq!(

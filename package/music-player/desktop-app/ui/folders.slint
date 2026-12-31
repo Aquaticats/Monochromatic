@@ -436,21 +436,25 @@ export component FolderPickerPane inherits Rectangle {
                 }
                 // Name label: plain text in the name row, empty for heading rows.
                 // A folder name is one named list item, so the drawn label adds no accessible text.
-                name-label := Text {
+                VerticalLayout {
                     x: 4px;
                     y: 0px;
                     width: parent.width - 8px;
-                    min-height: root.name-height;
-                    wrap: no-wrap;
-                    overflow: elide;
-                    text: entry.section-start ? "" : entry.name;
-                    accessible-role: none;
-                    // 14 px by default (2 px under Android's 16 px). The Rust side measures the name at the heavier selected
-                    // weight and the same size, so selecting a name never changes its width and the flow never re-wraps.
-                    font-size: Sp.of(TextSize.folder-name / 1px);
-                    font-weight: parent.selected ? 500 : 400;
-                    vertical-alignment: center;
-                    color: parent.selected ? Theme.primary : Theme.on-surface;
+                    height: parent.height;
+                    alignment: center;
+                    name-label := Text {
+                        min-height: 48px;
+                        wrap: no-wrap;
+                        overflow: elide;
+                        text: name-row.entry.section-start ? "" : name-row.entry.name;
+                        accessible-role: none;
+                        // 14 px by default (2 px under Android's 16 px). The Rust side measures the name at the heavier selected
+                        // weight and the same size, so selecting a name never changes its width and the flow never re-wraps.
+                        font-size: Sp.of(TextSize.folder-name / 1px);
+                        font-weight: name-row.selected ? 500 : 400;
+                        vertical-alignment: center;
+                        color: name-row.selected ? Theme.primary : Theme.on-surface;
+                    }
                 }
                 // Keyboard ring around the 48 px target of the folder under the ring, flush outside it. The names column
                 // keeps 8 px of margin around a ringed name when it scrolls it into view, which is more than the 3 px the
