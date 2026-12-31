@@ -155,7 +155,7 @@ fn the_drawn_seek_bar_near_its_end_has_no_loose_dot_or_square_rest_and_rounds_th
     let target_thumb_center = target_unfilled_x - gap - thumb_width / 2.0;
     let fraction = (target_thumb_center - (slider_start + thumb_width / 2.0))
         / (slider_width - thumb_width);
-    let position = fraction * 200.0;
+    let position = f64::from(fraction * 200.0);
     crate::ui_screen::apply_update(app, &Update::Position(position));
     settle();
     let near_end = rendered.frame();
