@@ -939,7 +939,7 @@ fn px_property(
 /// derived from the UI sources.
 #[test]
 fn the_notice_rule_fits_the_narrowest_licenses_pane() {
-    let app = fresh_window_at(360.0, 1800.0);
+    let (app, _host) = fresh_window_at(360.0, 1800.0);
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let window = std::fs::read_to_string(root.join("ui/app_window.slint")).expect("window source");
     let licenses =
