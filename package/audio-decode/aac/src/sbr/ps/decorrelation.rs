@@ -191,8 +191,9 @@ impl PsState {
         let i34 = usize::from(is34);
         let k_to_i: &[u8] = if is34 { &K_TO_I_34 } else { &K_TO_I_20 };
         // What:     `if is34 != self.is34bands_old { ... }` detects a band-mode change and
-        //           resets the three 34-element band energy arrays to zeros and every delay row
-        //           (`self.delay` and `self.ap_delay`) to zeroed arrays of their full length.
+        //           resets the three 34-element band energy arrays to zeros and fills every
+        //           delay row of `self.delay` and `self.ap_delay` with a zeroed array via
+        //           `slice::fill` (one call replaces a loop over each row).
         // Why:      The 20-band and 34-band modes use rows and parameter bands differently;
         //           clearing avoids carrying filter echoes or gains across the switch.
         //
@@ -200,20 +201,17 @@ impl PsState {
         // ```ts
         // if (is34 !== this.is34bandsOld) {
         //   this.peakDecayNrg.fill(0); this.powerSmooth.fill(0); this.peakDecayDiffSmooth.fill(0);
-        //   for (const d of this.delay) d.fill([0, 0]);
-        //   for (const d of this.apDelay) d.fill([0, 0]);
+        //   this.delay.fill(new Array(QMF_SLOTS + MAX_DELAY).fill([0, 0]));
+        //   this.apDelay.fill(/* zeroed links */);
         // }
         // ```
         if is34 != self.is34bands_old {
             self.peak_decay_nrg = [0.0; 34];
             self.power_smooth = [0.0; 34];
             self.peak_decay_diff_smooth = [0.0; 34];
-            for d in &mut self.delay {
-                *d = [[0.0; 2]; QMF_SLOTS + MAX_DELAY];
-            }
-            for d in &mut self.ap_delay {
-                *d = [[[0.0; 2]; QMF_SLOTS + MAX_AP_DELAY]; AP_LINKS];
-            }
+            self.delay.fill([[0.0; 2]; QMF_SLOTS + MAX_DELAY]);
+            self.ap_delay
+                .fill([[[0.0; 2]; QMF_SLOTS + MAX_AP_DELAY]; AP_LINKS]);
         }
         // What:     `power` is a zeroed 34-by-32 array of `f32` summed energy per parameter band
         //           and slot; the loops over hybrid rows `k` and slots `n` add the squared
