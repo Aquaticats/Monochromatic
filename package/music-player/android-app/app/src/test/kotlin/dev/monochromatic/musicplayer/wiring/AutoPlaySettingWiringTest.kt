@@ -157,7 +157,7 @@ class AutoPlaySettingWiringTest {
     /** A fresh install, with nothing saved, shows the switch on (D133). */
     @Test(timeout = CASE_LIMIT_MS)
     fun aFreshInstallShowsTheSwitchOn() {
-        context.getSharedPreferences("session", Context.MODE_PRIVATE).edit().remove("auto_play_on_select").commit()
+        context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().remove("auto_play_on_select").commit()
         showHost()
         composeTestRule.openSettings()
         switchRow().assertIsOn()
