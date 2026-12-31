@@ -1,7 +1,7 @@
-// Rail model cases, with expected values taken from running design/candidates/buckets.js on the same inputs.
+// Rail model cases, with expected values taken from the shared folder-rail crate and the JS model it was ported from.
 
-// What:     `package ...core` places these tests beside the rail model they exercise.
-// Why:      The tests reach `railFor` and `scriptOf` through the same package without imports.
+// What:     `package ...core` places these tests beside the rail binding they exercise.
+// Why:      The tests reach `railFor` and the rail records through the same package without imports.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -90,8 +90,8 @@ class FolderRailTest {
         /** The rail built from one hiragana, one katakana, and one kanji name. */
         val section = singleSection(listOf("漢字", "あいさつ", "カラオケ"))
         assertEquals(RailScript.JAPANESE, section.script)
-        assertEquals(KANA_ROWS[0].first, section.label)
-        assertEquals(KANA_ROWS.take(2).map { row -> row.first } + KANJI_LABEL, section.cells.map { cell -> cell.label })
+        assertEquals("あ", section.label)
+        assertEquals(listOf("あ", "か", "漢"), section.cells.map { cell -> cell.label })
         assertEquals(listOf("あいさつ"), section.cells[0].names)
         assertEquals(listOf("カラオケ"), section.cells[1].names)
         assertEquals(listOf("漢字"), section.cells[2].names)
@@ -158,7 +158,7 @@ class FolderRailTest {
         /** One name per row, supplied out of order, plus one kanji name. */
         val names = listOf("わたし", "らくだ", "やさい", "まど", "なつ", "はる", "さくら", "たぬき", "かさ", "あさ", "漢字")
         assertEquals(
-            KANA_ROWS.map { row -> row.first } + KANJI_LABEL,
+            listOf("あ", "か", "さ", "た", "な", "は", "ま", "や", "ら", "わ", "漢"),
             singleSection(names).cells.map { cell -> cell.label },
         )
     }

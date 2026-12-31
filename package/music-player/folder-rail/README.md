@@ -6,8 +6,10 @@ The desktop music player used to keep its rail sections,
 cells and follow rule in `package/music-player/desktop-app`.
 This crate is now the single owner of that behavior.
 The desktop app depends on it by path.
-The crate knows neither Slint nor Android;
-a later change wires Android to it and deletes its Kotlin copies.
+Android calls the same crate through UniFFI's JNI backend and the generated Kotlin bindings;
+its Kotlin copies of the rail model,
+accented-letter folding and letter-follow rule are gone.
+The crate knows neither Slint nor Android.
 
 Status:
 unapproved and non-final.
@@ -29,6 +31,10 @@ checks and measurements live in the round's report.
 - `rail_follow`:
   `RailLetterPlace` and `rail_offset_showing_letters` choose the shortest rail offset that shows the letters whose
   folders are in view (D206).
+- `uniffi_ffi` (feature `uniffi`):
+  `rail_indices_for` builds the rail in one call with each cell naming its names by position in the input list,
+  `folded_latin_initial` answers the accented-Latin folding rule from a name string,
+  and `rail_offset_showing_letters` exposes the follow rule to Kotlin.
 
 ## Speed test
 
