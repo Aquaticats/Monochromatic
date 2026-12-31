@@ -19,6 +19,7 @@ use monochromatic_empty_home::{
     NO_EMPTY_HOME_STATUS,
     reach_the_real_session,
     real_home_path,
+    real_search_path,
 };
 
 use std::collections::BTreeMap;
@@ -345,6 +346,8 @@ fn write_report(
         Some(raw) => text.push_str(&format!("PATH={}\n", raw.to_string_lossy())),
         None => text.push_str("PATH=<absent>\n"),
     }
+    let start_path: std::ffi::OsString = real_search_path();
+    text.push_str(&format!("START_PATH={}\n", start_path.to_string_lossy()));
     if let Some(home) = env::var_os("HOME") {
         if let Some(root) = Path::new(&home).parent() {
             let bin: PathBuf = root.join("bin");
@@ -896,6 +899,7 @@ fn git_in_the_empty_home_is_the_real_git_behind_the_wrapper() {
         report["PATH"],
         format!("{}:{old_path}", root.join("bin").display())
     );
+    assert_eq!(report["START_PATH"], old_path);
     assert_eq!(report["BIN.exists"], "true");
     assert_eq!(
         PathBuf::from(&report["BIN.git"]),
@@ -926,6 +930,7 @@ fn leaves_the_search_path_alone_when_the_real_git_stands_first() {
     let old_path: String = path_of(&[&scratch.join("real"), &scratch.join("wrapper")]);
     assert_eq!(report["GIT"], REAL_GIT_WORDS);
     assert_eq!(report["PATH"], old_path);
+    assert_eq!(report["START_PATH"], old_path);
     assert_eq!(report["BIN.exists"], "false");
     remove_scratch(&scratch);
 }
@@ -940,6 +945,7 @@ fn leaves_the_search_path_alone_when_only_the_wrapper_stands_on_it() {
     let old_path: String = path_of(&[&scratch.join("wrapper")]);
     assert_eq!(report["GIT"], WRAPPER_WORDS);
     assert_eq!(report["PATH"], old_path);
+    assert_eq!(report["START_PATH"], old_path);
     assert_eq!(report["BIN.exists"], "false");
     remove_scratch(&scratch);
 }
@@ -953,6 +959,7 @@ fn leaves_the_search_path_alone_when_no_git_stands_on_it() {
     });
     let old_path: String = scratch.join("empty-path").to_string_lossy().to_string();
     assert_eq!(report["PATH"], old_path);
+    assert_eq!(report["START_PATH"], old_path);
     assert_eq!(report["BIN.exists"], "false");
     assert!(
         report["GIT"].starts_with("<no git:"),
@@ -986,6 +993,7 @@ fn a_child_with_a_cleared_environment_keeps_what_it_did_before() {
     );
     let report: BTreeMap<String, String> = report_of(&report_path);
     assert_eq!(report["PATH"], "<absent>");
+    assert_eq!(report["START_PATH"], "");
     assert_eq!(report["BIN.exists"], "false");
     assert_eq!(report["HOME.exists"], "true");
     remove_scratch(&scratch);
