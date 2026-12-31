@@ -8,8 +8,10 @@
 // When to run them:
 //   before and after a change to the answer map, the side-built install or the append path, in a release build and alone;
 //   never on every push because they build million-name generated libraries.
-// How:
-//   `cargo nextest run --release --all-features --run-ignored only --no-capture -E 'test(<a name above>)'`.
+// How (run from package/music-player/search-core, alone in a release build):
+//   `cargo nextest run --release --all-features --run-ignored only --no-capture -E 'test(one_character_answers_measurement_against_no_answers_and_whole_index)'`;
+//   `cargo nextest run --release --all-features --run-ignored only --no-capture -E 'test(library_install_measurement_with_and_without_answers)'`;
+//   `cargo nextest run --release --all-features --run-ignored only --no-capture -E 'test(app_batch_sizes_measurement_with_and_without_answers)'`.
 // Why they hold these costs as debts: the owner's answer of 2026-12-20 makes the writer costs limits whose lowering goes on.
 use std::collections::HashMap;
 use std::hint::black_box;

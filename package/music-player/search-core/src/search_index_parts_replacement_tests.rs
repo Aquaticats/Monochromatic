@@ -1,4 +1,4 @@
-// What: Equality, refusal, sharing, concurrency and scale tests for replacing, clearing and
+// What: Equality, refusal, sharing and concurrency tests for replacing, clearing and
 //       path-swapping the parts-backed Search index.
 // Why:  The desktop service and the Android surface need these operations on immutable parts;
 //       these tests keep each published snapshot equal to a whole index and the oracle,
