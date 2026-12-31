@@ -6,3 +6,8 @@
 //! See the package README for source provenance.
 
 #![forbid(unsafe_code)]
+
+// What: Expose the Matroska and WebM block parser to readers.
+// Why: Both containers pack multiple audio packets into one block in the same way.
+// In TypeScript, `export * as matroska_block from "./matroska_block"`.
+pub mod matroska_block;
