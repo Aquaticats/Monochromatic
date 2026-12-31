@@ -1,5 +1,9 @@
 //! lib support for the forbidden-strings scanner.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Registers the `cli` child module.
 // What:     `mod cli;` declares a child module whose source lives in `cli.rs`.
 //           `mod` is Rust's module system: it does NOT import names; it tells

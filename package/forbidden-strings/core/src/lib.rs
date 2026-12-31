@@ -24,6 +24,10 @@
 //!  runtime-detected,
 //!  so the crate needs no nightly `portable_simd` feature.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     The byte-set leaf alphabet.
 /// Why:

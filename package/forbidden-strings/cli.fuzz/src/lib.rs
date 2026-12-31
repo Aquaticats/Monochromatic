@@ -14,6 +14,10 @@
 // export * from "./generators";
 // ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 // What:     `pub mod generators;` registers the sibling file
 //           `generators.rs` and re-exposes it publicly. `pub mod`
 //           differs from plain `mod`: with `mod`, the module is
