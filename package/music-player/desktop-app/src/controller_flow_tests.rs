@@ -772,8 +772,7 @@ fn a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start() {
 /// and the Next command pressed once per song.
 /// Why:
 /// a listener pressing Next through a new folder meets this:
-/// without a limit one decoder
-/// runs for every song passed over.
+/// without a limit one decoder runs for every song passed over.
 #[test]
 fn skipping_through_many_new_songs_leaves_at_most_two_skipped_measurements_running() {
     const TRACKS: usize = 16;

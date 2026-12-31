@@ -21,8 +21,7 @@ use crate::controller::Controller;
 /// What:
 ///     `PeakGainResult`,
 ///     `PendingPeakStatus`,
-///     `fallback_track_gain` and `prepare_track_gain_from` are the peak-swap
-///     result,
+///     `fallback_track_gain` and `prepare_track_gain_from` are the peak-swap result,
 ///     its poll states,
 ///     its unknown-level gain and its worker starter.
 /// Why:

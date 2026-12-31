@@ -5,8 +5,7 @@
 ///     `Condvar` parks and wakes measurement threads until a place is free or the test lets go.
 /// Why:
 ///     Several measurement threads read and change the count,
-///     and the waiting ones must wake when a
-///     running measurement finishes.
+///     and the waiting ones must wake when a running measurement finishes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -15,6 +14,7 @@
 use std::sync::{
     Condvar,
     Mutex,
+    PoisonError,
 };
 
 /// Counts of the current-track measurements and the newest track start.
@@ -63,6 +63,7 @@ pub(crate) struct MeasurementTurn<'a> {
 
 /// Dropping the turn frees the place and wakes a waiting measurement.
 impl Drop for MeasurementTurn<'_> {
+    /// Free the place and wake any measurement waiting for it.
     fn drop(&mut self) {
         let mut counts =
             crate::mutex_poison_recovery::lock_recovering_from_poison(&self.measurements.counts);
@@ -138,7 +139,7 @@ impl CurrentTrackMeasurements {
                         counts = self
                             .wake
                             .wait(counts)
-                            .unwrap_or_else(|poisoned| return poisoned.into_inner());
+                            .unwrap_or_else(PoisonError::into_inner);
                     }
                 }
                 return Some(MeasurementTurn {
@@ -159,7 +160,7 @@ impl CurrentTrackMeasurements {
             counts = self
                 .wake
                 .wait(counts)
-                .unwrap_or_else(|poisoned| return poisoned.into_inner());
+                .unwrap_or_else(PoisonError::into_inner);
             #[cfg(test)]
             {
                 counts.parked -= 1;
