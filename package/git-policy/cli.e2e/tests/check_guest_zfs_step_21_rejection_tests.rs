@@ -8,6 +8,9 @@
 //! environmentAGuestDriversChildIsGiven();
 //! await buildInGuest({ chosen });
 //! ```
+
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_case_folder_support.rs"]
 mod support_case_folder;
 #[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_fixture_support.rs"]

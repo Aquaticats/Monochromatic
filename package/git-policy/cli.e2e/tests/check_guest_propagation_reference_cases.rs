@@ -11,6 +11,8 @@
 //!  environment,
 //!  output and errors including multiple failures.
 
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_propagation_support/check_guest_propagation_binary_runner.rs"]
 mod check_guest_propagation_binary_runner;
 #[path = "check_guest_propagation_support/check_guest_propagation_case_comparison.rs"]

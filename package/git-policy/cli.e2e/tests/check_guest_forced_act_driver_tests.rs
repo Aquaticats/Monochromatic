@@ -15,6 +15,8 @@
 //! for (const one of cases) expect(actual).toEqual(one.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod check_guest_forced_act_support;
 
 use crate::check_guest_forced_act_support::arm_script_cases;

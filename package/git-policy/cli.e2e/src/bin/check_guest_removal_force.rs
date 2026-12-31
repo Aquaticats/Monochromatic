@@ -11,6 +11,10 @@
 //! // node e2e/removal-force-guest.ts <create|prepare|build|arm|destroy|all> [--name <guest>] [--log-dir <dir>]
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import clap's derive parser trait.
 /// What:
 ///     `Parser::parse` reads process arguments into the typed command and

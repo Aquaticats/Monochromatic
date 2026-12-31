@@ -13,6 +13,8 @@
 //! await describe({ name: 'measure_guest_zfs_step_22', children: [...] });
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "measure_guest_zfs_step_22_support/measure_guest_zfs_step_22_fixture_support.rs"]
 mod fixture_support;
 

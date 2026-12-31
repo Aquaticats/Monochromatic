@@ -13,6 +13,10 @@
 //! const answer = answers[Math.min(index, answers.length - 1)] ?? { status: 0 };
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the serde derive that reads the fixture answers.
 use serde::Deserialize;
 /// Import the sorted map that keeps the `mvm` answers in a fixed order.

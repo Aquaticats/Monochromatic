@@ -10,6 +10,8 @@
 //! // compare scenario-setup-fixture.ts and staging-one-at-a-time-fixture.ts with fixtures/scenario-preparation
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Load the shared support modules and captured-case controls.
 /// What:
 ///     `scenario_preparation_support` owns the disposable Git harness,

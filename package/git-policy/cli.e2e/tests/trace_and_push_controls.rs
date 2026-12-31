@@ -12,6 +12,8 @@
 //! // push-work-records.unit.test.ts and trace-replay.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Load the supporting modules that hold the case readers and controls.
 /// What:
 ///     `trace_and_push_controls_support` owns fixture reading,

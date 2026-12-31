@@ -14,6 +14,10 @@
 //! process.exit(answer.status ?? 0);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the file open options,
 /// permissions and writes the stand-in uses for a copied file.
 use std::fs::{

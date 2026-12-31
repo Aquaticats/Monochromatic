@@ -1,6 +1,8 @@
 //! Compare fixture constants,
 //! scripts and probe log cases with the capture.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_backend_words_of;
 use git_policy_cli_container_tests::guest_options_backend::{
     GuestBackendKind,

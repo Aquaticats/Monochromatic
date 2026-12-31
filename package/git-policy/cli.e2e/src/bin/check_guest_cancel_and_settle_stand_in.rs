@@ -14,6 +14,11 @@
 //! const role = path.basename(process.argv[1]);
 //! fs.appendFileSync(callsPath, JSON.stringify({ program: role, args }) + '\n');
 //! ```
+
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The sibling module holding this stand-in's answer rules,
 /// call records and counters.
 #[path = "check_guest_cancel_and_settle_stand_in/check_guest_cancel_and_settle_stand_in_answers.rs"]

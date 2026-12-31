@@ -5,6 +5,8 @@
 //!  module controls and real CLI caller checks share one support module so every
 //!  helper is used in this test binary without dead-code suppressions.
 
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_removal_lineage_support/mod.rs"]
 mod support;
 

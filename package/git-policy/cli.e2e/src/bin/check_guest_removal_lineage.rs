@@ -9,6 +9,10 @@
 //! await import('./e2e/removal-lineage-proof-guest.ts');
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// The shared supervisor runner and terminal run reporter.
 /// Why:

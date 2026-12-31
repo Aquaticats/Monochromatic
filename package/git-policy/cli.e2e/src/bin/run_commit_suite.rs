@@ -4,6 +4,10 @@
 //! Only the run action selects a workload.
 //! The base and image actions prepare its inputs.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import clap's parser derive and value enum derive.
 ///
 /// What:

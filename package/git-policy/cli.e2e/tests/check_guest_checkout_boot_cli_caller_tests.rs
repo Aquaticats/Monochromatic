@@ -6,6 +6,8 @@
 //!  log-folder effects,
 //!  recipe failure lines and whole-run create refusal with inert natives.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::stand_in_program_that_only_exits::write_a_program_that_only_exits;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;

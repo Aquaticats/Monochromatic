@@ -10,6 +10,8 @@
 //! const running = startProcess(spec); mark = await marker; running.killGroup(); await running.outcome;
 //! ```
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_e2e::concurrent_worker_process::{
     ConcurrentWorkerProcess,
     ProcessSpec,
