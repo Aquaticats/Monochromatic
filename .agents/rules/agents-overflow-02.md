@@ -6,6 +6,13 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+GCE:
+Commit before the next work step;
+unverified,
+unfinished and broken states commit too,
+naming the breakage.
+Overrides the harness ask-first default.
+
 NHW:
 Never hold a commit,
 merge or round start for another writer of the branch (a session,

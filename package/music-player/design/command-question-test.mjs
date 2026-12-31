@@ -12,7 +12,6 @@ import { join } from 'node:path';
 import {
   hasPreselectedRadio,
   occurrencesOf,
-  pngPayloads,
   usesClipboardApi,
 } from './command-question.markup-scan.mjs';
 
@@ -34,7 +33,6 @@ const scriptPath = join(
   root,
   'command-question.mjs'
 );
-const PNG_PREFIX = 'data:image/png;base64,';
 
 /** Reports one value pair when a reading and its expectation disagree. */
 function fail(name, found, expected) {
@@ -64,25 +62,6 @@ const clipboardCases = [
 for (const [name, markup, expected] of clipboardCases) {
   const found = usesClipboardApi(markup);
   if (found !== expected) fail(name, found, expected);
-}
-//endregion
-
-//region Every embedded raster payload is read, in page order, and stops at its alphabet's edge
-const payloadCases = [
-  ['a page without a raster', '<figure><img alt="none"></figure>', []],
-  ['one payload', `<img src="${PNG_PREFIX}AAAA">`, ['AAAA']],
-  ['two payloads', `<img src="${PNG_PREFIX}AA=="><img src="${PNG_PREFIX}BB+/">`, ['AA==', 'BB+/']],
-  ['a payload that ends the page', `${PNG_PREFIX}CCCC`, ['CCCC']],
-  ['a prefix with no payload after it', `${PNG_PREFIX}</p><img src="${PNG_PREFIX}DDDD">`, ['DDDD']],
-  ['a payload stopped by a character base64 never carries', `${PNG_PREFIX}EE-f`, ['EE']],
-  ['adjacent prefixes in separate markup', `${PNG_PREFIX}FF>${PNG_PREFIX}GG`, ['FF', 'GG']],
-  // A prefix's own letters are base64 characters, so one issued inside a run continues that run.
-  ['a prefix that continues a base64 run', `${PNG_PREFIX}FF${PNG_PREFIX}GG`, ['FFdata']],
-  ['nothing at all', '', []],
-];
-for (const [name, markup, expected] of payloadCases) {
-  const found = pngPayloads(markup);
-  if (JSON.stringify(found) !== JSON.stringify(expected)) fail(name, found, expected);
 }
 //endregion
 
@@ -186,7 +165,8 @@ for (const folder of [
 );
 for (const file of [
   'command-question.mjs',
-  'command-question.markup-scan.mjs'
+  'command-question.markup-scan.mjs',
+  'evidence-text-scan.mjs'
 ]) copyFileSync(
   join(root, file),
   join(fixture, file)
@@ -199,7 +179,7 @@ copyFileSync(
   join(root, 'questions', 'evidence', 'command-md3-baseline-header-comparison.png'),
   join(evidence, 'command-md3-baseline-header-comparison.png')
 );
-// Every capture the committed template names is copied, so the fixture embeds the real cohort.
+// Every capture the committed template names is copied, so the fixture shows the real cohort.
 for (const name of readdirSync(join(root, 'questions', 'render'))) {
   if (name.startsWith('command-md3-') && name.endsWith('.png')) {
     copyFileSync(
@@ -256,12 +236,28 @@ try {
       diagnostic: 'depends on an external resource or clipboard API',
     },
     {
-      name: 'a raster prefix that lost its comma',
+      name: 'an image name that lost its dot',
       mutate: (page) => page.replace(
-        PNG_PREFIX,
-        'data:image/png;base64'
+        '-i1-dark-compact.png',
+        '-i1-dark-compactpng'
       ),
-      diagnostic: 'data URLs',
+      diagnostic: 'distinct rasters',
+    },
+    {
+      name: 'an image swapped with another',
+      mutate: (page) => page.replace(
+        '-i1-dark-compact.png',
+        '-i2-dark-compact.png'
+      ),
+      diagnostic: 'distinct rasters',
+    },
+    {
+      name: 'an image embedded in the page',
+      mutate: (page) => page.replace(
+        /"[^"]*-i1-dark-compact\.png"/u,
+        '"data:image/png;base64,AAAA"'
+      ),
+      diagnostic: 'distinct rasters',
     },
     {
       name: 'a preselected radio',
@@ -306,7 +302,7 @@ try {
       pristine
     );
   }
-  console.log(`Command questionnaire: ${clipboardCases.length} clipboard, ${payloadCases.length} payload, ${preselectCases.length} preselect and ${occurrenceCases.length} count readings hold, ${FILED_SITES.length} filed patterns are gone, and ${mutations.length} changed pages are refused.`);
+  console.log(`Command questionnaire: ${clipboardCases.length} clipboard, ${preselectCases.length} preselect and ${occurrenceCases.length} count readings hold, ${FILED_SITES.length} filed patterns are gone, and ${mutations.length} changed pages are refused.`);
 } finally {
   rmSync(
     fixture,

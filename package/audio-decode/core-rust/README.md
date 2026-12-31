@@ -116,7 +116,8 @@ A non-seekable handle passed through `source::prepare` can only revisit its boun
   The [native file reader](src/flac_playback.rs) reads metadata and frames from the original handle.
   It uses seek points when available.
   The Matroska reader can also feed this decoder directly.
-  The existing decoder remains available if the new one cannot handle a packet.
+  When the FLAC probe cannot recognize a supported first frame,
+  it rewinds the source and gives the caller its handle back.
   [Joined frames](src/flac_joined.rs) are split and checked one at a time after a rewind.
   The [reader fault](../../../doc/troubleshooting/symphonia-flac-frames-joined-after-rewind.md) explains the controls.
 

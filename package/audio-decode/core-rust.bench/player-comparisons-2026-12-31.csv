@@ -1,0 +1,1416 @@
+device,case,rounds,median_ratio,control_spread,paired_min,paired_max,control_min,control_max
+Ryzen 9 7950X,MOV AAC first,9,0.150,1.005,0.117,0.215,0.868,1.285
+Ryzen 9 7950X,MOV AAC peak,9,0.674,1.001,0.458,0.703,0.941,1.476
+Ryzen 9 7950X,MOV AAC seek,9,0.350,1.058,0.211,0.371,0.978,1.689
+Ryzen 9 7950X,MOV AAC whole,9,0.450,1.007,0.305,0.542,0.681,1.438
+Ryzen 9 7950X,MOV MP3 first,9,0.393,1.012,0.317,0.407,0.680,1.071
+Ryzen 9 7950X,MOV MP3 peak,9,0.667,1.004,0.494,0.672,0.934,1.675
+Ryzen 9 7950X,MOV MP3 seek,9,0.337,1.002,0.268,0.340,0.749,1.052
+Ryzen 9 7950X,MOV MP3 whole,9,0.439,1.005,0.317,0.447,0.605,1.048
+Ryzen 9 7950X,MOV fl32 first,9,0.105,1.009,0.094,0.133,0.938,1.032
+Ryzen 9 7950X,MOV fl32 peak,9,0.026,1.004,0.025,0.028,0.926,1.065
+Ryzen 9 7950X,MOV fl32 seek,9,0.001,1.008,0.000,0.000,0.762,1.009
+Ryzen 9 7950X,MOV fl32 whole,9,0.016,1.038,0.013,0.053,0.715,1.018
+Ryzen 9 7950X,MOV in24 first,9,0.112,1.007,0.107,0.145,0.964,1.074
+Ryzen 9 7950X,MOV in24 peak,9,0.031,1.005,0.031,0.032,0.964,1.000
+Ryzen 9 7950X,MOV in24 seek,9,0.001,1.002,0.000,0.000,0.943,1.051
+Ryzen 9 7950X,MOV in24 whole,9,0.013,1.002,0.009,0.018,0.974,1.018
+Ryzen 9 7950X,MOV sowt first,9,0.123,1.000,0.125,0.128,0.958,1.043
+Ryzen 9 7950X,MOV sowt peak,9,0.028,1.000,0.028,0.032,0.972,1.016
+Ryzen 9 7950X,MOV sowt seek,9,0.001,1.003,0.000,0.000,0.956,1.018
+Ryzen 9 7950X,MOV sowt whole,9,0.006,1.012,0.000,0.010,0.930,1.038
+Ryzen 9 7950X,MOV twos first,9,0.126,1.008,0.087,0.172,0.568,1.040
+Ryzen 9 7950X,MOV twos peak,9,0.029,1.001,0.025,0.140,0.904,1.331
+Ryzen 9 7950X,MOV twos seek,9,0.001,1.005,0.000,0.000,0.710,1.365
+Ryzen 9 7950X,MOV twos whole,9,0.007,1.065,0.007,0.015,0.722,1.242
+Ryzen 9 7950X,MP4 FLAC first,9,0.326,1.002,0.319,0.359,0.985,1.031
+Ryzen 9 7950X,MP4 FLAC peak,9,0.602,1.003,0.592,0.612,0.973,1.025
+Ryzen 9 7950X,MP4 FLAC seek,9,0.151,1.003,0.146,0.155,0.921,1.010
+Ryzen 9 7950X,MP4 FLAC whole,9,0.307,1.002,0.303,0.317,0.992,1.031
+Ryzen 9 7950X,MP4 MP3 first,9,0.398,1.006,0.324,0.619,0.954,1.458
+Ryzen 9 7950X,MP4 MP3 peak,9,0.682,1.010,0.621,0.704,0.863,1.214
+Ryzen 9 7950X,MP4 MP3 seek,9,0.341,1.005,0.318,0.429,0.995,1.109
+Ryzen 9 7950X,MP4 MP3 whole,9,0.453,1.006,0.385,0.705,0.987,1.328
+Ryzen 9 7950X,alaw.aifc first,9,0.093,1.013,0.090,0.106,1.000,1.041
+Ryzen 9 7950X,alaw.aifc held,9,0.117,1.112,0.085,0.283,0.596,1.113
+Ryzen 9 7950X,alaw.aifc peak,9,0.715,1.001,0.475,0.805,0.993,1.752
+Ryzen 9 7950X,alaw.aifc seek,9,0.024,1.018,0.019,0.026,0.647,1.082
+Ryzen 9 7950X,alaw.aifc whole,9,0.143,1.006,0.106,0.149,0.876,1.423
+Ryzen 9 7950X,alaw.wav first,9,0.082,1.562,0.046,0.127,0.688,2.972
+Ryzen 9 7950X,alaw.wav held,9,0.122,1.007,0.125,0.126,0.982,1.036
+Ryzen 9 7950X,alaw.wav peak,9,0.722,1.000,0.710,0.724,0.976,1.003
+Ryzen 9 7950X,alaw.wav seek,9,0.024,1.000,0.022,0.026,0.991,1.009
+Ryzen 9 7950X,alaw.wav whole,9,0.145,1.002,0.139,0.145,0.964,1.020
+Ryzen 9 7950X,cues-aac.mka First,9,0.105,1.004,0.101,0.107,0.959,1.037
+Ryzen 9 7950X,cues-aac.mka Peak,9,0.898,1.006,0.862,1.145,0.971,1.047
+Ryzen 9 7950X,cues-aac.mka Seek,9,0.419,1.001,0.403,0.423,0.961,1.079
+Ryzen 9 7950X,cues-aac.mka Whole,9,0.763,1.013,0.734,0.799,0.938,1.108
+Ryzen 9 7950X,first-sound.mkv First,9,0.628,1.004,0.619,0.656,0.995,1.017
+Ryzen 9 7950X,first-sound.mkv Peak,9,0.703,1.014,0.686,0.870,0.624,1.042
+Ryzen 9 7950X,first-sound.mkv Seek,9,0.179,1.025,0.129,0.183,0.924,1.234
+Ryzen 9 7950X,first-sound.mkv Whole,9,0.491,1.015,0.462,0.503,0.867,1.059
+Ryzen 9 7950X,first-sound.mkv held picture probe,9,0.146,1.006,0.137,0.170,0.856,1.050
+Ryzen 9 7950X,float.aifc first,9,0.320,1.003,0.182,0.318,0.989,1.436
+Ryzen 9 7950X,float.aifc held,9,0.350,1.001,0.337,0.357,0.913,1.024
+Ryzen 9 7950X,float.aifc peak,9,0.868,1.001,0.637,0.917,0.568,1.032
+Ryzen 9 7950X,float.aifc seek,9,0.085,1.062,0.052,0.173,0.433,1.242
+Ryzen 9 7950X,float.aifc whole,9,0.500,1.002,0.447,0.859,0.797,1.005
+Ryzen 9 7950X,float32.mka First,9,0.475,1.005,0.427,0.481,0.981,1.057
+Ryzen 9 7950X,float32.mka Peak,9,0.922,1.017,0.882,0.925,0.913,1.027
+Ryzen 9 7950X,float32.mka Seek,9,0.069,1.018,0.049,0.070,0.613,1.318
+Ryzen 9 7950X,float32.mka Whole,9,0.684,1.002,0.658,0.699,0.986,1.067
+Ryzen 9 7950X,float64-variable.mka First,9,0.629,1.003,0.614,0.775,0.939,1.192
+Ryzen 9 7950X,float64-variable.mka Peak,27,0.899,1.002,0.666,1.450,0.553,1.699
+Ryzen 9 7950X,float64-variable.mka Seek,9,0.197,1.000,0.195,0.208,0.994,1.006
+Ryzen 9 7950X,float64-variable.mka Whole,9,0.635,1.000,0.538,0.687,0.958,1.373
+Ryzen 9 7950X,fragmented ALAC first,9,0.397,1.012,0.376,0.475,0.983,1.126
+Ryzen 9 7950X,fragmented ALAC peak,9,0.504,1.004,0.497,0.887,0.795,1.006
+Ryzen 9 7950X,fragmented ALAC seek,9,0.175,1.008,0.173,0.214,0.968,1.012
+Ryzen 9 7950X,fragmented ALAC whole,9,0.345,1.005,0.341,0.429,0.994,1.011
+Ryzen 9 7950X,halves-aac.mka First,9,0.108,1.001,0.102,0.108,0.960,1.077
+Ryzen 9 7950X,halves-aac.mka Peak,9,0.883,1.022,0.870,0.914,0.943,1.121
+Ryzen 9 7950X,halves-aac.mka Seek,9,0.220,1.003,0.216,0.245,0.950,1.015
+Ryzen 9 7950X,halves-aac.mka Whole,9,0.825,1.002,0.782,0.907,0.970,1.037
+Ryzen 9 7950X,held ALAC first,9,0.386,1.006,0.337,0.390,0.992,1.053
+Ryzen 9 7950X,held ALAC peak,9,0.501,1.001,0.484,0.525,0.971,1.034
+Ryzen 9 7950X,held ALAC seek,9,0.173,1.009,0.159,0.197,0.951,1.077
+Ryzen 9 7950X,held ALAC whole,9,0.341,1.003,0.333,0.346,0.969,1.043
+Ryzen 9 7950X,held fragmented ALAC first,9,0.392,1.002,0.380,0.398,0.974,1.003
+Ryzen 9 7950X,held fragmented ALAC peak,9,0.502,1.000,0.480,0.545,0.934,1.088
+Ryzen 9 7950X,held fragmented ALAC seek,9,0.173,1.005,0.149,0.218,0.993,1.322
+Ryzen 9 7950X,held fragmented ALAC whole,9,0.370,1.018,0.332,0.401,0.998,1.238
+Ryzen 9 7950X,id3.flac first,9,0.319,1.004,0.299,0.322,0.941,1.153
+Ryzen 9 7950X,id3.flac seek,9,0.170,1.006,0.149,0.187,0.992,1.273
+Ryzen 9 7950X,id3.flac whole,9,0.344,1.003,0.309,0.350,0.873,1.255
+Ryzen 9 7950X,invented-flac-768khz.flac first,9,0.323,1.005,0.316,0.328,0.954,1.007
+Ryzen 9 7950X,invented-flac-768khz.flac whole,9,0.353,1.001,0.349,0.385,0.995,1.007
+Ryzen 9 7950X,invented-ima-adpcm-3bits.wav first,9,0.349,1.024,0.204,0.394,0.440,1.065
+Ryzen 9 7950X,invented-ima-adpcm-3bits.wav seek,9,0.086,1.002,0.084,0.090,0.996,1.032
+Ryzen 9 7950X,invented-ima-adpcm-3bits.wav whole,9,0.350,1.009,0.288,0.354,0.963,1.379
+Ryzen 9 7950X,invented-matroska.mka First,9,0.500,1.003,0.493,0.506,0.995,1.015
+Ryzen 9 7950X,invented-matroska.mka Peak,9,0.684,1.001,0.652,0.811,0.909,1.006
+Ryzen 9 7950X,invented-matroska.mka Seek,9,0.109,1.000,0.108,0.110,0.992,1.011
+Ryzen 9 7950X,invented-matroska.mka Whole,9,0.466,1.000,0.459,0.475,0.986,1.004
+Ryzen 9 7950X,long,9,0.183,1.007,0.178,0.186,0.951,1.007
+Ryzen 9 7950X,loud-32-bit-mid-side.flac first,9,0.585,1.002,0.574,0.686,0.947,1.023
+Ryzen 9 7950X,loud-32-bit-mid-side.flac whole,9,0.598,1.007,0.499,0.618,0.929,1.281
+Ryzen 9 7950X,matroska-alac.mka First,9,0.395,1.013,0.391,0.420,0.922,1.028
+Ryzen 9 7950X,matroska-alac.mka Peak,9,0.500,1.013,0.462,0.537,0.880,1.032
+Ryzen 9 7950X,matroska-alac.mka Seek,9,0.233,1.001,0.219,0.243,0.958,1.037
+Ryzen 9 7950X,matroska-alac.mka Whole,9,0.347,1.001,0.341,0.351,0.985,1.028
+Ryzen 9 7950X,matroska-libmp3lame.mka First,9,0.433,1.006,0.331,0.435,0.618,1.005
+Ryzen 9 7950X,matroska-libmp3lame.mka Peak,9,0.675,1.001,0.616,0.701,0.842,1.033
+Ryzen 9 7950X,matroska-libmp3lame.mka Seek,9,0.336,1.000,0.334,0.338,0.997,1.006
+Ryzen 9 7950X,matroska-libmp3lame.mka Whole,9,0.457,1.001,0.443,0.463,0.930,1.010
+Ryzen 9 7950X,matroska-mp2.mka First,9,0.512,1.003,0.486,0.514,0.880,1.011
+Ryzen 9 7950X,matroska-mp2.mka Peak,9,0.717,1.003,0.712,0.733,0.992,1.002
+Ryzen 9 7950X,matroska-mp2.mka Seek,9,0.278,1.011,0.252,0.295,0.795,1.012
+Ryzen 9 7950X,matroska-mp2.mka Whole,9,0.521,1.001,0.494,0.525,0.801,1.028
+Ryzen 9 7950X,medium,9,0.373,1.015,0.324,0.386,0.757,1.278
+Ryzen 9 7950X,microsoft-mono.wav first,9,0.736,1.001,0.730,0.794,0.984,1.016
+Ryzen 9 7950X,microsoft-mono.wav seek,9,0.314,1.003,0.280,0.316,0.994,1.022
+Ryzen 9 7950X,microsoft-mono.wav whole,9,0.797,1.001,0.665,0.807,0.739,1.064
+Ryzen 9 7950X,microsoft-stereo.wav first,9,0.419,1.000,0.420,0.423,0.986,1.000
+Ryzen 9 7950X,microsoft-stereo.wav seek,9,0.093,1.000,0.092,0.097,0.996,1.004
+Ryzen 9 7950X,microsoft-stereo.wav whole,9,0.583,1.001,0.583,0.592,0.994,1.013
+Ryzen 9 7950X,mulaw.aifc first,9,0.093,1.001,0.090,0.091,0.985,1.015
+Ryzen 9 7950X,mulaw.aifc held,9,0.123,1.002,0.112,0.142,0.883,1.313
+Ryzen 9 7950X,mulaw.aifc peak,9,0.705,1.006,0.461,0.710,0.974,1.539
+Ryzen 9 7950X,mulaw.aifc seek,9,0.024,1.004,0.016,0.038,0.661,1.702
+Ryzen 9 7950X,mulaw.aifc whole,9,0.141,1.001,0.141,0.141,0.997,1.003
+Ryzen 9 7950X,mulaw.wav first,9,0.097,1.002,0.091,0.101,0.990,1.010
+Ryzen 9 7950X,mulaw.wav held,9,0.122,1.005,0.113,0.115,0.963,1.019
+Ryzen 9 7950X,mulaw.wav peak,9,0.710,1.001,0.633,0.712,0.808,1.014
+Ryzen 9 7950X,mulaw.wav seek,9,0.025,1.002,0.024,0.024,0.995,1.005
+Ryzen 9 7950X,mulaw.wav whole,9,0.117,1.002,0.099,0.118,1.000,1.888
+Ryzen 9 7950X,offset.opus first,9,0.789,1.003,0.751,0.801,0.894,1.017
+Ryzen 9 7950X,offset.opus whole,9,0.788,1.014,0.762,0.829,0.968,1.078
+Ryzen 9 7950X,padding.flac first,9,0.325,1.001,0.320,0.326,0.964,1.003
+Ryzen 9 7950X,padding.flac seek,9,0.171,1.000,0.168,0.172,0.994,1.041
+Ryzen 9 7950X,padding.flac whole,9,0.304,1.004,0.226,0.366,0.943,1.701
+Ryzen 9 7950X,picture-only.webm held picture probe,9,0.140,1.007,0.118,0.144,0.889,1.057
+Ryzen 9 7950X,seek-8khz.mp3 first,9,0.596,1.001,0.583,0.605,0.966,1.012
+Ryzen 9 7950X,seek-8khz.mp3 seek,9,0.656,1.008,0.412,0.693,0.537,1.041
+Ryzen 9 7950X,seek-8khz.mp3 whole,9,0.631,1.006,0.582,0.664,0.890,1.151
+Ryzen 9 7950X,seek.aac first,9,0.057,1.002,0.056,0.058,0.990,1.002
+Ryzen 9 7950X,seek.aac seek,9,0.699,1.001,0.680,0.713,0.991,1.052
+Ryzen 9 7950X,seek.aac whole,9,0.523,1.030,0.365,0.531,0.730,1.901
+Ryzen 9 7950X,seek.aac.m4a decoded first,9,0.094,1.002,0.094,0.097,0.951,1.003
+Ryzen 9 7950X,seek.aac.m4a decoded whole,9,0.517,1.001,0.513,0.528,0.986,1.020
+Ryzen 9 7950X,seek.aac.m4a packets first,9,0.164,1.001,0.162,0.165,1.000,1.035
+Ryzen 9 7950X,seek.aac.m4a packets whole,9,0.213,1.001,0.209,0.219,0.991,1.018
+Ryzen 9 7950X,seek.alac.m4a decoded first,9,0.796,1.001,0.792,0.803,0.992,1.010
+Ryzen 9 7950X,seek.alac.m4a decoded whole,9,0.829,1.003,0.819,0.833,0.993,1.026
+Ryzen 9 7950X,seek.alac.m4a first,9,0.795,1.002,0.625,0.802,0.972,1.536
+Ryzen 9 7950X,seek.alac.m4a packets first,9,0.108,1.000,0.106,0.108,0.974,1.018
+Ryzen 9 7950X,seek.alac.m4a packets whole,9,0.203,1.002,0.202,0.216,0.988,1.012
+Ryzen 9 7950X,seek.alac.m4a peak,9,0.852,1.000,0.687,0.890,0.677,1.447
+Ryzen 9 7950X,seek.alac.m4a seek,9,0.527,1.001,0.494,0.556,0.983,1.122
+Ryzen 9 7950X,seek.alac.m4a whole,9,0.839,1.005,0.726,0.849,0.993,1.302
+Ryzen 9 7950X,seek.flac first,9,0.330,1.001,0.325,0.333,0.975,1.013
+Ryzen 9 7950X,seek.flac whole,9,0.370,1.168,0.334,0.455,0.991,1.300
+Ryzen 9 7950X,seek.mka First,9,0.120,1.006,0.109,0.137,0.925,1.083
+Ryzen 9 7950X,seek.mka Peak,9,0.689,1.001,0.652,0.760,0.965,1.046
+Ryzen 9 7950X,seek.mka Seek,9,0.625,1.001,0.602,0.640,0.941,1.070
+Ryzen 9 7950X,seek.mka Whole,9,0.528,1.003,0.482,0.538,0.976,1.214
+Ryzen 9 7950X,seek.mp2 first,9,0.540,1.006,0.517,0.552,0.960,1.028
+Ryzen 9 7950X,seek.mp2 seek,9,0.236,1.000,0.234,0.239,0.992,1.011
+Ryzen 9 7950X,seek.mp2 whole,9,0.593,1.003,0.589,0.617,0.989,1.035
+Ryzen 9 7950X,seek.mp3 first,9,0.562,1.000,0.549,0.592,0.955,1.019
+Ryzen 9 7950X,seek.mp3 seek,9,0.474,1.002,0.468,0.483,0.985,1.010
+Ryzen 9 7950X,seek.mp3 whole,9,0.601,1.006,0.527,0.634,0.723,1.018
+Ryzen 9 7950X,seek.ogg First,9,0.289,1.001,0.237,0.298,0.988,1.386
+Ryzen 9 7950X,seek.ogg Seek,9,0.292,1.003,0.289,0.294,0.987,1.004
+Ryzen 9 7950X,seek.ogg Whole,9,0.333,1.001,0.318,0.338,0.963,1.011
+Ryzen 9 7950X,seek.opus first,9,0.508,1.002,0.500,0.509,0.992,1.017
+Ryzen 9 7950X,seek.opus whole,9,0.579,1.007,0.568,0.610,0.803,1.002
+Ryzen 9 7950X,seek.wav first,9,0.118,1.004,0.122,0.125,0.960,1.042
+Ryzen 9 7950X,seek.wav whole,9,0.145,1.014,0.142,0.166,0.813,1.086
+Ryzen 9 7950X,seek.webm first,9,0.617,1.002,0.598,0.626,0.931,1.008
+Ryzen 9 7950X,seek.webm whole,9,0.578,1.006,0.570,0.586,1.000,1.009
+Ryzen 9 7950X,short,9,0.185,1.012,0.159,0.283,0.750,1.018
+Ryzen 9 7950X,signed16.aiff first,9,0.057,1.012,0.055,0.065,0.944,1.221
+Ryzen 9 7950X,signed16.aiff held,9,0.076,1.010,0.063,0.103,0.696,1.016
+Ryzen 9 7950X,signed16.aiff peak,9,0.785,1.001,0.776,0.789,0.978,1.011
+Ryzen 9 7950X,signed16.aiff seek,9,0.015,1.001,0.014,0.018,0.776,1.014
+Ryzen 9 7950X,signed16.aiff whole,9,0.107,1.000,0.102,0.131,0.727,1.020
+Ryzen 9 7950X,signed16.mka First,9,0.226,1.073,0.214,0.275,0.663,1.191
+Ryzen 9 7950X,signed16.mka Peak,9,0.801,1.002,0.589,0.988,0.968,1.210
+Ryzen 9 7950X,signed16.mka Seek,9,0.027,1.005,0.023,0.033,0.739,1.023
+Ryzen 9 7950X,signed16.mka Whole,9,0.190,1.003,0.172,0.211,0.933,1.374
+Ryzen 9 7950X,signed24.aiff first,9,0.390,1.005,0.383,0.400,1.000,1.017
+Ryzen 9 7950X,signed24.aiff held,9,0.498,1.008,0.495,0.505,0.979,1.064
+Ryzen 9 7950X,signed24.aiff peak,9,0.890,1.003,0.634,0.907,0.974,1.001
+Ryzen 9 7950X,signed24.aiff seek,9,0.119,1.002,0.117,0.124,1.000,1.048
+Ryzen 9 7950X,signed24.aiff whole,9,0.621,1.001,0.574,0.636,0.945,1.004
+Ryzen 9 7950X,signed24.mka First,9,0.315,1.002,0.310,0.316,0.983,1.018
+Ryzen 9 7950X,signed24.mka Peak,9,0.815,1.005,0.800,0.826,0.958,1.007
+Ryzen 9 7950X,signed24.mka Seek,9,0.047,1.005,0.026,0.049,0.978,1.079
+Ryzen 9 7950X,signed24.mka Whole,9,0.370,1.001,0.361,0.373,0.982,1.055
+Ryzen 9 7950X,slope.mp1 first,9,0.732,1.007,0.433,1.257,0.765,1.857
+Ryzen 9 7950X,slope.mp1 seek,9,0.171,1.005,0.161,0.178,0.984,1.152
+Ryzen 9 7950X,slope.mp1 whole,9,0.506,1.017,0.494,0.539,0.963,1.009
+Ryzen 9 7950X,sowt.aifc first,9,0.059,1.001,0.059,0.078,0.980,1.040
+Ryzen 9 7950X,sowt.aifc held,9,0.090,1.009,0.077,0.079,0.974,1.053
+Ryzen 9 7950X,sowt.aifc peak,9,0.842,1.000,0.829,0.869,0.997,1.027
+Ryzen 9 7950X,sowt.aifc seek,9,0.014,1.001,0.015,0.015,0.986,1.007
+Ryzen 9 7950X,sowt.aifc whole,9,0.109,1.006,0.102,0.128,0.947,1.703
+Ryzen 9 7950X,stretch.webm first,9,0.985,1.004,0.955,1.016,0.976,1.020
+Ryzen 9 7950X,stretch.webm held picture probe,9,0.142,1.086,0.126,0.212,0.643,1.224
+Ryzen 9 7950X,stretch.webm whole,9,0.817,1.002,0.803,0.834,0.934,1.005
+Ryzen 9 7950X,ticks.he-aac-v2.m4a decoded first,9,0.103,1.001,0.101,0.113,0.965,1.013
+Ryzen 9 7950X,ticks.he-aac-v2.m4a decoded whole,9,0.084,1.005,0.059,0.107,0.852,1.026
+Ryzen 9 7950X,ticks.he-aac-v2.m4a packets first,9,0.153,1.001,0.145,0.160,1.000,1.012
+Ryzen 9 7950X,ticks.he-aac-v2.m4a packets whole,9,0.207,1.001,0.204,0.210,0.992,1.008
+Ryzen 9 7950X,ticks.he-aac-v2.m4a replay seek,9,0.150,1.003,0.147,0.152,0.989,1.017
+Ryzen 9 7950X,ticks.he-aac-v2.m4a seek,9,0.147,1.018,0.090,0.166,0.967,1.495
+Ryzen 9 7950X,tone-aac.caf first,9,0.079,1.038,0.078,0.103,0.989,1.064
+Ryzen 9 7950X,tone-aac.caf seek,9,0.309,1.004,0.295,0.473,0.938,1.065
+Ryzen 9 7950X,tone-aac.caf whole,9,0.531,1.003,0.502,0.546,0.939,1.056
+Ryzen 9 7950X,tone-alac.caf first,9,0.391,1.000,0.380,0.401,0.981,1.076
+Ryzen 9 7950X,tone-alac.caf seek,9,0.193,1.001,0.167,0.197,0.779,1.326
+Ryzen 9 7950X,tone-alac.caf whole,9,0.372,1.015,0.357,0.401,0.864,1.005
+Ryzen 9 7950X,tone-cover.flac first,9,0.319,1.002,0.298,0.322,0.993,1.098
+Ryzen 9 7950X,tone-cover.flac whole,9,0.355,1.001,0.350,0.356,0.996,1.021
+Ryzen 9 7950X,tone-cover.m4a decoded first,9,0.148,1.001,0.146,0.247,0.863,1.006
+Ryzen 9 7950X,tone-cover.m4a decoded whole,9,0.527,1.000,0.435,0.530,0.753,1.006
+Ryzen 9 7950X,tone-cover.m4a held picture probe,9,0.025,1.007,0.019,0.022,0.978,1.348
+Ryzen 9 7950X,tone-cover.m4a packets first,9,0.161,1.000,0.160,0.162,0.989,1.022
+Ryzen 9 7950X,tone-cover.m4a packets whole,9,0.191,1.001,0.185,0.199,0.994,1.064
+Ryzen 9 7950X,tone-flac.oga first,9,0.320,1.005,0.314,0.333,0.961,1.001
+Ryzen 9 7950X,tone-flac.oga seek,9,0.159,1.002,0.158,0.160,0.985,1.003
+Ryzen 9 7950X,tone-flac.oga whole,9,0.274,1.001,0.233,0.276,0.943,1.005
+Ryzen 9 7950X,tone-ima.caf first,9,0.238,1.002,0.250,0.250,1.000,1.000
+Ryzen 9 7950X,tone-ima.caf seek,9,0.016,1.002,0.014,0.016,0.995,1.153
+Ryzen 9 7950X,tone-ima.caf whole,27,0.898,1.013,0.547,1.074,0.698,1.206
+Ryzen 9 7950X,tone-opus.mp4 decoded first,9,0.853,1.000,0.846,0.857,0.983,1.003
+Ryzen 9 7950X,tone-opus.mp4 decoded whole,9,0.793,1.003,0.726,0.896,0.704,1.236
+Ryzen 9 7950X,tone-opus.mp4 packets first,9,0.126,1.007,0.121,0.163,0.982,1.227
+Ryzen 9 7950X,tone-opus.mp4 packets whole,9,0.155,1.018,0.143,0.162,0.943,1.240
+Ryzen 9 7950X,tone-pcm.caf first,9,0.060,1.016,0.056,0.064,0.906,1.277
+Ryzen 9 7950X,tone-pcm.caf seek,9,0.019,1.002,0.021,0.022,0.971,1.105
+Ryzen 9 7950X,tone-pcm.caf whole,9,0.101,1.001,0.075,0.103,0.654,1.180
+Ryzen 9 7950X,tone-short-2.5.mka first,9,0.849,1.032,0.779,0.898,0.894,1.138
+Ryzen 9 7950X,tone-short-2.5.mka whole,9,0.910,1.003,0.789,0.953,0.841,1.033
+Ryzen 9 7950X,tone-short-2.5.mp4 decoded first,9,0.669,1.000,0.664,0.673,1.000,1.020
+Ryzen 9 7950X,tone-short-2.5.mp4 decoded whole,9,0.914,1.018,0.776,1.093,0.735,1.150
+Ryzen 9 7950X,tone-short-2.5.mp4 packets first,9,0.158,1.001,0.160,0.161,0.989,1.000
+Ryzen 9 7950X,tone-short-2.5.mp4 packets whole,9,0.217,1.001,0.213,0.219,0.995,1.005
+Ryzen 9 7950X,tone-short-2.5.opus first,9,0.642,1.001,0.639,0.652,0.984,1.012
+Ryzen 9 7950X,tone-short-2.5.opus whole,9,0.902,1.003,0.868,0.910,0.923,1.006
+Ryzen 9 7950X,tone.aac first,9,0.080,1.001,0.079,0.082,0.999,1.030
+Ryzen 9 7950X,tone.aac seek,9,0.399,1.025,0.308,0.415,0.625,1.586
+Ryzen 9 7950X,tone.aac whole,9,0.535,1.006,0.472,0.552,0.799,1.019
+Ryzen 9 7950X,tone.aac.m4a decoded first,9,0.148,1.001,0.143,0.150,0.985,1.020
+Ryzen 9 7950X,tone.aac.m4a decoded whole,9,0.523,1.005,0.395,0.670,0.845,1.643
+Ryzen 9 7950X,tone.aac.m4a held picture probe,9,0.025,1.006,0.022,0.022,0.978,1.000
+Ryzen 9 7950X,tone.aac.m4a packets first,9,0.162,1.002,0.141,0.168,0.989,1.017
+Ryzen 9 7950X,tone.aac.m4a packets whole,9,0.172,1.002,0.149,0.214,0.991,1.617
+Ryzen 9 7950X,tone.alac.m4a decoded first,9,0.382,1.001,0.380,0.384,0.986,1.014
+Ryzen 9 7950X,tone.alac.m4a decoded whole,9,0.371,1.004,0.319,0.374,0.913,1.005
+Ryzen 9 7950X,tone.alac.m4a first,9,0.386,1.002,0.367,0.389,0.900,1.094
+Ryzen 9 7950X,tone.alac.m4a packets first,9,0.110,1.000,0.111,0.123,0.978,1.000
+Ryzen 9 7950X,tone.alac.m4a packets whole,9,0.123,1.001,0.122,0.125,0.990,1.010
+Ryzen 9 7950X,tone.alac.m4a peak,9,0.522,1.001,0.458,0.644,0.865,1.197
+Ryzen 9 7950X,tone.alac.m4a seek,9,0.173,1.012,0.142,0.201,0.808,1.083
+Ryzen 9 7950X,tone.alac.m4a whole,9,0.344,1.008,0.316,0.397,0.915,1.172
+Ryzen 9 7950X,tone.flac first,9,0.328,1.000,0.323,0.329,0.963,1.003
+Ryzen 9 7950X,tone.flac whole,9,0.359,1.003,0.320,0.366,0.944,1.002
+Ryzen 9 7950X,tone.he-aac.m4a decoded first,9,0.079,1.002,0.079,0.084,0.986,1.007
+Ryzen 9 7950X,tone.he-aac.m4a decoded whole,9,0.072,1.003,0.065,0.074,0.977,1.232
+Ryzen 9 7950X,tone.he-aac.m4a packets first,9,0.143,1.001,0.139,0.143,0.968,1.011
+Ryzen 9 7950X,tone.he-aac.m4a packets whole,9,0.193,1.001,0.189,0.214,0.993,1.014
+Ryzen 9 7950X,tone.he-aac.m4a replay seek,9,0.121,1.011,0.110,0.129,0.835,1.162
+Ryzen 9 7950X,tone.he-aac.m4a seek,9,0.117,1.002,0.102,0.379,0.800,1.307
+Ryzen 9 7950X,tone.mka first,9,0.884,1.017,0.873,0.976,0.972,1.000
+Ryzen 9 7950X,tone.mka held picture probe,9,0.157,1.001,0.113,0.164,0.916,1.312
+Ryzen 9 7950X,tone.mka whole,9,0.789,1.036,0.483,0.932,0.522,1.079
+Ryzen 9 7950X,tone.mp2 first,9,0.501,1.008,0.484,0.509,0.921,1.009
+Ryzen 9 7950X,tone.mp2 seek,9,0.181,1.005,0.147,0.193,0.955,1.485
+Ryzen 9 7950X,tone.mp2 whole,9,0.539,1.002,0.519,0.616,0.886,1.019
+Ryzen 9 7950X,tone.mp3 first,9,0.425,1.006,0.407,0.433,0.985,1.090
+Ryzen 9 7950X,tone.mp3 seek,9,0.148,1.008,0.141,0.152,0.892,1.026
+Ryzen 9 7950X,tone.mp3 whole,9,0.447,1.003,0.438,0.564,0.703,1.011
+Ryzen 9 7950X,tone.ogg First,9,0.484,1.018,0.419,0.487,0.996,1.328
+Ryzen 9 7950X,tone.ogg Seek,9,0.163,1.001,0.161,0.164,0.992,1.003
+Ryzen 9 7950X,tone.ogg Whole,9,0.461,1.003,0.457,0.474,0.994,1.028
+Ryzen 9 7950X,tone.opus first,9,0.788,1.002,0.780,0.796,0.992,1.008
+Ryzen 9 7950X,tone.opus whole,9,0.798,1.004,0.684,0.802,0.966,1.027
+Ryzen 9 7950X,tone.wav first,9,0.227,1.012,0.180,1.126,0.642,1.512
+Ryzen 9 7950X,tone.wav whole,9,0.117,1.003,0.099,0.121,0.807,1.236
+Ryzen 9 7950X,unfinished-matroska.mka First,9,0.390,1.001,0.384,0.400,0.988,1.006
+Ryzen 9 7950X,unfinished-matroska.mka Peak,9,0.531,1.002,0.527,0.534,0.994,1.015
+Ryzen 9 7950X,unfinished-matroska.mka Seek,9,0.230,1.001,0.224,0.232,0.997,1.059
+Ryzen 9 7950X,unfinished-matroska.mka Whole,9,0.405,1.001,0.400,0.411,0.984,1.005
+Apple M1,MOV AAC first,9,0.095,1.109,0.068,0.266,0.750,2.011
+Apple M1,MOV AAC peak,9,0.669,1.006,0.590,1.093,0.838,1.107
+Apple M1,MOV AAC seek,9,0.239,1.057,0.226,0.692,0.636,1.160
+Apple M1,MOV AAC whole,9,0.674,1.014,0.364,0.928,0.803,1.430
+Apple M1,MOV MP3 first,9,0.429,1.005,0.142,1.708,0.375,2.206
+Apple M1,MOV MP3 peak,9,0.649,1.116,0.602,0.720,0.810,1.307
+Apple M1,MOV MP3 seek,9,0.227,1.007,0.194,0.525,0.751,1.337
+Apple M1,MOV MP3 whole,9,0.482,1.094,0.219,0.606,0.585,1.681
+Apple M1,MOV fl32 first,9,0.123,1.066,0.070,0.179,0.347,2.317
+Apple M1,MOV fl32 peak,9,0.031,1.395,0.024,0.067,0.518,2.356
+Apple M1,MOV fl32 seek,9,0.001,1.011,0.000,0.000,0.354,1.767
+Apple M1,MOV fl32 whole,9,0.017,1.001,0.008,0.029,0.353,2.781
+Apple M1,MOV in24 first,9,0.143,1.009,0.084,0.203,0.352,2.459
+Apple M1,MOV in24 peak,9,0.038,1.015,0.024,0.106,0.427,2.149
+Apple M1,MOV in24 seek,9,0.001,1.002,0.000,0.000,0.378,2.752
+Apple M1,MOV in24 whole,9,0.012,1.000,0.007,0.031,0.369,2.131
+Apple M1,MOV sowt first,9,0.420,1.151,0.066,0.226,0.274,2.963
+Apple M1,MOV sowt peak,9,0.088,1.186,0.023,0.105,0.484,2.281
+Apple M1,MOV sowt seek,9,0.001,1.294,0.000,0.000,0.329,2.847
+Apple M1,MOV sowt whole,9,0.018,1.003,0.004,0.016,0.358,2.809
+Apple M1,MOV twos first,9,0.162,1.003,0.145,0.426,0.929,1.179
+Apple M1,MOV twos peak,9,0.036,1.000,0.020,0.064,0.472,2.568
+Apple M1,MOV twos seek,9,0.001,1.001,0.000,0.000,0.993,1.007
+Apple M1,MOV twos whole,9,0.008,1.000,0.007,0.021,0.993,1.007
+Apple M1,MP4 FLAC first,9,0.558,1.000,0.298,0.561,0.516,1.424
+Apple M1,MP4 FLAC peak,9,0.881,1.001,0.673,0.996,0.812,1.347
+Apple M1,MP4 FLAC seek,9,0.224,1.037,0.210,0.459,0.962,1.110
+Apple M1,MP4 FLAC whole,9,0.461,1.207,0.379,0.637,0.645,1.214
+Apple M1,MP4 MP3 first,9,0.427,1.003,0.207,1.306,0.299,2.861
+Apple M1,MP4 MP3 peak,9,0.760,1.048,0.634,0.999,0.687,1.182
+Apple M1,MP4 MP3 seek,9,0.341,1.001,0.190,0.627,0.754,1.796
+Apple M1,MP4 MP3 whole,9,0.302,1.001,0.250,0.676,0.935,1.548
+Apple M1,alaw.aifc first,9,0.100,1.000,0.098,0.220,0.989,1.640
+Apple M1,alaw.aifc held,9,0.139,1.006,0.078,0.370,0.995,2.556
+Apple M1,alaw.aifc peak,9,0.765,1.106,0.533,1.124,0.769,1.388
+Apple M1,alaw.aifc seek,9,0.033,1.687,0.014,0.062,0.825,2.203
+Apple M1,alaw.aifc whole,9,0.234,1.721,0.106,0.381,0.408,1.003
+Apple M1,alaw.wav first,9,0.157,1.000,0.159,0.192,0.733,1.000
+Apple M1,alaw.wav held,9,0.164,1.001,0.157,0.243,0.994,2.355
+Apple M1,alaw.wav peak,9,0.862,1.000,0.666,1.016,0.763,1.432
+Apple M1,alaw.wav seek,9,0.037,1.140,0.018,0.065,1.000,2.404
+Apple M1,alaw.wav whole,9,0.158,1.458,0.135,0.438,0.441,1.468
+Apple M1,cues-aac.mka First,9,0.103,1.000,0.103,0.103,0.999,1.000
+Apple M1,cues-aac.mka Peak,9,0.888,1.000,0.883,0.888,0.993,1.006
+Apple M1,cues-aac.mka Seek,9,0.403,1.001,0.400,0.404,0.999,1.001
+Apple M1,cues-aac.mka Whole,9,0.776,1.001,0.767,0.780,0.988,1.008
+Apple M1,first-sound.mkv First,9,0.741,1.004,0.583,0.748,0.906,1.117
+Apple M1,first-sound.mkv Peak,9,0.686,1.001,0.623,0.886,0.823,1.212
+Apple M1,first-sound.mkv Seek,9,0.198,1.000,0.196,0.199,0.996,1.004
+Apple M1,first-sound.mkv Whole,9,0.500,1.320,0.468,0.937,0.751,1.336
+Apple M1,first-sound.mkv held picture probe,9,0.090,2.099,0.050,0.275,0.985,2.533
+Apple M1,float.aifc first,9,0.133,2.008,0.176,0.308,0.497,1.012
+Apple M1,float.aifc held,9,0.348,1.000,0.339,0.425,0.840,1.016
+Apple M1,float.aifc peak,9,0.916,1.004,0.711,1.085,0.530,1.399
+Apple M1,float.aifc seek,9,0.090,1.068,0.089,0.204,0.495,2.024
+Apple M1,float.aifc whole,27,0.473,1.004,0.241,1.208,0.419,1.720
+Apple M1,float32.mka First,9,0.374,1.002,0.292,0.642,0.455,1.560
+Apple M1,float32.mka Peak,9,0.917,1.004,0.726,1.094,0.759,1.461
+Apple M1,float32.mka Seek,9,0.030,1.017,0.031,0.099,0.560,1.652
+Apple M1,float32.mka Whole,9,0.521,1.411,0.279,1.029,0.897,2.030
+Apple M1,float64-variable.mka First,9,0.476,1.450,0.254,0.917,0.680,1.950
+Apple M1,float64-variable.mka Peak,27,0.896,1.025,0.543,1.353,0.721,1.389
+Apple M1,float64-variable.mka Seek,9,0.145,1.112,0.095,0.355,0.561,1.005
+Apple M1,float64-variable.mka Whole,27,0.393,1.199,0.236,1.073,0.564,1.910
+Apple M1,fragmented ALAC first,9,0.507,1.002,0.393,0.874,0.803,1.451
+Apple M1,fragmented ALAC peak,9,0.672,1.000,0.587,0.707,0.938,1.003
+Apple M1,fragmented ALAC seek,9,0.241,1.047,0.221,0.289,0.998,1.077
+Apple M1,fragmented ALAC whole,9,0.504,1.054,0.456,0.635,0.856,1.000
+Apple M1,halves-aac.mka First,9,0.106,1.000,0.106,0.107,0.999,1.001
+Apple M1,halves-aac.mka Peak,9,0.903,1.003,0.899,0.916,0.985,1.010
+Apple M1,halves-aac.mka Seek,9,0.248,1.000,0.244,0.249,0.999,1.001
+Apple M1,halves-aac.mka Whole,9,0.804,1.001,0.795,0.806,0.991,1.011
+Apple M1,held ALAC first,9,0.397,1.058,0.304,0.604,0.607,2.236
+Apple M1,held ALAC peak,9,0.659,1.006,0.524,0.709,0.893,1.162
+Apple M1,held ALAC seek,9,0.242,1.001,0.173,0.255,0.947,1.232
+Apple M1,held ALAC whole,9,0.520,1.016,0.400,0.579,0.875,1.139
+Apple M1,held fragmented ALAC first,9,0.507,1.001,0.394,0.601,0.632,1.015
+Apple M1,held fragmented ALAC peak,9,0.703,1.000,0.580,0.717,0.834,1.049
+Apple M1,held fragmented ALAC seek,9,0.216,1.055,0.198,0.302,0.875,1.069
+Apple M1,held fragmented ALAC whole,9,0.595,1.002,0.461,0.658,0.881,1.166
+Apple M1,id3.flac first,9,0.414,1.205,0.339,0.910,0.551,1.182
+Apple M1,id3.flac seek,9,0.264,1.020,0.211,0.737,0.780,1.050
+Apple M1,id3.flac whole,9,0.653,1.032,0.396,0.959,0.744,1.721
+Apple M1,invented-flac-768khz.flac first,9,0.479,1.001,0.477,0.477,1.000,1.000
+Apple M1,invented-flac-768khz.flac whole,9,0.583,1.000,0.449,0.584,0.626,1.597
+Apple M1,invented-ima-adpcm-3bits.wav first,9,0.213,1.084,0.207,0.332,0.795,1.040
+Apple M1,invented-ima-adpcm-3bits.wav seek,9,0.037,1.554,0.035,0.055,0.628,1.536
+Apple M1,invented-ima-adpcm-3bits.wav whole,9,0.246,1.137,0.228,0.447,0.764,1.719
+Apple M1,invented-matroska.mka First,27,0.581,1.000,0.269,1.244,0.500,2.411
+Apple M1,invented-matroska.mka Peak,27,0.796,1.138,0.649,1.158,0.764,1.308
+Apple M1,invented-matroska.mka Seek,9,0.125,1.000,0.099,0.238,0.656,1.256
+Apple M1,invented-matroska.mka Whole,27,0.888,1.002,0.474,1.230,0.626,1.593
+Apple M1,long,9,0.113,1.780,0.106,0.341,0.388,2.118
+Apple M1,loud-32-bit-mid-side.flac first,27,0.589,1.178,0.420,1.398,0.608,1.986
+Apple M1,loud-32-bit-mid-side.flac whole,27,0.756,1.016,0.642,1.162,0.746,1.687
+Apple M1,matroska-alac.mka First,9,0.513,1.004,0.375,0.751,0.751,1.377
+Apple M1,matroska-alac.mka Peak,9,0.636,1.064,0.576,0.712,0.827,1.402
+Apple M1,matroska-alac.mka Seek,9,0.369,1.148,0.222,0.565,0.704,1.180
+Apple M1,matroska-alac.mka Whole,9,0.513,1.003,0.399,0.570,0.958,1.241
+Apple M1,matroska-libmp3lame.mka First,9,0.429,1.001,0.185,1.104,0.317,2.938
+Apple M1,matroska-libmp3lame.mka Peak,9,0.665,1.146,0.579,1.030,0.695,1.530
+Apple M1,matroska-libmp3lame.mka Seek,9,0.476,1.210,0.187,0.548,0.985,1.256
+Apple M1,matroska-libmp3lame.mka Whole,9,0.375,1.001,0.255,0.854,0.504,1.651
+Apple M1,matroska-mp2.mka First,9,0.569,1.000,0.219,0.670,0.699,2.564
+Apple M1,matroska-mp2.mka Peak,27,0.792,1.179,0.584,1.000,0.650,1.387
+Apple M1,matroska-mp2.mka Seek,9,0.235,1.046,0.203,0.645,0.608,1.340
+Apple M1,matroska-mp2.mka Whole,27,0.618,1.104,0.271,1.314,0.410,1.765
+Apple M1,medium,9,0.303,1.272,0.212,0.585,0.433,1.930
+Apple M1,microsoft-mono.wav first,27,0.613,1.001,0.303,0.989,0.331,1.024
+Apple M1,microsoft-mono.wav seek,9,0.314,1.538,0.180,0.399,0.588,1.751
+Apple M1,microsoft-mono.wav whole,9,0.585,1.109,0.521,1.069,0.666,1.489
+Apple M1,microsoft-stereo.wav first,9,0.500,1.000,0.494,0.506,1.000,1.000
+Apple M1,microsoft-stereo.wav seek,9,0.142,1.548,0.083,0.260,0.374,2.350
+Apple M1,microsoft-stereo.wav whole,27,0.640,1.368,0.278,1.603,0.400,2.492
+Apple M1,mulaw.aifc first,9,0.104,1.003,0.078,0.123,0.930,1.734
+Apple M1,mulaw.aifc held,9,0.158,1.001,0.058,0.156,0.938,1.319
+Apple M1,mulaw.aifc peak,9,0.872,1.002,0.608,0.965,0.617,1.282
+Apple M1,mulaw.aifc seek,9,0.036,1.001,0.017,0.048,0.788,2.722
+Apple M1,mulaw.aifc whole,9,0.247,1.419,0.137,0.453,0.347,2.513
+Apple M1,mulaw.wav first,9,0.170,1.002,0.093,0.179,0.372,1.781
+Apple M1,mulaw.wav held,9,0.181,1.001,0.175,0.175,1.000,1.000
+Apple M1,mulaw.wav peak,9,0.873,1.009,0.501,0.950,0.769,1.337
+Apple M1,mulaw.wav seek,9,0.037,1.219,0.019,0.059,0.922,2.594
+Apple M1,mulaw.wav whole,9,0.262,1.034,0.131,0.262,0.356,1.915
+Apple M1,offset.opus first,9,0.649,1.000,0.648,0.653,0.998,1.004
+Apple M1,offset.opus whole,9,0.643,1.002,0.638,0.645,0.995,1.004
+Apple M1,padding.flac first,9,0.413,1.350,0.364,1.007,0.549,1.478
+Apple M1,padding.flac seek,9,0.231,1.000,0.229,0.455,0.902,1.406
+Apple M1,padding.flac whole,9,0.753,1.122,0.373,0.976,0.604,1.672
+Apple M1,picture-only.webm held picture probe,9,0.123,1.000,0.125,0.148,0.588,1.000
+Apple M1,seek-8khz.mp3 first,9,0.527,1.008,0.352,0.752,0.736,2.015
+Apple M1,seek-8khz.mp3 seek,9,0.589,1.001,0.302,1.012,0.346,2.855
+Apple M1,seek-8khz.mp3 whole,27,0.637,1.061,0.320,0.981,0.656,1.634
+Apple M1,seek.aac first,9,0.087,1.034,0.041,0.125,0.941,1.885
+Apple M1,seek.aac seek,27,0.471,1.004,0.438,1.193,0.801,1.167
+Apple M1,seek.aac whole,9,0.467,1.095,0.347,0.902,0.889,1.632
+Apple M1,seek.aac.m4a decoded first,9,0.107,1.122,0.088,0.107,0.707,1.417
+Apple M1,seek.aac.m4a decoded whole,9,0.502,1.193,0.472,0.839,0.754,1.323
+Apple M1,seek.aac.m4a packets first,9,0.226,1.001,0.217,0.231,0.897,1.000
+Apple M1,seek.aac.m4a packets whole,9,0.217,1.000,0.086,0.221,0.993,2.046
+Apple M1,seek.alac.m4a decoded first,9,0.528,1.331,0.435,0.533,0.700,1.425
+Apple M1,seek.alac.m4a decoded whole,9,0.586,1.000,0.484,0.586,0.999,1.001
+Apple M1,seek.alac.m4a first,9,0.394,1.112,0.384,0.683,0.565,1.585
+Apple M1,seek.alac.m4a packets first,9,0.160,1.000,0.157,0.163,0.834,1.016
+Apple M1,seek.alac.m4a packets whole,9,0.225,1.001,0.121,0.226,0.438,1.790
+Apple M1,seek.alac.m4a peak,9,0.619,1.004,0.492,0.710,0.892,1.142
+Apple M1,seek.alac.m4a seek,9,0.333,1.002,0.256,0.364,0.864,1.107
+Apple M1,seek.alac.m4a whole,9,0.572,1.026,0.470,0.800,0.922,1.183
+Apple M1,seek.flac first,9,0.565,1.001,0.374,0.614,0.639,2.000
+Apple M1,seek.flac whole,9,0.645,1.005,0.537,0.739,0.912,1.506
+Apple M1,seek.mka First,9,0.123,1.000,0.122,0.123,0.999,1.001
+Apple M1,seek.mka Peak,9,0.703,1.000,0.703,0.704,1.000,1.000
+Apple M1,seek.mka Seek,9,0.606,1.000,0.604,0.607,0.998,1.002
+Apple M1,seek.mka Whole,9,0.531,1.000,0.531,0.531,1.000,1.000
+Apple M1,seek.mp2 first,9,0.203,1.252,0.192,0.589,0.305,2.833
+Apple M1,seek.mp2 seek,9,0.268,1.624,0.103,0.901,0.529,2.662
+Apple M1,seek.mp2 whole,27,0.599,1.327,0.299,1.472,0.560,2.570
+Apple M1,seek.mp3 first,9,0.549,1.001,0.335,0.889,0.411,1.007
+Apple M1,seek.mp3 seek,27,0.389,1.693,0.226,0.983,0.344,2.731
+Apple M1,seek.mp3 whole,9,0.541,1.076,0.435,0.742,0.823,1.726
+Apple M1,seek.ogg First,9,0.516,1.019,0.425,0.572,0.905,1.103
+Apple M1,seek.ogg Seek,9,0.252,1.000,0.250,0.254,0.998,1.002
+Apple M1,seek.ogg Whole,9,0.605,1.001,0.465,0.611,0.838,1.059
+Apple M1,seek.opus first,9,0.462,1.002,0.445,0.998,0.998,1.992
+Apple M1,seek.opus whole,9,0.648,1.000,0.514,0.652,0.945,1.005
+Apple M1,seek.wav first,9,0.147,1.001,0.139,0.169,0.883,1.011
+Apple M1,seek.wav whole,9,0.242,1.013,0.144,0.581,0.424,2.530
+Apple M1,seek.webm first,9,0.598,1.000,0.315,1.046,0.505,2.398
+Apple M1,seek.webm whole,9,0.554,1.050,0.533,0.752,0.955,1.149
+Apple M1,short,9,0.383,1.000,0.238,0.478,0.796,1.065
+Apple M1,signed16.aiff first,9,0.076,1.310,0.037,0.110,0.864,2.707
+Apple M1,signed16.aiff held,9,0.093,1.012,0.041,0.247,0.759,1.047
+Apple M1,signed16.aiff peak,9,0.867,1.002,0.560,1.124,0.671,1.308
+Apple M1,signed16.aiff seek,9,0.019,1.001,0.009,0.041,0.546,2.343
+Apple M1,signed16.aiff whole,9,0.134,1.114,0.070,0.424,0.764,2.529
+Apple M1,signed16.mka First,9,0.212,1.007,0.132,0.221,0.702,1.154
+Apple M1,signed16.mka Peak,27,0.869,1.006,0.561,1.340,0.675,1.477
+Apple M1,signed16.mka Seek,9,0.022,1.486,0.018,0.059,0.508,1.967
+Apple M1,signed16.mka Whole,9,0.219,1.005,0.106,0.517,0.406,2.492
+Apple M1,signed24.aiff first,9,0.274,1.004,0.273,0.485,0.462,1.045
+Apple M1,signed24.aiff held,9,0.318,1.001,0.322,0.326,0.986,1.000
+Apple M1,signed24.aiff peak,9,0.914,1.007,0.756,1.093,0.695,1.123
+Apple M1,signed24.aiff seek,9,0.049,1.851,0.043,0.225,0.526,1.559
+Apple M1,signed24.aiff whole,27,0.450,1.370,0.230,1.552,0.344,2.944
+Apple M1,signed24.mka First,27,0.279,1.004,0.098,0.725,0.212,1.659
+Apple M1,signed24.mka Peak,9,0.705,1.065,0.570,0.931,0.582,1.119
+Apple M1,signed24.mka Seek,9,0.030,1.271,0.023,0.038,0.418,1.818
+Apple M1,signed24.mka Whole,9,0.345,1.001,0.156,0.842,0.342,2.387
+Apple M1,slope.mp1 first,81,0.755,1.002,0.365,1.222,0.387,2.708
+Apple M1,slope.mp1 seek,9,0.170,1.188,0.088,0.281,0.353,2.838
+Apple M1,slope.mp1 whole,27,0.623,1.497,0.267,1.765,0.349,1.947
+Apple M1,sowt.aifc first,9,0.078,1.002,0.075,0.110,0.381,1.908
+Apple M1,sowt.aifc held,9,0.092,1.000,0.057,0.114,0.985,2.262
+Apple M1,sowt.aifc peak,9,0.878,1.008,0.559,1.077,0.878,1.618
+Apple M1,sowt.aifc seek,9,0.021,1.001,0.009,0.028,0.512,1.659
+Apple M1,sowt.aifc whole,9,0.185,1.003,0.089,0.207,0.677,1.294
+Apple M1,stretch.webm first,9,0.875,1.001,0.870,0.877,0.997,1.003
+Apple M1,stretch.webm held picture probe,9,0.125,1.024,0.111,0.180,0.369,1.000
+Apple M1,stretch.webm whole,9,0.649,1.001,0.645,0.651,0.997,1.004
+Apple M1,ticks.he-aac-v2.m4a decoded first,9,0.149,1.000,0.149,0.149,0.999,1.005
+Apple M1,ticks.he-aac-v2.m4a decoded whole,9,0.121,1.000,0.121,0.121,0.998,1.002
+Apple M1,ticks.he-aac-v2.m4a packets first,9,0.231,1.003,0.228,0.232,0.988,1.012
+Apple M1,ticks.he-aac-v2.m4a packets whole,9,0.213,1.000,0.209,0.216,0.994,1.042
+Apple M1,ticks.he-aac-v2.m4a replay seek,9,0.140,1.064,0.134,0.394,0.619,1.334
+Apple M1,ticks.he-aac-v2.m4a seek,9,0.140,1.118,0.132,0.393,0.622,1.553
+Apple M1,tone-aac.caf first,9,0.062,1.001,0.062,0.174,0.525,1.022
+Apple M1,tone-aac.caf seek,9,0.233,1.089,0.235,0.752,0.807,1.207
+Apple M1,tone-aac.caf whole,9,0.609,1.006,0.403,0.773,0.825,1.009
+Apple M1,tone-alac.caf first,9,0.562,1.030,0.322,0.705,0.826,1.340
+Apple M1,tone-alac.caf seek,9,0.258,1.001,0.206,0.295,0.915,1.083
+Apple M1,tone-alac.caf whole,9,0.521,1.020,0.470,0.701,0.835,1.062
+Apple M1,tone-cover.flac first,9,0.480,1.144,0.378,0.811,0.584,1.544
+Apple M1,tone-cover.flac whole,9,0.432,1.543,0.382,0.683,0.856,1.736
+Apple M1,tone-cover.m4a decoded first,9,0.158,1.388,0.132,0.157,0.718,1.389
+Apple M1,tone-cover.m4a decoded whole,9,0.557,1.002,0.472,0.931,0.726,1.380
+Apple M1,tone-cover.m4a held picture probe,9,0.031,1.002,0.009,0.023,0.431,1.813
+Apple M1,tone-cover.m4a packets first,9,0.192,1.000,0.175,0.200,0.648,1.079
+Apple M1,tone-cover.m4a packets whole,9,0.197,1.002,0.198,0.199,0.992,1.008
+Apple M1,tone-flac.oga first,9,0.358,1.081,0.354,0.939,0.563,1.686
+Apple M1,tone-flac.oga seek,9,0.288,1.003,0.218,0.397,0.779,1.160
+Apple M1,tone-flac.oga whole,9,0.450,1.174,0.387,0.785,0.662,1.443
+Apple M1,tone-ima.caf first,9,0.208,1.013,0.200,0.231,0.970,1.047
+Apple M1,tone-ima.caf seek,9,0.017,1.000,0.009,0.020,0.393,1.847
+Apple M1,tone-ima.caf whole,81,0.793,1.057,0.422,1.668,0.400,2.558
+Apple M1,tone-opus.mp4 decoded first,27,0.677,1.490,0.414,1.889,0.399,2.713
+Apple M1,tone-opus.mp4 decoded whole,9,0.627,1.009,0.575,0.781,0.840,1.067
+Apple M1,tone-opus.mp4 packets first,9,0.206,1.006,0.115,0.433,0.988,3.012
+Apple M1,tone-opus.mp4 packets whole,9,0.182,1.002,0.129,0.381,0.997,1.842
+Apple M1,tone-pcm.caf first,9,0.070,1.320,0.056,0.093,0.593,1.118
+Apple M1,tone-pcm.caf seek,9,0.022,1.228,0.022,0.044,0.477,2.184
+Apple M1,tone-pcm.caf whole,9,0.151,1.604,0.073,0.307,0.512,2.167
+Apple M1,tone-short-2.5.mka first,9,0.743,1.001,0.741,0.749,0.995,1.005
+Apple M1,tone-short-2.5.mka whole,9,0.725,1.000,0.721,0.726,0.990,1.007
+Apple M1,tone-short-2.5.mp4 decoded first,27,0.663,1.002,0.311,0.927,0.344,2.567
+Apple M1,tone-short-2.5.mp4 decoded whole,9,0.721,1.087,0.533,0.814,0.804,1.247
+Apple M1,tone-short-2.5.mp4 packets first,9,0.226,1.000,0.194,0.231,0.730,1.010
+Apple M1,tone-short-2.5.mp4 packets whole,9,0.126,1.999,0.094,0.444,0.566,2.498
+Apple M1,tone-short-2.5.opus first,9,0.527,1.001,0.293,0.824,0.994,1.997
+Apple M1,tone-short-2.5.opus whole,9,0.757,1.000,0.619,0.813,0.976,1.032
+Apple M1,tone.aac first,9,0.105,1.003,0.065,0.215,0.701,1.446
+Apple M1,tone.aac seek,9,0.304,1.202,0.250,0.764,0.803,1.166
+Apple M1,tone.aac whole,9,0.444,1.069,0.369,0.639,0.844,1.790
+Apple M1,tone.aac.m4a decoded first,9,0.114,1.315,0.113,0.365,0.709,1.387
+Apple M1,tone.aac.m4a decoded whole,9,0.459,1.068,0.410,0.933,0.725,1.374
+Apple M1,tone.aac.m4a held picture probe,9,0.033,1.002,0.018,0.024,0.992,1.558
+Apple M1,tone.aac.m4a packets first,9,0.195,1.000,0.185,0.211,0.697,1.000
+Apple M1,tone.aac.m4a packets whole,9,0.204,1.004,0.165,0.493,0.992,1.504
+Apple M1,tone.alac.m4a decoded first,9,0.457,1.309,0.410,0.587,0.734,1.242
+Apple M1,tone.alac.m4a decoded whole,9,0.453,1.001,0.450,0.636,0.855,1.179
+Apple M1,tone.alac.m4a first,9,0.344,1.036,0.294,0.768,0.867,1.379
+Apple M1,tone.alac.m4a packets first,9,0.172,1.000,0.074,0.169,0.989,1.843
+Apple M1,tone.alac.m4a packets whole,9,0.192,1.000,0.192,0.194,0.990,1.010
+Apple M1,tone.alac.m4a peak,9,0.658,1.034,0.568,0.798,0.874,1.138
+Apple M1,tone.alac.m4a seek,9,0.226,1.009,0.189,0.291,0.875,1.108
+Apple M1,tone.alac.m4a whole,9,0.515,1.017,0.470,0.560,0.854,1.020
+Apple M1,tone.flac first,9,0.397,1.153,0.366,0.996,0.629,1.721
+Apple M1,tone.flac whole,9,0.636,1.121,0.424,0.851,0.657,1.617
+Apple M1,tone.he-aac.m4a decoded first,9,0.126,1.000,0.114,0.128,0.835,1.000
+Apple M1,tone.he-aac.m4a decoded whole,9,0.115,1.000,0.114,0.117,0.999,1.033
+Apple M1,tone.he-aac.m4a packets first,9,0.207,1.001,0.206,0.222,0.607,1.000
+Apple M1,tone.he-aac.m4a packets whole,9,0.203,1.000,0.202,0.202,0.995,1.000
+Apple M1,tone.he-aac.m4a replay seek,9,0.143,1.004,0.127,0.430,0.938,1.499
+Apple M1,tone.he-aac.m4a seek,9,0.139,1.364,0.127,0.302,0.919,1.364
+Apple M1,tone.mka first,9,0.741,1.000,0.714,0.743,0.971,1.007
+Apple M1,tone.mka held picture probe,9,0.138,1.002,0.088,0.150,0.355,2.289
+Apple M1,tone.mka whole,9,0.651,1.002,0.646,0.653,0.994,1.005
+Apple M1,tone.mp2 first,9,0.573,1.000,0.200,1.314,0.773,2.482
+Apple M1,tone.mp2 seek,9,0.123,1.309,0.118,0.330,0.665,2.674
+Apple M1,tone.mp2 whole,27,0.674,1.090,0.314,1.521,0.543,2.525
+Apple M1,tone.mp3 first,9,0.415,1.002,0.219,0.833,0.471,2.777
+Apple M1,tone.mp3 seek,9,0.097,1.001,0.077,0.215,0.883,1.590
+Apple M1,tone.mp3 whole,9,0.467,1.009,0.215,0.665,0.585,1.396
+Apple M1,tone.ogg First,9,0.646,1.039,0.611,0.776,0.938,1.113
+Apple M1,tone.ogg Seek,9,0.150,1.017,0.148,0.396,0.866,1.203
+Apple M1,tone.ogg Whole,9,0.578,1.001,0.555,0.707,0.997,1.021
+Apple M1,tone.opus first,9,0.662,1.001,0.425,1.622,0.996,2.116
+Apple M1,tone.opus whole,9,0.536,1.002,0.533,0.864,0.822,1.005
+Apple M1,tone.wav first,9,0.275,1.001,0.267,0.712,0.380,1.000
+Apple M1,tone.wav whole,9,0.144,1.002,0.074,0.146,0.502,1.985
+Apple M1,unfinished-matroska.mka First,9,0.545,1.001,0.284,0.549,0.994,1.698
+Apple M1,unfinished-matroska.mka Peak,9,0.769,1.001,0.524,0.769,0.598,1.934
+Apple M1,unfinished-matroska.mka Seek,9,0.405,1.000,0.307,0.714,0.608,1.438
+Apple M1,unfinished-matroska.mka Whole,9,0.628,1.000,0.503,0.866,0.883,1.919
+Tensor G1 CPU 6,MOV AAC first,9,0.200,1.016,0.182,0.206,0.868,1.055
+Tensor G1 CPU 6,MOV AAC peak,9,0.711,1.011,0.676,0.737,0.948,1.046
+Tensor G1 CPU 6,MOV AAC seek,9,0.415,1.004,0.348,0.440,0.916,1.033
+Tensor G1 CPU 6,MOV AAC whole,9,0.604,1.019,0.560,0.630,0.914,1.048
+Tensor G1 CPU 6,MOV MP3 first,9,0.437,1.001,0.378,0.483,0.935,1.112
+Tensor G1 CPU 6,MOV MP3 peak,9,0.724,1.002,0.687,0.788,0.972,1.040
+Tensor G1 CPU 6,MOV MP3 seek,9,0.391,1.018,0.374,0.424,0.923,1.022
+Tensor G1 CPU 6,MOV MP3 whole,9,0.537,1.005,0.491,0.570,0.940,1.052
+Tensor G1 CPU 6,MOV fl32 first,9,0.246,1.008,0.220,0.329,0.964,1.099
+Tensor G1 CPU 6,MOV fl32 peak,9,0.044,1.001,0.042,0.047,0.997,1.040
+Tensor G1 CPU 6,MOV fl32 seek,9,0.001,1.002,0.000,0.000,0.990,1.007
+Tensor G1 CPU 6,MOV fl32 whole,9,0.033,1.014,0.030,0.040,0.983,1.035
+Tensor G1 CPU 6,MOV in24 first,9,0.234,1.002,0.217,0.280,0.963,1.041
+Tensor G1 CPU 6,MOV in24 peak,9,0.045,1.001,0.042,0.045,0.993,1.008
+Tensor G1 CPU 6,MOV in24 seek,9,0.001,1.004,0.000,0.000,0.979,1.027
+Tensor G1 CPU 6,MOV in24 whole,9,0.030,1.006,0.027,0.037,0.978,1.017
+Tensor G1 CPU 6,MOV sowt first,9,0.268,1.006,0.243,0.384,0.961,1.029
+Tensor G1 CPU 6,MOV sowt peak,9,0.040,1.024,0.039,0.043,0.963,1.007
+Tensor G1 CPU 6,MOV sowt seek,9,0.001,1.002,0.000,0.000,0.993,1.017
+Tensor G1 CPU 6,MOV sowt whole,9,0.022,1.009,0.020,0.027,0.985,1.056
+Tensor G1 CPU 6,MOV twos first,9,0.289,1.018,0.241,0.329,0.933,1.129
+Tensor G1 CPU 6,MOV twos peak,9,0.042,1.002,0.040,0.044,0.963,1.010
+Tensor G1 CPU 6,MOV twos seek,9,0.001,1.006,0.000,0.000,0.963,1.005
+Tensor G1 CPU 6,MOV twos whole,9,0.025,1.007,0.020,0.029,0.934,1.026
+Tensor G1 CPU 6,MP4 FLAC first,9,0.646,1.007,0.579,0.676,0.848,1.220
+Tensor G1 CPU 6,MP4 FLAC peak,9,0.884,1.021,0.850,0.918,0.931,1.143
+Tensor G1 CPU 6,MP4 FLAC seek,9,0.344,1.001,0.327,0.356,0.855,1.175
+Tensor G1 CPU 6,MP4 FLAC whole,9,0.814,1.016,0.776,0.876,0.844,1.098
+Tensor G1 CPU 6,MP4 MP3 first,9,0.435,1.034,0.408,0.454,0.872,1.036
+Tensor G1 CPU 6,MP4 MP3 peak,9,0.721,1.001,0.680,0.761,0.916,1.046
+Tensor G1 CPU 6,MP4 MP3 seek,9,0.381,1.002,0.367,0.415,0.942,1.053
+Tensor G1 CPU 6,MP4 MP3 whole,9,0.531,1.002,0.520,0.564,0.926,1.015
+Tensor G1 CPU 6,alaw.aifc first,9,0.132,1.000,0.127,0.139,0.974,1.017
+Tensor G1 CPU 6,alaw.aifc held,9,0.151,1.001,0.144,0.152,0.987,1.026
+Tensor G1 CPU 6,alaw.aifc peak,9,0.809,1.001,0.784,0.879,0.997,1.064
+Tensor G1 CPU 6,alaw.aifc seek,9,0.037,1.001,0.036,0.040,0.995,1.049
+Tensor G1 CPU 6,alaw.aifc whole,9,0.520,1.006,0.498,0.556,0.990,1.099
+Tensor G1 CPU 6,alaw.wav first,9,0.153,1.004,0.146,0.161,0.981,1.019
+Tensor G1 CPU 6,alaw.wav held,9,0.152,1.003,0.149,0.157,0.969,1.013
+Tensor G1 CPU 6,alaw.wav peak,9,0.812,1.000,0.807,0.829,0.957,1.002
+Tensor G1 CPU 6,alaw.wav seek,9,0.038,1.013,0.037,0.043,0.949,1.042
+Tensor G1 CPU 6,alaw.wav whole,9,0.521,1.002,0.499,0.590,0.962,1.024
+Tensor G1 CPU 6,cues-aac.mka First,9,0.138,1.005,0.131,0.145,0.969,1.044
+Tensor G1 CPU 6,cues-aac.mka Peak,9,0.908,1.014,0.887,0.940,0.974,1.024
+Tensor G1 CPU 6,cues-aac.mka Seek,9,0.410,1.007,0.407,0.424,0.920,1.011
+Tensor G1 CPU 6,cues-aac.mka Whole,9,0.880,1.002,0.862,0.951,0.993,1.042
+Tensor G1 CPU 6,first-sound.mkv First,9,0.415,1.000,0.412,0.418,0.980,1.011
+Tensor G1 CPU 6,first-sound.mkv Peak,9,0.594,1.001,0.574,0.602,0.969,1.018
+Tensor G1 CPU 6,first-sound.mkv Seek,9,0.207,1.051,0.198,0.220,0.934,1.014
+Tensor G1 CPU 6,first-sound.mkv Whole,9,0.519,1.004,0.501,0.531,0.978,1.036
+Tensor G1 CPU 6,first-sound.mkv held picture probe,9,0.067,1.004,0.063,0.071,0.980,1.023
+Tensor G1 CPU 6,float.aifc first,9,0.286,1.001,0.268,0.295,0.969,1.032
+Tensor G1 CPU 6,float.aifc held,9,0.334,1.010,0.321,0.341,0.970,1.030
+Tensor G1 CPU 6,float.aifc peak,9,0.904,1.003,0.897,0.907,0.994,1.005
+Tensor G1 CPU 6,float.aifc seek,9,0.100,1.002,0.100,0.102,0.981,1.013
+Tensor G1 CPU 6,float.aifc whole,9,0.685,1.001,0.683,0.701,0.968,1.014
+Tensor G1 CPU 6,float32.mka First,9,0.353,1.009,0.341,0.365,0.968,1.022
+Tensor G1 CPU 6,float32.mka Peak,9,0.917,1.001,0.899,0.953,0.923,1.012
+Tensor G1 CPU 6,float32.mka Seek,9,0.062,1.025,0.057,0.064,0.960,1.047
+Tensor G1 CPU 6,float32.mka Whole,9,0.786,1.013,0.736,0.799,0.901,1.000
+Tensor G1 CPU 6,float64-variable.mka First,9,0.323,1.003,0.312,0.327,0.980,1.025
+Tensor G1 CPU 6,float64-variable.mka Peak,9,0.609,1.010,0.551,0.690,0.929,1.060
+Tensor G1 CPU 6,float64-variable.mka Seek,9,0.207,1.015,0.197,0.218,0.950,1.036
+Tensor G1 CPU 6,float64-variable.mka Whole,9,0.503,1.011,0.485,0.532,0.941,1.054
+Tensor G1 CPU 6,fragmented ALAC first,9,0.348,1.030,0.329,0.373,0.946,1.063
+Tensor G1 CPU 6,fragmented ALAC peak,9,0.549,1.006,0.540,0.584,0.959,1.035
+Tensor G1 CPU 6,fragmented ALAC seek,9,0.156,1.011,0.153,0.168,0.990,1.028
+Tensor G1 CPU 6,fragmented ALAC whole,9,0.429,1.016,0.408,0.456,0.947,1.060
+Tensor G1 CPU 6,halves-aac.mka First,9,0.150,1.030,0.147,0.156,0.979,1.059
+Tensor G1 CPU 6,halves-aac.mka Peak,9,0.940,1.002,0.852,1.036,0.978,1.056
+Tensor G1 CPU 6,halves-aac.mka Seek,9,0.195,1.023,0.182,0.201,0.912,1.068
+Tensor G1 CPU 6,halves-aac.mka Whole,9,0.916,1.004,0.896,0.923,0.967,1.025
+Tensor G1 CPU 6,held ALAC first,9,0.328,1.006,0.310,0.339,0.942,1.018
+Tensor G1 CPU 6,held ALAC peak,9,0.553,1.002,0.543,0.565,0.988,1.020
+Tensor G1 CPU 6,held ALAC seek,9,0.158,1.003,0.155,0.166,0.993,1.013
+Tensor G1 CPU 6,held ALAC whole,9,0.413,1.000,0.387,0.433,0.949,1.016
+Tensor G1 CPU 6,held fragmented ALAC first,9,0.335,1.040,0.326,0.361,0.910,1.013
+Tensor G1 CPU 6,held fragmented ALAC peak,9,0.566,1.000,0.550,0.593,0.987,1.019
+Tensor G1 CPU 6,held fragmented ALAC seek,9,0.161,1.009,0.155,0.166,0.984,1.024
+Tensor G1 CPU 6,held fragmented ALAC whole,9,0.426,1.019,0.410,0.443,0.968,1.026
+Tensor G1 CPU 6,id3.flac first,9,0.604,1.005,0.575,0.612,0.975,1.007
+Tensor G1 CPU 6,id3.flac seek,9,0.383,1.002,0.383,0.389,0.992,1.006
+Tensor G1 CPU 6,id3.flac whole,9,0.783,1.003,0.771,0.803,0.977,1.039
+Tensor G1 CPU 6,invented-flac-768khz.flac first,9,0.470,1.009,0.456,0.498,0.981,1.028
+Tensor G1 CPU 6,invented-flac-768khz.flac whole,9,0.779,1.008,0.736,0.812,0.970,1.118
+Tensor G1 CPU 6,invented-ima-adpcm-3bits.wav first,9,0.346,1.000,0.333,0.371,0.960,1.035
+Tensor G1 CPU 6,invented-ima-adpcm-3bits.wav seek,9,0.106,1.008,0.099,0.105,0.941,1.048
+Tensor G1 CPU 6,invented-ima-adpcm-3bits.wav whole,9,0.514,1.005,0.509,0.530,0.984,1.009
+Tensor G1 CPU 6,invented-matroska.mka First,9,0.456,1.034,0.417,0.477,0.957,1.057
+Tensor G1 CPU 6,invented-matroska.mka Peak,9,0.900,1.014,0.857,0.988,0.922,1.114
+Tensor G1 CPU 6,invented-matroska.mka Seek,9,0.161,1.010,0.154,0.176,0.973,1.013
+Tensor G1 CPU 6,invented-matroska.mka Whole,9,0.831,1.004,0.793,0.865,0.939,1.058
+Tensor G1 CPU 6,long,9,0.272,1.004,0.258,0.278,0.975,1.015
+Tensor G1 CPU 6,loud-32-bit-mid-side.flac first,9,0.686,1.003,0.688,0.715,0.945,1.012
+Tensor G1 CPU 6,loud-32-bit-mid-side.flac whole,9,0.716,1.006,0.689,0.737,0.956,1.054
+Tensor G1 CPU 6,matroska-alac.mka First,9,0.315,1.003,0.307,0.320,0.945,1.014
+Tensor G1 CPU 6,matroska-alac.mka Peak,9,0.576,1.003,0.549,0.588,0.963,1.030
+Tensor G1 CPU 6,matroska-alac.mka Seek,9,0.231,1.001,0.221,0.234,0.992,1.006
+Tensor G1 CPU 6,matroska-alac.mka Whole,9,0.410,1.016,0.401,0.428,0.972,1.028
+Tensor G1 CPU 6,matroska-libmp3lame.mka First,9,0.366,1.003,0.351,0.379,0.957,1.025
+Tensor G1 CPU 6,matroska-libmp3lame.mka Peak,9,0.709,1.033,0.690,0.782,0.946,1.164
+Tensor G1 CPU 6,matroska-libmp3lame.mka Seek,9,0.389,1.026,0.378,0.407,0.944,1.067
+Tensor G1 CPU 6,matroska-libmp3lame.mka Whole,9,0.519,1.000,0.506,0.531,0.993,1.014
+Tensor G1 CPU 6,matroska-mp2.mka First,9,0.428,1.000,0.401,0.447,0.981,1.013
+Tensor G1 CPU 6,matroska-mp2.mka Peak,9,0.827,1.036,0.752,0.893,0.897,1.191
+Tensor G1 CPU 6,matroska-mp2.mka Seek,9,0.366,1.001,0.355,0.391,0.972,1.029
+Tensor G1 CPU 6,matroska-mp2.mka Whole,9,0.840,1.001,0.823,0.870,0.972,1.016
+Tensor G1 CPU 6,medium,9,0.512,1.018,0.489,0.528,0.992,1.037
+Tensor G1 CPU 6,microsoft-mono.wav first,9,0.500,1.001,0.489,0.511,0.988,1.018
+Tensor G1 CPU 6,microsoft-mono.wav seek,9,0.229,1.000,0.228,0.229,0.994,1.012
+Tensor G1 CPU 6,microsoft-mono.wav whole,9,0.670,1.000,0.660,0.671,0.994,1.028
+Tensor G1 CPU 6,microsoft-stereo.wav first,9,0.357,1.003,0.327,0.378,0.986,1.021
+Tensor G1 CPU 6,microsoft-stereo.wav seek,9,0.127,1.006,0.127,0.130,0.992,1.005
+Tensor G1 CPU 6,microsoft-stereo.wav whole,9,0.695,1.002,0.679,0.711,0.993,1.018
+Tensor G1 CPU 6,mulaw.aifc first,9,0.141,1.004,0.136,0.149,0.977,1.018
+Tensor G1 CPU 6,mulaw.aifc held,9,0.172,1.014,0.157,0.174,0.974,1.015
+Tensor G1 CPU 6,mulaw.aifc peak,9,0.822,1.009,0.788,0.873,0.948,1.064
+Tensor G1 CPU 6,mulaw.aifc seek,9,0.042,1.001,0.043,0.046,0.969,1.013
+Tensor G1 CPU 6,mulaw.aifc whole,9,0.531,1.004,0.522,0.556,0.952,1.048
+Tensor G1 CPU 6,mulaw.wav first,9,0.165,1.009,0.160,0.169,0.972,1.014
+Tensor G1 CPU 6,mulaw.wav held,9,0.170,1.005,0.164,0.177,0.965,1.022
+Tensor G1 CPU 6,mulaw.wav peak,9,0.820,1.006,0.773,0.874,0.965,1.018
+Tensor G1 CPU 6,mulaw.wav seek,9,0.042,1.008,0.041,0.044,0.992,1.022
+Tensor G1 CPU 6,mulaw.wav whole,9,0.554,1.003,0.538,0.580,0.957,1.033
+Tensor G1 CPU 6,offset.opus first,9,0.311,1.024,0.298,0.324,0.951,1.126
+Tensor G1 CPU 6,offset.opus whole,9,0.659,1.013,0.634,0.678,0.978,1.010
+Tensor G1 CPU 6,padding.flac first,9,0.651,1.007,0.641,0.657,0.986,1.011
+Tensor G1 CPU 6,padding.flac seek,9,0.388,1.006,0.378,0.401,0.957,1.012
+Tensor G1 CPU 6,padding.flac whole,9,0.804,1.001,0.774,0.813,0.913,1.008
+Tensor G1 CPU 6,picture-only.webm held picture probe,9,0.079,1.007,0.077,0.090,0.973,1.037
+Tensor G1 CPU 6,seek-8khz.mp3 first,9,0.568,1.002,0.552,0.581,0.982,1.023
+Tensor G1 CPU 6,seek-8khz.mp3 seek,9,0.643,1.033,0.633,0.672,0.982,1.038
+Tensor G1 CPU 6,seek-8khz.mp3 whole,9,0.770,1.008,0.751,0.801,0.935,1.039
+Tensor G1 CPU 6,seek.aac first,9,0.103,1.002,0.096,0.107,0.990,1.003
+Tensor G1 CPU 6,seek.aac seek,9,0.675,1.009,0.657,0.692,0.973,1.014
+Tensor G1 CPU 6,seek.aac whole,9,0.568,1.003,0.543,0.597,0.965,1.033
+Tensor G1 CPU 6,seek.aac.m4a decoded first,9,0.141,1.005,0.131,0.143,0.980,1.015
+Tensor G1 CPU 6,seek.aac.m4a decoded whole,9,0.560,1.001,0.518,0.590,0.964,1.166
+Tensor G1 CPU 6,seek.aac.m4a packets first,9,0.218,1.003,0.212,0.229,0.930,1.026
+Tensor G1 CPU 6,seek.aac.m4a packets whole,9,0.204,1.008,0.195,0.211,0.921,1.013
+Tensor G1 CPU 6,seek.alac.m4a decoded first,9,0.470,1.018,0.404,0.545,0.922,1.050
+Tensor G1 CPU 6,seek.alac.m4a decoded whole,9,0.481,1.006,0.476,0.500,0.966,1.041
+Tensor G1 CPU 6,seek.alac.m4a first,9,0.475,1.004,0.465,0.500,0.952,1.063
+Tensor G1 CPU 6,seek.alac.m4a packets first,9,0.220,1.008,0.209,0.224,0.984,1.016
+Tensor G1 CPU 6,seek.alac.m4a packets whole,9,0.293,1.012,0.284,0.303,0.968,1.021
+Tensor G1 CPU 6,seek.alac.m4a peak,9,0.568,1.005,0.544,0.579,0.976,1.026
+Tensor G1 CPU 6,seek.alac.m4a seek,9,0.276,1.007,0.273,0.301,0.966,1.045
+Tensor G1 CPU 6,seek.alac.m4a whole,9,0.483,1.007,0.478,0.501,0.942,1.049
+Tensor G1 CPU 6,seek.flac first,9,0.500,1.003,0.485,0.515,0.973,1.024
+Tensor G1 CPU 6,seek.flac whole,9,0.676,1.001,0.657,0.698,0.951,1.005
+Tensor G1 CPU 6,seek.mka First,9,0.158,1.016,0.154,0.163,0.958,1.057
+Tensor G1 CPU 6,seek.mka Peak,9,0.722,1.017,0.691,0.770,0.922,1.086
+Tensor G1 CPU 6,seek.mka Seek,9,0.625,1.027,0.590,0.665,0.919,1.064
+Tensor G1 CPU 6,seek.mka Whole,9,0.572,1.000,0.553,0.580,0.958,1.046
+Tensor G1 CPU 6,seek.mp2 first,9,0.620,1.006,0.612,0.641,0.950,1.016
+Tensor G1 CPU 6,seek.mp2 seek,9,0.284,1.002,0.277,0.289,0.971,1.036
+Tensor G1 CPU 6,seek.mp2 whole,9,0.745,1.035,0.720,0.767,0.946,1.006
+Tensor G1 CPU 6,seek.mp3 first,9,0.605,1.013,0.575,0.621,0.958,1.037
+Tensor G1 CPU 6,seek.mp3 seek,9,0.500,1.007,0.487,0.512,0.956,1.012
+Tensor G1 CPU 6,seek.mp3 whole,9,0.650,1.011,0.638,0.682,0.919,1.076
+Tensor G1 CPU 6,seek.ogg First,9,0.210,1.006,0.203,0.212,0.976,1.000
+Tensor G1 CPU 6,seek.ogg Seek,9,0.303,1.010,0.296,0.333,0.945,1.040
+Tensor G1 CPU 6,seek.ogg Whole,9,0.298,1.003,0.293,0.309,0.980,1.022
+Tensor G1 CPU 6,seek.opus first,9,0.219,1.006,0.207,0.227,0.969,1.057
+Tensor G1 CPU 6,seek.opus whole,9,0.704,1.009,0.683,0.732,0.952,1.008
+Tensor G1 CPU 6,seek.wav first,9,0.198,1.004,0.187,0.235,0.963,1.049
+Tensor G1 CPU 6,seek.wav whole,9,0.447,1.004,0.442,0.456,0.995,1.014
+Tensor G1 CPU 6,seek.webm first,9,0.249,1.015,0.241,0.256,0.951,1.038
+Tensor G1 CPU 6,seek.webm whole,9,0.707,1.003,0.698,0.749,0.975,1.029
+Tensor G1 CPU 6,short,9,0.689,1.007,0.673,0.698,0.978,1.074
+Tensor G1 CPU 6,signed16.aiff first,9,0.130,1.003,0.114,0.141,0.940,1.042
+Tensor G1 CPU 6,signed16.aiff held,9,0.134,1.009,0.126,0.156,0.977,1.032
+Tensor G1 CPU 6,signed16.aiff peak,9,0.832,1.000,0.816,0.893,0.970,1.019
+Tensor G1 CPU 6,signed16.aiff seek,9,0.030,1.004,0.029,0.032,0.968,1.018
+Tensor G1 CPU 6,signed16.aiff whole,9,0.516,1.005,0.504,0.545,0.996,1.139
+Tensor G1 CPU 6,signed16.mka First,9,0.261,1.018,0.233,0.329,0.950,1.024
+Tensor G1 CPU 6,signed16.mka Peak,9,0.835,1.000,0.811,0.856,0.968,1.018
+Tensor G1 CPU 6,signed16.mka Seek,9,0.036,1.005,0.034,0.038,0.864,1.014
+Tensor G1 CPU 6,signed16.mka Whole,9,0.624,1.004,0.619,0.644,0.986,1.007
+Tensor G1 CPU 6,signed24.aiff first,9,0.364,1.006,0.355,0.372,0.935,1.018
+Tensor G1 CPU 6,signed24.aiff held,9,0.422,1.005,0.404,0.424,0.972,1.037
+Tensor G1 CPU 6,signed24.aiff peak,9,0.878,1.017,0.884,0.918,0.966,1.045
+Tensor G1 CPU 6,signed24.aiff seek,9,0.114,1.041,0.113,0.120,0.992,1.050
+Tensor G1 CPU 6,signed24.aiff whole,9,0.708,1.011,0.698,0.729,0.932,1.065
+Tensor G1 CPU 6,signed24.mka First,9,0.311,1.006,0.293,0.330,0.922,1.037
+Tensor G1 CPU 6,signed24.mka Peak,9,0.863,1.000,0.828,0.883,0.958,1.045
+Tensor G1 CPU 6,signed24.mka Seek,9,0.056,1.003,0.054,0.057,0.962,1.004
+Tensor G1 CPU 6,signed24.mka Whole,9,0.700,1.011,0.643,0.738,0.857,1.124
+Tensor G1 CPU 6,slope.mp1 first,9,0.823,1.058,0.267,2.368,0.214,1.179
+Tensor G1 CPU 6,slope.mp1 seek,9,0.149,1.000,0.148,0.152,0.985,1.012
+Tensor G1 CPU 6,slope.mp1 whole,9,0.612,1.002,0.609,0.622,0.985,1.038
+Tensor G1 CPU 6,sowt.aifc first,9,0.113,1.007,0.106,0.132,0.975,1.020
+Tensor G1 CPU 6,sowt.aifc held,9,0.133,1.003,0.123,0.145,0.964,1.029
+Tensor G1 CPU 6,sowt.aifc peak,9,0.836,1.015,0.762,0.960,0.862,1.038
+Tensor G1 CPU 6,sowt.aifc seek,9,0.031,1.001,0.031,0.035,0.994,1.064
+Tensor G1 CPU 6,sowt.aifc whole,9,0.550,1.003,0.534,0.558,0.957,1.011
+Tensor G1 CPU 6,stretch.webm first,9,0.363,1.007,0.345,0.380,0.936,1.076
+Tensor G1 CPU 6,stretch.webm held picture probe,9,0.079,1.001,0.074,0.081,0.963,1.032
+Tensor G1 CPU 6,stretch.webm whole,9,0.721,1.003,0.673,0.756,0.991,1.029
+Tensor G1 CPU 6,ticks.he-aac-v2.m4a decoded first,9,0.289,1.004,0.275,0.306,0.967,1.032
+Tensor G1 CPU 6,ticks.he-aac-v2.m4a decoded whole,9,0.146,1.003,0.136,0.149,0.993,1.004
+Tensor G1 CPU 6,ticks.he-aac-v2.m4a packets first,9,0.226,1.003,0.213,0.238,0.986,1.011
+Tensor G1 CPU 6,ticks.he-aac-v2.m4a packets whole,9,0.191,1.000,0.180,0.197,0.976,1.014
+Tensor G1 CPU 6,ticks.he-aac-v2.m4a replay seek,9,0.253,1.004,0.250,0.268,0.893,1.012
+Tensor G1 CPU 6,ticks.he-aac-v2.m4a seek,9,0.244,1.028,0.238,0.256,0.968,1.008
+Tensor G1 CPU 6,tone-aac.caf first,9,0.132,1.006,0.124,0.135,0.987,1.020
+Tensor G1 CPU 6,tone-aac.caf seek,9,0.369,1.002,0.352,0.384,0.915,1.042
+Tensor G1 CPU 6,tone-aac.caf whole,9,0.586,1.010,0.569,0.616,0.917,1.059
+Tensor G1 CPU 6,tone-alac.caf first,9,0.338,1.003,0.334,0.347,0.989,1.007
+Tensor G1 CPU 6,tone-alac.caf seek,9,0.165,1.001,0.160,0.172,0.923,1.070
+Tensor G1 CPU 6,tone-alac.caf whole,9,0.430,1.000,0.415,0.461,0.958,1.032
+Tensor G1 CPU 6,tone-cover.flac first,9,0.604,1.002,0.585,0.609,0.990,1.030
+Tensor G1 CPU 6,tone-cover.flac whole,9,0.784,1.001,0.770,0.802,0.965,1.021
+Tensor G1 CPU 6,tone-cover.m4a decoded first,9,0.182,1.002,0.175,0.189,0.983,1.024
+Tensor G1 CPU 6,tone-cover.m4a decoded whole,9,0.582,1.001,0.552,0.607,0.954,1.071
+Tensor G1 CPU 6,tone-cover.m4a held picture probe,9,0.009,1.019,0.006,0.014,0.964,1.042
+Tensor G1 CPU 6,tone-cover.m4a packets first,9,0.183,1.000,0.172,0.201,0.976,1.030
+Tensor G1 CPU 6,tone-cover.m4a packets whole,9,0.180,1.002,0.178,0.189,0.978,1.018
+Tensor G1 CPU 6,tone-flac.oga first,9,0.407,1.027,0.380,0.463,0.922,1.032
+Tensor G1 CPU 6,tone-flac.oga seek,9,0.396,1.011,0.360,0.406,0.971,1.039
+Tensor G1 CPU 6,tone-flac.oga whole,9,0.847,1.004,0.815,0.873,0.995,1.040
+Tensor G1 CPU 6,tone-ima.caf first,9,0.217,1.005,0.203,0.246,0.971,1.058
+Tensor G1 CPU 6,tone-ima.caf seek,9,0.013,1.000,0.012,0.016,0.994,1.037
+Tensor G1 CPU 6,tone-ima.caf whole,9,0.653,1.000,0.634,0.680,0.968,1.012
+Tensor G1 CPU 6,tone-opus.mp4 decoded first,9,0.355,1.017,0.348,0.366,0.943,1.043
+Tensor G1 CPU 6,tone-opus.mp4 decoded whole,9,0.643,1.008,0.626,0.662,0.952,1.052
+Tensor G1 CPU 6,tone-opus.mp4 packets first,9,0.188,1.021,0.174,0.213,0.963,1.030
+Tensor G1 CPU 6,tone-opus.mp4 packets whole,9,0.170,1.006,0.162,0.182,0.963,1.009
+Tensor G1 CPU 6,tone-pcm.caf first,9,0.177,1.009,0.164,0.184,0.948,1.066
+Tensor G1 CPU 6,tone-pcm.caf seek,9,0.033,1.034,0.032,0.034,0.969,1.003
+Tensor G1 CPU 6,tone-pcm.caf whole,9,0.427,1.004,0.420,0.457,0.948,1.007
+Tensor G1 CPU 6,tone-short-2.5.mka first,9,0.241,1.010,0.232,0.249,0.952,1.035
+Tensor G1 CPU 6,tone-short-2.5.mka whole,9,0.681,1.005,0.663,0.725,0.963,1.051
+Tensor G1 CPU 6,tone-short-2.5.mp4 decoded first,9,0.211,1.007,0.202,0.220,0.982,1.019
+Tensor G1 CPU 6,tone-short-2.5.mp4 decoded whole,9,0.649,1.015,0.624,0.665,0.989,1.074
+Tensor G1 CPU 6,tone-short-2.5.mp4 packets first,9,0.212,1.010,0.196,0.227,0.976,1.039
+Tensor G1 CPU 6,tone-short-2.5.mp4 packets whole,9,0.167,1.000,0.161,0.170,0.986,1.011
+Tensor G1 CPU 6,tone-short-2.5.opus first,9,0.261,1.003,0.246,0.269,0.934,1.035
+Tensor G1 CPU 6,tone-short-2.5.opus whole,9,0.668,1.009,0.664,0.683,0.966,1.030
+Tensor G1 CPU 6,tone.aac first,9,0.125,1.001,0.122,0.130,0.973,1.010
+Tensor G1 CPU 6,tone.aac seek,9,0.426,1.001,0.415,0.437,0.989,1.035
+Tensor G1 CPU 6,tone.aac whole,9,0.599,1.007,0.570,0.615,0.946,1.100
+Tensor G1 CPU 6,tone.aac.m4a decoded first,9,0.183,1.002,0.176,0.194,0.941,1.052
+Tensor G1 CPU 6,tone.aac.m4a decoded whole,9,0.567,1.002,0.552,0.601,0.959,1.122
+Tensor G1 CPU 6,tone.aac.m4a held picture probe,9,0.010,1.021,0.007,0.015,0.971,1.073
+Tensor G1 CPU 6,tone.aac.m4a packets first,9,0.188,1.006,0.185,0.190,0.951,1.006
+Tensor G1 CPU 6,tone.aac.m4a packets whole,9,0.185,1.008,0.178,0.194,0.944,1.025
+Tensor G1 CPU 6,tone.alac.m4a decoded first,9,0.324,1.017,0.310,0.332,0.985,1.045
+Tensor G1 CPU 6,tone.alac.m4a decoded whole,9,0.415,1.007,0.399,0.440,0.961,1.041
+Tensor G1 CPU 6,tone.alac.m4a first,9,0.329,1.028,0.321,0.350,0.940,1.037
+Tensor G1 CPU 6,tone.alac.m4a packets first,9,0.181,1.006,0.170,0.190,0.968,1.003
+Tensor G1 CPU 6,tone.alac.m4a packets whole,9,0.213,1.008,0.201,0.231,0.969,1.038
+Tensor G1 CPU 6,tone.alac.m4a peak,9,0.551,1.013,0.533,0.575,0.977,1.022
+Tensor G1 CPU 6,tone.alac.m4a seek,9,0.159,1.003,0.157,0.170,0.965,1.035
+Tensor G1 CPU 6,tone.alac.m4a whole,9,0.426,1.002,0.413,0.442,0.977,1.039
+Tensor G1 CPU 6,tone.flac first,9,0.612,1.008,0.600,0.626,0.975,1.019
+Tensor G1 CPU 6,tone.flac whole,9,0.786,1.002,0.770,0.793,0.978,1.011
+Tensor G1 CPU 6,tone.he-aac.m4a decoded first,9,0.224,1.002,0.211,0.230,0.979,1.020
+Tensor G1 CPU 6,tone.he-aac.m4a decoded whole,9,0.143,1.001,0.140,0.149,0.998,1.009
+Tensor G1 CPU 6,tone.he-aac.m4a packets first,9,0.198,1.003,0.187,0.211,0.978,1.027
+Tensor G1 CPU 6,tone.he-aac.m4a packets whole,9,0.183,1.001,0.180,0.195,0.989,1.012
+Tensor G1 CPU 6,tone.he-aac.m4a replay seek,9,0.212,1.044,0.205,0.222,0.996,1.093
+Tensor G1 CPU 6,tone.he-aac.m4a seek,9,0.220,1.030,0.208,0.252,0.933,1.031
+Tensor G1 CPU 6,tone.mka first,9,0.344,1.003,0.331,0.358,0.956,1.036
+Tensor G1 CPU 6,tone.mka held picture probe,9,0.088,1.006,0.081,0.092,0.991,1.023
+Tensor G1 CPU 6,tone.mka whole,9,0.658,1.003,0.646,0.679,0.954,1.055
+Tensor G1 CPU 6,tone.mp2 first,9,0.590,1.002,0.573,0.615,0.974,1.125
+Tensor G1 CPU 6,tone.mp2 seek,9,0.222,1.001,0.219,0.228,0.971,1.036
+Tensor G1 CPU 6,tone.mp2 whole,9,0.647,1.002,0.623,0.726,0.956,1.063
+Tensor G1 CPU 6,tone.mp3 first,9,0.414,1.005,0.409,0.452,0.973,1.023
+Tensor G1 CPU 6,tone.mp3 seek,9,0.178,1.007,0.170,0.199,0.949,1.028
+Tensor G1 CPU 6,tone.mp3 whole,9,0.521,1.025,0.511,0.564,0.942,1.022
+Tensor G1 CPU 6,tone.ogg First,9,0.410,1.000,0.402,0.412,0.990,1.015
+Tensor G1 CPU 6,tone.ogg Seek,9,0.202,1.037,0.189,0.215,0.928,1.058
+Tensor G1 CPU 6,tone.ogg Whole,9,0.460,1.001,0.456,0.465,0.981,1.011
+Tensor G1 CPU 6,tone.opus first,9,0.317,1.011,0.299,0.321,0.978,1.050
+Tensor G1 CPU 6,tone.opus whole,9,0.649,1.019,0.625,0.681,0.963,1.053
+Tensor G1 CPU 6,tone.wav first,9,0.371,1.008,0.355,0.412,0.964,1.052
+Tensor G1 CPU 6,tone.wav whole,9,0.395,1.026,0.398,0.442,0.971,1.065
+Tensor G1 CPU 6,unfinished-matroska.mka First,9,0.412,1.018,0.396,0.428,0.971,1.045
+Tensor G1 CPU 6,unfinished-matroska.mka Peak,9,0.755,1.003,0.732,0.765,0.985,1.059
+Tensor G1 CPU 6,unfinished-matroska.mka Seek,9,0.565,1.018,0.545,0.570,0.960,1.007
+Tensor G1 CPU 6,unfinished-matroska.mka Whole,9,0.592,1.007,0.579,0.610,0.977,1.020
+Tensor G1 CPU 4,MOV AAC first,9,0.233,1.004,0.220,0.237,0.989,1.009
+Tensor G1 CPU 4,MOV AAC peak,9,0.749,1.001,0.745,0.749,0.990,1.008
+Tensor G1 CPU 4,MOV AAC seek,9,0.377,1.002,0.370,0.415,0.982,1.027
+Tensor G1 CPU 4,MOV AAC whole,9,0.623,1.001,0.601,0.643,0.973,1.037
+Tensor G1 CPU 4,MOV MP3 first,9,0.403,1.007,0.389,0.411,0.963,1.028
+Tensor G1 CPU 4,MOV MP3 peak,9,0.705,1.001,0.697,0.708,0.980,1.022
+Tensor G1 CPU 4,MOV MP3 seek,9,0.368,1.000,0.358,0.411,0.996,1.003
+Tensor G1 CPU 4,MOV MP3 whole,9,0.519,1.000,0.511,0.544,0.992,1.034
+Tensor G1 CPU 4,MOV fl32 first,9,0.235,1.009,0.182,0.273,0.913,1.290
+Tensor G1 CPU 4,MOV fl32 peak,9,0.046,1.001,0.043,0.049,0.981,1.177
+Tensor G1 CPU 4,MOV fl32 seek,9,0.001,1.001,0.000,0.002,0.797,1.028
+Tensor G1 CPU 4,MOV fl32 whole,9,0.035,1.004,0.030,0.041,0.817,1.070
+Tensor G1 CPU 4,MOV in24 first,9,0.216,1.022,0.192,0.287,0.916,1.029
+Tensor G1 CPU 4,MOV in24 peak,9,0.047,1.002,0.045,0.050,0.989,1.009
+Tensor G1 CPU 4,MOV in24 seek,9,0.001,1.002,0.000,0.002,0.980,1.012
+Tensor G1 CPU 4,MOV in24 whole,9,0.034,1.001,0.028,0.040,0.951,1.045
+Tensor G1 CPU 4,MOV sowt first,9,0.234,1.032,0.217,0.321,0.892,1.048
+Tensor G1 CPU 4,MOV sowt peak,9,0.042,1.000,0.042,0.045,0.993,1.005
+Tensor G1 CPU 4,MOV sowt seek,9,0.001,1.003,0.000,0.006,0.983,1.016
+Tensor G1 CPU 4,MOV sowt whole,9,0.023,1.011,0.022,0.030,0.976,1.034
+Tensor G1 CPU 4,MOV twos first,9,0.276,1.042,0.222,0.336,0.918,1.221
+Tensor G1 CPU 4,MOV twos peak,9,0.043,1.000,0.042,0.045,0.997,1.009
+Tensor G1 CPU 4,MOV twos seek,9,0.001,1.002,0.000,0.002,0.995,1.017
+Tensor G1 CPU 4,MOV twos whole,9,0.029,1.008,0.022,0.043,0.951,1.094
+Tensor G1 CPU 4,MP4 FLAC first,9,0.596,1.006,0.573,0.606,0.967,1.034
+Tensor G1 CPU 4,MP4 FLAC peak,9,0.896,1.001,0.880,0.898,0.963,1.001
+Tensor G1 CPU 4,MP4 FLAC seek,9,0.335,1.002,0.332,0.337,0.986,1.001
+Tensor G1 CPU 4,MP4 FLAC whole,9,0.807,1.001,0.792,0.815,0.997,1.017
+Tensor G1 CPU 4,MP4 MP3 first,9,0.401,1.004,0.377,0.413,0.975,1.054
+Tensor G1 CPU 4,MP4 MP3 peak,9,0.701,1.000,0.691,0.703,0.971,1.002
+Tensor G1 CPU 4,MP4 MP3 seek,9,0.368,1.002,0.364,0.370,0.996,1.008
+Tensor G1 CPU 4,MP4 MP3 whole,9,0.519,1.000,0.511,0.541,0.960,1.006
+Tensor G1 CPU 4,alaw.aifc first,9,0.119,1.002,0.117,0.123,0.990,1.013
+Tensor G1 CPU 4,alaw.aifc held,9,0.144,1.002,0.141,0.148,0.977,1.031
+Tensor G1 CPU 4,alaw.aifc peak,9,0.804,1.000,0.788,0.814,0.961,1.001
+Tensor G1 CPU 4,alaw.aifc seek,9,0.037,1.002,0.037,0.038,0.984,1.009
+Tensor G1 CPU 4,alaw.aifc whole,9,0.524,1.002,0.476,0.606,0.853,1.023
+Tensor G1 CPU 4,alaw.wav first,9,0.148,1.008,0.145,0.156,0.981,1.020
+Tensor G1 CPU 4,alaw.wav held,9,0.149,1.015,0.144,0.166,0.966,1.032
+Tensor G1 CPU 4,alaw.wav peak,9,0.804,1.000,0.791,0.812,0.963,1.005
+Tensor G1 CPU 4,alaw.wav seek,9,0.038,1.001,0.038,0.042,0.996,1.014
+Tensor G1 CPU 4,alaw.wav whole,9,0.524,1.002,0.518,0.528,0.991,1.003
+Tensor G1 CPU 4,cues-aac.mka First,9,0.164,1.000,0.159,0.165,0.990,1.011
+Tensor G1 CPU 4,cues-aac.mka Peak,9,0.934,1.002,0.923,0.940,0.994,1.034
+Tensor G1 CPU 4,cues-aac.mka Seek,9,0.394,1.002,0.388,0.399,0.990,1.008
+Tensor G1 CPU 4,cues-aac.mka Whole,9,0.912,1.000,0.884,0.918,0.996,1.014
+Tensor G1 CPU 4,first-sound.mkv First,9,0.418,1.000,0.413,0.422,0.992,1.027
+Tensor G1 CPU 4,first-sound.mkv Peak,9,0.616,1.001,0.609,0.631,0.991,1.015
+Tensor G1 CPU 4,first-sound.mkv Seek,9,0.234,1.001,0.229,0.236,0.958,1.007
+Tensor G1 CPU 4,first-sound.mkv Whole,9,0.535,1.001,0.520,0.538,0.992,1.016
+Tensor G1 CPU 4,first-sound.mkv held picture probe,9,0.080,1.005,0.074,0.083,0.981,1.011
+Tensor G1 CPU 4,float.aifc first,9,0.256,1.006,0.248,0.262,0.976,1.027
+Tensor G1 CPU 4,float.aifc held,9,0.306,1.001,0.299,0.316,0.980,1.012
+Tensor G1 CPU 4,float.aifc peak,9,0.884,1.000,0.882,0.886,0.997,1.002
+Tensor G1 CPU 4,float.aifc seek,9,0.091,1.000,0.092,0.095,0.995,1.008
+Tensor G1 CPU 4,float.aifc whole,9,0.670,1.002,0.642,0.678,0.926,1.023
+Tensor G1 CPU 4,float32.mka First,9,0.334,1.009,0.328,0.355,0.979,1.013
+Tensor G1 CPU 4,float32.mka Peak,9,0.888,1.001,0.885,0.891,0.997,1.004
+Tensor G1 CPU 4,float32.mka Seek,9,0.053,1.000,0.051,0.053,0.990,1.008
+Tensor G1 CPU 4,float32.mka Whole,9,0.745,1.007,0.715,0.755,0.988,1.040
+Tensor G1 CPU 4,float64-variable.mka First,9,0.329,1.002,0.323,0.336,0.966,1.018
+Tensor G1 CPU 4,float64-variable.mka Peak,9,0.628,1.002,0.610,0.631,0.982,1.058
+Tensor G1 CPU 4,float64-variable.mka Seek,9,0.203,1.002,0.192,0.210,0.993,1.020
+Tensor G1 CPU 4,float64-variable.mka Whole,9,0.505,1.000,0.495,0.522,0.968,1.034
+Tensor G1 CPU 4,fragmented ALAC first,9,0.395,1.002,0.393,0.399,0.987,1.017
+Tensor G1 CPU 4,fragmented ALAC peak,9,0.617,1.004,0.612,0.622,0.983,1.012
+Tensor G1 CPU 4,fragmented ALAC seek,9,0.186,1.001,0.184,0.187,0.988,1.009
+Tensor G1 CPU 4,fragmented ALAC whole,9,0.457,1.001,0.449,0.459,0.974,1.027
+Tensor G1 CPU 4,halves-aac.mka First,9,0.177,1.006,0.171,0.179,0.982,1.015
+Tensor G1 CPU 4,halves-aac.mka Peak,9,0.959,1.001,0.948,1.002,0.981,1.034
+Tensor G1 CPU 4,halves-aac.mka Seek,9,0.197,1.000,0.194,0.200,0.983,1.028
+Tensor G1 CPU 4,halves-aac.mka Whole,9,0.939,1.007,0.931,0.999,0.974,1.008
+Tensor G1 CPU 4,held ALAC first,9,0.370,1.005,0.359,0.377,0.996,1.072
+Tensor G1 CPU 4,held ALAC peak,9,0.608,1.000,0.595,0.617,0.945,1.014
+Tensor G1 CPU 4,held ALAC seek,9,0.186,1.001,0.185,0.187,0.997,1.012
+Tensor G1 CPU 4,held ALAC whole,9,0.453,1.002,0.435,0.470,0.991,1.049
+Tensor G1 CPU 4,held fragmented ALAC first,9,0.390,1.003,0.383,0.398,0.974,1.029
+Tensor G1 CPU 4,held fragmented ALAC peak,9,0.615,1.002,0.612,0.619,0.995,1.010
+Tensor G1 CPU 4,held fragmented ALAC seek,9,0.186,1.001,0.183,0.189,0.995,1.016
+Tensor G1 CPU 4,held fragmented ALAC whole,9,0.455,1.000,0.448,0.469,0.996,1.023
+Tensor G1 CPU 4,id3.flac first,9,0.553,1.003,0.532,0.565,0.985,1.006
+Tensor G1 CPU 4,id3.flac seek,9,0.382,1.001,0.376,0.385,0.996,1.006
+Tensor G1 CPU 4,id3.flac whole,9,0.788,1.019,0.755,0.806,0.975,1.063
+Tensor G1 CPU 4,invented-flac-768khz.flac first,9,0.403,1.000,0.392,0.897,0.981,1.009
+Tensor G1 CPU 4,invented-flac-768khz.flac whole,9,0.769,1.002,0.745,0.774,0.948,1.010
+Tensor G1 CPU 4,invented-ima-adpcm-3bits.wav first,9,0.255,1.007,0.244,0.266,0.959,1.032
+Tensor G1 CPU 4,invented-ima-adpcm-3bits.wav seek,9,0.073,1.001,0.073,0.076,0.993,1.006
+Tensor G1 CPU 4,invented-ima-adpcm-3bits.wav whole,9,0.427,1.002,0.425,0.433,0.994,1.008
+Tensor G1 CPU 4,invented-matroska.mka First,9,0.465,1.014,0.430,0.482,0.958,1.052
+Tensor G1 CPU 4,invented-matroska.mka Peak,9,0.913,1.003,0.907,0.953,0.986,1.004
+Tensor G1 CPU 4,invented-matroska.mka Seek,9,0.150,1.002,0.149,0.166,0.995,0.999
+Tensor G1 CPU 4,invented-matroska.mka Whole,9,0.816,1.004,0.787,0.877,0.975,1.037
+Tensor G1 CPU 4,long,9,0.259,1.002,0.259,0.267,0.998,1.007
+Tensor G1 CPU 4,loud-32-bit-mid-side.flac first,9,0.910,1.000,0.902,0.915,0.991,1.026
+Tensor G1 CPU 4,loud-32-bit-mid-side.flac whole,9,0.891,1.001,0.889,0.914,0.993,1.026
+Tensor G1 CPU 4,matroska-alac.mka First,9,0.362,1.002,0.356,0.368,0.988,1.013
+Tensor G1 CPU 4,matroska-alac.mka Peak,9,0.617,1.001,0.607,0.622,0.983,1.025
+Tensor G1 CPU 4,matroska-alac.mka Seek,9,0.249,1.001,0.245,0.320,0.995,1.003
+Tensor G1 CPU 4,matroska-alac.mka Whole,9,0.441,1.003,0.431,0.483,0.949,1.024
+Tensor G1 CPU 4,matroska-libmp3lame.mka First,9,0.362,1.010,0.345,0.369,0.859,1.012
+Tensor G1 CPU 4,matroska-libmp3lame.mka Peak,9,0.712,1.000,0.696,0.739,0.995,1.014
+Tensor G1 CPU 4,matroska-libmp3lame.mka Seek,9,0.372,1.000,0.371,0.373,0.997,1.001
+Tensor G1 CPU 4,matroska-libmp3lame.mka Whole,9,0.514,1.000,0.508,0.545,0.989,1.012
+Tensor G1 CPU 4,matroska-mp2.mka First,9,0.464,1.009,0.450,0.472,0.974,1.013
+Tensor G1 CPU 4,matroska-mp2.mka Peak,9,0.843,1.000,0.829,0.845,0.993,1.002
+Tensor G1 CPU 4,matroska-mp2.mka Seek,9,0.392,1.002,0.384,0.395,0.995,1.039
+Tensor G1 CPU 4,matroska-mp2.mka Whole,9,0.897,1.001,0.882,0.906,0.985,1.013
+Tensor G1 CPU 4,medium,9,0.525,1.001,0.520,0.530,0.994,1.007
+Tensor G1 CPU 4,microsoft-mono.wav first,9,0.415,1.001,0.409,0.422,0.985,1.007
+Tensor G1 CPU 4,microsoft-mono.wav seek,9,0.202,1.003,0.201,0.206,0.990,1.006
+Tensor G1 CPU 4,microsoft-mono.wav whole,9,0.638,1.000,0.634,0.641,0.994,1.005
+Tensor G1 CPU 4,microsoft-stereo.wav first,9,0.263,1.008,0.253,0.270,0.979,1.029
+Tensor G1 CPU 4,microsoft-stereo.wav seek,9,0.091,1.004,0.082,0.099,0.851,1.014
+Tensor G1 CPU 4,microsoft-stereo.wav whole,9,0.613,1.000,0.612,0.710,0.987,1.006
+Tensor G1 CPU 4,mulaw.aifc first,9,0.122,1.004,0.119,0.126,0.987,1.010
+Tensor G1 CPU 4,mulaw.aifc held,9,0.150,1.003,0.148,0.153,0.976,1.033
+Tensor G1 CPU 4,mulaw.aifc peak,9,0.815,1.000,0.814,0.816,0.999,1.001
+Tensor G1 CPU 4,mulaw.aifc seek,9,0.041,1.004,0.037,0.041,0.999,1.250
+Tensor G1 CPU 4,mulaw.aifc whole,9,0.538,1.004,0.521,0.568,0.930,1.005
+Tensor G1 CPU 4,mulaw.wav first,9,0.154,1.013,0.147,0.169,0.988,1.021
+Tensor G1 CPU 4,mulaw.wav held,9,0.153,1.001,0.150,0.157,0.988,1.016
+Tensor G1 CPU 4,mulaw.wav peak,9,0.815,1.001,0.814,0.824,0.938,1.005
+Tensor G1 CPU 4,mulaw.wav seek,9,0.041,1.001,0.037,0.044,0.996,1.247
+Tensor G1 CPU 4,mulaw.wav whole,9,0.540,1.001,0.524,0.591,0.956,1.003
+Tensor G1 CPU 4,offset.opus first,9,0.310,1.014,0.299,0.312,0.973,1.021
+Tensor G1 CPU 4,offset.opus whole,9,0.660,1.004,0.649,0.675,0.988,1.032
+Tensor G1 CPU 4,padding.flac first,9,0.580,1.003,0.576,0.587,0.995,1.005
+Tensor G1 CPU 4,padding.flac seek,9,0.380,1.000,0.359,0.382,0.996,1.113
+Tensor G1 CPU 4,padding.flac whole,9,0.794,1.003,0.791,0.881,0.996,1.016
+Tensor G1 CPU 4,picture-only.webm held picture probe,9,0.085,1.013,0.081,0.094,0.975,1.027
+Tensor G1 CPU 4,seek-8khz.mp3 first,9,0.545,1.002,0.534,0.551,0.975,1.039
+Tensor G1 CPU 4,seek-8khz.mp3 seek,9,0.621,1.008,0.610,0.655,1.000,1.018
+Tensor G1 CPU 4,seek-8khz.mp3 whole,9,0.773,1.001,0.765,0.776,0.990,1.007
+Tensor G1 CPU 4,seek.aac first,9,0.123,1.000,0.117,0.126,0.950,1.003
+Tensor G1 CPU 4,seek.aac seek,9,0.701,1.003,0.676,0.719,0.983,1.079
+Tensor G1 CPU 4,seek.aac whole,9,0.634,1.003,0.626,0.667,0.986,1.012
+Tensor G1 CPU 4,seek.aac.m4a decoded first,9,0.165,1.000,0.157,0.170,0.994,1.006
+Tensor G1 CPU 4,seek.aac.m4a decoded whole,9,0.610,1.001,0.603,0.615,0.962,1.027
+Tensor G1 CPU 4,seek.aac.m4a packets first,9,0.191,1.012,0.161,0.196,0.973,1.397
+Tensor G1 CPU 4,seek.aac.m4a packets whole,9,0.184,1.002,0.179,0.193,0.981,1.007
+Tensor G1 CPU 4,seek.alac.m4a decoded first,9,0.447,1.002,0.445,0.449,0.999,1.016
+Tensor G1 CPU 4,seek.alac.m4a decoded whole,9,0.513,1.004,0.483,0.525,0.965,1.023
+Tensor G1 CPU 4,seek.alac.m4a first,9,0.447,1.002,0.439,0.462,0.984,1.012
+Tensor G1 CPU 4,seek.alac.m4a packets first,9,0.188,1.003,0.177,0.200,0.983,1.014
+Tensor G1 CPU 4,seek.alac.m4a packets whole,9,0.261,1.000,0.255,0.265,0.988,1.009
+Tensor G1 CPU 4,seek.alac.m4a peak,9,0.592,1.003,0.589,0.608,0.988,1.007
+Tensor G1 CPU 4,seek.alac.m4a seek,9,0.293,1.003,0.290,0.297,0.974,1.017
+Tensor G1 CPU 4,seek.alac.m4a whole,9,0.483,1.003,0.480,0.485,0.983,1.003
+Tensor G1 CPU 4,seek.flac first,9,0.413,1.003,0.410,0.429,0.997,1.011
+Tensor G1 CPU 4,seek.flac whole,9,0.744,1.000,0.742,0.780,0.992,1.008
+Tensor G1 CPU 4,seek.mka First,9,0.190,1.001,0.183,0.192,0.985,1.014
+Tensor G1 CPU 4,seek.mka Peak,9,0.740,1.003,0.732,0.743,0.970,1.006
+Tensor G1 CPU 4,seek.mka Seek,9,0.589,1.003,0.582,0.595,0.989,1.007
+Tensor G1 CPU 4,seek.mka Whole,9,0.612,1.001,0.602,0.638,0.972,1.055
+Tensor G1 CPU 4,seek.mp2 first,9,0.571,1.004,0.556,0.585,0.966,1.015
+Tensor G1 CPU 4,seek.mp2 seek,9,0.287,1.007,0.275,0.292,0.967,1.009
+Tensor G1 CPU 4,seek.mp2 whole,9,0.761,1.005,0.732,0.803,0.998,1.086
+Tensor G1 CPU 4,seek.mp3 first,9,0.553,1.001,0.535,0.572,0.984,1.010
+Tensor G1 CPU 4,seek.mp3 seek,9,0.456,1.000,0.454,0.461,0.988,1.005
+Tensor G1 CPU 4,seek.mp3 whole,9,0.649,1.002,0.627,0.653,0.996,1.036
+Tensor G1 CPU 4,seek.ogg First,9,0.221,1.001,0.217,0.223,0.976,1.006
+Tensor G1 CPU 4,seek.ogg Seek,9,0.316,1.001,0.311,0.317,0.998,1.005
+Tensor G1 CPU 4,seek.ogg Whole,9,0.314,1.001,0.312,0.323,0.992,1.064
+Tensor G1 CPU 4,seek.opus first,9,0.218,1.003,0.210,0.221,0.984,1.039
+Tensor G1 CPU 4,seek.opus whole,9,0.705,1.002,0.694,0.712,0.982,1.045
+Tensor G1 CPU 4,seek.wav first,9,0.192,1.005,0.187,0.226,0.969,1.032
+Tensor G1 CPU 4,seek.wav whole,9,0.450,1.003,0.446,0.524,0.983,1.011
+Tensor G1 CPU 4,seek.webm first,9,0.245,1.012,0.236,0.255,0.919,1.033
+Tensor G1 CPU 4,seek.webm whole,9,0.711,1.004,0.700,0.728,0.978,1.004
+Tensor G1 CPU 4,short,9,0.711,1.001,0.697,0.767,0.969,1.011
+Tensor G1 CPU 4,signed16.aiff first,9,0.127,1.001,0.114,0.136,0.946,1.067
+Tensor G1 CPU 4,signed16.aiff held,9,0.136,1.001,0.133,0.146,0.970,1.022
+Tensor G1 CPU 4,signed16.aiff peak,9,0.814,1.001,0.799,0.819,0.990,1.042
+Tensor G1 CPU 4,signed16.aiff seek,9,0.032,1.002,0.031,0.033,0.994,1.016
+Tensor G1 CPU 4,signed16.aiff whole,9,0.506,1.001,0.495,0.561,0.992,1.046
+Tensor G1 CPU 4,signed16.mka First,9,0.239,1.010,0.220,0.299,0.943,1.003
+Tensor G1 CPU 4,signed16.mka Peak,9,0.818,1.000,0.801,0.823,0.954,1.005
+Tensor G1 CPU 4,signed16.mka Seek,9,0.032,1.001,0.032,0.035,0.995,1.005
+Tensor G1 CPU 4,signed16.mka Whole,9,0.577,1.002,0.576,0.579,0.994,1.002
+Tensor G1 CPU 4,signed24.aiff first,9,0.358,1.002,0.345,0.373,0.987,1.017
+Tensor G1 CPU 4,signed24.aiff held,9,0.433,1.002,0.424,0.444,0.988,1.020
+Tensor G1 CPU 4,signed24.aiff peak,9,0.910,1.000,0.907,0.911,0.997,1.003
+Tensor G1 CPU 4,signed24.aiff seek,9,0.125,1.000,0.123,0.129,0.995,1.005
+Tensor G1 CPU 4,signed24.aiff whole,9,0.735,1.001,0.705,0.821,0.916,1.010
+Tensor G1 CPU 4,signed24.mka First,9,0.320,1.008,0.300,0.334,0.964,1.048
+Tensor G1 CPU 4,signed24.mka Peak,9,0.864,1.001,0.848,0.874,0.979,1.039
+Tensor G1 CPU 4,signed24.mka Seek,9,0.052,1.002,0.051,0.053,0.992,1.076
+Tensor G1 CPU 4,signed24.mka Whole,9,0.698,1.001,0.671,0.705,0.925,1.006
+Tensor G1 CPU 4,slope.mp1 first,9,0.685,1.028,0.650,0.865,0.945,1.054
+Tensor G1 CPU 4,slope.mp1 seek,9,0.150,1.000,0.148,0.153,0.992,1.014
+Tensor G1 CPU 4,slope.mp1 whole,9,0.601,1.001,0.599,0.602,0.993,1.007
+Tensor G1 CPU 4,sowt.aifc first,9,0.104,1.006,0.103,0.111,0.983,1.003
+Tensor G1 CPU 4,sowt.aifc held,9,0.129,1.001,0.124,0.132,0.979,1.043
+Tensor G1 CPU 4,sowt.aifc peak,9,0.812,1.000,0.795,0.815,0.968,1.002
+Tensor G1 CPU 4,sowt.aifc seek,9,0.030,1.001,0.030,0.031,0.992,1.006
+Tensor G1 CPU 4,sowt.aifc whole,9,0.521,1.001,0.518,0.527,0.992,1.010
+Tensor G1 CPU 4,stretch.webm first,9,0.362,1.003,0.350,0.368,0.959,1.038
+Tensor G1 CPU 4,stretch.webm held picture probe,9,0.090,1.003,0.081,0.094,0.964,1.030
+Tensor G1 CPU 4,stretch.webm whole,9,0.755,1.001,0.737,0.761,0.997,1.022
+Tensor G1 CPU 4,ticks.he-aac-v2.m4a decoded first,9,0.265,1.001,0.261,0.276,0.996,1.004
+Tensor G1 CPU 4,ticks.he-aac-v2.m4a decoded whole,9,0.144,1.002,0.143,0.145,0.999,1.011
+Tensor G1 CPU 4,ticks.he-aac-v2.m4a packets first,9,0.199,1.000,0.198,0.205,0.977,1.018
+Tensor G1 CPU 4,ticks.he-aac-v2.m4a packets whole,9,0.174,1.008,0.160,0.177,0.981,1.031
+Tensor G1 CPU 4,ticks.he-aac-v2.m4a replay seek,9,0.253,1.001,0.242,0.258,0.996,1.007
+Tensor G1 CPU 4,ticks.he-aac-v2.m4a seek,9,0.252,1.005,0.247,0.254,0.976,1.021
+Tensor G1 CPU 4,tone-aac.caf first,9,0.147,1.000,0.142,0.149,0.996,1.007
+Tensor G1 CPU 4,tone-aac.caf seek,9,0.356,1.000,0.354,0.361,0.996,1.006
+Tensor G1 CPU 4,tone-aac.caf whole,9,0.647,1.002,0.625,0.689,0.956,1.029
+Tensor G1 CPU 4,tone-alac.caf first,9,0.397,1.001,0.384,0.425,0.932,1.036
+Tensor G1 CPU 4,tone-alac.caf seek,9,0.205,1.001,0.198,0.210,0.968,1.002
+Tensor G1 CPU 4,tone-alac.caf whole,9,0.485,1.023,0.451,0.515,0.952,1.017
+Tensor G1 CPU 4,tone-cover.flac first,9,0.553,1.009,0.538,0.559,0.980,1.006
+Tensor G1 CPU 4,tone-cover.flac whole,9,0.787,1.004,0.764,0.803,0.973,1.002
+Tensor G1 CPU 4,tone-cover.m4a decoded first,9,0.221,1.003,0.212,0.222,0.975,1.009
+Tensor G1 CPU 4,tone-cover.m4a decoded whole,9,0.637,1.001,0.627,0.640,0.989,1.032
+Tensor G1 CPU 4,tone-cover.m4a held picture probe,9,0.013,1.008,0.010,0.014,0.968,1.051
+Tensor G1 CPU 4,tone-cover.m4a packets first,9,0.160,1.001,0.152,0.174,0.980,1.017
+Tensor G1 CPU 4,tone-cover.m4a packets whole,9,0.167,1.002,0.155,0.176,0.986,1.020
+Tensor G1 CPU 4,tone-flac.oga first,9,0.393,1.005,0.388,0.446,0.986,1.009
+Tensor G1 CPU 4,tone-flac.oga seek,9,0.346,1.002,0.331,0.352,0.984,1.015
+Tensor G1 CPU 4,tone-flac.oga whole,9,0.834,1.005,0.824,0.843,0.984,1.019
+Tensor G1 CPU 4,tone-ima.caf first,9,0.184,1.009,0.176,0.217,0.967,1.018
+Tensor G1 CPU 4,tone-ima.caf seek,9,0.010,1.008,0.010,0.013,0.977,1.022
+Tensor G1 CPU 4,tone-ima.caf whole,9,0.604,1.004,0.584,0.610,0.986,1.022
+Tensor G1 CPU 4,tone-opus.mp4 decoded first,9,0.338,1.003,0.328,0.343,0.985,1.008
+Tensor G1 CPU 4,tone-opus.mp4 decoded whole,9,0.663,1.009,0.655,0.690,0.969,1.013
+Tensor G1 CPU 4,tone-opus.mp4 packets first,9,0.173,1.015,0.152,0.180,0.964,1.302
+Tensor G1 CPU 4,tone-opus.mp4 packets whole,9,0.157,1.001,0.150,0.164,0.972,1.020
+Tensor G1 CPU 4,tone-pcm.caf first,9,0.165,1.009,0.151,0.189,0.948,1.023
+Tensor G1 CPU 4,tone-pcm.caf seek,9,0.035,1.000,0.035,0.039,0.991,1.008
+Tensor G1 CPU 4,tone-pcm.caf whole,9,0.438,1.036,0.408,0.455,0.851,1.032
+Tensor G1 CPU 4,tone-short-2.5.mka first,9,0.243,1.006,0.238,0.250,0.988,1.046
+Tensor G1 CPU 4,tone-short-2.5.mka whole,9,0.675,1.002,0.664,0.677,0.996,1.025
+Tensor G1 CPU 4,tone-short-2.5.mp4 decoded first,9,0.207,1.001,0.203,0.212,0.985,1.007
+Tensor G1 CPU 4,tone-short-2.5.mp4 decoded whole,9,0.645,1.002,0.639,0.657,0.984,1.014
+Tensor G1 CPU 4,tone-short-2.5.mp4 packets first,9,0.196,1.009,0.181,0.202,0.983,1.019
+Tensor G1 CPU 4,tone-short-2.5.mp4 packets whole,9,0.161,1.010,0.159,0.168,0.981,1.014
+Tensor G1 CPU 4,tone-short-2.5.opus first,9,0.251,1.000,0.239,0.257,0.979,1.025
+Tensor G1 CPU 4,tone-short-2.5.opus whole,9,0.662,1.002,0.659,0.677,0.992,1.028
+Tensor G1 CPU 4,tone.aac first,9,0.154,1.002,0.146,0.156,0.958,1.014
+Tensor G1 CPU 4,tone.aac seek,9,0.429,1.002,0.420,0.433,0.995,1.011
+Tensor G1 CPU 4,tone.aac whole,9,0.662,1.001,0.657,0.692,0.989,1.009
+Tensor G1 CPU 4,tone.aac.m4a decoded first,9,0.223,1.001,0.218,0.236,0.957,1.037
+Tensor G1 CPU 4,tone.aac.m4a decoded whole,9,0.637,1.004,0.626,0.642,0.979,1.008
+Tensor G1 CPU 4,tone.aac.m4a held picture probe,9,0.013,1.008,0.012,0.028,0.984,1.016
+Tensor G1 CPU 4,tone.aac.m4a packets first,9,0.165,1.002,0.158,0.172,0.975,1.010
+Tensor G1 CPU 4,tone.aac.m4a packets whole,9,0.169,1.002,0.158,0.173,0.981,1.015
+Tensor G1 CPU 4,tone.alac.m4a decoded first,9,0.363,1.004,0.358,0.369,0.983,1.019
+Tensor G1 CPU 4,tone.alac.m4a decoded whole,9,0.459,1.009,0.436,0.501,0.946,1.069
+Tensor G1 CPU 4,tone.alac.m4a first,9,0.376,1.005,0.358,0.382,0.983,1.013
+Tensor G1 CPU 4,tone.alac.m4a packets first,9,0.160,1.005,0.155,0.166,0.986,1.008
+Tensor G1 CPU 4,tone.alac.m4a packets whole,9,0.190,1.001,0.182,0.201,0.977,1.022
+Tensor G1 CPU 4,tone.alac.m4a peak,9,0.609,1.002,0.605,0.619,0.995,1.013
+Tensor G1 CPU 4,tone.alac.m4a seek,9,0.186,1.000,0.182,0.190,0.987,1.011
+Tensor G1 CPU 4,tone.alac.m4a whole,9,0.439,1.005,0.435,0.463,1.001,1.013
+Tensor G1 CPU 4,tone.flac first,9,0.568,1.011,0.551,0.578,0.987,1.066
+Tensor G1 CPU 4,tone.flac whole,9,0.796,1.000,0.787,0.799,0.993,1.019
+Tensor G1 CPU 4,tone.he-aac.m4a decoded first,9,0.207,1.003,0.203,0.211,0.984,1.008
+Tensor G1 CPU 4,tone.he-aac.m4a decoded whole,9,0.146,1.002,0.145,0.147,0.997,1.005
+Tensor G1 CPU 4,tone.he-aac.m4a packets first,9,0.175,1.006,0.169,0.185,0.978,1.012
+Tensor G1 CPU 4,tone.he-aac.m4a packets whole,9,0.167,1.002,0.164,0.171,0.991,1.010
+Tensor G1 CPU 4,tone.he-aac.m4a replay seek,9,0.219,1.001,0.211,0.225,0.990,1.013
+Tensor G1 CPU 4,tone.he-aac.m4a seek,9,0.221,1.000,0.207,0.224,0.923,1.009
+Tensor G1 CPU 4,tone.mka first,9,0.342,1.006,0.326,0.456,0.975,1.060
+Tensor G1 CPU 4,tone.mka held picture probe,9,0.103,1.002,0.097,0.106,0.979,1.019
+Tensor G1 CPU 4,tone.mka whole,9,0.669,1.007,0.664,0.697,0.961,1.009
+Tensor G1 CPU 4,tone.mp2 first,9,0.619,1.010,0.534,0.632,0.964,1.340
+Tensor G1 CPU 4,tone.mp2 seek,9,0.243,1.003,0.240,0.244,0.986,1.007
+Tensor G1 CPU 4,tone.mp2 whole,9,0.699,1.003,0.685,0.711,0.951,1.002
+Tensor G1 CPU 4,tone.mp3 first,9,0.416,1.011,0.405,0.659,0.972,1.033
+Tensor G1 CPU 4,tone.mp3 seek,9,0.162,1.001,0.161,0.169,0.993,1.005
+Tensor G1 CPU 4,tone.mp3 whole,9,0.531,1.001,0.506,0.561,0.979,1.004
+Tensor G1 CPU 4,tone.ogg First,9,0.415,1.002,0.410,0.419,0.979,1.021
+Tensor G1 CPU 4,tone.ogg Seek,9,0.217,1.000,0.216,0.218,0.999,1.004
+Tensor G1 CPU 4,tone.ogg Whole,9,0.471,1.001,0.465,0.477,0.978,1.006
+Tensor G1 CPU 4,tone.opus first,9,0.312,1.002,0.299,0.315,0.983,1.026
+Tensor G1 CPU 4,tone.opus whole,9,0.658,1.003,0.653,0.669,0.965,1.017
+Tensor G1 CPU 4,tone.wav first,9,0.379,1.002,0.354,0.394,0.962,1.043
+Tensor G1 CPU 4,tone.wav whole,9,0.390,1.026,0.386,0.434,0.925,1.079
+Tensor G1 CPU 4,unfinished-matroska.mka First,9,0.404,1.001,0.387,0.423,0.962,1.018
+Tensor G1 CPU 4,unfinished-matroska.mka Peak,9,0.757,1.003,0.741,0.767,0.982,1.019
+Tensor G1 CPU 4,unfinished-matroska.mka Seek,9,0.522,1.002,0.506,0.532,0.987,1.017
+Tensor G1 CPU 4,unfinished-matroska.mka Whole,9,0.577,1.004,0.557,0.594,0.976,1.020
+Tensor G1 CPU 0,MOV AAC first,9,0.165,1.011,0.144,0.179,0.968,1.088
+Tensor G1 CPU 0,MOV AAC peak,9,0.669,1.010,0.659,0.685,0.965,1.016
+Tensor G1 CPU 0,MOV AAC seek,9,0.385,1.006,0.383,0.386,0.989,1.006
+Tensor G1 CPU 0,MOV AAC whole,9,0.511,1.013,0.495,0.529,0.980,1.066
+Tensor G1 CPU 0,MOV MP3 first,9,0.519,1.034,0.413,0.561,0.797,1.101
+Tensor G1 CPU 0,MOV MP3 peak,9,0.821,1.004,0.816,0.855,0.964,1.013
+Tensor G1 CPU 0,MOV MP3 seek,9,0.494,1.002,0.478,0.502,0.984,1.062
+Tensor G1 CPU 0,MOV MP3 whole,9,0.645,1.005,0.596,0.678,0.942,1.059
+Tensor G1 CPU 0,MOV fl32 first,9,0.268,1.008,0.202,0.329,0.861,1.069
+Tensor G1 CPU 0,MOV fl32 peak,9,0.055,1.002,0.054,0.057,0.994,1.034
+Tensor G1 CPU 0,MOV fl32 seek,9,0.001,1.001,0.000,0.001,0.989,1.019
+Tensor G1 CPU 0,MOV fl32 whole,9,0.034,1.008,0.030,0.040,0.966,1.031
+Tensor G1 CPU 0,MOV in24 first,9,0.260,1.038,0.195,0.342,0.848,1.108
+Tensor G1 CPU 0,MOV in24 peak,9,0.055,1.006,0.052,0.058,0.977,1.039
+Tensor G1 CPU 0,MOV in24 seek,9,0.001,1.008,0.000,0.001,0.970,1.016
+Tensor G1 CPU 0,MOV in24 whole,9,0.035,1.007,0.026,0.044,0.892,1.032
+Tensor G1 CPU 0,MOV sowt first,9,0.293,1.013,0.244,0.413,0.898,1.134
+Tensor G1 CPU 0,MOV sowt peak,9,0.051,1.004,0.049,0.061,0.974,1.010
+Tensor G1 CPU 0,MOV sowt seek,9,0.001,1.002,0.001,0.001,0.976,1.250
+Tensor G1 CPU 0,MOV sowt whole,9,0.025,1.016,0.023,0.036,0.941,1.024
+Tensor G1 CPU 0,MOV twos first,9,0.291,1.001,0.244,0.351,0.938,1.279
+Tensor G1 CPU 0,MOV twos peak,9,0.051,1.005,0.049,0.054,0.998,1.016
+Tensor G1 CPU 0,MOV twos seek,9,0.001,1.007,0.000,0.001,0.995,1.027
+Tensor G1 CPU 0,MOV twos whole,9,0.026,1.021,0.023,0.037,0.964,1.075
+Tensor G1 CPU 0,MP4 FLAC first,9,0.472,1.005,0.413,0.500,0.884,1.255
+Tensor G1 CPU 0,MP4 FLAC peak,9,0.856,1.004,0.842,0.869,0.984,1.009
+Tensor G1 CPU 0,MP4 FLAC seek,9,0.234,1.003,0.233,0.237,0.985,1.002
+Tensor G1 CPU 0,MP4 FLAC whole,9,0.697,1.002,0.659,0.723,0.975,1.044
+Tensor G1 CPU 0,MP4 MP3 first,9,0.524,1.009,0.480,0.556,0.820,1.247
+Tensor G1 CPU 0,MP4 MP3 peak,9,0.822,1.002,0.803,0.832,0.948,1.024
+Tensor G1 CPU 0,MP4 MP3 seek,9,0.491,1.003,0.475,0.500,0.985,1.055
+Tensor G1 CPU 0,MP4 MP3 whole,9,0.624,1.003,0.598,0.667,0.981,1.104
+Tensor G1 CPU 0,alaw.aifc first,9,0.143,1.008,0.138,0.154,0.991,1.044
+Tensor G1 CPU 0,alaw.aifc held,9,0.164,1.008,0.156,0.198,0.996,1.021
+Tensor G1 CPU 0,alaw.aifc peak,9,0.830,1.002,0.823,0.834,0.972,1.009
+Tensor G1 CPU 0,alaw.aifc seek,9,0.037,1.006,0.037,0.040,0.982,1.015
+Tensor G1 CPU 0,alaw.aifc whole,9,0.509,1.011,0.471,0.535,0.949,1.024
+Tensor G1 CPU 0,alaw.wav first,9,0.201,1.000,0.180,0.204,0.991,1.010
+Tensor G1 CPU 0,alaw.wav held,9,0.176,1.001,0.173,0.188,0.989,1.024
+Tensor G1 CPU 0,alaw.wav peak,9,0.836,1.004,0.826,0.840,0.981,1.026
+Tensor G1 CPU 0,alaw.wav seek,9,0.038,1.001,0.037,0.041,0.947,1.007
+Tensor G1 CPU 0,alaw.wav whole,9,0.491,1.002,0.467,0.507,0.954,1.094
+Tensor G1 CPU 0,cues-aac.mka First,9,0.106,1.003,0.091,0.112,0.946,1.055
+Tensor G1 CPU 0,cues-aac.mka Peak,9,0.966,1.004,0.952,0.992,0.993,1.027
+Tensor G1 CPU 0,cues-aac.mka Seek,9,0.425,1.002,0.410,0.427,0.982,1.055
+Tensor G1 CPU 0,cues-aac.mka Whole,9,0.935,1.021,0.867,0.951,0.920,1.069
+Tensor G1 CPU 0,first-sound.mkv First,9,0.517,1.002,0.475,0.580,0.988,1.010
+Tensor G1 CPU 0,first-sound.mkv Peak,9,0.724,1.007,0.680,0.742,0.954,1.031
+Tensor G1 CPU 0,first-sound.mkv Seek,9,0.252,1.009,0.245,0.257,0.950,1.035
+Tensor G1 CPU 0,first-sound.mkv Whole,9,0.632,1.003,0.591,0.696,0.984,1.040
+Tensor G1 CPU 0,first-sound.mkv held picture probe,9,0.076,1.003,0.067,0.086,0.972,1.031
+Tensor G1 CPU 0,float.aifc first,9,0.335,1.003,0.329,0.342,0.975,1.021
+Tensor G1 CPU 0,float.aifc held,9,0.425,1.003,0.413,0.431,0.983,1.026
+Tensor G1 CPU 0,float.aifc peak,9,0.948,1.005,0.905,1.010,0.984,1.035
+Tensor G1 CPU 0,float.aifc seek,9,0.138,1.004,0.135,0.165,0.976,1.008
+Tensor G1 CPU 0,float.aifc whole,9,0.783,1.002,0.764,0.807,0.936,1.040
+Tensor G1 CPU 0,float32.mka First,9,0.388,1.038,0.385,0.429,0.972,1.046
+Tensor G1 CPU 0,float32.mka Peak,9,0.956,1.002,0.949,1.008,0.994,1.011
+Tensor G1 CPU 0,float32.mka Seek,9,0.071,1.010,0.067,0.079,0.996,1.022
+Tensor G1 CPU 0,float32.mka Whole,9,0.863,1.002,0.836,0.915,0.939,1.095
+Tensor G1 CPU 0,float64-variable.mka First,9,0.409,1.000,0.373,0.432,0.961,1.051
+Tensor G1 CPU 0,float64-variable.mka Peak,9,0.700,1.009,0.678,0.733,0.977,1.046
+Tensor G1 CPU 0,float64-variable.mka Seek,9,0.226,1.003,0.221,0.246,0.971,1.125
+Tensor G1 CPU 0,float64-variable.mka Whole,9,0.543,1.006,0.521,0.584,0.929,1.085
+Tensor G1 CPU 0,fragmented ALAC first,9,0.502,1.012,0.483,0.506,0.974,1.048
+Tensor G1 CPU 0,fragmented ALAC peak,9,0.713,1.009,0.711,0.728,0.987,1.010
+Tensor G1 CPU 0,fragmented ALAC seek,9,0.217,1.003,0.215,0.221,0.971,1.006
+Tensor G1 CPU 0,fragmented ALAC whole,9,0.527,1.002,0.502,0.536,0.976,1.035
+Tensor G1 CPU 0,halves-aac.mka First,9,0.117,1.008,0.100,0.127,0.993,1.034
+Tensor G1 CPU 0,halves-aac.mka Peak,81,0.994,1.000,0.917,1.142,0.871,1.159
+Tensor G1 CPU 0,halves-aac.mka Seek,9,0.229,1.003,0.221,0.233,0.979,1.011
+Tensor G1 CPU 0,halves-aac.mka Whole,9,0.962,1.022,0.926,0.992,0.960,1.051
+Tensor G1 CPU 0,held ALAC first,9,0.440,1.008,0.434,0.517,0.975,1.106
+Tensor G1 CPU 0,held ALAC peak,9,0.706,1.002,0.697,0.725,0.996,1.012
+Tensor G1 CPU 0,held ALAC seek,9,0.217,1.001,0.216,0.219,0.998,1.009
+Tensor G1 CPU 0,held ALAC whole,9,0.491,1.017,0.490,0.525,0.998,1.028
+Tensor G1 CPU 0,held fragmented ALAC first,9,0.494,1.003,0.450,0.505,0.929,1.071
+Tensor G1 CPU 0,held fragmented ALAC peak,9,0.721,1.002,0.709,0.728,0.985,1.010
+Tensor G1 CPU 0,held fragmented ALAC seek,9,0.217,1.001,0.215,0.220,0.994,1.022
+Tensor G1 CPU 0,held fragmented ALAC whole,9,0.521,1.014,0.508,0.535,0.920,1.020
+Tensor G1 CPU 0,id3.flac first,9,0.389,1.008,0.382,0.406,0.985,1.020
+Tensor G1 CPU 0,id3.flac seek,9,0.259,1.002,0.250,0.263,0.955,1.013
+Tensor G1 CPU 0,id3.flac whole,9,0.650,1.001,0.647,0.693,0.914,1.015
+Tensor G1 CPU 0,invented-flac-768khz.flac first,9,0.334,1.004,0.319,0.355,0.948,1.026
+Tensor G1 CPU 0,invented-flac-768khz.flac whole,9,0.717,1.006,0.701,0.744,0.930,1.048
+Tensor G1 CPU 0,invented-ima-adpcm-3bits.wav first,9,0.177,1.013,0.161,0.190,0.975,1.020
+Tensor G1 CPU 0,invented-ima-adpcm-3bits.wav seek,9,0.048,1.002,0.048,0.051,0.925,1.017
+Tensor G1 CPU 0,invented-ima-adpcm-3bits.wav whole,9,0.331,1.000,0.328,0.340,0.987,1.004
+Tensor G1 CPU 0,invented-matroska.mka First,9,0.435,1.006,0.406,0.507,0.931,1.142
+Tensor G1 CPU 0,invented-matroska.mka Peak,9,0.873,1.002,0.858,0.894,0.967,1.005
+Tensor G1 CPU 0,invented-matroska.mka Seek,9,0.129,1.004,0.122,0.165,0.991,1.021
+Tensor G1 CPU 0,invented-matroska.mka Whole,9,0.714,1.006,0.675,0.735,0.950,1.081
+Tensor G1 CPU 0,long,9,0.273,1.002,0.267,0.293,0.986,1.007
+Tensor G1 CPU 0,loud-32-bit-mid-side.flac first,9,0.605,1.001,0.584,0.610,0.943,1.052
+Tensor G1 CPU 0,loud-32-bit-mid-side.flac whole,9,0.667,1.008,0.654,0.715,0.982,1.039
+Tensor G1 CPU 0,matroska-alac.mka First,9,0.433,1.001,0.415,0.442,0.970,1.079
+Tensor G1 CPU 0,matroska-alac.mka Peak,9,0.696,1.003,0.688,0.700,0.989,1.025
+Tensor G1 CPU 0,matroska-alac.mka Seek,9,0.283,1.000,0.271,0.283,0.996,1.086
+Tensor G1 CPU 0,matroska-alac.mka Whole,9,0.491,1.005,0.479,0.522,0.976,1.032
+Tensor G1 CPU 0,matroska-libmp3lame.mka First,9,0.429,1.009,0.398,0.459,0.961,1.027
+Tensor G1 CPU 0,matroska-libmp3lame.mka Peak,9,0.802,1.014,0.789,0.830,0.993,1.046
+Tensor G1 CPU 0,matroska-libmp3lame.mka Seek,9,0.468,1.000,0.463,0.503,0.993,1.010
+Tensor G1 CPU 0,matroska-libmp3lame.mka Whole,9,0.625,1.017,0.581,0.661,0.948,1.025
+Tensor G1 CPU 0,matroska-mp2.mka First,9,0.520,1.021,0.478,0.704,0.945,1.136
+Tensor G1 CPU 0,matroska-mp2.mka Peak,9,0.879,1.002,0.868,0.895,0.986,1.017
+Tensor G1 CPU 0,matroska-mp2.mka Seek,9,0.444,1.001,0.439,0.464,0.985,1.015
+Tensor G1 CPU 0,matroska-mp2.mka Whole,27,0.957,1.014,0.893,1.010,0.925,1.059
+Tensor G1 CPU 0,medium,9,0.523,1.002,0.492,0.533,0.993,1.043
+Tensor G1 CPU 0,microsoft-mono.wav first,9,0.460,1.007,0.449,0.479,0.979,1.014
+Tensor G1 CPU 0,microsoft-mono.wav seek,9,0.233,1.004,0.230,0.239,0.977,1.027
+Tensor G1 CPU 0,microsoft-mono.wav whole,9,0.734,1.002,0.716,0.738,0.974,1.061
+Tensor G1 CPU 0,microsoft-stereo.wav first,9,0.362,1.001,0.356,0.365,0.994,1.012
+Tensor G1 CPU 0,microsoft-stereo.wav seek,9,0.124,1.002,0.115,0.125,0.989,1.140
+Tensor G1 CPU 0,microsoft-stereo.wav whole,9,0.647,1.003,0.643,0.677,0.982,1.007
+Tensor G1 CPU 0,mulaw.aifc first,9,0.164,1.003,0.154,0.169,0.997,1.017
+Tensor G1 CPU 0,mulaw.aifc held,9,0.186,1.011,0.171,0.198,0.991,1.064
+Tensor G1 CPU 0,mulaw.aifc peak,9,0.837,1.002,0.823,0.844,0.993,1.035
+Tensor G1 CPU 0,mulaw.aifc seek,9,0.039,1.000,0.039,0.042,0.966,1.024
+Tensor G1 CPU 0,mulaw.aifc whole,9,0.495,1.001,0.492,0.514,0.994,1.006
+Tensor G1 CPU 0,mulaw.wav first,9,0.198,1.009,0.182,0.216,0.984,1.032
+Tensor G1 CPU 0,mulaw.wav held,9,0.158,1.004,0.157,0.163,0.993,1.013
+Tensor G1 CPU 0,mulaw.wav peak,9,0.840,1.002,0.833,0.873,0.997,1.012
+Tensor G1 CPU 0,mulaw.wav seek,9,0.038,1.002,0.038,0.039,0.977,1.015
+Tensor G1 CPU 0,mulaw.wav whole,9,0.521,1.017,0.508,0.536,0.987,1.095
+Tensor G1 CPU 0,offset.opus first,9,0.307,1.020,0.299,0.366,0.949,1.041
+Tensor G1 CPU 0,offset.opus whole,9,0.703,1.005,0.683,0.709,0.948,1.065
+Tensor G1 CPU 0,padding.flac first,9,0.411,1.007,0.407,0.418,0.980,1.011
+Tensor G1 CPU 0,padding.flac seek,9,0.259,1.003,0.253,0.263,0.943,1.031
+Tensor G1 CPU 0,padding.flac whole,9,0.670,1.001,0.666,0.691,0.962,1.056
+Tensor G1 CPU 0,picture-only.webm held picture probe,9,0.088,1.027,0.080,0.092,0.966,1.044
+Tensor G1 CPU 0,seek-8khz.mp3 first,9,0.659,1.011,0.628,0.687,1.003,1.024
+Tensor G1 CPU 0,seek-8khz.mp3 seek,9,0.766,1.005,0.731,0.802,0.978,1.014
+Tensor G1 CPU 0,seek-8khz.mp3 whole,9,0.914,1.017,0.900,0.931,0.987,1.029
+Tensor G1 CPU 0,seek.aac first,9,0.077,1.000,0.073,0.088,0.983,1.009
+Tensor G1 CPU 0,seek.aac seek,9,0.728,1.014,0.680,0.773,0.970,1.028
+Tensor G1 CPU 0,seek.aac whole,9,0.529,1.014,0.499,0.536,0.971,1.020
+Tensor G1 CPU 0,seek.aac.m4a decoded first,9,0.101,1.003,0.090,0.124,0.985,1.049
+Tensor G1 CPU 0,seek.aac.m4a decoded whole,9,0.505,1.002,0.490,0.508,0.971,1.039
+Tensor G1 CPU 0,seek.aac.m4a packets first,9,0.190,1.007,0.183,0.239,0.963,1.039
+Tensor G1 CPU 0,seek.aac.m4a packets whole,9,0.209,1.019,0.199,0.226,0.972,1.073
+Tensor G1 CPU 0,seek.alac.m4a decoded first,9,0.476,1.001,0.469,0.500,0.999,1.012
+Tensor G1 CPU 0,seek.alac.m4a decoded whole,9,0.516,1.008,0.501,0.529,0.988,1.008
+Tensor G1 CPU 0,seek.alac.m4a first,9,0.477,1.007,0.457,0.490,0.952,1.034
+Tensor G1 CPU 0,seek.alac.m4a packets first,9,0.207,1.023,0.188,0.220,0.977,1.062
+Tensor G1 CPU 0,seek.alac.m4a packets whole,9,0.295,1.012,0.282,0.317,0.966,1.058
+Tensor G1 CPU 0,seek.alac.m4a peak,9,0.644,1.000,0.637,0.659,0.982,1.006
+Tensor G1 CPU 0,seek.alac.m4a seek,9,0.317,1.001,0.314,0.317,0.992,1.023
+Tensor G1 CPU 0,seek.alac.m4a whole,9,0.520,1.004,0.511,0.536,0.983,1.022
+Tensor G1 CPU 0,seek.flac first,9,0.399,1.004,0.391,0.421,0.983,1.026
+Tensor G1 CPU 0,seek.flac whole,9,0.668,1.011,0.655,0.723,0.940,1.003
+Tensor G1 CPU 0,seek.mka First,9,0.118,1.004,0.101,0.125,0.979,1.041
+Tensor G1 CPU 0,seek.mka Peak,9,0.657,1.002,0.642,0.670,0.982,1.064
+Tensor G1 CPU 0,seek.mka Seek,9,0.634,1.007,0.624,0.642,0.994,1.032
+Tensor G1 CPU 0,seek.mka Whole,9,0.517,1.000,0.499,0.542,0.986,1.036
+Tensor G1 CPU 0,seek.mp2 first,9,0.726,1.002,0.708,0.746,0.962,1.009
+Tensor G1 CPU 0,seek.mp2 seek,9,0.333,1.002,0.332,0.351,0.931,1.010
+Tensor G1 CPU 0,seek.mp2 whole,9,0.831,1.001,0.812,0.849,0.953,1.014
+Tensor G1 CPU 0,seek.mp3 first,9,0.639,1.004,0.635,0.648,0.993,1.008
+Tensor G1 CPU 0,seek.mp3 seek,9,0.551,1.003,0.524,0.562,0.903,1.011
+Tensor G1 CPU 0,seek.mp3 whole,9,0.803,1.001,0.774,0.825,0.941,1.019
+Tensor G1 CPU 0,seek.ogg First,9,0.231,1.001,0.228,0.233,0.995,1.011
+Tensor G1 CPU 0,seek.ogg Seek,9,0.331,1.000,0.327,0.357,0.968,1.006
+Tensor G1 CPU 0,seek.ogg Whole,9,0.339,1.000,0.336,0.345,0.991,1.009
+Tensor G1 CPU 0,seek.opus first,9,0.234,1.009,0.220,0.264,0.890,1.091
+Tensor G1 CPU 0,seek.opus whole,9,0.750,1.004,0.728,0.772,0.976,1.022
+Tensor G1 CPU 0,seek.wav first,9,0.308,1.007,0.266,0.343,0.962,1.109
+Tensor G1 CPU 0,seek.wav whole,9,0.508,1.011,0.485,0.537,0.946,1.087
+Tensor G1 CPU 0,seek.webm first,9,0.273,1.004,0.226,0.306,0.870,1.041
+Tensor G1 CPU 0,seek.webm whole,9,0.750,1.003,0.727,0.776,0.917,1.041
+Tensor G1 CPU 0,short,9,0.768,1.003,0.750,0.786,0.992,1.016
+Tensor G1 CPU 0,signed16.aiff first,9,0.122,1.008,0.106,0.172,0.956,1.284
+Tensor G1 CPU 0,signed16.aiff held,9,0.127,1.001,0.126,0.135,0.994,1.008
+Tensor G1 CPU 0,signed16.aiff peak,9,0.835,1.001,0.829,0.862,0.997,1.009
+Tensor G1 CPU 0,signed16.aiff seek,9,0.030,1.002,0.030,0.030,0.988,1.004
+Tensor G1 CPU 0,signed16.aiff whole,9,0.474,1.001,0.464,0.515,0.981,1.031
+Tensor G1 CPU 0,signed16.mka First,9,0.283,1.016,0.240,0.305,0.957,1.059
+Tensor G1 CPU 0,signed16.mka Peak,9,0.856,1.001,0.843,0.867,0.957,1.008
+Tensor G1 CPU 0,signed16.mka Seek,9,0.045,1.002,0.039,0.050,0.939,1.016
+Tensor G1 CPU 0,signed16.mka Whole,9,0.583,1.025,0.566,0.591,0.969,1.133
+Tensor G1 CPU 0,signed24.aiff first,9,0.306,1.000,0.292,0.322,0.992,1.003
+Tensor G1 CPU 0,signed24.aiff held,9,0.370,1.002,0.359,0.377,0.995,1.018
+Tensor G1 CPU 0,signed24.aiff peak,9,0.884,1.000,0.873,0.889,0.994,1.036
+Tensor G1 CPU 0,signed24.aiff seek,9,0.098,1.004,0.096,0.101,0.961,1.005
+Tensor G1 CPU 0,signed24.aiff whole,9,0.654,1.008,0.622,0.693,0.950,1.012
+Tensor G1 CPU 0,signed24.mka First,9,0.320,1.018,0.295,0.348,0.977,1.121
+Tensor G1 CPU 0,signed24.mka Peak,9,0.865,1.008,0.843,0.877,0.954,1.004
+Tensor G1 CPU 0,signed24.mka Seek,9,0.056,1.001,0.053,0.059,0.967,1.050
+Tensor G1 CPU 0,signed24.mka Whole,9,0.660,1.003,0.642,0.682,0.971,1.070
+Tensor G1 CPU 0,slope.mp1 first,9,0.715,1.023,0.706,0.828,0.965,1.016
+Tensor G1 CPU 0,slope.mp1 seek,9,0.178,1.008,0.171,0.186,0.968,1.016
+Tensor G1 CPU 0,slope.mp1 whole,9,0.719,1.001,0.708,0.735,0.988,1.019
+Tensor G1 CPU 0,sowt.aifc first,9,0.159,1.005,0.139,0.173,0.971,1.032
+Tensor G1 CPU 0,sowt.aifc held,9,0.133,1.005,0.130,0.140,0.992,1.020
+Tensor G1 CPU 0,sowt.aifc peak,9,0.852,1.004,0.845,0.875,0.991,1.004
+Tensor G1 CPU 0,sowt.aifc seek,9,0.033,1.007,0.033,0.035,0.984,1.010
+Tensor G1 CPU 0,sowt.aifc whole,9,0.538,1.001,0.519,0.555,0.949,1.060
+Tensor G1 CPU 0,stretch.webm first,9,0.346,1.000,0.307,0.379,0.960,1.070
+Tensor G1 CPU 0,stretch.webm held picture probe,9,0.085,1.010,0.076,0.095,0.920,1.043
+Tensor G1 CPU 0,stretch.webm whole,9,0.812,1.001,0.796,0.854,0.971,1.030
+Tensor G1 CPU 0,ticks.he-aac-v2.m4a decoded first,9,0.187,1.003,0.176,0.190,0.995,1.016
+Tensor G1 CPU 0,ticks.he-aac-v2.m4a decoded whole,9,0.119,1.001,0.116,0.120,0.981,1.007
+Tensor G1 CPU 0,ticks.he-aac-v2.m4a packets first,9,0.215,1.019,0.188,0.261,0.940,1.040
+Tensor G1 CPU 0,ticks.he-aac-v2.m4a packets whole,9,0.200,1.005,0.175,0.228,0.954,1.042
+Tensor G1 CPU 0,ticks.he-aac-v2.m4a replay seek,9,0.216,1.003,0.202,0.230,0.970,1.040
+Tensor G1 CPU 0,ticks.he-aac-v2.m4a seek,9,0.216,1.001,0.208,0.231,0.963,1.019
+Tensor G1 CPU 0,tone-aac.caf first,9,0.100,1.003,0.082,0.117,0.964,1.047
+Tensor G1 CPU 0,tone-aac.caf seek,9,0.374,1.004,0.367,0.388,0.990,1.016
+Tensor G1 CPU 0,tone-aac.caf whole,9,0.545,1.002,0.517,0.563,0.944,1.026
+Tensor G1 CPU 0,tone-alac.caf first,9,0.477,1.002,0.466,0.487,0.989,1.012
+Tensor G1 CPU 0,tone-alac.caf seek,9,0.236,1.001,0.235,0.243,0.980,1.004
+Tensor G1 CPU 0,tone-alac.caf whole,9,0.518,1.001,0.504,0.523,0.971,1.009
+Tensor G1 CPU 0,tone-cover.flac first,9,0.384,1.007,0.375,0.393,0.977,1.012
+Tensor G1 CPU 0,tone-cover.flac whole,9,0.660,1.000,0.652,0.680,0.979,1.090
+Tensor G1 CPU 0,tone-cover.m4a decoded first,9,0.155,1.004,0.143,0.172,0.983,1.019
+Tensor G1 CPU 0,tone-cover.m4a decoded whole,9,0.527,1.000,0.481,0.529,0.951,1.049
+Tensor G1 CPU 0,tone-cover.m4a held picture probe,9,0.009,1.013,0.009,0.010,0.951,1.050
+Tensor G1 CPU 0,tone-cover.m4a packets first,9,0.179,1.000,0.166,0.191,0.961,1.094
+Tensor G1 CPU 0,tone-cover.m4a packets whole,9,0.192,1.016,0.156,0.214,0.895,1.108
+Tensor G1 CPU 0,tone-flac.oga first,9,0.353,1.024,0.304,0.383,0.943,1.080
+Tensor G1 CPU 0,tone-flac.oga seek,9,0.233,1.002,0.224,0.240,0.997,1.014
+Tensor G1 CPU 0,tone-flac.oga whole,9,0.716,1.046,0.628,0.727,0.888,1.089
+Tensor G1 CPU 0,tone-ima.caf first,9,0.190,1.007,0.150,0.235,0.974,1.048
+Tensor G1 CPU 0,tone-ima.caf seek,9,0.010,1.001,0.010,0.010,0.979,1.012
+Tensor G1 CPU 0,tone-ima.caf whole,9,0.594,1.005,0.566,0.634,0.947,1.103
+Tensor G1 CPU 0,tone-opus.mp4 decoded first,9,0.346,1.009,0.325,0.357,0.969,1.039
+Tensor G1 CPU 0,tone-opus.mp4 decoded whole,9,0.711,1.016,0.689,0.734,0.943,1.026
+Tensor G1 CPU 0,tone-opus.mp4 packets first,9,0.185,1.002,0.170,0.195,0.974,1.038
+Tensor G1 CPU 0,tone-opus.mp4 packets whole,9,0.178,1.026,0.167,0.190,0.939,1.045
+Tensor G1 CPU 0,tone-pcm.caf first,9,0.156,1.006,0.142,0.164,0.979,1.004
+Tensor G1 CPU 0,tone-pcm.caf seek,9,0.040,1.007,0.040,0.042,0.989,1.030
+Tensor G1 CPU 0,tone-pcm.caf whole,9,0.432,1.031,0.412,0.499,0.950,1.030
+Tensor G1 CPU 0,tone-short-2.5.mka first,9,0.271,1.008,0.243,0.292,0.954,1.039
+Tensor G1 CPU 0,tone-short-2.5.mka whole,9,0.744,1.000,0.712,0.758,0.946,1.059
+Tensor G1 CPU 0,tone-short-2.5.mp4 decoded first,9,0.236,1.019,0.207,0.257,0.982,1.183
+Tensor G1 CPU 0,tone-short-2.5.mp4 decoded whole,9,0.683,1.020,0.668,0.702,0.971,1.020
+Tensor G1 CPU 0,tone-short-2.5.mp4 packets first,9,0.188,1.002,0.168,0.206,0.959,1.074
+Tensor G1 CPU 0,tone-short-2.5.mp4 packets whole,9,0.171,1.011,0.160,0.183,0.938,1.056
+Tensor G1 CPU 0,tone-short-2.5.opus first,9,0.252,1.015,0.227,0.282,0.937,1.077
+Tensor G1 CPU 0,tone-short-2.5.opus whole,9,0.717,1.016,0.706,0.748,0.963,1.020
+Tensor G1 CPU 0,tone.aac first,9,0.104,1.004,0.085,0.115,0.989,1.039
+Tensor G1 CPU 0,tone.aac seek,9,0.437,1.006,0.426,0.448,0.981,1.043
+Tensor G1 CPU 0,tone.aac whole,9,0.547,1.005,0.504,0.552,0.968,1.010
+Tensor G1 CPU 0,tone.aac.m4a decoded first,9,0.145,1.004,0.131,0.160,0.945,1.028
+Tensor G1 CPU 0,tone.aac.m4a decoded whole,9,0.525,1.008,0.499,0.532,0.982,1.038
+Tensor G1 CPU 0,tone.aac.m4a held picture probe,9,0.010,1.003,0.009,0.010,0.860,1.012
+Tensor G1 CPU 0,tone.aac.m4a packets first,9,0.195,1.019,0.158,0.213,0.962,1.055
+Tensor G1 CPU 0,tone.aac.m4a packets whole,9,0.203,1.060,0.171,0.245,0.981,1.137
+Tensor G1 CPU 0,tone.alac.m4a decoded first,9,0.447,1.002,0.441,0.451,0.989,1.008
+Tensor G1 CPU 0,tone.alac.m4a decoded whole,9,0.510,1.001,0.495,0.515,0.986,1.058
+Tensor G1 CPU 0,tone.alac.m4a first,9,0.453,1.003,0.425,0.470,0.920,1.109
+Tensor G1 CPU 0,tone.alac.m4a packets first,9,0.179,1.023,0.165,0.198,0.948,1.078
+Tensor G1 CPU 0,tone.alac.m4a packets whole,9,0.204,1.036,0.189,0.289,0.959,1.086
+Tensor G1 CPU 0,tone.alac.m4a peak,9,0.704,1.006,0.695,0.713,0.983,1.027
+Tensor G1 CPU 0,tone.alac.m4a seek,9,0.219,1.001,0.214,0.237,0.971,1.019
+Tensor G1 CPU 0,tone.alac.m4a whole,9,0.512,1.007,0.487,0.545,0.943,1.040
+Tensor G1 CPU 0,tone.flac first,9,0.408,1.000,0.394,0.415,0.980,1.009
+Tensor G1 CPU 0,tone.flac whole,9,0.666,1.000,0.644,0.685,0.980,1.043
+Tensor G1 CPU 0,tone.he-aac.m4a decoded first,9,0.167,1.003,0.165,0.185,0.980,1.026
+Tensor G1 CPU 0,tone.he-aac.m4a decoded whole,9,0.126,1.002,0.124,0.127,0.982,1.008
+Tensor G1 CPU 0,tone.he-aac.m4a packets first,9,0.174,1.001,0.156,0.196,0.955,1.032
+Tensor G1 CPU 0,tone.he-aac.m4a packets whole,9,0.185,1.024,0.168,0.227,0.958,1.086
+Tensor G1 CPU 0,tone.he-aac.m4a replay seek,9,0.204,1.003,0.189,0.216,0.972,1.018
+Tensor G1 CPU 0,tone.he-aac.m4a seek,9,0.199,1.002,0.190,0.223,0.991,1.004
+Tensor G1 CPU 0,tone.mka first,9,0.339,1.010,0.318,0.385,0.942,1.137
+Tensor G1 CPU 0,tone.mka held picture probe,9,0.103,1.013,0.093,0.108,0.939,1.054
+Tensor G1 CPU 0,tone.mka whole,9,0.687,1.002,0.656,0.719,0.962,1.048
+Tensor G1 CPU 0,tone.mp2 first,9,0.710,1.003,0.697,0.717,0.989,1.005
+Tensor G1 CPU 0,tone.mp2 seek,9,0.280,1.000,0.272,0.285,0.940,1.014
+Tensor G1 CPU 0,tone.mp2 whole,9,0.783,1.019,0.764,0.818,0.987,1.027
+Tensor G1 CPU 0,tone.mp3 first,9,0.507,1.003,0.502,0.524,0.977,1.022
+Tensor G1 CPU 0,tone.mp3 seek,9,0.211,1.000,0.208,0.226,0.990,1.002
+Tensor G1 CPU 0,tone.mp3 whole,9,0.611,1.017,0.601,0.658,0.975,1.008
+Tensor G1 CPU 0,tone.ogg First,9,0.473,1.002,0.467,0.503,0.991,1.007
+Tensor G1 CPU 0,tone.ogg Seek,9,0.236,1.001,0.232,0.237,0.966,1.003
+Tensor G1 CPU 0,tone.ogg Whole,9,0.543,1.002,0.527,0.576,0.992,1.002
+Tensor G1 CPU 0,tone.opus first,9,0.310,1.008,0.290,0.343,0.957,1.082
+Tensor G1 CPU 0,tone.opus whole,9,0.709,1.001,0.674,0.757,0.973,1.062
+Tensor G1 CPU 0,tone.wav first,9,0.399,1.003,0.372,0.417,0.962,1.026
+Tensor G1 CPU 0,tone.wav whole,9,0.404,1.026,0.385,0.462,0.975,1.129
+Tensor G1 CPU 0,unfinished-matroska.mka First,9,0.343,1.008,0.294,0.399,0.930,1.378
+Tensor G1 CPU 0,unfinished-matroska.mka Peak,9,0.686,1.001,0.656,0.759,0.960,1.078
+Tensor G1 CPU 0,unfinished-matroska.mka Seek,9,0.434,1.000,0.424,0.456,0.977,1.024
+Tensor G1 CPU 0,unfinished-matroska.mka Whole,9,0.472,1.010,0.414,0.498,0.945,1.072

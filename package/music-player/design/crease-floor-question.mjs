@@ -4,7 +4,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-/** Embed each separately rendered native Compose variant and state in one offline form. */
+/** Show each separately rendered native Compose variant and state in one offline form. */
 const root = process.cwd();
 const question = join(
   root,
@@ -76,7 +76,7 @@ function captureData({
   ].includes(type))) {
     throw new Error(`${name}: unexpected text, profile or timestamp metadata.`);
   }
-  return `data:image/png;base64,${png.toString('base64')}`;
+  return `render/${name}`;
 }
 /** Build one map of independent APK-captured states without an external image request. */
 function expectedHtml() {

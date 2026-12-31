@@ -6,7 +6,7 @@ import {
   writeFileSync
 } from 'node:fs';
 import { join } from 'node:path';
-import { findPngDataPayloads } from './evidence-text-scan.mjs';
+import { findPngReferences } from './evidence-text-scan.mjs';
 
 const root = process.cwd();
 const templatePath = join(
@@ -114,27 +114,30 @@ function image({
   ));
 }
 
-/** Embeds both native color schemes in one active-design card. */
+/** Names one captured frame as the archived page has to write it, from `questions/archive`. */
+function imageUrl(scene) {
+  return `../render/${basename(scene)}.png`;
+}
+
+/** Shows both native color schemes in one active-design card. */
 function card({
   panel,
   stage,
   text
 }) {
   const [width, height] = dimensions[panel];
-  const light = `data:image/png;base64,${image({
+  const light = imageUrl({
     panel,
     stage,
     mode: 'light',
     text
-  })
-    .toString('base64')}`;
-  const dark = `data:image/png;base64,${image({
+  });
+  const dark = imageUrl({
     panel,
     stage,
     mode: 'dark',
     text
-  })
-    .toString('base64')}`;
+  });
   const label = `${panel === 'cover' ? 'Folded cover' : 'Unfolded inner'} · ${titles[stage]} · ${text}% text`;
   return `<figure class="capture" data-panel="${panel}" data-stage="${stage}" data-text="${text}" data-label="${label}">
     <h3>${label}</h3>
@@ -144,7 +147,7 @@ function card({
   </figure>`;
 }
 
-/** Produces a self-contained file with no network, font, script or image dependencies. */
+/** Produces a self-contained file with no network, font or script dependencies; its images are the captures beside it. */
 function build() {
   const template = readFileSync(
     templatePath,
@@ -166,20 +169,18 @@ function build() {
     },
     template
     );
-  const dark = image({
+  const dark = imageUrl({
     panel: 'cover',
     stage: 'player',
     mode: 'dark',
     text: '100'
-  })
-    .toString('base64');
-  const light = image({
+  });
+  const light = imageUrl({
     panel: 'cover',
     stage: 'player',
     mode: 'light',
     text: '100'
-  })
-    .toString('base64');
+  });
   if ((!filled.includes('__FLOW_DARK__')) || (!filled.includes('__FLOW_LIGHT__'))) {
     throw new Error('Fold Search template lost its native player starting state.');
   }
@@ -187,11 +188,11 @@ function build() {
     outputPath,
     filled.replace(
       '__FLOW_DARK__',
-      `data:image/png;base64,${dark}`
+      dark
     )
       .replace(
       '__FLOW_LIGHT__',
-      `data:image/png;base64,${light}`
+      light
       )
   );
   console.log('Built self-contained Fold-native Search review.');
@@ -369,7 +370,7 @@ function assertRoles() {
   }
 }
 
-/** Checks every embedded image, role record, visible hierarchy and connector pixel. */
+/** Checks every image the page shows, role record, visible hierarchy and connector pixel. */
 function validate() {
   const html = readFileSync(
     outputPath,
@@ -406,9 +407,9 @@ function validate() {
       || (!figure.includes('data-scheme="light"'))) {
       throw new Error(`${scene.panel}/${scene.stage}/${scene.text}: review card has the wrong panel, scheme or physical frame.`);
     }
-    const urls = findPngDataPayloads({ text: figure });
+    const urls = findPngReferences({ text: figure });
     if (urls.length !== 2) throw new Error(`${scene.panel}/${scene.stage}: expected both native schemes.`);
-    for (const [mode, encoded] of modes.map((
+    for (const [mode, url] of modes.map((
       mode,
       offset
     ) => [
@@ -419,19 +420,18 @@ function validate() {
         ...scene,
         mode
       });
-      const embedded = Buffer.from(
-        encoded,
-        'base64'
-      );
-      if ((!embedded.equals(raw)) || (embedded.subarray(
+      if ((url !== imageUrl({
+        ...scene,
+        mode
+      })) || (raw.subarray(
         0,
         8
       )
         .toString('hex')
         !== '89504e470d0a1a0a')
         ||
-        (embedded.readUInt32BE(16) !== width)
-        || (embedded.readUInt32BE(20) !== height)) {
+        (raw.readUInt32BE(16) !== width)
+        || (raw.readUInt32BE(20) !== height)) {
         throw new Error(`${basename({
           ...scene,
           mode
@@ -507,7 +507,7 @@ function validate() {
       });
     }
   }
-  const urls = findPngDataPayloads({ text: html });
+  const urls = findPngReferences({ text: html });
   if ((urls.length !== ((scenes.length
     * 2)
     + 2)) || (new Set(urls).size !== (scenes.length

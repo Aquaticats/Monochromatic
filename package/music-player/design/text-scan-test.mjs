@@ -57,7 +57,7 @@ test('skips a rule field whose name differs in case', () => {
 
 test('reads a rule name whose detail holds template text with brackets', () => {
   const source = "  need({\n    rule: 'label-clearance-pixels',\n    holds: clearanceMatchesPixels(capture),\n"
-    + '    detail: `${capture.file}: stated label clearance differs from the embedded pixels`\n  });';
+    + '    detail: `${capture.file}: stated label clearance differs from the pixels of its image`\n  });';
   assert.deepEqual([...needRuleNames({ source })], ['label-clearance-pixels']);
 });
 
