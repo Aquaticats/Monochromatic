@@ -263,8 +263,8 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 
 // What:     `import kotlinx.coroutines.Dispatchers` brings in the named thread pools
-//           (`Dispatchers.Default` for CPU work).
-// Why:      `resolveScope` runs on `Dispatchers.Default`.
+//           (`Dispatchers.IO` for blocking file and provider work).
+// Why:      `resolveScope` runs on `Dispatchers.IO`.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -290,16 +290,6 @@ import kotlinx.coroutines.SupervisorJob
 // // resolveScope.cancel() ~ abortController.abort()
 // ```
 import kotlinx.coroutines.cancel
-
-// What:     `import kotlinx.coroutines.launch` brings in `launch { ... }`, which starts a coroutine
-//           that runs concurrently and returns immediately (fire-and-forget).
-// Why:      `load` launches the off-thread gain resolution.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // scope.launch { body } ~ void (async () => { body })();
-// ```
-import kotlinx.coroutines.launch
 
 // =============================================================================
 // File summary (folds in the old KDoc's domain content; corrects a stale claim)
@@ -416,10 +406,10 @@ class RustEngine(context: Context) : AudioEngine {
      */
     private var onTrackEnded: (() -> Unit)? = null
 
-    // What:     `private val resolveScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)`
+    // What:     `private val resolveScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)`
     //           declares a private read-only coroutine scope. `SupervisorJob()` builds a supervisor
     //           job; `+` here is the OVERLOADED coroutine-context merge (NOT arithmetic), combining
-    //           the job with `Dispatchers.Default`; `CoroutineScope(...)` wraps it.
+    //           the job with `Dispatchers.IO`; `CoroutineScope(...)` wraps it.
     // Why:      Off-thread scope for resolving the per-track normalization gain (cache hit or native
     //           measure); cancelled in `release` so a pending measure cannot outlive the engine.
     // Gotcha:   `+` on coroutine contexts is OVERLOADED (context merge), not numeric addition.
@@ -432,7 +422,23 @@ class RustEngine(context: Context) : AudioEngine {
      * Defines resolve scope value for this music-player component; the TypeScript-oriented notes above explain
      * its source and use.
      */
-    private val resolveScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val resolveScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // What:     `private val gainLookups: TrackGainLookups = TrackGainLookups(...)` builds the one place that
+    //           starts this engine's gain lookups inside the shared measurement limit.
+    // Why:      Every load passes through it, so a lookup of a skipped song leaves before opening its file and
+    //           at most three measurements decode at once; it is built after `resolveScope` it launches in.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const gainLookups = new TrackGainLookups(resolveScope, resolveNormalizationGain, deliverGain);
+    // ```
+    /** Launcher of the engine's gain lookups, sharing one measurement limit across the engine. */
+    private val gainLookups: TrackGainLookups = TrackGainLookups(
+        scope = resolveScope,
+        resolve = { uri: String -> resolveNormalizationGain(uri) },
+        deliver = { generation: Int, gain: Float? -> deliverGain(generation, gain) },
+    )
 
     // What:     `private var loadGeneration: Int = 0` declares a private reassignable 32-bit `Int`
     //           counter starting at 0. `Long` is unnecessary (never billions of loads per session).
@@ -995,6 +1001,8 @@ class RustEngine(context: Context) : AudioEngine {
         if (pendingLoad != null) {
             Log.i(LOG_TAG, "RustEngine.cancelOpening")
             loadGeneration += 1
+            // The cancelled load's lookups are no longer wanted, including one still waiting for a place.
+            gainLookups.begin(loadGeneration)
             pendingLoad = null
             queuedLoads.withdrawn()
         }
@@ -1075,6 +1083,8 @@ class RustEngine(context: Context) : AudioEngine {
         }
         /** Number of this load; a later load makes every answer to this one stale. */
         val generation: Int = ++loadGeneration
+        // A newer load wakes older lookups still waiting for a measurement place, so they leave before opening.
+        gainLookups.begin(generation)
         // What:     `gainInMemory` reads this track's gain from the shared memory table, or from what the music
         //           folder's file holds, without creating the service and without waiting for the cache actor.
         // Why:      A start reads its saved gain from memory, so a hit asks the cache nothing more; a miss/null
@@ -1170,72 +1180,77 @@ class RustEngine(context: Context) : AudioEngine {
         return knownGainValue
     }
 
-    // What:     `private fun launchGainLookup(generation: Int, uri: String)` starts resolving a track's gain off
-    //           the main thread and posts the answer back to the main thread.
-    // Why:      The lookup runs concurrent with the descriptor open, so an answer that arrives before the native
-    //           load becomes that load's starting gain; a later answer is queued for the loaded track through the
-    //           engine's command queue. It runs on the IO pool because its native call may wait for the cache to
-    //           unlock.
+    // What:     `private fun launchGainLookup(generation: Int, uri: String)` hands one track's gain lookup to the
+    //           shared launcher.
+    // Why:      The launcher runs the lookup concurrent with the descriptor open inside the measurement limit and
+    //           posts the answer back to the main thread, so a song a skip left opens no file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // private launchGainLookup(generation: number, uri: string): void {
-    //   this.resolveScope.launch(Dispatchers.IO) {
-    //     const gain = await this.resolveNormalizationGain(uri);
-    //     this.poller.post { this.deliverGain(generation, gain); };
-    //   };
+    //   this.gainLookups.launch(generation, uri);
     // }
     // ```
     /**
-     * Resolves a gain for load [generation] off the main thread and delivers it on the main thread.
+     * Starts resolving a gain for load [generation] off the main thread and delivers it on the main thread.
      *
      * @param generation load generation the answer belongs to
      * @param uri track whose normalization gain is resolved
      */
     private fun launchGainLookup(generation: Int, uri: String) {
-        // What:     `resolveScope.launch(Dispatchers.IO) { ... }` runs the gain lookup on the IO pool.
-        // Why:      its native call may wait for the cache to unlock, which must not hold a compute thread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // resolveScope.launch(Dispatchers.IO, async () => { ... });
-        // ```
-        resolveScope.launch(Dispatchers.IO) {
-            /** Normalization gain from the cache or a native measurement, or null when the lookup cannot run. */
-            val gain: Float? = resolveNormalizationGain(uri)
-            poller.post {
-                if (handle == 0L) {
-                    return@post
+        gainLookups.launch(generation, uri)
+    }
+
+    // What:     `private fun deliverGain(generation: Int, gain: Float?)` posts one answered gain to the main
+    //           thread and applies it to the loaded or opening song of `generation`.
+    // Why:      The answer arrives on a lookup coroutine; the engine's pending load and loaded track are
+    //           main-thread state, so the delivery runs there in order with loads and commands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // private deliverGain(generation: number, gain: number | null): void {
+    //   this.poller.post(() => { /* apply gain to its generation */ });
+    // }
+    // ```
+    /**
+     * Posts [gain] to the main thread and applies it to load [generation]'s song when that song still owns it.
+     *
+     * @param generation load generation the answer belongs to
+     * @param gain normalization gain from the cache or a measurement, or null when the lookup could not run
+     */
+    private fun deliverGain(generation: Int, gain: Float?) {
+        poller.post {
+            if (handle == 0L) {
+                return@post
+            }
+            /** Where this answered gain belongs, or Ignore when it belongs to no current track. */
+            val delivery: GainDelivery = gainDelivery(
+                generation = generation,
+                pendingGeneration = pendingLoad?.generation,
+                loadedGeneration = loadedGeneration,
+                gain = gain,
+            )
+            when (delivery) {
+                is GainDelivery.ForOpening -> {
+                    /** Load still opening this answer's file, or null when a newer load replaced it. */
+                    val opening: PendingLoad? = pendingLoad
+                    if (opening != null && opening.generation == generation) {
+                        opening.gainWhileOpening = delivery.gain
+                    }
                 }
-                /** Where this answered gain belongs, or Ignore when it belongs to no current track. */
-                val delivery: GainDelivery = gainDelivery(
-                    generation = generation,
-                    pendingGeneration = pendingLoad?.generation,
-                    loadedGeneration = loadedGeneration,
-                    gain = gain,
-                )
-                when (delivery) {
-                    is GainDelivery.ForOpening -> {
-                        /** Load still opening this answer's file, or null when a newer load replaced it. */
-                        val opening: PendingLoad? = pendingLoad
-                        if (opening != null && opening.generation == generation) {
-                            opening.gainWhileOpening = delivery.gain
-                        }
-                    }
-                    is GainDelivery.ForLoadedTrack -> {
-                        // What:     `knownGainValue = delivery.gain` records the late gain as the loaded track's known
-                        //           gain for the saved session.
-                        // Why:      The track is now known at this gain, and a later save stores it.
-                        //
-                        // In TS you'd write (pseudocode):
-                        // ```ts
-                        // knownGainValue = delivery.gain;
-                        // ```
-                        knownGainValue = delivery.gain
-                        NativeBridge.nativeEngineSetNormalizationGain(handle, delivery.gain)
-                    }
-                    GainDelivery.Ignore -> {
-                    }
+                is GainDelivery.ForLoadedTrack -> {
+                    // What:     `knownGainValue = delivery.gain` records the late gain as the loaded track's known
+                    //           gain for the saved session.
+                    // Why:      The track is now known at this gain, and a later save stores it.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // knownGainValue = delivery.gain;
+                    // ```
+                    knownGainValue = delivery.gain
+                    NativeBridge.nativeEngineSetNormalizationGain(handle, delivery.gain)
+                }
+                GainDelivery.Ignore -> {
                 }
             }
         }
@@ -2018,6 +2033,8 @@ class RustEngine(context: Context) : AudioEngine {
         Log.i(LOG_TAG, "RustEngine.unload")
         transport.personSpoke()
         loadGeneration += 1
+        // Unloading retires every lookup of the track, including one still waiting for a place.
+        gainLookups.begin(loadGeneration)
         pendingLoad = null
         handed.settled()
         readStops.restart()

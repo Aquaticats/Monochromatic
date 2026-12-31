@@ -277,8 +277,9 @@ a single watched Source Root and broad codec coverage.
    -3 dB,
    while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
-   At most three such measurements decode at a time,
-   the playing song's and two that a skip left:
+   At most three such measurements decode at a time.
+   So the playing song is measured beside two that a skip left,
+   and after three quick skips it waits for the first of them to end:
    a worker whose song a skip left ends before opening the file when a newer song has started and no place was free,
    and one already decoding finishes and keeps its level for the next play,
    while the background sweep measures the songs a listener skipped at idle.
