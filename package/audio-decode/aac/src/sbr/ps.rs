@@ -12,7 +12,7 @@
 //!     - IPD and OPD (inter-channel and overall phase difference), optional phase angles.
 //!     The parameters arrive in envelopes: a frame is divided into up to five time ranges
 //!     (envelopes) and the matrix is interpolated from slot to slot across each range.
-//!     The frame goes through five stages:
+//!     The frame goes through four stages:
 //!     1. Hybrid analysis splits the five lowest QMF bands into finer sub-subbands,
 //!        yielding 71 rows (20-band mode) or 91 rows (34-band mode) per time slot.
 //!     2. Decorrelation filters the mono rows into a second, diffuse signal used as the side
