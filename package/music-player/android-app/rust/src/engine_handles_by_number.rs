@@ -111,14 +111,19 @@ pub(crate) fn held_engine(number: i64) -> Option<HeldEngine> {
     // ```ts
     // const engine = engines.lock().get(number)?.clone();
     // ```
-    let engine: Option<Arc<Mutex<Engine>>> = ENGINES
+    let found: Option<Arc<Mutex<Engine>>> = ENGINES
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
         .get(&number)
         .cloned();
-    let Some(engine) = engine else {
-        return None;
-    };
+    // What:     `found?` yields the shared engine, or returns `None` from this function when absent.
+    // Why:      Zero and a released number must find no engine.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (found === undefined) return undefined;
+    // ```
+    let engine: Arc<Mutex<Engine>> = found?;
     // What:     Wrap the shared engine in its caller's hold.
     // Why:      The call locks the engine from this value, which outlives its own lock.
     //
