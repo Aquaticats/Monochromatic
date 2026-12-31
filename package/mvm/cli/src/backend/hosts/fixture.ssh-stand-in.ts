@@ -145,6 +145,8 @@ type ParsedArgs = {
   readonly controlMaster: string;
   readonly controlPath: string;
   readonly controlPersist: string;
+  readonly hostKeyAlias: string;
+  readonly hostName: string;
   readonly messagesFile: string;
   readonly operation: string;
   readonly options: readonly string[];
@@ -243,6 +245,8 @@ function parseArguments(): ParsedArgs {
     controlMaster: optionValue('ControlMaster',),
     controlPath: optionValue('ControlPath',),
     controlPersist: optionValue('ControlPersist',),
+    hostKeyAlias: optionValue('HostKeyAlias',),
+    hostName: optionValue('HostName',),
     messagesFile: collected.messagesFile,
     operation: collected.operation,
     options: collected.options,
@@ -298,6 +302,13 @@ type AliasVm = {
  */
 type AliasWorld = {
   readonly cutOffOnStart?: boolean;
+  readonly deadAddressDelayMs?: number;
+  readonly deadAddresses?: readonly string[];
+  readonly hostKeyAlias?: string;
+  readonly hostname?: string;
+  readonly port?: number;
+  readonly proxyCommand?: string;
+  readonly proxyJump?: string;
   readonly holder?: boolean;
   readonly delayMs?: number;
   readonly execEchoArgs?: boolean;
@@ -488,6 +499,17 @@ async function readWorld({
       : undefined;
     return {
       ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
+      ...((typeof parsed.deadAddressDelayMs) === 'number'
+        ? { deadAddressDelayMs: parsed.deadAddressDelayMs, }
+        : {}),
+      ...(stringArrayOf(parsed.deadAddresses,).length > 0
+        ? { deadAddresses: stringArrayOf(parsed.deadAddresses,), }
+        : {}),
+      ...((typeof parsed.hostKeyAlias) === 'string' ? { hostKeyAlias: parsed.hostKeyAlias, } : {}),
+      ...((typeof parsed.hostname) === 'string' ? { hostname: parsed.hostname, } : {}),
+      ...((typeof parsed.port) === 'number' ? { port: parsed.port, } : {}),
+      ...((typeof parsed.proxyCommand) === 'string' ? { proxyCommand: parsed.proxyCommand, } : {}),
+      ...((typeof parsed.proxyJump) === 'string' ? { proxyJump: parsed.proxyJump, } : {}),
       ...(parsed.holder === true ? { holder: true, } : {}),
       ...(delayMs === undefined ? {} : { delayMs, }),
       ...((typeof parsed.windowsIsoSource) === 'string' ? { windowsIsoSource: parsed.windowsIsoSource, } : {}),
@@ -6102,6 +6124,47 @@ async function holderRuns(socket: string,): Promise<boolean> {
 }
 
 /**
+ Prints the configuration `ssh -G` would answer for one alias, when its world
+ names any part of it. Nothing is logged as a connection, because `ssh -G`
+ connects to nothing.
+
+ @returns the exit status
+
+ @example
+ ```ts
+ process.exitCode = await printHostConfiguration();
+ ```
+ */
+async function printHostConfiguration(): Promise<number> {
+  /**
+   Arguments after the program and this file.
+   */
+  const argv = process.argv.slice(2,);
+  /**
+   Alias after the `-G` flag.
+   */
+  const alias = argv[argv.indexOf('-G',) + 1] ?? '';
+  /**
+   Alias's world.
+   */
+  const world = await readWorld({
+    alias,
+    root: state,
+  },);
+  if (world.hostname !== undefined)
+    process.stdout.write(`hostname ${world.hostname}\n`,);
+  if (world.port !== undefined)
+    process.stdout.write(`port ${String(world.port,)}\n`,);
+  if (world.proxyJump !== undefined)
+    process.stdout.write(`proxyjump ${world.proxyJump}\n`,);
+  if (world.proxyCommand !== undefined)
+    process.stdout.write(`proxycommand ${world.proxyCommand}\n`,);
+  if (world.hostKeyAlias !== undefined)
+    process.stdout.write(`hostkeyalias ${world.hostKeyAlias}\n`,);
+  return 0;
+}
+
+/**
  Runs one ssh invocation.
 
  @returns the exit status
@@ -6225,6 +6288,8 @@ async function main(): Promise<number> {
       );
     return 0;
   }
+  if (process.argv.includes('-G',))
+    return await printHostConfiguration();
   /**
    Parsed arguments.
    */
@@ -6380,6 +6445,13 @@ async function main(): Promise<number> {
       );
     }
   }
+  if ((!keptOnly)
+    && (parsed.operation === '')
+    && (parsed.hostName === '')
+    && (world.deadAddresses !== undefined)
+    && (world.deadAddresses.length > 0)
+    && ((world.deadAddressDelayMs ?? 0) > 0))
+    await delay((world.deadAddresses.length * (world.deadAddressDelayMs ?? 0)),);
   await appendFile(
     join(
       state,
@@ -6388,6 +6460,8 @@ async function main(): Promise<number> {
     `${JSON.stringify({
       alias: parsed.alias,
       at: Date.now(),
+      ...(parsed.hostKeyAlias === '' ? {} : { hostKeyAlias: parsed.hostKeyAlias, }),
+      ...(parsed.hostName === '' ? {} : { hostName: parsed.hostName, }),
       kind: keptOnly ? 'kept' : 'direct',
       ...(parsed.controlMaster === 'auto' ? { opensConnection: true, } : {}),
     },)}\n`,
