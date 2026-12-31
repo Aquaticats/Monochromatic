@@ -92,10 +92,15 @@ pub(crate) fn backend_refusal(backend_value: &str) -> Option<String> {
     // ```
     let candidate: String = if backend_value.is_empty() {
         match std::env::var_os("MVM_BACKEND") {
-            Some(value) => match value.to_str() {
-                Some(text) => text.to_owned(),
-                None => return None,
-            },
+            // What: `value.to_str()?` borrows the variable as text,
+            // or returns `None` for the whole function when it is not UTF-8.
+            // Why:  a non-UTF-8 backend word names no known backend, so the call is handed over.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const text = value.toString('utf8'); if (!text) return undefined;
+            // ```
+            Some(value) => value.to_str()?.to_owned(),
             None => String::new(),
         }
     } else {

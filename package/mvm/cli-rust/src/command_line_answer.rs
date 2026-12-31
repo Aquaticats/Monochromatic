@@ -187,17 +187,17 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     let Some(issued) = read(arguments) else {
         return Answer::HandOver;
     };
-    if let Some(first) = issued.raw_words.first() {
-        if INTERNAL_WORDS.contains(&first.as_str()) {
-            // What: a hidden worker word starts its own worker in today's program.
-            // Why:  clap does not declare these words, so refusing them would refuse a right call.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (INTERNAL_WORDS.includes(rawWords[0])) return { kind: 'handOver' };
-            // ```
-            return Answer::HandOver;
-        }
+    // What: a hidden worker word starts its own worker in today's program.
+    // Why:  clap does not declare these words, so refusing them would refuse a right call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (INTERNAL_WORDS.includes(rawWords[0])) return { kind: 'handOver' };
+    // ```
+    if let Some(first) = issued.raw_words.first()
+        && INTERNAL_WORDS.contains(&first.as_str())
+    {
+        return Answer::HandOver;
     }
     let is_scan: bool = issued
         .kept_words
@@ -540,13 +540,12 @@ fn is_help_call(words: &[String]) -> bool {
         }
         if word.starts_with("--") {
             let long_name: &str = &word["--".len()..];
-            if !long_name.contains('=') {
-                if let Some(subcommand) = subcommand {
-                    if long_option_takes_value(subcommand, long_name) {
-                        index += 2;
-                        continue;
-                    }
-                }
+            if !long_name.contains('=')
+                && let Some(found_subcommand) = subcommand
+                && long_option_takes_value(found_subcommand, long_name)
+            {
+                index += 2;
+                continue;
             }
         }
         index += 1;
