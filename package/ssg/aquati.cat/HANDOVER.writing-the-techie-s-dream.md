@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T06:20:10-05:00
+## Writing handover at 2026-12-31T06:29:15-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -42,13 +42,13 @@ That work can succeed on its own terms and still do harm.
 The author also challenges the idea that humanity owes its survival to malicious people being inept or lacking access.
 Someone in a chain of command can question an instruction and stop events from proceeding.
 
-The author wonders whether lack of knowledge is the biggest obstacle for someone who intends harm,
-adding “I'm not sure if that's completely right.”
-Keep this an open question.
-Codex suggests separating intelligence,
-the skills a particular act requires and the power to enlist others.
-Someone can lack the necessary skills and still direct a person who has them.
-What changes when that person can refuse?
+The author is weighing lack of knowledge against the difficulty of “acquiring materials and equipment”.
+Which matters most remains an open question.
+Codex suggests comparing two people who intend the same harm.
+One has to obtain the equipment.
+The other already directs an institution that owns it.
+Who can refuse each of them?
+An access restriction can itself be one of the checks the author describes.
 
 The author proposed Vladimir Putin as an example of intelligence coexisting with wrongdoing.
 Codex suggests asking what happens when someone uses political skill to weaken a check on their own power.
@@ -120,6 +120,10 @@ None of the sample prose appears in the draft.
   allowing him to stand again in 2024.
   That is a concrete example of changing a constraint.
   The judgment about his intelligence and character belongs to the author.
+- **Access to equipment.** [A 2017 US study][wait] estimated that handgun waiting periods
+  reduced firearm homicides by about 17%.
+  This is evidence that delaying access can matter.
+  The study did not compare access with knowledge or establish what prevents harm in general.
 - **Delegating a dishonest task.** Codex checked [a 2025 experiment in Nature][delegation].
   When asked to cheat to the maximum on a die-roll task,
   human participants did so in 42% of cases and GPT-4 in 93%.
@@ -157,6 +161,7 @@ check the disclosure against the final text and give the author the public link.
 [thread]: https://www.nitter.cf/mgrczyk/status/2136614860826067238
 [petrov]: https://russianforces.org/blog/2022/10/did_stanislav_petrov_save_the_.shtml#:~:text=at%20least%20three
 [terms]: https://www.rferl.org/a/30704684.html#:~:text=term%2Dlimit%20clock%20to%20zero
+[wait]: https://www.library.hbs.edu/working-knowledge/handgun-waiting-periods-prevent-hundreds-of-homicides-each-year
 [delegation]: https://www.nature.com/articles/s41586-025-09505-x#Fig3
 [safeguards]: https://www.nature.com/articles/s41586-025-09505-x#Fig4
 [genetics]: https://www.genome.gov/genetics-glossary/Eugenics#:~:text=selective%20breeding
