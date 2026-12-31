@@ -116,7 +116,7 @@ so it keeps its place in the configured today's order;
 an unavailable or malformed reading is never treated as an allowance loss.
 
 Ember is last in that record,
-through Vercel AI Gateway and then through OpenRouter,
+through OpenRouter and then through Vercel AI Gateway,
 asked after every other member refuses whatever the refusal was.
 The expiry order above never moves Ember:
 it stays last whatever order the other members take.
