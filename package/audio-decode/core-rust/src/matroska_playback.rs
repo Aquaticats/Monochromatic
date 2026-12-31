@@ -126,6 +126,9 @@ impl<R: Read + Seek> Playback<R> {
             return Err(invalid("Matroska track contains no audible samples"));
         }
         self.first = Some(first);
+        // The first audible Vorbis packet can establish a shift absent from the track header.
+        // Future cue lookups use that shift without trimming samples again.
+        self.reader.track.delay = self.reader.clock.presentation_delay();
         // As on the previous playback path, use the declared duration for PCM at open.
         // Counting every payload in the last cluster delayed first sound. Each packet
         // still advances the exact sample clock, so reaching EOF resolves fractional ticks.
