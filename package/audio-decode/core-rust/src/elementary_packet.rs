@@ -37,7 +37,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No Node module parses ADTS; the Rust crate in src/vendor/rusty-aac-decoder supplies it.
+/// // No Node module parses ADTS; the Rust crate in package/audio-decode/aac supplies it.
 /// type AdtsHeader = { objectType: number; sampleRate: number; channels: number; frameLength: number; headerLen: number };
 /// ```
 use rusty_aac_decoder::{
@@ -58,7 +58,7 @@ use rusty_aac_decoder::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // No Node module parses MPEG headers; the Rust crate in src/vendor/rusty-mp3-decoder supplies it.
+/// // No Node module parses MPEG headers; the Rust crate in package/audio-decode/mp3 supplies it.
 /// type Layer = "I" | "II";
 /// type Layer12Header = { layer: Layer; sampleRate: number; channels(): number; samplesPerFrame(): number; frameSize(): number | undefined; sameStream(other: Layer12Header): boolean };
 /// ```

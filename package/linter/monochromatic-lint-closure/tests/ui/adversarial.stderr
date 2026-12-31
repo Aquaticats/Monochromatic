@@ -29,7 +29,7 @@ warning: this closure captures `offset`, but the callee parameter it is passed t
 LL |         (1..3).map(|x| x + offset).sum::<i32>() + base
    |                    ^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: pass a named function by path and carry what the closure captured alongside, as in `values.iter().zip(std::iter::repeat(setting)).map(convert).collect()`; a table that never changes belongs in a `const` inside that function, and a loop with `push` was measured at 15 times the time; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures no variables, so a named function can take its place; also, it is the initializer of a `let` statement, not a direct call argument
   --> $DIR/adversarial.rs:63:17
@@ -45,7 +45,7 @@ warning: this closure captures `p`, but the callee parameter it is passed to is 
 LL |     let _ = (0..1).map(|_| p.a.len() + p.b.len()).count();
    |                        ^^^^^^^^^^^^^^^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: this closure captures no variables, so a named function can take its place
   --> $DIR/adversarial.rs:79:27
@@ -98,6 +98,6 @@ warning: this closure captures `n`, but it is not a direct argument of a call or
 LL |     let _ = (move || n).clone()();
    |             ^^^^^^^^^^^
    |
-   = help: replace the closure with a named function that takes the state as parameters, or with a loop; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
+   = help: replace the closure with a named function that takes the state as parameters, or with the same operation written without a closure; the replacement must do no more work than the closure did; if the callee keeps the state past the call, attach #[cfg_attr(dylint_lib = "monochromatic_lint_closure", expect(avoidable_closure, reason = "..."))] to the closure argument or to an enclosing item
 
 warning: 12 warnings emitted
