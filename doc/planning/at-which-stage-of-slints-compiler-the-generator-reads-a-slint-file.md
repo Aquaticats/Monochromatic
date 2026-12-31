@@ -1227,3 +1227,261 @@ The generator maps the `ListView` element to a Compose `LazyColumn` and does not
   rows in declaration order,
   and a row's authored button role and spoken name are heard once even though its drawn text has
   `accessible-role: none`.
+### Grid and other forms not used by the player yet
+
+There are 0 `GridLayout` uses in `package/music-player/desktop-app/ui/*.slint`.
+The generator refuses a `GridLayout` with its file and line until a screen needs one;
+a grid needs row and column spans,
+organized data and its own distribution rules,
+which this page does not settle.
+The early document does not have the lowered grid struct either,
+so adding it later means either writing those rules or taking them from the last form for that element.
+`states:` and `transitions:` also appear 0 times in the files;
+`animate` appears 21 times and the generator can map it to Compose animation specs on the animated property.
+No `TooltipArea`,
+`MenuBar`,
+`TabWidget`,
+`RadioGroup` or standard `Button` from `std-widgets` is used
+except the three `ListView`s,
+`Palette` and `AboutSlint`.
+Those are refused until a Material 3 part for them exists.
+
+## Accessibility, focus, visibility and order
+
+The files author accessibility on both layout elements and plain items:
+`FactCellView` (`file_details.slint:32-42`) is a `VerticalLayout` root with `accessible-role: text`
+and a label merging its two child texts,
+and its two `Text` children set `accessible-role: none` and `accessible-label: ""`.
+The generator must therefore:
+
+- Transfer a layout element's authored `accessible-role`,
+  `accessible-label`,
+  `accessible-description`,
+  `accessible-expandable`,
+  `accessible-expanded`,
+  `accessible-delegate-focus`,
+  `accessible-action-*` and related properties to a Compose
+  `Modifier.semantics` node wrapping that layout's place,
+  not drop them with the layout.
+- Treat `accessible-role: none` or an empty label on a child as "do not emit a semantics node for this item",
+  so TalkBack reads the parent's merged label once.
+  The 127 authored `accessible-role` bindings and 251 `accessible-*` bindings in the player include many such
+  `none` overrides on decorative texts and probes.
+- Map Slint roles to Compose roles:
+  `button` to `Role.Button`,
+  `text` to `Role.Text` or a text semantics node,
+  `text-input` to an editable text field with `Role.Text` or text-input semantics,
+  `list` to `Role.List` with vertical orientation,
+  `list-item` to a row in a list,
+  `radio-button` to `Role.RadioButton`,
+  `spinbox` to a numeric stepper with increment and decrement actions,
+  `groupbox` to `Role.Group` or a labelled group,
+  `none` to no node.
+  Slint's default role applies when the source names no role:
+  action targets such as `TouchArea` with a label are buttons when their enclosing component gives a button role,
+  plain texts are text nodes otherwise.
+- Keep the authored action names and default actions:
+  `accessible-action-default` becomes the Compose `onClick` action with the same label/description,
+  `accessible-action-increment` and `-decrement` become the `setProgress`/custom actions on the stepper,
+  and a long press uses the authored action name.
+  `FocusStop`'s `accessible-role: button`,
+  `accessible-label: spoken-name` and `accessible-action-default => activated()` are the common button case,
+  as `OpenPill` in the example shows.
+- Keep focus order in declaration order,
+  regardless of `layout-order` (visual order only).
+  `layout-order` is not used in the current files,
+  but a test verifies that a visual reorder does not change
+  the focus/Tab/screen-reader order.
+- Hidden and absent cells follow the box/flex rules:
+  `visible: false` keeps the cell's space and removes it from drawing,
+  touch and semantics;
+  an `if` cell whose condition is false removes both the cell and its spacing.
+  A layout element whose own `visible` is false hides its whole subtree the same way.
+- Bindings that change focus or `accessible-*` (for example `Focus.zone`,
+  `Focus.label`,
+  `Focus.stops-made`,
+  `Focus.before-message`,
+  `Focus.return-tick`) become ordinary generated state updates,
+  not a parallel accessibility tree.
+
+## Right to left and physical properties
+
+Slint 1.19.1 has no layout-direction property and draws every layout physically left to right.
+The plan's capability answers include the reading direction,
+so the generator must take reading direction from the device answer,
+not from Slint properties and not from Compose's automatic `LocalLayoutDirection`.
+The rules per direction:
+
+- `HorizontalLayout` and flexbox `row`:
+  on a right-to-left device mirror the layout's horizontal start and end as a unit,
+  including its left and right padding and its placement of cells;
+  this is what makes a row start at the right edge.
+- Flexbox `row-reverse`:
+  Slint already flows right to left;
+  do not mirror it again on a right-to-left device,
+  or it flips back to left to right.
+- `VerticalLayout` and flexbox `column`/`column-reverse`:
+  the main axis is vertical and never mirrored;
+  the cross axis (horizontal) follows the device reading direction for cross-axis start/end placement,
+  but a `column-reverse` main order stays bottom to top.
+- `wrap-reverse`:
+  line order follows the cross-axis placement rule for its direction;
+  do not mirror twice.
+- Padding,
+  authored `x`/`y`/`width`/`height`,
+  and border radii are physical in Slint.
+  When a layout is mirrored as a unit,
+  mirror its whole padded box once;
+  do not mirror an individual child's authored position twice and do not adapt a file that already reads a
+  capability property such as `root.inset`.
+- Text alignment inside a cell is physical (`horizontal-alignment: left` means left in Slint);
+  mirroring a layout must not change text alignment.
+- Semantics and focus order never mirror;
+  they stay in declaration order.
+
+A test draws a row,
+a `row-reverse`,
+a column and a `column-reverse` at left-to-right and at right-to-left,
+with padding and a left-aligned label,
+and asserts positions and text alignment against the Slint screenshot.
+
+## Writer rules for the shared `.slint` files
+
+These follow D214 and the rules above:
+
+- Use `FlexboxLayout` for things side by side that may wrap;
+  use `VerticalLayout`/`HorizontalLayout` only for what never wraps.
+- Give texts and buttons no typed `x`/`y`,
+  no typed height,
+  and no typed width except a documented fixed icon or target size.
+  Use `min-height: Theme.touch-target` or `max(Theme.touch-target, ...)`,
+  never `height: Theme.touch-target` on growing content.
+  The player's files already have 68 explicit min-width/min-height constraints;
+  use `min-width: 0` on a wrapping text inside a flexbox/box so it can shrink below its preferred width,
+  and `horizontal-stretch: 1` to let a label take the remaining room.
+- Put a minimum width on a label that must force a flex wrap at a chosen width,
+  as `memory_page.slint:82` does with `min-width: max(0px, root.stack-below - 28px - root.controls-width)`.
+  A test at 100% and 200% checks the row height,
+  the wrap and the untruncated label.
+- A hidden thing that must preserve the layout uses `visible: false`;
+  a thing that should contribute no cell or gap uses `if`.
+  Do not use `visible: false` merely to hide an absent row.
+- Do not use `layout-order` to change focus or reading order;
+  keep declaration order as the order a listener hears and tabs through.
+- Put accessibility on the one node that should speak:
+  `accessible-role: none` on decorative or already-named text,
+  a merged label on the layout/group,
+  and a `TextInput` wrapper role with its label and value on forms.
+  The `FactCellView` and `SearchPage` field-area patterns are the examples.
+- Prefer lengths from `Theme`/`TextSize`/`Sp` over literals;
+  a percent size inside a box/flex needs a finite known basis and a test both bounded and unbounded.
+- Do not add `states:`/`transitions:` or `GridLayout` until the generator supports them;
+  the generator refuses them by file and line rather than dropping them.
+
+## What the first package should contain
+
+- `package/compose-from-slint/cli` reads with stock `i-slint-compiler` 1.19.1 from crates.io,
+  via `load_root_file_with_raw_type_loader`,
+  takes `Document` from the raw `TypeLoader` by path for the entry file and its imports,
+  and names source file and line in every refusal.
+  No compiler patch,
+  no fork change,
+  no `debug_info = true` dependence.
+- A component reader that walks `Document.inner_components` and writes one Kotlin state class and one composable
+  per component,
+  preserving component,
+  property,
+  callback,
+  element and slot names,
+  and turning `@children` into a content parameter.
+- An expression writer for the resolved early-document expressions the player uses:
+  property references,
+  arithmetic,
+  comparisons,
+  ternary conditions,
+  function calls,
+  string interpolation,
+  arrays and structs,
+  `for` models,
+  `if` conditions,
+  and the builtin property lookups (`preferred-width`,
+  `preferred-height`,
+  `width`,
+  `height`).
+  Any unsupported expression refuses with its source location.
+- Generated size-info functions per element (`infoH`,
+  `infoV`) from the early tree's constraints and builtin types,
+  plus the support measure policies:
+  `SlintBoxLayout`,
+  `SlintFlexboxLayout`,
+  `LazyColumn` list support with two-way `contentY`/`contentHeight`,
+  and the pure `Info` arithmetic.
+- Support Kotlin written afresh from the rules in this page (no Slint source or translation in it):
+  drawing,
+  text measurement,
+  touch,
+  focus and focus ring,
+  scrollbars,
+  timers,
+  text input,
+  screen-reader semantics,
+  and animation for `animate`.
+- Material 3 parts for the player's `Palette`,
+  `AboutSlint` and `ListView`.
+- Tests from the numeric tests above,
+  a 100% and 200% visual comparison with Slint for each real screen,
+  a TalkBack replay before a screen replaces a handwritten one,
+  and a frame/row-count check on a long list.
+- What is left out of the first package is refused,
+  not skipped silently.
+
+## Open points
+
+- The owner should accept or reject the page's recommendation of the early document alone over the
+  early-document-plus-last-form join (Way E > Way H) and the custom `SlintBoxLayout` support over
+  D214's literal `Row`/`Column` wording.
+  It recommends Compose `FlexBox` for flexboxes over D214's `FlowRow` wording.
+  The recommendation is what the next agent builds to unless the owner vetoes it.
+- Compose `FlexBox` measured agreement with Slint on stretching,
+  hidden cells and wrapping line stretch when configured explicitly,
+  and the generator can write the all-zero grow and shrink values;
+  it still needs the column overflow re-solve and the reading-direction table,
+  and any unmeasured cross-cap or percentage difference stays a test to add.
+- `GridLayout`,
+  `states`,
+  `transitions` and other `std-widgets` are not in the first package;
+  whether the generator writes its own rules or reads the last form for a future one
+  is deferred until a screen needs it.
+- Robolectric still does not count drawn frames without image capture;
+  the frame check must run on an emulator or with image capture and a real fling.
+- `ensure-row-visible` has no caller in the current three lists;
+  the rule above is written from Slint's lowered behavior and needs the three numeric tests when a list uses it.
+- The generator's support API names (`SlintComponent`,
+  `SlintPlace`,
+  `Cell`,
+  `Info`) are a proposed shape;
+  they may be renamed without changing the one-composable-per-component rule.
+- The slow-list audit on the emulator remains open and is not claimed here;
+  the frame cost of the generated list stays a separate measurement.
+
+## What was checked and by whom
+
+Decided:
+none;
+this is a proposal.
+Written by Claude,
+revised on 2026-12-31T15:44:00-05:00.
+Checked by Claude on 2026-12-31:
+the stock `i-slint-compiler` 1.19.1 early-document probe on `app.slint` and all its imports
+(74 components,
+115 layouts against 115 source sites,
+75 vertical,
+36 horizontal,
+4 flexbox,
+3 ListView,
+1-cell/`if`/`for`/`@children` present),
+and the layout measurements recorded above.
+Not checked:
+a shipping generator or support layout,
+drawn frame counts on an emulator or phone,
+a full TalkBack replay of the current files.
