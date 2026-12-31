@@ -332,7 +332,8 @@ private const val OPEN_ACTION_LABEL: String = "Open"
 /** Room on each side of the labelled Open action's glyph and word. */
 internal val OPEN_ACTION_SIDE_PADDING: Dp = 16.dp
 
-// What:     `internal const val OPEN_ACTION_ICON_TAG: String = "open-action-icon"` names the Open action's folder glyph.
+// What:     `internal const val OPEN_ACTION_ICON_TAG: String = "open-action-icon"` names the Open action's
+//           folder glyph.
 // Why:      The glyph has no spoken name of its own, so a test reads its placed box by this tag.
 //
 // In TS you'd write (pseudocode):
