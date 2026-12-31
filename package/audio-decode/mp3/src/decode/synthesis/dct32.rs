@@ -144,111 +144,12 @@ fn transformed_rows<F: Four>(
     }
 }
 
+/// Tests of the four-lane cosine transform against the direct definition.
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[cfg(target_arch = "aarch64")]
-    type Simd = std::arch::aarch64::float32x4_t;
-    #[cfg(target_arch = "x86_64")]
-    type Simd = std::arch::x86_64::__m128;
+#[path = "dct32_tests.rs"]
+mod tests;
 
-    #[test]
-    fn every_basis_and_dense_input_matches_double_precision_definition() {
-        let mut seed = 48_000_u32;
-        for case in 0..64 {
-            let time = std::array::from_fn(|index| {
-                if case < 32 {
-                    return f32::from(index / SUBBAND_LINES == case);
-                }
-                seed ^= seed << 13;
-                seed ^= seed >> 17;
-                seed ^= seed << 5;
-                return seed as f32 / u32::MAX as f32 - 0.5;
-            });
-            for start in [0, 4, 8, 12, SUBBAND_LINES - 4] {
-                let mut out = [[0.0; 32]; 4];
-                four::<Simd>(&time, start, &mut out);
-                for (lane, row) in out.iter().enumerate() {
-                    for (m, &actual) in row.iter().enumerate() {
-                        let expected = (0..32)
-                            .map(|k| {
-                                let angle = (m * (2 * k + 1)) as f64 * std::f64::consts::PI / 64.0;
-                                return f64::from(time[k * SUBBAND_LINES + start + lane])
-                                    * angle.cos();
-                            })
-                            .sum::<f64>();
-                        assert!(
-                            (f64::from(actual) - expected).abs() <= 1.0 / 32768.0,
-                            "case={case} pass={} bin={m}: {actual} != {expected}",
-                            start + lane
-                        );
-                    }
-                }
-            }
-        }
-    }
-}
-
+/// Tests of the factored synthesis against the direct matrix on AArch64.
 #[cfg(all(test, target_arch = "aarch64"))]
-mod playback_tests {
-    use super::super::{
-        as_uninit,
-        head_after,
-        polyphase_into,
-        polyphase_stereo_into,
-    };
-    use super::GRANULE_LINES;
-
-    /// Compare the actual NEON path (including its final overlapping pair and
-    /// FIFO wraparound) with the unmodified direct matrix on the same CPU.
-    #[test]
-    fn arm_factored_and_direct_synthesis_agree_within_one_signed_sample_step() {
-        assert!(super::super::super::isa::use_simd());
-        let mut seed = 44_100_u32;
-        let mut granule = || -> [f32; GRANULE_LINES] {
-            std::array::from_fn(|_| {
-                seed ^= seed << 13;
-                seed ^= seed >> 17;
-                seed ^= seed << 5;
-                seed as f32 / u32::MAX as f32 - 0.5
-            })
-        };
-        let mut direct = [[0.0; 1024]; 3];
-        let mut fast = [[0.0; 1024]; 3];
-        let mut max_error = 0.0f32;
-        let mut check = |a: &[f32], b: &[f32]| {
-            assert_eq!(a.len(), b.len());
-            for (&x, &y) in a.iter().zip(b) {
-                let error = (x - y).abs();
-                assert!(error <= 1.0 / 32768.0, "direct {x} factored {y}");
-                max_error = max_error.max(error);
-            }
-        };
-        let mut head = 0;
-        for _ in 0..64 {
-            let (l, r) = (granule(), granule());
-            let mut wanted = [0.0; GRANULE_LINES];
-            let mut got = [0.0; GRANULE_LINES];
-            polyphase_into::<false>(&l, &mut direct[2], head, as_uninit(&mut wanted));
-            polyphase_into::<true>(&l, &mut fast[2], head, as_uninit(&mut got));
-            check(&wanted, &got);
-            let mut stereo_wanted = [0.0; 2 * GRANULE_LINES];
-            let mut stereo_got = [0.0; 2 * GRANULE_LINES];
-            let [d0, d1, _] = &mut direct;
-            let [f0, f1, _] = &mut fast;
-            polyphase_stereo_into::<false>([&l, &r], [d0, d1], head, as_uninit(&mut stereo_wanted));
-            polyphase_stereo_into::<true>([&l, &r], [f0, f1], head, as_uninit(&mut stereo_got));
-            check(&stereo_wanted, &stereo_got);
-            for (a, b) in direct.iter().zip(&fast) {
-                check(a, b);
-            }
-            head = head_after(head);
-        }
-        // The two decompositions must have different rounding on dense inputs.
-        assert!(
-            max_error > 0.0,
-            "both control arms used the same arithmetic"
-        );
-        eprintln!("maximum direct versus factored error: {max_error}");
-    }
-}
+#[path = "dct32_playback_tests.rs"]
+mod playback_tests;
