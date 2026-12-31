@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T07:29:29-05:00
+## Writing handover at 2026-12-31T07:34:22-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -47,7 +47,7 @@ Codex recommends about 1,600 words.
   Grant that scaling works.
   Ask what justifies putting a delivery date on the benefits.
 - 250 on Amodei’s medical forecast and the [author’s experience](#the-authors-experience).
-  Use the account in place of the hypothetical pharmacy scene.
+  Show how the cost of the recommended tests echoes the cost of an independent security review.
 - 500 on the choice Todd proposes.
   Grant his ASI timeline and follow the same person through both donation decisions.
   Use Táíwò’s question to ask who would act on the advice.
@@ -68,12 +68,19 @@ The author gave permission to share this account on December 31, 2026.
 > Many doctors have looked at it and we just can't conclude anything.
 > I have all the usual cold symptoms except fever and it has never gotten away completely.
 
-The author said “It could add to the essay.”
-Codex suggests placing it just after Amodei’s forecast.
-Keep the quotation marks around “cold”.
-The author knows what the symptoms feel like and still lacks an explanation.
-That uncertainty is distinct from the question of whether an effective treatment exists or is affordable.
-Let the account raise the question of what a medical breakthrough would have to change for one patient.
+The author added this point and gave permission to publish it.
+
+> My doctors have recommended me to do some expensive tests that I cannot afford
+> and insurance cannot cover due to my status.
+
+Codex suggests placing the account just after Amodei’s forecast.
+Keep the quotation marks around “cold” and leave “status” unspecified.
+The doctors have identified a next step.
+The author cannot afford to take it.
+Whether those tests would explain the symptoms remains open.
+
+That gives the essay a link back to the [security disclosure][security].
+In both cases the author can name a service that already exists and cannot afford it.
 
 ## Distinctions to preserve when cutting
 
@@ -145,7 +152,8 @@ The author has made no final choice of wording.
   Keep it as the author’s example.
 - **Access to treatment.** The author points out that patients can struggle to get treatments that already exist.
   [Amodei acknowledges this gap][equity] and expresses less confidence about overcoming inequality.
-  The cost evidence concerns a separate barrier from the uncertainty in the author’s account.
+  The author encountered a cost barrier at the diagnostic stage.
+  The survey concerns the cost of medication.
   In [Statistics Canada’s 2021 survey][rx],
   among adults who took or were prescribed medication in the preceding year,
   17% without prescription insurance and 7% with it reported cost prevented them from following a prescription.
