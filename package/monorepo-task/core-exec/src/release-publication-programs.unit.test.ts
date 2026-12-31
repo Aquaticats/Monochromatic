@@ -433,7 +433,7 @@ await describe({
               repository: 'owner/repository',
             },);
             expect(notes.startsWith('Browser Selector 1.2.3, a **pre-release**',),).toBe(true,);
-            expect(notes,).toContain('Slint picker for links and local web pages on Linux',);
+            expect(notes,).toContain('it asks which one should open it',);
             expect(notes,).toContain('opens one window per request',);
             expect(notes,).toContain('browser-selector-1.2.3-linux-x64.tar.gz',);
             expect(notes,).toContain('browser-selector-1.2.3-linux-arm64.tar.gz',);
