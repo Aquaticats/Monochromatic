@@ -80,8 +80,8 @@ and a boundary frame.
 
 Measured (`~/temp/agent/music-player-desktop-no-turn-of-the-controller-grows-with-the-library-scratch/keep/report.md`,
 harness `controller_turn_scale_tests.rs::measure_the_turns_of_a_tree`,
-removed on 2026-12-31 when its promise became
-a counted test,
+removed on 2026-12-31;
+the promise is guarded by the counted test
 `controller_turn_scale_tests::no_turn_of_the_controller_walks_more_in_a_larger_library`):
 after the shorter-turn work,
 the longest controller turns at one million files were a rescan at 230 ms,
