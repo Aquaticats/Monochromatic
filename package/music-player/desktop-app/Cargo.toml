@@ -197,6 +197,8 @@ futures-util = { workspace = true, default-features = false }
 # the copy failed in the nested end-to-end session and on any desktop without XWayland (2026-12-02). With it the default
 # wait leaves a background process serving the text after the `Clipboard` is dropped.
 arboard = { workspace = true, features = ["wayland-data-control"] }
+# Reads X11's work area and frame extents before the first window opens (src/window_initial_size.rs).
+x11rb = { workspace = true }
 # Raising the standing window on Wayland (src/wayland_activation.rs), Linux only: winit's backend takes an activation token
 # only while it creates a window, so the player opens its own wayland-client connection on winit's display.
 wayland-backend = { workspace = true, features = ["client_system"] }
@@ -241,7 +243,7 @@ libc = { workspace = true }
 # versions Slint's winit backend and arboard already pull.
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = { workspace = true }
-objc2-app-kit = { workspace = true, default-features = false, features = ["std", "NSWorkspace", "NSAccessibility"] }
+objc2-app-kit = { workspace = true, default-features = false, features = ["std", "NSWorkspace", "NSAccessibility", "NSScreen", "NSWindow", "NSResponder"] }
 objc2-foundation = { workspace = true, default-features = false, features = ["std", "NSNotification", "NSOperation", "NSString", "block2"] }
 
 # Windows-only runtime bindings. Four Windows features need the Win32 API:
@@ -265,7 +267,7 @@ objc2-foundation = { workspace = true, default-features = false, features = ["st
 [target.'cfg(windows)'.dependencies]
 # Microsoft's COM support crate, for the #[implement] macro that makes the default-output notification client.
 windows-core = { workspace = true }
-windows = { workspace = true, features = ["Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_Services", "Win32_System_Threading", "Win32_Media_Audio", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { workspace = true, features = ["Win32_Graphics_Gdi", "Win32_System_LibraryLoader", "Win32_Foundation", "Win32_Security", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Console", "Win32_System_Services", "Win32_System_Threading", "Win32_Media_Audio", "Win32_UI_HiDpi", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 # `alsa-fallback` makes the Linux output try PipeWire first and the default ALSA device second (src/output_linux.rs).
 # Alpine Linux and other minimal installs run no sound server by default, so the Alpine build turns it on
@@ -301,6 +303,8 @@ monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-tu
 zbus = { workspace = true, features = ["p2p"] }
 # Starts the speed test's players in the headless nested compositor.
 monochromatic-nested-wayland-session-starting-a-program-in-a-test = { path = "../../nested-wayland-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
+# Starts the window-size test's player in a hidden KWin session of its own.
+monochromatic-hidden-kwin-session-starting-a-program-in-a-test = { path = "../../hidden-kwin-session/starting-a-program-in-a-test-rust", version = "=0.1.0-alpha.1" }
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 
 [build-dependencies]
@@ -378,6 +382,7 @@ wayland-protocols = ">=0.32.13"
 windows = ">=0.101.0"
 windows-core = ">=0.101.0"
 winresource = ">=0.1.34"
+x11rb = ">=0.13.2"
 zbus = ">=6.10.0"
 
 # Declares the cfg name of `#[cfg_attr(dylint_lib = ..)]` suppressions, enforced by file-enforcer.

@@ -432,6 +432,12 @@ jobs:
       check-music-player-android-app-carry: ${{ steps.plan.outputs.check-music-player-android-app-carry }}
       check-music-player-android-app-fail: ${{ steps.plan.outputs.check-music-player-android-app-fail }}
       check-music-player-android-app-reason: ${{ steps.plan.outputs.check-music-player-android-app-reason }}
+      check-music-player-android-device-tests-runs: ${{ steps.plan.outputs.check-music-player-android-device-tests-runs }}
+      check-music-player-android-device-tests-since: ${{ steps.plan.outputs.check-music-player-android-device-tests-since }}
+      check-music-player-android-device-tests-record: ${{ steps.plan.outputs.check-music-player-android-device-tests-record }}
+      check-music-player-android-device-tests-carry: ${{ steps.plan.outputs.check-music-player-android-device-tests-carry }}
+      check-music-player-android-device-tests-fail: ${{ steps.plan.outputs.check-music-player-android-device-tests-fail }}
+      check-music-player-android-device-tests-reason: ${{ steps.plan.outputs.check-music-player-android-device-tests-reason }}
       check-music-player-desktop-tests-runs: ${{ steps.plan.outputs.check-music-player-desktop-tests-runs }}
       check-music-player-desktop-tests-since: ${{ steps.plan.outputs.check-music-player-desktop-tests-since }}
       check-music-player-desktop-tests-record: ${{ steps.plan.outputs.check-music-player-desktop-tests-record }}
@@ -601,6 +607,9 @@ jobs:
       - name: record music-player-android-app ci-push-checks-music-player-android-app-v1 ${{ steps.plan.outputs.check-music-player-android-app-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-music-player-android-app-carry != '' }}
         run: echo music-player-android-app carried forward its last pass at this commit
+      - name: record music-player-android-device-tests ci-push-checks-music-player-android-device-tests-v1 ${{ steps.plan.outputs.check-music-player-android-device-tests-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-music-player-android-device-tests-carry != '' }}
+        run: echo music-player-android-device-tests carried forward its last pass at this commit
       - name: record music-player-desktop-tests ci-push-checks-music-player-desktop-tests-v1 ${{ steps.plan.outputs.check-music-player-desktop-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-music-player-desktop-tests-carry != '' }}
         run: echo music-player-desktop-tests carried forward its last pass at this commit
@@ -2664,6 +2673,89 @@ jobs:
           CHECKS_ELSEWHERE: ${{ matrix.linter != true && 'linter-kotlin' || '' }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  music-player-android-device-tests:
+    concurrency:
+      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 6)) || format('push-checks-{0}-{1}', github.run_id, 'music-player-android-device-tests') }}
+      cancel-in-progress: false
+      queue: max
+    name: Android music player device tests
+    needs: choose-checks
+# The Android app's instrumented tests on an emulator of the app's target API, in a job of its own: the emulator needs
+# KVM, a system image and a boot, and the tests use the app's real APK, native library and media fixtures. The job
+# installs the emulator and system image into the locked SDK, creates a disposable AVD, boots it without a window and
+# runs the two instrumented tasks; its last step hides nothing: a suite that did not run or failed turns the job red.
+    if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-android-device-tests-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      music-player-android-device-tests-outcome: ${{ steps.music-player-android-device-tests.outcome }}
+    steps:
+      - name: Take the stored copy of the repository
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: .git
+          key: stored-repository-v1-newest
+          restore-keys: stored-repository-v1-
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Restore Gradle dependencies and wrapper
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: |
+            ~/.gradle/caches/modules-2/files-*
+            ~/.gradle/caches/modules-2/metadata-*
+            ~/.gradle/wrapper/dists/*/*/*
+            !~/.gradle/wrapper/dists/*/*/*.lck
+          key: music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/music-player/android-app/**/*.gradle.kts', 'package/music-player/android-app/gradle.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.properties', 'package/music-player/android-app/gradle/wrapper/gradle-wrapper.jar', 'package/music-player/android-app/gradle/libs.versions.toml', 'package/music-player/android-app/**/gradle.lockfile') }}
+          restore-keys: |
+            music-player-gradle-v2-${{ runner.os }}-${{ runner.arch }}-
+      - name: Restore the Gradle build cache
+        continue-on-error: true
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: music-player-gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-
+          restore-keys: |
+            music-player-gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-
+      - name: Set up node and Pants
+        uses: ./.github/actions/pants-setup
+        with:
+          install-dependencies: 'false'
+          install-filter: '@monochromatic-dev/monorepo-task-core-exec...'
+      - name: Install the pinned chromapm
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: chromapm
+      - name: Install the locked tools this check needs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TOOLS: bin rust cargo-binstall cargo:cargo-ndk java android-sdk
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-toolchain.ts
+      - name: Refresh Ubuntu package lists
+        run: node package/monorepo-task/core-exec/src/apt-get-update-for-ubuntu-package-lists.ts
+      - name: Install ffmpeg for the runner's phone and library fixtures
+        run: sudo apt-get install --yes --no-install-recommends ffmpeg
+      - name: Run the Android music player device tests
+        id: music-player-android-device-tests
+        continue-on-error: true
+        timeout-minutes: 50
+        env:
+          TASKS: |
+            //package/music-player/android-app:test:instrumented
+            //package/music-player/android-app:test:instrumented.device
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-device-tests.ts
+      - name: record music-player-android-device-tests ci-push-checks-music-player-android-device-tests-v1
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-android-device-tests-record == 'on-success' && needs.choose-checks.outputs.check-music-player-android-device-tests-runs == 'true' && steps.music-player-android-device-tests.outcome == 'success' }}
+        run: echo music-player-android-device-tests passed at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
   music-player-desktop-tests-run:
     name: Desktop player Windows and macOS tests
     needs: choose-checks
@@ -2732,7 +2824,9 @@ jobs:
 # the player, its keyboard runner or a sound test changed.
     if: ${{ !cancelled() && (needs.choose-checks.outputs.check-music-player-desktop-e2e-runs == 'true' || needs.choose-checks.outputs.check-music-player-desktop-sound-runs == 'true') }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+# The job took 15 min 49 s green in run 53025827152 (8 min 07 s release build, 6 min 08 s suite, 1 min 29 s setup) and
+# 17 min 09 s red in run 53028521309 (10 min 22 s build, 5 min 17 s suite, 1 min 24 s setup), both cold cache.
+    timeout-minutes: 45
     outputs:
       music-player-desktop-e2e-outcome: ${{ steps.music-player-desktop-e2e.outcome }}
       music-player-desktop-sound-outcome: ${{ steps.music-player-desktop-sound.outcome }}
@@ -3035,6 +3129,7 @@ jobs:
       - heavy-linux
       - host-evidence-linux
       - music-player-android-app
+      - music-player-android-device-tests
       - music-player-desktop-tests-run
       - music-player-desktop-tests
       - music-player-desktop-e2e
@@ -3115,6 +3210,8 @@ jobs:
           HOST_EVIDENCE_LINUX_OUTPUTS: ${{ toJSON(needs.host-evidence-linux.outputs) }}
           MUSIC_PLAYER_ANDROID_APP_RESULT: ${{ needs.music-player-android-app.result }}
           MUSIC_PLAYER_ANDROID_APP_OUTPUTS: ${{ toJSON(needs.music-player-android-app.outputs) }}
+          MUSIC_PLAYER_ANDROID_DEVICE_TESTS_RESULT: ${{ needs.music-player-android-device-tests.result }}
+          MUSIC_PLAYER_ANDROID_DEVICE_TESTS_OUTPUTS: ${{ toJSON(needs.music-player-android-device-tests.outputs) }}
           MUSIC_PLAYER_DESKTOP_TESTS_RESULT: ${{ needs.music-player-desktop-tests.result }}
           MUSIC_PLAYER_DESKTOP_TESTS_OUTPUTS: ${{ toJSON(needs.music-player-desktop-tests.outputs) }}
           MUSIC_PLAYER_DESKTOP_E2E_RESULT: ${{ needs.music-player-desktop-e2e.result }}

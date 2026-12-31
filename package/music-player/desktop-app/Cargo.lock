@@ -3312,6 +3312,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-hidden-kwin-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
 name = "monochromatic-media-controls"
 version = "0.1.0"
 dependencies = [
@@ -3471,6 +3480,7 @@ dependencies = [
  "monochromatic-drive-unmount-notice",
  "monochromatic-file-read-ahead",
  "monochromatic-fs-id",
+ "monochromatic-hidden-kwin-session-starting-a-program-in-a-test",
  "monochromatic-media-controls",
  "monochromatic-mounted-volumes",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
@@ -3505,6 +3515,7 @@ dependencies = [
  "windows 0.101.0",
  "windows-core 0.101.0",
  "winresource",
+ "x11rb",
  "zbus 6.10.0",
 ]
 
