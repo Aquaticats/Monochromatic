@@ -436,3 +436,9 @@ mod flatpak_patch_of_zbus_tests;
 #[cfg(test)]
 #[path = "ui_text_scale_tests.rs"]
 mod ui_text_scale_tests;
+
+/// Window tests that no text is cut or overlaps another at 100,
+/// 130 and 200 percent.
+#[cfg(test)]
+#[path = "ui_text_fit_window_tests.rs"]
+mod ui_text_fit_window_tests;
