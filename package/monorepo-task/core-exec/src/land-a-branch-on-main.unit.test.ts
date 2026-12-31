@@ -297,7 +297,7 @@ function redCheckReportOf({ name, lines, seconds, }: { readonly name: string; re
 function passedCheckReportOf(name: string,): string {
   return [
     'quick checks from cccc to dddd',
-    `PASSED 0.1s ${name}`,
+    `passed 0.1s ${name}`,
     '',
   ].join('\n',);
 }
@@ -481,7 +481,7 @@ await describe({
         let mainWorktree = '';
         const result = await runLanding({
           fixture,
-          quickChecks: async function redOnBoth({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
+          quickChecks: async function redOnBoth({ worktree, base, onlyChecks, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; readonly base?: string; readonly onlyChecks?: readonly string[]; }): Promise<QuickChecksOutcome> {
             calls.push(worktree,);
             if (worktree === fixture.worktree) {
               return {
@@ -499,7 +499,15 @@ await describe({
             }
             mainWorktree = worktree;
             expect(await readFile(join(worktree, 'base.txt',), 'utf8',),).toBe('base\n',);
-            expect(existsSync(join(worktree, 'feature.txt',),),).toBe(false,);
+            const hasFeature = existsSync(join(worktree, 'feature.txt',),);
+            expect(hasFeature,).toBe(false,);
+            const changed = await gitStep({
+              cwd: worktree,
+              args: ['diff', '--name-only', base ?? 'HEAD', 'HEAD',],
+              environment: fixture.environment,
+            },);
+            expect(changed,).toBe('feature.txt',);
+            expect(onlyChecks,).toEqual([LINT_CHECK_NAME,],);
             return {
               exitStatus: 1,
               output: redCheckReportOf({

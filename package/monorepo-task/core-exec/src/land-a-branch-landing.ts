@@ -6,10 +6,7 @@
  @module
  */
 
-import {
-  mkdir,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, } from "node:fs/promises";
 import {
   join,
   resolve,
@@ -24,22 +21,10 @@ import {
   mergeOriginMain,
 } from "./land-a-branch-questions-to-git.ts";
 import { run, } from "./land-a-branch-running-a-program.ts";
-
-/**
- What one quick-checks run answered.
- */
-export type QuickChecksOutcome = {
-  readonly exitStatus: number;
-  readonly output: string
-};
-
-/**
- Runs the quick checks in a worktree; a unit test injects its stand-in here.
- */
-export type QuickChecksRunner = (request: {
-  readonly worktree: string;
-  readonly environment: NodeJS.ProcessEnv
-}) => Promise<QuickChecksOutcome>;
+import {
+  runChecks,
+  type QuickChecksRunner,
+} from "./land-a-branch-running-the-checks.ts";
 
 /**
  What lands one branch.
@@ -53,11 +38,6 @@ export type Landing = {
   readonly report: (line: string) => void;
   readonly deadlineSeconds?: number
 };
-
-/**
- The quick-checks program run in the worktree.
- */
-const QUICK_CHECKS_SCRIPT = 'package/monorepo-task/core-exec/src/quick-checks-before-main.ts';
 
 /**
  The lock file inside the repository's common Git folder.
@@ -75,132 +55,9 @@ const ORIGIN_WAIT_SECONDS = 300;
 const LOG_FOLDER = '.cache/land-a-branch-on-main';
 
 /**
- Log of the quick checks inside {@link LOG_FOLDER}.
- */
-const QUICK_CHECKS_LOG = 'quick-checks.log';
-
-/**
- Log of the before-landing command inside {@link LOG_FOLDER}.
- */
-const BEFORE_LANDING_LOG = 'before-landing.log';
-
-/**
  Prefix of every path under the documentation folder.
  */
 const DOC_PREFIX = 'doc/';
-
-/**
- Runs the quick checks before `main` in the worktree.
-
- @param worktree - absolute path of the worktree
-
- @param environment - the environment the program gets
-
- @returns the exit status and both output streams
-
- @example
- ```ts
- await runQuickChecksBeforeMain({ worktree: '/r', environment: process.env });
- ```
- */
-export async function runQuickChecksBeforeMain({
-  worktree,
-  environment,
-}: {
-  readonly worktree: string;
-  readonly environment: NodeJS.ProcessEnv
-},): Promise<QuickChecksOutcome> {
-  /**
-   What the quick-checks program answered.
-   */
-  const answer = await run({
-    program: 'node',
-    args: [QUICK_CHECKS_SCRIPT,],
-    cwd: worktree,
-    environment,
-  },);
-  return {
-    exitStatus: answer.exitStatus,
-    output: `${answer.stdout}${answer.stderr}`,
-  };
-}
-
-/**
- Runs the quick checks and the before-landing command, keeping both outputs in the worktree's log folder.
-
- @param worktree - absolute path of the worktree
-
- @param beforeLanding - the caller's command line, when one was given
-
- @param quickChecks - the quick-checks runner
-
- @param environment - the environment the programs get
-
- @param logFolder - folder holding the logs
-
- @throws Error naming the log when a check is red
-
- @example
- ```ts
- await runChecks({ worktree: '/r', quickChecks, environment, logFolder: '/r/.cache/logs' });
- ```
- */
-async function runChecks({
-  worktree,
-  beforeLanding,
-  quickChecks,
-  environment,
-  logFolder,
-}: {
-  readonly worktree: string;
-  readonly beforeLanding?: string;
-  readonly quickChecks: QuickChecksRunner;
-  readonly environment: NodeJS.ProcessEnv;
-  readonly logFolder: string
-},): Promise<void> {
-  /**
-   What the quick checks answered.
-   */
-  const quick = await quickChecks({
-    worktree,
-    environment,
-  },);
-  /**
-   Log holding the quick checks' output.
-   */
-  const quickLog = join(
-    logFolder,
-    QUICK_CHECKS_LOG,
-  );
-  await writeFile(
-    quickLog,
-    quick.output,
-  );
-  if (quick.exitStatus !== 0) throw new Error(`the quick checks are red; output is ${quickLog}`,);
-  if (beforeLanding === undefined) return;
-  /**
-   What the before-landing command answered.
-   */
-  const before = await run({
-    program: beforeLanding,
-    args: [],
-    cwd: worktree,
-    environment,
-    shell: true,
-  },);
-  /**
-   Log holding the before-landing command's output.
-   */
-  const beforeLog = join(
-    logFolder,
-    BEFORE_LANDING_LOG,
-  );
-  await writeFile(
-    beforeLog,
-    `${before.stdout}${before.stderr}`,
-  );
-  if (before.exitStatus !== 0) throw new Error(`--before-landing failed; output is ${beforeLog}`,);
-}
 
 /**
  Lands a finished branch on `main`, printing one line per step through the report callback.
@@ -315,14 +172,20 @@ export async function landBranch({
    The before-landing option spread into the check run when one was given.
    */
   const beforeOption = beforeLanding === undefined ? {} : { beforeLanding, };
-  await runChecks({
+  /**
+   Whether the first quick-checks run was red only with findings that stand on `origin/main` too.
+   */
+  const leftToMain = await runChecks({
     worktree,
     ...beforeOption,
     quickChecks,
     environment,
     logFolder,
+    report,
   },);
-  report(beforeLanding === undefined ? 'quick checks passed' : 'quick checks and --before-landing passed',);
+  report(leftToMain
+    ? 'quick checks red only with findings from main'
+    : beforeLanding === undefined ? 'quick checks passed' : 'quick checks and --before-landing passed',);
   //endregion
   //region 4. Take the landing lock
   /**
@@ -408,14 +271,20 @@ export async function landBranch({
       environment,
     },);
     if (broughtCode) {
-      await runChecks({
+      /**
+       Whether the repeated quick-checks run was red only with findings that stand on `origin/main` too.
+       */
+      const leftAgain = await runChecks({
         worktree,
         ...beforeOption,
         quickChecks,
         environment,
         logFolder,
+        report,
       },);
-      report('main moved with code; checks passed again',);
+      report(leftAgain
+        ? 'main moved with code; findings stand on origin/main too'
+        : 'main moved with code; checks passed again',);
     }
     else report('main moved with doc pages only; checks not run again',);
   }
