@@ -109,8 +109,9 @@ struct Order {
     names: Arc<Vec<String>>,
     /// Measures the names.
     widths: widths::NameWidths,
-    /// The width and heading height to break the lines at ahead of the pane asking.
-    lines_at: Option<(f32, f32)>,
+    /// The width,
+    /// heading height and name height to break the lines at ahead of the pane asking.
+    lines_at: Option<(f32, f32, f32)>,
 }
 
 /// A finished build.
@@ -140,12 +141,17 @@ fn make(mut order: Order) -> Made {
     };
     let data = PickerData::build(&pages, &mut order.widths);
     let mut lines: Option<Arc<flow::Flow>> = None;
-    if let Some((line_width, heading_height)) = order.lines_at {
+    if let Some((line_width, heading_height, name_height)) = order.lines_at {
         let rows = flow::Rows {
             widths: &data.widths,
             rows: &data.rows,
         };
-        lines = Some(Arc::new(flow::Flow::new(rows, line_width, heading_height)));
+        lines = Some(Arc::new(flow::Flow::new(
+            rows,
+            line_width,
+            heading_height,
+            name_height,
+        )));
     }
     tracing::debug!(
         rows = data.rows.len(),
@@ -249,8 +255,11 @@ fn build(
         install(app, make(order), wanted);
         return;
     }
+    let name_height: f32 = flow::name_height_for_scaled_px(f32::from_bits(wanted.size));
     let ahead = Order {
-        lines_at: drawn::last_asked(),
+        lines_at: drawn::last_asked().map(|(line_width, heading_height, _name_height)| {
+            return (line_width, heading_height, name_height);
+        }),
         ..order
     };
     let (send, receive) = channel::<Made>();

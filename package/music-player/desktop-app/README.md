@@ -2433,8 +2433,11 @@ never re-wraps the names.
 
 A larger size makes room instead of overlapping:
 a track title line grows from 24 px with the size (1.3 times the size from 19 px up),
-the row keeps its 72 px pitch with a second line and its 48 px pitch without one,
-and the group heading row grows from 38 px with the letter.
+the row grows with its title line,
+its 12 px top padding and its 2 px gap and caption line,
+keeping 48 px as the least target without a second line and 72 px as the least with one,
+the group heading row grows from 38 px with the letter,
+and the folder name row grows from its 48 px touch target with the name line at 1.5 times its scaled size.
 A title wider than the pane still ends in an ellipsis.
 Android is not part of this setting:
 it follows the system font size.
@@ -2579,9 +2582,9 @@ D111 (Search while the scan runs) and D112 (the in-memory index).
 `ui/search.slint` draws the page (D126 restyled it to match the Android Search page;
 the specification is in `design/decisions.md`).
 The header is the canvas color,
-72 px high,
+72 px high at least and taller when the query line plus 24 px is taller,
 with a 1 px `outline-variant` divider under it.
-A result row is 72 px high.
+A result row is 72 px high at least and grows with its title and parent lines at 1.5 times their scaled sizes.
 A result that is not the playing track is flat on the canvas.
 The playing track carries the song list's mark (D36,
 D115):
