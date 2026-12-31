@@ -27,9 +27,10 @@ export component LicensesPage inherits Rectangle {
     // Header, attribution band and notice heading, in the Settings page's measures.
     property <length> header-height: 64px;
     property <length> about-height: 112px;
-    property <length> heading-height: 44px;
+    // Top gap, the heading line and the gap before the list, so the heading grows with its text.
+    property <length> heading-height: 16px + Theme.label-large-line + 8px;
     // Top of the notice list.
-    property <length> list-top: root.header-height + root.about-height + root.heading-height;
+    property <length> list-top: header.height + root.about-height + root.heading-height;
     // Text inset from each window edge, as the Settings headings (24 px), and room for the scrollbar's grab zone.
     property <length> text-inset: 24px;
     property <length> scrollbar-room: 16px;
@@ -47,27 +48,33 @@ export component LicensesPage inherits Rectangle {
     }
 
     // Header with the Back target and the page title, drawn on the canvas with no band and no divider.
-    Rectangle {
+    header := HorizontalLayout {
         x: 0px;
         y: 0px;
         width: root.width;
-        height: root.header-height;
+        height: max(root.header-height, 64px, Theme.title-large-line + 8px);
+        padding-left: root.embedded ? root.text-inset : 16px;
+        padding-right: 16px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 26px;
+        cross-axis-alignment: center;
 
         // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
         if !root.embedded : Rectangle {
+            width: 56px;
+            height: 56px;
             StateLayer {
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                width: parent.width;
+                height: parent.height;
                 radius: 28px;
                 tint: Theme.on-surface;
                 hovered: back-touch.has-hover;
                 pressed: back-touch.pressed;
             }
             Path {
-                x: 32px;
-                y: 20px;
+                x: (parent.width - 24px) / 2;
+                y: (parent.height - 24px) / 2;
                 width: 24px;
                 height: 24px;
                 viewbox-width: 24;
@@ -76,10 +83,10 @@ export component LicensesPage inherits Rectangle {
                 fill: Theme.on-surface;
             }
             back-touch := TouchArea {
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
                 mouse-cursor: pointer;
                 clicked => {
                     Focus.ring-visible = false;
@@ -94,26 +101,24 @@ export component LicensesPage inherits Rectangle {
             back-stop := FocusStop {
                 label: "licenses-back";
                 spoken-name: "Back";
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
                 activated => { root.back(); }
             }
             FocusRing {
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
                 round: true;
                 active: back-stop.ring;
             }
         }
-        Text {
-            x: root.embedded ? root.text-inset : 98px;
-            y: 0px;
-            width: parent.width - self.x - 16px;
-            height: root.header-height;
+        header-title := Text {
+            horizontal-stretch: 1;
+            min-height: Theme.title-large-line;
             text: "Licenses";
             font-size: Theme.title-large;
             color: Theme.on-surface;
@@ -184,7 +189,7 @@ export component LicensesPage inherits Rectangle {
     // program's About screen for licenses. The widget draws its own logo for the light and the dark scheme.
     about-slint := AboutSlint {
         x: 0px;
-        y: root.header-height;
+        y: header.height;
         width: root.width;
         height: root.about-height;
     }
@@ -192,9 +197,9 @@ export component LicensesPage inherits Rectangle {
     // Heading of the notice text, in the Settings section heading style.
     Text {
         x: root.text-inset;
-        y: root.header-height + root.about-height + 16px;
+        y: header.height + root.about-height + 16px;
         width: root.width - 2 * root.text-inset;
-        height: 20px;
+        min-height: Theme.label-large-line;
         text: "Notices";
         font-size: Theme.label-large;
         font-weight: 500;

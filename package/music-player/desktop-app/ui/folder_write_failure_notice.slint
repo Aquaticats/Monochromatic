@@ -15,7 +15,7 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
     // Fired with the help page address when Learn more is pressed.
     callback learn-more(string);
 
-    height: max(Theme.touch-target, row.preferred-height);
+    min-height: max(Theme.touch-target, row.preferred-height);
     background: transparent;
 
     row := HorizontalLayout {
@@ -23,6 +23,7 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
         padding-right: 8px;
         spacing: 8px;
         alignment: center;
+        cross-axis-alignment: center;
 
         line-text := Text {
             horizontal-stretch: 1;
@@ -35,11 +36,11 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
 
         Rectangle {
             width: max(Theme.touch-target, line-learn-text.preferred-width + 32px);
-            height: Theme.touch-target;
+            min-height: max(Theme.touch-target, line-learn-text.preferred-height + 8px);
             StateLayer {
                 y: 4px;
                 width: parent.width;
-                height: 40px;
+                height: parent.height - 8px;
                 radius: 20px;
                 tint: Theme.on-surface;
                 hovered: line-learn-touch.has-hover;
@@ -54,6 +55,7 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
                 color: Theme.primary;
                 horizontal-alignment: center;
                 vertical-alignment: center;
+                min-height: max(Theme.touch-target, Theme.label-large-line);
             }
             line-learn-touch := TouchArea {
                 x: 0px;
@@ -73,7 +75,7 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
             }
             FocusRing {
                 y: 4px;
-                height: 40px;
+                height: parent.height - 8px;
                 round: true;
                 active: line-learn-stop.ring;
             }

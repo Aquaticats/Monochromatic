@@ -33,8 +33,6 @@ component MemoryRow inherits Rectangle {
     // Corner radii at the top and the bottom edge of the row.
     in property <length> radius-top: 2px;
     in property <length> radius-bottom: 2px;
-    // Height of a row that is not stacked, the same 72 px as every other Settings row.
-    in property <length> row-height: 72px;
     // Width under which the stepper moves under the name: six digits with MB need the wider stepper.
     in property <length> stack-below: 440px;
     callback decrease();
@@ -47,6 +45,9 @@ component MemoryRow inherits Rectangle {
     in property <int> cancel-tick: 0;
 
     property <bool> stacked: self.width < root.stack-below;
+    // Width the two buttons and the number cell take at 100 percent; the label keeps the rest of the line.
+    property <length> controls-width: 2 * Theme.touch-target + 96px;
+    height: max(72px, row-content.preferred-height);
     // Puts the keyboard on the number one frame after the page is created and laid out: a stop focused while the
     // page is still being built loses the keyboard focus, so the timer waits one frame, as the list panes do.
     focus-timer := Timer {
@@ -57,41 +58,61 @@ component MemoryRow inherits Rectangle {
             controls.focus-number();
         }
     }
-    height: root.stacked ? 12px + label-line.preferred-height + 4px + 48px + 8px : root.row-height;
 
-    // The number stepper speaks the setting's name and value, so the drawn label adds no accessible text.
-    label-line := Text {
-        x: 16px;
-        y: root.stacked ? 12px : (root.height - self.preferred-height) / 2;
-        width: root.stacked ? parent.width - 32px : parent.width - 16px - 12px - 192px - 8px;
-        text: root.label;
-        accessible-role: none;
-        font-size: Theme.body-large;
-        color: Theme.on-surface;
-        wrap: word-wrap;
-    }
-    controls := NumberStepper {
-        x: root.stacked ? 8px : parent.width - self.width - 8px;
-        y: root.stacked ? root.height - self.height - 8px : (root.height - self.height) / 2;
-        label: root.label;
-        unit: "MB";
-        spoken-unit: "megabytes";
-        value: root.value;
-        minimum: root.minimum;
-        maximum: root.maximum;
-        number-width: 96px;
-        step: root.step;
-        decrease-description: root.decrease-description;
-        increase-description: root.increase-description;
-        can-decrease: root.can-decrease;
-        can-increase: root.can-increase;
-        focus-prefix: root.focus-prefix;
-        decrease => { root.decrease(); }
-        increase => { root.increase(); }
-        edited(value) => { root.edited(value); }
-        touched => { root.reveal(root.y, root.height); }
-        editing-changed(editing) => { root.editing-changed(editing); }
-        cancel-tick: root.cancel-tick;
+    row-content := FlexboxLayout {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        flex-direction: row;
+        flex-wrap: wrap;
+        alignment: stretch;
+        cross-axis-alignment: center;
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+        spacing-horizontal: 12px;
+        spacing-vertical: 4px;
+        // The label keeps today's wrap point: it wraps under the name's line only when the row is narrower than
+        // `stack-below` at 100 percent, and the flexbox wraps its stepper to the next line by itself there.
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: max(0px, root.stack-below - 28px - root.controls-width);
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-top: root.stacked ? 4px : 0px;
+            // The number stepper speaks the setting's name and value, so the drawn label adds no accessible text.
+            label-line := Text {
+                text: root.label;
+                accessible-role: none;
+                font-size: Theme.body-large;
+                color: Theme.on-surface;
+                wrap: word-wrap;
+                min-height: Theme.body-large-line;
+                vertical-alignment: center;
+            }
+        }
+        controls := NumberStepper {
+            label: root.label;
+            unit: "MB";
+            spoken-unit: "megabytes";
+            value: root.value;
+            minimum: root.minimum;
+            maximum: root.maximum;
+            number-width: 96px;
+            step: root.step;
+            decrease-description: root.decrease-description;
+            increase-description: root.increase-description;
+            can-decrease: root.can-decrease;
+            can-increase: root.can-increase;
+            focus-prefix: root.focus-prefix;
+            decrease => { root.decrease(); }
+            increase => { root.increase(); }
+            edited(value) => { root.edited(value); }
+            touched => { root.reveal(root.y, root.height); }
+            editing-changed(editing) => { root.editing-changed(editing); }
+            cancel-tick: root.cancel-tick;
+        }
     }
     // Applies this row's open field draft before the page leaves.
     public function commit-editing() {
@@ -174,27 +195,33 @@ export component MemoryPage inherits Rectangle {
     }
 
     // Header with the Back target when not embedded and the page title, drawn on the canvas with no band and no divider.
-    Rectangle {
+    header := HorizontalLayout {
         x: 0px;
         y: 0px;
         width: root.width;
-        height: root.header-height;
+        height: max(root.header-height, 64px, Theme.title-large-line + 8px);
+        padding-left: root.embedded ? 24px : 16px;
+        padding-right: 16px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 26px;
+        cross-axis-alignment: center;
 
         if !root.embedded : Rectangle {
+            width: 56px;
+            height: 56px;
             // Circular hover and pressed layer over the 56 px Back target, 16 px from the edge.
             StateLayer {
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                width: parent.width;
+                height: parent.height;
                 radius: 28px;
                 tint: Theme.on-surface;
                 hovered: back-touch.has-hover;
                 pressed: back-touch.pressed;
             }
             Path {
-                x: 32px;
-                y: 20px;
+                x: (parent.width - 24px) / 2;
+                y: (parent.height - 24px) / 2;
                 width: 24px;
                 height: 24px;
                 viewbox-width: 24;
@@ -203,10 +230,10 @@ export component MemoryPage inherits Rectangle {
                 fill: Theme.on-surface;
             }
             back-touch := TouchArea {
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
                 mouse-cursor: pointer;
                 clicked => {
                     Focus.ring-visible = false;
@@ -222,29 +249,27 @@ export component MemoryPage inherits Rectangle {
             back-stop := FocusStop {
                 label: "memory-back";
                 spoken-name: "Back";
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
                 activated => {
                     root.commit-number-editing();
                     root.back();
                 }
             }
             FocusRing {
-                x: 16px;
-                y: 4px;
-                width: 56px;
-                height: 56px;
+                x: 0px;
+                y: 0px;
+                width: parent.width;
+                height: parent.height;
                 round: true;
                 active: back-stop.ring;
             }
         }
-        Text {
-            x: root.embedded ? 24px : 98px;
-            y: 0px;
-            width: parent.width - self.x - 16px;
-            height: root.header-height;
+        header-title := Text {
+            horizontal-stretch: 1;
+            min-height: Theme.title-large-line;
             text: root.label;
             font-size: Theme.title-large;
             color: Theme.on-surface;
@@ -256,9 +281,9 @@ export component MemoryPage inherits Rectangle {
     // Body below the header. It scrolls when the row stacks in a narrow pane.
     body-flick := Flickable {
         x: 0px;
-        y: root.header-height;
+        y: header.height;
         width: root.width;
-        height: root.height - root.header-height;
+        height: root.height - header.height;
         content-width: root.width;
         content-height: body.preferred-height;
 
@@ -299,7 +324,7 @@ export component MemoryPage inherits Rectangle {
                 // in its line in a faded title (two channels, not color alone).
                 reset-row := Rectangle {
                     property <bool> keyboard-focused: reset-stop.ring;
-                    height: root.row-height;
+                    height: max(72px, reset-content.preferred-height);
 
                     reset-pill := Rectangle {
                         background: transparent;
@@ -324,28 +349,34 @@ export component MemoryPage inherits Rectangle {
                         radius-bl: root.group-radius;
                         radius-br: root.group-radius;
                     }
-                    // The reset row's button already speaks its title and line.
-                    reset-title := Text {
-                        x: 16px;
-                        y: 14px;
-                        width: parent.width - 16px - 16px;
-                        height: 24px;
-                        text: "Reset to Automatic";
-                        accessible-role: none;
-                        font-size: Theme.body-large;
-                        color: root.memory-chosen ? Theme.on-surface : Theme.on-surface.with-alpha(0.38);
-                        overflow: elide;
-                    }
-                    reset-text := Text {
-                        x: 16px;
-                        y: 38px;
-                        width: parent.width - 16px - 16px;
-                        height: 20px;
-                        text: root.reset-line;
-                        accessible-role: none;
-                        font-size: Theme.body-medium;
-                        color: Theme.on-surface-variant;
-                        overflow: elide;
+                    reset-content := VerticalLayout {
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-top: 14px;
+                        padding-bottom: 14px;
+                        alignment: start;
+                        // The reset row's button already speaks its title and line.
+                        reset-title := Text {
+                            width: parent.width;
+                            min-height: Theme.body-large-line;
+                            text: "Reset to Automatic";
+                            accessible-role: none;
+                            font-size: Theme.body-large;
+                            color: root.memory-chosen ? Theme.on-surface : Theme.on-surface.with-alpha(0.38);
+                            overflow: elide;
+                        }
+                        reset-text := Text {
+                            width: parent.width;
+                            min-height: Theme.body-medium-line;
+                            text: root.reset-line;
+                            accessible-role: none;
+                            font-size: Theme.body-medium;
+                            color: Theme.on-surface-variant;
+                            overflow: elide;
+                        }
                     }
                     reset-stop := FocusStop {
                         label: "reset-memory";
@@ -357,7 +388,7 @@ export component MemoryPage inherits Rectangle {
                         x: 0px;
                         y: 0px;
                         width: parent.width;
-                        height: root.row-height;
+                        height: parent.height;
                         gained(reason) => {
                             root.reveal(memory-group.y + self.y, self.height);
                         }
