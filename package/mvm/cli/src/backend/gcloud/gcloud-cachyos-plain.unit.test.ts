@@ -24,11 +24,11 @@ import { join, } from 'node:path';
 import { pathToFileURL, } from 'node:url';
 import { zstdCompressSync, } from 'node:zlib';
 
-import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
 import {
   CACHYOS_BAKE_LOCK_NAME,

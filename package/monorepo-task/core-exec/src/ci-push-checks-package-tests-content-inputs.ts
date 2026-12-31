@@ -2,7 +2,7 @@
  What the package tests check reads by its content in one range: `pnpm-lock.yaml`, `chromapm.lock.json`,
  `pnpm-workspace.yaml`, `sandbox-deps.json` and `unit_test_exempt_packages.json`.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

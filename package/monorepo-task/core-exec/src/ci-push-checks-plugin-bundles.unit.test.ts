@@ -49,7 +49,7 @@ import {
   WHOLE_TREE_START,
   type PushCheck,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
-import { gitIn, } from './ci-push-checks-plan-fixture.ts';
+import { gitIn, } from './ci-push-checks-chooser-fixture.ts';
 
 //region Fixtures
 
@@ -1129,7 +1129,7 @@ await describe({
             expect(prepareAt,).toBeGreaterThanOrEqual(0,);
             expect(checkAt,).toBeGreaterThan(prepareAt,);
             expect(workflow,).toContain('node package/monorepo-task/core-exec/src/ci-push-checks-plugin-bundles-changed.ts',);
-            expect(workflow,).toContain(`SINCE: \${{ needs.plan.outputs.check-plugin-bundles-since }}`,);
+            expect(workflow,).toContain(`SINCE: \${{ needs.choose-checks.outputs.check-plugin-bundles-since }}`,);
             expect(workflow,).toContain('record plugin-bundles ci-push-checks-plugin-bundles-v2',);
             expect(workflow,).toContain(`plugin-bundles-outcome: \${{ steps.plugin-bundles.outcome }}`,);
             expect(workflow,).toContain('name: plugin-bundles-built',);

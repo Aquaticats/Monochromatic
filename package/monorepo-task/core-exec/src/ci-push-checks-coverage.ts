@@ -89,7 +89,7 @@ function foldersNamedBy({
 /**
  Every path pattern one check reads, with the folders its named folders declare and the shared inputs every check reads.
 
- The shared inputs are the plan's own rule and not a pattern a check repeats: a change to a workflow,
+ The shared inputs are the check chooser's own rule and not a pattern a check repeats: a change to a workflow,
  a composite action,
  the task orchestration package or a root configuration file reaches every job,
  so it selects every check

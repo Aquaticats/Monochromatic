@@ -1,10 +1,11 @@
 /**
- The last job's comparison: what the plan said would run against what the jobs concluded, and the one status a commit gets.
+ The last job's comparison: what the check chooser said would run against what the jobs concluded, and the one status a
+ commit gets.
 
  The quick job never fails on a check's result, so without this comparison a red check would end a green run: every check
  step carries `continue-on-error`, and the jobs API reports such a step as `success` even when its outcome was a failure
- (`advisory-core.yml` run 47659907688, measured 2026-12-06). The plan's own answers and every job's own outcomes are built
- here as literals, so the comparison is checked without a runner.
+ (`advisory-core.yml` run 47659907688, measured 2026-12-06). The check chooser's own answers and every job's own
+ outcomes are built here as literals, so the comparison is checked without a runner.
 
  @module
  */
@@ -19,7 +20,7 @@ import {
   allJobs,
   CHECK_CATALOGUE,
   jobVariableOf,
-  PLAN_JOB,
+  CHECK_CHOOSER_JOB,
   QUICK_JOB,
   recordOf,
   reportOf,
@@ -80,7 +81,7 @@ const SUCCEEDED = 'success';
 const FAILED = 'failure';
 
 /**
- The word the plan writes for a check it runs.
+ The word the check chooser writes for a check it runs.
  */
 const PLANNED = 'true';
 
@@ -125,7 +126,7 @@ function notInCatalogue(): never {
 }
 
 /**
- One check's id, checked against the catalogue so a case can never name a check the plan does not know.
+ One check's id, checked against the catalogue so a case can never name a check the check chooser does not know.
 
  @param check - the id the fixture wants
 
@@ -148,10 +149,11 @@ function idOf({ id, }: { readonly id: string; },): string {
 }
 
 /**
- The plan's own answers for a run, as the plan job's outputs would hold them, with the quick job's outcomes kept on the
- side for `inputOf2` to put in the quick job's outputs.
+ The check chooser's own answers for a run, as the check chooser job's outputs would hold them, with the quick job's
+ outcomes kept on the side for `inputOf2` to put in the quick job's outputs.
 
- @param options - the checks the plan runs, the checks whose records could not be read, the outcomes the quick job
+ @param options - the checks the check chooser runs, the checks whose records could not be read, the outcomes the quick
+ job
    published, and the checks the plan split into shards
 
  @returns the plan's answers
@@ -256,7 +258,7 @@ function otherJobsOf(
   named: readonly JobAnswer[],
   quickOutputs: Readonly<Record<string, string>> = {},
 ): readonly JobAnswer[] {
-  return [PLAN_JOB, QUICK_JOB, ...allJobs(),]
+  return [CHECK_CHOOSER_JOB, QUICK_JOB, ...allJobs(),]
     .filter(function isNotNamed(job: string,): boolean {
       return !named.some(function isNamed(candidate: JobAnswer,): boolean {
         return candidate.job === job;
@@ -265,7 +267,7 @@ function otherJobsOf(
     .map(function answered(job: string,): JobAnswer {
       return {
         job,
-        result: ((job === PLAN_JOB) || (job === QUICK_JOB)) ? SUCCEEDED : 'skipped',
+        result: ((job === CHECK_CHOOSER_JOB) || (job === QUICK_JOB)) ? SUCCEEDED : 'skipped',
         outputs: job === QUICK_JOB ? quickOutputs : {},
       };
     },);
@@ -361,7 +363,8 @@ function verdictOfCheck({
 /**
  One Rust check's answer for a plan that names its matrix and a job that publishes the given leg outcomes.
 
- @param options - the check's id, the matrix the plan names, the outcomes its job published, and the job's result
+ @param options - the check's id, the matrix the check chooser names, the outcomes its job published, and the job's
+ result
 
  @returns the check's answer
 
@@ -449,7 +452,7 @@ await describe({
       name: reportOf.name,
       children: [
         it({
-          name: 'answers passed for a check the plan ran whose own step succeeded, naming the plan\'s reason',
+          name: 'answers passed for a check the check chooser ran whose own step succeeded, naming the plan\'s reason',
           fn: async () => {
             /**
              What the check's answer is.
@@ -475,8 +478,8 @@ await describe({
           name: 'answers failed for a sharded check whose published step succeeded while its matrix job ended failure',
           fn: async () => {
             /**
-             The answer for a sharded check: the plan wrote its shard matrix, and the job's one output holds what the last
-             shard to finish published, which says nothing about the other shards.
+             The answer for a sharded check: the check chooser wrote its shard matrix, and the job's one output holds
+             what the last shard to finish published, which says nothing about the other shards.
              */
             const report = verdictOfCheck({
               report: verdictOf({
@@ -577,7 +580,7 @@ await describe({
           },
         },),
         it({
-          name: 'answers failed for a check the plan ran whose own step did not succeed, naming the outcome it saw',
+          name: 'answers failed for a check the check chooser ran whose own step did not succeed, naming the outcome it saw',
           fn: async () => {
             /**
              What the check's answer is, for a step that ended in failure and for one nobody reported.
@@ -748,7 +751,7 @@ await describe({
           },
         },),
         it({
-          name: 'answers unreadable for a heavy check whose record could not be read, which the plan refuses to run blind',
+          name: 'answers unreadable for a heavy check whose record could not be read, which the check chooser refuses to run blind',
           fn: async () => {
             /**
              What the check's answer is.
@@ -774,7 +777,7 @@ await describe({
           },
         },),
         it({
-          name: 'answers not-needed for a check the plan did not select, which is a decision and never a failure',
+          name: 'answers not-needed for a check the check chooser did not select, which is a decision and never a failure',
           fn: async () => {
             /**
              What the check's answer is.
@@ -902,7 +905,7 @@ await describe({
         it({
           name: 'names every job the catalogue\'s checks run in but the quick job, sorted, so the workflow env and this program agree',
           fn: async () => {
-            // The plan and quick jobs are read outside this list, under `PLAN`, `PLAN_RESULT`, `QUICK_RESULT` and
+            // The plan and quick jobs are read outside this list, under `PLAN`, `CHOOSE_CHECKS_RESULT`, `QUICK_RESULT` and
             // `QUICK_OUTPUTS`, because the quick job's checks report their outcomes through its own outputs.
             expect(allJobs(),).toStrictEqual([
               'browser-tests',
@@ -973,14 +976,14 @@ await describe({
           name: 'keeps a cancelled quick job red and names both the missing plan and the quick job',
           fn: async () => {
             /**
-             The run's answer for a plan job that never wrote a plan and a quick job GitHub cancelled.
+             The run's answer for a check chooser that never wrote its plan and a quick job GitHub cancelled.
              */
             const report = verdictOf({
               input: {
                 plan: {},
                 jobs: [
                   jobOf2({
-                    job: PLAN_JOB,
+                    job: CHECK_CHOOSER_JOB,
                     result: CANCELLED,
                   },),
                   jobOf2({
@@ -993,16 +996,16 @@ await describe({
             expect(report.passed,).toBe(false,);
             expect(report.problem,).toContain('checks-run',);
             expect(report.failedJobs,).toStrictEqual([
-              `plan ended "${CANCELLED}"`,
+              `choose-checks ended "${CANCELLED}"`,
               `quick ended "${CANCELLED}"`,
             ],);
           },
         },),
         it({
-          name: 'keeps a failed plan job red even when every planned check passed',
+          name: 'keeps a failed job of the check chooser red even when every planned check passed',
           fn: async () => {
             /**
-             The run's answer for a plan job that ended red after writing its answers.
+             The run's answer for a check chooser's job that ended red after writing its answers.
              */
             const report = verdictOf({
               input: inputOf2({
@@ -1012,13 +1015,13 @@ await describe({
                   outcomes: { [LINT]: SUCCEEDED, },
                 },),
                 named: [jobOf2({
-                  job: PLAN_JOB,
+                  job: CHECK_CHOOSER_JOB,
                   result: FAILED,
                 },),],
               },),
             },);
             expect(report.passed,).toBe(false,);
-            expect(report.failedJobs,).toStrictEqual([`plan ended "${FAILED}"`,],);
+            expect(report.failedJobs,).toStrictEqual([`choose-checks ended "${FAILED}"`,],);
             expect(verdictOfCheck({ report, id: LINT, },).verdict,).toBe('passed',);
           },
         },),

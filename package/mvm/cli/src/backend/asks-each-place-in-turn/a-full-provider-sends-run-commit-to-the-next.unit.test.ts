@@ -15,13 +15,13 @@
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import spawn from 'nano-spawn';
-
-import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import spawn from 'nano-spawn';
+
+import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 
 import type { GcloudPricedOffer, } from '../../../dist/final/node/index.mjs';
 import {

@@ -35,7 +35,7 @@ import {
 } from './ci-push-checks-package-tests-targets.ts';
 import { oxlintTaskNamesOf, } from './ci-push-checks-task-programs.ts';
 import { isPackageFolder, } from './ci-push-checks-per-package-record-state.ts';
-import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
+import { OTHER_CHECKS_TASKS, } from './ci-push-checks-chooser-package-inputs.ts';
 import { isRustLintCrateFolder, } from './ci-push-checks-rust-lint-check.ts';
 import { inspectTaskAddressesOf, } from './ci-push-checks-rust-tests-inspections.ts';
 import { crateLintTargetsOf, } from './ci-push-checks-rust-lint-job-targets.ts';
@@ -170,7 +170,7 @@ export function tasksJobsRun({
     return isPackageFolder(folder,);
   },),);
   /**
-   What the container tests job runs, chosen from the same inputs the plan gives it.
+   What the container tests job runs, chosen from the same inputs the check chooser gives it.
    */
   const containerTasks = testableContainerTasksOf({
     buildFiles: packageBuildTexts,
@@ -179,7 +179,7 @@ export function tasksJobsRun({
     exemptions: CONTAINER_TEST_EXEMPTIONS,
   },);
   /**
-   What the fuzz job runs, chosen from the same inputs the plan gives it.
+   What the fuzz job runs, chosen from the same inputs the check chooser gives it.
    */
   const fuzzTasks = testableFuzzTasksOf({
     buildFiles: packageBuildTexts,

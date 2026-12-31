@@ -3,8 +3,8 @@
  server's page and routes, and the packages' own `BUILD` files, so a suite added later is built and run without anyone
  naming it.
 
- The plan reads them out of the commit under test to select suites, and the job reads them from its checkout to build
- them. This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
+ The check chooser reads them out of the commit under test to select suites, and the job reads them from its checkout to
+ build them. This module runs inside the push-checks quick job, so it imports `node:` builtins and sibling modules only.
 
  @module
  */

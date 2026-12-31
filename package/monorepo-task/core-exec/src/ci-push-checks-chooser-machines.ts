@@ -19,7 +19,7 @@ import {
   fixedJobEndsOf,
   type FixedJobCheck,
 } from './ci-push-checks-fixed-job-ends.ts';
-import type { PackagePlanner, } from './ci-push-checks-package-planner.ts';
+import type { PackageChooser, } from './ci-push-checks-package-chooser.ts';
 import type {
   CheckDecision,
   PushCheck,
@@ -56,7 +56,7 @@ export type PendingMatrix = {
   /**
    The function that writes the check's matrix from the answer.
    */
-  readonly matrixOf: PackagePlanner['matrixOf'];
+  readonly matrixOf: PackageChooser['matrixOf'];
 };
 
 /**
@@ -98,7 +98,7 @@ function durationTextOf(milliseconds: number,): string {
 }
 
 /**
- The checks the plan may move from GitHub's machines to Namespace machines.
+ The checks the check chooser may move from GitHub's machines to Namespace machines.
  */
 const MOVABLE_CHECK_IDS: ReadonlySet<string> = new Set([
   'closure-rust',
@@ -115,7 +115,7 @@ const MOVABLE_CHECK_IDS: ReadonlySet<string> = new Set([
 
  @param packages - the plan's package list
 
- @param runnerName - the runner the plan runs on
+ @param runnerName - the runner the check chooser runs on
 
  @returns the check's ends and assumptions
  */
@@ -180,7 +180,7 @@ function expectedLineOf({
 }
 
 /**
- The selected checks that run, in the order the plan lists them.
+ The selected checks that run, in the order the check chooser lists them.
 
  @param decisions - every check's decision
 
@@ -222,7 +222,7 @@ function selectedChecksOf({
 
  @param pending - each package-by-package check's matrix function, with where its decision stands
 
- @param runnerName - the name of the runner the plan runs on
+ @param runnerName - the name of the runner the check chooser runs on
 
  @param machines - the machine choice a hand-started run asked for
 
@@ -263,7 +263,7 @@ export async function planMachinesOf({
     ];
   },),);
   /**
-   The checks that run, in the order the plan lists them.
+   The checks that run, in the order the check chooser lists them.
    */
   const selected = selectedChecksOf({
     decisions,
@@ -312,7 +312,7 @@ export async function planMachinesOf({
    */
   const endings: CheckEndOnMachines[] = [];
   /**
-   The assumed times the plan names in its log line.
+   The assumed times the check chooser names in its log line.
    */
   const assumptions = new Set<string>();
   /**

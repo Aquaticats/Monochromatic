@@ -1,7 +1,7 @@
 /**
  One reader of the package tests check's file import graph, cached per commit, for the plan's package inputs.
 
- Imports only sibling files that import only `node:` modules, because the plan runs with the runner's own Node.
+ Imports only sibling files that import only `node:` modules, because the check chooser runs with the runner's own Node.
 
  @module
  */

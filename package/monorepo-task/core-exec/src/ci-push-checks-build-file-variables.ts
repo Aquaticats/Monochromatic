@@ -6,7 +6,7 @@
  variable changes every declaration that uses it. Strings are read as strings, so a name inside one is no use of a
  variable. A comprehension or a statement keyword is left unread.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

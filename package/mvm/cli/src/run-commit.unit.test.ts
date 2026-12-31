@@ -29,15 +29,15 @@ import {
   join,
 } from 'node:path';
 
+import {
+  describe,
+  expect,
+} from '@monochromatic-dev/test-harness-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   MS_PER_HOUR,
   MS_PER_MINUTE,
 } from '@monochromatic-dev/const-core/ts';
-import {
-  describe,
-  expect,
-} from '@monochromatic-dev/test-harness-core/ts';
 import {
   fixtureGitEnvironment,
   standingGitProgram,

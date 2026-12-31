@@ -1,11 +1,12 @@
 /**
  The ignored changes of a plan's ranges, read once per range and shared by every check.
 
- The plan asks for the same range from every check that shares a record commit. The version-only manifest comparison reads
- both ends of every changed manifest, so it is kept per range and not repeated for each check. The package-by-package
- checks take ranges without the paths they ignore, while fixed checks judge the ignored changes per check in `coverageOf`.
+ The check chooser asks for the same range from every check that shares a record commit. The version-only manifest
+ comparison reads both ends of every changed manifest, so it is kept per range and not repeated for each check. The
+ package-by-package checks take ranges without the paths they ignore, while fixed checks judge the ignored changes per
+ check in `coverageOf`.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
@@ -25,7 +26,7 @@ import type { ChangedPaths, } from './ci-push-checks-types.ts';
 //region The plan's ignored changes
 
 /**
- What the plan shares about ignored changes across its checks.
+ What the check chooser shares about ignored changes across its checks.
  */
 export type PlanIgnoredChanges = {
   /**
@@ -49,7 +50,7 @@ export type PlanIgnoredChanges = {
 
  @param textAt - reads one file's text at one commit
 
- @param textsAt - reads many files' texts at one commit, when the plan supplies one
+ @param textsAt - reads many files' texts at one commit, when the check chooser supplies one
 
  @returns the cached readers of ignored changes
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 /**
- The step of the browser tests check of `.github/workflows/push-checks.yml`: the packages the plan selected, this matrix
- leg's part of them built and their browser tests run.
+ The step of the browser tests check of `.github/workflows/push-checks.yml`: the packages the check chooser selected,
+ this matrix leg's part of them built and their browser tests run.
 
  The work is `ci-push-checks-browser-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, the leg's
  `SHARD` and the time the leg may keep starting packages, `START_LIMIT_MINUTES`, which the workflow gives the step as
@@ -61,8 +61,8 @@ async function runBrowserTestsStep(): Promise<void> {
     packages: requiredEnvironment('PACKAGES',),
     shard,
   },);
-  // The plan starts this job only for packages to run and never more legs than packages, so an empty leg means the list
-  // was lost on the way. Passing it would record that nothing is red.
+  // The check chooser starts this job only for packages to run and never more legs than packages, so an empty leg means
+  // the list was lost on the way. Passing it would record that nothing is red.
   if (folders.length === 0) {
     failWith({
       message: '::error::PACKAGES names no package for this shard, so no browser test would run; the plan step writes the list',

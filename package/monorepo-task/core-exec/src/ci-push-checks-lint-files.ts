@@ -16,7 +16,8 @@
  Two things keep a long range from ending the step, and both come before the linter's own findings:
 
  - The whole tree is linted with no path argument, so the linter walks the checkout and applies its own configuration's
-   ignore sources, and no list of paths is built at all.
+   ignore sources, and no list of paths is built at all. The games are named as left out, because the quick checks before
+   `main` run this in a person's checkout, which holds them, and GitHub's does not.
  - The linter is started by name, as the drift checks start `file-enforcer`, with each path in its own argument.
    The old task runners joined the paths into one string. The kernel refuses one argument
    longer than its own limit, and a whole-tree range of this checkout on 2026-12-06 was 11,914 paths and 814,151 bytes,
@@ -65,6 +66,7 @@ import {
   type StaticCoverage as StaticCoverageShape,
 } from './ci-push-checks-lint-selection.ts';
 import { ruleChangesOf, } from './ci-push-checks-lint-rule-changes.ts';
+import { GAME_FILES_GLOB, } from './ci-repository-paths.ts';
 
 export {
   staticCoverageOf,
@@ -308,7 +310,10 @@ async function lintWholeTree({
    */
   const outcome = await runLinter({
     file: LINTER_PROGRAM,
-    args: [],
+    args: [
+      '--ignore-pattern',
+      GAME_FILES_GLOB,
+    ],
     cwd,
   },);
   if (outcome.startErrorCode !== undefined) {
@@ -326,7 +331,7 @@ async function lintWholeTree({
  Runs the linter over the files of this check's range, or over the whole tree when the range is the whole tree, when it
  changes what the linter reports on unchanged files, or when its paths cannot be carried in one call.
 
- @param since - the plan's own range value for this check
+ @param since - the check chooser's own range value for this check
 
  @param cwd - the checkout
 

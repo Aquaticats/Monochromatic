@@ -18,26 +18,34 @@ import {
 export const STAND_IN_RUNTIME_ENV = 'MVM_STAND_IN_RUNTIME';
 
 /**
- Absence marker for one PATH folder without bun.
+ Absence marker for a program PATH does not hold.
  */
-const NO_BUN: unique symbol = Symbol('no bun in this PATH folder',);
+const NOT_ON_PATH: unique symbol = Symbol('program not in this PATH folder',);
 
 /**
- Finds bun in one PATH folder.
+ Finds one program in one PATH folder.
 
  @param folder - one folder of PATH
 
- @returns bun's path in that folder, or {@link NO_BUN} when it is not there
+ @param program - file name looked for
+
+ @returns program's path in that folder, or {@link NOT_ON_PATH} when it is not there
  */
-async function bunInFolder(folder: string,): Promise<string | typeof NO_BUN> {
+async function programInFolder({
+  folder,
+  program,
+}: {
+  readonly folder: string;
+  readonly program: string;
+},): Promise<string | typeof NOT_ON_PATH> {
   if (folder === '')
-    return NO_BUN;
+    return NOT_ON_PATH;
   /**
-   Candidate bun path inside one PATH folder.
+   Candidate path inside one PATH folder.
    */
   const candidate = join(
     folder,
-    'bun',
+    program,
   );
   try {
     await access(
@@ -49,8 +57,42 @@ async function bunInFolder(folder: string,): Promise<string | typeof NO_BUN> {
   catch (error: unknown) {
     if (!Error.isError(error,))
       throw error;
-    return NO_BUN;
+    return NOT_ON_PATH;
   }
+}
+
+/**
+ Finds one program on PATH.
+
+ @param program - file name looked for
+
+ @returns first path PATH holds for it, or {@link NOT_ON_PATH}
+ */
+async function programOnPath(program: string,): Promise<string | typeof NOT_ON_PATH> {
+  /**
+   The PATH value this process carries.
+   */
+  const { PATH: path = '', } = process.env;
+  /**
+   Folders searched, in PATH order.
+   */
+  const folders = path.split(delimiter,);
+  /**
+   Paths found in those folders.
+   */
+  const found = await Promise.all(
+    folders.map(function pathIn(folder,) {
+      return programInFolder({
+        folder,
+        program,
+      },);
+    },),
+  );
+  for (const candidate of found) {
+    if (candidate !== NOT_ON_PATH)
+      return candidate;
+  }
+  return NOT_ON_PATH;
 }
 
 /**
@@ -71,28 +113,43 @@ async function findStandInRuntime(): Promise<string> {
     && (wish !== 'bun'))
     throw new Error(`${STAND_IN_RUNTIME_ENV} names neither node nor bun: ${JSON.stringify(wish,)}`,);
   /**
-   The PATH value this process carries.
+   Bun's path, when PATH holds it.
    */
-  const { PATH: path = '', } = process.env;
-  /**
-   Folders searched for bun, in PATH order.
-   */
-  const folders = path.split(delimiter,);
-  /**
-   Bun paths found in those folders.
-   */
-  const found = await Promise.all(
-    folders.map(function bunPath(folder,) {
-      return bunInFolder(folder,);
-    },),
-  );
-  for (const candidate of found) {
-    if (candidate !== NO_BUN)
-      return candidate;
-  }
+  const bun = await programOnPath('bun',);
+  if (bun !== NOT_ON_PATH)
+    return bun;
   if (wish === 'bun')
     throw new Error(`${STAND_IN_RUNTIME_ENV} names bun, but bun is not on PATH`,);
   return process.execPath;
+}
+
+/**
+ Finds Node for the programs a stand-in writes for `env node`. A stand-in under
+ bun cannot take it from `process.execPath`, which names bun there.
+
+ @returns Node's path
+
+ @throws Error when a stand-in under bun finds no node on PATH
+
+ @example
+ ```ts
+ const node = await nodeProgram();
+ ```
+ */
+export async function nodeProgram(): Promise<string> {
+  /**
+   Bun's version, which only bun names.
+   */
+  const { bun, } = process.versions;
+  if (bun === undefined)
+    return process.execPath;
+  /**
+   Node's path, when PATH holds it.
+   */
+  const node = await programOnPath('node',);
+  if (node === NOT_ON_PATH)
+    throw new Error('node is not on PATH, and the programs this stand-in writes run with it',);
+  return node;
 }
 
 /**

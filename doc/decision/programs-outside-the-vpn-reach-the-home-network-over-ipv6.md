@@ -14,9 +14,10 @@ The page was **written by Claude**.
   so that the networks of the house are looked up in the main table first.
   It takes the rule away when the split tunnel is off.
 - Traffic to the internet keeps its path.
-- Installing it needs one touch of the owner's key,
-  asked for when it is built and tested.
-  With the same touch the 19 old copies of the Git program that only root can remove are deleted.
+- Installing it needed one touch of the owner's key,
+  given on 2026-12-31 at 05:13.
+  `ssh -6` reached each of the two computers of the house in 0 of 6 calls before it and in 6 of 6 calls after it.
+  The same touch deleted the 19 old copies of the Git program that only root could remove.
 
 This widens the answer of 2026-11-29,
 which covered two firewall chains and no policy rule.

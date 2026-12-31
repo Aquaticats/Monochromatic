@@ -352,7 +352,7 @@ export type TestablePackages = {
   readonly sharedInputs: readonly string[];
   /**
    The files the job itself runs and the files they import, directly or through other files, a change to which selects
-   every package. Empty until the plan reads them from the commit.
+   every package. Empty until the check chooser reads them from the commit.
    */
   readonly jobFiles: readonly string[];
   /**
@@ -364,7 +364,7 @@ export type TestablePackages = {
    */
   readonly sampleProfile?: SampleProfile;
   /**
-   Reads the file import graph of one commit, when the plan supplies it.
+   Reads the file import graph of one commit, when the check chooser supplies it.
    */
   readonly importGraphAt?: (commit: string,) => Promise<ImportGraph>;
   /**

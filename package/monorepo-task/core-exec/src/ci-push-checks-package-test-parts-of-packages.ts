@@ -7,7 +7,8 @@
  @module
  */
 
-/* oxlint-disable no-restricted-syntax/no-sync -- the plan sizes and fills shards synchronously from a few test file names, before any work starts. */
+/* oxlint-disable no-restricted-syntax/no-sync -- the check chooser sizes and fills shards synchronously from a few test
+file names, before any work starts. */
 
 import { globSync, } from 'node:fs';
 import { join, } from 'node:path';

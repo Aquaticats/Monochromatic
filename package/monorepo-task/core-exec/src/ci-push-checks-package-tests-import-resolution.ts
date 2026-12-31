@@ -2,7 +2,7 @@
  Resolving one import specifier of a package source file to the file it reads: relative paths, workspace package names
  through their manifests' `exports` and `imports`, built output mapped back to its source, and text imports.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

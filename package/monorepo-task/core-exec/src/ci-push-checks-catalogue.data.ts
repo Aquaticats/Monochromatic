@@ -2,7 +2,7 @@
  The check catalogue: every check the push-checks workflow runs, what each one reads, and the marker its record carries.
 
  The table is the program's answer to "which checks exist". The wiring round names each check's record step in the
- workflow as `record <id> <marker>`, and the plan refuses a workflow whose record steps are not these.
+ workflow as `record <id> <marker>`, and the check chooser refuses a workflow whose record steps are not these.
 
  Two kinds of entry decide what a check reads, and a check's coverage is their union:
 
@@ -11,8 +11,8 @@
  - `wholeTree` says the check reads every tracked path. No pattern can miss a path, so this is the honest spelling of a
    task that walks the tree, and it selects the check on any change at all.
 
- A folder named in `reads` brings in the dependency graph: the plan adds every package and crate folder that folder
- declares through `workspace:*` entries and Cargo `path =` entries, closing over the whole graph.
+ A folder named in `reads` brings in the dependency graph: the check chooser adds every package and crate folder that
+ folder declares through `workspace:*` entries and Cargo `path =` entries, closing over the whole graph.
 
  @module
  */
@@ -30,8 +30,8 @@ import type { PushCheck, } from './ci-push-checks-types.ts';
 /**
  The masthead the catalogue is versioned by, written into each marker.
 
- A change to how the plan decides coverage is a change to what every check covers, so it bumps every marker at once and
- no record written before the change can satisfy a record step after it.
+ A change to how the check chooser decides coverage is a change to what every check covers, so it bumps every marker at
+ once and no record written before the change can satisfy a record step after it.
  */
 const MARKER_MASTHEAD = 'ci-push-checks';
 
@@ -52,8 +52,8 @@ const ACTIONS_FOLDER = '.github/actions/';
 /**
  The shared Pants task helpers and the programs that run the composite actions.
 
- A change here reaches every job, which is why the plan names this package a shared input rather than following each
- task's dependency on it.
+ A change here reaches every job, which is why the check chooser names this package a shared input rather than following
+ each task's dependency on it.
  */
 export const MONOREPO_TASK_FOLDER = 'package/monorepo-task/';
 
@@ -165,12 +165,12 @@ export const HEAVY_LINUX_JOBS: readonly string[] = [
  The workflow was deleted on 2026-12-06, when `.github/workflows/push-checks.yml` replaced it; its two steps are the order
  this list keeps.
 
- The plan selects among these tasks and no others (owner, 2026-12-06: "Later proposal (Recommended)"), so each one is
- its own check with its own record: a red build of one package must not hold back the unit test of another.
+ The check chooser selects among these tasks and no others (owner, 2026-12-06: "Later proposal (Recommended)"), so each
+ one is its own check with its own record: a red build of one package must not hold back the unit test of another.
  */
 type FastSubsetTask = {
   /**
-   The check's id, which is also the name the plan writes its outputs under.
+   The check's id, which is also the name the check chooser writes its outputs under.
    */
   readonly id: string;
   /**
@@ -192,16 +192,16 @@ type FastSubsetTask = {
    */
   readonly task: string;
   /**
-   Whether the plan starts the task on every push, whatever changed.
+   Whether the check chooser starts the task on every push, whatever changed.
    */
   readonly alwaysRun: boolean;
   /**
    The job that runs the task, when it is not {@link HEAVY_LINUX_JOB}.
 
    The one task that reads every tracked file runs in the quick job: it reads the whole tree whatever the push touched, so
-   a documents-only push must not start a second job for it (the plan's own list of the quick job's work, and the owner's
-   "about 1 billed minute" for a documents push). The tasks that compile large crates run in the heavy Linux job of their
-   subject.
+   a documents-only push must not start a second job for it (the check chooser's own list of the quick job's work, and
+   the owner's "about 1 billed minute" for a documents push). The tasks that compile large crates run in the heavy Linux
+   job of their subject.
    */
   readonly job?: string;
 };
@@ -216,13 +216,13 @@ const TOML_EDIT_CORE_READS: readonly string[] = [
 ];
 
 /**
- The tasks of the fast subsets, as the checks the plan selects among.
+ The tasks of the fast subsets, as the checks the check chooser selects among.
 
  The build tasks come from the `Build fast subset` step and the unit tasks from the `Unit fast subset` step of
  `.github/workflows/advisory-core.yml`, in the order those steps named them before the workflow was deleted on 2026-12-06.
  `//package/container-limit/core:test:unit`
- runs on every push because the ledger it tests reads every tracked file (owner, 2026-12-06, the plan's own selection
- rule).
+ runs on every push because the ledger it tests reads every tracked file (owner, 2026-12-06, the check chooser's own
+ selection rule).
  The scanner's, the linter's and the Git wrapper's tests, and the Git wrapper fuzz sidecar's type check and the scanner's
  release build, run in the Rust tests and Rust lint checks, so their own checks are gone.
  The linter's release build stays among these tasks because no Rust check builds that profile, in a job of its own since
@@ -301,7 +301,7 @@ const FAST_SUBSET_TASKS: readonly FastSubsetTask[] = [
 
  @param task - the task as the fast subset names it
 
- @returns the check the plan selects
+ @returns the check the check chooser selects
 
  @example
  ```ts
@@ -612,8 +612,8 @@ const QUICK_CHECKS: readonly PushCheck[] = [
 /**
  The type check and the unit tests of every TypeScript package, found from the packages' own `BUILD` files.
 
- Its packages are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
- rest; it runs in its own job, which the plan splits into shards.
+ Its packages are selected one by one, so its `reads` names every package folder and the check chooser's own selection
+ decides the rest; it runs in its own job, which the check chooser splits into shards.
  */
 const PACKAGE_TEST_CHECKS: readonly PushCheck[] = [
   {
@@ -666,9 +666,9 @@ const BROWSER_TEST_CHECKS: readonly PushCheck[] = [
 /**
  Clippy and rustfmt of every Rust crate, each run through the crate's own `BUILD` targets.
 
- Its crates are selected one by one, so its `reads` names every package folder and the plan's own selection decides the
- rest; it runs in its own job, which the plan splits into shards. It reads its own shared inputs, because a run of every
- crate takes several shards' worth of runner time.
+ Its crates are selected one by one, so its `reads` names every package folder and the check chooser's own selection
+ decides the rest; it runs in its own job, which the check chooser splits into shards. It reads its own shared inputs,
+ because a run of every crate takes several shards' worth of runner time.
  */
 const RUST_LINT_CHECKS: readonly PushCheck[] = [
   {
@@ -698,7 +698,7 @@ const RUST_LINT_CHECKS: readonly PushCheck[] = [
  The tests of every Rust crate, found from the crates' own `BUILD` files.
 
  Its crates are selected one by one, so its `reads` names every package folder and the files every crate reads, and the
- plan's own selection decides the rest; it runs in its own job, which the plan splits into shards.
+ plan's own selection decides the rest; it runs in its own job, which the check chooser splits into shards.
  */
 const RUST_TEST_CHECKS: readonly PushCheck[] = [
   {
@@ -727,7 +727,8 @@ const RUST_TEST_CHECKS: readonly PushCheck[] = [
  The test tasks that need nothing but Podman, found from the packages' own `BUILD` files and run at night.
 
  Its tasks are selected one by one (`ci-push-checks-container-tests-check.ts`), so its `reads` names every package folder;
- it runs in its own job, which the plan splits into shards. No push starts it, so its record is the daily runs'.
+ it runs in its own job, which the check chooser splits into shards. No push starts it, so its record is the daily
+ runs'.
  */
 const CONTAINER_TEST_CHECKS: readonly PushCheck[] = [
   {
@@ -752,7 +753,7 @@ const CONTAINER_TEST_CHECKS: readonly PushCheck[] = [
  The fuzz and smoke tasks of the `.fuzz` packages, found from the packages' own `BUILD` files and run at night.
 
  Its tasks are selected one by one (`ci-push-checks-fuzz-check.ts`), so its `reads` names every package folder; it runs
- in its own job, which the plan splits into shards. No push starts it, so its record is the daily runs'.
+ in its own job, which the check chooser splits into shards. No push starts it, so its record is the daily runs'.
  */
 const FUZZ_CHECKS: readonly PushCheck[] = [
   {
@@ -1281,9 +1282,10 @@ const LINTER_KOTLIN_CHECKS: readonly PushCheck[] = [
  The tests of each check's crates on Windows, in a job of its own, because their Windows code compiles and runs nowhere
  else.
 
- The plan selects the crates one by one (`ci-push-checks-windows-crate-tests-selection.ts`), so a push starts a job
- although it runs on Windows, and the daily run does not. A job takes many minutes of a Windows runner, so each job's
- own parts stand in place of the shared inputs, and of the workflow and the tool lock only what the job reads counts.
+ The check chooser selects the crates one by one (`ci-push-checks-windows-crate-tests-selection.ts`), so a push starts a
+ job although it runs on Windows, and the daily run does not. A job takes many minutes of a Windows runner, so each
+ job's own parts stand in place of the shared inputs, and of the workflow and the tool lock only what the job reads
+ counts.
  */
 const WINDOWS_CRATE_TEST_CHECKS: readonly PushCheck[] = WINDOWS_CRATE_TEST_GROUPS.map(function checkOf(
   group,

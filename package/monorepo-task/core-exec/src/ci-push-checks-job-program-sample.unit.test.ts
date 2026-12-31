@@ -126,7 +126,7 @@ const MANIFESTS = await manifestsOf({
 },);
 
 /**
- What the plan reads of this checkout.
+ What the check chooser reads of this checkout.
  */
 const INPUTS = await packageInputsOf({
   commit: COMMIT,

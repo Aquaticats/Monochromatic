@@ -1,7 +1,7 @@
 /**
  The guard inspection cases of one commit, their tokens, their source anchors and the result lines their scripts print.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
@@ -271,7 +271,7 @@ async function casesOfListText({
 
  @param textAt - reads one file at one commit
 
- @param textsAt - reads many files at one commit in one answer, when the plan supplies one
+ @param textsAt - reads many files at one commit in one answer, when the check chooser supplies one
 
  @returns every case, in script and case order
 

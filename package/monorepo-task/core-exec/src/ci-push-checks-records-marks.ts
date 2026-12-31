@@ -376,7 +376,8 @@ export function recordEntriesInJobsOf({
          */
         const earlier = recorded.get(check.id,);
         // A check that actually passed at this run's head (a step without a carried pass, or one naming this head)
-        // beats the plan job's carry of an older pass; within one run the actual pass is the newest evidence.
+        // beats the check chooser job's carry of an older pass; within one run the actual pass is the newest
+        // evidence.
         if ((earlier !== undefined) && (earlier.passed === undefined)
           && (mark.passed !== undefined)) continue;
         recorded.set(
@@ -430,7 +431,7 @@ export function recordEntriesInJobsOf({
       ...(looked.length === 0 ? {} : { looked, }),
     };
     /**
-     What an earlier whole record, such as the plan job's carried pass, declared for this check.
+     What an earlier whole record, such as the check chooser job's carried pass, declared for this check.
      */
     const earlier = recorded.get(id,);
     if ((earlier !== undefined) && (earlier.passed === undefined)) continue;

@@ -15,22 +15,22 @@ import {
   lstat,
   lutimes,
   mkdir,
+  readFile,
   readdir,
   symlink,
   utimes,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { setTimeout as delay, } from 'node:timers/promises';
 
-import {
-  MS_PER_DAY,
-  MS_PER_MINUTE,
-} from '@monochromatic-dev/const-core/ts';
 import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  MS_PER_DAY,
+  MS_PER_MINUTE,
+} from '@monochromatic-dev/const-core/ts';
 
 import {
   acquireRunCommitLock,
@@ -43,6 +43,7 @@ import {
 import {
   createSandbox,
   runCli,
+  STARTED_PROCESS_FILE_ENV,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import {
@@ -128,9 +129,9 @@ const DEAD_PID = 2_147_483_647;
 const FOREIGN_NAMESPACE = 'pid:[another-namespace]';
 
 /**
- Long enough for a wrongly started detached worker to reach the stand-in.
+ Preload that records each child process the command starts in a file.
  */
-const WORKER_SETTLE_MS = 200;
+const PROCESS_RECORDER = new URL('fixture.record-a-process-start.ts', import.meta.url,).href;
 
 /**
  Name of the pending lines folder under the provider records folder.
@@ -518,9 +519,11 @@ async function machineNames(prepared: EndedRunCase,): Promise<readonly string[]>
  @returns the command's result
  */
 async function runList({
+  env = {},
   prepared,
   sandbox,
 }: {
+  readonly env?: Readonly<Record<string, string>>;
   readonly prepared: EndedRunCase;
   readonly sandbox: Sandbox;
 }) {
@@ -528,7 +531,10 @@ async function runList({
     args: ['list',],
     backendWords: ['--backend', 'gcloud',],
     cwd: prepared.work,
-    env: prepared.env,
+    env: {
+      ...prepared.env,
+      ...env,
+    },
     sandbox,
   },);
 }
@@ -1009,12 +1015,26 @@ await describe({
         const stampStands = await exists(sweepStampPath(sandbox,),);
         expect(stampStands,).toBe(true,);
         // The first command leaves the stamp fresh for the whole interval.
+        /**
+         File the second command records every process start in.
+         */
+        const startedFile = join(sandbox.home, 'started-processes.txt',);
         const second = await runList({
+          env: {
+            [STARTED_PROCESS_FILE_ENV]: startedFile,
+            NODE_OPTIONS: `--import=${PROCESS_RECORDER}`,
+          },
           prepared,
           sandbox,
         },);
         expect(second.exitCode,).toBe(0,);
-        await delay(WORKER_SETTLE_MS,);
+        expect(
+          (await readFile(startedFile, 'utf8',)).split('\n',).filter(function isSweepStart(line,) {
+            // The hidden word `startGcloudGoneRunMachineSweep` starts a worker with.
+            // Producer: src/background-sweeps-for-a-command.ts.
+            return line.includes('--internal-gcloud-gone-run-sweep',);
+          },),
+        ).toEqual([],);
         expect(await machineNames(prepared,),).toContain(`mvm-${DEAD_MACHINE}`,);
         /**
          Time older than the ten-minute interval.

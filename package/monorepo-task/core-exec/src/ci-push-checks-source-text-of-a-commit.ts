@@ -2,7 +2,7 @@
  The texts of one commit's source files for the package tests check's import graph: read from the checkout's disk when
  it matches the commit, or from the commit's own blobs in batches under the runner's output cap.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

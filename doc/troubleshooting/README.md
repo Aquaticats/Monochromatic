@@ -449,6 +449,7 @@ Found while choosing meow's cache key hash and measuring it on a second machine:
 
 ### Symphonia
 
+- [`syom` writes an M4A length that hides the SL descriptor](syom-m4a-decoder-length-hides-the-sl-descriptor.md)
 - [Symphonia 0.6.1 plays the AAC lead-in and tail padding of an MP4 or M4A file](symphonia-aac-in-mp4-plays-lead-in-and-tail-padding.md)
 - [Symphonia 0.6.1 lands a backward Matroska seek without a usable cue far after the place](symphonia-matroska-backward-seek-without-cue-lands-far-after-the-place.md)
 - [Symphonia 0.6.1 lands an ADPCM WAV or AIFF seek after the end of the file](symphonia-adpcm-seek-lands-after-the-end-of-a-wav-or-aiff.md)

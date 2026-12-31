@@ -12,12 +12,12 @@
 import { execFile, } from 'node:child_process';
 import { promisify, } from 'node:util';
 
-import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 
 import { RETIRED_LOCAL_BEAM_GCLOUD_BACKEND_KIND, } from '../dist/final/node/index.mjs';
 

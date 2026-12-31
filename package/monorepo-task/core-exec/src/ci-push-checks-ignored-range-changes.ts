@@ -6,7 +6,7 @@
  compare a manifest version with a runtime answer, and the repository linter and forbidden-strings scan read Markdown
  and the whole tree, both always run and left untouched.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
@@ -97,7 +97,7 @@ export function isChangelogPath(path: string,): boolean {
 
  @param textAt - reads one file's text at one commit, empty when that commit holds none
 
- @param textsAt - reads many files of one commit at once, when the plan supplies one
+ @param textsAt - reads many files of one commit at once, when the check chooser supplies one
 
  @returns the version-only manifests and changelogs in the range
 
@@ -203,7 +203,7 @@ export function ignoredPathsOfAnyCheck({
 
  @param textAt - reads one file's text at one commit, empty when that commit holds none
 
- @param textsAt - reads many files of one commit at once, when the plan supplies one
+ @param textsAt - reads many files of one commit at once, when the check chooser supplies one
 
  @returns every version-only manifest and changelog path
 

@@ -2,9 +2,9 @@
  The task loop of the heavy Linux jobs: which checks it runs in each, in what order, and what a failure does to the tasks
  after it.
 
- The loop is the plan's own answer to the fast subsets. The replaced `advisory-core.yml` wrote one task line per task
- into a step, and the runner runs a Linux step that names no shell as `bash -e`, so a failing task ended the step and the
- tasks after it never started (run 46257259129,
+ The loop is the check chooser's own answer to the fast subsets. The replaced `advisory-core.yml` wrote one task line
+ per task into a step, and the runner runs a Linux step that names no shell as `bash -e`, so a failing task ended the
+ step and the tasks after it never started (run 46257259129,
  `doc/troubleshooting/github-actions-implicit-bash-stops-at-the-first-failure.md`). Every case here drives a stand-in task
  runner, so what is checked is the loop itself and not a copy of it.
 
@@ -122,10 +122,10 @@ await describe({
           },
         },),
         it({
-          name: 'runs only the tasks the plan selected, in the list\'s own order whatever order the plan names them in',
+          name: 'runs only the tasks the check chooser selected, in the list\'s own order whatever order the check chooser names them in',
           fn: async () => {
             /**
-             The first two tasks, which the plan selects in the other order below.
+             The first two tasks, which the check chooser selects in the other order below.
              */
             const first = TASKS[0]?.id ?? '';
             const second = TASKS[1]?.id ?? '';

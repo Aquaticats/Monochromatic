@@ -22,6 +22,20 @@ and a scan started outside that workflow reads the same record through the run l
 (owner's answer of 2026-12-06,
 the plan's round five,
 "Quick + heavy job (Recommended)").
+Amended 2026-12-31:
+the scan no longer asks whether its commit descends from the one it was handed,
+because the workflow has settled that with the history at hand
+(owner's answer of 2026-12-31,
+"1").
+Since 2026-12-25 the scan runs in a job of its own,
+which holds the two commits and no history between them.
+Git answers the question with "no" there,
+so every push to `main` scanned the whole tree,
+which this page rejects:
+between 67 and 198 seconds each in the twelve runs read.
+Nothing was red,
+and one notice in the log was the only sign.
+A scan that reads the run list itself still asks the question.
 The `validated-tree-watermark-v1` marker below still stands:
 a candidate's own committed copy of the workflow must carry it,
 so a revision whose push runs scanned only their own range can never be a baseline.

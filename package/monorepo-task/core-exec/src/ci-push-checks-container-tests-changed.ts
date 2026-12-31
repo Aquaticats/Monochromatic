@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
 /**
- The step of the container tests check of `.github/workflows/push-checks.yml`: the tasks the plan selected, this matrix
- job's part of them run.
+ The step of the container tests check of `.github/workflows/push-checks.yml`: the tasks the check chooser selected,
+ this matrix job's part of them run.
 
  The work is `ci-push-checks-container-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, which
  holds task addresses, the job's `SHARD` and the time the job may keep starting tasks, `START_LIMIT_MINUTES`, which the
@@ -90,8 +90,8 @@ async function runContainerTestsStep(): Promise<void> {
     packages: requiredEnvironment('PACKAGES',),
     shard,
   },);
-  // The plan starts this job only for tasks to run and never more jobs than packages, so an empty job means the list was
-  // lost on the way. Passing it would record that nothing is red.
+  // The check chooser starts this job only for tasks to run and never more jobs than packages, so an empty job means
+  // the list was lost on the way. Passing it would record that nothing is red.
   if (addresses.length === 0) {
     failWith({
       message: '::error::PACKAGES names no task for this shard, so nothing would be run; the plan step writes the list',

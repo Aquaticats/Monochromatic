@@ -2,7 +2,7 @@
 
 /**
  The task loop of the heavy Linux jobs of `.github/workflows/push-checks.yml`: a step that runs the build and unit tasks the
- catalogue gives its job and the plan selected, in the catalogue's order, and publishes which of them passed.
+ catalogue gives its job and the check chooser selected, in the catalogue's order, and publishes which of them passed.
 
  The loop itself, and what a failure does to the rest of the list, is `ci-push-checks-heavy-linux-logic.ts` beside this
  file; this entry reads the runner's `GITHUB_JOB` and the step's two other variables and gives the loop their answers.
@@ -67,7 +67,7 @@ async function runOneTask(task: SubsetTask,): Promise<number> {
 }
 
 /**
- Runs the tasks of this job that the plan selected.
+ Runs the tasks of this job that the check chooser selected.
 
  @throws {@link StepExitError} With status 1 when any selected task failed
 
@@ -86,7 +86,7 @@ async function runHeavyLinuxStep(): Promise<void> {
    */
   const tasks = loopTasksOfJob({ job, },);
   /**
-   The tasks the plan selected, in the loop's own order.
+   The tasks the check chooser selected, in the loop's own order.
    */
   const selected = selectedTasksOf({
     tasks,

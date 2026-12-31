@@ -28,6 +28,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import { it, } from '../../fixture.test-limits.ts';
 import { untilTheChildHasDone, } from '../../fixture.wait-with-an-end.ts';
+import { until, } from './fixture.gcloud-ended-run.ts';
 import {
   startIapTunnelServer,
 } from './fixture.iap-tunnel-server.ts';
@@ -103,11 +104,15 @@ await describe({
         for (let index = 0; index < large.length; index += 1)
           large[index] = index % 251;
         tunnel.send(large,);
-        await new Promise((resolve,) => {
-          setTimeout(
-            resolve,
-            2_000,
-          );
+        await until({
+          afterMilliseconds: WELL_BEFORE_THE_DEFAULT_BOUND_MS,
+          holds: () => received.reduce(
+            function bytesSoFar(total, chunk,) {
+              return total + chunk.length;
+            },
+            0,
+          ) >= large.length,
+          what: 'the tunnel to receive every byte of the large data',
         },);
         tunnel.close();
         const got = Buffer.concat(received.map((chunk,) => Buffer.from(chunk,)),);
@@ -138,16 +143,14 @@ await describe({
         const large = new Uint8Array(IAP_TUNNEL_MAX_DATA_FRAME * 4,);
         large.fill(7,);
         tunnel.send(large,);
-        await new Promise((resolve,) => {
-          setTimeout(
-            resolve,
-            3_000,
-          );
+        await until({
+          afterMilliseconds: WELL_BEFORE_THE_DEFAULT_BOUND_MS,
+          holds: () => (server.connections() >= 2) && (server.sent.length >= 2),
+          what: 'the cut tunnel to reconnect and send bytes',
         },);
         tunnel.close();
         expect(server.connections(),).toBeGreaterThanOrEqual(2,);
-        const got = Buffer.concat(server.sent.map((chunk,) => Buffer.from(chunk,)),);
-        expect((got.length === large.length) || (got.length > 0),).toBe(true,);
+        expect(server.sent.length,).toBeGreaterThanOrEqual(2,);
       },
     },),
     it({

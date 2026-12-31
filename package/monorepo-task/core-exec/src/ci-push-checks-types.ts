@@ -2,9 +2,9 @@
  The words `package/monorepo-task/core-exec/src/ci-push-checks-*` share: what a check is, what the program reads, and
  what it decides for one check.
 
- The plan program runs inside the push-checks workflow right after checkout, on the runner's own Node and with no
- dependency installed, so every module it loads imports `node:` builtins only. The lint check runs after `pants-setup`
- has installed the workspace dependencies, so the workflow permission parser beside it may import `yaml`.
+ The check chooser program runs inside the push-checks workflow right after checkout, on the runner's own Node and with
+ no dependency installed, so every module it loads imports `node:` builtins only. The lint check runs after
+ `pants-setup` has installed the workspace dependencies, so the workflow permission parser beside it may import `yaml`.
 
  @module
  */
@@ -81,7 +81,7 @@ export type CheckPlatform = 'linux' | 'macos' | 'windows';
  Which job of the workflow runs a check.
 
  A quick check runs in the one job that holds the single checkout; a heavy check runs in a job the workflow starts only
- when the plan selects it.
+ when the check chooser selects it.
  */
 export type CheckTier = 'quick' | 'heavy';
 
@@ -113,15 +113,15 @@ export type WorkflowEventName =
  under that folder. A pattern ending in a folder separator reads everything under that folder. A package or crate folder
  named in `reads` brings in the folders its manifests declare, so a change to a dependency selects the check too.
 
- `wholeTree` says the check reads every tracked path, which no pattern can miss. `alwaysRun` says the plan starts it
- whatever changed, for the one unit task the plan's own decision names.
+ `wholeTree` says the check reads every tracked path, which no pattern can miss. `alwaysRun` says the check chooser
+ starts it whatever changed, for the one unit task the check chooser's own decision names.
 
  `marker` is the handshake a record must carry: it is bumped in the same commit as any change to `reads`, `wholeTree`, or
  what the check's own steps run, and a record written under an older marker never satisfies a newer one.
  */
 export type PushCheck = {
   /**
-   The name the plan writes its outputs under.
+   The name the check chooser writes its outputs under.
    */
   readonly id: string;
   /**
@@ -137,7 +137,7 @@ export type PushCheck = {
    */
   readonly platform: CheckPlatform;
   /**
-   The name of the workflow job the plan selects, as `jobs.<id>` writes it.
+   The name of the workflow job the check chooser selects, as `jobs.<id>` writes it.
    */
   readonly job: string;
   /**
@@ -153,7 +153,7 @@ export type PushCheck = {
    */
   readonly wholeTree: boolean;
   /**
-   Whether the plan starts the check on every push, whatever changed.
+   Whether the check chooser starts the check on every push, whatever changed.
    */
   readonly alwaysRun: boolean;
   /**
@@ -177,7 +177,7 @@ export type PushCheck = {
 //region The words the decision is written in
 
 /**
- What a program that the plan runs answered.
+ What a program that the check chooser runs answered.
 
  The program is named once by the caller, so a refusal can never be retried as though the caller had asked twice. A
  program that cannot be started at all refuses with an error instead of an answer, because that is a different fact from
@@ -308,8 +308,8 @@ export type ChangedPaths = {
  The plan's answer for one check: what a workflow step writes into `GITHUB_OUTPUT`.
 
  `fail` carries the one case where a check must be reported rather than run: a heavy check whose record could not be
- read. The plan does not fail the job itself, because a red plan step would skip every job behind it; it names the check
- whose record is unreadable and the last job turns that into the run's status.
+ read. The check chooser does not fail the job itself, because a red plan step would skip every job behind it; it names
+ the check whose record is unreadable and the last job turns that into the run's status.
  */
 export type CheckDecision = {
   /**
@@ -337,8 +337,8 @@ export type CheckDecision = {
    */
   readonly fail: boolean;
   /**
-   The state token the plan job's carry record step writes for this check on a push to main, or an empty string when
-   it writes none.
+   The state token the check chooser job's carry record step writes for this check on a push to main, or an empty
+   string when it writes none.
 
    A pass observed at this head carries `passed=<head>`; a check that runs, or one another system defers, carries its
    last observed pass with `passed=<commit>` and `passedAt=<seconds>` so the pass survives any number of later pushes.

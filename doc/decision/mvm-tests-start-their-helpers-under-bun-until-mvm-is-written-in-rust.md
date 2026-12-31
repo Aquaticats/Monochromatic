@@ -22,6 +22,22 @@ The page was **written by Claude**.
   no date was given.
 - Nothing else takes this as a reason to depend on Bun.
 
+## What differs between Bun and Node here
+
+The first whole run under Bun had one red test of 289 files:
+`a-gcloud-listing-starts-the-processes-it-needs.unit.test.ts` counts programs through `NODE_OPTIONS=--import=…`,
+which Bun does not load.
+Its stand-in stays under Node.
+Told that this is a feature only Node has,
+the owner answered on 2026-12-31 at about 04:12:
+
+> yes,
+> I was talking about things like this.
+
+A test that only sees less under Bun could also stay green and prove nothing.
+So the suite is to run with its helpers under Node every night as well,
+which also keeps the way back to Node open.
+
 ## What it rests on
 
 One start of the `ssh` helper on the owner's computer,

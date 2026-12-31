@@ -65,7 +65,7 @@ const changedPaths = new Set<string>(
 );
 
 /**
- The range the plan reads from the carried pass: every path the sixty pushes between it and the head changed.
+ The range the check chooser reads from the carried pass: every path the sixty pushes between it and the head changed.
  */
 const RANGE_FROM_BASE: ChangedPaths = {
   start: BASE,
@@ -135,10 +135,10 @@ function jobAnswersFor({ decisions, }: { readonly decisions: readonly CheckDecis
     outcomesByJob.set(check.job, outcomes,);
   }
   /**
-   The plan job's own answer, which writes the plan's outputs and runs no check.
+   The check chooser job's own answer, which writes the plan's outputs and runs no check.
    */
   const plan: JobAnswer = {
-    job: 'plan',
+    job: 'choose-checks',
     result: 'success',
     outputs: {},
   };
@@ -156,7 +156,7 @@ function jobAnswersFor({ decisions, }: { readonly decisions: readonly CheckDecis
   const other = allJobs()
     .map(function answerOfJob(job: string,): JobAnswer {
       /**
-       The check outcomes this job published, when the plan selected any check of it.
+       The check outcomes this job published, when the check chooser selected any check of it.
        */
       const outcomes = outcomesByJob.get(job,);
       if (outcomes === undefined) {
@@ -221,7 +221,7 @@ await describe({
             expect(planned.length,).toBeGreaterThan(0,);
             for (const decision of planned) expect(decision.start,).toBe(BASE,);
             /**
-             The newest run's plan lines, which the plan job's outputs hold.
+             The newest run's plan lines, which the check chooser job's outputs hold.
              */
             const planLines = [...outputLinesOf({
               event: 'push',
@@ -280,13 +280,13 @@ await describe({
               outputs: {},
             };
             /**
-             The run's answer for a cancelled quick job beside the plan job that wrote the plan.
+             The run's answer for a cancelled quick job beside the check chooser's job that wrote the plan.
              */
             const cancelled = verdictOf({
               input: {
                 plan: {},
                 jobs: [{
-                  job: 'plan',
+                  job: 'choose-checks',
                   result: 'success',
                   outputs: {},
                 }, cancelledQuick, ...skipped,],

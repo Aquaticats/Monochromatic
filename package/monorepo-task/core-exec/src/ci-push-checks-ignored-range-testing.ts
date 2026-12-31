@@ -7,7 +7,10 @@
  @module
  */
 
-export { EXCLUDE_GAMES, } from './ci-repository-paths.ts';
+export {
+  EXCLUDE_GAMES,
+  GAME_FILES_GLOB,
+} from './ci-repository-paths.ts';
 export {
   changedPathsOf,
   treePathsOf,

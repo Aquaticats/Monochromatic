@@ -39,4 +39,4 @@ export {
   harnessRoutesOf,
   pageFoldersOf,
 } from './ci-push-checks-browser-tests-suite-needs.ts';
-export { packageInputsOf, } from './ci-push-checks-plan-package-inputs.ts';
+export { packageInputsOf, } from './ci-push-checks-chooser-package-inputs.ts';

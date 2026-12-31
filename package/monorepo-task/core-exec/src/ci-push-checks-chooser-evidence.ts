@@ -10,9 +10,9 @@ import type {
 } from './ci-push-checks-decision.ts';
 import { fixedCheckCoverageOf, } from './ci-push-checks-fixed-check-coverage.ts';
 import { nightlyEvidenceOf, } from './ci-push-checks-nightly-decision.ts';
-import { nothingToRead, } from './ci-push-checks-plan-defaults.ts';
-import type { PlanIgnoredChanges, } from './ci-push-checks-plan-ignored-range-changes.ts';
-import type { PlanInput, } from './ci-push-checks-plan.ts';
+import { nothingToRead, } from './ci-push-checks-chooser-defaults.ts';
+import type { PlanIgnoredChanges, } from './ci-push-checks-chooser-ignored-range-changes.ts';
+import type { PlanInput, } from './ci-push-checks-chooser.ts';
 import {
   type ChangedPaths,
   type PushCheck,
@@ -37,7 +37,7 @@ export const NO_RECORD: RecordState = { kind: 'absent', };
 
  @param check - the check being decided
 
- @param input - the plan's own input
+ @param input - the check chooser's own input
 
  @param requestChanged - the range of a request's cumulative comparison, or no range when it has no base
 

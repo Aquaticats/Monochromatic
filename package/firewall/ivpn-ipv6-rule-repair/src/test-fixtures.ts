@@ -16,6 +16,7 @@ import {
   chainsOfBuild,
   type ClientBuild,
 } from './client-build-fixture.ts';
+import { runIpRuleCommand, } from './policy-rules-fixture.ts';
 
 /**
  The first position of a chain, which `-I` and `-R` count from and a rule list indexes from zero.
@@ -30,6 +31,9 @@ export type FakeFirewall = Readonly<{
   lines: string[];
   commands: string[];
   setBuild: (build: ClientBuild,) => void;
+  clearChains: () => void;
+  setPolicyRules: (rules: readonly string[],) => void;
+  policyRules: () => readonly string[];
   setDefaultRoute: (device: string,) => void;
   clearDefaultRoute: () => void;
   rebuildBefore: (
@@ -141,6 +145,13 @@ export function fakeFirewall({
    */
   const state = {
     routes: 'default via fe80::1 dev wlan0 proto ra metric 1024\n',
+    rules: [
+      '0:\tfrom all lookup local',
+      '32764:\tfrom all lookup main suppress_prefixlength 0 proto 202',
+      '32765:\tfrom all fwmark 0xca6c lookup ivpn-exclude-tbl',
+      '32766:\tfrom all lookup main',
+      '32767:\tfrom all lookup default',
+    ],
   };
 
   /**
@@ -223,6 +234,16 @@ export function fakeFirewall({
       load,
     },);
     if (words[0] === '/usr/sbin/ip') {
+      /**
+       What the stand-in answers for an `ip -6 rule` command, when it is one.
+       */
+      const rulesAnswer = runIpRuleCommand(
+        {
+          words,
+          state,
+        },
+      );
+      if (rulesAnswer.found) return rulesAnswer.value;
       return answer({
         ok: true,
         text: state.routes,
@@ -355,6 +376,15 @@ export function fakeFirewall({
     lines,
     commands,
     setBuild: load,
+    clearChains: function clearChains(): void {
+      chains.clear();
+    },
+    setPolicyRules: function setPolicyRules(rules,): void {
+      state.rules = [...rules,];
+    },
+    policyRules: function policyRules(): readonly string[] {
+      return [...state.rules,];
+    },
     setDefaultRoute: function setDefaultRoute(device,): void {
       state.routes = `default via fe80::1 dev ${device} proto ra metric 1024\n`;
     },

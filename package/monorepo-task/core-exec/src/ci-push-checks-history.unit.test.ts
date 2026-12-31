@@ -1,10 +1,10 @@
 /**
- The history the record store needs: a shallow checkout, deepened to the oldest run the plan may read.
+ The history the record store needs: a shallow checkout, deepened to the oldest run the check chooser may read.
 
  The checkout here is made the way the workflow makes it (a depth-one clone filtered to `blob:none`, then the workflow's
- own `git fetch` of `main`, read out of `.github/workflows/push-checks.yml` and run as written), and the plan runs as the
- workflow runs it, from the checked-in source. Every commit is real and every range the plan names is a range Git
- computed; only `gh` is a stand-in.
+ own `git fetch` of `main`, read out of `.github/workflows/push-checks.yml` and run as written), and the check chooser
+ runs as the workflow runs it, from the checked-in source. Every commit is real and every range the check chooser names
+ is a range Git computed; only `gh` is a stand-in.
 
  Push-checks run 47677233709 fired all fourteen heavy record steps, and the plan of every run before this suite printed
  "0 run(s) read", because a depth-one checkout answers `git merge-base --is-ancestor` for a commit behind its boundary
@@ -38,7 +38,7 @@ import {
   runsAnswerOf,
   STAND_IN_GH,
   workflowFetchArguments,
-} from './ci-push-checks-plan-fixture.ts';
+} from './ci-push-checks-chooser-fixture.ts';
 import {
   CHECK_CATALOGUE,
   type ProgramRunner,
@@ -49,7 +49,7 @@ import {
 /**
  The step under test, run as the workflow runs it.
  */
-const PROGRAM = join(import.meta.dirname, 'ci-push-checks.ts',);
+const PROGRAM = join(import.meta.dirname, 'choose-which-checks-a-push-needs.ts',);
 
 /**
  The sentinel a run that refuses must leave the output file with: a refusal writes no line at all.
@@ -57,7 +57,8 @@ const PROGRAM = join(import.meta.dirname, 'ci-push-checks.ts',);
 const OUTPUT_SENTINEL = 'previous=value\n';
 
 /**
- The workflow file the plan lists its past runs under, which the plan is told instead of reading GitHub's own reference.
+ The workflow file the check chooser lists its past runs under, which the plan is told instead of reading GitHub's own
+ reference.
  */
 const WORKFLOW_FILE = 'push-checks.yml';
 
@@ -196,7 +197,7 @@ type FixtureCommit = {
 };
 
 /**
- A source repository, the depth-one clone of it the plan runs in, and the two stand-in pieces a run reads.
+ A source repository, the depth-one clone of it the check chooser runs in, and the two stand-in pieces a run reads.
  */
 type Fixture = AsyncDisposable & {
   /**
@@ -204,7 +205,7 @@ type Fixture = AsyncDisposable & {
    */
   readonly folder: string;
   /**
-   The checkout the plan runs in, which is the depth-one clone.
+   The checkout the check chooser runs in, which is the depth-one clone.
    */
   readonly checkout: string;
   /**
@@ -253,7 +254,7 @@ async function createFixture({
    */
   const source = join(folder, 'source',);
   /**
-   The depth-one clone the plan runs in.
+   The depth-one clone the check chooser runs in.
    */
   const checkout = join(folder, 'checkout',);
   /**
@@ -554,7 +555,7 @@ const HOURS_BEFORE_THE_PREVIOUS_RUN = 1;
 /**
  One daily run of the plan.
 
- @param fixture - the fixture whose clone the plan runs in
+ @param fixture - the fixture whose clone the check chooser runs in
 
  @param head - the commit the run validates
 
@@ -654,7 +655,7 @@ await describe({
             expect(run.stderr.includes('::error::',),).toBe(false,);
             expect(run.status,).toBe(0,);
             /**
-             What the clone's history holds after the plan deepened it.
+             What the clone's history holds after the check chooser deepened it.
              */
             const held = await gitIn({
               folder: fixture.folder,

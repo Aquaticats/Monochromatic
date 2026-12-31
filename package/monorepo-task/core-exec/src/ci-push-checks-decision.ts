@@ -24,7 +24,7 @@ import {
   WHOLE_TREE_START,
 } from './ci-push-checks-types.ts';
 
-//region The kinds of run the plan decides for
+//region The kinds of run the check chooser decides for
 
 /**
  The kind of run a check is being decided for.
@@ -39,8 +39,8 @@ import {
 export type RunKind = 'push-main' | 'push-other' | 'request' | 'schedule' | 'dispatch';
 
 /**
- What the plan knows about one check when it decides: the store's answer, and what the check reads out of the range the
- store's answer anchors.
+ What the check chooser knows about one check when it decides: the store's answer, and what the check reads out of the
+ range the store's answer anchors.
 
  `coverage` is absent exactly when no range could be anchored, which is what a check with no record looks like before its
  first pass.
@@ -56,7 +56,7 @@ export type CheckEvidence = {
   readonly coverage?: CheckCoverage;
 };
 
-//endregion The kinds of run the plan decides for
+//endregion The kinds of run the check chooser decides for
 
 //region The words a reason line is built from
 
@@ -101,7 +101,7 @@ export function recordInstructionOf({
 //region The rule
 
 /**
- One check's answer, from the kind of run and what the plan knows about it.
+ One check's answer, from the kind of run and what the check chooser knows about it.
 
  @param check - the check being decided
 

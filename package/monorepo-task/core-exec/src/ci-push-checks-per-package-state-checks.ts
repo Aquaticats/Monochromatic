@@ -1,9 +1,9 @@
 /**
  The checks whose record step keeps a state token, the packages that are red, and how each joins its shards' tokens.
 
- Every reader and writer of that state asks here: the plan job's carry step, which must carry the token with a passed
- check or the next plan calls the record malformed and runs everything, and the record reader, which joins the parts of a
- sharded run.
+ Every reader and writer of that state asks here: the check chooser job's carry step, which must carry the token with
+ a passed check or the next plan calls the record malformed and runs everything, and the record reader, which joins the
+ parts of a sharded run.
 
  @module
  */
