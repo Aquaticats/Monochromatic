@@ -54,6 +54,11 @@
       "verify.container": "its steps before the tests make the release build and run Clippy on it"
     }
   },
+  "package/music-player/truepeak-core": {
+    "rust-tests-for-release": {
+      "test": "the meter filter test holds its time limit only in an optimized build, until the release runs check the speed of this crate"
+    }
+  },
   "package/pnpm-shadow/cli": {
     "rust-windows-clippy": "Unix only by design: src/lib.rs stops a Windows build with compile_error!"
   },

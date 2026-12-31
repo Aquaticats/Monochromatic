@@ -1,10 +1,8 @@
 # `unsafe` in the AAC decoder
 
-**Last audited**:
-2026-12-31 (moved from the shared crate's vendor folder;
+The last audit was on 2026-12-31 (moved from the shared crate's vendor folder;
 edition 2024 explicit blocks for all unsafe functions).
-**Policy**:
-`unsafe` exists for two purposes only:
+Here `unsafe` exists for two purposes only:
 explicit SIMD intrinsics and filling freshly allocated capacity without a zero fill.
 There is no FFI,
 no `transmute`,
@@ -28,13 +26,13 @@ The scalar function is also the fallback on every CPU without the ISA.
 The two obligations,
 and how they are discharged:
 
-1. **The ISA is present.**
+1. The ISA is present:
    AVX is detected at runtime once with `is_x86_feature_detected!`,
    cached in the plan or a `OnceLock`,
    and every call into a `#[target_feature]` function sits behind that flag.
    SSE2 and NEON are baseline on x86-64 and AArch64 respectively.
-2. **Every access is in bounds.**
-   Operands are fixed-size arrays or slices the safe dispatcher re-bounds to the
+2. Every access is in bounds:
+   operands are fixed-size arrays or slices the safe dispatcher re-bounds to the
    exact length the kernel reads immediately before the call.
    Pointer offsets are functions of loop counters and those lengths,
    never of stream data.

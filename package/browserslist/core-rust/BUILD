@@ -2327,8 +2327,14 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    args=[
+        "nextest",
+        "run",
+        "-E",
+        "not test(/^how_fast_a_first_question_is::/)",
+    ],
+    # The speed tests run with these until the release runs of this program check its speed.
+    execution_dependencies=[":sources", "//:gitignore", ":test.speed"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
@@ -2485,12 +2491,21 @@ adhoc_tool(
     log_output=True,
 )
 
-# task //package/browserslist/core-rust:test:debug
+# task //package/browserslist/core-rust:test:speed
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
+# These tests measure what a user gets, so they are the only ones compiled for release.
 adhoc_tool(
-    name="test.debug",
+    name="test.speed",
     runnable="//:cargo",
-    args=["nextest", "run"],
+    args=[
+        "nextest",
+        "run",
+        "--release",
+        "--test",
+        "command_line_program",
+        "-E",
+        "test(/^how_fast_a_first_question_is::/)",
+    ],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

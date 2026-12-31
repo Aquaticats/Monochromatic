@@ -912,12 +912,10 @@ Core regression coverage:
 Use Pants targets when editing this crate.
 Direct `cargo` commands drift from the repo task contracts and should not be used for normal iteration.
 
-- Fast tests:
-   `pants --no-pantsd export-codegen //package/forbidden-strings/core:test.debug`.
+- Tests:
+   `pants --no-pantsd export-codegen //package/forbidden-strings/core:test`.
 - Debug build:
    `pants --no-pantsd export-codegen //package/forbidden-strings/core:build.debug`.
-- Release test gate:
-   `pants --no-pantsd export-codegen //package/forbidden-strings/core:test`.
 - Lint gates before declaring a milestone done:
    `pants --no-pantsd run //:lint.monochromatic-lint -- package/forbidden-strings/core` and
    `pants --no-pantsd export-codegen //package/forbidden-strings/core:lint.clippy`.

@@ -6846,6 +6846,9 @@ because it measures what a user gets;
 one of the words of its name is `bench`,
 `limits`,
 `speed` or `timing`.
+A crate whose speed tests need the optimised program has them in a `test.speed` task of their own,
+which compiles only those test programs,
+and its `test` task leaves them out.
 A task with another reason,
 such as tests that start the release build their job makes anyway,
 has an entry by its name in the list of excuses,
