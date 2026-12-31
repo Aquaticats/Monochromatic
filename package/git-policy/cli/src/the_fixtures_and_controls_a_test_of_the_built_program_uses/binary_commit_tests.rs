@@ -1391,7 +1391,12 @@ fn a_verdict_waits_until_a_running_git_maintenance_of_the_repository_has_ended()
     let mut planted: Vec<GitProcessAtWork> = Vec::new();
     while began.elapsed() < TEMPORARY_PACK_PATIENCE {
         planted = git_processes_at_work_in(repo.as_path());
-        if !planted.is_empty() {
+        // A program that has only just started shows an empty command line for a moment,
+        // so the wait ends when the maintenance run itself is seen, not at the first process.
+        if planted
+            .iter()
+            .any(|process| return process.command_line.contains("maintenance"))
+        {
             break;
         }
         std::thread::sleep(Duration::from_millis(1));
