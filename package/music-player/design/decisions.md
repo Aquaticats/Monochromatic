@@ -7642,3 +7642,26 @@ the backup switched off.
 It loses the settings with every new phone,
 and [Android's page on backups](https://developer.android.com/identity/data/autobackup)
 says that on devices of some makers `android:allowBackup="false"` does not stop a transfer from one device to another.
+
+### D213. The end goal is complete unification, and the words of the generator's license exception (2026-12-31T12:32:31-05:00)
+
+Asked whether what holds the screens together on Android stays handwritten,
+the owner answered:
+"Generate the whole window too.
+The end goal is complete unification."
+So nothing about the player is to be written twice in the end:
+the screens and the window come from the desktop's `.slint` files through the generator (D211),
+and the logic under them from shared Rust crates.
+The way there is
+[the generator's plan](../../../doc/planning/compose-screens-from-slint-files.md),
+which the owner chose with this change.
+
+The owner also chose these words for the exception to the GPL,
+modeled on Bison's:
+
+> As an additional permission under section 7 of the GNU General Public License version 3,
+> you may convey a work that contains output of compose-from-slint,
+> including the support files it copies into that output,
+> changed or unchanged,
+> under terms of your choice,
+> so long as that work is not itself a program that generates screens from those support files.

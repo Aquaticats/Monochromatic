@@ -3,7 +3,10 @@
 Written by Claude on 2026-12-31.
 The owner decided that the generator is built and what it has to respect
 ([D211](../../package/music-player/design/decisions.md));
-the rest of this page is a proposal the owner has not confirmed.
+on the same day the owner chose this plan with the whole window in it:
+"Generate the whole window too.
+The end goal is complete unification."
+(D213).
 
 ## What it is for
 
@@ -36,6 +39,7 @@ In short:
   Material 3's default takes its place,
   never Slint's.
 - The license is the GPL with an exception for what the generator writes and for the code its output calls.
+  D213 has its words.
 
 ## What stands already
 
@@ -233,11 +237,23 @@ as the repository's other Rust programs do.
 6.  The controls,
     the menu and the messages.
 
-What holds the screens together on Android,
-such as the panes and the way between them,
-stays handwritten.
-Generating the whole window would bring the desktop's way of doing that along,
-for no gain on a phone.
+7.  The whole window:
+    the panes,
+    the way between them and the fold come from the shared files too.
+    Until then Android's handwritten frame holds the generated screens.
+    Two things are Android's own and have to be told to the shared window:
+    the back gesture,
+    whose movement follows the finger,
+    and where the fold is.
+    The shared window builds only the arrangement that shows;
+    the desktop keeps both alive today,
+    which would cost a phone twice.
+
+When the last step is done,
+no screen is written by hand on Android.
+The end is complete unification,
+so the logic under the screens goes the same way beside this,
+through the shared crates.
 
 Each screen lands by itself:
 the generated one comes in,
@@ -266,7 +282,7 @@ and the places with Slint's own colors.
   such as "Open" on Android and "Open folder" on the desktop.
   Each becomes a condition in a shared file,
   and many of them would undo the point.
-- The words of the license exception.
+
 
 ## Who looked at it
 
