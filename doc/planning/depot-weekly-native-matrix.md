@@ -14,7 +14,7 @@ Source plan:
 Admission:
 [the admission ledger](depot-admission-ledger.md).
 Registration evidence:
-[the registration control](../audit/depot-registration-control-2026-10-18.evidence.json).
+the registration control (removed file `depot-registration-control-2026-10-18.evidence.json`).
 
 ## Purpose
 

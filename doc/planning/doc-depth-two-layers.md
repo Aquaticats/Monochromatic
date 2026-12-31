@@ -530,7 +530,7 @@ Flagged as open question `OQ-1`.
 
 Evidence archives stay frozen under every branch (assumption 8).
 The pinned GitHub blob URLs inside them (e.g.
-`blob/main/doc/audit/depot-source-identity-controls-2026-10-17.evidence.json`) will 404 after the move;
+`blob/main/doc/audit/depot-source-identity-controls-2026-10-17.evidence.json` (removed)) will 404 after the move;
 the companion `.md` carries the note.
 
 ### Q9, batching

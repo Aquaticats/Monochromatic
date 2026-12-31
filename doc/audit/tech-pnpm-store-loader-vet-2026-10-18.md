@@ -180,7 +180,7 @@ Each constraint lists its measured source.
     esbuild,
     wasm font packages),
     `allowBuilds` list,
-    napi incident record [depot-git-host-failure evidence](depot-git-host-failure-mapping-2026-10-17.evidence.json)
+    napi incident record depot-git-host-failure evidence (removed file `depot-git-host-failure-mapping-2026-10-17.evidence.json`)
     and [napi-loader troubleshooting](../troubleshooting/napi-loader-bundled-out-of-package.md).
 3.  Supply-chain policy keeps effect:
     `.pnpmfile.mjs` substitution,

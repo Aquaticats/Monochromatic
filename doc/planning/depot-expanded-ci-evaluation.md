@@ -39,7 +39,7 @@ while the [GitHub runner catalog](https://depot.dev/docs/github-actions/runner-t
 lists Windows and Apple Silicon Mac compute.
 Developer makes Depot Windows available;
 Mac eligibility starts with Startup
-([current eligibility and allowance sources](../audit/depot-included-allowance-2026-10-18.evidence.json);
+(current eligibility and allowance sources (removed file `depot-included-allowance-2026-10-18.evidence.json`);
 public pricing feature rows (`../audit/depot-live-public-pricing-2026-10-18.evidence.json.gz`)).
 `depot-live-public-pricing-2026-10-18.evidence.json.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
@@ -58,7 +58,7 @@ For example,
 the explicitly hypothetical monthly input of 20000 native two-CPU base minutes and
 20000 Linux GitHub-runner two-CPU base minutes costs USD 236 on Developer versus USD 200 on Startup,
 before unspecified services or charges
-([executed combined model][depot-source-2]).
+(executed combined model (removed file `depot-combined-product-pricing-2026-10-18.evidence.json`)).
 The USD 200 ceiling therefore requires an explicit workload allocation.
 
 GitHub remains the forge,
@@ -217,7 +217,7 @@ The current-source Rust work completed bounded ASan execution of all 35 frozen f
 Truepeak's all-features Nextest owner passed 89 cases with two expected skips.
 The actual Codex host returned forty real successful shell results through its unchanged signed binary,
 using a deterministic local fixture rather than paid provider calls
-([Rust primary receipt](../audit/depot-rust-coverage-2026-10-18.evidence.json)).
+(Rust primary receipt (removed file `depot-rust-coverage-2026-10-18.evidence.json`)).
 Planted-fault,
 compiler-consumer,
 corpus-provenance and privileged-WG evidence remain separate result families in that record.
@@ -257,7 +257,7 @@ fourteen passed and two retained the known session-store context-fixture failure
 with no skips.
 The receipt binds APK identities,
 device settings and emulator/ADB cleanup
-([Android consumer][depot-source-9]).
+(Android consumer (removed file `depot-android-consumer-2026-10-18.evidence.json`)).
 This functional device pass is separate from APK layout,
 signing,
 JNI and producer JVM checks.
@@ -286,12 +286,12 @@ missing cases and changed statuses;
 authored skips remain separate from this executed-case comparison.
 The pass/fail split is recorded in the execution handover;
 the comparator evidence records the 1495 and 1494 totals and the exact status equality
-([host comparison and controls][depot-source-10];
+(host comparison and controls (removed file `depot-current-host-case-comparator-controls-2026-10-18.evidence.json`);
 [public OS recovery counts][depot-source-1]).
 
 Correction (2026-10-18):
 the earlier paragraph cited only [host comparison and controls]
-[depot-source-10][] for the 1468/27 and 1493/1 pass/fail counts.
+depot-source-10 (removed file `depot-current-host-case-comparator-controls-2026-10-18.evidence.json`) for the 1468/27 and 1493/1 pass/fail counts.
 The comparator evidence records 1495/1495 and 1494/1494 recorded cases and empty status-change arrays,
 not pass/fail counts.
 The pass/fail split is recorded in the execution handover at lines 536-540.
@@ -313,7 +313,7 @@ Depot's actual OS build and CPU model were not captured;
 the catalog's Apple M2 is not an observed chip identity.
 These measurements do not establish why the requested and observed Mac resources differ,
 or a fair native-platform performance ratio
-([retained environment observations][depot-source-10];
+(retained environment observations (removed file `depot-current-host-case-comparator-controls-2026-10-18.evidence.json`);
 [catalog shape in the execution handover][depot-source-1]).
 
 Correction (2026-10-18):
@@ -345,7 +345,7 @@ Its actual probe records Windows Server 2025 Datacenter,
 release `10.0.26100`,
 four available/logical CPUs,
 16827592704 bytes of memory and CPU model `AMD EPYC 9R45`
-([matched GNU and design terminal receipt](../audit/depot-gnu-design-terminal-2026-10-18.evidence.json)).
+(matched GNU and design terminal receipt (removed file `depot-gnu-design-terminal-2026-10-18.evidence.json`)).
 `depot-current-host-gnu-owner-2026-10-18.evidence.json.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
@@ -371,7 +371,7 @@ The standard-GitHub replay preserves UID/GID and adds the actual device group on
 All three passing consumers verify guest stdout,
 exit-two stderr,
 a 51-byte shared-directory CLI roundtrip and private-domain/daemon cleanup
-([all eight original archives and outcomes](../audit/depot-mvm-kvm-2026-10-18.evidence.json)).
+(all eight original archives and outcomes (removed file `depot-mvm-kvm-2026-10-18.evidence.json`)).
 That roundtrip did not separately assert guest payload visibility or a guest write.
 An independent source review identified this test gap;
 the follow-up now proves that boundary on all three pools.
@@ -379,7 +379,7 @@ Each guest verifies its own boot identity and exact 51-byte input,
 creates an initially absent distinct output,
 transforms it and returns the exact 57-byte result to the host.
 All three retain private-domain and daemon cleanup
-([new original archives and guest proofs](../audit/depot-mvm-guest-files-2026-10-18.evidence.json)).
+(new original archives and guest proofs (removed file `depot-mvm-guest-files-2026-10-18.evidence.json`)).
 The first follow-up GitHub dispatch remained queued because of a corrupted generated runner expression;
 it is retained as a harness failure,
 separately from the three actual consumers.
@@ -390,7 +390,7 @@ The service/container profile passed four native and six GitHub host/job-contain
 It verifies actual locked Node 26.12.0,
 its executable identity and loaded `libatomic`,
 separately from the image's Node 24 runtime
-([service primary receipt](../audit/depot-service-containers-2026-10-18.evidence.json)).
+(service primary receipt (removed file `depot-service-containers-2026-10-18.evidence.json`)).
 That image's Git 2.39.5 qualifies its exercised checkout consumer,
 not the Git-policy suite's exact Git 2.56 requirement.
 
@@ -400,7 +400,7 @@ executed disjoint 17-case partitions and passed the exact-union consumer.
 The original JUnit bytes,
 validated classname adaptation,
 stored result rows and committed guard-removal failure are retained
-([Tests adapter receipt](../audit/depot-tests-identity-adapter-2026-10-18.evidence.json)).
+(Tests adapter receipt (removed file `depot-tests-identity-adapter-2026-10-18.evidence.json`)).
 Physical sandbox identities are not a claim about distinct physical hosts or a speed ratio.
 
 The multi-architecture BuildKit campaign produced actual AMD64 and ARM64 image consumers,
@@ -412,7 +412,7 @@ the separate OCI archive's empty subject retained its own disposition.
 The four-target Bake run exercised overlapping target work,
 secret delivery and keyless SSH listing,
 but did not perform an SSH signature or prove project-level autoscaling
-([BuildKit primary receipt][depot-source-11]).
+(BuildKit primary receipt (removed file `depot-buildkit-platform-campaign-2026-10-18.evidence.json`)).
 Truepeak's image build and cache checks reported zero tests;
 the separately executed 89-case owner supplies its test evidence.
 
@@ -426,7 +426,7 @@ The temporary image and solely owned project were deleted;
 the exact manifest changed from HTTP 200 to 404 and the project query returned `not_found`.
 Those are logical cleanup observations,
 not physical-erasure or invoice claims
-([native authentication receipt and original ZIPs](../audit/depot-native-buildkit-job-auth-2026-10-18.evidence.json)).
+(native authentication receipt and original ZIPs (removed file `depot-native-buildkit-job-auth-2026-10-18.evidence.json`)).
 
 The custom-runtime SDK campaign created and stopped three isolated VMs.
 Its final consumer used the absolute required Git executable,
@@ -446,14 +446,14 @@ but the failing Action's raw pre-filter response was not captured,
 so the specific incident cannot distinguish sorting from a visibility race.
 Content-bound artifact names passed both a fresh consumer and complete rerun
 ([source trace and controls](../troubleshooting/depot-rerun-artifact-id-order.md),
-[original evidence](../audit/depot-native-orchestration-2026-10-18.evidence.json)).
+original evidence (removed file `depot-native-orchestration-2026-10-18.evidence.json`)).
 
 An isolated job-level allowed failure produced a failing native aggregate and GitHub App suite,
 while the paired GitHub workflow succeeded.
 Default downstream eligibility passed separately;
 the isolated step-level continuation retained failure outcome,
 success conclusion and successful native job/workflow status
-([policy/history receipt](../audit/depot-job-policy-history-2026-10-18.evidence.json)).
+(policy/history receipt (removed file `depot-job-policy-history-2026-10-18.evidence.json`)).
 Continuation semantics need the exercised granularity.
 
 The original job-container image selected checkout's REST fallback;
@@ -461,7 +461,7 @@ the independent image control found no Git executable on its default AMD64 `PATH
 These facts do not identify the original REST download stall's cause.
 The Git-capable successor then exposed the locked Node 26 loader's missing `libatomic.so.1`;
 the final derived image passed all ten actual service consumers
-([prerequisite source and run controls](../audit/depot-container-prerequisites-2026-10-18.evidence.json),
+(prerequisite source and run controls (removed file `depot-container-prerequisites-2026-10-18.evidence.json`),
 [retained executable image delta](../troubleshooting/github-actions-container-node-runtime-prerequisites.md)).
 
 The built-in Semgrep 1.34.1 scan missed the controlled missing-`USER` case,
@@ -485,7 +485,7 @@ Only native Depot's observation proves completion after the executor advanced to
 both GitHub-orchestrated observers started after their writers finished.
 The source-backed note separates that observation from unknown descendant signal routing,
 VM release and billing
-([process receipt](../audit/depot-process-timeouts-2026-10-18.evidence.json),
+(process receipt (removed file `depot-process-timeouts-2026-10-18.evidence.json`),
 [deciding-source note](../troubleshooting/depot-step-timeout-process-boundary.md)).
 
 Product assertions,
@@ -496,7 +496,7 @@ native `none` assertion,
 property/conformance counterexamples and Android fixture failures are not converted to passing gates
 by successful setup or successful unrelated siblings
 ([coverage record][depot-source-5],
-[Android receipt][depot-source-9]).
+Android receipt (removed file `depot-android-consumer-2026-10-18.evidence.json`)).
 
 The Linux static campaign ran 465 scheduled command invocations,
 including 42 shared prerequisite invocations per shard across 297 owning target tasks
@@ -522,7 +522,7 @@ with every original command log rehashed;
 121 failed command outcomes remain failures.
 Its source-export,
 assertion-import and generator projections distinguish static candidates from executed bodies
-([semantic publication](../audit/depot-semantic-package-publication-2026-10-18.evidence.json)).
+(semantic publication (removed file `depot-semantic-package-publication-2026-10-18.evidence.json`)).
 
 The source audit found eleven authored unit files across six owners that had no owning test execution
 in that original command projection.
@@ -538,7 +538,7 @@ its negative behavior remains unqualified.
 These are source-import assertions,
 not compiled product-package acceptance
 ([source consumers and exact qualifications][depot-source-5],
-[fixture controls](../audit/depot-local-node-counterfactual-2026-10-18.evidence.json)).
+fixture controls (removed file `depot-local-node-counterfactual-2026-10-18.evidence.json`)).
 The separately rebuilt Node harness passes its existing nine-case built-export self-test.
 The initial local wrapper discarded successful-child stderr;
 its empty fields remain unobserved placeholders.
@@ -548,7 +548,7 @@ On the derived fixture topology,
 all 179 product source-case labels and the nine separate harness-control labels join actual named debug `PASS` records.
 The 92794 captured stderr bytes contain no logger-internal diagnostic;
 the harness control's eight deliberate failure records remain separate from product outcomes
-([corrected source capture](../audit/depot-local-node-capture-correction-2026-10-18.evidence.json)).
+(corrected source capture (removed file `depot-local-node-capture-correction-2026-10-18.evidence.json`)).
 Repeated cases do not add new distinct coverage,
 and the original missing-fixture failures remain recorded.
 
@@ -559,8 +559,8 @@ The corrected driver also closes staged-source mutation and resistant descendant
 independent preflight.
 Its twelve local controls pass on exact source `234ccc92dabb81e998e0a0bb5e838713924dd83f`;
 those stub controls earn no application execution credit
-([setup failure](../audit/depot-expanded-graph-setup-failure-2026-10-18.evidence.json),
-[independent source and cancellation controls](../audit/depot-expanded-graph-preflight-2026-10-18.evidence.json)).
+(setup failure (removed file `depot-expanded-graph-setup-failure-2026-10-18.evidence.json`),
+independent source and cancellation controls (removed file `depot-expanded-graph-preflight-2026-10-18.evidence.json`)).
 
 The first native graph repetitions complete their shared-build and Rust owners,
 but browser preparation reaches the documented `newuidmap` primary-group rejection.
@@ -576,7 +576,7 @@ and root E2E discovers the unresolved paused-owner dependency before any test ex
 All 222 command logs are retained per corrected sample,
 without command-budget termination or unstarted work.
 Passing setup does not convert these source gates into a passing pipeline
-([original and corrected native consumers][depot-source-13]).
+(original and corrected native consumers (removed file `depot-expanded-graph-native-correction-2026-10-18.evidence.json`)).
 
 The independent review of all eight original graph samples verifies 1720 retained command-log hashes.
 It separates strict lint warnings,
@@ -632,7 +632,7 @@ The known GitHub graph source provides nonempty check controls,
 while both queried sources have zero legacy commit statuses.
 This qualifies the observed native check publication,
 not branch-protection configuration or a stable production check-name mapping
-([SSH and forge-consumer receipt](../audit/depot-native-ssh-runtime-2026-10-18.evidence.json)).
+(SSH and forge-consumer receipt (removed file `depot-native-ssh-runtime-2026-10-18.evidence.json`)).
 Developer community support,
 beta terms and the incomplete incident-history denominator provide no repository availability guarantee.
 The proposal retains exact-attempt diagnostics and GitHub execution as a fallback;
@@ -664,7 +664,7 @@ The [container-build overview](https://depot.dev/docs/container-builds/overview)
 also describes cache-size policy as soft because required parent layers can be retained.
 A 25 GB project cache policy is therefore not a strict storage spending cap.
 
-The [combined pricing model][depot-source-2] prices independent named product entitlements,
+The combined pricing model (removed file `depot-combined-product-pricing-2026-10-18.evidence.json`) prices independent named product entitlements,
 combined storage and passing results.
 Its scenario inputs are hypothetical monthly quantities,
 not observed future event rates.
@@ -683,7 +683,7 @@ Their known partial nominal subtotal is USD 6.1999959 before allowances.
 BuildKit's USD 0.538584 request-window proxy remains separate from unknown allocated-builder compute.
 Admission reservations are not added as observed charges
 ([normalized baseline](depot-owned-allocation-ledger.md),
-[independent exact arithmetic](../audit/depot-owned-allocation-independent-arithmetic-2026-10-18.evidence.json)).
+independent exact arithmetic (removed file `depot-owned-allocation-independent-arithmetic-2026-10-18.evidence.json`)).
 
 The independently checked follow-on snapshot adds 30 distinct terminal allocation rows,
 with no baseline duplicates and 35 rehashed source bodies.
@@ -697,7 +697,7 @@ actual allocated-builder billing remains unknown.
 Later OS,
 owner and debug controls are excluded from this frozen snapshot until separately normalized
 ([follow-on ledger](depot-owned-allocation-follow-on.md),
-[independent frozen source and arithmetic](../audit/depot-owned-allocation-follow-on-independent-2026-10-18.evidence.json)).
+independent frozen source and arithmetic (removed file `depot-owned-allocation-follow-on-independent-2026-10-18.evidence.json`)).
 
 The separately verified successor has 37 allocation rows and 41 retained source bodies,
 including the public recovery and managed-host windows.
@@ -709,7 +709,7 @@ the Root graph subtotal remains USD 0.487,
 and the separate BuildKit request-window proxy remains USD 0.015897333333.
 These are interval-derived proxies before allowances,
 with invoice and allocated-builder compute unmeasured.
-([37-row successor verification](../audit/depot-owned-allocation-follow-on-hosts-verification-2026-10-18.evidence.json)).
+(37-row successor verification (removed file `depot-owned-allocation-follow-on-hosts-verification-2026-10-18.evidence.json`)).
 
 The final follow-on snapshot preserves those historical inputs and has 49 distinct terminal rows:
 23 public GitHub jobs,
@@ -725,8 +725,8 @@ matched GNU USD 0.125066666667 and both SSH attempts USD 0.0274.
 BuildKit's USD 0.015897333333 request-window proxy remains separate.
 The frozen baseline,
 historical follow-on snapshots and full-window reservations are not added again
-([49-row terminal ledger](../audit/depot-owned-allocation-final-2026-10-18.evidence.json),
-[source/hash/BigInt verification](../audit/depot-owned-allocation-final-source-verification-2026-10-18.evidence.json)).
+(49-row terminal ledger (removed file `depot-owned-allocation-final-2026-10-18.evidence.json`),
+source/hash/BigInt verification (removed file `depot-owned-allocation-final-source-verification-2026-10-18.evidence.json`)).
 
 The current-source four-CPU Linux comparison has two completed repetitions on each GitHub runner pool.
 All 42 shared Node build commands pass in every sample.
@@ -745,7 +745,8 @@ These compare complete owner programs,
 including Rust compilation and test execution,
 under observed four-CPU,
 approximately 16 GB Linux x64 allocations
-([original samples, sources and exact arithmetic][depot-source-16]).
+(original samples,
+sources and exact arithmetic (removed file `depot-expanded-graph-github-repetition-2026-10-18.evidence.json`)).
 
 Neither ratio describes complete CI.
 Each public GitHub repetition leaves 28 commands unstarted and terminates six commands at their budgets,
@@ -758,7 +759,7 @@ provider image,
 tool and registry caches are not assumed empty.
 The ranges are observed spreads from two repetitions,
 not statistical confidence intervals
-([source-bound limits][depot-source-16]).
+(source-bound limits (removed file `depot-expanded-graph-github-repetition-2026-10-18.evidence.json`)).
 
 Corrected native Depot repeats the same completed shared-build commands in 62.589 and 62.011 seconds,
 with a 0.578-second observed spread.
@@ -768,16 +769,16 @@ with an 8.882-second observed spread;
 their 326.719-second mean gives a 2.21 ratio against GitHub.
 Native uses the explicit rootful Podman prerequisite adapter and retains separate source/test failures,
 so these also remain completed-phase comparisons
-([source and original artifact joins][depot-source-13]).
+(source and original artifact joins (removed file `depot-expanded-graph-native-correction-2026-10-18.evidence.json`)).
 
 Independent native parity checks match the same 89 Truepeak and 237 forbidden-strings passing identities
 against the GitHub reference,
 including changed-case and changed-status negative controls
-([original-log parity](../audit/depot-expanded-graph-native-parity-review-2026-10-18.evidence.json)).
+(original-log parity (removed file `depot-expanded-graph-native-parity-review-2026-10-18.evidence.json`)).
 The observed longest dependency path runs from shared builds into a Node consumer branch in all six profiles;
 the independent Rust branch is shorter.
 The model therefore does not add overlapping Rust and Node time reductions as human waiting savings
-([source-bound path arithmetic](../audit/depot-expanded-graph-critical-path-2026-10-18.evidence.json)).
+(source-bound path arithmetic (removed file `depot-expanded-graph-critical-path-2026-10-18.evidence.json`)).
 
 Cache conclusions name the workload and mechanism.
 Both fresh pnpm profiles use pinned `actions/cache/restore` and `actions/cache/save`
@@ -789,7 +790,9 @@ the two warm observations were eleven to twelve seconds.
 The corresponding Depot profile was three seconds without caching and four to five seconds warm.
 These are the isolated pnpm-store profiles,
 not a result for every job inheriting a cache step
-([exact jobs, phases, original ZIP/member receipts](../audit/depot-pnpm-fresh-jobs-2026-10-18.evidence.json)).
+(exact jobs,
+phases,
+original ZIP/member receipts (removed file `depot-pnpm-fresh-jobs-2026-10-18.evidence.json`)).
 Depot's checkout also changed between those phases,
 so its whole-job decrease does not isolate pnpm caching.
 
@@ -890,7 +893,7 @@ The actual locked Mise 2026.10.9 binary also rejects the same frozen workspace c
 after acyclic changed-producer/development-consumer and successful empty-selection controls.
 The offline probe preserves all 419 authored metadata files;
 it does not execute application owners or qualify the full locked CI bootstrap
-([locked-version source and runtime receipt](../audit/depot-mise-locked-affected-2026-10-18.evidence.json)).
+(locked-version source and runtime receipt (removed file `depot-mise-locked-affected-2026-10-18.evidence.json`)).
 That Node metadata result still lacks Cargo/Gradle,
 global configuration,
 deleted-package membership and artifact-consumer ownership.
@@ -937,7 +940,7 @@ benchmarks and installed-host controls as separate profiles with their actual pr
 The Kotlin profile invokes `//package/linter/kotlin:test`
 and retains its six-case JVM report plus the separate emitted-JAR consumer.
 The [finite material-owner campaign](depot-material-owner-completion-proposal.md)
-now has a [parent admission](../audit/depot-material-owner-parent-admission-2026-10-18.evidence.json) for IDE,
+now has a parent admission (removed file `depot-material-owner-parent-admission-2026-10-18.evidence.json`) for IDE,
 terminal,
 file-manager variants and the actual design Node/ImageMagick owners.
 Its seven primary profiles and two conditional corrections share a USD 5 nominal guard.
@@ -963,9 +966,9 @@ The source consumer verifies 997 selected asset/HTML inputs totaling 269996175 m
 these are verified input bytes,
 not published media.
 The actual bootstrap preserves owning commands and assertions
-([primary case and producer receipt](../audit/depot-material-owner-primary-2026-10-18.evidence.json),
-[design correction admission](../audit/depot-design-libatomic-correction-admission-2026-10-18.evidence.json),
-[actual GNU/design outcomes](../audit/depot-gnu-design-terminal-2026-10-18.evidence.json)).
+(primary case and producer receipt (removed file `depot-material-owner-primary-2026-10-18.evidence.json`),
+design correction admission (removed file `depot-design-libatomic-correction-admission-2026-10-18.evidence.json`),
+actual GNU/design outcomes (removed file `depot-gnu-design-terminal-2026-10-18.evidence.json`)).
 Static test attributes,
 successful compilation and an import-only fixture do not substitute for those runtime boundaries.
 
@@ -1035,7 +1038,7 @@ and source/tool/ABI-bound dependency or target archives with passing readers.
 The Kotlin owner join independently matches all six authored JVM methods to four original passing JUnit reports
 and the exact frozen package subtree;
 it closes a missing evidence projection without another allocation
-([source/task/case join](../audit/depot-kotlin-gradle-owner-join-2026-10-18.evidence.json)).
+(source/task/case join (removed file `depot-kotlin-gradle-owner-join-2026-10-18.evidence.json`)).
 The measured pnpm content-store profiles do not justify universal store caching.
 Native tool snapshots require current checkout and executable/PATH admission.
 Organization-global Disk mounts need a single writer,
@@ -1057,7 +1060,7 @@ saved project images default to unlimited retention,
 and logical deletion can precede blob reclamation.
 Standard transfer is documented free;
 Fast transfer costs USD 0.10/GB
-([executed BuildKit graph][depot-source-11],
+(executed BuildKit graph (removed file `depot-buildkit-platform-campaign-2026-10-18.evidence.json`),
 [registry lifecycle sources][depot-source-12]).
 Credentialed Containerfiles also need their own context and cleanup controls:
 the synthetic Git rewrite probe retained its invented-token key,
@@ -1130,7 +1133,7 @@ both native CLI PTY challenges execute with exit zero,
 but no paused-session target or final workflow readback qualifies.
 The corrected attempt verifies the exact admitted tmate binary before its watchdog cancels the run;
 this does not establish a tmate failure cause or lack of support
-([final bounded SSH result](../audit/depot-native-ssh-correction-runtime-2026-10-18.evidence.json)).
+(final bounded SSH result (removed file `depot-native-ssh-correction-runtime-2026-10-18.evidence.json`)).
 All 120 captured documentation pages now have substantive applicability findings in the source ledger.
 The ledger's top-level status remains `Research reopened; no readiness claim`;
 the 120-page reconciliation is a bounded source-review result,
@@ -1216,19 +1219,13 @@ documented plan eligibility,
 exact consumer limits and the USD 200 capacity ceiling with overage disabled.
 
 [depot-source-1]: ../handover/depot-trial-grilling.md
-[depot-source-2]: ../audit/depot-combined-product-pricing-2026-10-18.evidence.json
 [depot-source-3]: depot-native-ci-capability-review.md
 [depot-source-4]: depot-arm64-workload-research.md
 [depot-source-5]: depot-complete-coverage-research.md
 [depot-source-6]: depot-rust-coverage-research.md
 [depot-source-7]: depot-platform-surface-ledger.json
 [depot-source-8]: depot-reuse-strategy-research.md
-[depot-source-9]: ../audit/depot-android-consumer-2026-10-18.evidence.json
-[depot-source-10]: ../audit/depot-current-host-case-comparator-controls-2026-10-18.evidence.json
-[depot-source-11]: ../audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json
 [depot-source-12]: depot-platform-surface-audit.md
-[depot-source-13]: ../audit/depot-expanded-graph-native-correction-2026-10-18.evidence.json
 [depot-source-14]: depot-expanded-graph-independent-review.md
 [depot-source-15]: depot-included-allowance-reconciliation.md
-[depot-source-16]: ../audit/depot-expanded-graph-github-repetition-2026-10-18.evidence.json
 [depot-source-17]: depot-cache-capability-review.md

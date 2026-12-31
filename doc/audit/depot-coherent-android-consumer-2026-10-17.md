@@ -7,7 +7,7 @@ starting an adb server,
 installing APKs,
 or changing a device.
 The final producer has not been supplied.
-The [preparation evidence](depot-coherent-android-consumer-2026-10-17.evidence.json) retains the exact catalog,
+The preparation evidence (removed file `depot-coherent-android-consumer-2026-10-17.evidence.json`) retains the exact catalog,
 source hashes,
 legacy/adapted task hashes,
 fixture hashes,
@@ -49,7 +49,7 @@ and none skipped.
 Both `SessionStoreTest` failures remain source failures in issue `#1002`.
 Its 6.041-second instrumentation interval is historical functional evidence,
 not a prediction or performance baseline for the final consumer.
-The [historical evidence](depot-complete-android-2026-10-16.evidence.json) remains unchanged.
+The historical evidence (removed file `depot-complete-android-2026-10-16.evidence.json`) remains unchanged.
 
 ## Scratch tasks and frozen inputs
 

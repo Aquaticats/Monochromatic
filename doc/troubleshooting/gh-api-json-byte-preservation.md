@@ -7,7 +7,7 @@ An exact-byte audit manifest downloaded with `gh api` and
 Adding `--allow-escape-sequences` produced the same transformed bytes.
 
 The fixture at commit `8c70741076b02238bc9dab9fc10443dd9aea77e2` is
-`doc/audit/depot-final-recovery-2026-10-17.evidence.json`:
+`doc/audit/depot-final-recovery-2026-10-17.evidence.json` (removed):
 
 - Committed bytes:
   1,043,537.

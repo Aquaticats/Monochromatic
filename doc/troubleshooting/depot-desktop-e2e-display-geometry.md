@@ -84,7 +84,7 @@ The locked published compositor reports version `0.6.0` and has ELF SHA256
 `3ced1113988238dc40b9826265aed4c7f620db3f610971b6e47d9e24953ba6e3`.
 
 The evidence field `desktopRuntimePublishedCompositorControl` in
-`../audit/depot-final-recovery-2026-10-17.evidence.json` retains PNG header dimensions and hashes,
+`../audit/depot-final-recovery-2026-10-17.evidence.json` (removed) retains PNG header dimensions and hashes,
 all assertion identities,
 actual compositor selection lines,
 resource counters,
@@ -126,7 +126,7 @@ Source identities match before and after,
 all observed PID rejection and OOM counters are zero,
 and cleanup is verified.
 The evidence lives in `desktopRuntimeHeadlessGeometryControl` in
-`doc/audit/depot-final-recovery-2026-10-17.evidence.json`.
+`doc/audit/depot-final-recovery-2026-10-17.evidence.json` (removed).
 
 The unchanged source still throws its folder-setup timeout before later sessions execute.
 Existing [issue #1005](https://github.com/Aquaticats/Monochromatic/issues/1005)

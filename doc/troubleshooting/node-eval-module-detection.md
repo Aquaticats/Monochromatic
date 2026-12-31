@@ -192,7 +192,7 @@ retains the preflight commands and results.
 This checks syntax only;
 the subsequent remote consumers establish execution separately.
 `depot-buildkit-platform-campaign-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
-Its cited records are in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json`.
+Its cited records are in `doc/audit/depot-buildkit-platform-campaign-2026-10-18.sources.cited-records.json` (removed).
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ## Verified workarounds

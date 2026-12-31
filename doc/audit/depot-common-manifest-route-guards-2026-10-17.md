@@ -6,7 +6,7 @@ Alpine,
 and TOML final guards bind source and harness identity to the shared canonical cohort manifest.
 Final dispatch remains held because the copied case manifests still have `completeGraph: false`.
 No fake cohort manifest was published.
-The [machine evidence](depot-common-manifest-route-guards-2026-10-17.evidence.json)
+The machine evidence (removed file `depot-common-manifest-route-guards-2026-10-17.evidence.json`)
 retains every disposable invocation and current authenticated provider-byte comparison.
 
 ## Actual controls and transport
@@ -37,7 +37,7 @@ The [source guard audit](depot-route-source-guards-2026-10-17.md)
 separately retains direct root and nested Android Cargo metadata controls.
 
 An actual authenticated call using the production reader decoded the existing
-`doc/audit/depot-route-source-guards-2026-10-17.evidence.json` from GitHub object JSON.
+`doc/audit/depot-route-source-guards-2026-10-17.evidence.json` (removed) from GitHub object JSON.
 All 451429 bytes matched the local file;
 SHA-256 is `32bcc9636ab3883cffb6f4701f2998a08b3f4a9469ce22fc6f365f9eb2cbba24`.
 This verifies authenticated base64 transport for that existing audit.

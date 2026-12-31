@@ -20,7 +20,7 @@ The application source remains `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 
 ## Reviewed evidence
 
-The [independent receipt](../audit/depot-expanded-graph-independent-review-2026-10-18.evidence.json)
+The independent receipt (removed file `depot-expanded-graph-independent-review-2026-10-18.evidence.json`)
 records the exact original ZIP identities,
 their byte counts and SHA-256 digests,
 all ZIP CRC checks,

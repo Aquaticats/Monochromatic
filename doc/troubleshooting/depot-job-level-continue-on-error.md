@@ -15,7 +15,7 @@ The deliberate failed operation emits:
 IntentionalJobPolicyFailure [Error]: Intentional ordinary failure in a job with job-level continue-on-error true
 ```
 
-The [public receipt](../audit/depot-job-policy-history-2026-10-18.evidence.json) retains the paired job observations,
+The public receipt (removed file `depot-job-policy-history-2026-10-18.evidence.json`) retains the paired job observations,
 native App checks/suite,
 original ZIPs and exact source.
 

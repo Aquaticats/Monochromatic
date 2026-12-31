@@ -343,7 +343,7 @@ cleanup receipt,
 exact provider usage,
 and the reconciliation code.
 `depot-toml-full-mutation-2026-10-17.evidence.zip` left the tree on 2026-11-13.
-Its cited records are in `doc/audit/depot-toml-full-mutation-2026-10-17.evidence.cited-records.md`.
+Its cited records are in `doc/audit/depot-toml-full-mutation-2026-10-17.evidence.cited-records.md` (removed).
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 `depot-toml-full-reconciliation-2026-10-17.evidence.json.gz` left the tree on 2026-11-13.
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
@@ -398,7 +398,7 @@ The actual-source control artifact is retained in
 the primary control ZIP (`../audit/depot-toml-spawn-control-2026-10-17.evidence.zip`).
 No application source was changed.
 `depot-toml-spawn-control-2026-10-17.evidence.zip` left the tree on 2026-11-13.
-Its cited records are in `doc/audit/depot-toml-spawn-control-2026-10-17.evidence.cited-records.md`.
+Its cited records are in `doc/audit/depot-toml-spawn-control-2026-10-17.evidence.cited-records.md` (removed).
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 ## Original selected-check terminal accounting

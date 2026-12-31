@@ -294,7 +294,7 @@ The actual exact-file format command exited one.
 Source identities and selected Cargo bytes match before and after execution.
 The native case is a successful control:
 its actual changed Cargo manifest passed the same adapter and formatter version.
-The [coherent native/Desktop evidence](../audit/depot-coherent-native-desktop-2026-10-17.evidence.json)
+The coherent native/Desktop evidence (removed file `depot-coherent-native-desktop-2026-10-17.evidence.json`)
 retains the complete formatter command records,
 source identities,
 provider joins,

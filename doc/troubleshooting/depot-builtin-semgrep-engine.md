@@ -7,7 +7,7 @@ Hadolint's independent positive control worked.
 This is not evidence that the built-in linter detects no problems,
 or that Semgrep's current release has the same behavior.
 
-The [BuildKit evidence](../audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json)
+The BuildKit evidence (removed file `depot-buildkit-platform-campaign-2026-10-18.evidence.json`)
 preserves the cloud observations and separate mount-free scanner controls.
 The source and selected runtime boundaries are also recorded in the
 [platform audit](../planning/depot-platform-surface-audit.md).
@@ -91,7 +91,7 @@ The local process launcher replaces the BuildKit gateway;
 the modified Go package was not compiled in this prototype.
 It does not allocate another remote builder or establish BuildKit process-status propagation.
 
-The [invocation evidence](../audit/depot-semgrep-invocation-2026-10-18.evidence.json)
+The invocation evidence (removed file `depot-semgrep-invocation-2026-10-18.evidence.json`)
 and its linked source archive retain the exact patch,
 fixtures,
 rules,

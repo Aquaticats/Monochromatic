@@ -177,7 +177,7 @@ mise run //package/monorepo-task/core-exec:research:reuse:lock-portability
 ```
 
 The preceding `research:reuse:lock-prepare` task admits the diagnostic ZIP and binds the exact prerequisites.
-The [reuse evidence](../audit/depot-reuse-strategy-2026-10-18.evidence.json) retains the complete command arguments,
+The reuse evidence (removed file `depot-reuse-strategy-2026-10-18.evidence.json`) retains the complete command arguments,
 34-case selection inventories,
 JUnit identities,
 raw failure output,

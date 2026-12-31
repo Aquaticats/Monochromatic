@@ -647,7 +647,7 @@ The isolated verbosity-only control retains ten debug lifecycle lines from a fai
 The subsequent both-stream capture passes an actual stdout/stderr positive control
 and joins all 179 product source-case labels and nine separate harness-control labels
 to named debug `PASS` records in successful-child stderr;
-see `doc/audit/depot-local-node-capture-correction-2026-10-18.evidence.json`.
+see `doc/audit/depot-local-node-capture-correction-2026-10-18.evidence.json` (removed).
 The earlier wrapper's empty successful-stderr fields remain unobserved placeholders.
 
 When a failure surfaces,
