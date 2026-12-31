@@ -1,5 +1,5 @@
 //! What:
-//!     Times `mvm --help` through this wrapper against today's TypeScript program run directly,
+//!     Times a call this program hands over to Node against today's TypeScript program run directly,
 //!     in turns on the clock,
 //!     and holds the wrapper to a small multiple of the control.
 //! Why:
@@ -7,7 +7,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // how-fast-handing-over-is.test.ts: alternate the built wrapper and node cli.ts --help.
+//! // how-fast-handing-over-is.test.ts: alternate the built wrapper and node cli.ts --version.
 //! ```
 
 // What:     `#![cfg(unix)]` builds this test binary only for Unix systems.
@@ -43,7 +43,7 @@ use std::path::{
 ///     `Command` describes a program and its arguments and starts it.
 ///     Its sibling `Child` is the handle a running process returns.
 /// Why:
-///     Each side of the comparison is one real run of `--help`.
+///     Each side of the comparison is one real run of the same call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -118,7 +118,8 @@ use monochromatic_speed_comparison_in_turns::judging_the_turns::{
 /// ```
 const BIN: &str = env!("CARGO_BIN_EXE_mvm");
 
-/// The first line of `mvm --help`,
+/// The first line of the help,
+/// which today's TypeScript program prints before it refuses `--version`,
 /// from today's TypeScript program.
 /// What:
 ///     This line proves the help text was printed rather than a stand-in's empty success.
@@ -135,16 +136,25 @@ const HELP_FIRST_LINE: &str = "mvm - ephemeral VM manager";
 
 /// The argument each side runs.
 /// What:
-///     `--help` prints the command list and exits zero.
-///     Its sibling `--version` is refused after the same help text and exits one.
+///     `--version` is refused after the help text and exits one.
+///     Its sibling `--help` is answered by this program itself,
+/// so it would not time the handing over.
 /// Why:
-///     The task names `--help` as one way to time the wrapper.
+///     The call must be one that reaches Node through this program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const ARGUMENT = '--help';
+/// const ARGUMENT = '--version';
 /// ```
-const ARGUMENT: &str = "--help";
+const ARGUMENT: &str = "--version";
+
+/// The status today's TypeScript program ends a refused call with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const STATUS_OF_A_REFUSED_CALL = 1;
+/// ```
+const STATUS_OF_A_REFUSED_CALL: i32 = 1;
 
 /// The warm-up rounds thrown away before counting.
 /// What:
@@ -237,13 +247,13 @@ struct Programs {
 /// ```ts
 /// time(side) {
 ///   const started = performance.now();
-///   const result = side === 'subject' ? spawnSync(BIN, ['--help']) : spawnSync('node', [scriptPath, '--help']);
+///   const result = side === 'subject' ? spawnSync(BIN, [ARGUMENT]) : spawnSync('node', [scriptPath, ARGUMENT]);
 ///   check(result);
 ///   return performance.now() - started;
 /// }
 /// ```
 impl TimeASide for Programs {
-    /// Run `--help` once through the wrapper or directly and answer the clock span.
+    /// Run the call once through the wrapper or directly and answer the clock span.
     fn time(
         &mut self,
         side: Side,
@@ -278,16 +288,16 @@ impl TimeASide for Programs {
             // ```
             command.arg(self.script_path.as_path());
         }
-        // What:     ask the program to print its help and exit.
+        // What:     give the program the one argument of the timed call.
         // Why:      this is the work the task times.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // command.arg('--help');
+        // command.arg(ARGUMENT);
         // ```
         command.arg(ARGUMENT);
         // What:     run the program to completion and collect its output and status.
-        // Why:      a successful turn must really print the help text.
+        // Why:      a counted turn must really have reached today's program.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -314,16 +324,17 @@ impl TimeASide for Programs {
             String::from_utf8_lossy(output.stdout.as_slice()),
             String::from_utf8_lossy(output.stderr.as_slice()),
         );
-        // What:     the turn must succeed and hold the help's first line.
+        // What:     the turn must end as a refused call does and hold the help's first line.
         // Why:      a fast failure would otherwise look cheaper than the control.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // if (!output.status.success() || !text.includes('mvm - ephemeral VM manager')) throw new Error('...');
+        // if (output.status !== STATUS_OF_A_REFUSED_CALL || !text.includes('mvm - ephemeral VM manager')) throw new Error('...');
         // ```
-        assert!(
-            output.status.success(),
-            "the timed program must exit zero: {text}"
+        assert_eq!(
+            output.status.code(),
+            Some(STATUS_OF_A_REFUSED_CALL),
+            "the timed program must refuse the call: {text}"
         );
         assert!(
             text.contains(HELP_FIRST_LINE),
@@ -344,7 +355,7 @@ impl TimeASide for Programs {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('costs at most 1.25 times node cli.ts --help in turns', () => { ... });
+/// it('costs at most 1.25 times node cli.ts --version in turns', () => { ... });
 /// ```
 #[test]
 fn handing_over_costs_at_most_a_quarter_over_running_todays_program_directly() {
@@ -391,7 +402,7 @@ fn handing_over_costs_at_most_a_quarter_over_running_todays_program_directly() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // judged.expectWithin('mvm handing over --help');
+    // judged.expectWithin('mvm handing over --version');
     // ```
-    judged.expect_within("mvm handing over --help");
+    judged.expect_within("mvm handing over --version");
 }
