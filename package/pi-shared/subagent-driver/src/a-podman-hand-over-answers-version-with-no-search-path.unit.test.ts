@@ -39,6 +39,7 @@ import {
   expect,
   it,
   type NeedProbe,
+  realRuntimeDirectory,
   testWithItsNeeds,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
@@ -53,6 +54,9 @@ import {
   USER_MANAGER_ABSENT_VARIABLE,
   howToGoOnWithoutAnAbsentNeed,
 } from './fail-or-skip-a-test-whose-need-is-absent-fixture.ts';
+
+// These tests ask the real user manager, whose socket stands in the real runtime folder.
+process.env.XDG_RUNTIME_DIR = realRuntimeDirectory();
 
 /**
  The account's own podman, which the test looks for on the test process's search path, skipping a hand-over link.
