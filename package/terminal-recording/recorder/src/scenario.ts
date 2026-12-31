@@ -104,16 +104,37 @@ export type WaitForStep = {
 };
 
 /**
- Types text into the recorded terminal, optionally pressing Enter after it.
+ Waits until the shell shows its prompt after the last Enter.
 
  @example
  ```ts
- const step: TypeStep = { kind: 'type', text: 'exit' };
+ const step: WaitForPromptStep = { kind: 'waitForPrompt' };
+ ```
+ */
+export type WaitForPromptStep = {
+  readonly kind: 'waitForPrompt';
+  readonly label?: string;
+  readonly timeoutMs?: number;
+  readonly readingPauseMs?: number;
+};
+
+/**
+ Types text into the recorded terminal, optionally pressing Enter after it.
+ `inShell` holds the text for a shell whose command reads differently.
+
+ @example
+ ```ts
+ const step: TypeStep = {
+   kind: 'type',
+   text: 'echo $?',
+   inShell: { fish: 'echo $status', pwsh: 'echo $LASTEXITCODE' },
+ };
  ```
  */
 export type TypeStep = {
   readonly kind: 'type';
   readonly text: string;
+  readonly inShell?: Readonly<Partial<Record<RecordedShellName, string>>>;
   readonly enter?: boolean;
   readonly label?: string;
   readonly characterIntervalMs?: number;
@@ -183,6 +204,7 @@ export type WaitForExitStep = {
  */
 export type ScenarioStep =
   | WaitForStep
+    | WaitForPromptStep
     | TypeStep
     | KeyStep
     | WriteFileStep
@@ -289,7 +311,7 @@ export function validateScenario(value: unknown,): Scenario {
     where: 'scenario',
   },);
   /**
-   Raw shell choice, absent when the scenario runs in the default bash.
+   Raw shell choice, absent when the scenario is recorded in every shell.
    */
   const shellField = optionalString({
     record: value,
@@ -297,7 +319,7 @@ export function validateScenario(value: unknown,): Scenario {
     where: 'scenario',
   },);
   /**
-   Checked shell choice, or the absence sentinel for bash.
+   Checked shell choice, or the absence sentinel for every shell.
    */
   const shell = checkedShellChoice(shellField,);
   /**

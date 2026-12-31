@@ -33,11 +33,12 @@ export function scenarioColumns(scenario: Scenario,): number {
 }
 
 /**
- Terminal rows a scenario records at.
+ Terminal rows a scenario records at. The prompt takes two rows, so each
+ awaited prompt adds one to the rows the scenario counted for its lines.
 
  @param scenario - validated scenario
 
- @returns the scenario's rows, or {@link DEFAULT_ROWS}
+ @returns the scenario's rows, or {@link DEFAULT_ROWS}, and a row for each prompt
 
  @example
  ```ts
@@ -45,5 +46,9 @@ export function scenarioColumns(scenario: Scenario,): number {
  ```
  */
 export function scenarioRows(scenario: Scenario,): number {
-  return scenario.rows ?? DEFAULT_ROWS;
+  return (scenario.rows ?? DEFAULT_ROWS) + scenario.steps
+    .filter(function isPrompt({ kind, },): boolean {
+      return kind === 'waitForPrompt';
+    },)
+    .length;
 }

@@ -8,6 +8,11 @@
 
 import { CliUsageError, } from './errors.ts';
 import {
+  isRecordedShellName,
+  RECORDED_SHELL_NAMES,
+  type RecordedShellName,
+} from './recorded-shell.ts';
+import {
   parseReplayConcurrencyText,
 } from './replay-concurrency.ts';
 
@@ -30,6 +35,17 @@ export type RecordCommand = {
   readonly stagingRoot?: string;
   readonly installInHome: boolean;
   readonly stagePackageSource: boolean;
+  readonly shell?: RecordedShellName;
+};
+
+/**
+ Options of the `remake` subcommand.
+ */
+export type RemakeCommand = {
+  readonly command: 'remake';
+  readonly packagePaths: readonly string[];
+  readonly shell?: RecordedShellName;
+  readonly concurrency?: number;
 };
 
 /**
@@ -67,6 +83,7 @@ export type ParsedCommand =
       readonly paths: readonly string[];
     }
     | RecordCommand
+    | RemakeCommand
     | ReplayCommand
     | ContainerCommand;
 
@@ -100,6 +117,75 @@ function valueAfter({
 }
 
 /**
+ Reads the value of `--shell`.
+
+ @param value - text after the flag
+
+ @returns checked shell name
+
+ @throws CliUsageError when the recorder has no such shell
+ */
+function shellNamed(value: string,): RecordedShellName {
+  if (!isRecordedShellName(value,))
+    throw new CliUsageError(`--shell must be one of ${RECORDED_SHELL_NAMES.join(', ',)}, got ${value}`,);
+  return value;
+}
+
+/**
+ Parses the `remake` subcommand arguments.
+
+ @param argv - arguments after `remake`
+
+ @returns checked remake command
+
+ @throws CliUsageError when no package is named or an option is unknown
+ */
+function parseRemake(argv: readonly string[],): RemakeCommand {
+  /**
+   Options collected while scanning the argument list.
+   */
+  const state: {
+    packagePaths: string[];
+    shell?: RecordedShellName;
+    concurrency?: number;
+  } = { packagePaths: [], };
+  for (let index = 0; index < argv.length; index += 1) {
+    /**
+     One argument being inspected.
+     */
+    const argument = argv[index] ?? '';
+    if (argument === '--shell') {
+      state.shell = shellNamed(valueAfter({
+        argv,
+        index,
+        flag: argument,
+      },),);
+      index += 1;
+    }
+    else if (argument === '--concurrency') {
+      state.concurrency = parseReplayConcurrencyText(valueAfter({
+        argv,
+        index,
+        flag: argument,
+      },),);
+      index += 1;
+    }
+    else if (argument.startsWith('-',))
+      throw new CliUsageError(`unknown remake option ${argument}`,);
+    else
+      state.packagePaths
+        .push(argument,);
+  }
+  if (state.packagePaths
+    .length === 0)
+    throw new CliUsageError('remake needs at least one package folder',);
+  return {
+    command: 'remake',
+    ...state,
+  };
+}
+
+/**
  Parses the `record` subcommand arguments.
 
  @param argv - arguments after `record`
@@ -122,6 +208,7 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     stagingRoot?: string;
     installInHome: boolean;
     stagePackageSource: boolean;
+    shell?: RecordedShellName;
   } = {
     installInHome: false,
     stagePackageSource: false,
@@ -195,6 +282,15 @@ function parseRecord(argv: readonly string[],): RecordCommand {
       index += 1;
       continue;
     }
+    if (argument === '--shell') {
+      state.shell = shellNamed(valueAfter({
+        argv,
+        index,
+        flag: argument,
+      },),);
+      index += 1;
+      continue;
+    }
     if (argument === '--install-in-home') {
       state.installInHome = true;
       continue;
@@ -230,6 +326,7 @@ function parseRecord(argv: readonly string[],): RecordCommand {
     ...state.stagingRoot === undefined ? {} : { stagingRoot: state.stagingRoot, },
     installInHome: state.installInHome,
     stagePackageSource: state.stagePackageSource,
+    ...state.shell === undefined ? {} : { shell: state.shell, },
   };
 }
 
@@ -380,6 +477,8 @@ export function parseCliArguments(argv: readonly string[],): ParsedCommand {
     return { command: 'help', };
   if (first === 'record')
     return parseRecord(argv.slice(1,),);
+  if (first === 'remake')
+    return parseRemake(argv.slice(1,),);
   if (first === 'replay')
     return parseReplay(argv.slice(1,),);
   if (first === 'run-in-container')

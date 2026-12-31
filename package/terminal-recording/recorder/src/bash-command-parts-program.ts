@@ -6,14 +6,7 @@
  */
 
 import { spawn, } from 'node:child_process';
-import { access, } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-} from 'node:path';
 import { text, } from 'node:stream/consumers';
-
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
   BASH_COMMAND_COLORS,
@@ -21,13 +14,12 @@ import {
   type BashCommandPartKind,
   type BashCommandPartsReader,
 } from './bash-command-coloring.ts';
+import {
+  builtProgramInCheckout,
+  type RepositoryProgram,
+} from './built-program-in-checkout.ts';
 import { RecordingBuildError, } from './errors.ts';
 import { isUnknownRecord, } from './unknown-record.ts';
-
-/**
- Path of the built program inside the repository.
- */
-const PROGRAM_PATH = 'package/terminal-recording/bash-command-colors/target/release/bash-command-colors';
 
 /**
  Exit status of a program that did its work.
@@ -39,6 +31,14 @@ const SUCCESS_STATUS = '0';
  */
 const BUILD_COMMAND =
   'pants --no-pantsd export-codegen //package/terminal-recording/bash-command-colors:build';
+
+/**
+ Program that names the parts of a bash command.
+ */
+const PARTS_PROGRAM: RepositoryProgram = {
+  path: 'package/terminal-recording/bash-command-colors/target/release/bash-command-colors',
+  buildCommand: BUILD_COMMAND,
+};
 
 /**
  Whether a value names a kind of part this recorder has a color for.
@@ -126,39 +126,6 @@ export function bashCommandPartsOf({
 }
 
 /**
- Finds the built program in the checkout that holds a file.
-
- @param filePath - absolute path of a file in the checkout
-
- @returns absolute path of the program
-
- @throws RecordingBuildError when no folder above the file holds it
- */
-async function builtProgramAbove(filePath: string,): Promise<string> {
-  for (let folder = dirname(filePath,); ; folder = dirname(folder,)) {
-    /**
-     Where the program stands when this folder is the repository root.
-     */
-    const candidate = join(
-      folder,
-      PROGRAM_PATH,
-    );
-    try {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each folder is asked only when the one below it has no program.
-      await access(candidate,);
-      return candidate;
-    }
-    catch (error) {
-      if (dirname(folder,) === folder) {
-        throw new RecordingBuildError(
-          `no built bash-command-colors stands above ${filePath}; build it with \`${BUILD_COMMAND}\` (${caughtValueText(error,)})`,
-        );
-      }
-    }
-  }
-}
-
-/**
  Creates the reader that asks the built program.
 
  @param checkoutFilePath - absolute path of a file in the checkout whose
@@ -181,7 +148,10 @@ export function createBashCommandPartsReader({ checkoutFilePath, }: {
      Running program.
      */
     const child = spawn(
-      await builtProgramAbove(checkoutFilePath,),
+      await builtProgramInCheckout({
+        checkoutFilePath,
+        program: PARTS_PROGRAM,
+      },),
       [],
       { stdio: [
         'pipe',

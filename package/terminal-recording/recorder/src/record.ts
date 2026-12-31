@@ -52,10 +52,15 @@ import {
   type PrivateDataScanOptions,
   writeScannedCast,
 } from './private-data-scan.ts';
+import type { RecordedShellName, } from './recorded-shell.ts';
 import {
   validateScenario,
   type Scenario,
 } from './scenario.ts';
+import {
+  scenarioInShell,
+  shellsOfScenario,
+} from './scenario-in-shell.ts';
 
 /**
  Depth of path segments naming an `asset/readme/<name>.cast` file.
@@ -93,6 +98,10 @@ export type RecordScenarioOptions = {
   readonly installInHome?: boolean;
   readonly stagePackageSource?: boolean;
   readonly readBashCommandParts?: BashCommandPartsReader;
+  /**
+   Shell to record in, needed when the scenario names none.
+   */
+  readonly shell?: RecordedShellName;
 };
 
 /**
@@ -412,7 +421,23 @@ export async function recordScenarioToReadme(
   /**
    Validated scenario loaded from the committed module.
    */
-  const scenario = await loadScenarioFile(scenarioAbsolutePath,);
+  const loadedScenario = await loadScenarioFile(scenarioAbsolutePath,);
+  /**
+   Shell the caller or the scenario names.
+   */
+  const shell = options.shell ?? loadedScenario.shell;
+  if ((shell === undefined) || (!shellsOfScenario(loadedScenario,).includes(shell,))) {
+    throw new ScenarioError(
+      `scenario "${loadedScenario.name}" is recorded in ${shellsOfScenario(loadedScenario,).join(', ',)}; name one of them with --shell`,
+    );
+  }
+  /**
+   Scenario with the commands of this shell.
+   */
+  const scenario = scenarioInShell({
+    scenario: loadedScenario,
+    shell,
+  },);
   /**
    Temporary host folder holding staged inputs and the recorded cast.
    */

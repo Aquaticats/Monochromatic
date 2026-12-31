@@ -36,7 +36,6 @@ import type { Scenario, } from './scenario.ts';
 
 export {
   INVENTED_IDENTITY,
-  INVENTED_PROMPT,
   INVENTED_RUNTIME_DIRECTORY,
 } from './invented-recording-identity.ts';
 
@@ -93,6 +92,11 @@ export type EnvironmentRecordingRequest = {
   readonly installInHome?: boolean;
   readonly stagePackageSource?: boolean;
   readonly signal?: AbortSignal;
+  /**
+   Built `async-prompt` staged beside the recorded program; defaults to the one
+   of the checkout that holds the recorder bundle.
+   */
+  readonly promptProgramPath?: string;
 };
 
 /**
@@ -264,6 +268,13 @@ export function buildPodmanRunArguments({
     'PATH=/recording/input/bin:/usr/local/bin:/usr/bin:/bin',
     '--env',
     `RECORDING_IMAGE=${imageReference}`,
+    // bat shows a sample file in the terminal's own colors, without its frame and without a pager.
+    '--env',
+    'BAT_THEME=ansi',
+    '--env',
+    'BAT_STYLE=plain',
+    '--env',
+    'BAT_PAGER=',
     '--tmpfs',
     homeMount,
     '--tmpfs',

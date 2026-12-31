@@ -29,6 +29,7 @@ import {
   type ContainerCommand,
   type ParsedCommand,
   type RecordCommand,
+  type RemakeCommand,
   type ReplayCommand,
 } from './cli-arguments.ts';
 import {
@@ -68,8 +69,17 @@ import {
   type PrivateDataScanOptions,
 } from './private-data-scan.ts';
 import {
+  shellNameOfExecutable,
+} from './recorded-shell.ts';
+import {
+  remakeRecordings,
+} from './remake-recordings.ts';
+import {
   readStagedSampleFiles,
 } from './sample-files.ts';
+import {
+  scenarioInShell,
+} from './scenario-in-shell.ts';
 
 /**
  Lines `--help` prints, including the phrase the sample scenario waits for.
@@ -79,6 +89,7 @@ const HELP_LINES: readonly string[] = [
   '',
   'Usage:',
   '  terminal-recorder record <scenario.ts> --cli <built-cli> --name <command> [--alias <command>...] --out <asset/readme/name.cast> [--image <image>] [--staging-root <folder>]',
+  '  terminal-recorder remake <package-folder...> [--shell <name>] [--concurrency <count>]',
   '  terminal-recorder replay [package-folder...] [--concurrency <count>] [--report <file>] [--update-issue]',
   '  terminal-recorder compare <left.cast> <right.cast>',
   '  terminal-recorder scan <cast...>',
@@ -96,6 +107,11 @@ const HELP_LINES: readonly string[] = [
   '  --staging-root <dir>   parent folder for the temporary staging folder',
   '  --install-in-home      stage the built entry as an installed home package',
   '  --stage-package-source also stage the package src and declared workspace dependencies (needs --install-in-home)',
+  '',
+  '  --shell <name>         shell to record in, for a scenario recorded in every shell',
+  '',
+  'Remake rebuilds each package program and records its scenarios again, each in',
+  'every shell it is recorded in, or only in the one --shell names.',
   '',
   'Replay rebuilds each package program, replays every scenario and reports',
   'changed or unreplayable recordings; no package folder means all packages.',
@@ -143,6 +159,7 @@ async function runRecord(command: RecordCommand,): Promise<number> {
     ...command.stagingRoot === undefined ? {} : { stagingRoot: command.stagingRoot, },
     installInHome: command.installInHome,
     stagePackageSource: command.stagePackageSource,
+    ...command.shell === undefined ? {} : { shell: command.shell, },
   },);
   console.log(`recorded: ${result.castPath}`,);
   console.log(`image: ${result.imageReference}`,);
@@ -331,6 +348,35 @@ async function runScan(
 }
 
 /**
+ Runs the `remake` subcommand.
+
+ @param command - parsed remake command
+
+ @returns exit status 0 when every recording was made, 1 otherwise
+ */
+async function runRemake(command: RemakeCommand,): Promise<number> {
+  /**
+   What became of each recording.
+   */
+  const results = await remakeRecordings({
+    repositoryRoot: process.cwd(),
+    packagePaths: command.packagePaths,
+    recorderBundlePath: import.meta.filename,
+    ...command.shell === undefined ? {} : { shell: command.shell, },
+    ...command.concurrency === undefined ? {} : { concurrency: command.concurrency, },
+  },);
+  for (const { castPath, failure, } of results) {
+    if (failure === undefined)
+      console.log(`recorded: ${castPath}`,);
+    else
+      console.error(`failed: ${castPath}: ${failure}`,);
+  }
+  return results.some(function failed({ failure, },): boolean {
+    return failure !== undefined;
+  },) ? 1 : 0;
+}
+
+/**
  Runs the internal container subcommand.
 
  @param command - parsed container command
@@ -341,7 +387,10 @@ async function runContainer(command: ContainerCommand,): Promise<number> {
   /**
    Scenario loaded inside the recording container.
    */
-  const scenario = await loadScenarioFile(command.scenarioPath,);
+  const scenario = scenarioInShell({
+    scenario: await loadScenarioFile(command.scenarioPath,),
+    shell: shellNameOfExecutable(process.env.SHELL ?? '',),
+  },);
   /**
    Sample files staged beside the scenario on the host.
    */
@@ -392,6 +441,8 @@ export async function runCli(argv: readonly string[],): Promise<number> {
     }
     if (command.command === 'record')
       return await runRecord(command,);
+    if (command.command === 'remake')
+      return await runRemake(command,);
     if (command.command === 'replay')
       return await runReplay(command,);
     if (command.command === 'compare')

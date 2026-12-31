@@ -526,8 +526,6 @@ its readme can embed true video."
   in bash,
   zsh with `zsh-syntax-highlighting`,
   and fish.
-  The pictures are in
-  [the comparison page](terminal-recordings-with-color-compared.html).
   Zsh and fish color commands,
   options,
   strings and existing files as they are typed.
@@ -538,7 +536,49 @@ its readme can embed true video."
 - **A trap in zsh**:
   `zsh-syntax-highlighting` colors nothing when it is loaded from a start file,
   because `add-zle-hook-widget` gives up while the module `zsh/zle` is not loaded.
-  The trial hooked the two widgets by hand.
+  The recorder's start file loads that module first
+  ([the record](../troubleshooting/zsh-syntax-highlighting-colors-nothing-when-loaded-from-a-start-file.md)).
+
+## One scenario in every shell
+
+**Written by Claude** on 2026-12-31,
+to carry out the owner's decision on every shell with `async-prompt`.
+Not built yet.
+
+- **Which shells**:
+  a scenario without `shell` is recorded in bash,
+  zsh,
+  fish and pwsh,
+  and one that names a shell only in that one,
+  because it is about that shell.
+  The files are named `<name>-in-<shell>.cast`,
+  as `before-enter` names its own today.
+- **Sample setup**:
+  bash runs the scenario's `.bashrc` once and then starts the recorded shell in its place,
+  so the folder and the variables carry over and no setup is written four times.
+  Aliases and functions do not carry over;
+  the scenarios that define some are looked at one by one.
+- **The prompt**:
+  `async-prompt` is built from the checkout and staged beside the recorded program,
+  and each shell's start file loads it the way its README says.
+- **Waiting for the prompt**:
+  a new step `waitForPrompt` takes the place of waiting for `recorder@recording:~$ `.
+  `async-prompt` draws a prompt again when a late part arrives,
+  so the step only counts a prompt drawn after the last Enter.
+- **Commands that differ**:
+  a `type` step may give another text for a shell,
+  such as `$status` in fish and `$LASTEXITCODE` in pwsh for `$?`.
+- **Comparing replays**:
+  when late parts arrive differs from run to run,
+  and with it the raw output.
+  So the check compares what the terminal shows,
+  as `asciinema convert` writes it to text,
+  with the masks over clocks and durations.
+- **README**:
+  the zsh picture directly,
+  the other shells in a collapsed section under it.
+  A picture compresses to about 7 kB,
+  so all shells can have pictures.
 
 ## Open questions
 

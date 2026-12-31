@@ -29,6 +29,10 @@ import {
   isAbortSignalAborted,
 } from './abort-signal-state.ts';
 import {
+  builtProgramInCheckout,
+  type RepositoryProgram,
+} from './built-program-in-checkout.ts';
+import {
   environmentWithoutGithubToken,
 } from './child-environment.ts';
 import {
@@ -263,6 +267,19 @@ export async function createStagingDirectory(): Promise<string> {
 }
 
 /**
+ Name the start files of every shell call the prompt by.
+ */
+const PROMPT_COMMAND_NAME = 'async-prompt';
+
+/**
+ The prompt every recorded shell shows.
+ */
+const PROMPT_PROGRAM: RepositoryProgram = {
+  path: 'package/async-prompt/cli/target/release/async-prompt',
+  buildCommand: 'pants --no-pantsd export-codegen //package/async-prompt/cli:build',
+};
+
+/**
  Stages the scenario, recorder bundle and built CLI for one recording.
 
  @param request - recording request with host paths and the staging folder
@@ -391,6 +408,26 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
       cliExecutablePath: request.cliExecutablePath,
       binDirectory,
     },);
+  }
+  if (!stagedNames.includes(PROMPT_COMMAND_NAME,)) {
+    /**
+     Staged path of the prompt every recorded shell loads.
+     */
+    const stagedPrompt = join(
+      binDirectory,
+      PROMPT_COMMAND_NAME,
+    );
+    await copyFile(
+      request.promptProgramPath ?? await builtProgramInCheckout({
+        checkoutFilePath: request.recorderBundlePath,
+        program: PROMPT_PROGRAM,
+      },),
+      stagedPrompt,
+    );
+    await chmod(
+      stagedPrompt,
+      STAGED_COMMAND_MODE,
+    );
   }
   /**
    Sample files resolved on the host and staged for the in-container run.

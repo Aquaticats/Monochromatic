@@ -101,9 +101,12 @@ export async function finishedCastText({
       if ((index === 0) || (!isEventLine(line,)))
         return line;
       /**
-       Event of this line, before and after coloring.
+       Event of this line after coloring.
        */
       const event = colored[next.event];
+      /**
+       Event of this line as asciinema wrote it.
+       */
       const before = events[next.event];
       next.event += 1;
       return (event === undefined) || (event === before)
