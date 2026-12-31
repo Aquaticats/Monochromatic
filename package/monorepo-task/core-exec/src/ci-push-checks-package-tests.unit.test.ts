@@ -1768,7 +1768,8 @@ await describe({
           name: 'looks only at the packages it names, records nothing, and leaves a named check with none of its own packages alone',
           fn: async () => {
             /**
-             The plan of a run that names two checks and two TypeScript packages, one of them twice.
+             The plan of a run that names two checks and two TypeScript packages, one of them twice. Both take a few seconds, so
+             the times the daily update measures leave them in one job.
              */
             const decisions = await namedRun({
               namedChecks: [
@@ -1777,7 +1778,7 @@ await describe({
               ],
               namedPackages: [
                 'package/typeface/aquaticat',
-                'package/pi-shared/subagent-driver',
+                'package/pipe/core',
                 'package/typeface/aquaticat',
               ],
             },);
@@ -1789,7 +1790,7 @@ await describe({
             },);
             expect(tests,).toMatchObject({
               run: true,
-              packages: 'package/pi-shared/subagent-driver package/typeface/aquaticat',
+              packages: 'package/pipe/core package/typeface/aquaticat',
               record: 'never',
               matrix: '[{"shard":1,"shards":1}]',
             },);
