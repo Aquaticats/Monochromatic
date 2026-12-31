@@ -40,11 +40,12 @@ use crate::reading_what_a_commit_would_save::building_the_private_index_keeping_
 };
 /// The one read of an index's paths and its parser.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
-use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::index_entries::parse_index;
 use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::the_whole_index_in_memory::parse_full_index;
 use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::name_length;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_entries_at_named_paths::layout_and_base;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_message_text;
+/// The most paths one notice names before it counts the rest.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::how_many_paths_a_message_names::SHARED_PATHS_NAMED;
 use std::os::unix::ffi::OsStrExt;
 
 /// What:
@@ -97,17 +98,36 @@ pub(crate) fn paths_git_would_rewrite(
     real_index: &Path,
     spelled: &[Vec<u8>],
 ) -> Option<std::collections::BTreeMap<Vec<u8>, Rewrite>> {
-    return rewrite_verdicts(context, cwd, real_index, None, spelled);
+    let answers = attribute_values(context, cwd, real_index, None, None, spelled)?;
+    let mut verdicts: std::collections::BTreeMap<Vec<u8>, Rewrite> =
+        std::collections::BTreeMap::new();
+    for (path, values) in answers {
+        verdicts.insert(path, rewrite_of(&values));
+    }
+    return Some(verdicts);
 }
 
-/// The rewrite verdicts of one `git check-attr` start over `spelled`.
-fn rewrite_verdicts(
+/// What:
+///  The answers one `git check-attr` start gives each path for `filter`,
+///  `text` and `eol`,
+///  under the tree `source` names or today's own files.
+/// Why:
+///  The staging asks one start over the selection,
+///  and the renormalize notice compares today's answer with the base tree's answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rows = await git(['check-attr', '-z', ...(source ? [`--source=${source}`] : []), '--stdin', 'filter', 'text', 'eol'], { input: paths });
+/// return new Map(rows.map(([path, attr, value]) => [path, valuesOf(path).set(attr, value)]));
+/// ```
+fn attribute_values(
     context: &GitContext,
     cwd: &Path,
     index: &Path,
     object_directory: Option<&Path>,
+    source: Option<&str>,
     spelled: &[Vec<u8>],
-) -> Option<std::collections::BTreeMap<Vec<u8>, Rewrite>> {
+) -> Option<std::collections::BTreeMap<Vec<u8>, [Vec<u8>; 3]>> {
     if spelled.is_empty() {
         return Some(std::collections::BTreeMap::new());
     }
@@ -119,10 +139,15 @@ fn rewrite_verdicts(
     // ```ts
     // git(['check-attr', '-z', '--stdin', 'filter', 'text', 'eol'], { input: paths })
     // ```
-    let arguments: Vec<OsString> = ["check-attr", "-z", "--stdin", "filter", "text", "eol"]
-        .iter()
-        .map(OsString::from)
-        .collect();
+    let mut arguments: Vec<OsString> = vec![OsString::from("check-attr"), OsString::from("-z")];
+    if let Some(tree) = source {
+        arguments.push(OsString::from(format!("--source={tree}")));
+    }
+    arguments.extend(
+        ["--stdin", "filter", "text", "eol"]
+            .iter()
+            .map(OsString::from),
+    );
     let mut request: GitRequest = crate::reading_what_a_commit_would_save::building_the_private_index_keeping_the_timing_figures_and_making_the_message::private_index_request::indexed_request(
         context,
         cwd,
@@ -147,7 +172,7 @@ fn rewrite_verdicts(
         }
         fields.push(field);
     }
-    let mut verdicts: std::collections::BTreeMap<Vec<u8>, Rewrite> =
+    let mut answers: std::collections::BTreeMap<Vec<u8>, [Vec<u8>; 3]> =
         std::collections::BTreeMap::new();
     let mut at: usize = 0;
     while at + 2 < fields.len() {
@@ -155,17 +180,61 @@ fn rewrite_verdicts(
         let attribute: &[u8] = fields[at + 1];
         let value: &[u8] = fields[at + 2];
         at += 3;
-        let entry: &mut Rewrite = verdicts.entry(path).or_insert(Rewrite::AsItStands);
-        let asked: bool = value != b"unspecified";
-        if attribute == b"filter" && asked && value != b"unset" {
-            *entry = Rewrite::Filtered;
-            continue;
-        }
-        if (attribute == b"text" || attribute == b"eol") && asked && *entry == Rewrite::AsItStands {
-            *entry = Rewrite::MaybeLineEndings;
-        }
+        let entry: &mut [Vec<u8>; 3] = answers.entry(path).or_insert_with(unspecified_attributes);
+        let slot: usize = match attribute {
+            b"filter" => 0,
+            b"text" => 1,
+            b"eol" => 2,
+            _other => continue,
+        };
+        entry[slot] = value.to_vec();
     }
-    return Some(verdicts);
+    return Some(answers);
+}
+
+/// What:
+///  The three attribute answers of a path Git's rules do not set.
+/// Why:
+///  A path all three rules leave alone answers `unspecified`,
+///  which the rewrite verdict reads as no rewrite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const unspecifiedAttributes = () => ['unspecified', 'unspecified', 'unspecified'];
+/// ```
+fn unspecified_attributes() -> [Vec<u8>; 3] {
+    return [
+        b"unspecified".to_vec(),
+        b"unspecified".to_vec(),
+        b"unspecified".to_vec(),
+    ];
+}
+
+/// What:
+///  What Git's rules do to one path,
+///  read from its three attribute answers.
+/// Why:
+///  A named clean filter rewrites every byte,
+///  and a text or line-ending rule may rewrite carriage returns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const rewriteOf = ([filter, text, eol]) =>
+///   filter !== 'unspecified' && filter !== 'unset' ? 'filtered'
+///   : text !== 'unspecified' || eol !== 'unspecified' ? 'maybeLineEndings'
+///   : 'asItStands';
+/// ```
+fn rewrite_of(values: &[Vec<u8>; 3]) -> Rewrite {
+    let filter: &[u8] = values[0].as_slice();
+    if filter != b"unspecified" && filter != b"unset" {
+        return Rewrite::Filtered;
+    }
+    let text: &[u8] = values[1].as_slice();
+    let eol: &[u8] = values[2].as_slice();
+    if text != b"unspecified" || eol != b"unspecified" {
+        return Rewrite::MaybeLineEndings;
+    }
+    return Rewrite::AsItStands;
 }
 
 /// What:
@@ -184,10 +253,72 @@ fn byte_is_nul(byte: &u8) -> bool {
 }
 
 /// What:
+///  Whether one byte separates a path's directories.
+/// Why:
+///  `position` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isSlash(byte: number): boolean {
+///   return byte === '/'.charCodeAt(0);
+/// }
+/// ```
+fn is_slash(byte: &u8) -> bool {
+    return *byte == b'/';
+}
+
+/// What:
+///  The path bytes of one full index entry.
+/// Why:
+///  `binary_search_by_key` asks a named function rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fullEntryPath(entry: FullEntry): Uint8Array {
+///   return entry.path;
+/// }
+/// ```
+fn full_entry_path(entry: &FullEntry) -> &[u8] {
+    return entry.path.as_slice();
+}
+
+/// What:
+///  Whether one `.gitattributes` file differs from the base index's entry at `attr`.
+/// Why:
+///  Only a changed file's rules can rewrite a named path;
+///  a file whose stat data still matches its base entry is unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function attributesFileChanged(worktreeRoot, baseEntries, attr) {
+///   const at = baseEntries.findIndex((entry) => entry.path === attr);
+///   if (at < 0) return exists(join(worktreeRoot, attr));
+///   const file = worktreeFile(join(worktreeRoot, attr));
+///   return !file || !matchesRecorded(baseEntries[at], file);
+/// }
+/// ```
+fn attributes_file_changed(
+    worktree_root: &Path,
+    base_entries: &[FullEntry],
+    attr: &[u8],
+) -> bool {
+    let worktree_attr: std::path::PathBuf = worktree_root.join(OsStr::from_bytes(attr));
+    return match base_entries.binary_search_by_key(&attr, full_entry_path) {
+        Ok(at) => match worktree_file(worktree_attr.as_path()) {
+            Some(file) => !matches_recorded(&base_entries[at], &file),
+            None => true,
+        },
+        Err(_) => std::fs::symlink_metadata(worktree_attr.as_path()).is_ok(),
+    };
+}
+
+/// What:
 ///  Whether any `.gitattributes` above a named path whose rules rewrite it differs from the base index's entry.
 /// Why:
 ///  Only then is a named file read again under the rules this commit or its worktree brings;
 ///  an ordinary commit meets no `stat` or open of an attributes file it did not meet before.
+///  Each `.gitattributes` file is looked at once,
+///  however many named files stand below it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -199,6 +330,7 @@ pub(crate) fn attribute_rules_changed(
     spelled: &[Vec<u8>],
     rewrites: &std::collections::BTreeMap<Vec<u8>, Rewrite>,
 ) -> bool {
+    let mut unchanged: std::collections::BTreeSet<Vec<u8>> = std::collections::BTreeSet::new();
     for path in spelled {
         match rewrites.get(path.as_slice()) {
             Some(Rewrite::AsItStands) | None => continue,
@@ -212,21 +344,13 @@ pub(crate) fn attribute_rules_changed(
                 attr.push(b'/');
             }
             attr.extend_from_slice(b".gitattributes");
-            let worktree_attr: std::path::PathBuf =
-                worktree_root.join(OsStr::from_bytes(attr.as_slice()));
-            let changed: bool = match base_entries
-                .binary_search_by_key(&attr.as_slice(), |entry| return entry.path.as_slice())
-            {
-                Ok(at) => match worktree_file(worktree_attr.as_path()) {
-                    Some(file) => !matches_recorded(&base_entries[at], &file),
-                    None => true,
-                },
-                Err(_) => std::fs::symlink_metadata(worktree_attr.as_path()).is_ok(),
-            };
-            if changed {
-                return true;
+            if !unchanged.contains(attr.as_slice()) {
+                if attributes_file_changed(worktree_root, base_entries, attr.as_slice()) {
+                    return true;
+                }
+                unchanged.insert(attr);
             }
-            match path[end..].iter().position(|byte| return *byte == b'/') {
+            match path[end..].iter().position(is_slash) {
                 Some(offset) => end += offset + 1,
                 None => break,
             }
@@ -259,6 +383,7 @@ pub(crate) fn renormalize_notice(
     cwd: &Path,
     index: &Path,
     object_directory: &Path,
+    base_revision: &str,
     named_paths: &[Vec<u8>],
     changed_paths: &[Vec<u8>],
 ) -> Option<String> {
@@ -266,7 +391,6 @@ pub(crate) fn renormalize_notice(
     let Ok(bytes) = read_regular_file(index, 1 << 30) else {
         return None;
     };
-    let _whole = parse_index(bytes.as_slice(), layout.object_format)?;
     let whole = parse_full_index(bytes.as_slice(), name_length(layout.object_format))?;
     let mut paths: Vec<Vec<u8>> = Vec::new();
     for entry in whole.entries {
@@ -274,11 +398,20 @@ pub(crate) fn renormalize_notice(
             paths.push(entry.path);
         }
     }
-    let rewrites = rewrite_verdicts(
+    let today = attribute_values(
         context,
         cwd,
         index,
         Some(object_directory),
+        None,
+        paths.as_slice(),
+    )?;
+    let before = attribute_values(
+        context,
+        cwd,
+        index,
+        Some(object_directory),
+        Some(base_revision),
         paths.as_slice(),
     )?;
     let mut affected: Vec<Vec<u8>> = Vec::new();
@@ -289,9 +422,18 @@ pub(crate) fn renormalize_notice(
         {
             continue;
         }
+        let Some(today_values) = today.get(path.as_slice()) else {
+            continue;
+        };
+        let Some(before_values) = before.get(path.as_slice()) else {
+            continue;
+        };
+        if today_values == before_values {
+            continue;
+        }
         if matches!(
-            rewrites.get(path.as_slice()),
-            Some(Rewrite::Filtered | Rewrite::MaybeLineEndings)
+            rewrite_of(today_values),
+            Rewrite::Filtered | Rewrite::MaybeLineEndings
         ) {
             affected.push(path.clone());
         }
@@ -300,12 +442,17 @@ pub(crate) fn renormalize_notice(
         return None;
     }
     let mut shown: Vec<String> = Vec::new();
-    for path in &affected {
+    for path in affected.iter().take(SHARED_PATHS_NAMED) {
         shown.push(path_message_text(path.as_slice()));
     }
+    let more: String = if affected.len() > SHARED_PATHS_NAMED {
+        format!(", and {} more paths", affected.len() - SHARED_PATHS_NAMED)
+    } else {
+        String::new()
+    };
     let noun: &str = if affected.len() == 1 { "file" } else { "files" };
     return Some(format!(
-        "monochromatic-git-policy-cli: {} tracked {noun} the changed .gitattributes rules affect were not named in this commit: run git add --renormalize -- {}\n",
+        "monochromatic-git-policy-cli: {} tracked {noun} the changed .gitattributes rules affect were not named in this commit: run git add --renormalize -- {}{more}\n",
         affected.len(),
         shown.join(" ")
     ));
@@ -315,22 +462,25 @@ pub(crate) fn renormalize_notice(
 ///  Prints the one renormalize line when this commit brings or meets changed attributes.
 /// Why:
 ///  The warning is only asked for when a changed attribute file is present,
-///  so an ordinary commit starts no
-///  `git check-attr` over the whole index.
+///  so an ordinary commit starts no `git check-attr` over the whole index.
 pub(crate) fn warn_unnamed_rewritten_files(
     context: &GitContext,
     cwd: &Path,
     index: &Path,
     object_directory: &Path,
+    base_revision: &str,
     named_paths: &[Vec<u8>],
     changed_paths: &[Vec<u8>],
     attribute_rules_changed: bool,
 ) {
-    if !attribute_rules_changed
-        && !changed_paths
-            .iter()
-            .any(|path| return is_gitattributes_path(path.as_slice()))
-    {
+    let mut attributes_file_changed: bool = false;
+    for path in changed_paths {
+        if is_gitattributes_path(path.as_slice()) {
+            attributes_file_changed = true;
+            break;
+        }
+    }
+    if !attribute_rules_changed && !attributes_file_changed {
         return;
     }
     if let Some(notice) = renormalize_notice(
@@ -338,6 +488,7 @@ pub(crate) fn warn_unnamed_rewritten_files(
         cwd,
         index,
         object_directory,
+        base_revision,
         named_paths,
         changed_paths,
     ) {

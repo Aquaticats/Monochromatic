@@ -254,6 +254,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
             cwd,
             setup.indexes.commit_index.as_path(),
             setup.indexes.object_directory.as_path(),
+            setup.base.as_str(),
             named_paths.as_slice(),
             candidate_paths.as_slice(),
             staged.attribute_rules_changed,

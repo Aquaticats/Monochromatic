@@ -47,13 +47,6 @@
 //!   with Git's own status and bytes.
 //! - `commit_index_copying.rs`:
 //!   the copying of the real index into a private index and the check of whether it may seed an explicit-path commit.
-//! - `commit_index_entries_at_named_paths.rs`:
-//!   the entries two index files hold at the paths a named selection spells,
-//!   read in process,
-//!   so the staged-deletion question and the staged-additions question start no Git over a long list of names.
-//! - `commit_index_named_worktree_entries_paths_git_would_rewrite.rs`:
-//!   the named paths Git itself would store as other bytes than the worktree holds,
-//!   asked of Git in one start.
 //! - `commit_index_named_worktree_entries_plain_files.rs`:
 //!   the named worktree files this route stages as plain files:
 //!   one file's bytes and the stat data the index records,
@@ -103,6 +96,13 @@
 //! - `commit_selection_staging.rs`:
 //!   the worktree paths an explicit-path commit stages,
 //!   and the two `git add` starts that stage them.
+//! - `commit_index_entries_at_named_paths.rs`:
+//!   the entries two index files hold at the paths a named selection spells,
+//!   read in process,
+//!   so the staged-deletion question and the staged-additions question start no Git over a long list of names.
+//! - `commit_index_named_worktree_entries_paths_git_would_rewrite.rs`:
+//!   the named paths Git itself would store as other bytes than the worktree holds,
+//!   asked of Git in one start.
 //! - `commit_index_checks.rs`:
 //!   the questions about the private index this process answers without a Git start:
 //!   whether it holds exactly the base revision's tree,
