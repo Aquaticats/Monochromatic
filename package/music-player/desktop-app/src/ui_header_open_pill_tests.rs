@@ -405,11 +405,15 @@ fn the_glyph_only_button_keeps_its_tooltip_and_its_spoken_name() {
         "the pill keeps a tooltip in both forms"
     );
     assert!(
+        pill.contains("Tip {"),
+        "the tooltip draws the player's own tip surface"
+    );
+    assert!(
         pill.contains("spoken-name: \"Open folder\";"),
         "the pill keeps its spoken name in both forms"
     );
     assert!(
-        pill.contains("text: @markdown(\"Open a folder ("),
+        pill.contains("text: \"Open a folder ("),
         "the tooltip still names the action and its shortcut"
     );
 }

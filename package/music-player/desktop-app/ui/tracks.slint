@@ -4,7 +4,7 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
-import { FullNameTip } from "name_tip.slint";
+import { Tip } from "tip.slint";
 import { TextSize } from "text_size.slint";
 
 // One entry of the flat list. A track row (kind 0) selects on tap (and starts at once with Auto-play on select on, D129), and toggles play and
@@ -429,10 +429,8 @@ export component TrackListPane inherits Rectangle {
                             vertical-alignment: center;
                             wrap: no-wrap;
                             overflow: elide;
-                            if title-text.preferred-width > title-text.width : Tooltip {
-                                FullNameTip {
-                                    text: entry.title;
-                                }
+                            if title-text.preferred-width > title-text.width : Tip {
+                                text: entry.title;
                             }
                         }
                         if entry.supporting != "" : supporting-text := Text {
@@ -462,10 +460,8 @@ export component TrackListPane inherits Rectangle {
                             vertical-alignment: center;
                             wrap: no-wrap;
                             overflow: elide;
-                            if header-text.preferred-width > header-text.width : Tooltip {
-                                FullNameTip {
-                                    text: entry.title;
-                                }
+                            if header-text.preferred-width > header-text.width : Tip {
+                                text: entry.title;
                             }
                         }
                         Text {

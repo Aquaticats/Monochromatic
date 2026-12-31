@@ -1,0 +1,33 @@
+// Tooltip content for every tip on the desktop: a control hint or a name shown in full for a row or folder name that
+// ended in an ellipsis (OV1). It takes plain text, not markup, so a file name that holds `*`, `_`, `[`, `<` or `$`
+// appears exactly as it is on disk. The surface wears Material's tooltip pair, the theme's inverse surface and inverse
+// on-surface, with 4 px corners and no edge, the same pair the Undo and notice pill wears.
+import { Theme } from "theme.slint";
+
+// A small surface with one wrapped line of text. Use it as the only child of a `Tooltip`.
+export component Tip inherits Rectangle {
+    // The text the tip shows: a control hint with its shortcut, or a full name.
+    in property <string> text;
+
+    // Widest the tip grows before the text wraps onto a second line.
+    property <length> widest: 420px;
+    // Padding around the text on every side.
+    property <length> pad: 8px;
+
+    width: min(root.widest, label.preferred-width + 2 * root.pad);
+    height: label.preferred-height + 2 * root.pad;
+    background: Theme.inverse-surface;
+    border-radius: 4px;
+    border-width: 0px;
+
+    label := Text {
+        x: root.pad;
+        y: root.pad;
+        width: root.width - 2 * root.pad;
+        text: root.text;
+        wrap: word-wrap;
+        font-size: Theme.body-medium;
+        color: Theme.inverse-on-surface;
+        accessible-role: none;
+    }
+}

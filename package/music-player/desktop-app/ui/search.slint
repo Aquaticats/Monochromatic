@@ -6,6 +6,7 @@ import { StateLayer } from "state_layer.slint";
 import { ListView } from "std-widgets.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
 import { Scrollbar } from "scrollbar.slint";
+import { Tip } from "tip.slint";
 
 // One piece of a result line. The Rust side splits every line at each visible query match, so a line is a
 // sequence of plain and emphasized pieces that together read as the full text.
@@ -173,8 +174,8 @@ export component SearchPage inherits Rectangle {
                 Focus.ring-visible = false;
                 root.back();
             }
-            Tooltip {
-                text: @markdown("Back (\{Keys.texts.back})");
+            Tip {
+                text: "Back (\{Keys.texts.back})";
             }
         }
         back-stop := FocusStop {
@@ -219,6 +220,8 @@ export component SearchPage inherits Rectangle {
                 accessible-role: none;
                 font-size: Theme.body-large;
                 color: Theme.on-surface;
+                selection-background-color: Theme.primary;
+                selection-foreground-color: Theme.on-primary;
                 single-line: true;
                 vertical-alignment: center;
                 // Where the keyboard goes back to when a message that holds it goes (see `Focus.before-message`).

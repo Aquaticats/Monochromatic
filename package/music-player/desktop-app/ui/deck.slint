@@ -5,6 +5,7 @@ import { Theme } from "theme.slint";
 import { DeckLabels, HeadingColumn, HeadingPlan, ShuffleSplit } from "deck_labels.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
+import { Tip } from "tip.slint";
 
 // Position the glyph origin separately from the ink rectangle. The two lines
 // have a common visible start even when their first letters have different bearings.
@@ -270,8 +271,8 @@ component ModeSegment inherits Rectangle {
             Focus.ring-visible = false;
             root.activated();
         }
-        Tooltip {
-            text: @markdown("\{root.tip}");
+        Tip {
+            text: "\{root.tip}";
         }
     }
     KeyBadge {
@@ -608,8 +609,8 @@ export component TransportDeck inherits Rectangle {
             Focus.ring-visible = false;
             root.reveal-folder();
         }
-        Tooltip {
-            text: @markdown("Show the folder of the playing track (\{Keys.texts.deck-folder})");
+        Tip {
+            text: "Show the folder of the playing track (\{Keys.texts.deck-folder})";
         }
     }
     KeyBadge {
@@ -633,8 +634,8 @@ export component TransportDeck inherits Rectangle {
             Focus.ring-visible = false;
             root.reveal-playing();
         }
-        Tooltip {
-            text: @markdown("Show the playing track (\{Keys.texts.deck-title})");
+        Tip {
+            text: "Show the playing track (\{Keys.texts.deck-title})";
         }
     }
     KeyBadge {
@@ -820,8 +821,8 @@ export component TransportDeck inherits Rectangle {
                 root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
             }
         }
-        Tooltip {
-            text: @markdown("Track position (\{Keys.texts.seek-back} back, \{Keys.texts.seek-forward} forward)");
+        Tip {
+            text: "Track position (\{Keys.texts.seek-back} back, \{Keys.texts.seek-forward} forward)";
         }
     }
     // Keyboard seek bar: a focus stop over the track. Left and Right move 5 seconds, Home and End jump to the ends. The
@@ -904,8 +905,8 @@ export component TransportDeck inherits Rectangle {
             Focus.ring-visible = false;
             root.previous();
         }
-        Tooltip {
-            text: @markdown("Previous track (\{Keys.texts.previous})");
+        Tip {
+            text: "Previous track (\{Keys.texts.previous})";
         }
     }
     Rectangle {
@@ -978,8 +979,8 @@ export component TransportDeck inherits Rectangle {
             Focus.ring-visible = false;
             root.toggle-play();
         }
-        Tooltip {
-            text: @markdown("\{root.playing ? "Pause" : "Play"} (\{Keys.texts.play})");
+        Tip {
+            text: "\{root.playing ? "Pause" : "Play"} (\{Keys.texts.play})";
         }
     }
     Rectangle {
@@ -1060,8 +1061,8 @@ export component TransportDeck inherits Rectangle {
             Focus.ring-visible = false;
             root.next();
         }
-        Tooltip {
-            text: @markdown("Next track (\{Keys.texts.next})");
+        Tip {
+            text: "Next track (\{Keys.texts.next})";
         }
     }
     Rectangle {

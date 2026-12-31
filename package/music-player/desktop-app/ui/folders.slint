@@ -4,7 +4,7 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { LastInput } from "scrollbar.slint";
-import { FullNameTip } from "name_tip.slint";
+import { Tip } from "tip.slint";
 import { TextSize } from "text_size.slint";
 
 // One rail cell. `key` identifies the cell in callbacks; `label` is the text drawn in the rail.
@@ -404,10 +404,8 @@ export component FolderPickerPane inherits Rectangle {
                             root.select-folder(entry.name);
                         }
                         // The full name for a name that ended in an ellipsis; the accessible label is always the full name.
-                        if name-label.preferred-width > name-label.width : Tooltip {
-                            FullNameTip {
-                                text: entry.name;
-                            }
+                        if name-label.preferred-width > name-label.width : Tip {
+                            text: entry.name;
                         }
                     }
                 }

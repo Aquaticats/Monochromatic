@@ -5,6 +5,7 @@
 import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, Keys } from "focus.slint";
+import { Tip } from "tip.slint";
 
 // The header (the Back target when not embedded and the page title) and, where the system has one, the notification row.
 export component PermissionsPage inherits Rectangle {
@@ -76,8 +77,8 @@ export component PermissionsPage inherits Rectangle {
                     Focus.ring-visible = false;
                     root.back();
                 }
-                Tooltip {
-                    text: @markdown("Back (\{Keys.texts.back})");
+                Tip {
+                    text: "Back (\{Keys.texts.back})";
                 }
             }
             // The page's only control, so it takes the keyboard when the narrow page appears: Enter and Space go back, and

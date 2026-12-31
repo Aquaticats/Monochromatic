@@ -4,6 +4,7 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, PlayerStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { TextSize } from "text_size.slint";
+import { Tip } from "tip.slint";
 
 // Magnifying glass glyph for the search action (PlayerIcons.kt SEARCH_PATH).
 component SearchGlyph inherits Path {
@@ -89,8 +90,8 @@ component IconTarget inherits Rectangle {
             Focus.ring-visible = false;
             root.clicked();
         }
-        Tooltip {
-            text: @markdown("\{root.tip}");
+        Tip {
+            text: "\{root.tip}";
         }
     }
     stop := PlayerStop {
@@ -188,8 +189,8 @@ component OpenPill inherits Rectangle {
             Focus.ring-visible = false;
             root.clicked();
         }
-        Tooltip {
-            text: @markdown("Open a folder (\{Keys.texts.open-folder})");
+        Tip {
+            text: "Open a folder (\{Keys.texts.open-folder})";
         }
     }
     open-stop := PlayerStop {
@@ -290,8 +291,8 @@ export component CoverTopRow inherits Rectangle {
                 Focus.ring-visible = false;
                 root.toggle-picker(false);
             }
-            Tooltip {
-                text: @markdown("Folders (\{Keys.texts.folder-trigger})");
+            Tip {
+                text: "Folders (\{Keys.texts.folder-trigger})";
             }
         }
         trigger-stop := PlayerStop {
