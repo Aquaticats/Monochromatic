@@ -1,9 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!bundle/**"])
-files(name="bundle", sources=["bundle/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/claude-code-plugin/stop-reminder:lint
 adhoc_tool(
     name="lint",
@@ -14,13 +11,11 @@ adhoc_tool(
         "//:gitignore",
         ":lint.types",
         ":lint.oxlint",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_claude-code-plugin_stop-reminder",
-        ":bundle",
     ],
     workdir=".",
     cache_scope="success",
@@ -43,7 +38,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_claude-code-plugin_stop-reminder",
     ],
     workdir=".",
@@ -334,8 +328,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndLint.types_step_0",
-        ":build_outputs",
-        "//:workspace_sources_package_claude-code-plugin_stop-reminder_without_built_desktop-notification_core",
+        "//:workspace_sources_package_claude-code-plugin_stop-reminder",
     ],
     workdir=".",
     environment="workspace",
@@ -605,8 +598,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndLint.types_step_1",
-        ":build_outputs",
-        "//:workspace_sources_package_claude-code-plugin_stop-reminder_without_built_desktop-notification_core",
+        "//:workspace_sources_package_claude-code-plugin_stop-reminder",
     ],
     workdir=".",
     environment="workspace",
@@ -881,7 +873,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_claude-code-plugin_stop-reminder",
     ],
     workdir=".",
@@ -1177,9 +1168,8 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//package/desktop-notification/core:build",
-        "//:workspace_sources_package_claude-code-plugin_stop-reminder_without_built_desktop-notification_core",
+        "//:workspace_sources_package_claude-code-plugin_stop-reminder",
     ],
     workdir=".",
     environment="workspace",
@@ -1469,8 +1459,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndTest_step_0",
-        ":build_outputs",
-        "//:workspace_sources_package_claude-code-plugin_stop-reminder_without_built_desktop-notification_core",
+        "//:workspace_sources_package_claude-code-plugin_stop-reminder",
     ],
     workdir=".",
     environment="workspace",
@@ -1740,8 +1729,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndTest_step_1",
-        ":build_outputs",
-        "//:workspace_sources_package_claude-code-plugin_stop-reminder_without_built_desktop-notification_core",
+        "//:workspace_sources_package_claude-code-plugin_stop-reminder",
     ],
     workdir=".",
     environment="workspace",

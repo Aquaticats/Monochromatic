@@ -1,8 +1,6 @@
 /** Temporary processes supply live session identities without invoking a model. */
 import type { Scenario } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
-const prompt = 'recorder@recording:~$ ';
-
 const scenario: Scenario = {
   name: 'stacked-mentions',
   title: 'Stack a broadcast, a family and a direct mention',
@@ -12,7 +10,6 @@ const scenario: Scenario = {
     {
       path: '.bashrc',
       content: [
-        "unset PROMPT_COMMAND",
         "bash -c 'sleep 120 & aw register claude fern --pid \"$!\" --wake file >/dev/null",
         "sleep 120 & aw register claude ash --pid \"$!\" --wake file >/dev/null",
         "sleep 120 & aw register pi moss --pid \"$!\" --wake file >/dev/null'",
@@ -21,13 +18,19 @@ const scenario: Scenario = {
     },
   ],
   steps: [
-    { kind: 'waitFor', text: prompt },
-    { kind: 'type', text: 'aw send @everyone @claude @fern -- "Check the sleigh"' },
+    { kind: 'waitForPrompt' },
+    {
+      kind: 'type',
+      text: 'aw send @everyone @claude @fern -- "Check the sleigh"',
+      inShell: {
+        pwsh: 'aw send "@everyone" "@claude" "@fern" -- "Check the sleigh"',
+      },
+    },
     { kind: 'waitFor', text: 'Saved #1 · 3 notices queued', readingPauseMs: 0 },
-    { kind: 'waitFor', text: prompt },
+    { kind: 'waitForPrompt' },
     { kind: 'type', text: 'aw status 1' },
     { kind: 'waitFor', text: 'pi/moss · queued · notice only', readingPauseMs: 0 },
-    { kind: 'waitFor', text: prompt },
+    { kind: 'waitForPrompt' },
     { kind: 'type', text: 'exit' },
     { kind: 'waitForExit', code: 0 },
   ],

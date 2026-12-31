@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Workspace manifest placed in the invented home folder.
  */
 const WORKSPACE_MANIFEST = "packages:\n  - 'pkg/*'\n";
@@ -90,8 +85,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -99,8 +93,7 @@ const scenario: Scenario = {
       text: 'unused-export',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the findings',
       readingPauseMs: 1_500,
     },

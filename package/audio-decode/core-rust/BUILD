@@ -447,7 +447,8 @@ adhoc_tool(
     name="test",
     runnable="//:cargo",
     args=["nextest", "run"],
-    execution_dependencies=[":sources", "//:gitignore"],
+    # The imported decoders' own tests run first. The push checks start only this task of the package.
+    execution_dependencies=[":sources", "//:gitignore", ":test.aac", ":test.mp3"],
     workdir=".",
     environment="workspace",
     cache_scope="session",

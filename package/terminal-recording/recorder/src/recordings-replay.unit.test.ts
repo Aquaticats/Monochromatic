@@ -35,7 +35,9 @@ import {
   describeReplayResult,
   loadReplayManifest,
   MissingContainerRequirementError,
+  parseCast,
   parseReplayManifest,
+  RECORDED_SHELL_NAMES,
   replayRecordings,
   type RecordingEnvironment,
   type RecordingReplayResult,
@@ -138,6 +140,22 @@ function castText(output: string,): string {
 }
 
 /**
+ Joins the output of a cast, which is what a terminal shows when nothing is
+ drawn over.
+
+ @param cast - cast text
+
+ @returns shown text
+ */
+async function shownTextOf(cast: string,): Promise<string> {
+  return parseCast(cast,)
+    .events
+    .filter(({ code, },) => code === 'o')
+    .map(({ data, },) => data)
+    .join('',);
+}
+
+/**
  Builds a valid package manifest for fixtures.
 
  @param buildProgram - program to run for the build step
@@ -181,6 +199,8 @@ function manifestFor({
 
  @param unorderedLines - scenario-declared lines that may appear in any order
 
+ @param everyShell - whether the scenarios name no shell, so that each is recorded in every one
+
  @param knownDefectLines - scenario-declared known-defect lines
 
  @returns manifest path and cast paths
@@ -191,6 +211,7 @@ async function writeFixturePackage({
   scenarios,
   manifest,
   unorderedLines,
+  everyShell = false,
   knownDefectLines,
 }: {
   readonly root: string;
@@ -198,6 +219,7 @@ async function writeFixturePackage({
   readonly scenarios: readonly (readonly [string, string])[];
   readonly manifest?: ReplayManifest;
   readonly unorderedLines?: readonly string[];
+  readonly everyShell?: boolean;
   readonly knownDefectLines?: readonly {
     readonly issue: number;
     readonly text: string;
@@ -263,6 +285,10 @@ async function writeFixturePackage({
     );
   },);
   /**
+   Shell field of a scenario about one shell, absent for one recorded in every shell.
+   */
+  const shellField = everyShell ? '' : "\n  shell: 'bash',";
+  /**
    Optional scenario field carrying declared unordered lines.
    */
   const unorderedLineField = unorderedLines === undefined
@@ -280,7 +306,7 @@ async function writeFixturePackage({
         readmeDirectory,
         `${name}.scenario.ts`,
       ),
-      `export default {\n  name: '${name}',\n  title: '${name}',${unorderedLineField}${knownDefectLineField}\n  steps: [{ kind: 'waitForExit' }],\n};\n`,
+      `export default {\n  name: '${name}',\n  title: '${name}',${shellField}${unorderedLineField}${knownDefectLineField}\n  steps: [{ kind: 'waitForExit' }],\n};\n`,
       'utf8',
     );
     await writeFile(
@@ -864,6 +890,7 @@ await describe({
              Replay report for the unchanged scenario.
              */
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: [
                 'package/demo/cli',
@@ -902,6 +929,39 @@ await describe({
           },
         },),
         it({
+          name: 'replays a scenario that names no shell in every shell',
+          fn: async () => {
+            await using directory = await mkdtempDisposable(
+              join(scratchRoot(), 'replay-every-shell-',),
+            );
+            const packagePath = 'package/demo/cli';
+            const { packageDirectory, } = await writeFixturePackage({
+              root: directory.path,
+              packagePath,
+              scenarios: [['demo', castText('same',),],],
+              manifest: manifestFor(),
+              everyShell: true,
+            },);
+            const casts = RECORDED_SHELL_NAMES.map((shell,) => `demo-in-${shell}.cast`);
+            await Promise.all(casts.map(async (name,) => {
+              await writeFile(join(packageDirectory, 'asset', 'readme', name,), castText('same',), 'utf8',);
+            },),);
+            const report = await replayRecordings({
+              readShownText: shownTextOf,
+              repositoryRoot: directory.path,
+              recorderBundlePath: join(directory.path, 'recorder.mjs',),
+              stagingRoot: join(directory.path, 'staging',),
+              environment: fakeEnvironment(
+                new Map(casts.map((name,) => [name, castText('same',),]),),
+              ),
+              scanOptions: { forbiddenValues: [], allowedHomePaths: ['/home/recorder',], },
+            },);
+            expect(report.results.map(({ kind, castPath, },) => `${kind}:${castPath}`),).toEqual(
+              casts.map((name,) => `match:${packagePath}/asset/readme/${name}`),
+            );
+          },
+        },),
+        it({
           name: 'matches a replay whose staged command stack position changed',
           fn: async () => {
             await using directory = await mkdtempDisposable(
@@ -924,6 +984,7 @@ await describe({
               manifest: manifestFor(),
             },);
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
               recorderBundlePath: join(directory.path, 'recorder.mjs',),
@@ -952,6 +1013,7 @@ await describe({
               },
             },);
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
               recorderBundlePath: join(directory.path, 'recorder.mjs',),
@@ -982,6 +1044,7 @@ await describe({
               },
             },);
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
               recorderBundlePath: join(directory.path, 'recorder.mjs',),
@@ -1011,6 +1074,7 @@ await describe({
             },);
             const requests: { readonly installInHome?: boolean; readonly stagePackageSource?: boolean }[] = [];
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
               recorderBundlePath: join(directory.path, 'recorder.mjs',),
@@ -1041,6 +1105,7 @@ await describe({
             },);
             const requests: { readonly commandAliases?: readonly string[] }[] = [];
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
               recorderBundlePath: join(directory.path, 'recorder.mjs',),
@@ -1092,6 +1157,7 @@ await describe({
              Replay report allowing the declared line reorder.
              */
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: [
                 'package/demo/cli',
@@ -1165,6 +1231,7 @@ await describe({
              Replay report for the absent known-defect line.
              */
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: [
                 'package/demo/cli',
@@ -1262,6 +1329,7 @@ await describe({
              Replay report after the build step ran.
              */
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               recorderBundlePath: join(
                 directory.path,
@@ -1321,6 +1389,7 @@ await describe({
              Replay report for the changed scenario.
              */
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               recorderBundlePath: join(
                 directory.path,
@@ -1393,6 +1462,7 @@ await describe({
              Replay report with one unavailable scenario and one matching scenario.
              */
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               recorderBundlePath: join(
                 directory.path,
@@ -1472,6 +1542,7 @@ await describe({
              Replay report with one failed and one matching scenario.
              */
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               recorderBundlePath: join(
                 directory.path,
@@ -1577,6 +1648,7 @@ await describe({
              Replay report over all fixture packages.
              */
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               recorderBundlePath: join(
                 directory.path,
@@ -1668,6 +1740,7 @@ await describe({
               return [`${name}.cast`, 40,];
             },),);
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
               recorderBundlePath: join(directory.path, 'recorder.mjs',),
@@ -1724,6 +1797,7 @@ await describe({
               ended: [],
             };
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
               recorderBundlePath: join(directory.path, 'recorder.mjs',),
@@ -1779,6 +1853,7 @@ await describe({
               manifest: manifestFor(),
             },);
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
               recorderBundlePath: join(directory.path, 'recorder.mjs',),
@@ -1886,6 +1961,7 @@ await describe({
             };
             const controller = new AbortController();
             const replayPromise = replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               packagePaths: ['package/demo/cli',],
               recorderBundlePath: join(directory.path, 'recorder.mjs',),
@@ -1943,6 +2019,7 @@ await describe({
               },
             },);
             const report = await replayRecordings({
+              readShownText: shownTextOf,
               repositoryRoot: directory.path,
               recorderBundlePath: join(directory.path, 'recorder.mjs',),
               stagingRoot: join(directory.path, 'staging',),
@@ -1983,6 +2060,7 @@ await describe({
              */
             const failure = await failureOf(async function replayEmpty() {
               await replayRecordings({
+                readShownText: shownTextOf,
                 repositoryRoot: directory.path,
                 recorderBundlePath: join(
                   directory.path,

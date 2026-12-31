@@ -3,4 +3,7 @@
 *.jks
 *.apk
 *.tape
-/assets/pictures/*.png
+# Drawn by the generate.art task from bake, tools and phone/icon.py.
+/assets/
+/src/render/pictures.rs
+/phone/res/mipmap-xxxhdpi/

@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented parent session mapping the CLI reads to learn which session called it.
  */
 const PARENT_MAPPING =
@@ -41,13 +36,15 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat ~/.claude/spawn-results/.by-pid/4242; echo',
+      text: 'bat ~/.claude/spawn-results/.by-pid/4242; echo',
+      inShell: {
+        pwsh: 'bat ~/.claude/spawn-results/.by-pid/4242; echo ""',
+      },
     },
     {
       kind: 'waitFor',
@@ -55,13 +52,15 @@ const scenario: Scenario = {
       label: 'shown invented parent session mapping',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the mapping',
     },
     {
       kind: 'type',
       text: 'CLAUDE_SPAWN_DEPTH=3 spawn-claude "Refuse this spawn"',
+      inShell: {
+        pwsh: '$env:CLAUDE_SPAWN_DEPTH = 3; spawn-claude "Refuse this spawn"',
+      },
     },
     {
       kind: 'waitFor',
@@ -69,13 +68,16 @@ const scenario: Scenario = {
       label: 'recursion guard refusal',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refusal',
     },
     {
       kind: 'type',
       text: 'echo "exit status: $?"',
+      inShell: {
+        fish: 'echo "exit status: $status"',
+        pwsh: 'echo "exit status: $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',
@@ -83,8 +85,7 @@ const scenario: Scenario = {
       label: 'exit status of the refusal',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the exit status',
     },
     {
@@ -97,8 +98,7 @@ const scenario: Scenario = {
       label: 'no spawn record directory was created',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the listing',
       readingPauseMs: 1_500,
     },

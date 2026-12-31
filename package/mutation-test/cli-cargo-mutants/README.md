@@ -27,14 +27,52 @@ in this repository run it from source as
 
 Launch one capped systemd user unit per source file from a gate image:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/launch-campaigns.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/launch-campaigns-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/launch-campaigns-still-light.svg">
-<img src="asset/readme/launch-campaigns-animated-light.svg" width="1024" height="530" alt="Terminal recording: cargo-mutants-parallel reads the sample image registry and two invented Rust source files, makes two unit image tags from the gate image, starts one systemd unit per file, and prints the systemctl wait command.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/launch-campaigns-in-zsh-still-light.svg">
+<img src="asset/readme/launch-campaigns-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cargo-mutants-parallel reads the sample image registry and two invented Rust source files, makes two unit image tags from the gate image, starts one systemd unit per file, and prints the systemctl wait command.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/launch-campaigns-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/launch-campaigns-in-bash-still-light.svg">
+<img src="asset/readme/launch-campaigns-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cargo-mutants-parallel reads the sample image registry and two invented Rust source files, makes two unit image tags from the gate image, starts one systemd unit per file, and prints the systemctl wait command.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/launch-campaigns-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/launch-campaigns-in-fish-still-light.svg">
+<img src="asset/readme/launch-campaigns-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cargo-mutants-parallel reads the sample image registry and two invented Rust source files, makes two unit image tags from the gate image, starts one systemd unit per file, and prints the systemctl wait command.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/launch-campaigns-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/launch-campaigns-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/launch-campaigns-in-pwsh-still-light.svg">
+<img src="asset/readme/launch-campaigns-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cargo-mutants-parallel reads the sample image registry and two invented Rust source files, makes two unit image tags from the gate image, starts one systemd unit per file, and prints the systemctl wait command.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -58,27 +96,103 @@ every unit image tag must already exist.
 When one is missing,
 the launch is refused before any unit starts and names the missing tag with the command that makes it:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/refuse-missing-image-tag.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/refuse-missing-image-tag-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-missing-image-tag-still-light.svg">
-<img src="asset/readme/refuse-missing-image-tag-animated-light.svg" width="1024" height="398" alt="Terminal recording: cargo-mutants-parallel reads a sample image registry that holds only one of the two unit tags, refuses the launch before starting any unit, names the missing tag with the podman tag command that makes it, and echo shows exit status 1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-missing-image-tag-in-zsh-still-light.svg">
+<img src="asset/readme/refuse-missing-image-tag-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cargo-mutants-parallel reads a sample image registry that holds only one of the two unit tags, refuses the launch before starting any unit, names the missing tag with the podman tag command that makes it, and echo shows exit status 1.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/refuse-missing-image-tag-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-missing-image-tag-in-bash-still-light.svg">
+<img src="asset/readme/refuse-missing-image-tag-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cargo-mutants-parallel reads a sample image registry that holds only one of the two unit tags, refuses the launch before starting any unit, names the missing tag with the podman tag command that makes it, and echo shows exit status 1.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/refuse-missing-image-tag-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-missing-image-tag-in-fish-still-light.svg">
+<img src="asset/readme/refuse-missing-image-tag-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cargo-mutants-parallel reads a sample image registry that holds only one of the two unit tags, refuses the launch before starting any unit, names the missing tag with the podman tag command that makes it, and echo shows exit status 1.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/refuse-missing-image-tag-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-missing-image-tag-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-missing-image-tag-in-pwsh-still-light.svg">
+<img src="asset/readme/refuse-missing-image-tag-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cargo-mutants-parallel reads a sample image registry that holds only one of the two unit tags, refuses the launch before starting any unit, names the missing tag with the podman tag command that makes it, and echo shows exit status 1.">
+</picture>
+</a>
+
+</details>
 
 A refused unit start leaves the other units running and exits with status 1.
 The summary names the file whose unit did not start,
 and the wait command lists only the units that started:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/unit-start-refused.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/unit-start-refused-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unit-start-refused-still-light.svg">
-<img src="asset/readme/unit-start-refused-animated-light.svg" width="1024" height="486" alt="Terminal recording: cargo-mutants-parallel reads the sample image registry, starts one unit and gets a refusal from the labelled systemd-run stand-in for the other, names the failed file in its summary, prints the wait command for the started unit, and echo shows exit status 1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unit-start-refused-in-zsh-still-light.svg">
+<img src="asset/readme/unit-start-refused-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: cargo-mutants-parallel reads the sample image registry, starts one unit and gets a refusal from the labelled systemd-run stand-in for the other, names the failed file in its summary, prints the wait command for the started unit, and echo shows exit status 1.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/unit-start-refused-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unit-start-refused-in-bash-still-light.svg">
+<img src="asset/readme/unit-start-refused-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: cargo-mutants-parallel reads the sample image registry, starts one unit and gets a refusal from the labelled systemd-run stand-in for the other, names the failed file in its summary, prints the wait command for the started unit, and echo shows exit status 1.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/unit-start-refused-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unit-start-refused-in-fish-still-light.svg">
+<img src="asset/readme/unit-start-refused-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: cargo-mutants-parallel reads the sample image registry, starts one unit and gets a refusal from the labelled systemd-run stand-in for the other, names the failed file in its summary, prints the wait command for the started unit, and echo shows exit status 1.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/mutation-test/cli-cargo-mutants/asset/readme/unit-start-refused-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unit-start-refused-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unit-start-refused-in-pwsh-still-light.svg">
+<img src="asset/readme/unit-start-refused-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: cargo-mutants-parallel reads the sample image registry, starts one unit and gets a refusal from the labelled systemd-run stand-in for the other, names the failed file in its summary, prints the wait command for the started unit, and echo shows exit status 1.">
+</picture>
+</a>
+
+</details>
 
 The third recording's `.bashrc` sets `STAND_IN_REFUSE_UNIT`,
 which asks the labelled `systemd-run` stand-in to refuse the unit for `sub.rs` so the failure is visible.

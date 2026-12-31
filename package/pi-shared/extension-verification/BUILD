@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # Files outside this package that its tasks read: workspace dependencies and root configuration.
 extension_shared_reads = [
     "LICENSES/**",
@@ -307,7 +305,7 @@ adhoc_tool(
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_pi-shared_extension-verification",
     ],
     workdir=".",
@@ -331,12 +329,11 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_pi-shared_extension-verification",
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=extension_shared_reads,
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],

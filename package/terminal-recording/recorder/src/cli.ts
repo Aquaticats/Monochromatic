@@ -29,11 +29,11 @@ import {
   type ContainerCommand,
   type ParsedCommand,
   type RecordCommand,
+  type RemakeCommand,
   type ReplayCommand,
 } from './cli-arguments.ts';
-import {
-  compareCasts,
-} from './compare.ts';
+import { runCompare, } from './cli-compare.ts';
+import { HELP_LINES, } from './cli-help-lines.ts';
 import {
   writeMissingContainerRequirementReport,
 } from './container-requirement-report.ts';
@@ -68,47 +68,17 @@ import {
   type PrivateDataScanOptions,
 } from './private-data-scan.ts';
 import {
+  shellNameOfExecutable,
+} from './recorded-shell.ts';
+import {
+  remakeRecordings,
+} from './remake-recordings.ts';
+import {
   readStagedSampleFiles,
 } from './sample-files.ts';
-
-/**
- Lines `--help` prints, including the phrase the sample scenario waits for.
- */
-const HELP_LINES: readonly string[] = [
-  'terminal-recorder',
-  '',
-  'Usage:',
-  '  terminal-recorder record <scenario.ts> --cli <built-cli> --name <command> [--alias <command>...] --out <asset/readme/name.cast> [--image <image>] [--staging-root <folder>]',
-  '  terminal-recorder replay [package-folder...] [--concurrency <count>] [--report <file>] [--update-issue]',
-  '  terminal-recorder compare <left.cast> <right.cast>',
-  '  terminal-recorder scan <cast...>',
-  '',
-  'Record a terminal scenario into an asciinema .cast file inside a throwaway',
-  'Podman container, scan it for private data, and compare replays with masks',
-  'over clocks, durations, versions and process numbers.',
-  '',
-  'Record options:',
-  '  --cli <built-cli>      built CLI entry staged as the recorded command',
-  '  --name <command>       command name the scenario types in the shell',
-  '  --alias <command>      another name staged for the same built CLI; repeatable',
-  '  --out <path>           output path in a package asset/readme/ folder',
-  '  --image <image>        recording image, default built from this checkout\'s inputs',
-  '  --staging-root <dir>   parent folder for the temporary staging folder',
-  '  --install-in-home      stage the built entry as an installed home package',
-  '  --stage-package-source also stage the package src and declared workspace dependencies (needs --install-in-home)',
-  '',
-  'Replay rebuilds each package program, replays every scenario and reports',
-  'changed or unreplayable recordings; no package folder means all packages.',
-  '--concurrency <count> limits how many recordings replay at once; its default',
-  'is the number of processors Node reports.',
-  'With --update-issue it opens, updates or closes the weekly GitHub issue.',
-  '',
-  'Compare prints a match or the first differing line; exit 1 means changed.',
-  'Scan prints findings without the matched value; exit 1 means private data.',
-  '',
-  'The final scenario step must be waitForExit, so writing stops before the',
-  'program exits.',
-];
+import {
+  scenarioInShell,
+} from './scenario-in-shell.ts';
 
 /**
  Prints the help text.
@@ -143,6 +113,7 @@ async function runRecord(command: RecordCommand,): Promise<number> {
     ...command.stagingRoot === undefined ? {} : { stagingRoot: command.stagingRoot, },
     installInHome: command.installInHome,
     stagePackageSource: command.stagePackageSource,
+    ...command.shell === undefined ? {} : { shell: command.shell, },
   },);
   console.log(`recorded: ${result.castPath}`,);
   console.log(`image: ${result.imageReference}`,);
@@ -239,46 +210,6 @@ async function runReplay(command: ReplayCommand,): Promise<number> {
 }
 
 /**
- Runs `compare`.
-
- @param command - parsed compare command
-
- @returns 0 on match, 1 on a difference
- */
-async function runCompare(
-  command: Extract<ParsedCommand, { command: 'compare' }>,
-): Promise<number> {
-  /**
-   Cast texts read for both sides of the comparison.
-   */
-  const [left, right,] = await Promise.all([
-    readFile(
-      command.leftPath,
-      'utf8',
-    ),
-    readFile(
-      command.rightPath,
-      'utf8',
-    ),
-  ],);
-  /**
-   Comparison result for the two casts.
-   */
-  const comparison = compareCasts({
-    left,
-    right,
-    leftName: command.leftPath,
-    rightName: command.rightPath,
-  },);
-  if (comparison.equal) {
-    console.log(`match: ${comparison.report}`,);
-    return 0;
-  }
-  console.error(`changed: ${comparison.report}`,);
-  return 1;
-}
-
-/**
  Runs `scan`.
 
  @param command - parsed scan command
@@ -331,6 +262,38 @@ async function runScan(
 }
 
 /**
+ Runs the `remake` subcommand.
+
+ @param command - parsed remake command
+
+ @returns exit status 0 when every recording was made, 1 otherwise
+ */
+async function runRemake(command: RemakeCommand,): Promise<number> {
+  /**
+   What became of each recording.
+   */
+  const results = await remakeRecordings({
+    repositoryRoot: process.cwd(),
+    packagePaths: command.packagePaths,
+    recorderBundlePath: import.meta.filename,
+    ...command.shell === undefined ? {} : { shell: command.shell, },
+    ...command.concurrency === undefined ? {} : { concurrency: command.concurrency, },
+  },);
+  for (const {
+    castPath,
+    failure,
+  } of results) {
+    if (failure === undefined)
+      console.log(`recorded: ${castPath}`,);
+    else
+      console.error(`failed: ${castPath}: ${failure}`,);
+  }
+  return results.some(function failed({ failure, },): boolean {
+    return failure !== undefined;
+  },) ? 1 : 0;
+}
+
+/**
  Runs the internal container subcommand.
 
  @param command - parsed container command
@@ -341,7 +304,12 @@ async function runContainer(command: ContainerCommand,): Promise<number> {
   /**
    Scenario loaded inside the recording container.
    */
-  const scenario = await loadScenarioFile(command.scenarioPath,);
+  const scenario = scenarioInShell({
+    scenario: await loadScenarioFile(command.scenarioPath,),
+    shell: shellNameOfExecutable(process.env
+      .SHELL
+      ?? '',),
+  },);
   /**
    Sample files staged beside the scenario on the host.
    */
@@ -392,6 +360,8 @@ export async function runCli(argv: readonly string[],): Promise<number> {
     }
     if (command.command === 'record')
       return await runRecord(command,);
+    if (command.command === 'remake')
+      return await runRemake(command,);
     if (command.command === 'replay')
       return await runReplay(command,);
     if (command.command === 'compare')

@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the sample repository.
- */
-const PROMPT = 'recorder@recording:~/Projects/shop$ ';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -51,8 +46,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -65,8 +59,7 @@ const scenario: Scenario = {
       label: 'cost of the scoring',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the scoring',
     },
     {
@@ -79,8 +72,7 @@ const scenario: Scenario = {
       label: 'statement the other document repeats',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the report',
       readingPauseMs: 3_000,
     },
