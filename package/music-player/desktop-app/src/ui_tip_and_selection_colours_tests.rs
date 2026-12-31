@@ -364,8 +364,14 @@ fn active_tip(
     // Prefer the player's tip surface, then the old full-name surface, then Slint's wrapper.
     for type_name in ["Tip", "FullNameTip", "ToolTipImpl"] {
         for element in ElementHandle::find_by_element_type_name(app, type_name) {
+            let raw: (f32, f32, f32, f32) = box_of(&element);
+            println!(
+                "DEBUG candidate {type_name} id {:?} raw {:?}",
+                element.id(),
+                raw
+            );
             if element.size().width > 0.0 && element.size().height > 0.0 {
-                let local: (f32, f32, f32, f32) = box_of(&element);
+                let local: (f32, f32, f32, f32) = raw;
                 return (
                     pointer.0 + local.0,
                     pointer.1 + TOOLTIP_OFFSET_PX + local.1,
