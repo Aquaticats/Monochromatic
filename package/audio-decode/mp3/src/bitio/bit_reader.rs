@@ -7,6 +7,27 @@ pub struct BitReader<'a> {
     pub(super) pos: usize,
 }
 
+/// What:
+///     `first_eight_bytes` takes a borrowed slice of bytes and returns its first eight bytes
+///     as a fixed array reference when eight are present.
+///     `Option<&[u8; 8]>` is Rust's may-be-missing value,
+///     with `None` for a slice shorter than eight bytes,
+///     and its sibling `&[u8]` could hold any length but would not prove the load size to the compiler.
+/// Why:
+///     The fast path of `window` needs exactly eight bytes for one big-endian 64-bit load,
+///     and naming this check lets the caller pass the function path instead of a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firstEightBytes(bytes: Uint8Array): Uint8Array | undefined {
+///   return bytes.length >= 8 ? bytes.subarray(0, 8) : undefined;
+/// }
+/// ```
+#[inline]
+fn first_eight_bytes(bytes: &[u8]) -> Option<&[u8; 8]> {
+    return bytes.first_chunk();
+}
+
 impl<'a> BitReader<'a> {
     #[must_use]
     pub fn new(data: &'a [u8]) -> Self {
@@ -135,7 +156,7 @@ impl<'a> BitReader<'a> {
     #[inline]
     pub(crate) fn window(&self) -> u64 {
         let at = self.pos >> 3;
-        let word = if let Some(w) = self.data.get(at..).and_then(|d| return d.first_chunk()) {
+        let word = if let Some(w) = self.data.get(at..).and_then(first_eight_bytes) {
             u64::from_be_bytes(*w)
         } else {
             let mut buf = [0u8; 8];
