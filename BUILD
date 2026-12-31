@@ -3265,6 +3265,11 @@ files(
 )
 
 files(
+    name="workspace_sources_package_mvm_cli-rust",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
+)
+
+files(
     name="workspace_sources_package_mvm_guest-name",
     sources=[
         "package/agent-harness-shared/text-scan/**",
@@ -6266,6 +6271,11 @@ files(
 )
 
 files(
+    name="external_inputs_package_mvm_cli-rust",
+    sources=["package/mvm/cli/src/cli.ts"],
+)
+
+files(
     name="external_inputs_package_nested-wayland-session_cli", sources=["rustfmt.toml"]
 )
 
@@ -6908,6 +6918,7 @@ adhoc_tool(
         "//package/music-player/truepeak-core.bench:build",
         "//package/mutation-test/cli:build",
         "//package/mutation-test/cli-unused-export:build",
+        "//package/mvm/cli-rust:build",
         "//package/mvm/cli:build",
         "//package/named-error/core:build",
         "//package/nearest-vectors/core-rust:build",
@@ -7543,6 +7554,7 @@ adhoc_tool(
         "//package/music-player/search-core:test",
         "//package/music-player/truepeak-core:test",
         "//package/music-player/truepeak-core.bench:test",
+        "//package/mvm/cli-rust:test",
         "//package/nearest-vectors/core-rust:test",
         "//package/nested-wayland-session/cli:test",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:test",
@@ -8146,6 +8158,7 @@ adhoc_tool(
         "//package/mutation-test/cli-unused-export:lint",
         "//package/mutation-test/cli.fixture:lint",
         "//package/mutation-test/cli:lint",
+        "//package/mvm/cli-rust:lint",
         "//package/mvm/cli:lint",
         "//package/mvm/guest-name:lint",
         "//package/named-error/core:lint",
