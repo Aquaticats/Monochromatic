@@ -100,11 +100,13 @@ row's `spacing`,
 as `alignment_main` and a three-cell probe measured;
 the other alignments add `spacing` between cells.
 
-Slint 1.19.1's flexbox adds the `spacing` gap before distributing free room in
+Slint 1.19.1's flexbox counts the `spacing` gap before distributing free room in
 `space-between`,
 `space-around` and `space-evenly`,
 and the same holds for `cross-axis-line-alignment`;
 `flex_alignment_main` and `flex_alignment_lines` measure every value.
+A flex item's preferred width is not capped by the default max-percent 100;
+`flex_shrink` measures a 200 wide basis shrinking inside a 150 wide row.
 Its `Rectangle` default layout info has stretch one and `Text` has stretch zero:
 an unset `horizontal-stretch` or `vertical-stretch` on a rectangle grows like weight one,
 while an explicit `0` refuses growth;
@@ -133,7 +135,17 @@ and 52,768,
 52,976 and 53,024 bytes allocated on the test thread in three runs (about 53 kB).
 The measure policy asks Compose to measure each child once per frame and reads no Compose intrinsic.
 
-FLEXBOX_PERF_PLACEHOLDER
+`SlintFlexboxLayoutPerformanceTest` changes cell 0's width from 20 to 30 in a 120 wide wrapping row of
+twelve 10 high cells.
+On the rented 2-vCPU Beam machine on 2026-12-31 it measured:
+0 cell compositions,
+1 child measure (the changed cell;
+Compose reused the eleven unchanged placeables),
+and 31,896 bytes allocated on the test thread.
+In the same machine run,
+`SlintBoxLayoutPerformanceTest` measured 0 compositions,
+1 child measure and 52,656 bytes,
+beside the three runs of about 53 kB recorded above.
 
 ## Checks
 
