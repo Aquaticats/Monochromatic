@@ -74,7 +74,18 @@ fn elementary_metadata_reads_and_cost() {
     // ```
     let repeated = first.repeat(8);
     let long = first.repeat(100);
-    // Create the shared timing failure list.
+    // What:
+    //     `let mut failures = Vec::new()` creates an empty owned list of failure lines.
+    //     `Vec` is the growable list whose sibling `&mut [String]` would borrow a caller's buffer;
+    //     `Vec` is chosen because `compare_turns` needs a list it can grow.
+    // Why:
+    //     Every case and timing phase pushes its slowdown text into this one list,
+    //     which the final assertion checks after all cases ran.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const failures: string[] = [];
+    // ```
     let mut failures = Vec::new();
     // What:
     //     `for (name, bytes) in [...]` iterates the three cases as borrowed slices:
