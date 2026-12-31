@@ -2063,10 +2063,8 @@ pub fn apply(
         let yp = sbr.data[ch].ypos;
         {
             let d = &mut sbr.data[ch];
-            let _prof = crate::prof::scope(crate::prof::Stage::DecSbrAnalysis);
             qmf_analysis(&el.ch[ch].output[..n], &mut d.ana_buf, &mut d.w[yp], nts);
         }
-        let prof_hf = crate::prof::scope(crate::prof::Stage::DecSbrHf);
         sbr.lf_gen(&mut wk, ch, yp, nts);
         sbr.data[ch].ypos ^= 1;
         if sbr.start {
@@ -2083,7 +2081,6 @@ pub fn apply(
             }
         }
         sbr.x_gen(&wk, ch, nts, &mut xs[ch]);
-        drop(prof_hf);
     }
     sbr.wk = Some(wk);
     let mut out_ch = nch;
@@ -2094,17 +2091,13 @@ pub fn apply(
         let top = sbr.kx[1] + sbr.m[1];
         let [x0, x1] = &mut *xs;
         match sbr.ps.as_mut().filter(|p| return p.started()) {
-            Some(ps) => {
-                let _prof = crate::prof::scope(crate::prof::Stage::DecPs);
-                ps.apply(x0, x1, top);
-            }
+            Some(ps) => ps.apply(x0, x1, top),
             None => x1.copy_from_slice(x0),
         }
         out_ch = 2;
     }
     let outn = if downsampled { n } else { 2 * n };
     for (ch, x) in xs.iter().enumerate().take(out_ch) {
-        let _prof = crate::prof::scope(crate::prof::Stage::DecSbrSynthesis);
         qmf_synthesis(
             &mut el.ch[ch].output[..outn],
             x,
