@@ -30,6 +30,8 @@
 //! }
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Imports the ordered set type,
 /// whose sibling `HashSet` keeps no order and whose sibling `Vec` may hold one value twice.
 /// The file names of two folders are compared as sets,

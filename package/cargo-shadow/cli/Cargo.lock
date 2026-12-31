@@ -479,6 +479,7 @@ dependencies = [
  "libc",
  "monochromatic-dependency-catalog",
  "monochromatic-disposable-test-folders",
+ "monochromatic-empty-home",
  "monochromatic-installing-a-user-unit",
  "monochromatic-old-leftover-removal",
  "rusqlite",
@@ -507,6 +508,10 @@ dependencies = [
  "libc",
  "tokio",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-installing-a-user-unit"

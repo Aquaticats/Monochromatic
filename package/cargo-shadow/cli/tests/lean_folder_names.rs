@@ -11,6 +11,8 @@
 //! test('the record names the folder Cargo made', () => { /* ... */ })
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// The built program and the scratch folder,
 /// also where this build is replayed on another machine.
 mod paths_of_a_replayed_build;
