@@ -55,6 +55,11 @@ export {
 } from './measure.ts';
 export { dirSize, } from './objects-size.ts';
 export {
+  countCommits,
+  NO_DEEPEN,
+  probeDeepen,
+} from './probe-deepen.ts';
+export {
   gitRevList,
   NO_REV_LIST,
 } from './rev-list.ts';

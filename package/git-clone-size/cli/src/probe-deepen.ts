@@ -45,7 +45,7 @@ const MIN_BIAS_FACTOR = 0.25;
  
  @returns commit count, or 0 when the command fails
  */
-async function countCommits({ clonePath, }: { readonly clonePath: string; },): Promise<number> {
+export async function countCommits({ clonePath, }: { readonly clonePath: string; },): Promise<number> {
   /**
    Captured `rev-list --count HEAD` output and exit code.
    */
