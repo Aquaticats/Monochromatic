@@ -40,7 +40,7 @@ android {
     }
 
     sourceSets {
-        getByName("test").java.srcDir(
+        getByName("test").kotlin.srcDir(
             providers.gradleProperty("conformanceKotlinDir").orNull ?: "src/test/kotlin",
         )
     }
