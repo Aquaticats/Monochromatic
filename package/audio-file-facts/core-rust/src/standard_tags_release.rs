@@ -10,8 +10,8 @@ use crate::standard_tag_entry::{
     rating_text,
     yes_no,
 };
-/// Import the standard tag type from symphonia.
-use symphonia::core::meta::StandardTag;
+/// Share typed values with the tag readers.
+use crate::tag_values::StandardTag;
 /// Standard tags whose home is the release part;
 /// others return `None`.
 pub(crate) fn standard_tag_in_release(standard: &StandardTag) -> Option<StandardEntry> {

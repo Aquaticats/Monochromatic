@@ -16,6 +16,10 @@
 /// Parse complete Layer III packets including their optional checksum fields.
 #[path = "mp3_frames.rs"]
 mod frames;
+/// Packet decoding for containers that supply their own seek index and trims.
+#[path = "mp3_packet.rs"]
+mod packet;
+pub use packet::PacketDecoder;
 /// Resolve exact frame addresses and the preceding compressed data they need.
 #[path = "mp3_seek.rs"]
 mod seek;

@@ -7,6 +7,8 @@
 //! Why:
 //!  The captured TypeScript behavior is the durable oracle for the port.
 
+use monochromatic_empty_home as _;
+
 #[path = "planted_units_test_support/planted_units_fixture_io.rs"]
 mod planted_units_fixture_io;
 

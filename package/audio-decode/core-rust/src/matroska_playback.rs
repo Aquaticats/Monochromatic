@@ -71,6 +71,9 @@ impl<R: Read + Seek> Playback<R> {
     ) -> io::Result<Opened<R>> {
         let reader = match Reader::try_open(input) {
             Ok(parsed) => parsed,
+            // Required EBML fields have already identified this container.
+            // Preserve their diagnostic when the header is damaged.
+            Err((_, error)) if error.kind() == ErrorKind::InvalidData => return Err(error),
             Err((source, error)) => return Self::recover(source, start, error),
         };
         let complete = access == Access::Complete;
@@ -124,7 +127,13 @@ impl<R: Read + Seek> Playback<R> {
             return Err(invalid("Matroska track contains no audible samples"));
         }
         self.first = Some(first);
-        if complete {
+        // As on the previous playback path, use the declared duration for PCM at open.
+        // Counting every payload in the last cluster delayed first sound. Each packet
+        // still advances the exact sample clock, so reaching EOF resolves fractional ticks.
+        let declared_pcm = matches!(self.reader.track.codec, Codec::Pcm(_))
+            && self.reader.track.delay == 0
+            && self.reader.known_duration_frames().is_some();
+        if complete && !declared_pcm {
             self.reader.duration_frames()?;
         }
         return Ok(());
@@ -202,13 +211,16 @@ impl<R: Read + Seek> Playback<R> {
             // AAC-LC and Vorbis use one complete preceding packet to restore overlap.
             Codec::Aac(decoder) => u64::from(decoder.packet_frames()),
             Codec::Vorbis(decoder) => decoder.max_frames_per_packet() as u64,
-            Codec::Flac(_) => 0,
+            Codec::Flac(_) | Codec::Pcm(_) | Codec::Alac(_) => 0,
+            // MPEG Layer III needs the reservoir and previous synthesis state.
+            Codec::Mpeg(_, step) => (u64::from(self.rate()) * 80 / 1000).max(2 * u64::from(*step)),
             Codec::Opus(_) => return Err(invalid("Opus uses the shared Opus playback path")),
         };
         self.reader.seek_to_frame(target.saturating_sub(history))?;
         match &mut self.reader.track.codec {
             Codec::Aac(decoder) => decoder.reset(),
             Codec::Vorbis(decoder) => decoder.reset(),
+            Codec::Mpeg(decoder, _) => decoder.reset(),
             _ => {}
         }
         self.first = None;
@@ -226,8 +238,28 @@ fn decode(
     let front = u64::from(start);
     let back = u64::from(packet.trim_end);
     return match codec {
+        Codec::Pcm(pcm) => pcm.decode(&packet.data, start, packet.trim_end),
         Codec::Flac(stream) => stream.decode_packet(&packet.data, front, back),
         Codec::Aac(decoder) => decoder.decode(&packet.data, front, back),
+        Codec::Mpeg(decoder, _) => {
+            let skip = if start + packet.trim_end == packet.decoded_frames {
+                u64::MAX
+            } else {
+                front
+            };
+            decoder.decode(&packet.data, skip, back)
+        }
+        Codec::Alac(decoder) => {
+            let mut audio = decoder.decode(&packet.data)?;
+            let width = usize::from(decoder.channels());
+            let end = audio.len() - packet.trim_end as usize * width;
+            let begin = start as usize * width;
+            if begin > 0 {
+                audio.copy_within(begin..end, 0);
+            }
+            audio.truncate(end - begin);
+            Ok(audio)
+        }
         Codec::Vorbis(decoder) => {
             let mut output = decoder.decode(&packet.data)?;
             let width = decoder.channels();

@@ -26,9 +26,12 @@ mod fragments;
 mod locations;
 #[path = "mp4_root.rs"]
 mod root;
+#[path = "mp4_pcm.rs"]
+mod sound;
 #[path = "mp4_track.rs"]
 mod track;
 
+pub(crate) use description::aac_descriptor;
 pub use description::{
     Codec,
     Description,
@@ -42,6 +45,7 @@ pub use root::{
     Header,
     header,
 };
+pub use sound::Pcm;
 use track::rate;
 
 fn invalid(reason: &'static str) -> io::Error {
@@ -57,6 +61,7 @@ struct Track {
     description: Description,
     clock: Clock,
     index: Option<Index>,
+    group: u32,
     fragments: Option<Box<fragments::Fragments>>,
     origin: u64,
     video: bool,
@@ -169,7 +174,7 @@ impl<R: Read + Seek> Reader<R> {
             .track
             .index
             .as_ref()
-            .map_or(0, |index| return index.largest);
+            .map_or(0, |index| return index.largest * self.track.group as usize);
         return self
             .track
             .fragments
@@ -226,6 +231,16 @@ impl<R: Read + Seek> Reader<R> {
     /// In TypeScript,
     /// `const data = readExact(offset, size); cursor++`.
     pub fn next_packet(&mut self) -> io::Result<Option<Packet<'_>>> {
+        return self.next_group(false);
+    }
+
+    /// Group consecutive PCM frames only for playback.
+    /// Packet callers can
+    /// still inspect the exact ISO samples represented by the tables.
+    pub(crate) fn next_group(
+        &mut self,
+        group: bool,
+    ) -> io::Result<Option<Packet<'_>>> {
         if self.next == self.track.clock.packet_count()
             && let Some(state) = &mut self.track.fragments
         {
@@ -250,6 +265,7 @@ impl<R: Read + Seek> Reader<R> {
             return Ok(None);
         }
         let number = self.next;
+        let mut count = 1;
         let (start, size) = if let Some(range) = self
             .track
             .fragments
@@ -264,7 +280,11 @@ impl<R: Read + Seek> Reader<R> {
                 .as_ref()
                 .ok_or_else(|| return invalid("missing MP4 packet location"))?;
             let (offset, length) = index.get(number);
-            (self.track.origin + offset, length)
+            if group && self.track.group > 1 {
+                count =
+                    index.consecutive(number, self.track.clock.packet_count(), self.track.group);
+            }
+            (self.track.origin + offset, length * count as usize)
         };
         if self.position.take() != Some(start) {
             self.source.seek(SeekFrom::Start(start))?;
@@ -272,7 +292,7 @@ impl<R: Read + Seek> Reader<R> {
         self.buffer.resize(size, 0);
         self.source.read_exact(&mut self.buffer)?;
         self.position = Some(start + size as u64);
-        self.next += 1;
+        self.next += count;
         return Ok(Some(Packet {
             number,
             bytes: &self.buffer,
@@ -280,6 +300,9 @@ impl<R: Read + Seek> Reader<R> {
     }
 }
 
+#[cfg(test)]
+#[path = "mp4_audio_tests.rs"]
+mod audio_tests;
 #[cfg(test)]
 #[path = "mp4_fragment_tests.rs"]
 mod fragment_tests;

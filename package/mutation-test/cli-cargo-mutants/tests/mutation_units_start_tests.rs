@@ -3,6 +3,8 @@
 //! Why:
 //!  The captured rows pin the exact systemd-run call and the started or error line.
 
+use monochromatic_empty_home as _;
+
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
 #[path = "mutation_units_support/number_reader.rs"]

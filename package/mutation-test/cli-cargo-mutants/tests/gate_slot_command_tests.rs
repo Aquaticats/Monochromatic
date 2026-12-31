@@ -8,6 +8,8 @@
 //! expect(await runNicedCommand({ command })).toBe(expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_slot_support/gate_slot_fixture_load.rs"]
 mod gate_slot_fixture_load;
 #[path = "gate_slot_support/gate_slot_fixture_strings.rs"]

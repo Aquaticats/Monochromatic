@@ -10,6 +10,8 @@
 //! // it('passes the option-like directory with spaces, quotes and a newline as one operand after --', ...);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import claim publication and readback to prove a flushed target.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_files_claim_files::{
     ClaimFileLookup,

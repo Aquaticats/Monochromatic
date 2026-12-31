@@ -166,7 +166,7 @@ pub(super) struct Frames {
 }
 
 /// Return a parsed frame only when its side information fits the encoded packet.
-fn parse(prefix: [u8; HEADER]) -> Option<FrameHeader> {
+pub(super) fn parse(prefix: [u8; HEADER]) -> Option<FrameHeader> {
     // Precheck the sync and layer bits before asking the decoder to describe the packet.
     if prefix[0] != 0xff || prefix[1] & 0xe6 != 0xe2 {
         return None;

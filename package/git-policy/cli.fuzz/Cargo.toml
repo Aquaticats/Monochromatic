@@ -39,6 +39,10 @@ monochromatic-jsonc-edit = { path = "../../jsonc-edit/core-rust", version = "=0.
 # (`markdown_linter_output::interpret_embedded_run`); the same feature selection as the subject, so one build of it.
 monochromatic-lint = { path = "../../linter/monochromatic-lint", version = "=0.5.2-alpha.37", default-features = false }
 
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+
 # Library target hosting the shared generators and invariants used by every fuzz target
 # and by the generator controls that `cargo test --lib` runs.
 [lib]

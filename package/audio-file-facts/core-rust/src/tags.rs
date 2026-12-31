@@ -3,19 +3,13 @@
 //! display text and standard meaning.
 
 /// Import the raw key meaning table.
-use crate::raw_tag_meanings::raw_key_standards;
-/// Import the text cleaner and raw value writer.
-use crate::words::{
-    clean_text,
-    raw_value_text,
+use crate::{
+    raw_tag_meanings::raw_key_standards,
+    tag_values::StandardTag,
+    words::clean_text,
 };
-/// Import the standard tag type from symphonia.
-use symphonia::core::meta::StandardTag;
-/// Import the tag type from symphonia.
-use symphonia::core::meta::Tag;
 
-/// Most tag records kept from one file;
-/// more tags beyond this are left out to keep rows bounded.
+/// Bound the work of ordering a single file as in the original player.
 pub(crate) const MAX_TAG_RECORDS: usize = 4096;
 /// Longest tag text kept,
 /// matching the 256 KiB metadata cap;
@@ -23,7 +17,7 @@ pub(crate) const MAX_TAG_RECORDS: usize = 4096;
 pub(crate) const MAX_TAG_TEXT_BYTES: usize = 256 * 1024;
 
 /// One tag as the file gave it,
-/// with its standard meaning when symphonia names one.
+/// with its typed meaning when known.
 #[derive(Clone, Debug)]
 pub(crate) struct TagRecord {
     /// The key the file uses,
@@ -31,103 +25,111 @@ pub(crate) struct TagRecord {
     pub(crate) raw_key: String,
     /// The raw value as display text.
     pub(crate) raw_text: String,
-    /// The standard tag symphonia assigned,
-    /// when it assigned one.
+    /// The standardized meaning used for grouping and display.
     pub(crate) standard: Option<StandardTag>,
     /// Whether this record came from an ID3v1 tag.
     pub(crate) from_id3v1: bool,
 }
 
-/// Copies every tag and its subfields into records,
-/// in file order.
-pub(crate) fn collect_tags(
-    tags: &[Tag],
-    from_id3v1: bool,
+/// What:
+/// Store one text value and its typed meanings without retaining the tag block.
+/// Why:
+/// A compound number can yield two rows,
+/// but unknown and malformed fields still
+/// belong in Other tags under the original spelling.
+/// In TypeScript,
+/// `append(records, meanings(key, text) ?? raw(key, text))`.
+pub(crate) fn add_text(
     records: &mut Vec<TagRecord>,
+    key: &str,
+    value: &str,
 ) {
-    for tag in tags {
-        if records.len() >= MAX_TAG_RECORDS {
+    add_text_from(records, key, value, false);
+}
+
+/// ID3v1 remains separate because it can only fill missing labels.
+pub(crate) fn add_text_from(
+    records: &mut Vec<TagRecord>,
+    key: &str,
+    value: &str,
+    from_id3v1: bool,
+) {
+    if records.len() >= MAX_TAG_RECORDS
+        || key.len() > MAX_TAG_TEXT_BYTES
+        || value.len() > MAX_TAG_TEXT_BYTES
+    {
+        return;
+    }
+    let raw_key = clean_text(key);
+    let raw_text = clean_text(value);
+    if raw_text.is_empty() || raw_key.is_empty() {
+        return;
+    }
+    let meanings = raw_key_standards(&raw_key, &raw_text);
+    if meanings.is_empty() {
+        records.push(TagRecord {
+            raw_key,
+            raw_text,
+            standard: None,
+            from_id3v1,
+        });
+        return;
+    }
+    let mut items = meanings.into_iter().peekable();
+    while let Some(meaning) = items.next() {
+        if items.peek().is_none() {
+            records.push(TagRecord {
+                raw_key,
+                raw_text,
+                standard: Some(meaning),
+                from_id3v1,
+            });
             return;
-        }
-        let raw_key = clean_text(&tag.raw.key);
-        let raw_text = raw_value_text(&tag.raw.value);
-        if raw_text.len() > MAX_TAG_TEXT_BYTES {
-            continue;
-        }
-        if raw_key.eq_ignore_ascii_case("comm")
-            && let Some(description) = itunes_comment_description(tag)
-        {
-            if !raw_text.is_empty() {
-                records.push(TagRecord {
-                    raw_key: description,
-                    raw_text,
-                    standard: None,
-                    from_id3v1: false,
-                });
-            }
-            continue;
-        }
-        if raw_text.is_empty() && tag.std.is_none() {
-            continue;
-        }
-        if tag.std.is_none() {
-            let meanings = raw_key_standards(&raw_key, &raw_text);
-            if !meanings.is_empty() {
-                for meaning in meanings {
-                    if records.len() >= MAX_TAG_RECORDS {
-                        return;
-                    }
-                    records.push(TagRecord {
-                        raw_key: raw_key.clone(),
-                        raw_text: raw_text.clone(),
-                        standard: Some(meaning),
-                        from_id3v1,
-                    });
-                }
-                continue;
-            }
         }
         records.push(TagRecord {
             raw_key: raw_key.clone(),
-            raw_text,
-            standard: tag.std.clone(),
+            raw_text: raw_text.clone(),
+            standard: Some(meaning),
             from_id3v1,
         });
-        if tag.std.is_some() {
-            continue;
-        }
-        if let Some(sub_fields) = tag.raw.sub_fields.as_deref() {
-            for field in sub_fields {
-                if records.len() >= MAX_TAG_RECORDS {
-                    return;
-                }
-                let sub_value = raw_value_text(&field.value);
-                if sub_value.is_empty() || sub_value.len() > MAX_TAG_TEXT_BYTES {
-                    continue;
-                }
-                records.push(TagRecord {
-                    raw_key: format!("{}.{}", raw_key, clean_text(&field.field)),
-                    raw_text: sub_value,
-                    standard: None,
-                    from_id3v1: false,
-                });
-            }
+        if records.len() >= MAX_TAG_RECORDS {
+            return;
         }
     }
 }
 
-/// Finds the description of an iTunes technical comment,
-/// which starts with iTun,
-/// and returns it as the Other tags key.
-fn itunes_comment_description(tag: &Tag) -> Option<String> {
-    let sub_fields = tag.raw.sub_fields.as_deref()?;
-    for field in sub_fields {
-        if field.field == "SHORT_DESCRIPTION" {
-            let description = raw_value_text(&field.value);
-            if description.starts_with("iTun") {
-                return Some(description);
-            }
-        }
+/// What:
+/// Keep descriptions of unknown fields while leaving recognized values in their own rows.
+/// Why:
+/// iTunes uses the comment description as an internal field name.
+/// Its value must
+/// not become a normal comment,
+/// and the language must not be displayed twice.
+/// In TypeScript,
+/// `if (description.startsWith("iTun")) add(description, value)`.
+pub(crate) fn add_described(
+    records: &mut Vec<TagRecord>,
+    key: &str,
+    value: &str,
+    fields: &[(&str, &str)],
+) {
+    if key.eq_ignore_ascii_case("COMM")
+        && let Some((_, label)) = fields
+            .iter()
+            .find(|(name, text)| return *name == "SHORT_DESCRIPTION" && text.starts_with("iTun"))
+    {
+        add_text(records, label, value);
+        return;
     }
-    return None;
+    let before = records.len();
+    add_text(records, key, value);
+    if records[before..]
+        .iter()
+        .any(|record| return record.standard.is_some())
+    {
+        return;
+    }
+    for (label, text) in fields {
+        add_text(records, &format!("{key}.{label}"), text);
+    }
 }

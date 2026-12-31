@@ -727,6 +727,7 @@ dependencies = [
  "git-policy-cli-mutation",
  "libfuzzer-sys",
  "monochromatic-dependent-version-bump-check",
+ "monochromatic-empty-home",
  "monochromatic-git-policy-cli",
  "monochromatic-javascript-text",
  "monochromatic-jsonc-edit",
@@ -1538,6 +1539,10 @@ version = "0.1.0"
 dependencies = [
  "monochromatic-jsonc-edit",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-fix-packages-after-copying-a-folder"

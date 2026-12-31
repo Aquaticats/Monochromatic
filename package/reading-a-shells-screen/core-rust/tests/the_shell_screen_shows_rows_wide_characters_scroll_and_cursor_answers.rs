@@ -333,8 +333,12 @@ fn printing_past_the_last_row_scrolls_the_screen() {
         return screen.text().contains("P>");
     });
     session.send_line("printf 'row-one\\nrow-two\\nrow-three\\nrow-four\\nrow-five\\nrow-six\\n'");
+    // What: a row that holds nothing but the last printed word, and the next prompt in the row below it.
+    // Why: the shell shows the typed command before it runs it, and that text names `row-six` too.
     let screen = session.wait_for_screen("last printed row", WAIT_LIMIT, |screen| {
-        return screen.text().contains("row-six");
+        return screen.rows.array_windows().any(|[printed, next]| {
+            return printed.trim_end() == "row-six" && next.starts_with("P>");
+        });
     });
     assert_eq!(screen.rows.len(), 4, "the screen keeps its four rows");
     assert!(

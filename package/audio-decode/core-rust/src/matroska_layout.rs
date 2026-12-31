@@ -136,7 +136,10 @@ fn find_segment(input: &mut Input<impl Read + Seek>) -> io::Result<Element> {
     document(input, header.limit()?)?;
     let segment = loop {
         let Some(element) = input.next(None)? else {
-            return Err(invalid("Missing Matroska Segment"));
+            return Err(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "Missing Matroska Segment",
+            ));
         };
         if element.id == SEGMENT {
             break element;
@@ -232,5 +235,8 @@ pub(super) fn layout(input: &mut Input<impl Read + Seek>) -> io::Result<Layout> 
             _ => input.skip(element.limit()?)?,
         }
     }
-    return Err(invalid("Matroska Segment has no Cluster"));
+    return Err(io::Error::new(
+        io::ErrorKind::UnexpectedEof,
+        "Matroska Segment has no Cluster",
+    ));
 }

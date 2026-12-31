@@ -1,7 +1,7 @@
-//! Gives well-known raw tag names the standard meaning Symphonia did not assign.
+//! Handle compound fields and the raw aliases used by the player before consulting the tag dictionary.
 
-/// Import the standard tag type from symphonia.
-use symphonia::core::meta::StandardTag;
+/// Share typed values with the tag readers.
+use crate::tag_values::StandardTag;
 
 /// Normalizes a raw key:
 /// upper case,
@@ -135,6 +135,8 @@ pub(crate) fn raw_key_standards(
         "TSOA" => vec![StandardTag::SortAlbum(text.into())],
         "TSOP" => vec![StandardTag::SortArtist(text.into())],
         "TSOT" => vec![StandardTag::SortTrackTitle(text.into())],
-        _ => Vec::new(),
+        _ => crate::tag_dictionary::lookup(&normalized, value)
+            .into_iter()
+            .collect(),
     };
 }

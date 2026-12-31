@@ -1,5 +1,7 @@
 //! Fixture controls for the campaign option parsers.
 
+use monochromatic_empty_home as _;
+
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_campaign_options::{
     ScopeRules,
     TimeoutAndExamine,

@@ -46,6 +46,31 @@ struct Recording {
 /// three AAC cluster layouts and Vorbis
 /// selected ahead of another audio track in a file with moving video.
 const RECORDINGS: &[Recording] = &[
+    // FFmpeg n9.1 converted desktop-app/fixture/tone.wav using
+    // ffmpeg -i tone.wav -map 0:a:0 -c:a CODEC -strict -2 -f matroska matroska-CODEC.mka
+    // for CODEC alac, libmp3lame and mp2. Each decoded reference has the
+    // original 14,400 frames after CodecDelay and DiscardPadding.
+    Recording {
+        name: "matroska-alac.mka",
+        rate: 48_000,
+        channels: 2,
+        frames: 14_400,
+        video: false,
+    },
+    Recording {
+        name: "matroska-libmp3lame.mka",
+        rate: 48_000,
+        channels: 2,
+        frames: 14_400,
+        video: false,
+    },
+    Recording {
+        name: "matroska-mp2.mka",
+        rate: 48_000,
+        channels: 2,
+        frames: 14_400,
+        video: false,
+    },
     Recording {
         name: "invented-matroska.mka",
         rate: 44_100,

@@ -54,7 +54,7 @@ const OPERATION: u32 = 0xe2;
 /// A decoder reset is required when codec state comes from earlier tracks.
 const DECODE_ALL: u32 = 0xaa;
 /// The longest supported identifier from the Matroska codec mappings.
-const IDENTIFIER: usize = b"A_VORBIS".len();
+const IDENTIFIER: usize = b"A_PCM/FLOAT/IEEE".len();
 /// A FLAC signature,
 /// a metadata header and STREAMINFO (RFC 9639 sections 7 and 8.2).
 /// This also covers OpusHead and the small AAC configuration records.
@@ -90,6 +90,7 @@ fn entry(
     let mut kind = 0;
     let mut id = [0; IDENTIFIER];
     let mut used = 0;
+    let mut audio = None;
     let mut fixed = [0; INLINE];
     let mut fixed_size = 0;
     let mut setup = Vec::new();
@@ -100,6 +101,7 @@ fn entry(
         let limit = element.limit()?;
         let size = limit - input.at;
         match element.id {
+            0xe1 => audio = Some((input.at, limit)),
             NUMBER => number = input.integer(limit, false)?,
             KIND => kind = input.integer(limit, false)?,
             CODEC_ID if size <= IDENTIFIER as u64 => {
@@ -154,10 +156,28 @@ fn entry(
     } else {
         setup.as_slice()
     };
-    if bytes.is_empty() {
-        return Err(unsupported("Matroska CodecPrivate is missing or too large"));
-    }
-    let codec = Codec::open(codec_id, bytes)?;
+    let codec = if codec_id.starts_with(b"A_PCM/") {
+        if !bytes.is_empty() {
+            return Err(unsupported("unexpected Matroska PCM private data"));
+        }
+        Codec::Pcm(super::pcm::Pcm::read(input, audio, codec_id)?)
+    } else if matches!(codec_id, b"A_MPEG/L1" | b"A_MPEG/L2" | b"A_MPEG/L3") {
+        let (rate, channels, _) = super::pcm::audio_layout(input, audio)?;
+        // ISO/IEC 11172-3 and 13818-3 frame sizes. MPEG-2 and 2.5 halve
+        // the Layer III granule count relative to MPEG-1.
+        let step = match codec_id {
+            b"A_MPEG/L1" => 384,
+            b"A_MPEG/L3" if rate < 32_000 => 576,
+            _ => 1152,
+        };
+        let mpeg = crate::mp3::PacketDecoder::new(rate, channels)?;
+        Codec::Mpeg(Box::new(mpeg), step)
+    } else {
+        if bytes.is_empty() {
+            return Err(unsupported("Matroska CodecPrivate is missing or too large"));
+        }
+        Codec::open(codec_id, bytes)?
+    };
     if codec.rate() == 0 || codec.channels() == 0 {
         return Err(invalid(
             "Matroska track has no output rate or channel count",

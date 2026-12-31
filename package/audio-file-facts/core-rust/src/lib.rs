@@ -8,9 +8,17 @@
 
 /// The chapters a file tells.
 mod chapter_facts;
+
+// The format readers all return the same typed facts for the app's ordering step.
+mod aiff_info;
 /// Decode captured reference results for regression tests only.
 #[cfg(test)]
 mod ffprobe_facts;
+mod flac_info;
+mod id3v1;
+mod id3v2;
+mod matroska;
+mod mp4;
 /// Builds the finished rows in D188 order.
 mod ordering;
 /// Gathers paired number rows.
@@ -22,6 +30,11 @@ mod picture_facts;
 mod public_types;
 /// Gives well-known raw tag names their standard meanings.
 mod raw_tag_meanings;
+mod rear_tags;
+mod vorbis_comments;
+
+// Share the meaning of a text tag among all container readers.
+mod ogg;
 /// Reads the header,
 /// tags,
 /// pictures and chapters from a source.
@@ -44,8 +57,10 @@ mod standard_tags_people;
 mod standard_tags_recording;
 /// Standard tags placed in the release part.
 mod standard_tags_release;
+mod tag_dictionary;
 /// Sorts tags into the row bags of their D188 sections.
 mod tag_gathering;
+mod tag_values;
 /// The tags read from every metadata revision.
 mod tags;
 /// Walks WAV chunks before the probe for RIFF INFO and id3 tags.
@@ -112,3 +127,9 @@ mod tests;
 #[cfg(test)]
 #[path = "wave_tests.rs"]
 mod wave_tests;
+
+#[cfg(test)]
+mod fixture_rows_tests;
+
+#[cfg(test)]
+mod tag_boundaries_tests;

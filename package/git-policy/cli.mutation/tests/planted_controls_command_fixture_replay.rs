@@ -1,5 +1,7 @@
 //! Replay the captured controls-only command cases against the Rust port.
 
+use monochromatic_empty_home as _;
+
 #[path = "planted_controls_command_support/planted_controls_command_fixture.rs"]
 mod planted_controls_command_fixture;
 

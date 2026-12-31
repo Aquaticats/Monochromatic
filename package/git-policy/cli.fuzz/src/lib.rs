@@ -10,6 +10,10 @@
 //! ```
 #![cfg(unix)]
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Git token tables shared by the argument generator and its invariants.
 mod argument_tables;
 

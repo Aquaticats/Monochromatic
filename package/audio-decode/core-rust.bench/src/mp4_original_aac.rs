@@ -24,7 +24,8 @@ pub(super) fn check(
     let info = reader.description();
     let old_limit = match info.codec {
         Codec::Opus => return 1.0 / 32_768.0,
-        Codec::Alac => return 0.0,
+        Codec::Alac | Codec::Pcm(_) | Codec::Flac(_) => return 0.0,
+        Codec::Mp3 => return 1.0 / 32_768.0,
         // The two AAC-LC decoders differ by rounding at the final transform.
         // Each reached at most one f32 epsilon against FFmpeg on these tracks.
         Codec::Aac => 2.0 * f32::EPSILON,

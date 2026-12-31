@@ -1,24 +1,52 @@
-//! The words and number formats the apps already use,
-//! written once for this package.
+//! Display text shared by the native metadata readers and both apps.
 
-/// Import the audio codec id type used to name codecs.
-use symphonia::core::codecs::audio::AudioCodecId;
-/// Import the audio codec ids the players already know.
-use symphonia::core::codecs::audio::well_known::{
-    CODEC_ID_AAC,
-    CODEC_ID_AC3,
-    CODEC_ID_ALAC,
-    CODEC_ID_EAC3,
-    CODEC_ID_FLAC,
-    CODEC_ID_MP1,
-    CODEC_ID_MP2,
-    CODEC_ID_MP3,
-    CODEC_ID_OPUS,
-    CODEC_ID_VORBIS,
-    CODEC_ID_WMA,
-};
-/// Import the raw tag value type this module turns into display text.
-use symphonia::core::meta::RawValue;
+/// A tag value before display formatting.
+/// Store only the length for binary data.
+pub(crate) enum RawValue {
+    Binary(usize),
+    Boolean(bool),
+    Flag,
+    Float(f64),
+    SignedInt(i64),
+    UnsignedInt(u64),
+    String(String),
+    StringList(Vec<String>),
+}
+impl From<&[u8]> for RawValue {
+    fn from(value: &[u8]) -> Self {
+        return Self::Binary(value.len());
+    }
+}
+impl From<&str> for RawValue {
+    fn from(value: &str) -> Self {
+        return Self::String(value.to_owned());
+    }
+}
+impl From<Vec<String>> for RawValue {
+    fn from(value: Vec<String>) -> Self {
+        return Self::StringList(value);
+    }
+}
+impl From<f64> for RawValue {
+    fn from(value: f64) -> Self {
+        return Self::Float(value);
+    }
+}
+impl From<i64> for RawValue {
+    fn from(value: i64) -> Self {
+        return Self::SignedInt(value);
+    }
+}
+impl From<u64> for RawValue {
+    fn from(value: u64) -> Self {
+        return Self::UnsignedInt(value);
+    }
+}
+impl From<Option<bool>> for RawValue {
+    fn from(value: Option<bool>) -> Self {
+        return value.map_or(Self::Flag, Self::Boolean);
+    }
+}
 
 /// Bytes in a kibibyte,
 /// the step of the app's size words.
@@ -75,30 +103,6 @@ pub(crate) fn bit_rate_bits_text(bits_per_second: u64) -> Option<String> {
     return Some(format!("{} kbps", group_thousands(rate as u64)));
 }
 
-/// Writes the sound track's own bit rate when its header fixes it without reading the track through.
-/// PCM's rate follows from its sample rate,
-/// channel count and bit depth;
-/// compressed track rates are absent from the headers this reader sees.
-pub(crate) fn pcm_bit_rate_bps(
-    codec: AudioCodecId,
-    sample_rate: Option<u32>,
-    channels: Option<usize>,
-    bits_per_sample: Option<u32>,
-) -> Option<u64> {
-    let rate = u64::from(sample_rate?);
-    let channel_count = channels? as u64;
-    let bits = u64::from(bits_per_sample?);
-    if rate == 0 || channel_count == 0 || bits == 0 {
-        return None;
-    }
-    let registered = symphonia::default::get_codecs().get_audio_decoder(codec)?;
-    let short = registered.codec.info.short_name;
-    if !short.starts_with("pcm") || short == "pcm_alaw" || short == "pcm_mulaw" {
-        return None;
-    }
-    return Some(rate * channel_count * bits);
-}
-
 /// Writes a whole number with commas every three digits.
 pub(crate) fn group_thousands(value: u64) -> String {
     let digits = value.to_string();
@@ -132,26 +136,6 @@ pub(crate) fn bit_depth_text(
         return format!("{bits}-bit float");
     }
     return format!("{bits}-bit");
-}
-
-/// Says whether a codec carries a real bit depth,
-/// and whether it is floating point PCM.
-pub(crate) fn codec_bit_depth_kind(codec: AudioCodecId) -> Option<bool> {
-    if codec == CODEC_ID_FLAC || codec == CODEC_ID_ALAC {
-        return Some(false);
-    }
-    let registered = symphonia::default::get_codecs().get_audio_decoder(codec)?;
-    let short = registered.codec.info.short_name;
-    if !short.starts_with("pcm") {
-        return None;
-    }
-    if short.contains("f32") || short.contains("f64") {
-        return Some(true);
-    }
-    if short == "pcm_alaw" || short == "pcm_mulaw" {
-        return None;
-    }
-    return Some(false);
 }
 
 /// Writes the channel count with a word for one and for two.
@@ -191,7 +175,7 @@ pub(crate) fn clean_text(text: &str) -> String {
 /// data that is no text says only how much of it there is.
 pub(crate) fn raw_value_text(value: &RawValue) -> String {
     return match value {
-        RawValue::Binary(data) => format!("{} bytes", data.len()),
+        RawValue::Binary(length) => format!("{length} bytes"),
         RawValue::Boolean(flag) => yes_or_no(*flag),
         RawValue::Flag => "Yes".to_string(),
         RawValue::Float(number) => clean_text(&format!("{number}")),
@@ -208,7 +192,6 @@ pub(crate) fn raw_value_text(value: &RawValue) -> String {
             }
             parts.join("; ")
         }
-        _ => clean_text(&value.to_string()),
     };
 }
 
@@ -283,53 +266,4 @@ fn container_name(container_short: &str) -> String {
         "ape" => "APE".to_string(),
         other => other.to_ascii_uppercase(),
     };
-}
-
-/// Names an audio codec as people know it;
-/// empty when nothing is known.
-pub(crate) fn codec_display_name(codec: AudioCodecId) -> String {
-    if codec == CODEC_ID_FLAC {
-        return "FLAC".to_string();
-    }
-    if codec == CODEC_ID_MP1 {
-        return "MP1".to_string();
-    }
-    if codec == CODEC_ID_MP2 {
-        return "MP2".to_string();
-    }
-    if codec == CODEC_ID_MP3 {
-        return "MP3".to_string();
-    }
-    if codec == CODEC_ID_AAC {
-        return "AAC".to_string();
-    }
-    if codec == CODEC_ID_VORBIS {
-        return "Vorbis".to_string();
-    }
-    if codec == CODEC_ID_OPUS {
-        return "Opus".to_string();
-    }
-    if codec == CODEC_ID_ALAC {
-        return "ALAC".to_string();
-    }
-    if codec == CODEC_ID_AC3 {
-        return "AC-3".to_string();
-    }
-    if codec == CODEC_ID_EAC3 {
-        return "E-AC-3".to_string();
-    }
-    if codec == CODEC_ID_WMA {
-        return "WMA".to_string();
-    }
-    if let Some(registered) = symphonia::default::get_codecs().get_audio_decoder(codec) {
-        let short = registered.codec.info.short_name;
-        if short.starts_with("pcm") {
-            return "PCM".to_string();
-        }
-        if short == "adpcm" {
-            return "ADPCM".to_string();
-        }
-        return short.to_ascii_uppercase();
-    }
-    return String::new();
 }

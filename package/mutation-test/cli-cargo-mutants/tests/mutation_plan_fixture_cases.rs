@@ -1,5 +1,7 @@
 //! Replays the committed mutation-plan reference corpus against the Rust port.
 
+use monochromatic_empty_home as _;
+
 #[path = "mutation_plan_fixture_cases/campaign_key_parts.rs"]
 mod campaign_key_parts;
 #[path = "mutation_plan_fixture_cases/campaign_passes.rs"]

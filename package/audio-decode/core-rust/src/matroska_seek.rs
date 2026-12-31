@@ -12,6 +12,7 @@ use super::{
     Clock,
     Cluster,
     Reader,
+    Reading,
     cues::Cue,
     elements::invalid,
     layout::Layout,
@@ -292,7 +293,7 @@ impl<R: Read + Seek> Reader<R> {
         }
         if self.index.origin.is_none() {
             self.resume(self.index.first)?;
-            self.fill(false)?;
+            self.fill(Reading::Playback)?;
         }
         let Some(origin) = self.index.origin else {
             return Err(invalid("Matroska track contains no audio"));
@@ -310,12 +311,15 @@ impl<R: Read + Seek> Reader<R> {
             // The end query never needs to deliver these packets. Re-enter
             // the buffered scan after any interleaved video or laced audio.
             loop {
-                self.fill(true)?;
+                self.fill(Reading::Duration)?;
                 if self.ready.is_empty() {
                     return Ok(());
                 }
                 self.ready.clear();
             }
+        }
+        if matches!(self.track.codec, super::codec::Codec::Pcm(_)) {
+            return self.locate_pcm(target);
         }
         let mut previous = None;
         loop {
@@ -341,6 +345,44 @@ impl<R: Read + Seek> Reader<R> {
                 return Ok(());
             }
             previous = Some(current);
+        }
+    }
+
+    /// What:
+    ///     Scan PCM packet timing without reading sample data.
+    /// Why:
+    ///     Even a single second of stereo PCM can exceed the entire seek budget.
+    ///     Restore the start of the selected block so playback rereads its real bytes,
+    ///     including all laces and any DiscardPadding.
+    ///
+    /// In TS you would write:
+    /// `while (block.end <= target) skipPayload(block); rewind(block.start);`
+    fn locate_pcm(
+        &mut self,
+        target: u64,
+    ) -> io::Result<()> {
+        let mut previous = None;
+        loop {
+            let mark = Mark {
+                at: self.input.at,
+                cluster: self.cluster,
+                clock: self.clock,
+            };
+            self.fill(Reading::PcmSeek)?;
+            let Some(first) = self.ready.front() else {
+                if let Some(last) = previous {
+                    self.resume(last)?;
+                }
+                return Ok(());
+            };
+            if first.start_frame > target {
+                return self.resume(previous.unwrap_or(mark));
+            }
+            if self.clock.end() > target {
+                return self.resume(mark);
+            }
+            previous = Some(mark);
+            self.ready.clear();
         }
     }
 }

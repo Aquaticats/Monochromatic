@@ -63,14 +63,28 @@ fn a_folder_cargo_named_is_known_after_a_real_build() {
     )
     .expect("manifest");
     std::fs::write(workspace.join("src/lib.rs"), "").expect("source");
-    std::fs::write(
-        cargo_home.join("config.toml"),
-        format!(
-            "[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n",
-            base.display()
-        ),
-    )
-    .expect("configuration");
+    // What:
+    // the same setting stands in `CARGO_HOME` and in the workspace's own `.cargo` folder.
+    // Why:
+    // the shadow reads the one in `CARGO_HOME`.
+    // Cargo prefers the configuration of every folder above the workspace to that one,
+    // and this scratch folder can lie below the home of the person who runs the tests,
+    // whose own setting then sent the build into their real build folder.
+    // The workspace's own file is the nearest one, so Cargo prefers it to all others.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const folder of [cargoHome, join(workspace, '.cargo')]) writeFileSync(join(folder, 'config.toml'), setting);
+    // ```
+    let setting: String = format!(
+        "[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n",
+        base.display()
+    );
+    let own_configuration: PathBuf = workspace.join(".cargo");
+    std::fs::create_dir_all(&own_configuration).expect("the workspace's configuration folder");
+    for folder in [&cargo_home, &own_configuration] {
+        std::fs::write(folder.join("config.toml"), &setting).expect("configuration");
+    }
     std::os::unix::fs::symlink(built_executable(), path_folder.join("cargo"))
         .expect("the shadow as cargo");
     // `env!("CARGO")` is the toolchain's own cargo, so its folder holds `rustc` too and no rustup is asked.

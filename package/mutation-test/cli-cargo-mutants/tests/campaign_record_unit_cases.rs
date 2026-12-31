@@ -11,6 +11,8 @@
 //! // describe('campaign record units', () => { it(...); });
 //! ```
 
+use monochromatic_empty_home as _;
+
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_error::CampaignRecordError;
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json::{
     JsNumber,

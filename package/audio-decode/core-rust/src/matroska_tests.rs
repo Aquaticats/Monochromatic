@@ -192,3 +192,30 @@ fn metadata_cursor_uses_absolute_positions_and_rejects_stale_ranges() {
     input.skip(end).expect("skip");
     assert!(input.next(None).expect("EOF").is_none());
 }
+
+#[test]
+fn missing_track_number_is_a_diagnostic_but_incomplete_input_rewinds() {
+    use crate::playback::{
+        Access,
+        Opened,
+    };
+    let mut file = recording(None, &cluster(0));
+    let number = file
+        .windows(3)
+        .position(|field| return field == [0xd7, 0x81, 1])
+        .expect("TrackNumber");
+    // Replacing the field with an equal-sized Void keeps the parent sizes valid.
+    file[number] = 0xec;
+    let Err(error) = Opened::open(Cursor::new(file), Access::Complete) else {
+        panic!("missing TrackNumber lost its diagnostic");
+    };
+    assert_eq!(error.kind(), ErrorKind::InvalidData);
+    assert_eq!(error.to_string(), "Audio TrackEntry has no track number");
+    let truncated = recording(None, &[]);
+    let Opened::Other(source) =
+        Opened::open(Cursor::new(&truncated), Access::Complete).expect("probe")
+    else {
+        panic!("incomplete input was claimed");
+    };
+    assert_eq!(source.position(), 0);
+}

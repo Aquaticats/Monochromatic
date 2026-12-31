@@ -225,8 +225,6 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
 
 - CodeQL runs once a week and only looks for real attackers
   ([decision](../decision/codeql-runs-once-a-week-and-only-looks-for-real-attackers.md)).
-  Next:
-  the session that works on waste sorts what its first such run leaves open.
   Why the links in the wrapper's `uses/` folders are taken out before the scan:
   [the extractor follows them without end](../troubleshooting/rust-analyzer-vfs-walk-follows-uses-symlinks.md).
 

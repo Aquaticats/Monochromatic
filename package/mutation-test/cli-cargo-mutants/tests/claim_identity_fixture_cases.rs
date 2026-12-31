@@ -8,6 +8,8 @@
 //! // for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Replay of the claim liveness corpus.
 #[path = "claim_identity_fixture_cases/claim_liveness.rs"]
 mod claim_liveness;

@@ -8,6 +8,8 @@
 //! // for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Replay of the disk-weight arguments and cgroup support corpus.
 #[path = "container_options_fixture_cases/disk_weight.rs"]
 mod disk_weight;

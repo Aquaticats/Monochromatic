@@ -4,6 +4,8 @@
 //!  The captured rows pin started and failed lists,
 //!  summary lines and the wait command order.
 
+use monochromatic_empty_home as _;
+
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Mutex;

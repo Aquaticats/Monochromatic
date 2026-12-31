@@ -9,6 +9,8 @@
 //! // for (const testCase of fixture.cases) assert.deepEqual(runBinary(testCase.input), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the shared fixture runner and normalizers.
 #[path = "run_parallel_git_commands_support/run_parallel_git_commands_fixture_runner.rs"]
 mod run_parallel_git_commands_fixture_runner;

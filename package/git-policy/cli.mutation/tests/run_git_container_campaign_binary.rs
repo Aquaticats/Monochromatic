@@ -10,6 +10,8 @@
 //! // node bin/mutate-native-container.ts --memory many
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Production effects and compiled planted identity.
 use git_policy_cli_mutation::planted_guards_controls::planted_controls;
 use git_policy_cli_mutation::planted_proof_identity::running_planted_harness_id;
@@ -146,6 +148,17 @@ fn run_inspection_probe(
         .env_clear()
         .env("PATH", fake_bin)
         .env("HOME", root)
+        // What:
+        //  `MONOCHROMATIC_REAL_HOME` tells `monochromatic_empty_home` this child was handed its home on purpose.
+        // Why:
+        //  the child starts with a cleared environment,
+        //  so the harness would otherwise replace its stand-in home with an empty one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // process.env.MONOCHROMATIC_REAL_HOME = root;
+        // ```
+        .env("MONOCHROMATIC_REAL_HOME", root)
         .env("XDG_RUNTIME_DIR", root.join("runtime"))
         .env(UNIT_INSPECTION_PROBE, scenario)
         .output()

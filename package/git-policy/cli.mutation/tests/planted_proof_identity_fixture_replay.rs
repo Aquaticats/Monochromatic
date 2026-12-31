@@ -8,6 +8,8 @@
 //!  The captured TypeScript behavior is the durable oracle for the bytewise identity calculation.
 //!  No test modifies a source file or reads a live planted controls record.
 
+use monochromatic_empty_home as _;
+
 /// Import the fixture support helpers shared by the three replay tests.
 ///
 /// In TS you'd write (pseudocode):

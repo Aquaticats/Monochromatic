@@ -11,6 +11,8 @@
 //! // run bin/mutation-parallel.ts with inert podman and systemd-run stand-ins
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "mutation_launcher_support/fixture_process.rs"]
 mod fixture_process;
 #[path = "mutation_launcher_support/fixture_values.rs"]

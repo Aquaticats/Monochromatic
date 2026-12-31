@@ -42,6 +42,9 @@ pub mod elements;
 /// first audio and moving picture selection.
 #[path = "matroska_layout.rs"]
 mod layout;
+/// Interleaved PCM packet layout from the Audio element.
+#[path = "matroska_pcm.rs"]
+mod pcm;
 pub use layout::moving_picture_duration;
 /// Source ownership,
 /// opening and track facts.
@@ -161,6 +164,15 @@ struct Reader<R> {
     ended: bool,
 }
 
+/// Seeking in PCM and counting frames can skip whole uncompressed payloads.
+/// Only playback delivers bytes to a decoder.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Reading {
+    Playback,
+    Duration,
+    PcmSeek,
+}
+
 /// Initialize and advance one sequential audio stream.
 impl<R: Read + Seek> Reader<R> {
     /// Advance through Segment children without seeking to a distant index.
@@ -184,9 +196,9 @@ impl<R: Read + Seek> Reader<R> {
     /// Read just enough of the next cluster to supply a block of the selected track.
     fn fill(
         &mut self,
-        measuring: bool,
+        mode: Reading,
     ) -> io::Result<()> {
-        let result = self.read_blocks(measuring);
+        let result = self.read_blocks(mode);
         if self.end.is_none()
             && result
                 .as_ref()
@@ -208,10 +220,10 @@ impl<R: Read + Seek> Reader<R> {
     /// A ready packet has its codec's frame count and the complete block's trimming.
     fn read_blocks(
         &mut self,
-        measuring: bool,
+        mode: Reading,
     ) -> io::Result<()> {
         while self.ready.is_empty() {
-            if measuring {
+            if mode == Reading::Duration {
                 self.measure_buffered_blocks()?;
             }
             let cluster_end = self.cluster.as_ref().and_then(|current| return current.end);
@@ -255,6 +267,7 @@ impl<R: Read + Seek> Reader<R> {
                         end,
                         child.id,
                         &mut self.ready,
+                        mode != Reading::Playback,
                     )?
                     else {
                         continue;
@@ -287,7 +300,7 @@ impl<R: Read + Seek> Reader<R> {
     pub fn next_packet(&mut self) -> io::Result<Option<Packet>> {
         if self.ready.is_empty() && !self.ended {
             self.ended = true;
-            if let Err(error) = self.fill(false) {
+            if let Err(error) = self.fill(Reading::Playback) {
                 // A later lace or the final padding can invalidate the entire block.
                 self.ready.clear();
                 return Err(error);
