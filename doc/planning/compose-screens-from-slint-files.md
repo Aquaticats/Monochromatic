@@ -51,10 +51,21 @@ Checked on a copy the same day:
 - It builds,
   and writes the song list as the trial's own folder holds it,
   apart from one more empty element in each tip.
-- Today's whole desktop window stops at one thing:
-  the 38 pictures its files embed.
+- Today's whole desktop window stops at 38 embedded pictures.
+  All of them are Slint's own:
+  the arrows of its scroll bars and its logo.
+  The player's icons are drawn as shapes and come through.
+  With Slint's defaults gone,
+  as decided,
+  nothing is left that needs embedded pictures.
 - It has no tests,
   and it never ran on a phone.
+- Its support code knows the actions that raise and lower a value and the row that has the focus inside a list,
+  but hands neither to TalkBack.
+- Its list keeps every row alive when a file uses Slint's `ListView`,
+  as the Licenses page does for its long text.
+  The song list and the folder names are not touched by this,
+  because their files build only the rows in view.
 
 ## What it is built from
 
@@ -83,10 +94,15 @@ as the repository's other Rust programs do.
     a `.slint` file,
     the window in it,
     a Kotlin package,
-    an output folder.
+    an output folder,
+    the folder with the Material 3 parts,
+    and the names of components the app draws itself.
+    All of these are options;
+    no environment variable steers it.
     Out:
     one Kotlin file for the window,
-    and the support files.
+    and the support files,
+    once for all windows of an app.
     What it cannot write stops it,
     with the file and line in the `.slint` file.
     There is no mode that goes on without it.
@@ -100,29 +116,64 @@ as the repository's other Rust programs do.
     scrolling and what TalkBack hears.
     It lives in the generator's package and is copied into the output,
     so the two always fit together and an app has no second version to keep.
+    From the start it has room for what only a phone needs:
+    the insets of the system bars and of the keyboard on screen,
+    which key that keyboard shows,
+    text that is still being composed,
+    the strip beside a fold,
+    and a mirrored layout for right-to-left languages.
+    The place in a list,
+    the focus and typed text survive a turned or unfolded phone and a new text size.
+    A `ListView` builds only the rows in view.
 3.  **The Material 3 parts**,
     `.slint` files that stand in for Slint's own buttons,
     fields,
     menus and default colors.
     On Android a default color is asked of Compose while the app runs,
     so an app with its own theme gets its own colors.
-    For the desktop the generator lists each place that names no color,
-    because there Slint fills in its own.
+    For the desktop a check of the `.slint` sources lists each place that names no color,
+    because there Slint fills in its own,
+    and after its compiler ran nothing tells the two apart.
 4.  **The connection to the player**:
     a Gradle task that runs the generator while the app is built,
     as the one for UniFFI does today,
     so no generated file is committed.
+    The task names every file the output comes from,
+    so an edit in a shared file always reaches the phone.
     Each screen has a small `.slint` file of its own that names what the screen gets and answers.
+    What the desktop's Rust code tells a screen,
+    Android's code has to tell it too:
+    where each row starts,
+    how many lines a name takes,
+    the colors made from the accent,
+    the size of each text.
+    A screen that is not told something stops with its name;
+    it never shows the sample values of the file.
+    The colors come from the crate both apps share.
+    The text sizes come from Android,
+    in one place only.
+    The font stays the phone's own,
+    as today.
+    An adapter carries the app's keyboard map over to the generated screen and back.
 
 ## What has to change in the trial's code
 
 - Its long lines are split into modules with the comments this repository asks for.
+- Every support file says where it comes from.
+  Slint's crates are offered under the GPL version 3,
+  Slint's royalty-free license or a paid one,
+  and under no other,
+  so a translated piece cannot simply be kept with a notice.
 - `support/Layout.kt` was translated from Slint's source.
   It is written afresh,
   from how Slint's layouts behave and not from their code,
   by somebody who has not read either.
-- Pictures that a file embeds.
-- A long press reaches TalkBack as an action with a name.
+- A long press reaches TalkBack as an action with a name;
+  the `.slint` file gives the name.
+- Raising and lowering a value,
+  headings and the focused row of a list reach TalkBack.
+- An element can carry a name for tests,
+  because Android's tests find what they press by one.
 - An element of a kind it does not know stops the run;
   today some gaps are only listed.
 
@@ -132,17 +183,27 @@ as the repository's other Rust programs do.
   Slint draws it,
   Compose draws the output,
   and the pictures are compared.
-  The limit for a difference comes from measuring the same text drawn by both.
+  Both use the same font,
+  and places and sizes are compared as numbers beside the pictures,
+  so a wrong size cannot hide behind the small differences between two ways to draw letters.
+  Pressed,
+  focused,
+  hovered and held are drawn too.
 - What a screen reader gets is compared too:
-  the same names,
-  in the same order,
-  each once.
+  names,
+  order,
+  roles,
+  states,
+  actions and headings,
+  each text once.
 - Each preview screen of the player is drawn by both,
   at 100%,
   130% and 200% text size,
   light and dark.
 - A test holds how long the generator takes,
+  how many rows a list keeps alive,
   and how much work a frame of a long list costs beside the handwritten list.
+  How long Kotlin's compiler needs for the output is measured with the first screen.
 - Each screen is heard with TalkBack on an emulator before it replaces the handwritten one.
 
 ## The order
@@ -151,24 +212,38 @@ as the repository's other Rust programs do.
     drawing what the trial draws.
 2.  The song list on the owner's phone,
     beside the handwritten one.
-    If scrolling feels worse there and tuning does not mend it,
+    The frames of the same fling are measured in both as well.
+    If scrolling feels worse and tuning does not mend it,
     the work stops here.
-3.  The song list replaces the handwritten one in the player.
+3.  The song list replaces the handwritten one in the player,
+    with the fold,
+    the keyboard and the kept place.
+    Its menu and the messages stay handwritten;
+    the list only calls them.
 4.  Search,
     the folder names,
     Settings and its pages,
     File details,
     licenses,
     permissions.
-5.  The controls,
+5.  The template editor,
+    which is the hardest page with a text field.
+6.  The controls,
     the menu and the messages.
-6.  The whole window,
-    with the fold.
+
+What holds the screens together on Android,
+such as the panes and the way between them,
+stays handwritten.
+Generating the whole window would bring the desktop's way of doing that along,
+for no gain on a phone.
 
 Each screen lands by itself:
 the generated one comes in,
-the handwritten one and the tests of its inner parts go,
-and the tests of what a listener does stay and must pass unchanged.
+and the handwritten one and the tests of its inner parts go.
+The tests of what a listener does stay.
+Where one has to change,
+because a word or a name for tests differs,
+the change says why.
 
 Before the generator takes a screen over,
 its known faults in the `.slint` files are mended,
@@ -190,3 +265,17 @@ and the places with Slint's own colors.
   Each becomes a condition in a shared file,
   and many of them would undo the point.
 - The words of the license exception.
+
+## Who looked at it
+
+A model from another vendor read the plan against the trial and both apps on 2026-12-31.
+Its points on long lists,
+the fold,
+the keyboard on screen,
+TalkBack's actions,
+colors,
+tests and the build are in this page.
+Its claim that Slint's crates are also offered under the MIT license is wrong:
+the manifests of `i-slint-core`,
+`i-slint-compiler` and `i-slint-common` 1.19.1 name three licenses,
+and MIT is not among them.
