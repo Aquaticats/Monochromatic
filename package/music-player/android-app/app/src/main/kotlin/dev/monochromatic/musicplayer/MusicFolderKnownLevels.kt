@@ -687,7 +687,7 @@ internal class MusicFolderKnownLevels(
         // `!!` says "not null here": a position of 0 or more came from that list.
         if (position >= 0) {
             levels!!.list.setKnown(position, track.takeUnless { it.isEmpty })
-            reported.remove(uri)
+            reported[uri] = track
         } else if (track.isEmpty) {
             reported.remove(uri)
         } else {
