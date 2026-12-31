@@ -3,8 +3,7 @@
 //! Why:
 //! A concurrent install,
 //! a version another prune removes,
-//! or a lock renamed away happens after the prune listed what is installed and before it reads
-//! the locks,
+//! or a lock renamed away happens after the prune listed what is installed and before it reads the locks,
 //! and the pass makes no program start in between since the folder record replaced Git.
 //! So a control names the effect and the prune runs it once at that read.
 //! Tests in one binary may run at the same time,
