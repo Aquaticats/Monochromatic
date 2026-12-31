@@ -3,16 +3,14 @@
 //!
 //! What:
 //! a counting allocator for the test build,
-//! tests that the work of opening Settings,
+//! and tests that the work of opening Settings,
 //! of choosing a row of it,
-//! of closing it and of taking a new list does not grow with the library,
-//! and an ignored measurement that prints times,
-//! allocations and bytes at 100,000 and 1,000,000 tracks.
+//! of closing it and of taking a new list does not grow with the library.
 //! Why:
 //! all of it runs on the thread that draws the window,
 //! where a walk over a million tracks is a pause a person sees.
 //! An allocation count is the same on a loaded computer and an idle one,
-//! so the tests judge counts and the measurement reports times beside them.
+//! so the tests judge counts.
 
 use std::alloc::{
     GlobalAlloc,
@@ -22,16 +20,11 @@ use std::alloc::{
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::{
-    Duration,
-    Instant,
-};
 
 use music_player::command::Update;
 use music_player::queue::Queue;
 
 use crate::AppWindow;
-use crate::scale_library_tests::build_library;
 use crate::ui_screen::{
     apply_update,
     read_screen,
@@ -45,9 +38,6 @@ thread_local! {
     // The bytes this thread asked for and has not given back.
     static LIVE_BYTES: Cell<i64> = const { Cell::new(0) };
 }
-
-/// The tracks each artist of the measured libraries holds.
-const TRACKS_PER_ARTIST: usize = 1000;
 
 /// The system's allocator,
 /// counting what each thread asks of it.
@@ -106,21 +96,15 @@ static COUNTING: CountingAllocator = CountingAllocator;
 /// What one call cost the thread that made it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Cost {
-    pub(crate) time: Duration,
     pub(crate) allocations: u64,
-    kept_bytes: i64,
 }
 
 /// Runs `call` and says what it cost this thread.
 pub(crate) fn cost_of(call: impl FnOnce()) -> Cost {
     let allocations: u64 = ALLOCATIONS.get();
-    let bytes: i64 = LIVE_BYTES.get();
-    let started: Instant = Instant::now();
     call();
     return Cost {
-        time: started.elapsed(),
         allocations: ALLOCATIONS.get() - allocations,
-        kept_bytes: LIVE_BYTES.get() - bytes,
     };
 }
 
