@@ -70,15 +70,8 @@ truepeak-core = { path = "../../truepeak-core", features = ["service", "fingerpr
 # The host JVM runs the same text-layout bridge. Only Android loads the engine.
 [target.'cfg(target_os = "android")'.dependencies]
 
-# libopus via opus-rs 0.4: its opusic-sys backend bundles libopus 1.6.1 and
-# builds it from source with cmake on every platform. The same release as the
-# desktop crate (the CMake 4.x compatibility fix; see that crate's Cargo.toml).
-# This is the one C cross-compile the full-Rust variant must clear for arm64 Android.
-opus = { workspace = true }
-
-# Pure-Rust demux + decoders for FLAC/WAV/MP3/Vorbis/AAC/ALAC (Opus is handled by
-# the opus crate above). Same version and feature set as the desktop crate; no C,
-# so it cross-compiles for Android with no extra toolchain.
+# The shared Rust packet decoder also supplies the samples for peak measurements.
+monochromatic-audio-decode = { path = "../../../audio-decode/core-rust", version = "=0.1.0" }
 symphonia = { workspace = true, features = ["all"] }
 
 # AAudio output (raw ndk::audio, the chosen output backend): pure-Rust FFI to the
@@ -105,7 +98,7 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 [dev-dependencies]
 # The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
 monochromatic-waiting-in-tests = { path = "../../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
-opus = { workspace = true }
+monochromatic-audio-decode = { path = "../../../audio-decode/core-rust", version = "=0.1.0" }
 ringbuf = { workspace = true }
 symphonia = { workspace = true, features = ["all"] }
 
@@ -135,7 +128,6 @@ codegen-units = 1
 jni = ">=0.22.5"
 libc = ">=0.2.192"
 ndk = ">=0.9"
-opus = ">=0.4"
 paranoid-android = ">=0.2.2"
 ringbuf = ">=0.6.1"
 symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "bf59f2eeb47fe2271f881ff28a7eb8f1fa32bcc1" }
