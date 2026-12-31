@@ -91,7 +91,13 @@ export async function makeTempDir(): Promise<TempDir> {
  ```
  */
 export async function runCli(
-  { args, env, }: { readonly args: readonly string[]; readonly env?: NodeJS.ProcessEnv; },
+  {
+    args,
+    env,
+  }: {
+    readonly args: readonly string[];
+    readonly env?: NodeJS.ProcessEnv;
+  },
 ): Promise<CliResult> {
   /**
    Built command subprocess with output captured as text.
