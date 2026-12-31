@@ -515,6 +515,23 @@ fn assert_tip_colours(
         hex(dominant),
         pixels.len()
     );
+    let mut all_left: usize = usize::MAX;
+    let mut all_top: usize = usize::MAX;
+    let mut all_right: usize = 0;
+    let mut all_bottom: usize = 0;
+    for y in 0..frame.height {
+        for x in 0..frame.width {
+            if frame.at(x, y) == fill {
+                all_left = all_left.min(x);
+                all_top = all_top.min(y);
+                all_right = all_right.max(x);
+                all_bottom = all_bottom.max(y);
+            }
+        }
+    }
+    println!(
+        "DEBUG {scheme_name}: pointer {pointer:?}, tip {tip:?}, fill bbox x {all_left}..{all_right} y {all_top}..{all_bottom}"
+    );
     assert_eq!(
         dominant, fill,
         "{scheme_name}: the tip's fill must be the inverse surface"
