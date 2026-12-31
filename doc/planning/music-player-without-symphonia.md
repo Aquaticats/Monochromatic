@@ -22,6 +22,128 @@ Replacing that lookup or requiring every decoder to be Rust adds separate work.
 These are estimates of labour for feature parity at a fixed point.
 No end-to-end migration or subsequent maintenance rate has been measured.
 
+## Size of the partial FFmpeg port, 2026-12-31T04:58:20-05:00
+
+**Plan for 60,000 production lines of Rust and 20,000 lines of tests.**
+Codex measured the source and estimated the ranges.
+There has been no owner review of this estimate.
+This assumes we implement the [player's formats](../../package/music-player/desktop-app/README.md#codecs) ourselves,
+including HE-AAC and HE-AAC v2,
+with the same Opus and File details exceptions as the effort estimate.
+It excludes the existing playback engine,
+UI,
+peak meter,
+external libraries and binary fixtures.
+Lines are Tokei 15 code lines,
+including lookup tables and excluding comments and blanks.
+The estimate describes the finished source before subtracting any code it replaces.
+
+### Rust estimate by responsibility
+
+- **12,000 to 17,000** for common I/O,
+  packet and time types,
+  signal processing,
+  metadata and tags.
+  The comparable Rust sources contain 15,750 lines.
+- **16,000 to 22,000** for reading containers and seeking,
+  including MP4,
+  Matroska,
+  WebM,
+  Ogg,
+  WAV and AIFF.
+  The format crates contain 15,134 lines.
+- **9,000 to 13,000** for FLAC,
+  MPEG audio,
+  Vorbis,
+  ALAC,
+  PCM and ADPCM.
+  The corresponding codecs and bundles contain 8,979 lines,
+  including some file parsing.
+- **10,000 to 13,000** for AAC including the high-efficiency profiles.
+  [The Rust AAC decoder](https://github.com/StayBlue/aac-decoder/tree/feca20a07ce9/src) contains 9,506 lines.
+- **3,000 to 5,000** for integration with both apps,
+  File details and peak measurement.
+  The existing non-test files referencing Symphonia contain 5,804 lines,
+  some of which can stay.
+
+The ranges sum to **50,000 to 70,000 production lines**.
+The lower bound assumes shared code and a smaller interface than a general-purpose media library.
+The upper bound allows for compatibility cases,
+error handling and optimised paths.
+The ranges are engineering judgement,
+not statistical intervals.
+Reusing a complete decoder as a dependency would remove most of its allocation from project-owned code.
+
+Allow **15,000 to 25,000 lines of tests and fixture builders**,
+or **65,000 to 95,000 lines in total**.
+The test comparison comprises 9,862 lines from the reference libraries,
+1,546 from the AAC conformance package and 4,256 in player test files that directly reference Symphonia.
+Some can be reused and some check library internals.
+
+### How the source counts were checked
+
+For the [pinned fork](#what-has-to-move),
+I recounted the same 16 crates after separating
+`#[cfg(test)]` items,
+standalone `#[test]` functions and `demuxer_tests.rs`.
+This left 42,143 lines out of 48,002 in `src/`.
+I subtracted the 2,280-line AAC-LC implementation and added the 9,506-line AAC implementation from
+[the HE-AAC experiment](what-it-would-take-to-rewrite-ffmpeg-in-rust.md#what-worked),
+without its Symphonia adapter.
+That gives **49,369 library lines**.
+I included separate `tests/` directories in the reference test counts.
+For the 58 player files I separated files with `test` in the filename and counted each entire file.
+These are source comparisons,
+including optional code.
+
+For a second comparison I configured FFmpeg `n9.1` for local audio input on Linux.
+Its build references **119,742 C lines and 20,157 header lines**.
+Whole files include unrelated paths such as [pixel descriptions][pixels].
+This measures the source reached by the build,
+not the amount of Rust required to play a song.
+
+- I disabled all components initially,
+  automatic library detection,
+  assembly,
+  programs,
+  documentation,
+  networking,
+  devices,
+  filters,
+  scaling and resampling.
+  The remaining libraries were `avformat`,
+  `avcodec` and `avutil`.
+- I enabled the file protocol and the `aac`,
+  `aiff`,
+  `caf`,
+  `flac`,
+  `matroska`,
+  `mov`,
+  `mp3`,
+  `ogg` and `wav` readers.
+  The parsers were AAC,
+  FLAC,
+  MPEG audio,
+  Opus and Vorbis.
+  Decoders were AAC,
+  ALAC,
+  FLAC,
+  floating-point MPEG layers I to III,
+  Vorbis,
+  Microsoft ADPCM,
+  IMA WAV,
+  IMA QT,
+  signed and unsigned integer PCM through 32 bits,
+  floating-point PCM through 64 bits,
+  A-law and mu-law.
+- I matched the 277 compile commands in `make --dry-run V=1` against the static libraries' object lists.
+  GCC dependency output added 15 included C files and 310 headers.
+  I counted each original source file once,
+  excluding generated configuration and registry files.
+  This was a dependency count without linking or running that configuration.
+
+[pixels]: https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavutil/pixdesc.c#L203-L212
+
 ## What the maintenance record shows
 
 The maintainer [asked for co-maintainers](https://github.com/pdeljanov/Symphonia/issues/203) in 2023.
