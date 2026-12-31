@@ -178,6 +178,8 @@ class SearchPageWiringTest {
         crease: Float? = null,
         fontScale: Float = 1f,
         ringTheme: Boolean = true,
+        currentTrackIndex: Int? = null,
+        isPlaying: Boolean? = null,
     ) {
         composeTestRule.setContent {
             composeView = LocalView.current
@@ -201,8 +203,9 @@ class SearchPageWiringTest {
                             onBack = { },
                             onClear = { },
                             onOpenResult = { },
-                            currentTrackIndex = null,
+                            currentTrackIndex = currentTrackIndex,
                             deck = { Box(modifier = Modifier) },
+                            isPlaying = isPlaying,
                         )
                     }
                 }
@@ -501,6 +504,55 @@ class SearchPageWiringTest {
         assertTrue(detailBottom <= keyboardTop)
     }
 
+    // What:     `@Test fun thePlayingResultDrawsAFourDpAccentBarAndABoldTitle()` checks the playing result's marker.
+    // Why:      Choosing the playing song's result pauses the music, unlike every other result (D73, D127), and the
+    //           row looked like every other result. It now carries the track list's mark: a 4 dp primary bar on its
+    //           left edge and a bold title.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test("playing result marked", () => {
+    //   render(results, { currentTrackIndex: 1001 });
+    //   expect(accentRun(playingRow)).toBe(4 * PX_PER_DP);
+    //   expect(styleOf("Lantern Season").fontWeight).toBe(700);
+    // });
+    // ```
+    /** The playing track's result starts with a 4 dp primary bar and its name is bold; the other rows stay plain. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun thePlayingResultDrawsAFourDpAccentBarAndABoldTitle() {
+        show(threeResults(), query = "lan", currentTrackIndex = 1001, isPlaying = true)
+        /** The playing row's drawn shape. */
+        val playingRow = composeTestRule.onNode(hasClickAction().and(hasText("Lantern Season", substring = true)))
+        /** Pixels of the playing row as drawn. */
+        val playingImage = playingRow.captureToImage().toPixelMap()
+        /** Middle height of the playing row's capture, in pixels. */
+        val middle: Int = playingImage.height / 2
+        /** Width in pixels of the primary-colored run that starts at the row's left edge. */
+        var accentWidth: Int = 0
+        while (accentWidth < playingImage.width &&
+            playingImage[accentWidth, middle].toArgb() == scheme.primary.toArgb()
+        ) {
+            accentWidth += 1
+        }
+        assertEquals("the playing row starts with a 4 dp accent bar", (4f * PX_PER_DP).toInt(), accentWidth)
+        /** Pixels of the first, non-playing row. */
+        val otherImage = composeTestRule.onNode(hasClickAction().and(hasText("Dune Lantern", substring = true)))
+            .captureToImage().toPixelMap()
+        /** Middle height of the non-playing row's capture, in pixels. */
+        val otherMiddle: Int = otherImage.height / 2
+        assertNotEquals(
+            "another row does not start with the accent bar",
+            scheme.primary.toArgb(),
+            otherImage[0, otherMiddle].toArgb(),
+        )
+        assertEquals("the playing row's name is bold", FontWeight.Bold, textStyleOf("Lantern Season").fontWeight)
+        assertNotEquals(
+            "another row's name keeps the regular weight",
+            FontWeight.Bold,
+            textStyleOf("Dune Lantern").fontWeight,
+        )
+    }
+
     // What:     `@Test fun keyboardRingSitsJustInsideARoundedRow()` checks the ring after Tab.
     // Why:      D117 and D120 draw the ring only for keyboard focus and just inside the row's edge; the rounded shape
     //           must be the one the ring follows.
@@ -597,10 +649,13 @@ class SearchPageWiringTest {
     }
 
     /** Layout style of the empty-state headline, read from its text layout result. */
-    private fun titleStyle(): TextStyle {
-        /** Layout results the headline reports. */
+    private fun titleStyle(): TextStyle = textStyleOf(SEARCH_PROMPT_TITLE)
+
+    /** Layout style of the text node carrying [text], read from its text layout result. */
+    private fun textStyleOf(text: String): TextStyle {
+        /** Layout results the text reports. */
         val results = mutableListOf<TextLayoutResult>()
-        composeTestRule.onNodeWithText(SEARCH_PROMPT_TITLE).fetchSemanticsNode().config
+        composeTestRule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config
             .getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(results)
         return results.single().layoutInput.style
     }
