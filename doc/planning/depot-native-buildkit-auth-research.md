@@ -225,7 +225,7 @@ with SHA-256 `2455167ace5a106c67f332a4579208265a4b7622ac48f6257de9d3d3a35dba03`.
 Its bytes match the artifact API size and Action log digest;
 all member CRCs pass.
 The artifact API did not return a vendor digest.
-The [campaign receipt][receipt] preserves the raw source and controls.
+The campaign receipt (removed file `depot-native-buildkit-job-auth-2026-10-18.evidence.json`) preserves the raw source and controls.
 
 A correction must use a single exporter,
 retain this failure,
@@ -356,7 +356,7 @@ ZIP CRCs,
 API byte length,
 and the upload Action's log digest match.
 The API does not return an artifact digest.
-The [campaign receipt][receipt] and its linked source archive retain all three original ZIPs,
+The campaign receipt (removed file `depot-native-buildkit-job-auth-2026-10-18.evidence.json`) and its linked source archive retain all three original ZIPs,
 the complete OCI graph,
 exact source,
 raw logs,
@@ -407,4 +407,3 @@ or a measured combined-platform bill.
 [native-builds]: https://depot.dev/docs/container-builds/integrations/depot-ci
 [github-builds]: https://depot.dev/docs/container-builds/integrations/github-actions
 [exporters]: ../troubleshooting/depot-buildkit-exporters.md
-[receipt]: ../audit/depot-native-buildkit-job-auth-2026-10-18.evidence.json

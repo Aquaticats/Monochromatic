@@ -10,8 +10,8 @@
 ## Scope
 
 This is a successor to the immutable
-[source and admission proposal](../audit/depot-native-ssh-acceptance-2026-10-18.evidence.json).
-The [runtime receipt](../audit/depot-native-ssh-runtime-2026-10-18.evidence.json)
+source and admission proposal (removed file `depot-native-ssh-acceptance-2026-10-18.evidence.json`).
+The runtime receipt (removed file `depot-native-ssh-runtime-2026-10-18.evidence.json`)
 records selected results and original private-body hashes.
 The proposal and its admitted controller inputs remain unchanged.
 

@@ -74,11 +74,6 @@ Known issue:
 the strict refusal recording prints its report inside an uncaught Node.js error with a stack trace
 ([issue 7221](https://github.com/Aquaticats/Monochromatic/issues/7221)).
 
-Known issue:
-the shared logger's `logger file sink:` notice appears in a workspace with no `node_modules` in it or above it,
-or is absent when the command exits before the logger's check finishes
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 1.  Runs the real update with pnpm's output shown live.
 2.  On success,
      exits 0.

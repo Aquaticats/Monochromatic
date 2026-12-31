@@ -4,7 +4,7 @@
 
 The subsequent successful desktop run took 410 seconds and passed 117 checks,
 with no failures and one uninjectable check.
-Its separate [recovery replay](depot-desktop-recovery-2026-10-15.evidence.json)
+Its separate recovery replay (removed file `depot-desktop-recovery-2026-10-15.evidence.json`)
 gives Developer USD 160.28 for every affected revision with container validation retained,
 USD 149.33 with superseded cancellation,
 and USD 23.38 for daily-latest Depot allocation.
@@ -27,7 +27,7 @@ Replacing that container workload with the interaction job produces **USD 141.55
 Startup reaches **USD 211.98** in either case because the combined runner demand exceeds its allowance.
 These are compute scenarios for the measured subset,
 not a complete bill or authorization to migrate production.
-[Calculation evidence](depot-desktop-cost-2026-10-15.evidence.json)
+Calculation evidence (removed file `depot-desktop-cost-2026-10-15.evidence.json`)
 
 The priced desktop job failed one assertion.
 All seven sessions reached terminal summaries:
@@ -37,7 +37,7 @@ and one was not injectable.
 The result prices an observed execution,
 not a validated complete suite.
 [Measured job](https://github.com/Aquaticats/Monochromatic/actions/runs/38831098294/job/116749813259),
-[retained session evidence](depot-desktop-interaction-2026-10-15.evidence.json)
+retained session evidence (removed file `depot-desktop-interaction-2026-10-15.evidence.json`)
 
 ## Measured input
 
@@ -74,7 +74,7 @@ Those are selected changes from the observed push stream,
 not desktop jobs that actually ran during that week.
 The projection repeats this mix over 30 days.
 [Change-stream selection](depot-change-stream-2026-10-15.md),
-[selected events and source hashes](depot-desktop-cost-2026-10-15.evidence.json)
+selected events and source hashes (removed file `depot-desktop-cost-2026-10-15.evidence.json`)
 
 ## Keep additional work separate from replacement
 
@@ -85,7 +85,7 @@ The replacement scenario removes only the baseline's desktop container minutes,
 then adds the complete interaction job.
 It does not subtract the interaction job's native build steps a second time.
 [Baseline workloads](depot-expanded-cost-2026-10-15.md#what-the-replay-measures),
-[job steps and scenario inputs](depot-desktop-cost-2026-10-15.evidence.json)
+job steps and scenario inputs (removed file `depot-desktop-cost-2026-10-15.evidence.json`)
 
 Replacement is an accounting option,
 not proven coverage equivalence:
@@ -93,7 +93,7 @@ the interactive runner job does not establish the same container artifact contra
 Artifact handoff and packaged-container validation were not exercised by this substitution.
 The evidence retains the exact baseline rows and source hash,
 so later edits to the broader cost report cannot silently change these totals.
-[Replacement definition and retained baseline](depot-desktop-cost-2026-10-15.evidence.json)
+Replacement definition and retained baseline (removed file `depot-desktop-cost-2026-10-15.evidence.json`)
 
 ## Monthly scenarios
 
@@ -107,7 +107,7 @@ Startup includes 20,000 and costs USD 200.
 Runner overage is USD 0.006 per base minute.
 Container and Depot CI allowances remain separate.
 [Plan allowances and overage](https://depot.dev/pricing),
-[baseline snapshot and formulas](depot-desktop-cost-2026-10-15.evidence.json)
+baseline snapshot and formulas (removed file `depot-desktop-cost-2026-10-15.evidence.json`)
 
 ### Every affected revision
 
@@ -117,7 +117,7 @@ the total is **21,996 runner minutes per modeled month**.
 Keeping the separate container workload gives Developer **USD 166.56**;
 replacing it gives **USD 141.55**.
 Startup is **USD 211.98** for either treatment.
-[Every-affected calculation](depot-desktop-cost-2026-10-15.evidence.json)
+Every-affected calculation (removed file `depot-desktop-cost-2026-10-15.evidence.json`)
 
 ### Cancel unfinished superseded checks
 
@@ -129,7 +129,7 @@ Developer is **USD 154.54** with the container workload retained,
 or **USD 132.03** with it replaced.
 Startup is **USD 202.74** for either treatment.
 This assumes immediate replacement and excludes cancellation delay and reruns.
-[Per-attempt cancellation ledger](depot-desktop-cost-2026-10-15.evidence.json)
+Per-attempt cancellation ledger (removed file `depot-desktop-cost-2026-10-15.evidence.json`)
 
 ### Latest affected revision each UTC day
 
@@ -140,7 +140,7 @@ whether the container workload is retained or replaced,
 because either container total remains within the applicable allowance.
 This policy allocates only daily selected revisions to Depot;
 affected-push validation on GitHub and explicit release or agent-requested runs remain separate work.
-[Daily allocation calculation](depot-desktop-cost-2026-10-15.evidence.json)
+Daily allocation calculation (removed file `depot-desktop-cost-2026-10-15.evidence.json`)
 
 The every-affected and cancellation cases exceed Startup's included runner allowance.
 Their dollar figures assume paid overage is permitted.
@@ -173,14 +173,14 @@ The failed `browse/ctrl-shift-o` assertion reports `no dialog window covered the
 The non-injectable `double-shift/repeat` case remains a skip,
 not a passed interaction assertion.
 The full check records and terminal summaries are retained as a follow-up without replacing the original failure record.
-[Session evidence](depot-desktop-interaction-2026-10-15.evidence.json)
+Session evidence (removed file `depot-desktop-interaction-2026-10-15.evidence.json`)
 
 The earlier job `116746502593` took 403 seconds and aborted the wide session after 69 passing assertions;
 its dialog check also failed.
 The later fixture repair allowed the wide session to complete,
 but the jobs have different inputs and do not measure unchanged-input timing spread.
 The 441-second scenario therefore has no repeated-run confidence interval.
-[Original and follow-up observations](depot-desktop-interaction-2026-10-15.evidence.json)
+Original and follow-up observations (removed file `depot-desktop-interaction-2026-10-15.evidence.json`)
 
 Dialog repairs may change duration.
 The trial does not measure physical GPU or audio hardware,
@@ -194,7 +194,7 @@ storage,
 transfer,
 or taxes.
 Those exclusions prevent treating either Developer subtotal as the complete expanded workload's cost.
-[Scenario limitations](depot-desktop-cost-2026-10-15.evidence.json),
+Scenario limitations (removed file `depot-desktop-cost-2026-10-15.evidence.json`),
 [broader workload exclusions](depot-expanded-cost-2026-10-15.md)
 
 ## Verification
@@ -205,7 +205,7 @@ uses the job API's full interval,
 and parses each initial check result once rather than counting the printed summary table again.
 Every session's parsed totals match its terminal summary.
 The original interaction record remains unchanged outside its appended `followups` field.
-[Source hashes and terminal counts](depot-desktop-cost-2026-10-15.evidence.json)
+Source hashes and terminal counts (removed file `depot-desktop-cost-2026-10-15.evidence.json`)
 
 Independent recomputation checks each scenario's consumed duration,
 normalized minutes,
@@ -214,4 +214,4 @@ and container removal.
 Cancellation controls consume 120 seconds without replacement and 70 with it;
 an arrival exactly at completion preserves both completed attempts.
 Markdown rendering and JSON formatting are checked before handoff.
-[Calculation controls](depot-desktop-cost-2026-10-15.evidence.json)
+Calculation controls (removed file `depot-desktop-cost-2026-10-15.evidence.json`)

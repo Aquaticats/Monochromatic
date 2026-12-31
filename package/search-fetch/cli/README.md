@@ -22,7 +22,7 @@ Search the web and get one JSONL line per stand-in result:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/search-web-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/search-web-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/search-web-still-light.svg">
-<img src="asset/readme/search-web-animated-light.svg" width="1024" height="244" alt="Terminal recording: search-fetch search returns stand-in sample results as JSONL after a logger file sink notice.">
+<img src="asset/readme/search-web-animated-light.svg" width="1024" height="244" alt="Terminal recording: search-fetch search returns stand-in sample results as JSONL.">
 </picture>
 </a>
 
@@ -33,18 +33,12 @@ Fetch a known URL and get the stand-in page as markdown:
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/fetch-page-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/fetch-page-still-light.svg">
-<img src="asset/readme/fetch-page-animated-light.svg" width="1024" height="288" alt="Terminal recording: search-fetch fetch prints the stand-in sample deploy checklist as markdown after a logger file sink notice.">
+<img src="asset/readme/fetch-page-animated-light.svg" width="1024" height="288" alt="Terminal recording: search-fetch fetch prints the stand-in sample deploy checklist as markdown.">
 </picture>
 </a>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
-
-Known issue:
-the line that starts with `logger file sink:` is an internal notice.
-It appears in a folder with no `node_modules` in it or above it,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
 Known issue:
 a provider failure exits 1 through an uncaught error that prints a Node.js stack trace,

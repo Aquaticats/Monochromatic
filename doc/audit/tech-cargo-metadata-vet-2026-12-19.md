@@ -95,7 +95,7 @@ All strings are ASCII and the arrays are already in sorted order.
 - Prior compatible report:
   none.
   No file under `doc/audit/` carries this subject slug.
-  `doc/audit/depot-rust-coverage-2026-10-18.evidence.json` mentions `cargo_metadata`
+  `doc/audit/depot-rust-coverage-2026-10-18.evidence.json` (removed) mentions `cargo_metadata`
   only in a recorded build-output path,
   not as a vet report.
 - Report write:

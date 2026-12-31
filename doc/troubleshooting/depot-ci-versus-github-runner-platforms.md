@@ -30,7 +30,7 @@ No claim about an internal control-plane code path is made.
 The current CI overview,
 compatibility page,
 GitHub runner overview and runner catalog were fetched on 2026-10-17.
-The [correction evidence](../audit/depot-platform-product-correction-2026-10-17.evidence.json)
+The correction evidence (removed file `depot-platform-product-correction-2026-10-17.evidence.json`)
 records the URLs and distinct claims.
 
 The supported documentation catalog includes:
@@ -87,7 +87,7 @@ distinguish permitted,
 denied,
 and absent devices.
 
-The [retained verification receipt][gha-kvm-evidence] independently checks GitHub archive digests,
+The retained verification receipt (removed file `depot-github-kvm-documentation-contradiction-2026-10-18.evidence.json`) independently checks GitHub archive digests,
 extracted member hashes,
 and payload identity.
 It binds both observations to frozen source `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`
@@ -228,7 +228,7 @@ guest payload read/transformation/write needs its separate consumer.
 
 Cleanup finds no private domain,
 both owned daemon PIDs exited and the error list is empty.
-The [public sequence receipt][mvm-sequence-evidence] retains all eight original ZIPs:
+The public sequence receipt (removed file `depot-mvm-kvm-2026-10-18.evidence.json`) retains all eight original ZIPs:
 the native failed and successful attempts,
 the paired initial standard/Depot GitHub jobs and the four standard-GitHub diagnostic jobs.
 GitHub hashes match the advertised API digests;
@@ -267,8 +267,6 @@ The correction belongs in this repository's report and execution ledger.
 
 [gha-kvm-doc]: https://depot.dev/docs/github-actions/troubleshooting
 [gha-kvm-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/39104064329
-[gha-kvm-evidence]: ../audit/depot-github-kvm-documentation-contradiction-2026-10-18.evidence.json
 [gha-metal-rollout]: https://depot.dev/blog/how-we-load-tested-depot-metal-before-scaling-up
 [github-kvm-access-run]: https://github.com/Aquaticats/Monochromatic/actions/runs/39123865841
 [github-kvm-group-replay]: https://github.com/Aquaticats/Monochromatic/actions/runs/39125868595
-[mvm-sequence-evidence]: ../audit/depot-mvm-kvm-2026-10-18.evidence.json

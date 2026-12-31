@@ -15,10 +15,10 @@ the IDE lifecycle subset overlaps the full owner.
 The corrected design prerequisite allows all 13 authored Node programs to pass.
 The matched Depot GNU control executes the same 1494 identities as public GitHub,
 with 1493 passing and one retained session-path source failure
-([primary identities](../audit/depot-material-owner-primary-2026-10-18.evidence.json),
-[GNU and design correction](../audit/depot-gnu-design-terminal-2026-10-18.evidence.json)).
+(primary identities (removed file `depot-material-owner-primary-2026-10-18.evidence.json`),
+GNU and design correction (removed file `depot-gnu-design-terminal-2026-10-18.evidence.json`)).
 
-Root's [source/runtime join](../audit/depot-source-contract-runtime-join-2026-10-18.evidence.json)
+Root's source/runtime join (removed file `depot-source-contract-runtime-join-2026-10-18.evidence.json`)
 revalidates 5878 script files,
 30611062 script bytes and 219 frozen README blob identities.
 It preserves static assertion,
@@ -44,12 +44,12 @@ This narrow missing-join finding is checked against retained execution evidence 
 Those eleven source-owned files have now executed unchanged in isolated local containers.
 The Figma parser and converter pass 24 authored leaf labels,
 including actual consumption of the three private exports
-([Figma consumer](../audit/depot-local-figma-authored-consumer-2026-10-18.evidence.json)).
+(Figma consumer (removed file `depot-local-figma-authored-consumer-2026-10-18.evidence.json`)).
 The remaining nine files produce 151 passing leaf labels and four integration failures.
 The fresh owning Mise Node-harness build also succeeds,
 and its built-export self-test passes nine outer cases covering deliberate failure,
 timeout and repeat handling
-([remaining consumers](../audit/depot-remaining-local-unit-2026-10-18.evidence.json)).
+(remaining consumers (removed file `depot-remaining-local-unit-2026-10-18.evidence.json`)).
 Those harness controls are separate from product-owner case counts.
 
 The four integration failures request plural `src/fixtures` while the frozen tree contains singular `src/fixture`.
@@ -58,7 +58,7 @@ adding only an untracked directory alias makes the same four authored cases pass
 Making only the logger directory writable removes its diagnostic while retaining the entry failures.
 The no-with case still does not assert its named negative behavior:
 it uses the attributed fixture and only checks nonempty output
-([terminal controls](../audit/depot-local-node-counterfactual-2026-10-18.evidence.json),
+(terminal controls (removed file `depot-local-node-counterfactual-2026-10-18.evidence.json`),
 [source diagnosis](../troubleshooting/rolldown-import-attributes-test-fixture-path.md)).
 The original failing topology and derived passing topology remain separate qualifications.
 Personal export payloads,
@@ -73,7 +73,7 @@ the terminal control receipt explicitly retracts the original empty-stream claim
 Passing source leaf labels remain backed by stdout.
 Source-import tests do not establish compiled product-artifact coverage.
 
-A final [corrected capture](../audit/depot-local-node-capture-correction-2026-10-18.evidence.json)
+A final corrected capture (removed file `depot-local-node-capture-correction-2026-10-18.evidence.json`)
 first proves it can retain both streams with explicit stdout and stderr markers.
 It reruns the same twelve files on the already-admitted derived fixture topology.
 All 179 product source-case labels and the nine separate harness-control labels join named debug `PASS` records.
@@ -86,7 +86,7 @@ personal payloads,
 filenames and hashes remain local.
 This new complete capture does not retroactively qualify the old empty stderr placeholders.
 
-The detailed [semantic package publication](../audit/depot-semantic-package-publication-2026-10-18.evidence.json)
+The detailed semantic package publication (removed file `depot-semantic-package-publication-2026-10-18.evidence.json`)
 now publishes all 223 directory-owner projections and 1818 exact command identities.
 All 1818 original log bodies were rehashed and joined to their artifact/outcome receipts;
 121 failed command receipts remain failures.
@@ -628,7 +628,7 @@ Of those,
 2 failed,
 and zero were skipped.
 The runner completed normally and the parent retained the raw failures and verified cleanup.
-The [public device receipt][android-device-consumer] retains the exact failure identities:
+The public device receipt (removed file `depot-android-consumer-2026-10-18.evidence.json`) retains the exact failure identities:
 `SessionStoreTest#migratesEveryLegacyCombination`
 and `SessionStoreTest#currentPlaybackModeWinsOverLegacyKeys`.
 Both report a null-context `getSharedPreferences` call,
@@ -639,7 +639,6 @@ The newer main checkout's 3 additional instrumentation classes are outside the f
 
 [android-page-sizes]: https://developer.android.com/guide/practices/page-sizes
 [android-timestamp-diagnosis]: ../troubleshooting/turso-android-native-build-timestamps.md
-[android-device-consumer]: ../audit/depot-android-consumer-2026-10-18.evidence.json
 
 ## Remaining Node static and build campaign
 
@@ -1927,7 +1926,7 @@ The frozen Git tree proves 223 package-directory roots:
 208 active,
 13 paused and two archived.
 The former 211 active and 14 paused counts are retracted as directory counts.
-The [source-directory receipt](../audit/depot-complete-coverage-source-directory-scope.json)
+The source-directory receipt (removed file `depot-complete-coverage-source-directory-scope.json`)
 retains the four exact blob paths and Git identities.
 The canonical manifest keeps their original records separately.
 Source-script,
@@ -2013,7 +2012,7 @@ Windows is Developer-supported.
 No subscription,
 deployment,
 provider/model call or source assertion changes are included.
-The [concrete immutable admission](../audit/depot-current-host-matched-admission-2026-10-18.evidence.json)
+The concrete immutable admission (removed file `depot-current-host-matched-admission-2026-10-18.evidence.json`)
 retains all finite commands,
 corrected hashes,
 actual bootstrap and source/ledger boundaries.
@@ -2021,7 +2020,7 @@ actual bootstrap and source/ledger boundaries.
 ## Corrected Kotlin execution boundary
 
 The initial claim that the Kotlin JVM methods were unexecuted is retracted.
-The [independently sealed owner join](../audit/depot-kotlin-gradle-owner-join-2026-10-18.evidence.json)
+The independently sealed owner join (removed file `depot-kotlin-gradle-owner-join-2026-10-18.evidence.json`)
 verifies the exact frozen package subtree and all six `RequireKDocTest` method identities
 in each of four original passing cache samples.
 The authored Gradle `test` task executed with the recorded experiment flags.
@@ -2029,7 +2028,7 @@ The literal package Mise owner wrapper was not invoked.
 The separate `r328mp420m` emitted-JAR host consumer is not the six-case basis.
 No new Kotlin allocation is needed.
 
-The [independent package-directory review](../audit/depot-package-directory-census-independent-2026-10-18.evidence.json)
+The independent package-directory review (removed file `depot-package-directory-census-independent-2026-10-18.evidence.json`)
 also confirms the exact 223-directory set and the four excluded documentation blobs.
 The original 227-candidate archive remains unchanged.
 
@@ -2067,9 +2066,9 @@ retains that pre-body boundary and the qualified parser controls.
 
 ## Executable material-owner campaign and GNU continuation
 
-The [Parent admission][material-parent-admission] authorizes the unchanged seven-profile proposal.
+The Parent admission (removed file `depot-material-owner-parent-admission-2026-10-18.evidence.json`) authorizes the unchanged seven-profile proposal.
 The proposal SHA-256 remains `8ebd2766f5e64f13d180ea6027853a97efa969748ba4ec04e9f0d6795becb82e`.
-The [executable admission][material-executable-admission] binds harness `e270285361b526793ff1db3af9f8224630c28e70`
+The executable admission (removed file `depot-material-owner-executable-admission-2026-10-18.evidence.json`) binds harness `e270285361b526793ff1db3af9f8224630c28e70`
 and the actual bootstrap,
 Mise activation,
 Node syntax,
@@ -2136,8 +2135,6 @@ available CPUs and total memory.
 Its observations cannot backfill uncaptured original Mac/MSVC environment fields.
 No matched Depot GNU allocation is admitted by this executable material-owner receipt.
 
-[material-parent-admission]: ../audit/depot-material-owner-parent-admission-2026-10-18.evidence.json
-[material-executable-admission]: ../audit/depot-material-owner-executable-admission-2026-10-18.evidence.json
 
 ## Material-owner dispatch checkpoint and matched GNU queue
 

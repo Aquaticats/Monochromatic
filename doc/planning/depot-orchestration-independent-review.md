@@ -17,9 +17,9 @@ The checks ran on 2026-10-18 at 11:21 UTC without provider mutations or new allo
 
 The reviewed evidence files are:
 
-- [Native orchestration](../audit/depot-native-orchestration-2026-10-18.evidence.json),
+- Native orchestration (removed file `depot-native-orchestration-2026-10-18.evidence.json`),
   SHA256 `a9bf4d6762c2fc2c219f9f08fe80be888f80f7bf2c01189507df63f150cea8bf`.
-- [Physical test shards](../audit/depot-physical-test-shards-2026-10-18.evidence.json),
+- Physical test shards (removed file `depot-physical-test-shards-2026-10-18.evidence.json`),
   SHA256 `e09a818e85777eed1547d08196490946b32e85759740001470df1c5d130ef0fa`.
 - [Mise task discovery](../troubleshooting/mise-excluded-research-task-discovery.md),
   SHA256 `462bde96fdcdf8ec0c7a87be18d1960e113bec619f93dfb29cd723ff4932303a`.

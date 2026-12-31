@@ -73,7 +73,7 @@ The actual repository limit remains unverified.
 
 Remove only the completed native experiment's cache `9109200675`,
 whose `942,152,318` bytes belong to `refs/heads/trial/depot-native-long-path-20261018T035939491Z`.
-The retained [native cleanup receipt](../audit/depot-native-worktree-cleanup-2026-10-18.evidence.json)
+The retained native cleanup receipt (removed file `depot-native-worktree-cleanup-2026-10-18.evidence.json`)
 establishes that branch's experiment ownership.
 Record the exact entry before deletion and confirm that identifier is absent afterward.
 This is temporary experiment data,
@@ -145,7 +145,7 @@ The corrected workflow has a 5-minute job limit and a 2-minute archive-guard lim
 The coherent cohort is complete on source `2a155eec4935e5df225cb7a90af573357c3a94dc`.
 It repeats cache-disabled and explicit-miss controls before seeding,
 then runs fresh warm consumers and the separate branch-isolation probe.
-The [verified receipt](../audit/depot-pnpm-fresh-jobs-2026-10-18.evidence.json) retains the exact source hashes,
+The verified receipt (removed file `depot-pnpm-fresh-jobs-2026-10-18.evidence.json`) retains the exact source hashes,
 terminal job metadata,
 step intervals and original artifact-member hashes.
 All 16 final-cohort jobs passed;

@@ -55,6 +55,6 @@ The retained `lfs:false` checkout does not establish materialized media equivale
 ## Evidence
 
 The immutable proposal and executable preflight are in
-[`depot-matched-windows-gnu-control-proposal-2026-10-18.evidence.json`](../audit/depot-matched-windows-gnu-control-proposal-2026-10-18.evidence.json).
+`depot-matched-windows-gnu-control-proposal-2026-10-18.evidence.json` (removed).
 Original provider ZIPs remain private;
 any public successor will retain identities and verified text provenance.

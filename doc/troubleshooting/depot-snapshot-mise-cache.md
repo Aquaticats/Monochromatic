@@ -109,7 +109,7 @@ Neither the helper's `max-age: 6h` input nor a successful push proves registry d
 ### Research verification and filing record
 
 The [reuse campaign](../planning/depot-reuse-strategy-research.md)
-and [digest-bound receipts](../audit/depot-reuse-strategy-2026-10-18.evidence.json) retain the exact workflows,
+and digest-bound receipts (removed file `depot-reuse-strategy-2026-10-18.evidence.json`) retain the exact workflows,
 provider identities,
 uploaded artifact digests and successful/failed controls.
 Only disposable research workflows changed.

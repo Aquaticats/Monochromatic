@@ -7,7 +7,7 @@ Terminating its Node driver with `SIGTERM` leaves a detached owning command aliv
 These are repository harness defects;
 Git `2.39.5` and Node `26.12.0` behave according to their documented interfaces.
 
-The [independent receipt][receipt] and original source archive (`../audit/depot-expanded-graph-preflight-2026-10-18.sources.json.gz`)
+The independent receipt (removed file `depot-expanded-graph-preflight-2026-10-18.evidence.json`) and original source archive (`../audit/depot-expanded-graph-preflight-2026-10-18.sources.json.gz`)
 retain actual driver execution against explicitly fake owning commands.
 No application test case was executed by these fixtures.
 `depot-expanded-graph-preflight-2026-10-18.sources.json.gz` left the tree on 2026-11-13.
@@ -272,5 +272,4 @@ No empty-search claim is used to infer an upstream defect.
 
 Nothing is filed or drafted upstream.
 
-[receipt]: ../audit/depot-expanded-graph-preflight-2026-10-18.evidence.json
 [mise-prerequisite]: mise-cargo-backend-needs-rust-installed.md

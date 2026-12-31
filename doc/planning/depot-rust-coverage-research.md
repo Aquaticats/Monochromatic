@@ -161,7 +161,7 @@ Its execution classifications are:
 - `package/forbidden-strings/cli`:
   the same frozen source passed its complete 237-case release Nextest owner
   in producer `v7njncr47d` and fresh reader `zq7cc1nd4b`.
-  The [reuse evidence](../audit/depot-reuse-strategy-2026-10-18.evidence.json)
+  The reuse evidence (removed file `depot-reuse-strategy-2026-10-18.evidence.json`)
   retains its source/tool admission and independent mutation control.
 - `package/git-policy/cli`:
   the same frozen source executed 1,951 cases with 1,949 passed and two failed,
@@ -184,7 +184,7 @@ Its execution classifications are:
   seed and planted-control boundaries are the active queue.
   Listing targets does not count as executing them.
 - `package/music-player/truepeak-core`:
-  the [BuildKit campaign](../audit/depot-buildkit-platform-campaign-2026-10-18.evidence.json)
+  the BuildKit campaign (removed file `depot-buildkit-platform-campaign-2026-10-18.evidence.json`)
   retains exact-source AMD64 release library production and offline registry/target-cache controls.
   That producer uses Rust/Cargo `1.97.1` with `--no-default-features`,
   whereas the owning `test` task requires release Nextest with `--all-features`.
@@ -193,7 +193,7 @@ Its execution classifications are:
 - `package/music-player/android-app/rust`:
   Android producer receipts (`depot-complete-coverage-android-junit-execution.json.gz`)
   retain JNI/ELF/APK production at the frozen source.
-  Its 1,289 JVM cases and [headful device consumer](../audit/depot-android-consumer-2026-10-18.evidence.json)
+  Its 1,289 JVM cases and headful device consumer (removed file `depot-android-consumer-2026-10-18.evidence.json`)
   are consumer boundaries,
   not standalone Rust unit-test counts.
 - `package/nested-wayland-session/cli`,
@@ -278,7 +278,7 @@ Release-file presence by itself is not counted as that consumer passing.
 
 ## Completed consumers and retained failures
 
-The [evidence ledger](../audit/depot-rust-coverage-2026-10-18.evidence.json) binds provider run metadata,
+The evidence ledger (removed file `depot-rust-coverage-2026-10-18.evidence.json`) binds provider run metadata,
 command logs,
 source hashes,
 JUnit and artifact member hashes.
@@ -286,7 +286,7 @@ Both downloaded artifact ZIPs match the provider-reported upload SHA-256 and pas
 The compressed receipts (`../audit/depot-rust-coverage-2026-10-18.receipts.json.gz`)
 retain full command logs and JUnit rather than converting the owning task into a fictional inner test.
 `depot-rust-coverage-2026-10-18.receipts.json.gz` left the tree on 2026-11-13.
-Its cited records are in `doc/audit/depot-rust-coverage-2026-10-18.receipts.cited-records.json`.
+Its cited records are in `doc/audit/depot-rust-coverage-2026-10-18.receipts.cited-records.json` (removed).
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 Run `j50kf2jlqx` compiled the current linter and passed 415 Nextest cases,
@@ -986,7 +986,7 @@ The current bundle has eight `previous` levels before that extension.
 The ARM64 workload owner received this selector to compare all actual case identities,
 not only aggregate counts.
 `depot-rust-coverage-2026-10-18.receipts.json.gz` left the tree on 2026-11-13.
-Its cited records are in `doc/audit/depot-rust-coverage-2026-10-18.receipts.cited-records.json`.
+Its cited records are in `doc/audit/depot-rust-coverage-2026-10-18.receipts.cited-records.json` (removed).
 `doc/audit/removed-archives-and-where-history-holds-each.md` holds the commit and the command that prints it.
 
 The independent evidence review is published in
@@ -1036,7 +1036,7 @@ cache retention/deletion limits must be explicit.
 No cache cloud allocation has occurred at this queue boundary.
 
 Completion update on 2026-10-18:
-the separate [cache-scope receipt](../audit/depot-cache-trust-scope-2026-10-18.evidence.json)
+the separate cache-scope receipt (removed file `depot-cache-trust-scope-2026-10-18.evidence.json`)
 now retains all six terminal jobs and their original ZIPs.
 Both same-branch controls passed;
 the sibling branch missed on standard public GitHub and restored exact marker bytes on Depot GitHub.
@@ -1063,7 +1063,7 @@ their final graph and OS rows join only after terminal receipts are available.
 ## Sealed package-result projection
 
 The coverage lane's requested read-only join is now
-[the package-result projection](../audit/depot-rust-package-result-projection-2026-10-18.evidence.json).
+the package-result projection (removed file `depot-rust-package-result-projection-2026-10-18.evidence.json`).
 It preserves `23` frozen Cargo package roots,
 their owning Mise task pointers,
 actual recorded commands,
@@ -1096,7 +1096,7 @@ remains the reconstruction and admission boundary.
 
 ## Retained legacy owner identity search
 
-The [legacy owner search receipt](../audit/depot-rust-legacy-owner-search-2026-10-18.evidence.json)
+The legacy owner search receipt (removed file `depot-rust-legacy-owner-search-2026-10-18.evidence.json`)
 inventories `169` retained Depot JSON,
 gzip,
 and ZIP evidence files by exact bytes and SHA-256.
@@ -1149,14 +1149,14 @@ and their raw-text search.
 None contains a literal selected owner alias.
 The receipt makes no global absence claim about other private filesystem material.
 
-The [separate retained-input version join](../audit/depot-rust-legacy-input-version-joins-2026-10-18.evidence.json)
+The separate retained-input version join (removed file `depot-rust-legacy-input-version-joins-2026-10-18.evidence.json`)
 binds all `169` inventoried input hashes to exact retained Git commits and blob IDs.
 It preserves reproducible source versions after concurrent evidence updates
 without changing the immutable outcome-search receipt or repeating its workload scan.
 
 ## Locked Mise affected-selector version join
 
-The [actual locked-version metadata probe](../audit/depot-mise-locked-affected-2026-10-18.evidence.json)
+The actual locked-version metadata probe (removed file `depot-mise-locked-affected-2026-10-18.evidence.json`)
 closes the version gap between installed Mise `2026.10.0` and CI's locked `2026.10.9`.
 The actual `2026.10.9` binary rejects frozen `e02` workspace metadata with the same Node dependency cycle
 before producing affected JSON,

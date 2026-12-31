@@ -216,7 +216,7 @@ macOS job `116786450062` and Windows job `116786450596` completed
 `Install source-declared native tools after Rust`,
 and `Verify immutable source and record tools` successfully.
 Both then reached native package checks.
-The [retained accounting evidence](../audit/depot-complete-ci-accounting-2026-10-16.evidence.json)
+The retained accounting evidence (removed file `depot-complete-ci-accounting-2026-10-16.evidence.json`)
 preserves the successful setup steps and the original failed attempts.
 [Issue #1059](https://github.com/Aquaticats/Monochromatic/issues/1059) is closed for this prerequisite omission.
 
@@ -277,10 +277,10 @@ These are single local setup observations,
 not a matched cloud speed comparison or application-test execution.
 The corrected immutable Linux attempts subsequently passed bootstrap and reached the actual graph.
 GitHub Actions run `39140975786` uses harness `234ccc92dabb81e998e0a0bb5e838713924dd83f`;
-the [original repeated job evidence](../audit/depot-expanded-graph-github-repetition-2026-10-18.evidence.json)
+the original repeated job evidence (removed file `depot-expanded-graph-github-repetition-2026-10-18.evidence.json`)
 retains all four completed jobs and their application commands.
 Native run `fnvwqfg0bb` uses harness `72af18d5b130dabef7ff5b656ffdc1b58df4fcde`;
-the [native correction evidence](../audit/depot-expanded-graph-native-correction-2026-10-18.evidence.json)
+the native correction evidence (removed file `depot-expanded-graph-native-correction-2026-10-18.evidence.json`)
 retains both corrected complete 222-command observations.
 These later runs verify bootstrap recovery;
 their separate application failures do not establish a passing whole CI graph.

@@ -17,11 +17,11 @@ started 2026-10-18T04:01:18Z and completed 2026-10-18T04:08:19Z.
 It ran the frozen source `cb95cf6d785c3073c192b95f0632cdae7b910894`
 on the `.github/workflows/music-player-windows.yml` harness revision `3e51a06848ba363a90d4ce30816760042153f349`,
 whose base revision is the failing run's `467dc0002d6080f8aa951f488430450debf3df3c`.
-`doc/audit/depot-native-runner-followup-2026-10-17.evidence.json` records both revisions under `harnesses.native`,
+`doc/audit/depot-native-runner-followup-2026-10-17.evidence.json` (removed) records both revisions under `harnesses.native`,
 with `originalStepsByteValuesPreserved: true`.
 
 The two steps that failed on 2026-10-17 succeeded in this job,
-as `doc/audit/depot-native-consumers-and-variation-2026-10-18.evidence.json`
+as `doc/audit/depot-native-consumers-and-variation-2026-10-18.evidence.json` (removed)
 records under `proofs` for route `native.hosts`:
 
 - Step 18,
@@ -59,7 +59,7 @@ The archive holds exactly two members,
 Both parse as `event: source-provenance` records and agree on:
 
 - `commonManifest.sha256` `1ca74543a11ad55be26851ed6f3c768b0113f4dd2237d4db7550f10d5369830f`,
-  from `doc/audit/depot-complete-cohort-native-recovery-20261018T035939491Z.json`.
+  from `doc/audit/depot-complete-cohort-native-recovery-20261018T035939491Z.json` (removed).
 - `case.sourceRevision` `cb95cf6d785c3073c192b95f0632cdae7b910894`.
 - `route.harnessRevision` `3e51a06848ba363a90d4ce30816760042153f349`.
 - The whole `identity` object,
@@ -75,7 +75,7 @@ the consumers ran between them and changed no tracked byte.
 
 ## The failed attempt stays recorded
 
-`doc/audit/depot-coherent-github-gates-2026-10-17.evidence.json` keeps the first attempt's boundary at top level as
+`doc/audit/depot-coherent-github-gates-2026-10-17.evidence.json` (removed) keeps the first attempt's boundary at top level as
 `nativeMacFirstAttemptPairedProvenance: false`,
 and its payload holds the raw logs:
 

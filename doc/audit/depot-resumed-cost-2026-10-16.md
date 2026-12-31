@@ -9,7 +9,7 @@ Depot Tests,
 and a useful standalone sandbox experiment.
 They support a broader allocation estimate than the initial compilation trial.
 They still do not establish the entire account's monthly bill.
-The [replay evidence](depot-resumed-cost-2026-10-16.evidence.json) retains each selected revision,
+The replay evidence (removed file `depot-resumed-cost-2026-10-16.evidence.json`) retains each selected revision,
 stage duration,
 cancellation allocation,
 rate,
@@ -218,7 +218,7 @@ The [current runner documentation](https://depot.dev/docs/github-actions/runner-
 specifies USD 0.006 per base minute.
 The corrected model uses that rate and the two-consumer mean;
 the earlier cost report already used the correct rate.
-The [independent verification](depot-resumed-cost-verification-2026-10-16.evidence.json) checks every allocated stage,
+The independent verification (removed file `depot-resumed-cost-verification-2026-10-16.evidence.json`) checks every allocated stage,
 source hash,
 and duration sensitivity.
 

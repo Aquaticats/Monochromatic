@@ -51,7 +51,7 @@ so the corresponding empty CSV result is an empty stream.
 ## Verification
 
 The owned-project cleanup observation is retained in
-[`depot-native-buildkit-job-auth-2026-10-18.evidence.json`](../audit/depot-native-buildkit-job-auth-2026-10-18.evidence.json).
+`depot-native-buildkit-job-auth-2026-10-18.evidence.json` (removed).
 The public-project API returned the expected missing-project result after deletion;
 plain-text empty output from a different image-list state must not be interpreted as an exhaustive listing.
 
@@ -81,7 +81,7 @@ memory limit `2147483648` bytes,
 and PID limit `256`.
 The container exited successfully and its absence was checked after removal.
 
-The [public evidence](../audit/depot-image-list-empty-output-2026-10-18.evidence.json)
+The public evidence (removed file `depot-image-list-empty-output-2026-10-18.evidence.json`)
 retains every result and a local issue draft.
 Its linked source archive retains the runnable command driver,
 generated-message adapter,

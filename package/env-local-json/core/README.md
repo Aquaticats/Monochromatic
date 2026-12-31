@@ -34,12 +34,6 @@ and encrypts a new store for its public key with `sops`,
 so the key and the store are made anew for each recording
 and no key appears in a cast or a picture.
 
-Known issue:
-each `env-local-json` run in a folder with no `node_modules` in it or above it prints a `logger file sink:` notice,
-the same internal notice other commands built on the shared logger show,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 Change a value in the encrypted store through your editor.
 The recording runs a second child script without showing its source,
 which prints only how many characters the stored `LINKUP_API_KEY` value has,

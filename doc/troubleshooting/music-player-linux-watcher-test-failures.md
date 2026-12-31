@@ -84,7 +84,7 @@ issues [#1079][issue-1079],
 [#1080][issue-1080],
 and [#1081][issue-1081] remain open.
 The full identity and provider evidence is retained in
-[the native recovery accounting](../audit/depot-native-recovery-2026-10-17.evidence.json).
+the native recovery accounting (removed file `depot-native-recovery-2026-10-17.evidence.json`).
 
 ## Open diagnosis
 

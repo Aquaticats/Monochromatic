@@ -59,12 +59,6 @@ the launcher scans installed desktop entries for `TerminalEmulator`:
 </a>
 
 Known issue:
-the line that starts with `logger file sink:` is an internal notice.
-It appears at each run in a folder with no `node_modules` in it or above it,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
-Known issue:
 when no terminal emulator is installed or configured,
 the launcher prints a Node.js stack trace instead of a short diagnostic
 ([issue 7220](https://github.com/Aquaticats/Monochromatic/issues/7220)).

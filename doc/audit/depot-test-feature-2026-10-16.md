@@ -27,7 +27,7 @@ No production migration,
 speedup claim,
 or actual billing-total conclusion follows from this trial.
 
-The [machine-readable evidence][evidence] records every attempt,
+The machine-readable evidence (removed file `depot-test-feature-2026-10-16.evidence.json`) records every attempt,
 complete result counts,
 candidate assignments,
 source hashes,
@@ -244,7 +244,6 @@ The report action is pinned to `2ad5779840a9c63e884fa26f11d019768a27a941`.
 [duplicates]: ../troubleshooting/depot-test-report-duplicate-ingestion.md
 [test-docs]: https://depot.dev/docs/ci/observability/depot-ci-test-results
 [split-docs]: https://depot.dev/docs/ci/how-to-guides/split-tests
-[evidence]: depot-test-feature-2026-10-16.evidence.json
 [retry-run]: https://depot.dev/orgs/l4zncjjbj5/workflows/qlmb7szd5v
 [split-run]: https://depot.dev/orgs/l4zncjjbj5/workflows/hn8scrvkf1
 [fresh-run]: https://depot.dev/orgs/l4zncjjbj5/workflows/b8k8plzdsk

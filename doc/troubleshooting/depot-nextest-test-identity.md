@@ -10,8 +10,8 @@ Successful ingestion did not prove that candidate identities matched report iden
 
 The later actual-binary-classname control found timing data.
 That positive control rules out treating the original per-test miss as a general history outage.
-The [original physical evidence](../audit/depot-physical-test-shards-2026-10-18.evidence.json)
-and [identity controls](../audit/depot-job-policy-history-2026-10-18.evidence.json) retain those separate observations.
+The original physical evidence (removed file `depot-physical-test-shards-2026-10-18.evidence.json`)
+and identity controls (removed file `depot-job-policy-history-2026-10-18.evidence.json`) retain those separate observations.
 
 ## Root cause
 
@@ -67,7 +67,7 @@ it does not implement this classname mapping.
 
 ## Verification
 
-The [adapter evidence](../audit/depot-tests-identity-adapter-2026-10-18.evidence.json)
+The adapter evidence (removed file `depot-tests-identity-adapter-2026-10-18.evidence.json`)
 and source archive (`../audit/depot-tests-identity-adapter-2026-10-18.sources.json.gz`) retain exact source,
 raw and derived reports,
 original ZIPs,
