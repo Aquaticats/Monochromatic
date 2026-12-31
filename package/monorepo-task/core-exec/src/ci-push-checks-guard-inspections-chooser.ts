@@ -1,15 +1,15 @@
 /**
- The guard inspections check's place in the planner of checks that decide package by package, kept apart so that planner
+ The guard inspections check's place in the chooser of checks that decide package by package, kept apart so that chooser
  stays under the file line limit.
 
- Imports only sibling files that do, because the plan runs with the runner's own Node.
+ Imports only sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
 
 import type { RunKind, } from './ci-push-checks-decision.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import type { PackagePlanner, } from './ci-push-checks-package-planner.ts';
+import type { PackageChooser, } from './ci-push-checks-package-chooser.ts';
 import type {
   CommitTextReader,
   CommitTextsReader,
@@ -27,7 +27,7 @@ import {
 } from './ci-push-checks-types.ts';
 
 /**
- The planner of the guard inspections check, or nothing for another check.
+ The chooser of the guard inspections check, or nothing for another check.
 
  @param id - the check's id
 
@@ -41,16 +41,16 @@ import {
 
  @param textAt - reads one file at one commit
 
- @param textsAt - reads many files at one commit in one answer, when the plan supplies one
+ @param textsAt - reads many files at one commit in one answer, when the check chooser supplies one
 
- @returns the planner, or nothing
+ @returns the chooser, or nothing
 
  @example
  ```ts
- guardInspectionPlannerOf({ id, run, namedCases, isNamed, headCommit, textAt });
+ guardInspectionChooserOf({ id, run, namedCases, isNamed, headCommit, textAt });
  ```
  */
-export function guardInspectionPlannerOf({
+export function guardInspectionChooserOf({
   id,
   run,
   namedCases,
@@ -72,7 +72,7 @@ export function guardInspectionPlannerOf({
   readonly headCommit: string;
   readonly textAt: CommitTextReader;
   readonly textsAt?: CommitTextsReader;
-},): Absence<PackagePlanner> {
+},): Absence<PackageChooser> {
   if (id !== GUARD_INSPECTIONS_CHECK_ID) return NOTHING_FOUND;
   return present({
     decision: async function decideGuardCases(): Promise<PackageDecision> {

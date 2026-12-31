@@ -2,11 +2,12 @@
  The word `changed` in a manual run's packages input: the changed paths between the merge base with `main` and the
  branch's head, which the plan then selects exactly as a push selects.
 
- The branch wants its own changes tested, so the plan reads no recorded pass for it: a push to `main` would skip what it
- already passed, and a record made on `main` anchors a range that holds `main`'s changes too, or none at all when the
- branch is behind the recorded commit. The merge base is the only anchor that covers this branch's changes alone.
+ The branch wants its own changes tested, so the check chooser reads no recorded pass for it: a push to `main` would
+ skip what it already passed, and a record made on `main` anchors a range that holds `main`'s changes too, or none at
+ all when the branch is behind the recorded commit. The merge base is the only anchor that covers this branch's changes
+ alone.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

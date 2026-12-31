@@ -212,8 +212,8 @@ export async function closureChangedPackages({
     packages,
     shard,
   },);
-  // The plan starts this job only for packages to check and never more legs than packages, so an empty leg means the list
-  // was lost on the way. Passing it would record that nothing is red.
+  // The check chooser starts this job only for packages to check and never more legs than packages, so an empty leg
+  // means the list was lost on the way. Passing it would record that nothing is red.
   if (folders.length === 0) {
     printError('::error::PACKAGES names no Rust package for this shard, so nothing would be checked; the plan step writes the list',);
     return 1;

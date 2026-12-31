@@ -13,7 +13,7 @@ are fetched through.
  */
 
 /**
- The tools of `chromapm.plan.jsonc` the Android app's host checks use, in the plan's own order.
+ The tools of `chromapm.plan.jsonc` the Android app's host checks use, in the check chooser's own order.
  */
 export const ANDROID_APP_TOOLS: readonly string[] = [
   'bin',

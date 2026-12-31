@@ -66,7 +66,7 @@ const BASELINE_CONCLUSION = 'success';
 export const RECORDED_BASELINE_VARIABLE = 'FORBIDDEN_STRINGS_BASELINE';
 
 /**
- The word the plan writes when a check's range is the whole tree rather than a commit.
+ The word the check chooser writes when a check's range is the whole tree rather than a commit.
  */
 const WHOLE_TREE = 'whole-tree';
 
@@ -190,7 +190,7 @@ export function ghRunListCandidateSource(
 }
 
 /**
- Reads the baseline from the push-checks plan's answer for this scan's own check.
+ Reads the baseline from the check chooser's answer for this scan's own check.
 
  The plan read the check's last passing commit out of the workflow's own past runs, under the semantics marker
  `ci-push-checks-changed-tree-v1`, and its answer is that commit or `whole-tree`. Every rule the run-list source applies

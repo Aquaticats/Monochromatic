@@ -6,7 +6,7 @@
  out by their name, the suites other jobs run by theirs, the tasks another check runs because that check names them, and a
  task that needs more than Podman by an exemption that says what.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

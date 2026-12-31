@@ -34,9 +34,9 @@ export const CLOSURE_RUST_SHARED_INPUT_PATTERNS: readonly string[] = [
   // The linter's file walk applies the repository ignore files (`file_discovery.rs` builds `WalkBuilder` with the
   // standard filters), so this file decides which Rust files of every package the closure rule sees.
   '.gitignore',
-  // The plan reads a change of the root BUILD by its content (`what-a-root-build-change-reaches.ts`), and the closure
-  // job runs no Pants target, so that reading selects no crate; the file stays here only so that a plan given no reader
-  // keeps it a shared input instead of selecting nothing.
+  // The check chooser reads a change of the root BUILD by its content (`what-a-root-build-change-reaches.ts`), and the
+  // closure job runs no Pants target, so that reading selects no crate; the file stays here only so that a plan given
+  // no reader keeps it a shared input instead of selecting nothing.
   'BUILD',
   // The linter loads this nearest configuration for every package (`config_lookup.rs:353` joins the configuration name
   // and `config_lookup.rs:137` reads it), which sets `rust/avoidable-closure`'s severity and its library folder.

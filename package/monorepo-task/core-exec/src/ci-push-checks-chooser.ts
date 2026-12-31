@@ -1,6 +1,6 @@
 /**
- The plan itself: every check's answer for one run of the push-checks workflow; `ci-push-checks-plan-lines.ts` writes
- those answers into `GITHUB_OUTPUT`.
+ The check chooser itself: every check's answer for one run of the push-checks workflow;
+ `ci-push-checks-chooser-lines.ts` writes those answers into `GITHUB_OUTPUT`.
 
  The plan is assembled from three answers: what kind of run this is, what the record store holds for each check, and what
  each check reads out of the range its record anchors. `decideCheck` turns one check and those answers into one decision,
@@ -15,7 +15,7 @@ import { carryTokenOf, } from './ci-push-checks-carry.ts';
 import { changedPathsWithoutIgnored, } from './ci-push-checks-ignored-range-changes.ts';
 import {
   ignoredChangesOfPlan,
-} from './ci-push-checks-plan-ignored-range-changes.ts';
+} from './ci-push-checks-chooser-ignored-range-changes.ts';
 import {
   decideCheck,
   type RunKind,
@@ -41,25 +41,25 @@ import {
   noContainerTasks,
   nothingTestable,
   nothingToRead,
-} from './ci-push-checks-plan-defaults.ts';
+} from './ci-push-checks-chooser-defaults.ts';
 import {
   evidenceOf,
   NO_RECORD,
-} from './ci-push-checks-plan-evidence.ts';
+} from './ci-push-checks-chooser-evidence.ts';
 import {
   notNamedNightlyDecisionOf,
 } from './ci-push-checks-nightly-decision.ts';
-import { packagePlannerOf, } from './ci-push-checks-plan-packages.ts';
+import { packageChooserOf, } from './ci-push-checks-chooser-packages.ts';
 import {
   nameablePackagesOf,
   namedPackagesDecisionOf,
   requireNameablePackages,
-} from './ci-push-checks-plan-named-packages.ts';
-import { unnamedDecisionOf, } from './ci-push-checks-plan-unnamed.ts';
+} from './ci-push-checks-chooser-named-packages.ts';
+import { unnamedDecisionOf, } from './ci-push-checks-chooser-unnamed.ts';
 import {
   planMachinesOf,
   type PendingMatrix,
-} from './ci-push-checks-plan-machines.ts';
+} from './ci-push-checks-chooser-machines.ts';
 import { runKindOf, } from './ci-push-checks-run-kind.ts';
 import {
   type ChangedPaths,
@@ -70,7 +70,7 @@ import {
 } from './ci-push-checks-types.ts';
 
 export { runKindOf, } from './ci-push-checks-run-kind.ts';
-export { unnamedDecisionOf, } from './ci-push-checks-plan-unnamed.ts';
+export { unnamedDecisionOf, } from './ci-push-checks-chooser-unnamed.ts';
 
 //region The words unnamed checks share
 
@@ -87,7 +87,7 @@ const NO_RANGE: ChangedPaths = {
 //region Assembling the plan
 
 /**
- Everything the plan needs, and nothing it could fetch for itself.
+ Everything the check chooser needs, and nothing it could fetch for itself.
 
  The caller owns the reads: the git program, the record store, and the manifests are all given in, so the decision can be
  exercised without a repository, a network or an installed dependency.
@@ -164,7 +164,7 @@ export type PlanInput = {
    */
   readonly textAt?: CommitTextReader;
   /**
-   Reads many files' texts at one commit in one answer, when the plan already read many files.
+   Reads many files' texts at one commit in one answer, when the check chooser already read many files.
    */
   readonly textsAt?: CommitTextsReader;
   /**
@@ -181,7 +181,8 @@ export type PlanInput = {
   readonly lintedFolders?: ReadonlySet<string>;
   readonly oxlintSample?: SampleProfile;
   /**
-   The name of the runner the plan runs on, by which a check may take a Namespace machine; without one none does.
+   The name of the runner the check chooser runs on, by which a check may take a Namespace machine; without one none
+   does.
    */
   readonly runnerName?: string;
   /**
@@ -383,9 +384,9 @@ export async function planDetailsOf(input: PlanInput,): Promise<{
         ? input.recordOf(check.id,)
         : NO_RECORD;
     /**
-     The planner of this check, when it decides package by package.
+     The chooser of this check, when it decides package by package.
      */
-    const planner = packagePlannerOf({
+    const chooser = packageChooserOf({
       id: check.id,
       record: stored,
       kind: decisionKind,
@@ -409,13 +410,13 @@ export async function planDetailsOf(input: PlanInput,): Promise<{
       ...(input.buildTextOf === undefined ? {} : { buildTextOf: input.buildTextOf, }),
       ...(input.oxlintSample === undefined ? {} : { oxlintSample: input.oxlintSample, }),
     },);
-    if (planner.present) {
+    if (chooser.present) {
       /**
        The decision the check's own selection made, or the named packages' when a manual run names some and this check can be
        narrowed to packages, whose package list is carried in its own output line.
        */
       const decided = ((namedPackages.length > 0) && nameable.has(check.id,))
-        ? planner.value
+        ? chooser.value
           .namedDecision
           ?.({ named: namedPackages, },)
           ?? namedPackagesDecisionOf({
@@ -423,7 +424,7 @@ export async function planDetailsOf(input: PlanInput,): Promise<{
             namedPackages,
             checkable: nameable.get(check.id,) ?? new Set<string>(),
           },)
-        : await planner.value
+        : await chooser.value
           .decision();
       /**
        The decision as this run's record step reads it, writing nothing on a branch check.
@@ -433,7 +434,7 @@ export async function planDetailsOf(input: PlanInput,): Promise<{
         record: 'never' as const,
       } : decided;
       /**
-       The carry token the plan job writes for this check.
+       The carry token the check chooser's job writes for this check.
        */
       const carry = carryTokenOf({
         check,
@@ -445,7 +446,7 @@ export async function planDetailsOf(input: PlanInput,): Promise<{
       pendingMatrices.push({
         decisionIndex: decisions.length,
         checkId: check.id,
-        matrixOf: planner.value
+        matrixOf: chooser.value
           .matrixOf,
       },);
       decisions.push({
@@ -489,7 +490,7 @@ export async function planDetailsOf(input: PlanInput,): Promise<{
       record: 'never' as const,
     } : decidedCheck;
     /**
-     The carry token the plan job writes for this check.
+     The carry token the check chooser's job writes for this check.
      */
     const carry = carryTokenOf({
       check,

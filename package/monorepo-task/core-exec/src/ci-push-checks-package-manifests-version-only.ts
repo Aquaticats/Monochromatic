@@ -5,7 +5,7 @@
  check reads a package version for its decision, so a manifest whose only change is that line is no change for them. A
  new or removed file, a text that is not JSON, and any other differing field stay changes, exactly as before.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
@@ -137,7 +137,7 @@ export function manifestsDifferOnlyInVersion({
 
  @param textAt - reads one file's text at one commit, empty when that commit holds none
 
- @param textsAt - reads many files of one commit at once, when the plan supplies one
+ @param textsAt - reads many files of one commit at once, when the check chooser supplies one
 
  @returns the paths whose change is only the version line
 

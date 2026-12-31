@@ -3,7 +3,7 @@
 
  A list of measured times only divides work over machines and says nothing of a package, so its change reaches none.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

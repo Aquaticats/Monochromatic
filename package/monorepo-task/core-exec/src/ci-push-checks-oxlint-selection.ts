@@ -70,7 +70,7 @@ export function pathsOfListing({ text, }: { readonly text: string; },): readonly
 
  A whole-tree range lists every tracked TypeScript file; any other range diffs its commit against the head.
 
- @param since - the plan's own range value for this check
+ @param since - the check chooser's own range value for this check
 
  @param cwd - the checkout
 
@@ -167,8 +167,8 @@ export function packagesOfTypeScriptFiles({ files, }: {
 }
 
 /**
- The package folders one run lints: the plan's own list when it gives one, and otherwise the packages of the range's
- changed TypeScript files.
+ The package folders one run lints: the check chooser's own list when it gives one, and otherwise the packages of the
+ range's changed TypeScript files.
 
  @param packages - the plan's package list, `*` for every package, or nothing to read the range
 
@@ -212,7 +212,7 @@ export async function foldersOfRun({
         return folder !== '';
       },);
     /**
-     The sorted, distinct folders of the plan's own list.
+     The sorted, distinct folders of the check chooser's own list.
      */
     const sorted = [...new Set(listed,),].toSorted(function byPath(
       left: string,
@@ -226,7 +226,8 @@ export async function foldersOfRun({
     },);
   }
   /**
-   The changed TypeScript files of the range, or every tracked TypeScript file when the plan selected every package.
+   The changed TypeScript files of the range, or every tracked TypeScript file when the check chooser selected every
+   package.
    */
   const files = await changedTypeScriptFiles({
     since: packages.present ? WHOLE_TREE_START : since,

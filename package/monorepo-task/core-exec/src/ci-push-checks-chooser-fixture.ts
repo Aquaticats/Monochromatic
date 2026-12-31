@@ -3,8 +3,8 @@
  fixture repository, and the reader of the answers a plan run wrote.
 
  The `gh` here is a stand-in and no claim about GitHub's behaviour rests on it. What it answers is the API's own form,
- copied from a capture of `gh api` on this repository and reduced to the fields the plan reads; what the plan computes
- from those answers is computed by Git in a real repository.
+ copied from a capture of `gh api` on this repository and reduced to the fields the check chooser reads; what the plan
+ computes from those answers is computed by Git in a real repository.
 
  @module
  */
@@ -27,8 +27,8 @@ import {
 
  It answers one `actions/workflows/.../runs` path from `answers/runs.json`, one `actions/runs/<id>/jobs` path from
  `answers/jobs-<id>.json`, and every other path by refusing. Every call it is given is appended to the file
- `STAND_IN_GH_CALLS` names, so an arm can prove what the plan asked for and how often. A path that holds the text
- `STAND_IN_GH_REFUSE_MATCHING` names is refused, and so is every path when `STAND_IN_GH_REFUSE` is `always`.
+ `STAND_IN_GH_CALLS` names, so an arm can prove what the check chooser asked for and how often. A path that holds the
+ text `STAND_IN_GH_REFUSE_MATCHING` names is refused, and so is every path when `STAND_IN_GH_REFUSE` is `always`.
 
  A run list is narrowed as this repository's own list was seen to be on 2026-12-24: `status` takes a status or a
  conclusion, `created` takes `>=` and a moment, `per_page` cuts the page, and `total_count` counts every run the list

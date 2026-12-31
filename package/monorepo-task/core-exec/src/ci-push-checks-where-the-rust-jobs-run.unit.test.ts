@@ -1,6 +1,7 @@
 /**
- Which machine a Rust check of the push checks takes: a Namespace machine only where the plan runs on one and the check
- saves enough time there, two when the time expected there is above ten minutes, and the crates cut over those machines.
+ Which machine a Rust check of the push checks takes: a Namespace machine only where the check chooser runs on one and
+ the check saves enough time there, two when the time expected there is above ten minutes, and the crates cut over those
+ machines.
 
  @module
  */
@@ -326,7 +327,7 @@ await describe({
          */
         const crates = MANY_CRATES.split(' ',);
         /**
-         The legs of a handful of crates that the plan did not move.
+         The legs of a handful of crates that the check chooser did not move.
          */
         const matrix = rustLintShardMatrixOf({
           packages: crates.slice(
@@ -367,7 +368,7 @@ await Promise.all([
         name: 'gives a long selection its Namespace legs, and several legs on GitHub without that mark',
         fn: async () => {
           /**
-           The legs when the plan runs on a Namespace machine.
+           The legs when the check chooser runs on a Namespace machine.
            */
           const onNamespace: unknown = JSON.parse(matrixOf({
             packages: MANY_CRATES,
@@ -375,7 +376,7 @@ await Promise.all([
           },),);
           expect(onNamespace,).toStrictEqual(namespaceLegs,);
           /**
-           The legs of the same selection when the plan runs on a GitHub machine.
+           The legs of the same selection when the check chooser runs on a GitHub machine.
            */
           const onGitHub = JSON.parse(matrixOf({
             packages: MANY_CRATES,
@@ -386,7 +387,7 @@ await Promise.all([
         },
       },),
       it({
-        name: 'leaves an empty and a short selection on one GitHub leg when the plan chose no Namespace machine',
+        name: 'leaves an empty and a short selection on one GitHub leg when the check chooser chose no Namespace machine',
         fn: async () => {
           for (const packages of ['', 'package/or-throw/core-rust',]) {
             expect(matrixOf({

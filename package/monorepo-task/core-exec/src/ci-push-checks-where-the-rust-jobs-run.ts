@@ -10,7 +10,7 @@
  number; the status job asks for every Namespace leg the plan's matrix names, failing one that wrote none. A leg on a
  GitHub machine that is red turns the job red, and the job's conclusion answers for all of those legs together.
 
- Imports only sibling modules that import `node:` builtins, because the plan runs with the runner's own Node.
+ Imports only sibling modules that import `node:` builtins, because the check chooser runs with the runner's own Node.
 
  @module
  */
@@ -42,7 +42,7 @@ export const MOST_NAMESPACE_LEGS: number = 2;
 
  @param timesFaster - how many times faster one Namespace machine does the same work
 
- @param takesNamespaceMachine - whether the plan chose a Namespace machine for the check
+ @param takesNamespaceMachine - whether the check chooser chose a Namespace machine for the check
 
  @param packageCount - how many crates the check runs, so no machine is left without one
 

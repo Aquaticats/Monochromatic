@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
 /**
- The step of the Rust tests check of `.github/workflows/push-checks.yml`: the crates the plan selected, this matrix leg's
- part of them tested, and then the window tests of those that have one (`ci-push-checks-rust-tests-window.ts`) and
- the inspections of those that declare one (`ci-push-checks-rust-tests-inspections.ts`).
+ The step of the Rust tests check of `.github/workflows/push-checks.yml`: the crates the check chooser selected, this
+ matrix leg's part of them tested, and then the window tests of those that have one
+ (`ci-push-checks-rust-tests-window.ts`) and the inspections of those that declare one
+ (`ci-push-checks-rust-tests-inspections.ts`).
 
  The work is `ci-push-checks-rust-tests-run.ts` beside this file. This entry reads the plan's `PACKAGES` list, the leg's
  `SHARD` and the time the leg may keep starting crates, `START_LIMIT_MINUTES`, which the workflow gives the step as
@@ -137,8 +138,8 @@ async function runRustTestsStep(): Promise<void> {
     packages: requiredEnvironment('PACKAGES',),
     shard,
   },);
-  // The plan starts this job only for crates to test and never more legs than crates, so an empty leg means the list was
-  // lost on the way. Passing it would record that nothing is red.
+  // The check chooser starts this job only for crates to test and never more legs than crates, so an empty leg means
+  // the list was lost on the way. Passing it would record that nothing is red.
   if (folders.length === 0) {
     failWith({
       message: '::error::PACKAGES names no crate for this shard, so nothing would be tested; the plan step writes the list',

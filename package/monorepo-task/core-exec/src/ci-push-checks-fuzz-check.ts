@@ -5,7 +5,7 @@
  It runs on the schedule, for the tasks that read something changed since their last pass and the ones that were red, and
  in a manual run that names it. A push and a request never start it.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

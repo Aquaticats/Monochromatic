@@ -139,7 +139,7 @@ export const FOREIGN_READ_EXEMPTIONS: readonly ForeignReadExemption[] = [
     'ci-push-checks-plugin-bundles',
     'ci-push-checks-rust-sample',
     'ci-push-checks-windows-firewall',
-    'ci-push-checks',
+    'choose-which-checks-a-push-needs',
     'crate-release-archive-step',
     'crate-release-helpers',
     'daily-update',

@@ -3,7 +3,7 @@
  through its manifests, its tasks or its needs, those that declare they read a changed path, those a moved lock reaches,
  and the red ones.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

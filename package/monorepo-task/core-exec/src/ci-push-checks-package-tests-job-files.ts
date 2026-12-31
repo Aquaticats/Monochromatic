@@ -7,7 +7,7 @@
  actions start, the programs the `BUILD` targets the job runs start, the program the link on the job's search path
  points to, and the import closure of all of those.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
@@ -83,7 +83,7 @@ export function jobTextOf({
    Where the job is named.
    */
   const startAt = lines.indexOf(`  ${job}:`,);
-  if (startAt === (-1)) throw new SelectionError(`${JOB_WORKFLOW_PATH} holds no job ${job}, so the plan cannot tell which files that job runs`,);
+  if (startAt === (-1)) throw new SelectionError(`${JOB_WORKFLOW_PATH} holds no job ${job}, so the check chooser cannot tell which files that job runs`,);
   /**
    Where the next job is named: the next line indented as far as this one's name that is not a comment.
    */

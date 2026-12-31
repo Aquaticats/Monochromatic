@@ -591,7 +591,7 @@ function environmentOf({ fixture, }: { readonly fixture: Fixture; },): Readonly<
 /**
  One run of the loop program in one job, as the workflow starts it, with a fresh output file as each step has.
 
- @param options - the fixture, the job, the tasks the plan selected, and the one task whose run fails
+ @param options - the fixture, the job, the tasks the check chooser selected, and the one task whose run fails
 
  @returns its status, its own output, and the answers it appended
 
@@ -757,7 +757,7 @@ function resolvedOutputsOf({
 /**
  The loop of every heavy Linux job, each run as its job runs it, with each job's outputs resolved.
 
- @param options - the fixture, the tasks the plan selected, and the one task whose run fails
+ @param options - the fixture, the tasks the check chooser selected, and the one task whose run fails
 
  @returns each job's run and outputs, by job id, and every output entry that reads a name its job does not give
 
@@ -833,7 +833,7 @@ async function runLoops({
 }
 
 /**
- One run of the comparison program, given what the plan answered and what the jobs gave.
+ One run of the comparison program, given what the check chooser answered and what the jobs gave.
 
  @param options - the fixture, the plan's answers, each heavy Linux job's outputs, and the conclusions of the plan and
    quick jobs and of the heavy Linux jobs, `success` for a job none is given for
@@ -897,7 +897,7 @@ async function runStatus({
       env: {
         ...environmentOf({ fixture, },),
         PLAN: JSON.stringify(plan,),
-        PLAN_RESULT: planResult,
+        CHOOSE_CHECKS_RESULT: planResult,
         QUICK_RESULT: quickResult,
         QUICK_OUTPUTS: JSON.stringify(quickOutputs,),
         ...heavyJobs,
@@ -914,9 +914,10 @@ async function runStatus({
 }
 
 /**
- The plan's own answers for a run that selected every task of the loop, which is what this fixture's loops select.
+ The check chooser's own answers for a run that selected every task of the loop, which is what this fixture's loops
+ select.
 
- @param options - the task ids the plan selected
+ @param options - the task ids the check chooser selected
 
  @returns the answers the plan step appends
 
@@ -1153,7 +1154,7 @@ await describe({
       },
     },),
     it({
-      name: 'names the plan job\'s own failure, which no check\'s outcome carries, and calls the commit red on it alone',
+      name: 'names the check chooser job\'s own failure, which no check\'s outcome carries, and calls the commit red on it alone',
       fn: async () => {
         await using fixture = await createFixture();
         /**
@@ -1171,7 +1172,7 @@ await describe({
           failingTask: '',
         },);
         /**
-         The last job's own answer, with the plan job red and every check green.
+         The last job's own answer, with the check chooser's job red and every check green.
          */
         const status = await runStatus({
           fixture,
@@ -1181,7 +1182,7 @@ await describe({
           planResult: FAILED,
         },);
         expect(status.status,).toBe(1,);
-        expect(status.stderr,).toContain(`::error::plan ended "${FAILED}"`,);
+        expect(status.stderr,).toContain(`::error::choose-checks ended "${FAILED}"`,);
         expect(status.stderr,).toContain('No check is called failed, yet a job did not pass',);
         expect(status.stdout,).not.toContain('did not pass:',);
         for (const id of selected) {

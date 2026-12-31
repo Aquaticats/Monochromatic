@@ -2,7 +2,7 @@
  The files a job's programs import, directly or through other files: the exact files from the commit's tree, or, without
  the tree's paths and workspace packages, each relative import and each imported package's source folder.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */
