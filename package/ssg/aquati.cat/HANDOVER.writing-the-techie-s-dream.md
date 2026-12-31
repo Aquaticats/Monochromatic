@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T05:48:29-05:00
+## Writing handover at 2026-12-31T05:55:05-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -33,18 +33,25 @@ The author has given no verdict on the new wording.
 The author connects programmers’ fast feedback loops to the expectation that the world should work the same way.
 The turn comes at **“or should work this way.”**
 Read the latest draft before coaching.
-Ask what happens between wanting a quick answer and deciding whose problem to solve.
 
-Codex suggested keeping the first-person plural,
-opening with the pleasure of fixing a bug,
-and exploring who can make a decision change.
-A wheelchair user gets immediate feedback from a staircase.
-Who has to act on that feedback?
-The author raised affordability.
-Codex suggested following two people to the same staircase.
-What changes for the person who can buy a stair-climbing chair?
-What changes for the person who cannot?
-These remain suggestions.
+The author challenged Codex’s phrasing.
+
+> We are not exactly clueless about "some reason" and more.
+
+Codex withdraws that phrase.
+It leaves out decisions made by people who already knew about the barrier.
+The author also asked Codex to read [One Among Us](https://one-among.us/).
+Codex read memorials in English alongside the Chinese and took a lesson for the coaching.
+Name the recurring pattern,
+then stay with the person who lives with its consequences.
+Codex recommends leaving the memorials themselves out of the proposed examples.
+
+Codex suggested keeping “we” and asking what we count as a successful result.
+An app can correctly tell a rider that a station is inaccessible.
+The software passes its test.
+The rider still needs to get home.
+The author’s point about affordability raises the same question for a stair-climbing wheelchair.
+What changes for everyone who cannot buy one?
 None of the sample prose appears in the draft.
 
 ## Evidence and open questions
@@ -67,8 +74,12 @@ None of the sample prose appears in the draft.
   That figure belongs to a different project.
 - **Public access.** Codex proposed Toronto’s Museum Station as a comparison.
   The TTC dates [the opening to 1963][station] and [the elevators entering service to December 10, 2026][lifts].
-  The dates establish the interval.
-  The reasons for it need separate evidence.
+  In [April 2014][budget] the TTC Board recorded that a C$240 million reduction in the Easier Access budget
+  left 17 stations including Museum without funding for elevators and other access improvements.
+  The Board asked its chair and CEO to seek the money’s reinstatement.
+  In [2025][contract] the TTC attributed a separate delay at Museum to an elevator subcontractor’s default.
+  These records explain specific decisions and delays within the interval.
+  Neither accounts for all 63 years.
 - **AI and power.** In [the December exchange, mirrored here][thread],
   Michael (`@mgrczyk`) wrote “The elite who are in control do not need to be human” in a personal reply.
   The other participant had raised the ability to take power back through collective action.
@@ -99,6 +110,8 @@ check the disclosure against the final text and give the author the public link.
 [robot]: https://www.thomasnet.com/insights/unitree-quadruped-terrain-mobility-chair/#:~:text=%24100%2C000
 [station]: https://www.ttc.ca/TheInterchange/2026/October/Station-Spotlight-Museum-Station#:~:text=Opened%20in%201963
 [lifts]: https://www.ttc.ca/about-the-ttc/projects-and-plans/Museum#:~:text=December%2010%2C%202026
+[budget]: https://www.ttc.ca/All-public-meetings/board/2014/board-meetings-apr-30?tab=1#:~:text=%24240%20million
+[contract]: https://www.toronto.ca/legdocs/mmis/2025/ttc/bgrd/backgroundfile-258170.pdf#page=5
 [thread]: https://www.nitter.cf/mgrczyk/status/2136614860826067238
 [genetics]: https://www.genome.gov/genetics-glossary/Eugenics#:~:text=selective%20breeding
 [cbs]: https://www.cbsnews.com/news/nucleus-genomics-fertility-start-up-embryo-testing/#:~:text=IQ
