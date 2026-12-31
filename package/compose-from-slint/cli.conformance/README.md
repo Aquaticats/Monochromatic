@@ -92,7 +92,7 @@ Each folder under an examples root holds `case.json` and its files:
 - Every `.slint` example declares `in property <bool> bench-dark: false`,
   `in property <float> bench-text-scale: 1.0` and `in property <bool> bench-rtl: false`.
   It imports the repository's Roboto Flex file
-  (`../../../../system-monitor/app/font/roboto-flex-variable.ttf` from `examples/<name>/`)
+  (`../../../../font/roboto-flex/android-res/font/roboto_flex.ttf` from `examples/<name>/`)
   and scales text with `BenchText.of(size, root.bench-text-scale)` from `shared/bench_text_scale.slint`.
 - Every compared element has an `id :=` in Slint and the same string as a Compose `testTag`.
 - `rtl: true` adds right-to-left variants;

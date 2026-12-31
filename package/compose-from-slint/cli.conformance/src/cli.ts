@@ -97,7 +97,7 @@ function parseOptions(argv: readonly string[],): Options {
   /** Example or fixture folder arguments in the order given. */
   const exampleRoots: string[] = [];
   let output = join(PACKAGE_ROOT, 'out',);
-  let font = resolve(PACKAGE_ROOT, '../../system-monitor/app/font/roboto-flex-variable.ttf',);
+  let font = resolve(PACKAGE_ROOT, '../../font/roboto-flex/android-res/font/roboto_flex.ttf',);
   let offline = false;
   for (let index = 0; index < argv.length; index += 1) {
     const word = argv[index];
