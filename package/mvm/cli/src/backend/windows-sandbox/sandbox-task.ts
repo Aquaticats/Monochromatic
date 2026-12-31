@@ -21,7 +21,6 @@ import {
   makerFilePath,
   powerShellSingleQuoted,
   SANDBOX_REQUEST_MARKER,
-  SANDBOX_STOP_TASK_MARKER,
   sandboxTaskName,
 } from './power-shell.ts';
 import {
@@ -29,6 +28,10 @@ import {
   type SandboxOperation,
   type TaskOutputPaths,
 } from './sandbox-operation.ts';
+import {
+  stopTask,
+  TASK_CALL_EXTRA_MS,
+} from './sandbox-task-stopping.ts';
 import { shortRandomId, } from './short-random-id.ts';
 
 //region Constants
@@ -40,12 +43,6 @@ import { shortRandomId, } from './short-random-id.ts';
  so this bound leaves room for both and still ends.
  */
 export const SANDBOX_TASK_WAIT_MS: number = 120_000;
-
-/**
- Extra time the host call gets for registration and reading files back, in
- milliseconds.
- */
-const TASK_CALL_EXTRA_MS = 30_000;
 
 /**
  Milliseconds between two looks for the process of a task without a time limit.
@@ -176,53 +173,6 @@ export function registerAndWaitScript({
     .join('\n',);
 }
 
-/**
- PowerShell that ends one task's own process and its children when the
- process is the one its identity file names.
-
- @param identityPath - file the task wrote its process number and start time into
-
- @returns PowerShell statements
- */
-function stopTaskScript(identityPath: string,): string {
-  /**
-   Quoted identity file path.
-   */
-  const file = powerShellSingleQuoted(identityPath,);
-  return [
-    SANDBOX_STOP_TASK_MARKER,
-    `$mvmTaskFile = ${file}`,
-    `if (Test-Path -LiteralPath ${file}) {`,
-    `  $mvmTask = Get-Content -LiteralPath ${file} -Raw | ConvertFrom-Json`,
-    '  $mvmTaskProcess = Get-Process -Id $mvmTask.pid -ErrorAction SilentlyContinue',
-    "  if ($null -ne $mvmTaskProcess -and $mvmTaskProcess.StartTime.ToUniversalTime().ToString('o') -eq $mvmTask.startTime) { & taskkill.exe /PID $mvmTask.pid /T /F 2>$null | Out-Null }",
-    '}',
-  ].join('\n',);
-}
-
-/**
- Stops one task and its children when its process still matches its identity.
-
- @param alias - SSH alias of the host
-
- @param identityPath - file the task wrote its process number and start time into
- */
-async function stopTask({
-  alias,
-  identityPath,
-}: {
-  readonly alias: string;
-  readonly identityPath: string;
-},): Promise<void> {
-  await Promise.allSettled([
-    runHostPowerShell({
-      alias,
-      deadlineMs: TASK_CALL_EXTRA_MS,
-      script: stopTaskScript(identityPath,),
-    },),
-  ],);
-}
-
 //endregion Host script
 
 //region Running one task
@@ -344,11 +294,17 @@ export async function runSandboxTask({
     scriptPath,
   ];
   /**
+   Whether this call keeps its files because ending its programs failed.
+   */
+  const cleanupState = { keepTaskFiles: false, };
+  /**
    Removes this call's stream and status files when this scope ends, whether
    the task answered or failed.
    */
   await using outputCleanup = {
     async [Symbol.asyncDispose](): Promise<void> {
+      if (cleanupState.keepTaskFiles)
+        return;
       await Promise.allSettled(removedPaths.map(async function removeOutput(path,) {
         await removeHostFile({
           alias,
@@ -401,10 +357,15 @@ export async function runSandboxTask({
     }
     catch (error: unknown) {
       if (operation.kind !== 'start') {
-        await stopTask({
+        /**
+         Whether stopping the failed task ended its programs.
+         */
+        const stopped = await stopTask({
           alias,
           identityPath,
         },);
+        if (!stopped)
+          cleanupState.keepTaskFiles = true;
       }
       throw error;
     }
@@ -423,10 +384,15 @@ export async function runSandboxTask({
     path: paths.statusPath,
   },)).trim();
   if (timedOut || (statusText === '')) {
-    await stopTask({
+    /**
+     Whether stopping the task ended its programs.
+     */
+    const stopped = await stopTask({
       alias,
       identityPath,
     },);
+    if (!stopped)
+      cleanupState.keepTaskFiles = true;
     throw new Error(`the wait for the ${operation.kind} task of Windows Sandbox ${machine} on host ${alias} ended without an exit status (timed out, or the sandbox is gone)`,);
   }
   /**

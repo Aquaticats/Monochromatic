@@ -33,6 +33,7 @@ import {
   hostNotesPath,
   readHostNotes,
   registerAndWaitScript,
+  runSandboxHostPowerShell,
   runSandboxTask,
   sandboxTaskScript,
   windowsSandboxBackend,
@@ -991,6 +992,298 @@ await describe({
               || name.startsWith('task-',);
           },);
           expect(left,).toEqual([],);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'answers a command line over the cmd.exe limit with status 1 and its message',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        await withEnv(envOf({ root, state, },), async () => {
+          /**
+           Script whose encoded command line is longer than cmd.exe holds.
+           */
+          const longScript = [
+            '# long direct script',
+            `# ${'x'.repeat(3_500,)}`,
+          ].join('\n',);
+          const answer = await runSandboxHostPowerShell({
+            alias: 'win-host',
+            deadlineMs: 5_000,
+            input: '',
+            script: longScript,
+          },);
+          expect(answer.status,).toBe(1,);
+          expect(answer.stderr,).toContain('The command line is too long.',);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'runs a script too long for the cmd.exe command line over standard input and keeps its status',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        await withEnv(envOf({ root, state, },), async () => {
+          /**
+           Long script whose own status is 7.
+           */
+          const longScript = [
+            '# mvm-stand-in-exit 7',
+            `# ${'x'.repeat(3_500,)}`,
+          ].join('\n',);
+          const unbounded = await runSandboxHostPowerShell({
+            alias: 'win-host',
+            script: longScript,
+          },);
+          expect(unbounded.status,).toBe(7,);
+          const bounded = await runSandboxHostPowerShell({
+            alias: 'win-host',
+            deadlineMs: 5_000,
+            script: longScript,
+          },);
+          expect(bounded.status,).toBe(7,);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'ends a task child that holds the files after its parent is gone',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        const taskStartTime = '2026-12-31T13:00:00.0000000Z';
+        await setWorld({
+          state,
+          world: {
+            mode: 'ok',
+            taskChildren: [
+              {
+                parentPid: 4_242,
+                pid: 5_100,
+                startTime: '2026-12-31T13:00:01.0000000Z',
+              },
+            ],
+            taskPid: 4_242,
+            taskProcessDied: true,
+            taskStartTime,
+          },
+        },);
+        await withEnv(envOf({ root, state, },), async () => {
+          let caught: unknown;
+          try {
+            await runSandboxTask({
+              alias: 'win-host',
+              folder: join(root, 'sb-1',),
+              operation: {
+                command: ['cmd.exe', '/c', 'ping', '-n', '999', '127.0.0.1',],
+                kind: 'exec',
+                sandboxId: '11111111-1111-1111-1111-111111111111',
+              },
+              taskName: 'mvm-sbx-exec-child',
+              waitMilliseconds: 50,
+              winapp: String.raw`C:\ProgramData\mvm\winapp\winapp.exe`,
+            },);
+          }
+          catch (error: unknown) {
+            caught = error;
+          }
+          expect(String(caught,),).toContain('the wait for the exec task of Windows Sandbox sb-1 on host win-host ended without an exit status',);
+          const events = await sandboxEvents(state,);
+          const stopped = events.find(function stoppedTask(event,) {
+            return event.event === 'task-stop';
+          },);
+          expect(stopped?.killed,).toEqual([5_100,],);
+          const left = (await readdir(join(root, 'sb-1',),)).filter(function taskFile(name,) {
+            return name.startsWith('out-',) || name.startsWith('err-',) || name.startsWith('status-',)
+              || name.startsWith('task-',);
+          },);
+          expect(left,).toEqual([],);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'ends old children before a reused process number but leaves the new process children alone',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        const taskStartTime = '2026-12-31T13:10:00.0000000Z';
+        await setWorld({
+          state,
+          world: {
+            mode: 'ok',
+            runningTaskStartTime: '2026-12-31T13:15:00.0000000Z',
+            taskChildren: [
+              {
+                parentPid: 4_242,
+                pid: 5_100,
+                startTime: '2026-12-31T13:10:01.0000000Z',
+              },
+              {
+                parentPid: 4_242,
+                pid: 5_200,
+                startTime: '2026-12-31T13:15:01.0000000Z',
+              },
+            ],
+            taskNeverWritesStatus: true,
+            taskPid: 4_242,
+            taskStartTime,
+          },
+        },);
+        await withEnv(envOf({ root, state, },), async () => {
+          let caught: unknown;
+          try {
+            await runSandboxTask({
+              alias: 'win-host',
+              folder: join(root, 'sb-1',),
+              operation: {
+                command: ['cmd.exe', '/c', 'ping', '-n', '999', '127.0.0.1',],
+                kind: 'exec',
+                sandboxId: '11111111-1111-1111-1111-111111111111',
+              },
+              taskName: 'mvm-sbx-exec-reused',
+              waitMilliseconds: 50,
+              winapp: String.raw`C:\ProgramData\mvm\winapp\winapp.exe`,
+            },);
+          }
+          catch (error: unknown) {
+            caught = error;
+          }
+          expect(String(caught,),).toContain('ended without an exit status',);
+          const events = await sandboxEvents(state,);
+          const stopped = events.find(function stoppedTask(event,) {
+            return event.event === 'task-stop';
+          },);
+          expect(stopped?.killed,).toEqual([5_100,],);
+          const left = (await readdir(join(root, 'sb-1',),)).filter(function taskFile(name,) {
+            return name.startsWith('out-',) || name.startsWith('err-',) || name.startsWith('status-',)
+              || name.startsWith('task-',);
+          },);
+          expect(left,).toEqual([],);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'keeps the task identity file when ending its programs fails',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        await setWorld({
+          state,
+          world: {
+            mode: 'ok',
+            stopTaskFails: true,
+            taskNeverWritesStatus: true,
+            taskPid: 4_242,
+            taskStartTime: '2026-12-31T13:20:00.0000000Z',
+          },
+        },);
+        await withEnv(envOf({ root, state, },), async () => {
+          let caught: unknown;
+          try {
+            await runSandboxTask({
+              alias: 'win-host',
+              folder: join(root, 'sb-1',),
+              operation: {
+                kind: 'stop',
+                sandboxId: '11111111-1111-1111-1111-111111111111',
+              },
+              taskName: 'mvm-sbx-stop-fails',
+              waitMilliseconds: 20,
+              winapp: String.raw`C:\ProgramData\mvm\winapp\winapp.exe`,
+            },);
+          }
+          catch (error: unknown) {
+            caught = error;
+          }
+          expect(String(caught,),).toContain('ended without an exit status',);
+          const left = await readdir(join(root, 'sb-1',),);
+          expect(left.some(function identity(name,) {
+            return name.startsWith('task-',) && name.endsWith('.json',);
+          },),).toBe(true,);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'destroy ends a task child found in the machine folder before removing it',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        const taskStartTime = '2026-12-31T13:30:00.0000000Z';
+        await withEnv(envOf({ root, state, },), async () => {
+          await windowsSandboxBackend.create({
+            host: 'win-host',
+            memoryGiB: 1,
+            name: 'sb-1',
+          },);
+          const folder = join(root, 'sb-1',);
+          await writeFile(
+            join(folder, 'task-orphan.json',),
+            JSON.stringify({ pid: 4_242, startTime: taskStartTime, },),
+          );
+          await writeFile(join(folder, 'out-orphan.txt',), 'held',);
+          await writeFile(join(folder, 'task-alive',), 'held',);
+          await setWorld({
+            state,
+            world: {
+              mode: 'ok',
+              taskChildren: [
+                {
+                  parentPid: 4_242,
+                  pid: 5_100,
+                  startTime: '2026-12-31T13:30:01.0000000Z',
+                },
+              ],
+              taskProcessDied: true,
+              taskProcessDiedPid: 4_242,
+              taskStartTime,
+            },
+          },);
+          await windowsSandboxBackend.destroy({ word: 'sb-1', },);
+          const notes = await readHostNotes({ alias: 'win-host', os: 'windows', },);
+          expect(notes,).toHaveLength(0,);
+          const events = await sandboxEvents(state,);
+          const stopped = events.find(function stoppedOrphan(event,) {
+            return (event.event === 'task-stop') && (event.pid === 4_242);
+          },);
+          expect(stopped?.killed,).toEqual([5_100,],);
+        },);
+      },
+      timeout: 120_000,
+    },),
+    it({
+      name: 'destroy ends a task still running after its mvm was killed before removing it',
+      fn: async () => {
+        const { root, state, } = await sandboxWorld();
+        const taskStartTime = '2026-12-31T13:40:00.0000000Z';
+        await withEnv(envOf({ root, state, },), async () => {
+          await windowsSandboxBackend.create({
+            host: 'win-host',
+            memoryGiB: 1,
+            name: 'sb-1',
+          },);
+          const folder = join(root, 'sb-1',);
+          await writeFile(
+            join(folder, 'task-killed-mvm.json',),
+            JSON.stringify({ pid: 4_242, startTime: taskStartTime, },),
+          );
+          await writeFile(join(folder, 'out-killed-mvm.txt',), 'held',);
+          await writeFile(join(folder, 'task-alive',), 'held',);
+          await setWorld({
+            state,
+            world: {
+              mode: 'ok',
+              runningTaskStartTime: taskStartTime,
+              taskStartTime,
+            },
+          },);
+          await windowsSandboxBackend.destroy({ word: 'sb-1', },);
+          const notes = await readHostNotes({ alias: 'win-host', os: 'windows', },);
+          expect(notes,).toHaveLength(0,);
+          const events = await sandboxEvents(state,);
+          const stopped = events.find(function stoppedTask(event,) {
+            return (event.event === 'task-stop') && (event.pid === 4_242);
+          },);
+          expect(stopped?.killed,).toEqual([4_242, 4_243, 4_244,],);
         },);
       },
       timeout: 120_000,

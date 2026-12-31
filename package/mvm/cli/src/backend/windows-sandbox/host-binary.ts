@@ -23,6 +23,18 @@ import {
 //region Running host PowerShell
 
 /**
+ Short PowerShell the command line carries: it reads the real script as base64
+ UTF-8 from standard input and runs it with the script's own exit status.
+ */
+const STDIN_SCRIPT_BOOTSTRAP = [
+  '# mvm-stdin-script',
+  '$mvmScript = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd()))',
+  '& ([scriptblock]::Create($mvmScript))',
+  'if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }',
+  'exit 0',
+].join('\n',);
+
+/**
  Runs one PowerShell script on the host with its output captured.
 
  @param alias - SSH alias of the host
@@ -50,13 +62,27 @@ export async function runHostPowerShell({
   readonly script: string;
 },): Promise<HostCommandAnswer> {
   /**
+   Whether the script travels on standard input because the caller brings no input.
+   */
+  const usesStdinScript = input === undefined;
+  /**
    Script as base64 UTF-16LE, so no remote shell parses its quotes.
    */
   const encoded = Buffer.from(
-    script,
+    usesStdinScript ? STDIN_SCRIPT_BOOTSTRAP : script,
     'utf16le',
   )
     .toString('base64',);
+  /**
+   Text standard input carries: base64 UTF-8 script or the caller's own input.
+   */
+  const stdinText = usesStdinScript
+    ? Buffer.from(
+      script,
+      'utf8',
+    )
+      .toString('base64',)
+    : input;
   if (deadlineMs === undefined) {
     /**
      Lines the unbounded host call wrote on standard output.
@@ -67,6 +93,7 @@ export async function runHostPowerShell({
      */
     const answer = await runOnHostLines({
       alias,
+      ...(stdinText === undefined ? {} : { input: stdinText, }),
       onStdoutLine(line: string,): void {
         lines.push(line,);
       },
@@ -90,7 +117,7 @@ export async function runHostPowerShell({
   return await runOnHost({
     alias,
     deadlineMs,
-    ...(input === undefined ? {} : { input, }),
+    ...(stdinText === undefined ? {} : { input: stdinText, }),
     words: [
       'powershell',
       '-NoProfile',
