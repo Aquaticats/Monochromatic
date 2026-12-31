@@ -22,7 +22,7 @@ await describe({
   children: [
     it({
       name: 'names bun when bun runs and node otherwise',
-      fn: () => {
+      fn: async () => {
         if (BUN_RUNS)
           expect(STAND_IN_RUNTIME,).toContain('bun',);
         else
@@ -31,14 +31,16 @@ await describe({
     },),
     it({
       name: 'is the program each backend stand-in command starts',
-      fn: () => {
+      fn: async () => {
         const commands = [
           awsEnv({ state: '/stand-in/aws', },).MVM_AWS_COMMAND,
           beamEnv({ state: '/stand-in/beam', },).MVM_BEAM_COMMAND,
           gcloudEnv({ state: '/stand-in/gcloud', },).MVM_GCLOUD_COMMAND,
         ];
-        for (const command of commands)
-          expect(JSON.parse(command ?? '[]',)[0],).toBe(STAND_IN_RUNTIME,);
+        for (const command of commands) {
+          const [program,] = JSON.parse(command ?? '[]',) as readonly unknown[];
+          expect(program,).toBe(STAND_IN_RUNTIME,);
+        }
       },
     },),
   ],
