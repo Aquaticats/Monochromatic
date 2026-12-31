@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //! Ogg Vorbis playback over a byte source supplied by the host.
 //! The Ogg probe reads the first page once,
-//! then dispatches Opus or Vorbis.
+//! then dispatches Opus,
+//! Vorbis or FLAC.
 //! The shared Ogg page reader owns checksum and sequence validation.
 //! This reader implements Vorbis I appendix A.2 packet timing and seeks
 //! by replaying one complete predecessor,
@@ -11,6 +12,8 @@
 mod audio;
 #[path = "ogg_vorbis_packets.rs"]
 mod packets;
+/// The Ogg FLAC reader uses the same packet laces and continuation constraints.
+pub(crate) use packets::assemble;
 #[path = "ogg_vorbis_seek.rs"]
 mod seek;
 
@@ -76,7 +79,7 @@ pub struct Playback<R> {
 
 /// Restore the caller's handle only for formats another reader may recognize.
 /// A device error or a cancellation must reach the caller unchanged.
-fn recover<R: Seek>(
+pub(crate) fn recover<R: Seek>(
     mut input: R,
     start: u64,
     error: io::Error,
@@ -116,6 +119,9 @@ pub(crate) fn probe<R: Read + Seek>(
             Probe::Ready(opus) => Ok(Opened::Ready(Box::new(Track::Opus(opus)))),
             Probe::Other(source) => Ok(Opened::Other(source)),
         };
+    }
+    if id.body.starts_with(crate::ogg_flac::MARKER) {
+        return crate::ogg_flac::probe(pages, id, start, tail_available);
     }
     if !id.body.starts_with(b"\x01vorbis") {
         return recover(pages.input, start, invalid("Unknown Ogg audio type"));

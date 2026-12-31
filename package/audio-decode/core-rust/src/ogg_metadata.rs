@@ -34,7 +34,8 @@ const VORBIS_ID: &[u8] = b"\x01vorbis";
 const VORBIS_COMMENT: &[u8] = b"\x03vorbis";
 
 /// What:
-///     File details of one Ogg Opus or Vorbis stream.
+///     File details of one Ogg Opus,
+///     Vorbis or FLAC stream.
 /// Why:
 ///     An Opus stream with no audible samples can still have a title and a duration.
 ///     The playback reader handles pre-skip,
@@ -51,6 +52,8 @@ pub struct Description {
     pub rate: u32,
     /// Channels in a decoded frame.
     pub channels: u8,
+    /// Original signed PCM precision for lossless recordings.
+    pub bits_per_sample: Option<u8>,
     /// Final granule position on the original timeline,
     /// absent on an unfinished file.
     pub frames: Option<u64>,
@@ -69,6 +72,24 @@ impl Description {
     pub fn read<R: Read + Seek>(input: &mut R) -> io::Result<Self> {
         let mut pages = Pages::new(BufReader::new(input));
         let id = pages.next()?;
+        if id.body.starts_with(crate::ogg_flac::MARKER) {
+            let (info, packet) = crate::ogg_flac::headers(&mut pages, &id)?;
+            let start = pages.input.stream_position()?;
+            let end = pages.input.seek(SeekFrom::End(0))?;
+            let frames = pages
+                .tail_granule(id.serial, start, end)?
+                .or((info.total != 0).then_some(info.total));
+            return Ok(Self {
+                codec: "FLAC",
+                rate: info.sample_rate,
+                channels: info.channels as u8,
+                bits_per_sample: Some(info.bits_per_sample),
+                frames,
+                packet,
+                // FLAC comments follow the metadata type byte and its three-byte size.
+                signature: 4,
+            });
+        }
         let opus = id.body.starts_with(b"OpusHead");
         let (codec, rate, channels, marker) = if opus {
             if !header_ends(&id)? {
@@ -94,6 +115,7 @@ impl Description {
             codec,
             rate,
             channels,
+            bits_per_sample: None,
             frames,
             packet,
             signature: marker.len(),
