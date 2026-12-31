@@ -2200,7 +2200,7 @@ no reviewer from another vendor has read it.
   so a failed one leaves the checks and record steps behind it running,
   and the job's last step turns the job red (see "What a red check shows").
   Each starts on the check chooser's own answer alone
-  (`!cancelled() && needs.plan.outputs.check-<id>-runs == 'true'`),
+  (`!cancelled() && needs.choose-checks.outputs.check-<id>-runs == 'true'`),
   never on an earlier setup step's success,
   so a setup step that fails fails only the checks that need it instead of skipping every check behind it.
   Each check is followed by its own `record <id> <marker>` step,
@@ -2211,7 +2211,7 @@ no reviewer from another vendor has read it.
   and `continue-on-error`,
   so its failure reaches the scan and the last job names that one check red.
 - every job that runs a heavy check needs `choose-checks`
-  and starts under an `if` that reads only `needs.plan.outputs.check-<id>-runs`
+  and starts under an `if` that reads only `needs.choose-checks.outputs.check-<id>-runs`
   and `!cancelled()`,
   so a red quick check never skips one.
   When a quick check is red,
@@ -5956,7 +5956,7 @@ and none is meant to be set by a workflow.
 
 One line per answer,
 in `name=value` form,
-so the check chooser's job reads them with `steps.plan.outputs.<name>` and every other job reads them with `needs.plan.outputs.<name>`:
+so the check chooser's job reads them with `steps.plan.outputs.<name>` and every other job reads them with `needs.choose-checks.outputs.<name>`:
 
 - `event`,
   `head`,
