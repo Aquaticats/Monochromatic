@@ -1,8 +1,8 @@
 //! The sound output against a private PipeWire (see `output_pipewire_private_server.rs`).
 //! Run them with `--run-ignored all` and a `TMPDIR` short enough for a socket.
 
-use super::private_server::*;
 use super::*;
+use crate::private_server::*;
 use ringbuf::HeapRb;
 use ringbuf::traits::{
     Producer,
