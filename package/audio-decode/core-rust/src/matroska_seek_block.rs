@@ -4,8 +4,6 @@
 //! ALAC and MPEG blocks can be counted from their headers without allocating
 //! or decoding their compressed bytes.
 
-/// A malformed block or clock overflow ends the bounded header scan.
-use super::super::elements::invalid;
 /// The saved seek position type and the reading mode share the parent seek module.
 use super::{
     Mark,
