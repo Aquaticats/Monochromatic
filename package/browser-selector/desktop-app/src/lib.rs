@@ -27,7 +27,10 @@
 //! - `temporary_copy_of_a_profile_database.rs`:
 //!   the copy a Firefox database is read from.
 //! - `profiles.rs`:
-//!   the profile lists of Firefox and Helium.
+//!   what a profile is,
+//!   and the profile list of Firefox.
+//! - `helium_profiles.rs`:
+//!   the profile list of Helium.
 //! - `registered_applications_through_gio_on_linux.rs`:
 //!   the desktop's browsers,
 //!   and opening with one.
@@ -136,11 +139,23 @@ pub mod registered_applications;
 /// export * as browserChoices from './browser_choices.ts';
 /// ```
 pub mod browser_choices;
+/// The profile list of Helium.
+/// What:
+///     `pub(crate) mod` offers the module to the files of this crate only.
+/// Why:
+///     Only the discovery of browsers reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as heliumProfiles from './helium_profiles.ts';
+/// ```
+pub(crate) mod helium_profiles;
 /// The picker that runs on its own.
 pub mod picker_on_its_own;
 /// The picker window.
 pub mod picker_window;
-/// The profile lists of Firefox and Helium.
+/// What a profile is,
+/// and the profile list of Firefox.
 /// What:
 ///     `pub(crate) mod` offers the module to the files of this crate only.
 /// Why:
