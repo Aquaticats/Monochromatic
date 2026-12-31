@@ -402,6 +402,7 @@ class RobotoFlexTextWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun theClocksKeepTheirWidthWhileTheSongRuns() {
         val position = mutableStateOf(0.0)
+        val duration = mutableStateOf(100.0)
         val probe = IntArray(3)
         composeTestRule.setContent {
             playerTheme {
@@ -420,7 +421,7 @@ class RobotoFlexTextWiringTest {
                         title = SONG_TITLE,
                         subtitle = "1 of 2 mp3",
                         positionSec = position.value,
-                        durationSec = 100.0,
+                        durationSec = duration.value,
                         playing = true,
                         mode = PlaybackMode.IN_ORDER,
                         shuffleFolderLabel = FOLDER_NAME,
@@ -453,6 +454,18 @@ class RobotoFlexTextWiringTest {
             "the elapsed clock stays at the same edges",
             2,
             bounds.distinct().size,
+        )
+        /** Widths of the total clock for durations of equal digit count. */
+        val totalWidths = mutableListOf<Int>()
+        for ((seconds, label) in listOf(100.0 to "1:40", 260.0 to "4:20", 599.0 to "9:59")) {
+            composeTestRule.runOnIdle { duration.value = seconds }
+            composeTestRule.waitForIdle()
+            totalWidths += layoutOfText(label).size.width
+        }
+        assertEquals(
+            "every total clock of equal digit count has the same width: $totalWidths",
+            1,
+            totalWidths.distinct().size,
         )
         assertTrue(
             "the probe tells Roboto Flex from the system font: ${probe[1]} and ${probe[2]}",
