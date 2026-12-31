@@ -130,7 +130,7 @@ export function rustInputPatternsOf({
 
  @returns each repository-relative folder, sorted
 
- @throws {@link Error} When a path entry names no `package/<category>/<name>` folder
+ @throws {@link Error} When a path entry names neither a `package/<category>/<name>` folder nor one inside the crate's own
 
  @example
  ```ts
@@ -169,6 +169,17 @@ function crateFoldersOf({
       'utf8',
     );
     for (const entry of cargoDependenciesOf({ text, },)) {
+      /**
+       Where the entry points when it stays inside this crate's own folder, as a vendored crate does.
+       */
+      const inside = posix.join(
+        folder,
+        entry,
+      );
+      if (inside.startsWith(`${folder}/`,)) {
+        pending.push(inside,);
+        continue;
+      }
       /**
        The folder the entry names.
        */
