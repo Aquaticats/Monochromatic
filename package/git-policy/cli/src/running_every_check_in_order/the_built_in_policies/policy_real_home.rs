@@ -238,10 +238,10 @@ pub(crate) fn check_real_home_with(
             None => return clean(),
         },
     };
-    let Some(home) = home else {
+    let Some(running_home) = home else {
         return clean();
     };
-    if same_folder(home.as_path(), the_home.as_path()) {
+    if same_folder(running_home.as_path(), the_home.as_path()) {
         return clean();
     }
     let mut instances: Vec<String> = vec![worktree_instance];
@@ -261,7 +261,11 @@ pub(crate) fn check_real_home_with(
     let real_git: PathBuf = facts.transaction_context().real_git;
     return rejected(
         REAL_HOME_CODE,
-        refusal(home.as_path(), the_home.as_path(), real_git.as_path()),
+        refusal(
+            running_home.as_path(),
+            the_home.as_path(),
+            real_git.as_path(),
+        ),
     );
 }
 
