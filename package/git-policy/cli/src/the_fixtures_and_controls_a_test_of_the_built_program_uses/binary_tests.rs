@@ -13,8 +13,6 @@
 //! ```
 #![cfg(unix)]
 
-use monochromatic_empty_home as _;
-
 /// Fixtures and bounded process helpers shared by every binary-level control.
 /// Whether the guest loaded the AppArmor `zed` profile in enforce mode.
 /// The suite installs it so the root half runs under the same rules as the workstation.

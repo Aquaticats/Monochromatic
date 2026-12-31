@@ -9,10 +9,6 @@
 //! process.exit(runProcess(process.argv.slice(2), Object.entries(process.env), startDirectory));
 //! ```
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 /// The wait at the end of this process for the diagnostic lines it handed to their own thread.
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;
 /// The wait at the end of this process for the log lines it handed to their own thread.

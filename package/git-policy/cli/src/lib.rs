@@ -17,10 +17,6 @@
 //!  and this root re-exports nothing.
 //!  `README.md` ("Source layout") says where a new file belongs.
 
-/// Gives this test binary an empty home before main.
-#[cfg(test)]
-use monochromatic_empty_home as _;
-
 //region What one command and its policies do
 
 /// The relay a typed network command gets when ssh carries its remote,

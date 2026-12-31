@@ -86,8 +86,6 @@ const MAIN_SOURCE: &str = include_str!("../main.rs");
 /// so the pin and the code change in one commit,
 /// and a reviewer reads the two diffs together.
 const MAIN_CODE: &[&str] = &[
-    "#[cfg(test)]",
-    "use monochromatic_empty_home as _;",
     "use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits as write_every_diagnostic_line_that_waits;",
     "use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_log_lines_off_the_calling_thread::{",
     "WAIT_BEFORE_AN_EXIT,",
