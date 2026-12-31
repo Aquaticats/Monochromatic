@@ -476,20 +476,21 @@ pub(crate) fn open_media_source_with_held(
         None if !source.is_seekable() => Access::ForwardOnly,
         _ => Access::Complete,
     };
-    let remaining = match Opened::open(source, access)? {
-        Opened::Ready(track) => {
-            if let Some(held_file) = file {
-                let seconds = track.duration_secs();
-                truepeak_core::held_container::set_picture_room(
-                    held_file,
-                    track.has_video(),
-                    (seconds > 0.0).then_some(seconds),
-                );
+    let remaining =
+        match Opened::with_mp4(source, access, truepeak_core::mp4_packet_decoder::create)? {
+            Opened::Ready(track) => {
+                if let Some(held_file) = file {
+                    let seconds = track.duration_secs();
+                    truepeak_core::held_container::set_picture_room(
+                        held_file,
+                        track.has_video(),
+                        (seconds > 0.0).then_some(seconds),
+                    );
+                }
+                return Ok(track);
             }
-            return Ok(track);
-        }
-        Opened::Other(input) => input,
-    };
+            Opened::Other(input) => input,
+        };
     // What:     `MediaSourceStream::new(source, Default::default())`. `source` is the already
     //           boxed media source, moved in. `Default::default()` builds the default options
     //           struct (type inferred from the arg).

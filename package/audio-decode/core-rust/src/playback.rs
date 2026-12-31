@@ -11,6 +11,7 @@ use crate::flac::{
     FlacPlayback,
     FlacProbe,
 };
+use crate::mp4_playback;
 use crate::opus::RATE;
 use crate::opus_playback::{
     Container,
@@ -51,6 +52,7 @@ pub enum Track<R> {
     Wave(WavePlayback<R>),
     Flac(FlacPlayback<R>),
     Opus(Box<Playback<R>>),
+    Mp4(Box<mp4_playback::Playback<R>>),
 }
 
 impl<R: Read + Seek> Opened<R> {
@@ -66,13 +68,29 @@ impl<R: Read + Seek> Opened<R> {
     /// In TypeScript,
     /// `return selectReader(input.peek(4), input, access)`.
     pub fn open(
+        input: R,
+        access: Access,
+    ) -> io::Result<Self> {
+        return Self::with_mp4(input, access, |_| {
+            return Err(io::Error::new(
+                ErrorKind::Unsupported,
+                "MP4 codec needs a player adapter",
+            ));
+        });
+    }
+
+    /// Include an external decoder for AAC-LC and ALAC packets.
+    /// A partially
+    /// available file never reaches an MP4 probe that could seek to its end.
+    pub fn with_mp4(
         mut input: R,
         access: Access,
+        legacy: mp4_playback::Factory,
     ) -> io::Result<Self> {
         if access == Access::ForwardOnly {
             return Ok(Self::Other(input));
         }
-        let mut magic = [0; 4];
+        let mut magic = [0; 8];
         let start = input.stream_position()?;
         let read = input.read_exact(&mut magic);
         input.seek(SeekFrom::Start(start))?;
@@ -82,7 +100,10 @@ impl<R: Read + Seek> Opened<R> {
             }
             return Err(error);
         }
-        let container = match &magic {
+        if &magic[4..] == b"ftyp" && access == Access::Complete {
+            return mp4_playback::Playback::probe(input, start, legacy);
+        }
+        let container = match &magic[..4] {
             b"RIFF" => {
                 return match WaveProbe::open(input, true)? {
                     WaveProbe::Ready(wave) => Ok(Self::Ready(Box::new(Track::Wave(wave)))),
@@ -114,6 +135,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Wave(source) => source.reader().rate(),
             Self::Flac(source) => source.rate(),
             Self::Opus(_) => RATE,
+            Self::Mp4(source) => source.reader().description().rate,
         };
     }
 
@@ -123,6 +145,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Wave(source) => source.reader().channels(),
             Self::Flac(source) => source.channels(),
             Self::Opus(source) => source.channels(),
+            Self::Mp4(source) => source.reader().description().channels,
         };
     }
 
@@ -133,12 +156,17 @@ impl<R: Read + Seek> Track<R> {
             Self::Wave(source) => source.duration_secs(),
             Self::Flac(source) => source.duration_secs(),
             Self::Opus(source) => source.duration_secs(),
+            Self::Mp4(source) => source.duration_secs(),
         };
     }
 
     /// Read-ahead policy treats videos separately from static cover art.
     pub fn has_video(&self) -> bool {
-        return matches!(self, Self::Opus(source) if source.has_video());
+        return match self {
+            Self::Opus(source) => source.has_video(),
+            Self::Mp4(source) => source.reader().has_video(),
+            Self::Wave(_) | Self::Flac(_) => false,
+        };
     }
 
     /// The read-ahead margin is chosen from the compressed packet size.
@@ -147,6 +175,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Wave(source) => source.largest_packet_bytes(),
             Self::Flac(source) => source.largest_packet_bytes(),
             Self::Opus(source) => source.largest_packet_bytes(),
+            Self::Mp4(source) => source.reader().largest_packet_bytes() as u64,
         };
     }
 
@@ -156,6 +185,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Wave(source) => source.next_chunk(),
             Self::Flac(source) => source.next_chunk(),
             Self::Opus(source) => source.next_chunk(),
+            Self::Mp4(source) => source.next_chunk(),
         };
     }
 
@@ -169,6 +199,7 @@ impl<R: Read + Seek> Track<R> {
             Self::Wave(source) => source.seek_seconds(seconds),
             Self::Flac(source) => source.seek_seconds(seconds),
             Self::Opus(source) => source.seek_seconds(seconds),
+            Self::Mp4(source) => source.seek_seconds(seconds),
         };
     }
 }

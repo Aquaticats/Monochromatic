@@ -57,3 +57,8 @@ pub mod mp4_clock;
 // Why: The timing table describes positions in time, not byte addresses.
 // In TypeScript, `export * as mp4 from "./mp4"`.
 pub mod mp4;
+
+// What: Prime and seek MP4 audio on the shared packet timeline.
+// Why: The decoder backend must never apply the stream's edit a second time.
+// In TypeScript, `export * as mp4Playback from "./mp4_playback"`.
+pub mod mp4_playback;
