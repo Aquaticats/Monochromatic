@@ -382,6 +382,7 @@ pub(crate) fn what_a_locks_text_names(
         copies,
         unknown_route_directories,
     });
+}
 
 /// What:
 /// `from`'s rows added to `into`'s.
