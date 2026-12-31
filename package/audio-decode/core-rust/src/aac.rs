@@ -19,6 +19,9 @@ use std::io::{
     ErrorKind,
 };
 
+/// Frames per channel in the standard full-length AAC core transform.
+pub const CORE_FRAMES: usize = aac_decoder::BLOCK_SAMPLES;
+
 /// Additional history before a seek,
 /// in milliseconds,
 /// beyond the player's 80 ms.
@@ -104,6 +107,22 @@ impl Decoder {
     /// including the SBR extension.
     pub fn rate(&self) -> u32 {
         return self.rate;
+    }
+
+    /// What:
+    /// Number of frames per channel in one decoded access unit.
+    /// Why:
+    /// A container computing packet timestamps must count the SBR output,
+    /// including the possibility of SBR at the original sample rate.
+    /// In TypeScript,
+    /// `return coreFrames * (outputRate === coreRate ? 1 : 2)`.
+    pub fn packet_frames(&self) -> u32 {
+        let factor = if self.rate == self.config.sample_rate() {
+            1
+        } else {
+            2
+        };
+        return CORE_FRAMES as u32 * factor;
     }
 
     /// Interleaved output channels,

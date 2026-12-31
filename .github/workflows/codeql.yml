@@ -20,6 +20,8 @@ env:
   NOT_READ: |
     - "**/*.test.ts"
     - "**/*.test.tsx"
+    - "**/*-test.ts"
+    - "**/*-test.mjs"
     - "**/*fixture*"
     - "**/*fixture*/**"
     - "**/*.fuzz/**"

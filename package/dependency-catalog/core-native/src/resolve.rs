@@ -140,6 +140,15 @@ fn resolve_path_site(
             version: found.package_version.clone(),
             location: site.location(),
         }),
+        // What:     A guard arm: no manifest was handed in for the target, and its folder lies inside this crate's own.
+        // Why:      A crate that carries somebody else's crate in its folder wrote that path and version itself. It is no
+        //           crate of ours, and Cargo already fails when nothing is there.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (target === undefined && targetDir.startsWith(`${info.crateDir}/`)) return;
+        // ```
+        None if target_dir.starts_with(format!("{}/", info.crate_dir).as_str()) => {}
         _ => issues.push(SyncIssue {
             file: info.manifest.path.clone(),
             location: site.location(),

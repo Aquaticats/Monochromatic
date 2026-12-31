@@ -101,6 +101,8 @@ struct State {
     timing: timing::Timing,
     /// Lazy sparse frame addresses shared between playback and seeks.
     index: seek::Index,
+    /// Only the first decoded frame after seeking needs external reservoir bytes.
+    reservoir: seek::Reservoir,
     /// The transform history stays on the heap across packet and cursor moves.
     decoder: Box<Mp3Decode>,
     /// Next encoded packet's number in the untrimmed timeline.
@@ -206,6 +208,7 @@ fn prepare<R: Read + Seek>(
     };
     let mut state = State {
         index: seek::Index::new(&frames),
+        reservoir: seek::Reservoir::default(),
         frames,
         timing,
         decoder: Box::new(Mp3Decode::new()),
@@ -245,9 +248,12 @@ impl State {
             let bytes = self.frames.packet();
             let side = frames::side_start(&header);
             let main = frames::main_start(&header);
-            let decoded = self
-                .decoder
-                .decode_frame(&header, &bytes[side..main], &bytes[main..]);
+            let decoded = self.reservoir.decode(
+                &mut self.decoder,
+                &header,
+                &bytes[side..main],
+                &bytes[main..],
+            );
             self.frames.consume()?;
             self.next += 1;
             // Invalid side information drops one packet. The decoder retains its main data
@@ -350,10 +356,12 @@ impl<R: Read + Seek> Playback<R> {
             return Ok(());
         }
         // Rebuild the reservoir only when repositioning the packet reader.
-        let Some(anchor) =
-            self.state
-                .index
-                .locate(&mut self.input, &mut self.state.frames, wanted)?
+        let Some(anchor) = self.state.index.locate(
+            &mut self.input,
+            &mut self.state.frames,
+            wanted,
+            &mut self.state.reservoir,
+        )?
         else {
             self.state.ended = true;
             return Ok(());
@@ -365,3 +373,8 @@ impl<R: Read + Seek> Playback<R> {
         return Ok(());
     }
 }
+
+/// Exercise the gapless timeline and short-read behavior with the player's recordings.
+#[cfg(test)]
+#[path = "mp3_tests.rs"]
+mod tests;

@@ -24,12 +24,13 @@ const CONTINUATION_SAID = 'the line ends with a backslash, which continues it on
  An assignment of a shell start-up file: the variable's name, then its value as written.
 
  A regular expression is what reads one line of a shell file into a name and the rest of the line: the alternative is a shell
- parser, and a value may hold spaces, quotes and `=` of its own. The pattern is anchored at the line's start, has no nested
- quantifier, and each line is one line of a file this machine owns, so matching it is linear in the line and cannot backtrack.
+ parser, and a value may hold spaces, quotes and `=` of its own. The pattern is anchored at the line's start, and whether a
+ `declare` has an `x` among its letters is asked ahead of reading them, so the letters are read once and the match is linear in
+ the line.
  */
 const ASSIGNMENT_PATTERN =
   // oxlint-disable-next-line no-restricted-syntax/no-regex -- reading `NAME=value` from one line needs a pattern; see the comment above.
-  /^\s*(?:export\s+|(?:declare|typeset)\s+-[a-zA-Z]*x[a-zA-Z]*\s+)?(?<name>[A-Za-z_][A-Za-z0-9_]*)=(?<written>.*)$/u;
+  /^\s*(?:export\s+|(?:declare|typeset)\s+-(?=[a-wyzA-Z]*x)[a-zA-Z]+\s+)?(?<name>[A-Za-z_][A-Za-z0-9_]*)=(?<written>.*)$/u;
 
 /**
  The characters that end an unquoted word in a shell, or that begin a command of their own: a value that holds one of them unquoted

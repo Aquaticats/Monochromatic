@@ -201,6 +201,11 @@ export type PlanInput = {
    */
   readonly jobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
   /**
+   For each fixed check that counts only the shared files its job uses, by its id, a reader of them; a check without one
+   counts every shared input.
+   */
+  readonly fixedJobFilesReaders?: ReadonlyMap<string, JobFilesReader>;
+  /**
    Reads one folder's `BUILD` file, the root's under the empty folder.
    */
   readonly buildTextOf?: (folder: string,) => string;

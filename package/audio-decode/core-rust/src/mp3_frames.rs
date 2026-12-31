@@ -82,6 +82,8 @@ pub(super) struct Layout {
     /// MPEG-1 uses a nine-bit reservoir pointer.
     /// Lower rates use eight bits.
     pub reservoir: usize,
+    /// Number of even the smallest packets sufficient to refill the reservoir after a seek.
+    pub lookback: u64,
 }
 
 /// Use the validated version and sample rate to bound compressed packets.
@@ -90,14 +92,28 @@ impl Layout {
     fn new(header: &FrameHeader) -> Self {
         let samples = header.version.samples_per_frame() as u64;
         let original_version = header.version == MpegVersion::V1;
-        let max_bits = if original_version { 320_000 } else { 160_000 };
-        let max_packet = samples * max_bits / (8 * u64::from(header.sample_rate)) + 1;
+        // The decoder tables exclude free-format streams and reserved bitrates.
+        let rates = if original_version {
+            rusty_mp3::tables::BITRATE_V1_L3
+        } else {
+            rusty_mp3::tables::BITRATE_V2_L3
+        };
+        // Header indices 1 through 14 cover the standard bitrates in kbit/s.
+        let size = |index: usize| {
+            return samples * u64::from(rates[index]) * 1000 / (8 * u64::from(header.sample_rate));
+        };
+        let max_packet = size(14) + 1;
+        let reservoir = if original_version { 511 } else { 255 };
+        // Allow for the 16-bit CRC even when the first observed packet has none.
+        let overhead = HEADER + 2 + header.side_info_len();
+        let minimum = (size(1) as usize).saturating_sub(overhead).max(1);
         return Self {
             rate: header.sample_rate,
             channels: header.channel_mode.channels() as u16,
             samples,
             max_packet,
-            reservoir: if original_version { 511 } else { 255 },
+            reservoir,
+            lookback: reservoir.div_ceil(minimum) as u64,
         };
     }
 
