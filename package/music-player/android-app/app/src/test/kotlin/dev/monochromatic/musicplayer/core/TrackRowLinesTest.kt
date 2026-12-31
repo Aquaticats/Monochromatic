@@ -1,3 +1,12 @@
+// Cases for the per-row supporting lines that keep the track list from being rebuilt on every analysis step.
+
+// What:     `package ...core` places these tests beside the line source and the entries they exercise.
+// Why:      The tests reach `TrackRowLineSource` and `PlayerHostModel` through the same package without imports.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the path.
+// ```
 package dev.monochromatic.musicplayer.core
 
 import dev.monochromatic.musicplayer.queue.PlaybackMode

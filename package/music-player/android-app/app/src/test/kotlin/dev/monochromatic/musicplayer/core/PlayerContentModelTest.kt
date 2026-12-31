@@ -1,3 +1,12 @@
+// Player content model cases: the rail, the selected page's rows and headers, the playing track, and the deck text.
+
+// What:     `package ...core` places these tests beside the builder they exercise.
+// Why:      The tests reach `buildPlayerContent` and its helpers through the same package without imports.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Module identity comes from the path.
+// ```
 package dev.monochromatic.musicplayer.core
 
 import dev.monochromatic.musicplayer.queue.PlaybackMode
