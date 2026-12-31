@@ -16,10 +16,7 @@
 /// whose value keeps bytes that are no UTF-8.
 use std::ffi::OsString;
 /// Imports the traits that read and build operating-system text from bytes.
-use std::os::unix::ffi::{
-    OsStrExt,
-    OsStringExt,
-};
+use std::os::unix::ffi::OsStrExt;
 /// Imports the borrowed and owned path types.
 use std::path::{
     Path,
@@ -163,10 +160,7 @@ fn uv_cache(
             return Some(path.join("uv"));
         }
     }
-    return match home {
-        Some(home_directory) => Some(home_directory.join(".cache").join("uv")),
-        None => None,
-    };
+    return Some(home?.join(".cache").join("uv"));
 }
 
 /// Cargo's build directory:

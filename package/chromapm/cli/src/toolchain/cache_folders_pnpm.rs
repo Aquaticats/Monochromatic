@@ -170,10 +170,7 @@ fn global_config_store(
         };
     let config_directory: PathBuf = match configured {
         Some(directory) => directory,
-        None => match home {
-            Some(home_directory) => home_directory.join(".config"),
-            None => return None,
-        },
+        None => home?.join(".config"),
     };
     let file: PathBuf = config_directory.join("pnpm").join("config.yaml");
     let Ok(text) = std::fs::read_to_string(file) else {

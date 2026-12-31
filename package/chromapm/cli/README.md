@@ -1814,6 +1814,8 @@ llama-cpu-cli \
   writes nothing and exits 0.
   `--folder <folder>` sets the folder that pnpm workspace files and relative paths resolve against,
   defaulting to the current folder.
+  It reads no Cargo configuration file,
+  as the wrapper's guard reads only the environment today.
 - `chromapm bin [--json]`:
   prints the directory the executables are linked into;
   with `--json`,
