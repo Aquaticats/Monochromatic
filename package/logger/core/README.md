@@ -179,7 +179,9 @@ and once every sink has answered one `warn` record naming the dropped count is w
   deleting only logger-owned names and at most one walk per five minutes per destination directory.
   Without an explicit or environment destination,
   a missing project or failed project-file probe falls back to persistent user state.
-  One notice identifies the verified fallback directory and its reason.
+  A failed probe writes one notice with the verified fallback directory and its reason;
+  a missing project writes none,
+  because user state is the ordinary place for the records then.
   An explicit destination failure reports the error and disables that file sink without redirecting it.
   See the [file destination contract](doc/file-destinations.md) for layout,
   retention ownership,

@@ -117,11 +117,11 @@ await describe({ name: 'file sink default fallback', children: [
     assert.equal(stderr.trim().split('\n').length, 1);
     await checkRecords(destination);
   } }),
-  it({ name: 'uses the default user state root when no project exists and ignores relative XDG state paths', fn: async function noProject() {
+  it({ name: 'uses the default user state root without a notice when no project exists and ignores relative XDG state paths', fn: async function noProject() {
     await using fixture = await workspace();
     const stderr = await consume({ cwd: NO_PROJECT_CWD, home: fixture.path, state: 'relative-state' });
     const destination = join(fixture.path, '.local', 'state', 'monochromatic', 'log');
-    assert.ok(stderr.includes(JSON.stringify(destination)), stderr);
+    assert.equal(stderr, '');
     await checkRecords(destination);
   } }),
   it({ name: 'reports an explicit destination failure without falling back', fn: async function explicitFailure() {
