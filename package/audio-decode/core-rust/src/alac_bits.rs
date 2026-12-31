@@ -68,7 +68,10 @@ impl<'a> Bits<'a> {
     /// The overlapping two-byte windows permit vectorized loads and shifts.
     /// In TypeScript,
     /// `out[i] = out[i] << 8 | readByte(bits, offset + i * 8)`.
-    pub(super) fn restore_bytes(&self, samples: &mut [i32]) -> io::Result<()> {
+    pub(super) fn restore_bytes(
+        &self,
+        samples: &mut [i32],
+    ) -> io::Result<()> {
         // Decoding the following residuals guarantees the extra lookahead byte.
         let bytes = self.data[self.at / u8::BITS as usize..]
             .get(..=samples.len())
