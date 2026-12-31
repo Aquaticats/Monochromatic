@@ -20,100 +20,168 @@ package dev.monochromatic.musicplayer
 // ```
 import kotlinx.coroutines.CompletableDeferred
 
-// What:     `internal const val MEASUREMENTS_AT_ONCE: Int = 3` declares the number of current-track gain
-//           lookups that may decode at once: the playing song's and two that a skip left.
-// Why:      Without the limit one decoder starts for every song a listener skips past, and the playing
-//           song's measurement waits behind many; three places keep the playing song's place open beside at
-//           most two skipped songs that already decode.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const MEASUREMENTS_AT_ONCE = 3;
-// ```
+/**
+ * What:
+ *     `internal const val MEASUREMENTS_AT_ONCE: Int = 3` declares the number of current-track gain
+ *     lookups that may decode at once: the playing song's and two that a skip left.
+ * Why:
+ *     Without the limit one decoder starts for every song a listener skips past, and the playing
+ *     song's measurement waits behind many; three places keep the playing song's place open beside at
+ *     most two skipped songs that already decode.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * const MEASUREMENTS_AT_ONCE = 3;
+ * ```
+ */
 internal const val MEASUREMENTS_AT_ONCE: Int = 3
 
-// What:     `private sealed interface Admission` is the closed set of answers one check of the shared counts
-//           can give: a measurement place was taken, the song was skipped, or the lookup must wait.
-// Why:      A `when` over the three cases keeps the place taken, left and waiting paths explicit.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// type Admission = { kind: "taken" } | { kind: "skipped" } | { kind: "wait"; signal: Promise<void> };
-// ```
+/**
+ * What:
+ *     `private sealed interface Admission` is the closed set of answers one check of the shared counts
+ *     can give: a measurement place was taken, the song was skipped, or the lookup must wait.
+ * Why:
+ *     A `when` over the three cases keeps the place taken, left and waiting paths explicit.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * type Admission = { kind: "taken" } | { kind: "skipped" } | { kind: "wait"; signal: Promise<void> };
+ * ```
+ */
 private sealed interface Admission {
-    /** One measurement place is now this lookup's until it lets go. */
+    /**
+     * What:
+     *     `data object Taken : Admission` is the answer that one measurement place is now this lookup's
+     *     until it lets go.
+     * Why:
+     *     The caller runs the measurement body only after this answer.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const taken = { kind: "taken" };
+     * ```
+     */
     data object Taken : Admission
 
-    /** The song was skipped before a place was free, so the lookup leaves without measuring. */
+    /**
+     * What:
+     *     `data object Skipped : Admission` is the answer that the song was skipped before a place was free.
+     * Why:
+     *     The lookup leaves without opening its file.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const skipped = { kind: "skipped" };
+     * ```
+     */
     data object Skipped : Admission
 
-    /** No place is free now; awaiting `signal` resumes the lookup when a place frees or a song starts. */
+    /**
+     * What:
+     *     `data class Wait(val signal: CompletableDeferred<Unit>)` carries the signal to await when no
+     *     place is free now.
+     * Why:
+     *     Awaiting it suspends the lookup without holding a thread until a place frees or a song starts.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * type Wait = { kind: "wait"; signal: Promise<void> };
+     * ```
+     *
+     * @param signal signal completed by the next freed place or newer song start
+     */
     data class Wait(
         /** Signal completed by the next freed place or newer song start. */
         val signal: CompletableDeferred<Unit>,
     ) : Admission
 }
 
-// What:     `internal class CurrentTrackMeasurements` holds the shared counts of the current track's gain
-//           lookups: the newest load generation and how many lookups run now.
-// Why:      All gain lookups of one engine share one limit, and a lookup whose song was skipped ends after a
-//           newer song has started.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// class CurrentTrackMeasurements {
-//   // shared counts and methods below
-// }
-// ```
+/**
+ * What:
+ *     `internal class CurrentTrackMeasurements` holds the shared counts of the current track's gain
+ *     lookups: the newest load generation and how many lookups run now.
+ * Why:
+ *     All gain lookups of one engine share one limit, and a lookup whose song was skipped ends after a
+ *     newer song has started.
+ *
+ * In TS you'd write (pseudocode):
+ * ```ts
+ * class CurrentTrackMeasurements {
+ *   // shared counts and methods below
+ * }
+ * ```
+ */
 internal class CurrentTrackMeasurements {
-    // What:     `private val lock: Any = Any()` is a plain object used as a monitor for `synchronized`.
-    // Why:      Checking the generation and changing a count must be one step; the lock is held only for
-    //           those checks and never while a coroutine waits, so waiting holds no thread.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const lock = {};
-    // ```
+    /**
+     * What:
+     *     `private val lock: Any = Any()` is a plain object used as a monitor for `synchronized`.
+     * Why:
+     *     Checking the generation and changing a count must be one step; the lock is held only for
+     *     those checks and never across a suspension, so a waiting coroutine holds no thread.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const lock = {};
+     * ```
+     */
     private val lock: Any = Any()
 
-    // What:     `private var newestGeneration: Int = 0` holds the generation number of the newest load.
-    // Why:      A lookup whose generation is older than this belongs to a song the listener skipped.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let newestGeneration = 0;
-    // ```
+    /**
+     * What:
+     *     `private var newestGeneration: Int = 0` holds the generation number of the newest load.
+     * Why:
+     *     A lookup whose generation is older than this belongs to a song the listener skipped.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * let newestGeneration = 0;
+     * ```
+     */
     private var newestGeneration: Int = 0
 
-    // What:     `private var running: Int = 0` counts the gain lookups inside their measurement body now.
-    // Why:      A lookup takes a place only while this count is below `MEASUREMENTS_AT_ONCE`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let running = 0;
-    // ```
+    /**
+     * What:
+     *     `private var running: Int = 0` counts the gain lookups inside their measurement body now.
+     * Why:
+     *     A lookup takes a place only while this count is below `MEASUREMENTS_AT_ONCE`.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * let running = 0;
+     * ```
+     */
     private var running: Int = 0
 
-    // What:     `private var wake: CompletableDeferred<Unit> = CompletableDeferred()` is the signal waiting
-    //           lookups await until a place frees or a newer song starts.
-    // Why:      Completing it wakes every waiter at once without holding a thread, and a fresh one replaces it
-    //           for the next wait.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let wake = makeDeferred<void>();
-    // ```
+    /**
+     * What:
+     *     `private var wake: CompletableDeferred<Unit> = CompletableDeferred()` is the signal waiting
+     *     lookups await until a place frees or a newer song starts.
+     * Why:
+     *     Completing it wakes every waiter at once without holding a thread, and a fresh one replaces it
+     *     for the next wait.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * let wake = makeDeferred<void>();
+     * ```
+     */
     private var wake: CompletableDeferred<Unit> = CompletableDeferred()
 
-    // What:     `fun begin(generation: Int)` records `generation` as the newest load's generation and wakes
-    //           waiting lookups.
-    // Why:      The engine calls it as each load starts, so older waiting lookups wake, see their song was
-    //           skipped, and leave before opening the file.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // begin(generation: number): void { ... }
-    // ```
+    /**
+     * What:
+     *     `fun begin(generation: Int)` records `generation` as the newest load's generation and wakes
+     *     waiting lookups.
+     * Why:
+     *     The engine calls it as each load starts, so older waiting lookups wake, see their song was
+     *     skipped, and leave before opening the file.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * begin(generation: number): void { ... }
+     * ```
+     *
+     * @param generation load generation number of the newest song
+     */
     fun begin(generation: Int) {
         // What:     `val woken: CompletableDeferred<Unit>? = synchronized(lock) { ... }` changes the newest
         //           generation under the lock and takes the old wake signal, or null when the generation held.
@@ -150,16 +218,23 @@ internal class CurrentTrackMeasurements {
         }
     }
 
-    // What:     `suspend fun runMeasurement(generation: Int, measure: suspend () -> Unit)` runs `measure`,
-    //           the gain lookup's body, only while `generation` is still the newest load's generation and a
-    //           measurement place is free.
-    // Why:      A lookup for a song the listener skipped returns without opening the file, and no more than
-    //           three measurements decode at once while a waiting coroutine holds no thread.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // async runMeasurement(generation: number, measure: () => Promise<void>): Promise<void> { ... }
-    // ```
+    /**
+     * What:
+     *     `suspend fun runMeasurement(generation: Int, measure: suspend () -> Unit)` runs `measure`,
+     *     the gain lookup's body, only while `generation` is still the newest load's generation and a
+     *     measurement place is free.
+     * Why:
+     *     A lookup for a song the listener skipped returns without opening the file, and no more than
+     *     three measurements decode at once while a waiting coroutine holds no thread.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * async runMeasurement(generation: number, measure: () => Promise<void>): Promise<void> { ... }
+     * ```
+     *
+     * @param generation load generation number this lookup belongs to
+     * @param measure gain lookup body to run while the place is held
+     */
     suspend fun runMeasurement(generation: Int, measure: suspend () -> Unit) {
         // What:     `while (true) { ... }` checks the generation and the count again after each wake, since
         //           another lookup may have taken the place first.
