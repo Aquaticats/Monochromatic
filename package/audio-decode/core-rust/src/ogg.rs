@@ -206,12 +206,13 @@ use oxideav_opus::{
     OpusTocByte,
 };
 /// What:
-///     `page` re-exports the names this file uses from `ogg_page.rs`:
-///     `Page` is one verified Ogg page,
-///     `Pages` owns the input with its page sequence state,
+///     The `page` module in `ogg_page.rs` is the crate's shared verified-page parser.
+///     `Page` is one checksum-verified Ogg page,
+///     `Pages` owns a byte input with its stream serial and expected page sequence,
 ///     and `invalid` builds an `InvalidData` error from a fixed message.
 /// Why:
-///     Bringing them into scope lets the reader construct and validate pages without a module prefix.
+///     Bringing those three names into scope lets `OpusReader` construct and reject pages
+///     without writing a `page::` prefix on every use.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
