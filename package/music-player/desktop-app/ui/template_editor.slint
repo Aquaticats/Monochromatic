@@ -7,6 +7,7 @@
 // The template field, help signature and field insert column take the window's own font (D143): the package bundles
 // Inter Variable for the window and these three places name no family of their own.
 import { Theme } from "theme.slint";
+import { TextSize } from "text_size.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing, KeyBadge, Keys } from "focus.slint";
 import { Scrollbar, LastInput } from "scrollbar.slint";
@@ -349,7 +350,8 @@ export component TemplateEditor inherits Rectangle {
                     spacing: 0px;
                     alignment: start;
                     title-text := Text {
-                        min-height: Theme.body-large-line;
+                        // Same line rule as the song list's track title.
+                        min-height: TextSize.line-height(Theme.body-large / 1px);
                         text: row.title;
                         font-size: Theme.body-large;
                         color: Theme.on-surface;
