@@ -1541,7 +1541,7 @@ which is no load on the machine.
 On this drive both arms are fast,
 so the ratio hides the same thing.
 
-#### Measure-vs-ask: why speed has automatic tests, and where they run (HFM, TRW, FBW)
+#### Measure-vs-ask: why speed has automatic tests, and where they run (HFM, SPB, TRW, FBW)
 
 async-prompt `0.1.0-alpha.9` to `0.1.0-alpha.11` painted each late segment half a second late in bash
 whenever Linux named bash's wait for a key anything but `do_select`.
@@ -1578,6 +1578,12 @@ grace period,
 retry,
 poll",
 which the owner called "Too jargon-ish."
+
+`SPB` came on 2026-12-31,
+when the ordinary Rust tests lost `--release` and the tests of speed were to keep it.
+The owner asked whether those should not be checked only on releases.
+[The decision](../decision/speed-tests-run-on-every-build-that-is-handed-out.md) adds the builds from `main`
+that are installed here without a release.
 
 #### Before editing code: why an fsync needs a reason (FSY)
 
