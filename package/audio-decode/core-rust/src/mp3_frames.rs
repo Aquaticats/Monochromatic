@@ -188,7 +188,7 @@ impl Frames {
         input: &mut R,
         origin: u64,
     ) -> io::Result<Option<(Self, FrameHeader)>> {
-        let (offset, prefix) = timing::first_header(input, origin)?;
+        let (offset, prefix) = super::first_after_id3(input, origin)?;
         let Some(header) = parse(prefix) else {
             return Ok(None);
         };
