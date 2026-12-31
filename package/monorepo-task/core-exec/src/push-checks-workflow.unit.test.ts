@@ -2142,12 +2142,17 @@ await describe({
               const lines = (steps[at]?.lines ?? []).map(function trimmed(line: string,): string {
                 return line.trim();
               },);
-              return lines.slice(lines.indexOf('path: |',),);
+              return lines.slice(
+                lines.indexOf('path: |',),
+                1 + lines.findIndex(function isKey(line: string,): boolean {
+                  return line.startsWith('key: ',);
+                },),
+              );
             }
             const restored = storedBy(restoreAt,);
             expect(restored,).toEqual(storedBy(saveAt,),);
             expect(restored,).toContain('~/.dylint_drivers',);
-            expect(restored,).toContain('${{ runner.temp }}/closure-rule-target/dylint',);
+            expect(restored,).toContain(`\${{ runner.temp }}/closure-rule-target/dylint`,);
             const keyLine = restored.find(function isKey(line: string,): boolean {
               return line.startsWith('key: ',);
             },) ?? '';

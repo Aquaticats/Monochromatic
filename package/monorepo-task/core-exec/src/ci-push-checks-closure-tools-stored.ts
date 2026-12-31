@@ -18,8 +18,8 @@ import { toolLockRowsDigestOf, } from './ci-push-checks-tool-lock-rows-digest.ts
  */
 export const CLOSURE_TOOLS_LOCK_ROWS: readonly string[] = [
   'rust',
-  'cargo-dylint',
-  'dylint-link',
+  'cargo:cargo-dylint',
+  'cargo:dylint-link',
 ];
 
 /**
