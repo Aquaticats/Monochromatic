@@ -933,6 +933,25 @@ async function readAllStdin(): Promise<string> {
 }
 
 /**
+ One stream's bytes as base64.
+
+ @param stream - text or bytes to encode
+
+ @returns base64 text
+ */
+function base64Of(stream: string | Uint8Array,): string {
+  if ((typeof stream) === 'string') {
+    return Buffer.from(
+      stream,
+      'utf8',
+    )
+      .toString('base64',);
+  }
+  return Buffer.from(stream,)
+    .toString('base64',);
+}
+
+/**
  Text one value holds when it is a string, empty text otherwise.
 
  @param value - parsed value
@@ -1550,18 +1569,6 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         String(status,),
       );
     /**
-     One stream's bytes as base64.
-
-     @param stream - text or bytes to encode
-
-     @returns base64 text
-     */
-    function base64Of(stream: string | Uint8Array,): string {
-      return ((typeof stream) === 'string')
-        ? Buffer.from(stream, 'utf8',).toString('base64',)
-        : Buffer.from(stream,).toString('base64',);
-    }
-    /**
      Answer lines the host call prints for the finished task.
      */
     const answer = [
@@ -1571,20 +1578,24 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
       '',
     ]
       .join('\n',);
-    await Promise.all([
-      statusPath,
-      stdoutPath,
-      stderrPath,
-      scriptPath,
-      ...(kind === 'start' ? [] : [identityPath,]),
-    ].filter(function present(path,) {
-      return path !== '';
-    },).map(async function remove(taskPath,) {
-      await rm(
-        taskPath,
-        { force: true, },
-      );
-    },),);
+    await Promise.all(
+      [
+        statusPath,
+        stdoutPath,
+        stderrPath,
+        scriptPath,
+        ...(kind === 'start' ? [] : [identityPath,]),
+      ]
+        .filter(function present(path,) {
+          return path !== '';
+        },)
+        .map(async function remove(taskPath,) {
+          await rm(
+            taskPath,
+            { force: true, },
+          );
+        },),
+    );
     return {
       status: 0,
       stderr: '',
@@ -6926,7 +6937,7 @@ async function printHostConfiguration(): Promise<number> {
 
  @param path - file path
 
- @returns the task file kind, or the base name for another file
+ @returns task file kind, or base name for another file
  */
 function taskFileRole(path: string,): string {
   /**
@@ -6957,7 +6968,7 @@ function taskFileRole(path: string,): string {
 
  @param script - PowerShell script text the call carries, empty when it carries none
 
- @returns a short name of the call
+ @returns short name of the call
  */
 function hostCallPurpose(script: string,): string {
   if (script === '')
@@ -6991,13 +7002,22 @@ function hostCallPurpose(script: string,): string {
   if (script.includes("'F' + [char]9",))
     return 'read host notes';
   if (script.includes('WriteAllBytes',)) {
-    return `write ${taskFileRole(quotedAfter({ marker: 'WriteAllBytes(', script, },),)}`;
+    return `write ${taskFileRole(quotedAfter({
+      marker: 'WriteAllBytes(',
+      script,
+    },),)}`;
   }
   if (script.includes('ReadAllBytes',)) {
-    return `read ${taskFileRole(quotedAfter({ marker: 'ReadAllBytes(', script, },),)}`;
+    return `read ${taskFileRole(quotedAfter({
+      marker: 'ReadAllBytes(',
+      script,
+    },),)}`;
   }
   if (script.includes('Remove-Item',)) {
-    return `remove ${taskFileRole(quotedAfter({ marker: 'Remove-Item -LiteralPath ', script, },),)}`;
+    return `remove ${taskFileRole(quotedAfter({
+      marker: 'Remove-Item -LiteralPath ',
+      script,
+    },),)}`;
   }
   return 'other';
 }

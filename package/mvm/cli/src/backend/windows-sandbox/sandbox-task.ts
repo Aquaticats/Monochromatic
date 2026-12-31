@@ -29,6 +29,12 @@ import {
   stopTask,
   TASK_CALL_EXTRA_MS,
 } from './sandbox-task-stopping.ts';
+import {
+  TASK_STDERR_PREFIX,
+  TASK_STATUS_PREFIX,
+  TASK_STDOUT_PREFIX,
+  taskAnswerScript,
+} from './sandbox-task-answer-script.ts';
 import { shortRandomId, } from './short-random-id.ts';
 
 //region Constants
@@ -48,21 +54,6 @@ export const SANDBOX_TASK_WAIT_MS: number = 120_000;
  rare beside the status file, which the wait asks for ten times a second.
  */
 const TASK_LOOK_INTERVAL_MS = 1_000;
-
-/**
- Prefix of the host answer line carrying a finished task's exit status.
- */
-const TASK_STATUS_PREFIX = 'MVM_SBX_STATUS ';
-
-/**
- Prefix of the host answer line carrying a finished task's standard output as base64.
- */
-const TASK_STDOUT_PREFIX = 'MVM_SBX_STDOUT ';
-
-/**
- Prefix of the host answer line carrying a finished task's standard error as base64.
- */
-const TASK_STDERR_PREFIX = 'MVM_SBX_STDERR ';
 
 //endregion Constants
 
@@ -183,73 +174,6 @@ export function registerAndWaitScript({
     .join('\n',);
 }
 
-/**
- PowerShell that prints one finished task's exit status and both streams as
- base64 answer lines and then removes its files, or prints `TASK_TIMEOUT` when
- no status appeared.
-
- @param keepsIdentity - whether the identity file stays, as it does for a start
-
- @param paths - files the task wrote
-
- @param scriptPath - task script the host wrote
-
- @returns PowerShell statements
- */
-function taskAnswerScript({
-  keepsIdentity,
-  paths,
-  scriptPath,
-}: {
-  readonly keepsIdentity: boolean;
-  readonly paths: TaskOutputPaths;
-  readonly scriptPath: string;
-},): string {
-  /**
-   Quoted status file path.
-   */
-  const status = powerShellSingleQuoted(paths.statusPath,);
-  /**
-   Quoted standard output file path.
-   */
-  const stdout = powerShellSingleQuoted(paths.stdoutPath,);
-  /**
-   Quoted standard error file path.
-   */
-  const stderr = powerShellSingleQuoted(paths.stderrPath,);
-  /**
-   Quoted paths this script removes after printing the answer.
-   */
-  const removed = [
-    paths.statusPath,
-    paths.stderrPath,
-    paths.stdoutPath,
-    ...(keepsIdentity ? [] : [paths.identityPath,]),
-    scriptPath,
-  ].map(function quoted(path,) {
-    return powerShellSingleQuoted(path,);
-  },);
-  return [
-    `$mvmStatus = ''`,
-    `if (Test-Path -LiteralPath ${status}) { $mvmStatus = ([System.IO.File]::ReadAllText(${status})).Trim() }`,
-    `if ($mvmStatus -eq '') {`,
-    `  [Console]::Out.WriteLine('TASK_TIMEOUT')`,
-    `} else {`,
-    `  $mvmOut = ''`,
-    `  if (Test-Path -LiteralPath ${stdout}) { $mvmOut = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes(${stdout})) }`,
-    `  $mvmErr = ''`,
-    `  if (Test-Path -LiteralPath ${stderr}) { $mvmErr = [Convert]::ToBase64String([System.IO.File]::ReadAllBytes(${stderr})) }`,
-    `  [Console]::Out.WriteLine('${TASK_STATUS_PREFIX}' + $mvmStatus)`,
-    `  [Console]::Out.WriteLine('${TASK_STDOUT_PREFIX}' + $mvmOut)`,
-    `  [Console]::Out.WriteLine('${TASK_STDERR_PREFIX}' + $mvmErr)`,
-    `  foreach ($mvmFile in @(${removed.join(', ',)})) {`,
-    `    if (Test-Path -LiteralPath $mvmFile) { Remove-Item -LiteralPath $mvmFile -Force -ErrorAction SilentlyContinue }`,
-    `  }`,
-    `}`,
-  ]
-    .join('\n',);
-}
-
 //endregion Host script
 
 //region Running one task
@@ -358,6 +282,14 @@ export async function runSandboxTask({
     winapp,
   },);
   /**
+   Task script as base64 text the host call writes.
+   */
+  const taskScriptBase64 = Buffer.from(
+    taskScript,
+    'utf8',
+  )
+    .toString('base64',);
+  /**
    Files this call removes when its scope ends, keeping maker.json for a start
    so the cut-off clean-up can still find the maker.
    */
@@ -372,7 +304,10 @@ export async function runSandboxTask({
    Whether this call keeps its files because ending its programs failed, or
    because the host call already removed them.
    */
-  const cleanupState = { hostRemovedFiles: false, keepTaskFiles: false, };
+  const cleanupState = {
+    hostRemovedFiles: false,
+    keepTaskFiles: false,
+  };
   /**
    Removes this call's stream and status files when this scope ends, whether
    the task answered or failed.
@@ -416,7 +351,7 @@ export async function runSandboxTask({
         script: [
           `${SANDBOX_REQUEST_MARKER}${payload}`,
           `New-Item -ItemType Directory -Force -Path ${powerShellSingleQuoted(folder,)} | Out-Null`,
-          `[System.IO.File]::WriteAllBytes(${powerShellSingleQuoted(scriptPath,)}, [Convert]::FromBase64String(${powerShellSingleQuoted(Buffer.from(taskScript, 'utf8',).toString('base64',),)}))`,
+          `[System.IO.File]::WriteAllBytes(${powerShellSingleQuoted(scriptPath,)}, [Convert]::FromBase64String(${powerShellSingleQuoted(taskScriptBase64,)}))`,
           registerAndWaitScript({
             identityPath,
             scriptPath,
@@ -459,7 +394,13 @@ export async function runSandboxTask({
   const answerLines = registered.stdout
     .split('\n',)
     .map(function withoutCarriageReturn(line,) {
-      return line.endsWith('\r',) ? line.slice(0, -1,) : line;
+      if (line.endsWith('\r',)) {
+        return line.slice(
+          0,
+          -1,
+        );
+      }
+      return line;
     },);
   /**
    Status line the host printed, undefined when the wait ended without a status.
@@ -484,7 +425,7 @@ export async function runSandboxTask({
 
    @param prefix - line prefix
 
-   @returns the text after the prefix
+   @returns text after the prefix
    */
   function answerValue(prefix: string,): string {
     /**
