@@ -9,6 +9,10 @@
 //! This crate only says what each part is;
 //! the recorder decides the colors and where they go.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// Turns a value into JSON.
 /// Why:
