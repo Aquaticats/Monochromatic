@@ -7,6 +7,17 @@
  */
 
 import {
+  existsSync,
+  watch,
+} from 'node:fs';
+import {
+  mkdtemp,
+  rm,
+} from 'node:fs/promises';
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
+
+import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
@@ -29,12 +40,6 @@ const UNREAD_INPUT_BYTES = 1_048_576;
  Milliseconds a command may run before the deadline control stops it.
  */
 const DEADLINE_MS = 500;
-
-/**
- Milliseconds before the abort control aborts its command, after its trap is
- installed.
- */
-const ABORT_AFTER_MS = 500;
 
 /**
  The executable name no machine holds.
@@ -153,10 +158,10 @@ await describe({
          */
         const answer = await runCommandKeepingItsOutput({
           args: [
-            '-e',
-            String.raw`process.stdout.write('began\n'); setInterval(() => {}, 1000)`,
+            '-c',
+            String.raw`printf 'began\n'; exec sleep 60`,
           ],
-          executable: process.execPath,
+          executable: 'sh',
           timeoutMs: DEADLINE_MS,
         },);
         expect(answer.timedOut,).toBe(true,);
@@ -169,30 +174,52 @@ await describe({
       name: 'delivers an abort without a deadline as SIGTERM to a command that traps it',
       fn: async () => {
         /**
+         Folder holding the marker the child writes once its trap is installed.
+         */
+        const readyFolder = await mkdtemp(join(homedir(), 'temp', 'agent', 'rc-',),);
+        /**
+         File whose appearance says the child traps SIGTERM.
+         */
+        const readyMarker = join(readyFolder, 'ready',);
+        /**
+         Watches the folder for that marker before the child starts.
+         */
+        const watcher = watch(readyFolder,);
+        /**
+         Answers when the marker stands.
+         */
+        const ready = Promise.withResolvers<void>();
+        watcher.on('change', function checkReady() {
+          if (existsSync(readyMarker,))
+            ready.resolve();
+        });
+        await using _cleanup = {
+          async [Symbol.asyncDispose](): Promise<void> {
+            watcher.close();
+            await rm(readyFolder, { force: true, recursive: true, },);
+          },
+        };
+        /**
          Abort signal handed to the command.
          */
         const stopping = new AbortController();
         /**
-         Timer that aborts the command after its trap is installed.
+         What the command answers once SIGTERM reaches its trap.
          */
-        const timer = setTimeout(
-          function stopNow() {
-            stopping.abort();
-          },
-          ABORT_AFTER_MS,
-        );
-        /**
-         What the command answered when SIGTERM reached its trap.
-         */
-        const answer = await runCommandKeepingItsOutput({
+        const answering = runCommandKeepingItsOutput({
           args: [
             '-e',
-            String.raw`process.on('SIGTERM', () => { process.stdout.write('caught-term\n'); process.exit(0); }); process.stdout.write('ready\n'); setInterval(() => {}, 1000)`,
+            String.raw`process.on('SIGTERM', () => { process.stdout.write('caught-term\n'); process.exit(0); }); process.stdout.write('ready\n'); require('node:fs').writeFileSync(${JSON.stringify(readyMarker)}, ''); setInterval(() => {}, 1000)`,
           ],
           executable: process.execPath,
           signal: stopping.signal,
         },);
-        clearTimeout(timer,);
+        await ready.promise;
+        stopping.abort();
+        /**
+         What the command answered when SIGTERM reached its trap.
+         */
+        const answer = await answering;
         expect(answer.status,).toBe(0,);
         expect(answer.stdout,).toBe('ready\ncaught-term\n',);
       },

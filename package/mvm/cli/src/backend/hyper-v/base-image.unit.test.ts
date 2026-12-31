@@ -512,18 +512,19 @@ await describe({
            Both calls running at once.
            */
           const host = await hostEntry();
+          /**
+           Answers once the first call holds the host and starts making the base.
+           */
+          const firstMakes = Promise.withResolvers<void>();
           const firstCall = hyperVBaseOf({
             host,
             onLine: function collect(line,) {
               firstLines.push(line,);
+              if (line.startsWith('making the Hyper-V base',))
+                firstMakes.resolve();
             },
           },);
-          await new Promise<void>(function pause(resolve,) {
-            setTimeout(
-              resolve,
-              150,
-            );
-          },);
+          await firstMakes.promise;
           const secondCall = hyperVBaseOf({
             host,
             onLine: function collect(line,) {

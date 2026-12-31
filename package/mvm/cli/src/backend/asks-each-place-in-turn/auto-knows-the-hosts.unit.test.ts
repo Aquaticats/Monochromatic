@@ -46,6 +46,7 @@ import {
   type VmInfo,
 } from '../../../dist/final/node/index.mjs';
 import { fixtureBeamPriceListRead, fixtureCloudRunPriceListRead, fixtureGcloudPriceListRead, } from '../price-lists/fixture.price-lists.ts';
+import { LAST_RESORT_MS, PLUGIN_END_MS, } from '../../fixture.test-limits.ts';
 
 //region Fixtures
 
@@ -1080,10 +1081,19 @@ await describe({
           join(dir, 'hosts.jsonc',),
           JSON.stringify({ hosts: { 'slow-host': { backends: ['utm',], }, }, },),
         );
-        const script = `const fs=require('node:fs');fs.writeFileSync(${JSON.stringify(pidFile)},String(process.pid));setTimeout(()=>{},60000)`;
+        const script = `setTimeout(()=>{},60000)`;
         const prior = new Map<string, string>();
         for (const [key, value,] of Object.entries({
-          [HOST_SSH_COMMAND_ENV]: JSON.stringify([process.execPath, '-e', script, '--',],),
+          [HOST_SSH_COMMAND_ENV]: JSON.stringify([
+            'sh',
+            '-c',
+            'printf "%s" "$$" > "$1"; shift; exec "$0" "$@"',
+            process.execPath,
+            pidFile,
+            '-e',
+            script,
+            '--',
+          ],),
           [HOSTS_FILE_ENV]: join(dir, 'hosts.jsonc',),
           XDG_RUNTIME_DIR: dir,
         },)) {
@@ -1137,11 +1147,12 @@ await describe({
         })();
         const elapsed = performance.now() - started;
         expect(String(refused,),).toContain('host slow-host did not answer within 500 ms',);
-        expect(elapsed,).toBeLessThan(2_000,);
+        expect(elapsed,).toBeLessThan(LAST_RESORT_MS,);
         child.pid = Number((await readFile(pidFile, 'utf8',)).trim(),);
         expect(child.pid > 0,).toBe(true,);
         const state = { alive: true, };
-        for (let step = 0; step < 40; step += 1) {
+        const deadline = Date.now() + PLUGIN_END_MS;
+        while (Date.now() < deadline) {
           try {
             process.kill(child.pid, 0,);
             state.alive = true;
