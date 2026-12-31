@@ -59,6 +59,19 @@ at GitHub it fell from 212 to 273 seconds to 80 to 97.
 The change for the other files waits on the branch
 `perf/mvm-cli-every-stand-in-starts-under-bun` and does not land before the answer.
 
+Measured on this computer on 2026-12-31 at 03:15 to 03:20,
+one run each,
+the thirty test files that are slowest at GitHub,
+four at once:
+
+- Node:
+  1,680 seconds of computing time,
+  over after 274 seconds.
+- Bun,
+  from that branch:
+  741 seconds of computing time,
+  over after 149 seconds.
+
 The choices,
 best first:
 
@@ -89,9 +102,19 @@ tests of how `mvm` ends a program would prove less.
 
 On the same day the owner asked whether `mvm` should be rewritten in Rust.
 The answer given was "not now":
-about 130,000 lines of program code that changed in 2,715 commits within 30 days,
+about 130,000 lines of program code that changed in 1,981 commits within 30 days
+(2,715 with merges,
+which is the number the owner was told first;
+more than half fell on 2026-12-25 and 2026-12-26),
 and its time goes into waiting for machines and networks.
 In Rust this question would go away.
+The owner then asked whether a rewrite would speed up the tests.
+Calculated from the number of programs those thirty files start,
+and from what one start costs:
+all of `mvm` in Rust would save about 840 of 1,442 seconds,
+Bun for the helpers alone about 620.
+The Rust number is calculated and not measured,
+because no such program exists.
 
 ## Ask on 2027-01-31: does the owner want the Apple developer account
 
