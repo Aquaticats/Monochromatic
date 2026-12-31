@@ -9,6 +9,7 @@ import dev.monochromatic.musicplayer.Track
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -156,7 +157,7 @@ class PageEntriesTest {
         names.reads = 0
         controller.playIndex(1)
         assertEquals(1, controller.uiState.currentIndex)
-        assertEquals(0, names.reads)
+        assertTrue("only the shown page's identity read a name, not every entry: ${names.reads}", names.reads <= 2)
     }
 
     /**

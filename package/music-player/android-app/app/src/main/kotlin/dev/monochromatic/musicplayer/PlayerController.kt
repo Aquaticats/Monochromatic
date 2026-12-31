@@ -1394,15 +1394,6 @@ class PlayerController(
      */
     private fun currentUri(): String? = queue.currentIndex()?.toInt()?.let { uris[it] }
 
-    // What:     `private fun pageIndices(page: Int): List<Int>` maps one displayed
-    //           page to its queue load-order indices.
-    // Why:      The label shown in the playback-mode segment and the queue scope must
-    //           always describe the same selected page.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function pageIndices(page: number): readonly number[] { /* map entries */ }
-    // ```
     /**
      * Turns the library's pages into the shared queue's records, each with its whole page of indices in one list.
      *
@@ -1425,11 +1416,14 @@ class PlayerController(
         QueuePage(identity = pageIdentity(page), indices = indices)
     }
 
-    /** Shows the page at [page] to the shared queue by its stable identity, or leaves the queue's page alone when none. */
-    private fun showPage(page: Int) {
+    /** Shows the page at [page] to the shared queue by its stable identity and returns that identity, or null when none. */
+    private fun showPage(page: Int): String? {
         /** Page the UI shows, or null when the library has no such page. */
-        val shown: Page = pages.getOrNull(page) ?: return
-        queue.setPage(pageIdentity(shown))
+        val shown: Page = pages.getOrNull(page) ?: return null
+        /** Stable identity of the shown page, which the shared queue knows its pages by. */
+        val identity: String = pageIdentity(shown)
+        queue.setPage(identity)
+        return identity
     }
 
     /**
@@ -1463,6 +1457,15 @@ class PlayerController(
         return orderSnapshot
     }
 
+    // What:     `private fun pageIndices(page: Int): List<Int>` maps one displayed
+    //           page to its queue load-order indices.
+    // Why:      The label shown in the playback-mode segment and the queue scope must
+    //           always describe the same selected page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function pageIndices(page: number): readonly number[] { /* map entries */ }
+    // ```
     /** Returns load-order indices for one displayed page, or an empty list. */
     private fun pageIndices(page: Int): List<Int> {
         /** The entries of the chosen page. */
@@ -2879,8 +2882,7 @@ class PlayerController(
         // }
         // ```
         if (page in pages.indices) {
-            selectedPageIdentity = pageIdentity(pages[page])
-            showPage(page)
+            selectedPageIdentity = showPage(page)
             // What:     `uiState = uiState.copy(selectedPage = page, pageItems = pages[page].entries)`
             //           reassigns `uiState` to a near-duplicate built by `copy(...)`. `.copy`
             //           is the data-class method that returns a NEW value with the named
@@ -3993,8 +3995,7 @@ class PlayerController(
             // ```
             resolveViewedPage()
         }
-        selectedPageIdentity = pages.getOrNull(selected)?.let { page -> pageIdentity(page) }
-        showPage(selected)
+        selectedPageIdentity = showPage(selected)
         // What:     `uiState = PlayerUiState( ... )` reassigns `uiState` to a brand-new
         //           snapshot built with NAMED constructor arguments (the assignment goes
         //           through the Compose delegate, triggering recompose). Two arguments use
