@@ -374,6 +374,16 @@ As using,
 count only what relies on it
 and would crash and burn money or time already spent if it were removed.
 
+XQS:
+AIs and humans love adding excuses (exemption entries,
+suppressions,
+ignored tests,
+"not yet" notes).
+Always remove them as you go,
+as you see fit:
+check the reason,
+then do what it put off.
+
 TSK:
 For broad requests spanning several areas,
 make one independently verifiable task per major area.
