@@ -123,8 +123,8 @@ fn run_command(
     manifests: &[Manifest],
 ) -> Output {
     let mut changed: Vec<Vec<u8>> = Vec::new();
-    for entry in manifests {
-        changed.push(entry.path.as_os_str().as_bytes().to_vec());
+    for manifest_entry in manifests {
+        changed.push(manifest_entry.path.as_os_str().as_bytes().to_vec());
     }
     let which: Output = run_which(folder, changed.as_slice(), &[]);
     let wanted: Vec<Vec<u8>> = wanted_paths_of(&which);
@@ -134,11 +134,11 @@ fn run_command(
             frames.extend_from_slice(frame(path.as_slice(), workspace).as_slice());
             continue;
         }
-        let entry: &Manifest = manifests
+        let chosen: &Manifest = manifests
             .iter()
             .find(|entry| return entry.path.as_os_str().as_bytes() == path.as_slice())
             .expect("a wanted path is a manifest of the fixture");
-        frames.extend_from_slice(frame(path.as_slice(), entry.content.as_deref()).as_slice());
+        frames.extend_from_slice(frame(path.as_slice(), chosen.content.as_deref()).as_slice());
     }
     return run_with_stream(folder, &[], frames.as_slice());
 }
@@ -685,8 +685,12 @@ fn no_candidates_check_nothing_and_a_truncated_frame_fails() {
     assert_eq!(bad_flag.status.code(), Some(1));
     let unterminated: Output = run_with_stream(folder.path(), &["--which"], b"README.md");
     assert_eq!(unterminated.status.code(), Some(1));
-    let stderr: String = String::from_utf8_lossy(unterminated.stderr.as_slice()).into_owned();
-    assert!(stderr.contains("standard input"), "{stderr}");
+    let unterminated_stderr: String =
+        String::from_utf8_lossy(unterminated.stderr.as_slice()).into_owned();
+    assert!(
+        unterminated_stderr.contains("standard input"),
+        "{unterminated_stderr}"
+    );
 }
 
 /// The old path case over a non-UTF-8 directory:
@@ -797,8 +801,8 @@ fn starts_no_program_and_writes_nothing_with_a_path_of_stand_ins() {
     ];
     let workspace: &[u8] = b"packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n";
     let mut changed: Vec<Vec<u8>> = Vec::new();
-    for entry in &manifests {
-        changed.push(entry.path.as_os_str().as_bytes().to_vec());
+    for manifest_entry in &manifests {
+        changed.push(manifest_entry.path.as_os_str().as_bytes().to_vec());
     }
     let stand_in_path: &str = stand_ins.to_str().expect("stand-ins path text");
     let which: Output = run_with_environment(
@@ -815,11 +819,11 @@ fn starts_no_program_and_writes_nothing_with_a_path_of_stand_ins() {
             frames.extend_from_slice(frame(path.as_slice(), Some(workspace)).as_slice());
             continue;
         }
-        let entry: &Manifest = manifests
+        let chosen: &Manifest = manifests
             .iter()
             .find(|entry| return entry.path.as_os_str().as_bytes() == path.as_slice())
             .expect("a wanted path is a manifest of the fixture");
-        frames.extend_from_slice(frame(path.as_slice(), entry.content.as_deref()).as_slice());
+        frames.extend_from_slice(frame(path.as_slice(), chosen.content.as_deref()).as_slice());
     }
     let output: Output =
         run_with_environment(&work, &[], frames.as_slice(), folder.path(), stand_in_path);
