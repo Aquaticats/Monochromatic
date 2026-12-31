@@ -75,7 +75,7 @@ function luckyPaddingVector(): Uint8Array {
    */
   const initializationVector = new Uint8Array(
     INITIALIZATION_VECTOR_LENGTH,
-  ).fill(0xff,);
+  ).fill(0xFF,);
   new DataView(initializationVector.buffer,).setUint32(
     0,
     LUCKY_PADDING_VECTOR_PREFIX,
