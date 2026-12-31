@@ -33,7 +33,8 @@ Each session has:
   and KDE's database of applications where `kbuildsycoca6` is installed;
 - `kwin_wayland --virtual` with one screen of 1280 by 800 at 60 frames a second,
   at the display scale the test asks for through `HiddenKwin::start_at_output_scale`
-  (KWin's `kwinoutputconfig.json`),
+  (KWin 6 reads it from `kwinoutputconfig.json`,
+  KWin 5 from `--scale` with the logical size divided by it),
   no lock screen and no global shortcuts,
   and the `kwinrc` the test writes.
 

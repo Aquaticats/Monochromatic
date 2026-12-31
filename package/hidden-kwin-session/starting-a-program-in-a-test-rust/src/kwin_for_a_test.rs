@@ -195,8 +195,10 @@ const SCREEN_REFRESH_RATE_MILLIHERTZ: u32 = 60_000;
 ///     KWin's output configuration for one virtual screen at a chosen scale,
 ///     with placeholders for the screen's numbers and scale.
 /// Why:
-///     KWin's virtual backend reads the screen's scale from `kwinoutputconfig.json`;
+///     KWin 6's virtual backend reads the screen's scale from `kwinoutputconfig.json`;
 ///     its `--scale` option only multiplies the pixel size and leaves the scale at 1.
+///     KWin 5 applies `--scale` directly and ignores this file,
+///     so the started compositor gets both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -547,8 +549,23 @@ impl HiddenKwin {
         // ```ts
         // const kwin = spawn('kwin_wayland', ['--virtual', ...], { env, stdio: ['ignore', log, log] });
         // ```
-        let width = SCREEN_WIDTH.to_string();
-        let height = SCREEN_HEIGHT.to_string();
+        // What:     KWin's virtual backend treats `--width` and `--height` as logical pixels and multiplies them by
+        //           `--scale`; the stored output configuration keeps the requested physical mode and scale.
+        // Why:      KWin 5 applies `--scale` directly and ignores `kwinoutputconfig.json`;
+        //           KWin 6 multiplies the size but keeps the scale from the configuration.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const width = Math.round(SCREEN_WIDTH / outputScale);
+        // const height = Math.round(SCREEN_HEIGHT / outputScale);
+        // kwin.args(['--width', width, '--height', height, '--scale', outputScale]);
+        // ```
+        let output_scale_value = output_scale.unwrap_or(1.0);
+        let width_pixels = (f64::from(SCREEN_WIDTH) / output_scale_value).round() as u32;
+        let height_pixels = (f64::from(SCREEN_HEIGHT) / output_scale_value).round() as u32;
+        let width_argument = width_pixels.to_string();
+        let height_argument = height_pixels.to_string();
+        let scale_argument = output_scale_value.to_string();
         let kwin = session_command(&folder, &bus, "kwin_wayland")
             .env_remove("WAYLAND_DISPLAY")
             .args([
@@ -558,7 +575,14 @@ impl HiddenKwin {
                 "--socket",
                 DISPLAY,
             ])
-            .args(["--width", width.as_str(), "--height", height.as_str()])
+            .args([
+                "--width",
+                width_argument.as_str(),
+                "--height",
+                height_argument.as_str(),
+                "--scale",
+                scale_argument.as_str(),
+            ])
             .stdout(Stdio::from(log))
             .stderr(Stdio::from(second))
             .spawn()
