@@ -1,15 +1,6 @@
-//! What a file tells about each picture,
-//! kept as text and never kept as picture data.
+//! Dimensions and text stored for an embedded image.
+//! No pixel data is retained.
 
-/// Import the standard visual kind enum.
-use symphonia::core::meta::StandardVisualKey;
-/// Import the visual description symphonia reads from the metadata.
-use symphonia::core::meta::Visual;
-
-/// What a picture says about itself:
-/// its kind,
-/// format,
-/// pixels and byte count.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct PictureFacts {
     /// Plain English kind,
@@ -24,63 +15,6 @@ pub(crate) struct PictureFacts {
     pub(crate) height: Option<u32>,
     /// Size of the encoded picture data in bytes.
     pub(crate) bytes: usize,
-}
-
-/// Records every picture's text facts and drops its data at once.
-pub(crate) fn collect_pictures(
-    visuals: &[Visual],
-    pictures: &mut Vec<PictureFacts>,
-) {
-    for visual in visuals {
-        let kind = visual
-            .usage
-            .map(visual_usage_name)
-            .unwrap_or("Picture")
-            .to_string();
-        let format = match visual.media_type.as_deref() {
-            Some(media_type) => media_type_name(media_type),
-            None => "Unknown format".to_string(),
-        };
-        let (width, height) = match visual.dimensions {
-            Some(size) => (Some(size.width), Some(size.height)),
-            None => (None, None),
-        };
-        pictures.push(PictureFacts {
-            kind,
-            format,
-            width,
-            height,
-            bytes: visual.data.len(),
-        });
-    }
-}
-
-/// Names a visual kind in plain English;
-/// unknown kinds stay Picture.
-pub(crate) fn visual_usage_name(usage: StandardVisualKey) -> &'static str {
-    return match usage {
-        StandardVisualKey::FileIcon => "File icon",
-        StandardVisualKey::OtherIcon => "Other icon",
-        StandardVisualKey::FrontCover => "Front cover",
-        StandardVisualKey::BackCover => "Back cover",
-        StandardVisualKey::Leaflet => "Leaflet",
-        StandardVisualKey::Media => "Media",
-        StandardVisualKey::LeadArtistPerformerSoloist => "Lead artist",
-        StandardVisualKey::ArtistPerformer => "Artist",
-        StandardVisualKey::Conductor => "Conductor",
-        StandardVisualKey::BandOrchestra => "Band or orchestra",
-        StandardVisualKey::Composer => "Composer",
-        StandardVisualKey::Lyricist => "Lyricist",
-        StandardVisualKey::RecordingLocation => "Recording location",
-        StandardVisualKey::RecordingSession => "Recording session",
-        StandardVisualKey::Performance => "Performance",
-        StandardVisualKey::ScreenCapture => "Screen capture",
-        StandardVisualKey::Illustration => "Illustration",
-        StandardVisualKey::BandArtistLogo => "Band or artist logo",
-        StandardVisualKey::PublisherStudioLogo => "Publisher or studio logo",
-        StandardVisualKey::Other => "Other",
-        _ => "Picture",
-    };
 }
 
 /// Names a picture's media type in plain English.
@@ -105,4 +39,79 @@ pub(crate) fn media_type_name(media_type: &str) -> String {
         return "TIFF".to_string();
     }
     return media_type.to_string();
+}
+
+/// What:
+/// Obtain the dimensions of a JPEG,
+/// GIF,
+/// PNG,
+/// BMP or WebP without rendering it.
+/// Why:
+/// A truncated picture must not suppress the track's textual metadata.
+/// In TypeScript,
+/// `const { width, height } = readImageHeader(bytes) ?? {}`.
+pub(crate) fn dimensions(data: &[u8]) -> (Option<u32>, Option<u32>) {
+    let reader = image::ImageReader::new(std::io::Cursor::new(data));
+    if let Ok(known) = reader.with_guessed_format()
+        && let Ok((width, height)) = known.into_dimensions()
+    {
+        return (Some(width), Some(height));
+    }
+    return (None, None);
+}
+
+/// Interpret the APIC picture type shared with FLAC and the common APE cover types.
+pub(crate) fn kind_name(code: u8) -> &'static str {
+    return match code {
+        0 => "Other",
+        1 => "File icon",
+        2 => "Other icon",
+        3 => "Front cover",
+        4 => "Back cover",
+        5 => "Leaflet",
+        6 => "Media",
+        7 => "Lead artist",
+        8 => "Artist",
+        9 => "Conductor",
+        10 => "Band or orchestra",
+        11 => "Composer",
+        12 => "Lyricist",
+        13 => "Recording location",
+        14 => "Recording session",
+        15 => "Performance",
+        16 => "Screen capture",
+        18 => "Illustration",
+        19 => "Band or artist logo",
+        20 => "Publisher or studio logo",
+        _ => "Picture",
+    };
+}
+
+/// Retain the header facts,
+/// never the encoded artwork.
+pub(crate) fn add_picture(
+    facts: &mut crate::public_types::AudioFileFacts,
+    data: &[u8],
+    mime: &str,
+    role: u8,
+) {
+    if data.is_empty() || data.len() > crate::reading::VISUAL_BYTES_LIMIT {
+        return;
+    }
+    let (width, height) = dimensions(data);
+    let format = if mime.is_empty() {
+        image::guess_format(data).ok().map_or_else(
+            || return "Unknown format".to_string(),
+            |kind| return media_type_name(kind.to_mime_type()),
+        )
+    } else {
+        media_type_name(mime)
+    };
+    facts.pictures.push(PictureFacts {
+        kind: kind_name(role).to_string(),
+        format,
+        width,
+        height,
+        bytes: data.len(),
+    });
 }

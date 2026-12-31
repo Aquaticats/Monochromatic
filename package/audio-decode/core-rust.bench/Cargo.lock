@@ -94,13 +94,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "monochromatic-file-read-ahead"
-version = "0.1.0"
-dependencies = [
- "tracing",
-]
-
-[[package]]
 name = "monochromatic-speed-comparison-in-turns"
 version = "0.1.0-alpha.1"
 
@@ -493,8 +486,6 @@ dependencies = [
 name = "truepeak-core"
 version = "0.4.0"
 dependencies = [
- "monochromatic-file-read-ahead",
- "symphonia",
  "tracing",
 ]
 

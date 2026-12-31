@@ -21,7 +21,7 @@ package dev.monochromatic.musicplayer
 //
 // Two groups of functions are declared:
 //   - SMOKE-TEST probes that proved the cargo-ndk -> JNI toolchain on device: `nativePing`,
-//     `nativeOpusSelfTest`, `nativeSymphoniaSelfTest`, the decode benchmarks, and
+//     `nativeOpusSelfTest`, `nativeDecoderSelfTest`, the decode benchmarks, and
 //     `nativeOutputLatencyProbe`.
 //   - the REAL surface: the `nativeEngine*` create/load/transport/query/release calls `RustEngine`
 //     drives, and the decision-service calls `TruePeakGain`, `RustEngine` and the sweep make.
@@ -230,20 +230,11 @@ object NativeBridge {
      */
     external fun nativeOpusSelfTest(): Int
 
-    // What:     `external fun nativeSymphoniaSelfTest(): Int` is a JNI native function returning an
-    //           `Int` status code.
-    // Why:      Smoke test: exercise the symphonia decoder in the native library and report a
-    //           pass/fail code.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // declare function nativeSymphoniaSelfTest(): number;
-    // ```
-    /**
-     * Defines native symphonia self test behavior for this music-player component; the TypeScript-oriented notes
-     * above explain its call shape and effects.
-     */
-    external fun nativeSymphoniaSelfTest(): Int
+    // What: Run the shared decoder on a synthetic WAVE file in the loaded JNI library.
+    // Why: A working native link must produce actual sample values on the device.
+    // In TypeScript, `declare function nativeDecoderSelfTest(): number`.
+    /** Returns one when the embedded decoder returns the expected samples. */
+    external fun nativeDecoderSelfTest(): Int
 
     // What:     `external fun nativeDecodeBenchmark(path: String): Double` is a JNI native function
     //           taking a `String` file `path` and returning a `Double` (64-bit float). Sibling

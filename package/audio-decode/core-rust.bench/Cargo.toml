@@ -18,7 +18,7 @@ monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-tu
 # The old reader and decoder are test controls only.
 opus = { workspace = true }
 symphonia = { workspace = true, features = ["all"] }
-truepeak-core = { path = "../../music-player/truepeak-core", version = "=0.4.0", features = ["held-container"] }
+truepeak-core = { path = "../../music-player/truepeak-core", version = "=0.4.0" }
 
 # Compare optimized code with the settings of both players.
 [profile.release]

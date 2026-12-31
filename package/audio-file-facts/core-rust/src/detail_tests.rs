@@ -6,24 +6,10 @@ use crate::words::{
     average_bit_rate,
     channels_text,
     clean_text,
-    codec_bit_depth_kind,
-    codec_display_name,
     format_display_name,
     format_time,
     human_size,
 };
-use symphonia::core::codecs::audio::well_known::{
-    CODEC_ID_AAC,
-    CODEC_ID_FLAC,
-    CODEC_ID_PCM_F32LE,
-    CODEC_ID_PCM_S24LE,
-};
-use symphonia::core::meta::{
-    RawTag,
-    RawTagSubField,
-    Tag,
-};
-
 /// The apps' number and text words are used as they stand.
 #[test]
 fn words_match_the_apps() {
@@ -74,7 +60,9 @@ fn words_match_the_apps() {
     for (short_name, expected) in demuxers {
         assert_eq!(format_display_name(short_name, None), expected);
     }
-    assert_eq!(codec_display_name(CODEC_ID_OPUS), "Opus");
+    let opus = include_bytes!("../../../music-player/desktop-app/fixture/tone.opus");
+    let facts = read_facts(std::io::Cursor::new(opus.as_slice()), None).expect("Opus details");
+    assert_eq!(facts.format_name, "Opus");
 }
 
 /// The app duration wins over the header and sets the average bit rate.
@@ -170,10 +158,38 @@ fn line_breaks_depend_on_standing_below() {
 /// Bit depth shows only for codecs that have one and float PCM says so.
 #[test]
 fn bit_depth_only_for_codecs_with_one() {
-    assert_eq!(codec_bit_depth_kind(CODEC_ID_FLAC), Some(false));
-    assert_eq!(codec_bit_depth_kind(CODEC_ID_AAC), None);
-    assert_eq!(codec_bit_depth_kind(CODEC_ID_PCM_S24LE), Some(false));
-    assert_eq!(codec_bit_depth_kind(CODEC_ID_PCM_F32LE), Some(true));
+    use std::io::Cursor;
+    let flac = include_bytes!("../../../music-player/desktop-app/fixture/seek.flac");
+    let aac = include_bytes!("../../../music-player/desktop-app/fixture/tone.aac.m4a");
+    let integer = read_facts(Cursor::new(flac.as_slice()), None).expect("24-bit FLAC");
+    assert_eq!(
+        (integer.bits_per_sample, integer.float_bits),
+        (Some(24), false)
+    );
+    let lossy = read_facts(Cursor::new(aac.as_slice()), None).expect("AAC-LC");
+    assert_eq!(lossy.bits_per_sample, None);
+    for (format, bits, is_float) in [(1_u16, 24_u16, false), (3, 32, true)] {
+        let width = bits / 8;
+        let mut data = b"RIFF".to_vec();
+        data.extend_from_slice(&(36 + u32::from(width)).to_le_bytes());
+        data.extend_from_slice(b"WAVEfmt ");
+        data.extend_from_slice(&16u32.to_le_bytes());
+        data.extend_from_slice(&format.to_le_bytes());
+        data.extend_from_slice(&1u16.to_le_bytes());
+        let rate = 48_000u32;
+        data.extend_from_slice(&rate.to_le_bytes());
+        data.extend_from_slice(&(rate * u32::from(width)).to_le_bytes());
+        data.extend_from_slice(&width.to_le_bytes());
+        data.extend_from_slice(&bits.to_le_bytes());
+        data.extend_from_slice(b"data");
+        data.extend_from_slice(&u32::from(width).to_le_bytes());
+        data.resize(data.len() + usize::from(width) + usize::from(width % 2), 0);
+        let pcm = read_facts(Cursor::new(data), None).expect("PCM");
+        assert_eq!(
+            (pcm.bits_per_sample, pcm.float_bits),
+            (Some(u32::from(bits)), is_float)
+        );
+    }
     let mut facts = empty_facts();
     facts.format_name = "FLAC".to_string();
     facts.bits_per_sample = Some(32);
@@ -214,37 +230,20 @@ fn id3v1_fills_only_empty_labels() {
 /// iTunes comments go to Other tags and subfields of placed tags do not.
 #[test]
 fn itunes_comments_and_subfields_are_placed() {
-    let itunes_raw = RawTag::new_with_sub_fields(
+    let mut records = Vec::new();
+    crate::tags::add_described(
+        &mut records,
         "COMM",
         "normalized",
-        vec![
-            RawTagSubField::new("LANGUAGE", "eng"),
-            RawTagSubField::new("SHORT_DESCRIPTION", "iTunNORM"),
-        ]
-        .into_boxed_slice(),
+        &[("LANGUAGE", "eng"), ("SHORT_DESCRIPTION", "iTunNORM")],
     );
-    let itunes_tag = Tag::new_std(
-        itunes_raw,
-        StandardTag::Comment("normalized".to_string().into()),
-    );
-    let normal_raw = RawTag::new_with_sub_fields(
+    crate::tags::add_described(
+        &mut records,
         "COMM",
         "hello",
-        vec![
-            RawTagSubField::new("LANGUAGE", "eng"),
-            RawTagSubField::new("SHORT_DESCRIPTION", "note"),
-        ]
-        .into_boxed_slice(),
+        &[("LANGUAGE", "eng"), ("SHORT_DESCRIPTION", "note")],
     );
-    let normal_tag = Tag::new_std(normal_raw, StandardTag::Comment("hello".to_string().into()));
-    let unknown_raw = RawTag::new_with_sub_fields(
-        "CUSTOM",
-        "value",
-        vec![RawTagSubField::new("FIELD", "subvalue")].into_boxed_slice(),
-    );
-    let unknown_tag = Tag::new(unknown_raw);
-    let mut records = Vec::new();
-    crate::tags::collect_tags(&[itunes_tag, normal_tag, unknown_tag], false, &mut records);
+    crate::tags::add_described(&mut records, "CUSTOM", "value", &[("FIELD", "subvalue")]);
     let mut facts = empty_facts();
     facts.format_name = "MP3".to_string();
     facts.tag_records = records;
@@ -278,16 +277,8 @@ fn itunes_comments_and_subfields_are_placed() {
 fn tempo_and_key_raw_names_stand_under_release() {
     let mut facts = empty_facts();
     facts.format_name = "FLAC".to_string();
-    facts.tag_records.push(record("TEMPO", "92", None));
-    facts.tag_records.push(record("KEY", "D minor", None));
-    let mut tags: Vec<symphonia::core::meta::Tag> = Vec::new();
-    for tag in facts.tag_records.iter().cloned() {
-        tags.push(symphonia::core::meta::Tag::new(
-            symphonia::core::meta::RawTag::new(tag.raw_key, tag.raw_text),
-        ));
-    }
-    facts.tag_records.clear();
-    crate::tags::collect_tags(&tags, false, &mut facts.tag_records);
+    crate::tags::add_text(&mut facts.tag_records, "TEMPO", "92");
+    crate::tags::add_text(&mut facts.tag_records, "KEY", "D minor");
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(
@@ -306,12 +297,9 @@ fn tempo_and_key_raw_names_stand_under_release() {
 /// not Other tags.
 #[test]
 fn url_raw_name_stands_under_links_and_numbers() {
-    let tags = vec![symphonia::core::meta::Tag::new(
-        symphonia::core::meta::RawTag::new("URL", "https://example.org/song"),
-    )];
     let mut facts = empty_facts();
     facts.format_name = "FLAC".to_string();
-    crate::tags::collect_tags(&tags, false, &mut facts.tag_records);
+    crate::tags::add_text(&mut facts.tag_records, "URL", "https://example.org/song");
     finalize_facts(&mut facts);
     let groups = ordered_groups(Some(&facts), &app());
     assert_eq!(
@@ -324,41 +312,26 @@ fn url_raw_name_stands_under_links_and_numbers() {
 /// The same cue sheet with no whole-number duration still drops its lead-out.
 #[test]
 fn lead_out_at_a_fractional_end_is_left_out() {
-    use symphonia::core::meta::{
-        Chapter,
-        ChapterGroup,
-        ChapterGroupItem,
-    };
-    use symphonia::core::units::Time;
-    // 8,160,001 samples at 44,100 Hz is the end; Symphonia time for it is just before that end.
-    let end_nanos: u64 = 8_160_001 * 1_000_000_000 / 44_100;
-    let secs = (end_nanos / 1_000_000_000) as i64;
-    let nanos = (end_nanos % 1_000_000_000) as u32;
-    let mut items: Vec<ChapterGroupItem> = Vec::new();
-    for start_secs in [0, 60, 150] {
-        items.push(ChapterGroupItem::Chapter(Chapter {
-            start_time: Time::try_new(start_secs, 0).expect("whole seconds"),
-            end_time: None,
-            start_byte: None,
-            end_byte: None,
-            tags: Vec::new(),
-            visuals: Vec::new(),
-        }));
+    use crate::chapter_facts::ChapterFacts;
+    // The lead-out rounds down to a whole nanosecond before the actual fractional end.
+    let frames = 8_160_001_u64;
+    let rate = 44_100;
+    let end_nanos = frames * 1_000_000_000 / rate;
+    let mut facts = empty_facts();
+    facts.duration_secs = Some(frames as f64 / rate as f64);
+    for start_secs in [150.0, 0.0, end_nanos as f64 / 1_000_000_000.0, 60.0] {
+        facts.chapters.push(ChapterFacts {
+            start_secs,
+            title: None,
+        });
     }
-    items.push(ChapterGroupItem::Chapter(Chapter {
-        start_time: Time::try_new(secs, nanos).expect("the fractional end"),
-        end_time: None,
-        start_byte: None,
-        end_byte: None,
-        tags: Vec::new(),
-        visuals: Vec::new(),
-    }));
-    let group = ChapterGroup {
-        items,
-        tags: Vec::new(),
-        visuals: Vec::new(),
-    };
-    let mut chapters: Vec<crate::chapter_facts::ChapterFacts> = Vec::new();
-    crate::chapter_facts::collect_chapters(&group, Some(8_160_001.0 / 44_100.0), &mut chapters);
-    assert_eq!(chapters.len(), 3);
+    finalize_facts(&mut facts);
+    assert_eq!(
+        facts
+            .chapters
+            .iter()
+            .map(|chapter| return chapter.start_secs)
+            .collect::<Vec<_>>(),
+        [0.0, 60.0, 150.0]
+    );
 }

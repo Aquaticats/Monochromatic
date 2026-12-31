@@ -51,7 +51,7 @@ path = "src/lib.rs"
 [features]
 service = ["dep:arc-swap", "dep:aes-gcm", "dep:getrandom", "dep:sha2", "dep:sysinfo", "dep:twox-hash"]
 fingerprint = ["dep:twox-hash"]
-held-container = ["dep:monochromatic-file-read-ahead", "dep:symphonia"]
+held-container = ["dep:monochromatic-file-read-ahead", "dep:monochromatic-audio-decode"]
 
 [dev-dependencies]
 # The hang limit and waits every test uses (package/waiting-in-tests/core-rust).
@@ -74,8 +74,8 @@ tracing = { workspace = true }
 # A file read into memory ahead of its reader, for the held-container helpers.
 monochromatic-file-read-ahead = { path = "../../file-read-ahead/core-rust", version = "=0.1.0", optional = true }
 
-# The demuxers and container headers the held-container helpers read.
-symphonia = { workspace = true, features = ["all"], optional = true }
+# Read the moving picture flag and clock without decoding any audio.
+monochromatic-audio-decode = { path = "../../audio-decode/core-rust", version = "=0.1.0", optional = true }
 
 # Atomic snapshot pointer that publishes a new gain-table snapshot without a concurrency lock
 # (src/gains_of_tracks_held_in_memory.rs, behind `service`).
@@ -110,7 +110,6 @@ aes-gcm = ">=0.11.1"
 arc-swap = ">=1.9.5"
 getrandom = ">=0.4.4"
 sha2 = ">=0.11.3"
-symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "bf59f2eeb47fe2271f881ff28a7eb8f1fa32bcc1" }
 sysinfo = { version = ">=0.40.5", default-features = false }
 tracing = ">=0.1.45"
 twox-hash = { version = ">=2.1.5", default-features = false }

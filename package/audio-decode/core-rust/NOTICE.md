@@ -11,6 +11,10 @@ The port uses the version 3 or later option.
   copyright (c) 2003-2008 The FFmpeg Project.
 - `libavformat/matroska.c`,
   copyright (c) 2003-2004 The FFmpeg project.
+- `libavformat/aacdec.c`,
+  copyright (c) 2008 Michael Niedermayer and 2009 Robert Swain.
+- `libavcodec/adts_header.c`,
+  copyright (c) 2003 Fabrice Bellard and Michael Niedermayer.
 - `libavformat/mp3dec.c` and `libavformat/id3v2.c`,
   copyright (c) 2003 Fabrice Bellard.
 - `libavformat/oggdec.c`,

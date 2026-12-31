@@ -161,6 +161,23 @@ const extraNotices: NoticeSection[] = [];
  */
 const decoderDirectory = join(repository, 'package', 'audio-decode', 'core-rust',);
 /**
+ File details retains a small set of MPL-licensed types and name tables under the release tag.
+ */
+const metadataDirectory = join(repository, 'package', 'audio-file-facts', 'core-rust',);
+/**
+ Both platforms need the license even after the upstream crates leave the dependency graph.
+ */
+const metadataEntries = await Promise.all([
+  readTextFile({ path: join(metadataDirectory, 'NOTICE.md',), },),
+  readTextFile({ path: join(metadataDirectory, 'LICENSES', 'MPL-2.0.txt',), },),
+],);
+extraNotices.push({
+  heading: 'File details',
+  entries: metadataEntries.map(function entry(text,) {
+    return { text, };
+  },),
+},);
+/**
  Source license texts for local adaptations and upstream notices that Cargo can group away.
  */
 const decoderGrants = [
@@ -274,7 +291,7 @@ if (options.product === 'desktop') {
     intro: [
       "This file lists the licenses of Music Player and of every third-party component built into the program: the program's own license, the typeface and icons it draws with, the Rust standard library, and every Rust crate (library) compiled into it. `music-player --licenses` prints the same text.",
       '',
-      `Music Player is licensed under the GNU Lesser General Public License, version 3 or later. The program is built with the Slint user interface toolkit, which this project uses under the Slint Royalty-free Desktop, Mobile, and Web Applications License, version 2.0, one of the three licenses Slint offers. Its text, and the crates it covers, are in the Slint section below; the Licenses page in Settings shows the "Made with Slint" widget that license asks for. The complete source code of each release is the repository tree at its tag (https://github.com/Aquaticats/Monochromatic, tag music-player-v${programVersion}), and the source of every crate below is published on crates.io under the name and version given, except Symphonia, whose source is the fork https://github.com/Aquaticat/Symphonia (D195).`,
+      `Music Player is licensed under the GNU Lesser General Public License, version 3 or later. The program is built with the Slint user interface toolkit, which this project uses under the Slint Royalty-free Desktop, Mobile, and Web Applications License, version 2.0, one of the three licenses Slint offers. Its text, and the crates it covers, are in the Slint section below; the Licenses page in Settings shows the "Made with Slint" widget that license asks for. The complete source code of each release is the repository tree at its tag (https://github.com/Aquaticats/Monochromatic, tag music-player-v${programVersion}), including the locally adapted audio crates. The File details notice identifies the files adapted from https://github.com/Aquaticat/Symphonia (D195). The remaining registry crates are published on crates.io under the names and versions listed.`,
       '',
       "One notice file covers the programs for every platform, so it also names crates that only another platform's program contains.",
     ],
@@ -312,7 +329,7 @@ else {
     intro: [
       "This file lists the licenses of Music Player for Android and of every third-party component built into the app: the app's own license, the icons it draws, the Android libraries it includes, the Rust standard library and every Rust crate (library) compiled into its native library (libmusicplayer_native.so). The app carries the same text as assets/THIRD-PARTY-LICENSES.txt inside the APK.",
       '',
-      `Music Player is licensed under the GNU Lesser General Public License, version 3 or later. The complete source code of each release is the repository tree at its tag (https://github.com/Aquaticats/Monochromatic, tag music-player-v${programVersion}); the source of every crate below is published on crates.io under the name and version given, except Symphonia, whose source is the fork https://github.com/Aquaticat/Symphonia (D195), and UniFFI, whose source is https://github.com/mozilla/uniffi-rs, and the Android libraries are published on Google's Maven repository and Maven Central under the coordinates given.`,
+      `Music Player is licensed under the GNU Lesser General Public License, version 3 or later. The complete source code of each release is the repository tree at its tag (https://github.com/Aquaticats/Monochromatic, tag music-player-v${programVersion}), including the locally adapted audio crates. The File details notice identifies the files adapted from https://github.com/Aquaticat/Symphonia (D195). UniFFI comes from https://github.com/mozilla/uniffi-rs. The remaining registry crates are published on crates.io. Android libraries are available from Google's Maven repository and Maven Central under the coordinates given.`,
     ],
     projectLicenses,
     extraNotices,
