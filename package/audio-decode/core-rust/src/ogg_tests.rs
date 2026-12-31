@@ -20,6 +20,10 @@ const END: u8 = 4;
 const CONTINUE: u8 = 1;
 const SERIAL: u32 = 47;
 const FIRST_AUDIO: u32 = 2;
+// Fixed byte offsets from RFC 3533 section 6.
+const VERSION_BYTE: usize = 4;
+const SERIAL_BYTE: usize = 14;
+const CRC_BYTE: usize = 22;
 // RFC 7845 section 5.2, a vendor length and a comment count both equal to zero.
 const TAGS: &[u8] = b"OpusTags\0\0\0\0\0\0\0\0";
 // A single 20 ms frame in RFC 6716 configuration 31 with the CELT silence flag.
@@ -45,17 +49,24 @@ fn make_page(
     bytes.extend(position.to_le_bytes());
     bytes.extend(SERIAL.to_le_bytes());
     bytes.extend(sequence.to_le_bytes());
-    let checksum_offset = bytes.len();
     bytes.extend(0u32.to_le_bytes());
     bytes.push(u8::try_from(laces.len()).expect("one page"));
     bytes.extend_from_slice(laces);
     bytes.extend_from_slice(body);
-    let crc = page::checksum(&[&bytes]).to_le_bytes();
-    bytes[checksum_offset..checksum_offset + crc.len()].copy_from_slice(&crc);
+    update_checksum(&mut bytes);
     return bytes;
 }
 
-/// Each one-segment packet in a page must fit in a non-continuation lace.
+/// Recompute the checksum after changing one field so no unrelated guard rejects it.
+fn update_checksum(bytes: &mut [u8]) {
+    let field = CRC_BYTE..CRC_BYTE + size_of::<u32>();
+    bytes[field.clone()].fill(0);
+    let crc = page::checksum(&[bytes]).to_le_bytes();
+    bytes[field].copy_from_slice(&crc);
+}
+
+/// One Ogg segment.
+/// A full segment will continue onto the following page.
 fn one(
     flags: u8,
     position: i64,
@@ -66,14 +77,18 @@ fn one(
     return make_page(flags, position, sequence, &[size], body);
 }
 
-fn identification(skip: u16) -> Vec<u8> {
+fn id_packet(skip: u16) -> Vec<u8> {
     // Version one, stereo, original rate unspecified, output gain minus one dB.
     let mut payload = b"OpusHead\x01\x02".to_vec();
     payload.extend(skip.to_le_bytes());
     payload.extend(0u32.to_le_bytes());
     payload.extend((-256i16).to_le_bytes());
     payload.push(0);
-    return one(BEGIN, 0, 0, &payload);
+    return payload;
+}
+
+fn identification(skip: u16) -> Vec<u8> {
+    return one(BEGIN, 0, 0, &id_packet(skip));
 }
 
 fn headers(skip: u16) -> Vec<u8> {
@@ -184,31 +199,50 @@ fn pre_skip_can_cross_pages_and_final_padding_can_cover_whole_packets() {
 
 #[test]
 fn rejects_bad_header_flags_versions_checksum_and_identification_data() {
+    // Use a fully valid payload and second page. Each change isolates one rejection.
+    let complete = id_packet(0);
+    let with_tags = |mut bytes: Vec<u8>| {
+        bytes.extend(one(0, 0, 1, TAGS));
+        return bytes;
+    };
+    assert!(OpusReader::open(with_tags(identification(0)).as_slice()).is_ok());
     for flags in [0, BEGIN | CONTINUE, BEGIN | END, BEGIN | 0x80] {
-        let bytes = one(flags, 0, 0, b"OpusHead");
+        let bytes = with_tags(one(flags, 0, 0, &complete));
         assert!(OpusReader::open(bytes.as_slice()).is_err());
     }
-    // Change one byte of a valid ID page without updating its checksum.
-    let mut corrupt = headers(0);
-    let signature = b"OggS";
-    for index in [0, signature.len(), 27 + 1] {
-        corrupt[index] ^= 1;
-        assert!(OpusReader::open(corrupt.as_slice()).is_err());
-        corrupt[index] ^= 1;
+    for index in [0, VERSION_BYTE, CRC_BYTE] {
+        let mut first = identification(0);
+        first[index] ^= 1;
+        if index != CRC_BYTE {
+            update_checksum(&mut first);
+        }
+        assert!(OpusReader::open(with_tags(first).as_slice()).is_err());
     }
     let incomplete = vec![0; usize::from(u8::MAX)];
     for bytes in [
         make_page(BEGIN, 0, 0, &[], &[]),
         one(BEGIN, -1, 0, &incomplete),
-        one(BEGIN, 1, 0, b"OpusHead"),
+        one(BEGIN, 1, 0, &complete),
         one(BEGIN, 0, 0, b"bad ID"),
         make_page(BEGIN, 0, 0, &[1, 1], b"ab"),
     ] {
-        assert!(OpusReader::open(bytes.as_slice()).is_err());
+        assert!(OpusReader::open(with_tags(bytes).as_slice()).is_err());
     }
     // A valid family-one two-channel mapping needs a different channel routing API.
     let multichannel = b"OpusHead\x01\x02\0\0\0\0\0\0\0\0\x01\x01\x01\x00\x01";
     let error = OpusHeader::parse(multichannel).expect_err("unsupported mapping");
+    assert_eq!(error.kind(), ErrorKind::Unsupported);
+}
+
+#[test]
+fn an_interleaved_stream_cannot_supply_the_next_page() {
+    let mut audio = one(END, i64::from(DURATION), FIRST_AUDIO, SILENCE);
+    audio[SERIAL_BYTE] ^= 1;
+    update_checksum(&mut audio);
+    let mut data = headers(0);
+    data.extend(audio);
+    let mut reader = OpusReader::open(data.as_slice()).expect("valid headers");
+    let error = reader.next_packet().expect_err("different stream serial");
     assert_eq!(error.kind(), ErrorKind::Unsupported);
 }
 
