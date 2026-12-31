@@ -751,10 +751,12 @@ fn undo_chooses_the_chosen_song_again_at_its_stopped_second_paused() {
         "flow-undo-chosen",
         &[("a.flac", "tone.flac"), ("b.flac", "tone.wav")],
     );
-    rig.open();
     let chosen = rig.root.join("a.flac");
-    rig.controller.handle_command(Command::SelectIndex(0));
-    rig.controller.handle_command(Command::Play);
+    rig.controller.handle_command(Command::OpenRoot {
+        root: rig.root.clone(),
+        select: Some(chosen.clone()),
+        play: true,
+    });
     rig.controller.handle_command(Command::Seek(0.5));
     let stored = crate::refresh_test_support::TempTree::new("flow-undo-chosen-store");
     let away = stored.path("a.flac");
@@ -786,10 +788,12 @@ fn undo_chooses_the_chosen_song_again_at_its_stopped_second_paused() {
 #[test]
 fn undo_chooses_a_restored_song_under_its_new_name() {
     let mut rig = Rig::new("flow-undo-renamed", &[("a.flac", "tone.flac")]);
-    rig.open();
     let chosen = rig.root.join("a.flac");
-    rig.controller.handle_command(Command::SelectIndex(0));
-    rig.controller.handle_command(Command::Play);
+    rig.controller.handle_command(Command::OpenRoot {
+        root: rig.root.clone(),
+        select: Some(chosen.clone()),
+        play: false,
+    });
     rig.controller.handle_command(Command::Seek(0.5));
     let stored = crate::refresh_test_support::TempTree::new("flow-undo-renamed-store");
     let away = stored.path("a.flac");
@@ -817,11 +821,13 @@ fn undo_of_a_song_that_was_not_chosen_leaves_the_music_alone() {
         "flow-undo-other",
         &[("a.flac", "tone.flac"), ("b.flac", "tone.wav")],
     );
-    rig.open();
     let playing = rig.root.join("a.flac");
     let other = rig.root.join("b.flac");
-    rig.controller.handle_command(Command::SelectIndex(0));
-    rig.controller.handle_command(Command::Play);
+    rig.controller.handle_command(Command::OpenRoot {
+        root: rig.root.clone(),
+        select: Some(playing.clone()),
+        play: true,
+    });
     rig.controller.handle_command(Command::Seek(0.5));
     let stored = crate::refresh_test_support::TempTree::new("flow-undo-other-store");
     let away = stored.path("b.flac");
