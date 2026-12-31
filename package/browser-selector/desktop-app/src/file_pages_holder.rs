@@ -64,6 +64,25 @@ use std::process::ExitCode;
 /// function main(): 0 | 1;
 /// ```
 fn main() -> ExitCode {
+    // What:     `std::env::args_os()` walks the command line as the operating system holds it; `.nth(1)` takes the
+    //           first argument after the program's own name as an `Option`, "a value or nothing"; `.as_deref()`
+    //           lends the text inside; `Some(std::ffi::OsStr::new("--version"))` is "there is a value and it is
+    //           those bytes".
+    // Why:      The version is printed without reading the pipe or holding any page.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.argv[2] === '--version') { console.log(`${name} ${version}`); return 0; }
+    // ```
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--version")) {
+        // `println!` prints a line on standard output; `env!("CARGO_PKG_VERSION")` is the package's version,
+        // read while the program is compiled; the `!` marks a macro, code that writes code.
+        println!(
+            "monochromatic-browser-selector-file-pages-holder {}",
+            env!("CARGO_PKG_VERSION")
+        );
+        return ExitCode::SUCCESS;
+    }
     // What:     `match holding_file_pages::run()` picks a branch for the outcome: `Ok(())` is the clean end
     //           when the pipe closed; `Err(error)` is a broken conversation.
     // Why:      The server ends its helper by closing the pipe, which is no failure.

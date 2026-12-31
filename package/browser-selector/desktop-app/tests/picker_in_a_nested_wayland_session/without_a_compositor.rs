@@ -242,8 +242,7 @@ fn the_open_mode_says_that_an_application_is_not_registered() {
 /// ```ts
 /// const HELPER_PROGRAM = import.meta.env.CARGO_BIN_EXE;
 /// ```
-const HELPER_PROGRAM: &str =
-    env!("CARGO_BIN_EXE_monochromatic-browser-selector-file-pages-holder");
+const HELPER_PROGRAM: &str = env!("CARGO_BIN_EXE_monochromatic-browser-selector-file-pages-holder");
 
 /// What:
 ///     Each released program prints its own name and the package's version for `--version`,
@@ -333,9 +332,7 @@ fn each_program_prints_its_name_and_the_package_version() {
         assert_eq!(String::from_utf8_lossy(&answered.stderr), "");
     }
     // `.read_dir(&folder).count()` counts the folder's entries; `usize` is the count's type (not `u32` or `u64`).
-    let entries = std::fs::read_dir(&folder)
-        .expect("list the folder")
-        .count();
+    let entries = std::fs::read_dir(&folder).expect("list the folder").count();
     assert_eq!(entries, 0, "a version question wrote a file");
     let _ = std::fs::remove_dir_all(&folder);
 }
