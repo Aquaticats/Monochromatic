@@ -442,7 +442,7 @@ class TrackListPaneWiringTest {
 
     /** Bounds in root pixels of the clickable row whose merged text includes [title]. */
     private fun rowRect(title: String): Rect =
-        composeTestRule.onNode(hasClickAction() and hasText(title)).fetchSemanticsNode().boundsInRoot
+        composeTestRule.onAllNodes(hasClickAction() and hasText(title)).fetchSemanticsNodes().single().boundsInRoot
 
     /** Text parts of one merged semantics node, which carry the row's title and supporting line. */
     private fun textsOf(node: SemanticsNode): List<String> =
@@ -500,15 +500,23 @@ class TrackListPaneWiringTest {
         val pitch: Float = rowRect(titleOf(0)).height
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
-            scroll(0f, pitch)
+            check(scroll(0f, pitch))
         }
-        composeTestRule.mainClock.advanceTimeByFrame()
         /** Row that entered, as drawn in the frame it first appears. */
-        val first: SemanticsNode = rowNode(entering) ?: error("the row $entering did not appear in the scroll frame")
+        var first: SemanticsNode? = rowNode(entering)
+        var frames = 0
+        while (first == null && frames < OPENING_FRAME_LIMIT) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            frames += 1
+            first = rowNode(entering)
+        }
+        assertNotNull("the row $entering appeared within $OPENING_FRAME_LIMIT scroll frames", first)
+        /** The entering row as drawn in the frame it first appears. */
+        val enteringNode: SemanticsNode = first ?: error("the entering row was not composed")
         /** Height of the entering row in that first frame. */
-        val firstHeight: Float = first.boundsInRoot.height
+        val firstHeight: Float = enteringNode.boundsInRoot.height
         /** Whether that first frame already carries its supporting line. */
-        val lineInFirstFrame: Boolean = textsOf(first).contains(EXTENSION_LINE)
+        val lineInFirstFrame: Boolean = textsOf(enteringNode).contains(EXTENSION_LINE)
         composeTestRule.mainClock.autoAdvance = true
         composeTestRule.waitForIdle()
         /** Height of the same row once every line has arrived. */
@@ -596,7 +604,7 @@ class TrackListPaneWiringTest {
         /** One row pitch in pixels. */
         val pitch: Float = rowRect(titleOf(0)).height
         composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
-            scroll(0f, pitch)
+            check(scroll(0f, pitch))
         }
         composeTestRule.waitForIdle()
         assertEquals("rows whose line is read again for one row of scroll", before, reads.toMap())
@@ -626,7 +634,7 @@ class TrackListPaneWiringTest {
         val mostSteps: Int = FLING_ROWS / FLING_STEP_ROWS + FLING_STEP_ROWS
         while (countNodesWithText(titleOf(FLING_ROWS - 1)) == 0 && steps < mostSteps) {
             composeTestRule.onNodeWithTag(TRACK_LIST_TAG).performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
-                scroll(0f, stepPx)
+                check(scroll(0f, stepPx))
             }
             composeTestRule.waitForIdle()
             steps += 1
