@@ -12,6 +12,10 @@ and the planning page
 [at which stage of Slint's compiler the generator reads a `.slint` file][stage-page].
 No file of the trial branch was changed.
 
+A later measurement of the same two lists,
+splitting each frame into its steps and thread CPU time,
+is in [what a frame of a fling costs][frame-costs].
+
 ## The answer
 
 On a scroll step that moves the first visible row,
@@ -380,3 +384,5 @@ and any change to the trial branch or the player's shipping code.
 [stable-counts-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/counts-stable-row-keys.csv
 [emulator-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/emulator-fling-rounds.csv
 [ratio-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/emulator-fling-ratios.csv
+
+[frame-costs]: music-player-what-a-frame-of-each-list-costs-2026-12-31.md
