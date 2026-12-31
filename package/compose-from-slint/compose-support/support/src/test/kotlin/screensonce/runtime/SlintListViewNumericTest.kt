@@ -65,14 +65,14 @@ import androidx.compose.ui.Modifier
 // ```
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-// What: `androidx.compose.ui.focus.focusable` makes a row a focus stop.
+// What: `androidx.compose.foundation.focusable` makes a row a focus stop.
 // Why: the row in focus must exist as a user focus target.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { focusable } from '@compose/ui/focus';
+// import { focusable } from '@compose/foundation';
 // ```
-import androidx.compose.ui.focus.focusable
+import androidx.compose.foundation.focusable
 // What: `androidx.compose.ui.graphics.Color` fills test rows.
 // Why: rows are visible rectangles in the rendered frame.
 //
