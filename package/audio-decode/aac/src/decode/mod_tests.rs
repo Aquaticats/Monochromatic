@@ -1,4 +1,6 @@
-    use super::*;
+use crate::config::aot;
+use super::channel::MAX_PREDICTORS;
+use super::Element;
 
     #[test]
     fn allocate_only_the_history_the_profile_reads() {

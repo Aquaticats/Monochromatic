@@ -28,6 +28,7 @@
 )]
 
 use crate::config::Pce;
+use super::layout_channel_sniffing::sniff_channel_order;
 
 pub const TYPE_SCE: u8 = 0;
 pub const TYPE_CPE: u8 = 1;
@@ -218,313 +219,32 @@ fn height_extension(
 }
 
 // AVChannel numbers (bit index in the channel mask).
-const FL: i16 = 0;
-const FR: i16 = 1;
-const FC: i16 = 2;
-const LFE: i16 = 3;
-const BL: i16 = 4;
-const BR: i16 = 5;
-const FLC: i16 = 6;
-const FRC: i16 = 7;
-const BC: i16 = 8;
-const SL: i16 = 9;
-const SR: i16 = 10;
-const TC: i16 = 11;
-const TFL: i16 = 12;
-const TFC: i16 = 13;
-const TFR: i16 = 14;
-const TBL: i16 = 15;
-const TBC: i16 = 16;
-const TBR: i16 = 17;
-const LFE2: i16 = 35;
-const TSL: i16 = 36;
-const TSR: i16 = 37;
-const BFC: i16 = 38;
-const BFL: i16 = 39;
-const BFR: i16 = 40;
-const NONE: i16 = -1;
-const UNUSED: i16 = 0x400;
-
-/// Speaker assignment per height layer and position group.
-const CHANNEL_MAP: [[[i16; 6]; 4]; 3] = [
-    [
-        [FC, FLC, FRC, FL, FR, NONE],
-        [UNUSED, SL, SR, NONE, NONE, NONE],
-        [UNUSED, SL, SR, BL, BR, BC],
-        [LFE, LFE2, NONE, NONE, NONE, NONE],
-    ],
-    [
-        [TFC, NONE, NONE, TFL, TFR, NONE],
-        [UNUSED, TSL, TSR, NONE, NONE, TC],
-        [UNUSED, NONE, NONE, TBL, TBR, TBC],
-        [NONE, NONE, NONE, NONE, NONE, NONE],
-    ],
-    [
-        [BFC, NONE, NONE, BFL, BFR, NONE],
-        [NONE, NONE, NONE, NONE, NONE, NONE],
-        [NONE, NONE, NONE, NONE, NONE, NONE],
-        [NONE, NONE, NONE, NONE, NONE, NONE],
-    ],
-];
-
-const LAYOUT_22POINT2: u64 = (1 << FL)
-    | (1 << FR)
-    | (1 << FC)
-    | (1 << LFE)
-    | (1 << BL)
-    | (1 << BR)
-    | (1 << FLC)
-    | (1 << FRC)
-    | (1 << BC)
-    | (1 << SL)
-    | (1 << SR)
-    | (1 << TC)
-    | (1 << TFL)
-    | (1 << TFC)
-    | (1 << TFR)
-    | (1 << TBL)
-    | (1 << TBC)
-    | (1 << TBR)
-    | (1u64 << LFE2)
-    | (1u64 << TSL)
-    | (1u64 << TSR)
-    | (1u64 << BFC)
-    | (1u64 << BFL)
-    | (1u64 << BFR);
-
-#[derive(Clone, Copy)]
-struct E2c {
-    av_position: u64,
-    syn_ele: u8,
-    elem_id: u8,
-    aac_position: u8,
-}
-
-const E2C_ZERO: E2c = E2c {
-    av_position: 0,
-    syn_ele: 0,
-    elem_id: 0,
-    aac_position: 0,
-};
-
-fn bit(ch: i16) -> u64 {
-    if ch < 0 {
-        return u64::MAX;
-    } else {
-        return 1u64 << ch;
-    }
-}
-
-fn count_paired_channels(
-    map: &[Tag],
-    pos: u8,
-    current: usize,
-) -> i32 {
-    let (mut n, mut first_cpe, mut sce_parity) = (0i32, false, false);
-    for row in &map[current..] {
-        if row.pos != pos {
-            break;
-        }
-        if row.syn_ele == TYPE_CPE {
-            if sce_parity {
-                if pos == POS_FRONT && !first_cpe {
-                    sce_parity = false;
-                } else {
-                    return -1;
-                }
-            }
-            n += 2;
-            first_cpe = true;
-        } else {
-            n += 1;
-            sce_parity ^= pos != POS_LFE;
-        }
-    }
-    if sce_parity && pos == POS_FRONT && first_cpe {
-        return -1;
-    }
-    return n;
-}
-
-fn assign_pair(
-    e2c: &mut [E2c],
-    map: &[Tag],
-    off: usize,
-    left: u64,
-    right: u64,
-    pos: u8,
-    layout: &mut u64,
-) -> usize {
-    if map[off].syn_ele == TYPE_CPE {
-        e2c[off] = E2c {
-            av_position: left | right,
-            syn_ele: TYPE_CPE,
-            elem_id: map[off].id,
-            aac_position: pos,
-        };
-        if e2c[off].av_position != u64::MAX {
-            *layout |= e2c[off].av_position;
-        }
-        return 1;
-    } else {
-        e2c[off] = E2c {
-            av_position: left,
-            syn_ele: TYPE_SCE,
-            elem_id: map[off].id,
-            aac_position: pos,
-        };
-        e2c[off + 1] = E2c {
-            av_position: right,
-            syn_ele: TYPE_SCE,
-            elem_id: map[off + 1].id,
-            aac_position: pos,
-        };
-        if left != u64::MAX {
-            *layout |= left;
-        }
-        if right != u64::MAX {
-            *layout |= right;
-        }
-        return 2;
-    }
-}
-
-/// Returns Err(()) for FFmpeg's "-1" (layout cannot be sniffed).
-fn assign_channels(
-    e2c: &mut [E2c],
-    map: &[Tag],
-    layout: &mut u64,
-    layer: usize,
-    pos: u8,
-    current: &mut usize,
-) -> Result<(), ()> {
-    let mut i = *current;
-    let mut nb = count_paired_channels(map, pos, i);
-    if !(0..=5).contains(&nb) {
-        return Ok(());
-    }
-    let cm = &CHANNEL_MAP[layer][(pos - 1) as usize];
-    if pos == POS_LFE {
-        let mut j = 0;
-        while nb > 0 {
-            if cm[j] == NONE {
-                return Err(());
-            }
-            e2c[i] = E2c {
-                av_position: bit(cm[j]),
-                syn_ele: map[i].syn_ele,
-                elem_id: map[i].id,
-                aac_position: pos,
-            };
-            *layout |= e2c[i].av_position;
-            i += 1;
-            j += 1;
-            nb -= 1;
-        }
-        *current = i;
-        return Ok(());
-    }
-    while nb & 1 == 1 {
-        if cm[0] == NONE {
-            return Err(());
-        }
-        if cm[0] == UNUSED {
-            break;
-        }
-        e2c[i] = E2c {
-            av_position: bit(cm[0]),
-            syn_ele: map[i].syn_ele,
-            elem_id: map[i].id,
-            aac_position: pos,
-        };
-        *layout |= e2c[i].av_position;
-        i += 1;
-        nb -= 1;
-    }
-    let mut j = if pos != POS_SIDE && nb <= 3 { 3 } else { 1 };
-    while nb >= 2 {
-        if cm[j] == NONE || cm[j + 1] == NONE {
-            return Err(());
-        }
-        i += assign_pair(e2c, map, i, bit(cm[j]), bit(cm[j + 1]), pos, layout);
-        j += 2;
-        nb -= 2;
-    }
-    while nb & 1 == 1 {
-        if cm[5] == NONE {
-            return Err(());
-        }
-        e2c[i] = E2c {
-            av_position: bit(cm[5]),
-            syn_ele: map[i].syn_ele,
-            elem_id: map[i].id,
-            aac_position: pos,
-        };
-        *layout |= e2c[i].av_position;
-        i += 1;
-        nb -= 1;
-    }
-    if nb != 0 {
-        return Err(());
-    }
-    *current = i;
-    return Ok(());
-}
-
-/// FFmpeg's `sniff_channel_order`:
-/// reorders `map` (non-CC rows) into output
-/// order and returns the channel mask (0 = unknown order,
-/// keep PCE order).
-fn sniff_channel_order(map: &mut [Tag]) -> u64 {
-    let tags = map.len();
-    let mut e2c = vec![E2C_ZERO; tags.max(1) * 2 + 8];
-    let mut layout = 0u64;
-    let mut i = 0usize;
-    let mut n = 0usize;
-    while n < 3 && i < tags {
-        for pos in [POS_FRONT, POS_SIDE, POS_BACK, POS_LFE] {
-            if assign_channels(&mut e2c, map, &mut layout, n, pos, &mut i).is_err() {
-                return 0;
-            }
-        }
-        n += 1;
-    }
-    let total = i;
-    let mut order_n = i;
-    if layout == LAYOUT_22POINT2 {
-        e2c.swap(2, 0);
-        e2c.swap(2, 1);
-        e2c.swap(6, 2);
-        e2c.swap(4, 3);
-        e2c.swap(6, 4);
-        e2c.swap(7, 6);
-        e2c.swap(9, 8);
-        e2c.swap(11, 10);
-        e2c.swap(12, 11);
-    } else {
-        loop {
-            let mut next_n = 0;
-            for k in 1..order_n {
-                if e2c[k - 1].av_position > e2c[k].av_position {
-                    e2c.swap(k - 1, k);
-                    next_n = k;
-                }
-            }
-            order_n = next_n;
-            if order_n == 0 {
-                break;
-            }
-        }
-    }
-    for k in 0..total {
-        map[k] = Tag {
-            syn_ele: e2c[k].syn_ele,
-            id: e2c[k].elem_id,
-            pos: e2c[k].aac_position,
-        };
-    }
-    return layout;
-}
+pub(super) const FL: i16 = 0;
+pub(super) const FR: i16 = 1;
+pub(super) const FC: i16 = 2;
+pub(super) const LFE: i16 = 3;
+pub(super) const BL: i16 = 4;
+pub(super) const BR: i16 = 5;
+pub(super) const FLC: i16 = 6;
+pub(super) const FRC: i16 = 7;
+pub(super) const BC: i16 = 8;
+pub(super) const SL: i16 = 9;
+pub(super) const SR: i16 = 10;
+pub(super) const TC: i16 = 11;
+pub(super) const TFL: i16 = 12;
+pub(super) const TFC: i16 = 13;
+pub(super) const TFR: i16 = 14;
+pub(super) const TBL: i16 = 15;
+pub(super) const TBC: i16 = 16;
+pub(super) const TBR: i16 = 17;
+pub(super) const LFE2: i16 = 35;
+pub(super) const TSL: i16 = 36;
+pub(super) const TSR: i16 = 37;
+pub(super) const BFC: i16 = 38;
+pub(super) const BFL: i16 = 39;
+pub(super) const BFR: i16 = 40;
+pub(super) const NONE: i16 = -1;
+pub(super) const UNUSED: i16 = 0x400;
 
 /// The resolved output configuration.
 #[derive(Debug, Clone, Default)]
