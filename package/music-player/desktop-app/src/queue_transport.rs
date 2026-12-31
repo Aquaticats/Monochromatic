@@ -108,6 +108,7 @@ impl Queue {
             // if (pos + 1 < this.order.length) { this.pos = pos + 1; return this.order[pos + 1]; }
             // ```
             if pos + 1 < self.order.len() {
+                self.drop_pending_shuffle();
                 self.pos = Some(pos + 1);
                 return Some(self.order.at(pos + 1));
             }
@@ -120,7 +121,7 @@ impl Queue {
             // const pick = this.pickNextShuffle(this.order[pos]);
             // ```
             let current = self.order.at(pos);
-            let pick = self.pick_next_shuffle(current);
+            let pick = self.take_shuffle_pick(current);
             // What:     `self.order.push(pick); self.pos = Some(self.order.len() - 1);`. Append
             //           the pick to the history and point the cursor at it.
             // Why:      The history grows by one; the new track is current.
@@ -266,8 +267,8 @@ impl Queue {
         if self.mode == PlaybackMode::ShufflePage || self.mode == PlaybackMode::ShuffleAll {
             if pos + 1 >= self.order.len() {
                 let current = self.order.at(pos);
-                let pick = self.pick_next_shuffle(current);
-                self.order.push(pick);
+                let pick = self.prefetch_next_shuffle(current);
+                return Some(pick);
             }
             return Some(self.order.at(pos + 1));
         }
@@ -350,6 +351,7 @@ impl Queue {
     /// rewindScope(): number | null { if (!this.order.length) return null; this.pos = this.sequentialStart; return this.order[this.pos]; }
     /// ```
     pub fn rewind_scope(&mut self) -> Option<usize> {
+        self.drop_pending_shuffle();
         if self.order.is_empty() {
             return None;
         }
@@ -386,6 +388,7 @@ impl Queue {
     /// }
     /// ```
     pub fn prev(&mut self) -> Option<usize> {
+        self.drop_pending_shuffle();
         // What:     `let pos = self.pos?;`. The `?` operator on the `Option<usize>` cursor:
         //           unwraps `Some(p)` to `p`, or returns `None` from `prev` immediately when
         //           the cursor is `None`.

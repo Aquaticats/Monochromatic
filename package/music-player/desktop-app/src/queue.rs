@@ -215,6 +215,13 @@ pub struct Queue {
     /// private cycleStart: number;
     /// ```
     cycle_start: usize,
+    /// A shuffle pick drawn for a peek and not yet committed to the history.
+    pending_shuffle: Option<usize>,
+    /// Whether `pending_shuffle` starts a new cycle when committed.
+    pending_starts_cycle: bool,
+    /// The random state before `pending_shuffle` was drawn,
+    /// restored when the pick is dropped.
+    pending_rng_before: u64,
 }
 
 /// What:
@@ -314,6 +321,9 @@ impl Queue {
             // cycleStart: 0,
             // ```
             cycle_start: 0,
+            pending_shuffle: None,
+            pending_starts_cycle: false,
+            pending_rng_before: 0,
         };
     }
 
@@ -814,6 +824,8 @@ impl Queue {
         self.order = PlayOrder::default();
         self.pos = None;
         self.page_scope = Scope::default();
+        self.pending_shuffle = None;
+        self.pending_starts_cycle = false;
         drop_elsewhere(tracks, index);
     }
 
@@ -945,7 +957,11 @@ impl Queue {
             return;
         }
         self.page_scope = valid;
-        if self.mode == PlaybackMode::ShufflePage || self.mode == PlaybackMode::ShuffleAll {
+        if self.mode == PlaybackMode::ShufflePage {
+            self.drop_pending_shuffle();
+            return;
+        }
+        if self.mode == PlaybackMode::ShuffleAll {
             return;
         }
         let current = self.current_index();
@@ -1042,7 +1058,10 @@ impl Queue {
                 // ```ts
                 // if (p >= 0) this.pos = p;
                 // ```
-                Some(p) => self.pos = Some(p),
+                Some(p) => {
+                    self.drop_pending_shuffle();
+                    self.pos = Some(p);
+                }
                 // What:     `None => self.rebuild_scope_order(Some(track))`. Another page:
                 //           rebuild the scope around the clicked track.
                 // Why:      Switch playback to the clicked track's page.

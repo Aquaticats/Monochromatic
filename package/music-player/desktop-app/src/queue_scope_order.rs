@@ -252,7 +252,7 @@ impl Queue {
     ///   return remaining[Number(this.nextRand() % BigInt(remaining.length))];
     /// }
     /// ```
-    pub(super) fn pick_next_shuffle(
+    pub(super) fn draw_next_shuffle(
         &mut self,
         current: usize,
     ) -> usize {
@@ -284,15 +284,16 @@ impl Queue {
         }
         played.sort_unstable();
         played.dedup();
+        let mut starts_cycle: bool = false;
         if played.len() == scope.len() {
-            // What:     `self.cycle_start = self.order.len();`. The new cycle starts after the history.
-            // Why:      every track of the scope has played once; only the current one is left out of the next draw.
+            // What:     mark that this draw starts a fresh cycle; move the boundary when it is committed.
+            // Why:      dropping an uncommitted peek must leave the cycle boundary where it was.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // cycleStart = history.length; played = [scope.placeOf(current)];
+            // startsCycle = true; played = [scope.placeOf(current)];
             // ```
-            self.cycle_start = self.order.len();
+            starts_cycle = true;
             // `into_iter().collect()` turns "a place or nothing" into a list of zero or one.
             played = scope.place_of(current).into_iter().collect();
             if played.len() == scope.len() {
@@ -321,7 +322,52 @@ impl Queue {
             }
             place += 1;
         }
-        return scope.at(place);
+        let pick: usize = scope.at(place);
+        self.pending_shuffle = Some(pick);
+        self.pending_starts_cycle = starts_cycle;
+        return pick;
+    }
+
+    /// Return the next shuffle pick for a peek,
+    /// drawing it once and keeping it until `advance` takes it.
+    pub(super) fn prefetch_next_shuffle(
+        &mut self,
+        current: usize,
+    ) -> usize {
+        if let Some(pick) = self.pending_shuffle {
+            return pick;
+        }
+        let before: u64 = self.rng_state;
+        let pick: usize = self.draw_next_shuffle(current);
+        self.pending_rng_before = before;
+        return pick;
+    }
+
+    /// Take the pending shuffle pick,
+    /// moving the cycle boundary only for a pick that starts a new cycle.
+    pub(super) fn take_shuffle_pick(
+        &mut self,
+        current: usize,
+    ) -> usize {
+        let pick: usize = match self.pending_shuffle {
+            Some(pending) => pending,
+            None => self.draw_next_shuffle(current),
+        };
+        self.pending_shuffle = None;
+        if self.pending_starts_cycle {
+            self.cycle_start = self.order.len();
+        }
+        self.pending_starts_cycle = false;
+        return pick;
+    }
+
+    /// Forget an uncommitted peek and restore the random state it consumed.
+    pub(super) fn drop_pending_shuffle(&mut self) {
+        if self.pending_shuffle.is_some() {
+            self.rng_state = self.pending_rng_before;
+        }
+        self.pending_shuffle = None;
+        self.pending_starts_cycle = false;
     }
 
     /// What:
@@ -350,6 +396,7 @@ impl Queue {
         &mut self,
         anchor: Option<usize>,
     ) {
+        self.drop_pending_shuffle();
         // What:     `if self.tracks.is_empty() { self.order = Vec::new(); self.pos = None; return; }`.
         //           Empty queue: no order, no cursor.
         // Why:      Nothing to play; guard the index math below.
