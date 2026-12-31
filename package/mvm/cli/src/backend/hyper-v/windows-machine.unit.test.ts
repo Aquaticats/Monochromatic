@@ -27,6 +27,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Disposable home and runtime folder
 
@@ -45,12 +46,7 @@ const SCRATCH = await mkdtemp(join(
   'mvm-hyperv-win-machine-',
 ),);
 
-const SHORT_RUNTIME = await mkdtemp(join(
-  homedir(),
-  'temp',
-  'agent',
-  'mwm-',
-),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 
 const home = join(
   SCRATCH,

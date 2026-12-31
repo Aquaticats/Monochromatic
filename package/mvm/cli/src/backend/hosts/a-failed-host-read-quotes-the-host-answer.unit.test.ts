@@ -5,11 +5,8 @@
  */
 
 import {
-  mkdir,
-  mkdtemp,
   writeFile,
 } from 'node:fs/promises';
-import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
 import {
@@ -21,6 +18,7 @@ import {
 import { readHostNoteFiles, } from '../../../dist/final/node/index.mjs';
 import { withEnv, } from './fixture.host-note-stand-in.ts';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 /**
  Longest fixed standard error the stand-in writes, above the excerpt's two ends.
@@ -46,22 +44,7 @@ const FAILING_SSH = [
 /**
  Short runtime folder a socket path fits in.
  */
-const SHORT_RUNTIME = await (async function makeShortRuntime(): Promise<string> {
-  await mkdir(
-    join(
-      homedir(),
-      'temp',
-      'agent',
-    ),
-    { recursive: true, },
-  );
-  return await mkdtemp(join(
-    homedir(),
-    'temp',
-    'agent',
-    'hf-',
-  ),);
-})();
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 
 await describe({
   name: 'a failed host read quotes the host answer',
