@@ -640,6 +640,7 @@ export component AppWindow inherits Window {
             ring-place: root.folder-ring-place;
             ring-tick: root.folder-ring-tick;
             active: !root.unfolded;
+            reduced-motion: root.reduced-motion;
             wants-focus: root.focus-request == 1;
             focus-tick: root.focus-tick;
             select-folder(name) => { root.select-folder(name); }
@@ -746,6 +747,7 @@ export component AppWindow inherits Window {
             ring-place: root.folder-ring-place;
             ring-tick: root.folder-ring-tick;
             active: root.unfolded;
+            reduced-motion: root.reduced-motion;
             wants-focus: root.focus-request == 1;
             focus-tick: root.focus-tick;
             select-folder(name) => { root.select-folder(name); }

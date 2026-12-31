@@ -74,6 +74,12 @@ export global PickerLayout {
     name-count(generation) => {
         return 0;
     }
+    // New scroll offset of the rail, from the top and positive down, that shows the first through last letter in view whole.
+    // Takes the names scroll offset and view height, the line width and heading height, the rail's offset, height and cell height.
+    pure callback rail-offset(length, length, length, length, int, length, length, length) -> length;
+    rail-offset(scroll, view, line-width, heading-height, generation, offset, height, cell-height) => {
+        return offset;
+    }
 }
 
 // Where the picker's names are scrolled to, for the logs and the tests. The picker on screen writes it.
@@ -114,11 +120,29 @@ export component FolderPickerPane inherits Rectangle {
     in property <bool> wants-focus: false;
     // Changes when the Rust side asks for focus (Alt+1).
     in property <int> focus-tick: 0;
+    // The system asks for less motion (D172), so the rail jumps instead of gliding.
+    in property <bool> reduced-motion: false;
     // Number of name rows that fit the pane, for the page keys.
     callback page-rows(int);
     // Fired when the list gains keyboard focus, so the ring can start on a folder.
     callback focused();
 
+    // Height of one rail cell, shared by the rail's drawing and the follow rule's drawn positions.
+    property <length> rail-cell-height: 48px;
+    // True while the next rail move stands in place at once, such as when the picker opens.
+    property <bool> rail-snap: true;
+    // How long the rail glides: none when it stands at once or the system asks for less motion, else the player's short motion.
+    property <duration> rail-glide: root.rail-snap || root.reduced-motion || root.rail-holds > 0 ? 0ms : Theme.motion-enter;
+    // Count of fingers or mouse buttons currently pressed on the rail.
+    property <int> rail-holds: 0;
+    // True while the pointer on the rail moved far enough to be a drag rather than a tap.
+    property <bool> rail-dragged: false;
+    // True when letters in view changed while the rail was held and the rail still has to catch up.
+    property <bool> rail-pending: false;
+    // Pointer position at the start of a rail drag, in window pixels.
+    property <length> rail-drag-start-y: 0px;
+    // Rail content offset at the start of a rail drag.
+    property <length> rail-drag-start-content-y: 0px;
     // Cell the user last tapped on the rail; empty until a tap and cleared when the current folder changes.
     property <string> tapped-cell: "";
     // Cell the rail circles: a pending tap wins, otherwise the current folder's cell, so a tapped letter shows as
@@ -160,7 +184,41 @@ export component FolderPickerPane inherits Rectangle {
     changed generation => {
         if (root.opens-later) {
             root.opens-later = false;
+            root.rail-snap = true;
             root.request-scroll(root.current-cell);
+        }
+        root.follow-rail();
+    }
+
+    // Moves the rail in the shortest way that shows every letter in view whole, or expects to catch up after a held pointer.
+    function follow-rail() {
+        if (!root.active) {
+            return;
+        }
+        if (root.rail-holds > 0) {
+            root.rail-pending = true;
+            return;
+        }
+        let wanted = PickerLayout.rail-offset(
+            root.scrolled,
+            names-flick.height,
+            root.line-width,
+            root.heading-height,
+            PickerLayout.generation,
+            -rail.content-y,
+            rail.height,
+            root.rail-cell-height);
+        if (-rail.content-y != wanted) {
+            rail.content-y = -wanted;
+        }
+        root.rail-snap = false;
+        root.rail-pending = false;
+    }
+
+    changed active => {
+        if (root.active) {
+            root.rail-snap = true;
+            root.follow-rail();
         }
     }
     changed ring-tick => {
@@ -248,21 +306,30 @@ export component FolderPickerPane inherits Rectangle {
             if (PickerLayout.pending) {
                 root.opens-later = true;
             } else {
+                root.rail-snap = true;
                 root.request-scroll(root.current-cell);
+                root.follow-rail();
             }
         }
     }
 
-    // Rail column: one 48 px target per cell with a 32 px circle behind the current cell.
+    // Rail column: one 48 px target per cell with a 32 px circle behind the current cell. Its pointer drag runs in the cell
+    // targets so a press held on the rail is known at once; the wheel still scrolls this flickable.
     rail := Flickable {
         x: 0px;
         width: 48px;
         height: root.height;
+        interactive: false;
         content-width: self.width;
         content-height: rail-column.preferred-height;
+        // The rail's own moves glide over the player's short motion, and stand at once while opening, dragging or with less motion.
+        animate content-y {
+            duration: root.rail-glide;
+            easing: ease-out;
+        }
         rail-column := VerticalLayout {
             for cell in root.cells: Rectangle {
-                height: 48px;
+                height: root.rail-cell-height;
                 // D28: a hairline between writing systems, so a Latin M and a Cyrillic M never read as one cell. It spans the
                 // 32 px circle's width and sits on the cell's top edge, so cells keep their 48 px height.
                 if cell.section-start : Rectangle {
@@ -307,9 +374,38 @@ export component FolderPickerPane inherits Rectangle {
                     accessible-checkable: true;
                     accessible-checked: cell.key == root.shown-cell;
                     mouse-cursor: pointer;
+                    pointer-event(event) => {
+                        let held-button = event.button == PointerEventButton.left || event.touch-finger-id != 0;
+                        if (event.kind == PointerEventKind.down && held-button) {
+                            root.rail-holds += 1;
+                            root.rail-dragged = false;
+                            root.rail-drag-start-y = self.absolute-position.y + self.mouse-y;
+                            root.rail-drag-start-content-y = rail.content-y;
+                        } else if (event.kind == PointerEventKind.move && root.rail-holds > 0) {
+                            let window-y = self.absolute-position.y + self.mouse-y;
+                            let moved = window-y - root.rail-drag-start-y;
+                            if (abs(moved) > 4px) {
+                                root.rail-dragged = true;
+                            }
+                            if (root.rail-dragged) {
+                                rail.content-y = max(
+                                    rail.height - rail.content-height,
+                                    min(0px, root.rail-drag-start-content-y + moved));
+                            }
+                        } else if ((event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) && root.rail-holds > 0) {
+                            root.rail-holds -= 1;
+                            if (root.rail-holds == 0 && root.rail-pending) {
+                                root.follow-rail();
+                            }
+                        }
+                    }
                     clicked => {
+                        if (root.rail-dragged) {
+                            return;
+                        }
                         root.tapped-cell = cell.key;
                         root.request-scroll(cell.key);
+                        root.follow-rail();
                     }
                 }
             }
@@ -359,11 +455,15 @@ export component FolderPickerPane inherits Rectangle {
             height: root.height;
             content-width: self.width;
             content-height: root.active ? PickerLayout.content-height(root.line-width, root.heading-height, PickerLayout.generation) + root.bottom-inset : 16px;
-            // The picker on screen publishes where its names are scrolled to.
+            // The picker on screen publishes where its names are scrolled to, and the rail follows the letters in view.
             changed content-y => {
                 if (root.active) {
                     FolderLayout.scroll-y = self.content-y;
+                    root.follow-rail();
                 }
+            }
+            changed height => {
+                root.follow-rail();
             }
             for slot in root.built-count: name-row := Rectangle {
                 // The row this slot shows. A slot is reused as the names scroll, so it shows a different row over time.

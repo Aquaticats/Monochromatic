@@ -57,6 +57,8 @@ mod data;
 mod drawn;
 /// Where every row sits.
 mod flow;
+/// Where the letter rail scrolls to show the letters in view (D206).
+mod rail_follow;
 /// The width of each name.
 mod widths;
 
