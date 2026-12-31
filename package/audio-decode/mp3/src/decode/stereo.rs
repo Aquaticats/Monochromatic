@@ -180,45 +180,61 @@ fn is_table_v1() -> &'static [[f32; 7]; 2] {
     ///     Building it once avoids repeated transcendental calls and keeps one shared table.
     static T: OnceLock<[[f32; 7]; 2]> = OnceLock::new();
     // What: return the already-built table, or build it on the first call.
-    // Why: `get_or_init` runs the closure only once even if two threads arrive together.
-    return T.get_or_init(|| {
-        // What: start every entry of both rows at zero.
-        // Why: the loop fills both rows; the fixed array needs an initial value.
-        let mut t = [[0f32; 7]; 2];
-        // What: walk the seven legal MPEG-1 intensity positions.
-        // Why: each position sets one left gain and the mirrored right gain.
-        for i in 0..7 {
-            // What: compute the left gain for position i, special-casing position 6 to 1.0.
-            // Why: position 6 is `tan(pi/2)` which has no finite value,
-            // and its meaning is "all left, nothing right".
-            let v = if i == 6 {
-                // What: use full left gain at position 6.
-                // Why: the limiting ratio f/(1+f) approaches 1 there.
-                1.0
-            } else {
-                // What: form the angle `i * pi / 12` in double precision.
-                // Why: the tangent comes from sine over cosine,
-                // and double precision keeps the rounded gain matching the reference.
-                let angle = i as f64 * std::f64::consts::PI / 12.0;
-                // What: compute `f = sin(angle) / cos(angle)`, the tangent.
-                // Why: the ISO panning formula uses `tan(p * pi / 12)`.
-                let f = angle.dsin() / angle.dcos();
-                // What: narrow `f / (1 + f)` from double to single precision.
-                // Why: the table is stored as `f32` to multiply `f32` spectrum lines.
-                (f / (1.0 + f)) as f32
-            };
-            // What: store the left gain for position i.
-            // Why: row 0 is the left channel's multiplier.
-            t[0][i] = v;
-            // What: store the same gain as the right channel at mirrored position `6 - i`.
-            // Why: `L(i) = R(6 - i)`,
-            // so one loop fills both rows.
-            t[1][6 - i] = v;
-        }
-        // What: return the filled table as the cell's value.
-        // Why: `OnceLock` needs the built value to hand to every caller.
-        t
-    });
+    // Why: `get_or_init` runs the builder only once even if two threads arrive together.
+    return T.get_or_init(build_is_table_v1);
+}
+
+/// Build the MPEG-1 intensity panning table once for [`is_table_v1`].
+///
+/// What:
+///     `fn build_is_table_v1() -> [[f32; 7]; 2]` returns the two rows of seven panning gains.
+///     Its sibling `is_table_lsf` builds the MPEG-2/2.5 table;
+///     this one covers MPEG-1's seven positions.
+/// Why:
+///     `OnceLock::get_or_init` takes a plain function path instead of a closure,
+///     so the construction code sits in a named function that explains itself at its own declaration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buildIsTableV1(): Float32Array[] { return buildTable(); }
+/// ```
+fn build_is_table_v1() -> [[f32; 7]; 2] {
+    // What: start every entry of both rows at zero.
+    // Why: the loop fills both rows; the fixed array needs an initial value.
+    let mut t = [[0f32; 7]; 2];
+    // What: walk the seven legal MPEG-1 intensity positions.
+    // Why: each position sets one left gain and the mirrored right gain.
+    for i in 0..7 {
+        // What: compute the left gain for position i, special-casing position 6 to 1.0.
+        // Why: position 6 is `tan(pi/2)` which has no finite value,
+        // and its meaning is "all left, nothing right".
+        let v = if i == 6 {
+            // What: use full left gain at position 6.
+            // Why: the limiting ratio f/(1+f) approaches 1 there.
+            1.0
+        } else {
+            // What: form the angle `i * pi / 12` in double precision.
+            // Why: the tangent comes from sine over cosine,
+            // and double precision keeps the rounded gain matching the reference.
+            let angle = i as f64 * std::f64::consts::PI / 12.0;
+            // What: compute `f = sin(angle) / cos(angle)`, the tangent.
+            // Why: the ISO panning formula uses `tan(p * pi / 12)`.
+            let f = angle.dsin() / angle.dcos();
+            // What: narrow `f / (1 + f)` from double to single precision.
+            // Why: the table is stored as `f32` to multiply `f32` spectrum lines.
+            (f / (1.0 + f)) as f32
+        };
+        // What: store the left gain for position i.
+        // Why: row 0 is the left channel's multiplier.
+        t[0][i] = v;
+        // What: store the same gain as the right channel at mirrored position `6 - i`.
+        // Why: `L(i) = R(6 - i)`,
+        // so one loop fills both rows.
+        t[1][6 - i] = v;
+    }
+    // What: return the filled table as the cell's value.
+    // Why: `OnceLock` needs the built value to hand to every caller.
+    t
 }
 
 /// MPEG-2 intensity panning (ISO 13818-3 2.4.3.2):
@@ -260,39 +276,56 @@ fn is_table_lsf() -> &'static [[[f32; 32]; 2]; 2] {
     static T: OnceLock<[[[f32; 32]; 2]; 2]> = OnceLock::new();
     // What: return the built table, building it on first use.
     // Why: `OnceLock::get_or_init` keeps the initialization single and thread-safe.
-    return T.get_or_init(|| {
-        // What: start the 2-by-2-by-32 table all zero.
-        // Why: the loop below fills every position and channel slot.
-        let mut t = [[[0f32; 32]; 2]; 2];
-        // What: walk all 32 possible position values.
-        // Why: each position has a pair of gains under each of the two step sizes.
-        for i in 0..32 {
-            // What: walk the two `intensity_scale` rows, index j = 0 or 1.
-            // Why: the two rows differ only in the step exponent: `2^(-1/4)` versus `2^(-1/2)`.
-            for (j, tj) in t.iter_mut().enumerate() {
-                // What: compute the negative exponent `-(j + 1) * ((i + 1) / 2)`.
-                // Why: the attenuation grows by one step every two positions,
-                // and the step size is one quarter or one half in the exponent.
-                // Gotcha: the integer division on `(i + 1) >> 1` performs the format's ceil-like pairing of positions.
-                let e = -((j as i32 + 1) * ((i as i32 + 1) >> 1));
-                // What: turn that exponent into `2^(e/4)` using the sixteenth-power helper.
-                // Why: `exp2_16(4 * e)` is `2^(e/4)`, and casting narrows it once to `f32`.
-                let f = crate::powers::exp2_16(4 * e) as f32;
-                // What: test whether position i is odd.
-                // Why: an odd position attenuates the left channel and an even position attenuates the right.
-                let k = i & 1;
-                // What: store the attenuated gain in the channel that is attenuated for this parity.
-                // Why: odd k = 1 attenuates channel 0 (left), so `k ^ 1` selects 0 when k = 1 and 1 when k = 0.
-                tj[k ^ 1][i] = f;
-                // What: store full gain 1.0 in the other channel.
-                // Why: only one channel is attenuated at each position in MPEG-2 intensity stereo.
-                tj[k][i] = 1.0;
-            }
+    return T.get_or_init(build_is_table_lsf);
+}
+
+/// Build the MPEG-2/2.5 intensity panning table once for [`is_table_lsf`].
+///
+/// What:
+///     `fn build_is_table_lsf() -> [[[f32; 32]; 2]; 2]` returns the 2-by-2-by-32 table indexed by step row,
+///     channel and position.
+///     Its sibling `build_is_table_v1` builds the seven-position MPEG-1 table;
+///     this one covers MPEG-2's 32 possible position codes.
+/// Why:
+///     `OnceLock::get_or_init` takes a plain function path instead of a closure,
+///     so the construction loop lives in a named function with its own explanation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function buildIsTableLsf(): Float32Array[][][] { return buildTable(); }
+/// ```
+fn build_is_table_lsf() -> [[[f32; 32]; 2]; 2] {
+    // What: start the 2-by-2-by-32 table all zero.
+    // Why: the loop below fills every position and channel slot.
+    let mut t = [[[0f32; 32]; 2]; 2];
+    // What: walk all 32 possible position values.
+    // Why: each position has a pair of gains under each of the two step sizes.
+    for i in 0..32 {
+        // What: walk the two `intensity_scale` rows, index j = 0 or 1.
+        // Why: the two rows differ only in the step exponent: `2^(-1/4)` versus `2^(-1/2)`.
+        for (j, tj) in t.iter_mut().enumerate() {
+            // What: compute the negative exponent `-(j + 1) * ((i + 1) / 2)`.
+            // Why: the attenuation grows by one step every two positions,
+            // and the step size is one quarter or one half in the exponent.
+            // Gotcha: the integer division on `(i + 1) >> 1` performs the format's ceil-like pairing of positions.
+            let e = -((j as i32 + 1) * ((i as i32 + 1) >> 1));
+            // What: turn that exponent into `2^(e/4)` using the sixteenth-power helper.
+            // Why: `exp2_16(4 * e)` is `2^(e/4)`, and casting narrows it once to `f32`.
+            let f = crate::powers::exp2_16(4 * e) as f32;
+            // What: test whether position i is odd.
+            // Why: an odd position attenuates the left channel and an even position attenuates the right.
+            let k = i & 1;
+            // What: store the attenuated gain in the channel that is attenuated for this parity.
+            // Why: odd k = 1 attenuates channel 0 (left), so `k ^ 1` selects 0 when k = 1 and 1 when k = 0.
+            tj[k ^ 1][i] = f;
+            // What: store full gain 1.0 in the other channel.
+            // Why: only one channel is attenuated at each position in MPEG-2 intensity stereo.
+            tj[k][i] = 1.0;
         }
-        // What: return the filled table as the cell's value.
-        // Why: every later caller borrows this shared table.
-        t
-    });
+    }
+    // What: return the filled table as the cell's value.
+    // Why: every later caller borrows this shared table.
+    t
 }
 
 /// Undo M/S on `idx` lines (no-op unless `ms`).
@@ -340,6 +373,129 @@ fn ms_lines(
         // Why: this is the inverse of the encoder's `S = (L - R) / sqrt(2)`.
         r[i] = (m - s) * INV_SQRT2;
     }
+}
+
+/// Map one stored intensity position and its band's illegal value to a pair of panning gains.
+///
+/// What:
+///     `fn pan(lsf, scalefac_compress, sf, illegal) -> Option<(f32, f32)>` returns the left and right gains
+///     for position `sf` in the table the frame's version and `scalefac_compress` low bit select,
+///     or `None` when the position means "not intensity".
+///     `lsf` is true for MPEG-2/2.5,
+///     `scalefac_compress` is the right channel's 9-bit field whose low bit selects the MPEG-2 step,
+///     `sf` is the stored scalefactor value,
+///     and `illegal` is that band's all-ones field value.
+/// Why:
+///     Both the short and long band walks need the same version-dependent table lookup;
+///     a named function lets both pass their state in arguments instead of capturing it in a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pan(lsf: boolean, scalefacCompress: number, sf: number, illegal: number): [number, number] | undefined {
+///   if (lsf) { const t = isTableLsf()[scalefacCompress & 1]; return sf < 32 && sf !== illegal ? [t[0][sf], t[1][sf]] : undefined; }
+///   const t = isTableV1(); return sf < 7 ? [t[0][sf], t[1][sf]] : undefined;
+/// }
+/// ```
+fn pan(
+    lsf: bool,
+    scalefac_compress: u16,
+    sf: u8,
+    illegal: u8,
+) -> Option<(f32, f32)> {
+    // What: use the MPEG-2/2.5 rule when the frame is low-sample-rate.
+    // Why: its positions reach 31 and its table is selected by the low bit of scalefac_compress.
+    if lsf {
+        // What: pick the MPEG-2 table row for the intensity scale bit, low bit of the right channel's scalefac_compress.
+        // Why: that bit chooses the `2^(-1/4)` or `2^(-1/2)` step size.
+        let t = &is_table_lsf()[(scalefac_compress & 1) as usize];
+        // What: return the gain pair only when the position fits the table and is not the band's illegal all-ones value.
+        // Why: an out-of-range or all-ones value means this band is not intensity-coded.
+        if sf < 32 && sf != illegal {
+            // What: return the left and right gains for this legal position.
+            // Why: row 0 is left and row 1 is right.
+            return Some((t[0][sf as usize], t[1][sf as usize]));
+        }
+        // What: return the absent variant for an illegal or out-of-range position.
+        // Why: the caller then leaves the band as ordinary stereo or MS.
+        return None;
+    } else {
+        // What: take the MPEG-1 panning table.
+        // Why: MPEG-1 positions 0 through 6 come from its `tan(is_pos * pi / 12)` formula.
+        let t = is_table_v1();
+        // What: return the gain pair only for positions below 7.
+        // Why: MPEG-1 position 7 is the illegal "not intensity" value.
+        if sf < 7 {
+            // What: return the left and right gains for this legal position.
+            // Why: row 0 is left and row 1 is right.
+            return Some((t[0][sf as usize], t[1][sf as usize]));
+        }
+        // What: return the absent variant for the illegal value 7 or higher.
+        // Why: the caller then leaves the band as ordinary stereo or MS.
+        return None;
+    }
+}
+
+/// Whether any line in a borrowed slice is nonzero.
+///
+/// What:
+///     `fn any_nonzero(values: &[f32]) -> bool` scans a slice of spectrum lines and returns true at the first value
+///     not equal to 0.0.
+/// Why:
+///     The long-band intensity walk checks right-channel line ranges for the first nonzero line;
+///     a plain loop takes no closure and short-circuits at the first hit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function anyNonzero(values: Float32Array): boolean { return values.some((v) => v !== 0); }
+/// ```
+fn any_nonzero(values: &[f32]) -> bool {
+    // What: visit each line in the borrowed slice.
+    // Why: any nonzero line marks the boundary band.
+    for &value in values {
+        // What: return true at the first nonzero value.
+        // Why: one nonzero line is enough to make this band the intensity boundary.
+        if value != 0.0 {
+            return true;
+        }
+    }
+    // What: return false when every value was zero.
+    // Why: an all-zero right band is intensity-coded (or above the boundary).
+    return false;
+}
+
+/// Whether any line selected by an index iterator is nonzero in the right channel.
+///
+/// What:
+///     `fn any_right_nonzero(r, lines) -> bool` visits the given line indices in the right channel array
+///     and returns true at the first nonzero value.
+///     `r` is a borrowed channel array and `lines` is an iterator of indices;
+///     both are passed in so the helper captures nothing.
+/// Why:
+///     Short-block intensity checks use a strided index sequence over one band and window;
+///     this loop short-circuits without building an intermediate collection.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function anyRightNonzero(r: Float32Array, lines: Iterable<number>): boolean {
+///   for (const j of lines) if (r[j] !== 0) return true; return false;
+/// }
+/// ```
+fn any_right_nonzero(
+    r: &[f32; GRANULE_LINES],
+    lines: impl Iterator<Item = usize>,
+) -> bool {
+    // What: visit each selected line index in the right channel.
+    // Why: the short reorder makes a band's lines a stride-3 sequence.
+    for j in lines {
+        // What: return true at the first nonzero right-channel line.
+        // Why: that line marks the intensity boundary for this window.
+        if r[j] != 0.0 {
+            return true;
+        }
+    }
+    // What: return false when every selected right line was zero.
+    // Why: an all-zero right band in this window is intensity-coded.
+    return false;
 }
 
 /// Convert the two coded channels in place from the joint representation back to independent left/right.
@@ -440,34 +596,9 @@ pub fn process(
         }
     };
     // `None` = an illegal position: the band is not intensity-coded.
-    // What: define a helper that maps one stored position byte and its illegal sentinel to a pair of panning gains.
+    // What: the named helper `pan` maps a stored position and its illegal sentinel to panning gains.
     // Why: both short and long band walks ask the same question:
     // is this band intensity-coded, and if so what are its left and right multipliers?
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function pan(sf: number, illegal: number): [number, number] | undefined
-    // ```
-    let pan = |sf: u8, illegal: u8| -> Option<(f32, f32)> {
-        // What: use the MPEG-2/2.5 rule when the frame is low-sample-rate.
-        // Why: its positions reach 31 and its table is selected by the low bit of scalefac_compress.
-        if lsf {
-            // What: pick the MPEG-2 table row for the intensity scale bit, low bit of the right channel's scalefac_compress.
-            // Why: that bit chooses the `2^(-1/4)` or `2^(-1/2)` step size.
-            let t = &is_table_lsf()[(g1.scalefac_compress & 1) as usize];
-            // What: return the gain pair only when the position fits the table and is not the band's illegal all-ones value.
-            // Why: an out-of-range or all-ones value means this band is not intensity-coded.
-            return (sf < 32 && sf != illegal)
-                .then(|| return (t[0][sf as usize], t[1][sf as usize]));
-        } else {
-            // What: take the MPEG-1 panning table.
-            // Why: MPEG-1 positions 0 through 6 come from its `tan(is_pos * pi / 12)` formula.
-            let t = is_table_v1();
-            // What: return the gain pair only for positions below 7.
-            // Why: MPEG-1 position 7 is the illegal "not intensity" value.
-            return (sf < 7).then(|| return (t[0][sf as usize], t[1][sf as usize]));
-        }
-    };
     // What: choose the default centre position byte: 3 in MPEG-1 and 0 in MPEG-2.
     // Why: the top band uses this when the band below it is not intensity-coded.
     let default_pos: u8 = if lsf { 0 } else { 3 };
@@ -494,18 +625,22 @@ pub fn process(
         // What: walk the three short windows from 2 down to 0.
         // Why: each window has its own intensity boundary and its own panning position.
         for w in (0..3).rev() {
-            // What: build an iterator over this band's interleaved line indices for window w.
-            // Why: the same range is checked for nonzero right lines and then either panned or MS-rotated.
-            let lines = (0..width)
-                .map(|f| return 3 * start + w + 3 * f)
-                .filter(|&j| return j < GRANULE_LINES);
+            // What: build a stride-3 iterator over this band's interleaved line indices for window w.
+            // Why: the same sequence is checked for nonzero right lines and then either panned or MS-rotated.
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const lines = rangeStep(3 * start + w, Math.min(3 * start + w + 3 * width, GRANULE_LINES), 3);
+            // ```
+            let first_line = 3 * start + w;
+            let last_line = (first_line + 3 * width).min(GRANULE_LINES);
+            let lines = (first_line..last_line).step_by(3);
             // What: only test for a boundary or pan this band while this window has not yet found a nonzero right line.
             // Why: once a nonzero right line appears, every lower band is ordinary or MS-coded.
             if !nz_short[w] {
                 // What: check whether this band's right channel has any nonzero line.
                 // Why: a nonzero right line makes this the intensity boundary;
                 // it and lower bands are not intensity-coded.
-                if lines.clone().any(|j| return r[j] != 0.0) {
+                if any_right_nonzero(r, lines.clone()) {
                     // What: mark this window as below the intensity boundary.
                     // Why: all lower bands now skip intensity panning.
                     nz_short[w] = true;
@@ -518,9 +653,9 @@ pub fn process(
                         // What: check whether band 11's right channel in this window has any nonzero line.
                         // Why: if band 11 is not intensity-coded,
                         // band 12 cannot borrow its (meaningless) position and uses the default centre.
-                        let prev_nz = (0..(so[12] - so[11]) as usize)
-                            .map(|f| return 3 * so[11] as usize + w + 3 * f)
-                            .any(|j| return j < GRANULE_LINES && r[j] != 0.0);
+                        let prev_first = 3 * so[11] as usize + w;
+                        let prev_last = (prev_first + 3 * (so[12] - so[11]) as usize).min(GRANULE_LINES);
+                        let prev_nz = any_right_nonzero(r, (prev_first..prev_last).step_by(3));
                         // What: select band 11's position when band 11 is intensity-coded, or the default centre otherwise.
                         // Why: the top band has no field of its own in the bitstream.
                         if prev_nz {
@@ -535,7 +670,7 @@ pub fn process(
                     };
                     // What: turn the position into a pair of gains, or `None` for an illegal position.
                     // Why: only a legal position means this band is intensity-coded.
-                    pan(pos, ill)
+                    pan(lsf, g1.scalefac_compress, pos, ill)
                 } {
                     // What: pan every line of this band in this window from the left channel.
                     // Why: intensity stereo carries the signal in the left channel and reconstructs the right by a gain ratio.
@@ -568,7 +703,7 @@ pub fn process(
     // What: start the long walk already below the boundary if any short window found a nonzero right line.
     // Why: when the short part has a nonzero right line,
     // all long bands below it are below the intensity boundary and are not intensity-coded.
-    let mut nz = nz_short.iter().any(|&value| return value);
+    let mut nz = nz_short.contains(&true);
     // What: walk long bands from the top of the long part down to band 0.
     // Why: the first band with a nonzero right line is the intensity boundary, as in the short walk.
     for i in (0..long_end).rev() {
@@ -581,7 +716,7 @@ pub fn process(
             // What: check whether this band's right channel has any nonzero line.
             // Why: a nonzero right line marks the intensity boundary;
             // this band and all lower bands are not intensity-coded.
-            if r[lines.clone()].iter().any(|&v| return v != 0.0) {
+            if any_nonzero(&r[lines.clone()]) {
                 // What: mark that the boundary has been found.
                 // Why: lower bands skip further intensity checks.
                 nz = true;
@@ -595,7 +730,7 @@ pub fn process(
                     let high = (lo[21] as usize).min(GRANULE_LINES);
                     // What: check whether band 20's right channel is nonzero.
                     // Why: a nonzero band 20 means band 20 is the boundary and band 21 uses the default centre position.
-                    if r[low..high].iter().any(|&v| return v != 0.0) {
+                    if any_nonzero(&r[low..high]) {
                         (default_pos, 0xFF)
                     } else {
                         // What: reuse band 20's position and illegal sentinel when band 20 is intensity-coded.
@@ -613,7 +748,7 @@ pub fn process(
                 };
                 // What: turn the position into a pair of panning gains, or `None` for an illegal position.
                 // Why: only a legal position means this band is intensity-coded.
-                pan(pos, ill)
+                pan(lsf, g1.scalefac_compress, pos, ill)
             } {
                 // What: pan every line of this long band from the left channel.
                 // Why: intensity stereo reconstructs the right channel from the left with per-band gains.
