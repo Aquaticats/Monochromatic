@@ -62,6 +62,8 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import dev.monochromatic.musicplayer.LocalThemeRoles
+import dev.monochromatic.musicplayer.PLAYING_ROW_BAR_TAG
+import dev.monochromatic.musicplayer.PLAYING_ROW_BAR_WIDTH
 import dev.monochromatic.musicplayer.SEARCH_DIVIDER_TAG
 import dev.monochromatic.musicplayer.SEARCH_EDGE_INSET
 import dev.monochromatic.musicplayer.SEARCH_HEADER_TAG
@@ -86,6 +88,7 @@ import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_NO_MATCH_DETAIL
 import dev.monochromatic.musicplayer.core.SEARCH_PROMPT_DETAIL
 import dev.monochromatic.musicplayer.core.SEARCH_PROMPT_TITLE
+import dev.monochromatic.musicplayer.core.SEARCH_STATE_PLAYING
 import dev.monochromatic.musicplayer.core.deriveRoles
 import dev.monochromatic.musicplayer.core.searchRowSemantics
 import dev.monochromatic.musicplayer.focusRingTheme
@@ -523,6 +526,14 @@ class SearchPageWiringTest {
         show(threeResults(), query = "lan", currentTrackIndex = 1001, isPlaying = true)
         /** The playing row's drawn shape. */
         val playingRow = composeTestRule.onNode(hasClickAction().and(hasText("Lantern Season", substring = true)))
+        /** Bounds of the playing row's rounded shape. */
+        val playingBounds = playingRow.getUnclippedBoundsInRoot()
+        /** Bounds of the drawn bar. */
+        val bar = boundsOf(PLAYING_ROW_BAR_TAG)
+        assertEquals("the bar is 4 dp wide", PLAYING_ROW_BAR_WIDTH.value, bar.width.value, 0.01f)
+        assertEquals("the bar spans the row's height", playingBounds.height.value, bar.height.value, 0.01f)
+        assertEquals("the bar sits on the row's left edge", playingBounds.left.value, bar.left.value, 0.01f)
+        assertEquals("the bar starts at the row's top", playingBounds.top.value, bar.top.value, 0.01f)
         /** Pixels of the playing row as drawn. */
         val playingImage = playingRow.captureToImage().toPixelMap()
         /** Middle height of the playing row's capture, in pixels. */
@@ -534,7 +545,11 @@ class SearchPageWiringTest {
         ) {
             accentWidth += 1
         }
-        assertEquals("the playing row starts with a 4 dp accent bar", (4f * PX_PER_DP).toInt(), accentWidth)
+        assertEquals(
+            "the playing row starts with the accent-colored bar",
+            (PLAYING_ROW_BAR_WIDTH.value * PX_PER_DP).toInt(),
+            accentWidth,
+        )
         /** Pixels of the first, non-playing row. */
         val otherImage = composeTestRule.onNode(hasClickAction().and(hasText("Dune Lantern", substring = true)))
             .captureToImage().toPixelMap()
@@ -550,6 +565,9 @@ class SearchPageWiringTest {
             "another row's name keeps the regular weight",
             FontWeight.Bold,
             textStyleOf("Dune Lantern").fontWeight,
+        )
+        playingRow.assert(
+            SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, SEARCH_STATE_PLAYING),
         )
     }
 
