@@ -12,17 +12,6 @@
 //! ```
 
 /// What:
-///  `fmt` supplies the `Display` trait implementation for this module's count type.
-/// Why:
-///  Values can be printed in test diagnostics without a separate helper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // No import needed: toString is built in.
-/// ```
-use std::fmt;
-
-/// What:
 ///  `Serialize` and `Serializer` from serde write the parsed records in the fixture JSON shape.
 /// Why:
 ///  The TypeScript captured `JSON.stringify` outputs are the durable oracle,
