@@ -61,6 +61,8 @@ pub(super) enum Encoding {
     Float32,
     /// An IEEE double-precision sample.
     Float64,
+    /// Compressed samples with independent predictor history per block.
+    Adpcm(super::adpcm::Layout),
 }
 
 /// What:
@@ -78,13 +80,24 @@ pub(super) struct Format {
     /// Samples per frame,
     /// in the file's interleaved order.
     pub(super) channels: u16,
-    /// Bytes in a complete frame,
-    /// checked against the sample width and channel count.
+    /// Bytes in a complete stored block.
+    /// PCM has one audio frame per block.
     pub(super) frame_bytes: u16,
     /// The interpretation of each sample's bytes.
     pub(super) encoding: Encoding,
     /// Set only the significant bits of a left-aligned integer sample.
     pub(super) mask: i64,
+}
+
+/// WAVE nBlockAlign addresses compressed blocks and individual uncompressed samples differently.
+impl Format {
+    /// Use the verified samples-per-block value for both duration and absolute seeks.
+    pub(super) fn frames_per_block(&self) -> u64 {
+        return match self.encoding {
+            Encoding::Adpcm(layout) => u64::from(layout.frames),
+            _ => 1,
+        };
+    }
 }
 
 /// What:
@@ -188,6 +201,23 @@ pub(super) fn read_format(
     } else {
         u16::from_le_bytes([fields[14], fields[15]])
     };
+    // Adaptive differential PCM uses block alignment and samples per block together.
+    if matches!(tag, super::adpcm::IMA | super::adpcm::MICROSOFT) {
+        if rate == 0 || frame_bytes == 0 {
+            return Err(Error::new(
+                ErrorKind::InvalidData,
+                "zero ADPCM rate or block size",
+            ));
+        }
+        let layout = super::adpcm::Layout::read(input, size, tag, channels, frame_bytes, bits)?;
+        return Ok(Format {
+            rate,
+            channels,
+            frame_bytes,
+            encoding: Encoding::Adpcm(layout),
+            mask: -1,
+        });
+    }
     // Destructure the pair. Zero valid bits means use the whole sample.
     let (codec, precision) = if tag == EXTENSIBLE {
         read_extension(input, size, channels)?

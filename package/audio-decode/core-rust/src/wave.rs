@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
-//! Stream uncompressed audio from a seekable WAVE file.
+//! Stream PCM or adaptive differential PCM from a seekable WAVE file.
 //!
 //! This Rust port follows FFmpeg n9.1 `wav_read_packet` in `libavformat/wavdec.c`
 //! and `ff_pcm_read_seek` in `libavformat/pcm.c` (copyright 2001,
@@ -10,6 +10,7 @@
 //! reads only complete frames,
 //! and seeks in frames without rounding via timestamps.
 //!
+//! `adpcm.rs` validates compressed block sizes and restores signed samples.
 //! `wave_format.rs` checks the sample encoding.
 //! `wave_header.rs` locates the data.
 //! `wave_pcm.rs` converts the samples.
@@ -33,6 +34,9 @@ use std::io::{
     SeekFrom,
 };
 
+/// Independent predictor states for IMA and Microsoft ADPCM.
+#[path = "adpcm.rs"]
+mod adpcm;
 /// What:
 ///     The path attribute places this private module beside the reader's source file.
 /// Why:
@@ -68,7 +72,8 @@ pub use playback::{
 /// 32 or 64-bit.
 /// IEEE float can be 32 or 64-bit.
 /// Standard extensible subtypes support left-aligned integer precision.
-/// Compressed audio,
+/// Mono and stereo IMA and Microsoft ADPCM use independently decodable blocks.
+/// Other compressed audio,
 /// RIFX,
 /// RF64,
 /// BW64 and Wave64 need a different reader.
@@ -97,6 +102,10 @@ pub struct WaveReader<R> {
     /// Its size depends on the requested block,
     /// never the file length.
     bytes: Vec<u8>,
+    /// A caller can request fewer frames than one compressed block.
+    /// Keep its remaining
+    /// output until the block is exhausted or a seek selects a different position.
+    decoded: Vec<f32>,
 }
 
 /// What:
@@ -162,6 +171,7 @@ impl<R: Read + Seek> WaveReader<R> {
             next: 0,
             reposition: false,
             bytes: Vec::new(),
+            decoded: Vec::new(),
         };
     }
 
@@ -185,6 +195,9 @@ impl<R: Read + Seek> WaveReader<R> {
     /// In extensible PCM the mask clears unused low bits.
     pub fn bits_per_sample(&self) -> u32 {
         let format = &self.header.format;
+        if let format::Encoding::Adpcm(layout) = format.encoding {
+            return layout.precision();
+        }
         let stored = u32::from(format.frame_bytes / format.channels) * u8::BITS;
         return stored - format.mask.trailing_zeros();
     }
@@ -198,11 +211,11 @@ impl<R: Read + Seek> WaveReader<R> {
         );
     }
 
-    /// PCM data bits per second,
-    /// including any padding within a stored sample.
+    /// Data bits per second,
+    /// including any padding or compressed block preambles.
     pub fn bit_rate_bps(&self) -> u64 {
         let bytes = u64::from(self.header.format.frame_bytes) * u64::from(self.rate());
-        return bytes * u64::from(u8::BITS);
+        return bytes * u64::from(u8::BITS) / self.header.format.frames_per_block();
     }
 
     /// Total frames declared by the data chunk,
@@ -219,10 +232,12 @@ impl<R: Read + Seek> WaveReader<R> {
     ) -> io::Result<()> {
         let target = frame.min(self.frames());
         // The checked end of the data bounds the multiplication and the absolute offset.
-        let offset = self.header.start + target * u64::from(self.header.format.frame_bytes);
+        let block = target / self.header.format.frames_per_block();
+        let offset = self.header.start + block * u64::from(self.header.format.frame_bytes);
         // Set this before a fallible operation. A failed seek does not commit the new frame.
         self.reposition = true;
         self.source.seek(SeekFrom::Start(offset))?;
+        self.decoded.clear();
         self.next = target;
         self.reposition = false;
         return Ok(());
@@ -234,6 +249,49 @@ impl<R: Read + Seek> WaveReader<R> {
     /// even on a hostile size request.
     fn block_limit(&self) -> usize {
         return usize::from(u16::MAX) / usize::from(self.header.format.frame_bytes);
+    }
+
+    /// What:
+    /// expand the current compressed block and return the requested sample range.
+    /// Why:
+    /// an ADPCM predictor can restart only at a block header.
+    /// Even a single-frame
+    /// read from the middle needs the preceding codes in this block and no earlier blocks.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const start = next % blockSize;
+    /// const count = Math.min(limit, blockSize - start);
+    /// return decodeBlock().slice(start * channels, (start + count) * channels);
+    /// ```
+    fn read_adpcm(
+        &mut self,
+        layout: adpcm::Layout,
+        limit: usize,
+    ) -> io::Result<Vec<f32>> {
+        let frames = usize::from(layout.frames);
+        let width = usize::from(self.channels());
+        let start = (self.next % u64::from(layout.frames)) as usize;
+        let count = limit.min(frames - start);
+        if self.decoded.is_empty() {
+            // A failing read or invalid block leaves the logical sample position unchanged.
+            self.bytes
+                .resize(usize::from(self.header.format.frame_bytes), 0);
+            self.reposition = true;
+            self.source.read_exact(&mut self.bytes)?;
+            self.decoded = layout.decode(&self.bytes, self.channels())?;
+            self.reposition = false;
+        }
+        self.next += count as u64;
+        if start + count == frames {
+            // Normal playback consumes whole blocks and transfers their allocation directly.
+            let mut complete = std::mem::take(&mut self.decoded);
+            if start != 0 {
+                complete.drain(..start * width);
+            }
+            return Ok(complete);
+        }
+        return Ok(self.decoded[start * width..(start + count) * width].to_vec());
     }
 
     /// Decode up to `max_frames` whole frames.
@@ -256,6 +314,9 @@ impl<R: Read + Seek> WaveReader<R> {
         }
         if self.reposition {
             self.seek_to_frame(self.next)?;
+        }
+        if let format::Encoding::Adpcm(layout) = self.header.format.encoding {
+            return self.read_adpcm(layout, max_frames);
         }
         let width = usize::from(self.header.format.frame_bytes);
         let limit = max_frames.min(self.block_limit());
