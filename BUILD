@@ -6905,6 +6905,13 @@ files(
 )
 
 files(
+    name="external_inputs_package_music-player_android-app",
+    sources=[
+        "package/music-player/desktop-app/fixture/tone.wav",
+    ],
+)
+
+files(
     name="external_inputs_package_music-player_desktop-app",
     sources=[
         ".github/workflows/music-player-release.yml",
