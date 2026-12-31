@@ -97,8 +97,11 @@ fn invented_library() -> Vec<String> {
         .collect();
 }
 
-/// Builds a window of the given height with the invented library and the first folder playing.
-fn window_with_letters(height: f32) -> AppWindow {
+/// Builds a window of the given height with the invented library and `playing` as the playing folder.
+fn window_with_letters_playing(
+    height: f32,
+    playing: usize,
+) -> AppWindow {
     let (app, _host) = fresh_window_at(WINDOW_WIDTH, height);
     let names: Vec<String> = invented_library();
     let paths: Vec<std::path::PathBuf> = names
@@ -110,12 +113,18 @@ fn window_with_letters(height: f32) -> AppWindow {
     crate::ui_screen::apply_update(
         &app,
         &Update::NowPlaying {
-            index: Some(0),
-            name: names[0].clone(),
+            index: Some(playing),
+            name: names[playing].clone(),
             duration: 200.0,
         },
     );
     settle();
+    return app;
+}
+
+/// Builds a window of the given height with the invented library and the first folder playing.
+fn window_with_letters(height: f32) -> AppWindow {
+    let app = window_with_letters_playing(height, 0);
     // The open timer runs one frame after the pane is made, and the picker shows its first list inline.
     advance(300);
     return app;
@@ -315,16 +324,12 @@ fn assert_moves_only_when_needed(
     }
 }
 
-/// Turns the mouse wheel over the names list once and lets the names and rail settle.
-fn wheel_over_names(
+/// Turns the mouse wheel at `position` once and lets the scroll and rail settle.
+fn wheel_at(
     app: &AppWindow,
+    position: LogicalPosition,
     delta_y: f32,
-) -> f32 {
-    let names_box = box_of(&on_screen(app, "FolderPickerPane::names-flick"));
-    let position = LogicalPosition::new(
-        names_box.0 + names_box.2 / 2.0,
-        names_box.1 + names_box.3 / 2.0,
-    );
+) {
     app.window().dispatch_event(WindowEvent::PointerMoved {
         position,
     });
@@ -335,6 +340,19 @@ fn wheel_over_names(
     });
     settle();
     advance(400);
+}
+
+/// Turns the mouse wheel over the names list once and lets the names and rail settle.
+fn wheel_over_names(
+    app: &AppWindow,
+    delta_y: f32,
+) -> f32 {
+    let names_box = box_of(&on_screen(app, "FolderPickerPane::names-flick"));
+    let position = LogicalPosition::new(
+        names_box.0 + names_box.2 / 2.0,
+        names_box.1 + names_box.3 / 2.0,
+    );
+    wheel_at(app, position, delta_y);
     return app.global::<FolderLayout>().get_scroll_y();
 }
 
@@ -455,4 +473,79 @@ fn the_rail_waits_while_pressed_and_catches_up_after_release() {
     let after = drawn_state(&app);
     assert_letters_whole(&after);
     assert_moves_only_when_needed(&held, &after);
+}
+
+/// Opening on a folder far down the alphabet puts its letter on the rail at once.
+#[test]
+fn opens_with_the_current_folders_letter_on_the_rail() {
+    let middle = LETTERS.iter().position(|letter| *letter == 'M').expect("M in alphabet");
+    let app = window_with_letters_playing(SHORT_HEIGHT, middle);
+    // Two frames: the open timer runs on the first and the rail must stand at its place without a glide.
+    advance(32);
+    let state = drawn_state(&app);
+    assert!(
+        state.letters_in_view.contains(&'M'),
+        "folders under M are in view: {:?}",
+        state.letters_in_view
+    );
+    assert!(
+        state.rail_offset_px > 0,
+        "the rail moved from the top: {}",
+        state.rail_offset_px
+    );
+    assert_letters_whole(&state);
+}
+
+/// A tap on a rail letter scrolls the names there and the rail follows.
+#[test]
+fn a_rail_tap_moves_the_rail_to_the_tapped_letter() {
+    let app = window_with_letters(SHORT_HEIGHT);
+    let cell = ElementHandle::find_by_element_id(&app, "FolderPickerPane::cell-touch")
+        .find(|cell| return cell.accessible_label().as_deref() == Some("C"))
+        .expect("the rail cell C");
+    let (left, top, width, height) = box_of(&cell);
+    let position = LogicalPosition::new(left + width / 2.0, top + height / 2.0);
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position,
+    });
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        position,
+        button: PointerEventButton::Left,
+    });
+    settle();
+    advance(400);
+    let state = drawn_state(&app);
+    assert!(
+        state.letters_in_view.contains(&'C'),
+        "folders under C are in view: {:?}",
+        state.letters_in_view
+    );
+    assert_letters_whole(&state);
+}
+
+/// Scrolling the rail by hand moves neither the names nor the rail back.
+#[test]
+fn scrolling_the_rail_by_hand_works_and_leaves_the_names_alone() {
+    let app = window_with_letters(TALL_HEIGHT);
+    let before_names = app.global::<FolderLayout>().get_scroll_y();
+    let before_rail = drawn_state(&app);
+    let rail_box = box_of(&on_screen(&app, "FolderPickerPane::rail"));
+    let position = LogicalPosition::new(rail_box.0 + rail_box.2 / 2.0, rail_box.1 + rail_box.3 / 2.0);
+    wheel_at(&app, position, -240.0);
+    let after = drawn_state(&app);
+    assert!(
+        after.rail_offset_px > before_rail.rail_offset_px,
+        "the wheel over the rail scrolled it from {} to {}",
+        before_rail.rail_offset_px,
+        after.rail_offset_px
+    );
+    assert_eq!(
+        app.global::<FolderLayout>().get_scroll_y(),
+        before_names,
+        "scrolling the rail left the names where they were"
+    );
 }
