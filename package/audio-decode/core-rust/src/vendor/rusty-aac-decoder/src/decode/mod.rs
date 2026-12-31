@@ -39,6 +39,8 @@ pub(crate) mod spectral;
 pub(crate) mod synth;
 pub(crate) mod tools;
 
+pub use crate::sbr::dec::SbrPhase;
+
 use crate::bits::BitReader;
 use crate::config::{aot, StreamConfig};
 use crate::ics::WindowSequence;
@@ -147,6 +149,10 @@ pub struct Decoder {
     tags_mapped: usize,
     rng: u32,
     saw_sbr: bool,
+    // Monochromatic: optional phase at a repeated in-band header. Only
+    // single-element mono/stereo programs have an unambiguous single phase.
+    restore_sbr: Option<SbrPhase>,
+    observed_sbr: Option<SbrPhase>,
     /// SBR:
     /// Some(true) explicitly present,
     /// Some(false) explicitly absent,
@@ -168,6 +174,22 @@ pub struct Decoder {
 const INITIAL_RNG: u32 = 0x1f2e3d4c;
 
 impl Decoder {
+    /// Monochromatic:
+    /// use a phase observed at the same packet during
+    /// uninterrupted playback of this stream.
+    /// Applies only to the next packet.
+    pub fn restore_sbr_phase(&mut self, phase: SbrPhase) {
+        self.restore_sbr = Some(phase);
+    }
+
+    /// The noise and sinusoid positions before synthesis of the last valid
+    /// in-band SBR header.
+    /// A packet without a header has no observation.
+    #[must_use]
+    pub fn observed_sbr_phase(&self) -> Option<SbrPhase> {
+        self.observed_sbr
+    }
+
     /// Monochromatic:
     /// restart an ordinary mono or stereo AAC-LC stream
     /// without releasing and reallocating its channels.
@@ -320,6 +342,8 @@ impl Decoder {
             tags_mapped: 0,
             rng: INITIAL_RNG,
             saw_sbr: false,
+            restore_sbr: None,
+            observed_sbr: None,
             sbr_state: if cfg.sbr {
                 Some(true)
             } else if cfg.sbr_explicitly_absent {
@@ -601,6 +625,7 @@ impl Decoder {
     /// Returns the same packet errors as [`decode`](Self::decode).
     pub fn advance(&mut self, au: &[u8]) -> Result<usize> {
         let mut r = BitReader::new(au);
+        self.observed_sbr = None;
         // Only elements parsed in THIS block may be rendered. A block that
         // fails part-way leaves its elements marked present with half-updated
         // state (e.g. a new long-window ICS beside the previous frame's
@@ -614,11 +639,13 @@ impl Decoder {
             }
         }
         self.partial = true;
-        if self.cfg.is_er() {
-            self.decode_er_frame(&mut r)?;
+        let result = if self.cfg.is_er() {
+            self.decode_er_frame(&mut r)
         } else {
-            self.decode_ga_frame(&mut r)?;
-        }
+            self.decode_ga_frame(&mut r)
+        };
+        self.restore_sbr = None;
+        result?;
         self.partial = false;
         Ok(r.position().div_ceil(8))
     }
@@ -1122,7 +1149,15 @@ impl Decoder {
                         self.synthesize(&mut el.ch[c]);
                     }
                     if sbr_on {
-                        crate::sbr::dec::apply(self, &mut el, ty as u8, n);
+                        let single = matches!(
+                            (self.chan_config, ty as u8),
+                            (1, TYPE_SCE) | (2, TYPE_CPE)
+                        );
+                        let saved = if single { self.restore_sbr.take() } else { None };
+                        let header = crate::sbr::dec::apply(self, &mut el, ty as u8, n, saved);
+                        if single {
+                            self.observed_sbr = header;
+                        }
                     }
                 }
                 self.elements[ty][id] = Some(el);

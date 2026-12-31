@@ -76,6 +76,7 @@ impl Decoder {
 
     fn decode_packet(
         &mut self,
+        number: u32,
         bytes: &[u8],
     ) -> io::Result<Cow<'_, [f32]>> {
         return match self {
@@ -86,7 +87,7 @@ impl Decoder {
                 .decode_borrowed(bytes)
                 .map(Cow::Borrowed)
                 .map_err(opus_error),
-            Self::Aac(decoder) => decoder.decode(bytes, 0, 0).map(Cow::Owned),
+            Self::Aac(decoder) => decoder.decode_numbered(number, bytes, 0).map(Cow::Owned),
             Self::Alac(decoder) => decoder.decode(bytes).map(Cow::Owned),
         };
     }
@@ -207,7 +208,7 @@ impl<R: Read + Seek> Playback<R> {
                     }
                     Decoder::Aac(decoder) => {
                         // Preserve the same timing validation for an overlap-only block.
-                        decoder.decode(packet.bytes, u64::MAX, 0)?;
+                        decoder.decode_numbered(number, packet.bytes, u64::MAX)?;
                         self.reader
                             .clock()
                             .packet(number, decoder.packet_frames())?;
@@ -216,7 +217,7 @@ impl<R: Read + Seek> Playback<R> {
                     _ => {}
                 }
             }
-            let samples = self.decoder.decode_packet(packet.bytes)?;
+            let samples = self.decoder.decode_packet(number, packet.bytes)?;
             if !samples.len().is_multiple_of(width) {
                 return Err(io::Error::new(
                     ErrorKind::InvalidData,
@@ -292,7 +293,6 @@ impl<R: Read + Seek> Playback<R> {
         } else {
             ordinary
         };
-        // A reset now discards all AAC history, including perceptual noise.
         // An overshoot can go directly to EOF without reconstructing a tail.
         let origin = if self.reader.fully_indexed() && target >= self.reader.clock().frames() {
             target

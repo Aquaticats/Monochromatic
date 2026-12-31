@@ -1,6 +1,8 @@
 //! Match every sample before and after the ISO container adds its headers.
 //! This includes the actual sign and amplitude of QuickTime big-endian fl32.
 
+#[path = "mp4_aac_seek_tests.rs"]
+mod aac_seek;
 #[path = "mp4_audio_fixture_tests.rs"]
 mod fixture;
 

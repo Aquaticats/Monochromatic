@@ -13,7 +13,7 @@ const CHANNELS: usize = 2;
 const TONE: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone.he-aac.m4a");
 const TICKS: &[u8] =
     include_bytes!("../../../music-player/desktop-app/fixture/ticks.he-aac-v2.m4a");
-const HE: &[u8] = &[0x2b, 0x92, 0x08, 0x00];
+pub(super) const HE: &[u8] = &[0x2b, 0x92, 0x08, 0x00];
 const HE_V2: &[u8] = &[0xeb, 0x09, 0x88, 0x00];
 
 /// What:
@@ -65,9 +65,14 @@ fn check_packets(
     eprintln!("HE-AAC at {rate} Hz, {} frames in {elapsed:?}", FRAMES * 2);
 }
 
+/// Reuse this packet when testing reconstruction after a seek.
+pub(super) fn header_packet() -> &'static [u8] {
+    return &TONE[44..322];
+}
+
 #[test]
 fn high_frequency_reconstruction_and_parametric_stereo_preserve_the_output_clock() {
-    check_packets(HE, 44_100, &TONE[44..322], &TONE[322..627]);
+    check_packets(HE, 44_100, header_packet(), &TONE[322..627]);
     check_packets(HE_V2, 48_000, &TICKS[48..218], &TICKS[218..389]);
 }
 

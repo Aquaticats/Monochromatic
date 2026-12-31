@@ -15,18 +15,20 @@ use std::io::{
     ErrorKind,
 };
 
+#[path = "aac_sbr_history.rs"]
+mod sbr_history;
+
 /// Frames per channel in the standard full-length AAC core transform.
 pub const CORE_FRAMES: usize = 1024;
 
-/// Both player HE-AAC fixtures repeat their SBR header every ten packets.
-/// Across 1,148 seek positions near packet boundaries and midpoints,
-/// nine
-/// packets of history left a 0.005956 error in ticks.he-aac-v2.m4a.
-/// Ten
-/// brought both recordings under the 0.001 maximum sample error.
-/// Other
-/// encoders can repeat their headers at different intervals.
-const HE_HISTORY_PACKETS: u64 = 10;
+/// Both player HE-AAC fixtures repeat their in-band SBR header every ten packets.
+/// Other encoders may use different intervals.
+/// In 1,148 seeks around packet boundaries and midpoints,
+/// nine preceding packets left a maximum sample error of 0.005956.
+/// Ten met the 0.001 cold seek tolerance.
+/// One extra packet reduced the replay error at the last HE-AAC v2 transient
+/// from 0.000469 to less than one signed 16-bit quantization step.
+const HE_HISTORY_PACKETS: u64 = 10 + 1;
 
 /// Map an unsupported profile separately from damage to the selected track.
 fn packet_error(error: rusty_aac_decoder::Error) -> io::Error {
@@ -106,6 +108,7 @@ pub struct Decoder {
     layout: Layout,
     raw: Option<Raw>,
     output: Vec<f32>,
+    history: Option<Box<sbr_history::History>>,
 }
 
 impl Decoder {
@@ -125,6 +128,7 @@ impl Decoder {
             layout,
             raw: Some(raw),
             output: Vec::new(),
+            history: None,
         });
     }
 
@@ -161,8 +165,7 @@ impl Decoder {
     }
 
     /// AAC-LC requires one preceding overlap transform.
-    /// SBR and parametric
-    /// stereo also require an in-band header and synthesis filter history.
+    /// SBR and parametric stereo also require an in-band header and synthesis filter history.
     /// Count output frames so both 960 and 1024 frame cores retain whole packets.
     pub fn seek_history_frames(&self) -> u64 {
         let blocks = if self.high_efficiency() {
@@ -171,6 +174,17 @@ impl Decoder {
             1
         };
         return blocks * u64::from(self.packet_frames());
+    }
+
+    fn raw(&mut self) -> io::Result<&mut Raw> {
+        return Ok(match &mut self.raw {
+            Some(decoder) => decoder,
+            None => {
+                let fresh =
+                    Raw::with_stream_config(self.layout.config.clone()).map_err(packet_error)?;
+                self.raw.insert(fresh)
+            }
+        });
     }
 
     /// What:
@@ -188,19 +202,12 @@ impl Decoder {
         // Raw::advance runs full SBR/PS synthesis too. Only collect_output,
         // the allocation of a discarded interleaved block, is omitted.
         let history_only = trim_start >= u64::from(self.packet_frames());
-        let raw = match &mut self.raw {
-            Some(decoder) => decoder,
-            None => {
-                let fresh =
-                    Raw::with_stream_config(self.layout.config.clone()).map_err(packet_error)?;
-                self.raw.insert(fresh)
-            }
-        };
+        let rate = self.rate();
+        let width = usize::from(self.channels());
+        let raw = self.raw()?;
         if history_only {
             raw.advance(packet).map_err(packet_error)?;
-            if raw.output_sample_rate() != self.layout.rate
-                || raw.channels() != usize::from(self.layout.channels)
-            {
+            if raw.output_sample_rate() != rate || raw.channels() != width {
                 return Err(io::Error::new(
                     ErrorKind::InvalidData,
                     "AAC packet changed the output layout",
@@ -209,7 +216,6 @@ impl Decoder {
             return Ok(Vec::new());
         }
         let decoded = raw.decode(packet, None).map_err(packet_error)?;
-        let width = usize::from(self.channels());
         let frames = self.packet_frames() as usize;
         if decoded.sample_rate != self.rate()
             || decoded.channels != self.channels()
@@ -249,6 +255,9 @@ impl Decoder {
     /// In TypeScript,
     /// `if (!this.raw?.rewindLc()) this.raw = undefined`.
     pub fn reset(&mut self) {
+        if let Some(history) = &mut self.history {
+            history.reset();
+        }
         if !self
             .raw
             .as_mut()

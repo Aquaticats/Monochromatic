@@ -264,6 +264,17 @@ const SPECTRUM_UNSET: Spectrum = Spectrum {
     noise_bands: -1,
 };
 
+/// Monochromatic:
+/// the sequence indices just before hf_assemble.
+/// A repeated header with unchanged spectrum preserves them in uninterrupted
+/// playback.
+/// A new decoder starts both channels at phase zero.
+#[derive(Clone, Copy)]
+pub struct SbrPhase {
+    spectrum: Spectrum,
+    positions: [(usize, usize); 2],
+}
+
 /// Element-level SBR state.
 #[derive(Clone)]
 pub struct SbrChannelState {
@@ -1124,12 +1135,13 @@ impl SbrChannelState {
         nts: usize,
         ps_allowed: bool,
         rate: u32,
-    ) {
+    ) -> bool {
         if self.sample_rate == 0 {
             self.sample_rate = rate;
         }
         let mut r = BitReader::new(payload);
         self.reset = false;
+        let mut header = false;
         let res = (|| -> Result<bool> {
             if crc {
                 r.skip(10)?; // bs_sbr_crc_bits
@@ -1137,7 +1149,8 @@ impl SbrChannelState {
             self.kx[0] = self.kx[1];
             self.m[0] = self.m[1];
             self.kx_and_m_pushed = true;
-            if r.read_bool()? {
+            header = r.read_bool()?;
+            if header {
                 self.read_header(&mut r)?;
             }
             if self.reset {
@@ -1149,8 +1162,11 @@ impl SbrChannelState {
             Ok(true)
         })();
         match res {
-            Ok(true) if r.position() <= bits => {}
-            _ => self.turnoff(),
+            Ok(true) if r.position() <= bits => header,
+            _ => {
+                self.turnoff();
+                false
+            }
         }
     }
 }
@@ -1872,7 +1888,13 @@ impl SbrChannelState {
 /// the element's outputs are replaced with the SBR rate
 /// output (2n samples,
 /// or n when downsampled).
-pub fn apply(dec: &Decoder, el: &mut Element, ty: u8, n: usize) {
+pub fn apply(
+    dec: &Decoder,
+    el: &mut Element,
+    ty: u8,
+    n: usize,
+    saved: Option<SbrPhase>,
+) -> Option<SbrPhase> {
     let nts = n / 64;
     let core_rate = dec.stream_config().sample_rate;
     let ext_rate = dec.sbr_ext_rate();
@@ -1880,9 +1902,9 @@ pub fn apply(dec: &Decoder, el: &mut Element, ty: u8, n: usize) {
     let sbr = el
         .sbr
         .get_or_insert_with(|| Box::new(SbrChannelState::new(ty)));
-    if let Some((payload, bits, crc)) = el.sbr_payload.take() {
-        sbr.decode_extension(&payload, bits, crc, ty, nts, ps_on, 2 * core_rate);
-    }
+    let header = el.sbr_payload.take().is_some_and(|(payload, bits, crc)| {
+        sbr.decode_extension(&payload, bits, crc, ty, nts, ps_on, 2 * core_rate)
+    });
     let downsampled = ext_rate < sbr.sample_rate;
     let nch = if ty == TYPE_CPE { 2 } else { 1 };
     if ty != sbr.id_aac {
@@ -1897,6 +1919,23 @@ pub fn apply(dec: &Decoder, el: &mut Element, ty: u8, n: usize) {
     } else {
         sbr.kx_and_m_pushed = false;
     }
+    // Monochromatic: only restore a validated header that rebuilt the
+    // frequency tables. Keep upstream synthesis for every other packet.
+    let observed = (sbr.start && header).then(|| {
+        if let Some(phase) = saved.filter(|p| sbr.reset && p.spectrum == sbr.spectrum) {
+            for (channel, (noise, sine)) in sbr.data.iter_mut().zip(phase.positions) {
+                channel.f_indexnoise = noise;
+                channel.f_indexsine = sine;
+            }
+        }
+        SbrPhase {
+            spectrum: sbr.spectrum,
+            positions: sbr
+                .data
+                .each_ref()
+                .map(|channel| (channel.f_indexnoise, channel.f_indexsine)),
+        }
+    });
     if sbr.start {
         sbr.dequant(ty);
         sbr.ready_for_dequant = false;
@@ -1961,6 +2000,7 @@ pub fn apply(dec: &Decoder, el: &mut Element, ty: u8, n: usize) {
         );
     }
     sbr.xs = Some(xs);
+    observed
 }
 
 #[cfg(test)]
