@@ -2673,8 +2673,8 @@ The queue itself takes its names and page index from one pass each:
 ### The window projection
 
 `ScreenState` keeps the names as one shared list and a page index (`page_index.rs`) built once per queue generation.
-A projection reads only the selected page,
-looks up measures only for that page,
+A projection reads only the selected page and the playing track's own folder,
+looks up measures only for that page and for the playing track,
 and shares names instead of cloning them.
 The paths and the names of a new list are the ones the engine and `QueueNames` made,
 shared and not copied,
