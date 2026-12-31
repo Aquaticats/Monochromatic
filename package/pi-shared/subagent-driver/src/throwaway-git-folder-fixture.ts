@@ -364,7 +364,11 @@ export async function makeThrowawayGitFolder({
     ...GIT_ENVIRONMENT,
     HOME: home,
     // The empty home gives this process a state folder outside the fixture's home, where the commit service's journal goes.
-    XDG_STATE_HOME: join(home, '.local', 'state',),
+    XDG_STATE_HOME: join(
+      home,
+      '.local',
+      'state',
+    ),
   };
   /**
    The shared environment with every undefined variable left out, ready to pass to `fixtureGit`.

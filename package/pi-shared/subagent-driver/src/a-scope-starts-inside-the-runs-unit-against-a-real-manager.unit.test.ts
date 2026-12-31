@@ -388,7 +388,7 @@ await describe({
             // manager's own environment having it. `UnsetEnvironment=` cannot model the other side of that, because it removes a
             // unit's own `Environment=` entry together with the inherited one (measured on systemd 262), so the word is asserted
             // here and its effect on the run is measured by the scope the probe starts.
-            expect(unit.words,).toContain(`--setenv=XDG_RUNTIME_DIR=${String(THE_MANAGERS_RUNTIME_DIRECTORY,)}`,);
+            expect(unit.words,).toContain(`--setenv=XDG_RUNTIME_DIR=${THE_MANAGERS_RUNTIME_DIRECTORY}`,);
             /**
              What the unit itself answered.
              */
