@@ -850,6 +850,8 @@ await describe({
               processors: 4,
               totalMemoryBytes: 16 * GIBIBYTE,
               needsOf: needsFrom({},),
+              needs: [],
+              ownBuilds: [],
               runTest: async function test({ folder, },) {
                 active += 1;
                 events.push(`start ${folder}`,);
@@ -913,6 +915,8 @@ await describe({
               processors: 4,
               totalMemoryBytes: 16 * GIBIBYTE,
               needsOf: needsFrom({},),
+              needs: [],
+              ownBuilds: [],
               runTest: async function test() {
                 active += 1;
                 if (active === 2) {
@@ -974,6 +978,8 @@ await describe({
               processors: 4,
               totalMemoryBytes: 16 * GIBIBYTE,
               needsOf: needsFrom({},),
+              needs: [],
+              ownBuilds: [],
               runTest: async function test(request) {
                 const { folder, } = request;
                 /**
@@ -1072,9 +1078,10 @@ await describe({
               processors: 4,
               totalMemoryBytes: 16 * GIBIBYTE,
               needsOf: needsFrom({},),
+              needs: [],
+              ownBuilds: [],
               runTest: async function test({ folder, },) {
-                events.push(`start ${folder}`,);
-                events.push(`end ${folder}`,);
+                events.push(`start ${folder}`, `end ${folder}`,);
                 return {
                   status: 0,
                   output: '',
@@ -1110,6 +1117,8 @@ await describe({
                 processors: 4,
                 totalMemoryBytes: 16 * GIBIBYTE,
                 needsOf: needsFrom({},),
+                needs: [],
+                ownBuilds: [],
                 runTest: async function test() {
                   return {
                     status: 0,
@@ -1124,6 +1133,7 @@ await describe({
             await reportOf([
               'package/fs-path/core',
               'package/pi-shared/subagent-driver',
+              'package/pipe/core',
             ],);
             expect(reported,).toStrictEqual(['package/pi-shared/subagent-driver',],);
             reported.length = 0;
