@@ -27,7 +27,12 @@ use std::io::{
 /// its own.
 /// Require at least one other completed packet on that page.
 fn restartable(page: &Page) -> bool {
-    let complete = page.laces.iter().filter(|&&n| return n != u8::MAX).count();
+    let mut complete = 0;
+    for &size in &page.laces {
+        if size != u8::MAX {
+            complete += 1;
+        }
+    }
     return complete > usize::from(page.continued);
 }
 
@@ -43,14 +48,12 @@ impl<R: Read + Seek> Playback<R> {
             .origin
             .expect("a decoded packet established the origin");
         let finished = self.last.then_some(initial + self.through);
-        let last = self
-            .pages
-            .playback_tail(self.next_byte, finished)?
-            .ok_or_else(|| return invalid("Missing final Ogg Vorbis page"))?;
-        let length = last
-            .granule
-            .checked_sub(initial)
-            .ok_or_else(|| return invalid("Vorbis duration precedes the track start"))?;
+        let Some(last) = self.pages.playback_tail(self.next_byte, finished)? else {
+            return Err(invalid("Missing final Ogg Vorbis page"));
+        };
+        let Some(length) = last.granule.checked_sub(initial) else {
+            return Err(invalid("Vorbis duration precedes the track start"));
+        };
         if length < self.through {
             return Err(invalid("Vorbis duration precedes the first completed page"));
         }
@@ -108,9 +111,12 @@ impl<R: Read + Seek> Playback<R> {
                 skip: 0,
                 frames: 0,
             });
-            self.through = (page.granule as u64)
+            let Some(through) = (page.granule as u64)
                 .checked_sub(self.origin.unwrap_or_default())
-                .ok_or_else(|| return invalid("Vorbis seek page precedes the track"))?;
+            else {
+                return Err(invalid("Vorbis seek page precedes the track"));
+            };
+            self.through = through;
             self.next_byte = after;
             self.pages.expected = Some((page.serial, page.sequence.wrapping_add(1)));
         } else {
@@ -155,21 +161,29 @@ impl<R: Read + Seek> Playback<R> {
             return Ok(());
         }
         self.pending = None;
-        if self.duration.is_some_and(|end| return target >= end) {
-            return Ok(());
+        if let Some(end) = self.duration {
+            if target >= end {
+                return Ok(());
+            }
         }
-        let cached = self.packets.first().is_some_and(|first| {
-            return first.start <= target && target < self.through;
-        });
+        let cached = match self.packets.first() {
+            Some(first) => first.start <= target && target < self.through,
+            None => false,
+        };
         if !cached {
             self.restart(target)?;
             while !self.last && self.through <= target {
                 self.advance()?;
             }
         }
-        let cursor = self.packets.partition_point(|packet| {
-            return packet.start + u64::from(packet.frames) <= target;
-        });
+        let mut cursor = 0;
+        while cursor < self.packets.len() {
+            let packet = &self.packets[cursor];
+            if packet.start + u64::from(packet.frames) > target {
+                break;
+            }
+            cursor += 1;
+        }
         self.cursor = cursor;
         if cursor == self.packets.len() {
             return Ok(());
@@ -179,7 +193,9 @@ impl<R: Read + Seek> Playback<R> {
         } else {
             self.packets.get(cursor - 1)
         };
-        let preceding = primer.ok_or_else(|| return invalid("No Vorbis overlap before seek"))?;
+        let Some(preceding) = primer else {
+            return Err(invalid("No Vorbis overlap before seek"));
+        };
         self.decoder.reset();
         self.decoder.decode(&preceding.bytes)?;
         return Ok(());

@@ -70,9 +70,10 @@ impl<R: Read + Seek> Reader<R> {
             Self::Matroska(source) if tail_available => {
                 // A bounded search can end in a long uncued cluster. Preserve
                 // the segment duration until playback observes its exact end.
-                Ok(source
-                    .duration_frames()?
-                    .or_else(|| return source.known_duration_frames()))
+                if let Some(frames) = source.duration_frames()? {
+                    return Ok(Some(frames));
+                }
+                return Ok(source.known_duration_frames());
             }
             Self::Ogg(source) => Ok(source.known_duration_frames()),
             Self::Matroska(source) => Ok(source.known_duration_frames()),
@@ -106,6 +107,10 @@ struct Span {
     start: u64,
     offset: usize,
     frames: usize,
+}
+
+fn packet_error(error: opus::Error) -> io::Error {
+    return io::Error::new(ErrorKind::InvalidData, error);
 }
 
 /// A track with a primed first packet and a stable output layout.
@@ -274,7 +279,7 @@ impl<R: Read + Seek> Playback<R> {
             let samples = self
                 .decoder
                 .decode_borrowed(&packet.data)
-                .map_err(|error| return io::Error::new(ErrorKind::InvalidData, error))?;
+                .map_err(packet_error)?;
             if samples.len() / channels != packet.decoded_frames as usize {
                 return Err(io::Error::new(
                     ErrorKind::InvalidData,
@@ -284,12 +289,13 @@ impl<R: Read + Seek> Playback<R> {
             let origin = *self.origin.get_or_insert(packet.start_frame);
             let start = packet.start_frame.saturating_sub(origin);
             let frames = packet.decoded_frames - packet.trim_start - packet.trim_end;
-            if frames == 0
-                || self
-                    .requested
-                    .is_some_and(|target| return target >= start.saturating_add(u64::from(frames)))
-            {
+            if frames == 0 {
                 continue;
+            }
+            if let Some(target) = self.requested {
+                if target >= start.saturating_add(u64::from(frames)) {
+                    continue;
+                }
             }
             self.last = Some(Span {
                 start,
@@ -314,7 +320,10 @@ impl<R: Read + Seek> Playback<R> {
         if !self.pending {
             self.advance()?;
         }
-        let Some(span) = self.last.filter(|_| return self.pending) else {
+        if !self.pending {
+            return Ok(Vec::new());
+        }
+        let Some(span) = self.last else {
             return Ok(Vec::new());
         };
         self.pending = false;
@@ -356,7 +365,10 @@ impl<R: Read + Seek> Playback<R> {
                 return Ok(());
             }
         }
-        let reachable = self.duration.map_or(target, |end| return target.min(end));
+        let reachable = match self.duration {
+            Some(end) => target.min(end),
+            None => target,
+        };
         self.reader.seek(reachable.saturating_sub(history))?;
         self.decoder.reset();
         self.last = None;

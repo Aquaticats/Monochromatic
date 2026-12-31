@@ -48,13 +48,14 @@ impl Clock {
             }
             return Ok(());
         }
-        let granule = u64::try_from(page.granule)
-            .map_err(|_| return invalid("Ogg audio page has no valid sample position"))?;
+        let Ok(granule) = u64::try_from(page.granule) else {
+            return Err(invalid("Ogg audio page has no valid sample position"));
+        };
         // At most 255 completions of 5,760 frames each fit on one page.
-        let duration: u64 = packets
-            .iter()
-            .map(|packet| return u64::from(packet.decoded_frames))
-            .sum();
+        let mut duration: u64 = 0;
+        for packet in packets.iter() {
+            duration += u64::from(packet.decoded_frames);
+        }
         let base = match self.previous_granule {
             Some(previous) => previous,
             None => {

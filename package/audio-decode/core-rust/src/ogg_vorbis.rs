@@ -130,9 +130,13 @@ pub(crate) fn probe<R: Read + Seek>(
         Ok(parsed) => parsed,
         Err(error) => return recover(pages.input, start, error),
     };
-    let audio_start = start
-        .checked_add(pages.bytes_read)
-        .ok_or_else(|| return invalid("Vorbis header position overflow"))?;
+    let Some(audio_start) = start.checked_add(pages.bytes_read) else {
+        return recover(
+            pages.input,
+            start,
+            invalid("Vorbis header position overflow"),
+        );
+    };
     let mut playback = Box::new(Playback {
         audio_start,
         first_expected: pages.expected.expect("headers ended on a verified page"),
@@ -211,10 +215,10 @@ impl<R: Read + Seek> Playback<R> {
         if let Some(first) = self.pending.take() {
             return Ok(first);
         }
-        if self
-            .duration
-            .is_some_and(|end| return self.requested >= end)
-        {
+        let Some(end) = self.duration else {
+            return self.audible();
+        };
+        if self.requested >= end {
             return Ok(Vec::new());
         }
         return self.audible();

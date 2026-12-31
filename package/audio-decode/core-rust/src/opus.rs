@@ -87,13 +87,26 @@ impl Header<'_> {
         let bytes = match self {
             Self::OpusHead(data) | Self::PrefixedDOps(data) => data,
         };
-        let mut parsed =
-            oxideav_opus::OpusHead::parse(bytes).map_err(|_| return Error::MalformedPacket)?;
+        let Ok(mut parsed) = oxideav_opus::OpusHead::parse(bytes) else {
+            return Err(Error::MalformedPacket);
+        };
         if let Self::PrefixedDOps(_) = self {
             parsed.output_gain_q7_8 = parsed.output_gain_q7_8.swap_bytes();
         }
         return Ok(parsed.output_gain_linear() as f32);
     }
+}
+
+/// Map a codec failure to the public error type.
+/// Why:
+/// Callers distinguish a malformed packet from a failure inside the synthesis engine.
+/// In TypeScript,
+/// `function packetError(error: OpusError): Error { ... }`.
+fn packet_error(error: opus1::Error) -> Error {
+    if error.kind() == opus1::ErrorKind::InvalidPacket {
+        return Error::MalformedPacket;
+    }
+    return Error::Codec(error);
 }
 
 /// What:
@@ -190,12 +203,7 @@ impl Decoder {
         let frames = self
             .stream
             .decode(packet, MAX_FRAMES, &mut self.samples)
-            .map_err(|error| {
-                if error.kind() == opus1::ErrorKind::InvalidPacket {
-                    return Error::MalformedPacket;
-                }
-                return Error::Codec(error);
-            })?;
+            .map_err(packet_error)?;
         let audio = &mut self.samples[..frames * self.channels];
         if self.multiplier != 1.0 {
             for sample in audio.iter_mut() {
@@ -252,12 +260,18 @@ pub fn decodes_silence() -> bool {
     let Ok(mut decoder) = Decoder::new(Channels::Stereo) else {
         return false;
     };
-    return decoder.decode_borrowed(CELT_SILENCE).is_ok_and(|samples| {
-        return samples.len() == expected
-            && samples
-                .iter()
-                .all(|&value| return value.abs() <= FILTER_FLOOR);
-    });
+    let Ok(samples) = decoder.decode_borrowed(CELT_SILENCE) else {
+        return false;
+    };
+    if samples.len() != expected {
+        return false;
+    }
+    for &value in samples {
+        if value.abs() > FILTER_FLOOR {
+            return false;
+        }
+    }
+    return true;
 }
 
 #[cfg(test)]

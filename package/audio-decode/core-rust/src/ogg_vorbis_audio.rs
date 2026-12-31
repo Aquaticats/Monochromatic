@@ -42,10 +42,13 @@ impl<R: Read + Seek> Playback<R> {
                 return Err(error);
             }
         };
-        self.next_byte = self
+        let Some(next_byte) = self
             .next_byte
             .checked_add(self.pages.bytes_read - before)
-            .ok_or_else(|| return invalid("Ogg Vorbis page position overflow"))?;
+        else {
+            return Err(invalid("Ogg Vorbis page position overflow"));
+        };
+        self.next_byte = next_byte;
         return Ok(page);
     }
 
@@ -62,11 +65,17 @@ impl<R: Read + Seek> Playback<R> {
         self.packets.clear();
         self.packets.reserve(raw.len());
         self.cursor = 0;
-        let mut previous = self.prior.as_ref().map(|p| return p.block);
+        let mut previous = match &self.prior {
+            Some(packet) => Some(packet.block),
+            None => None,
+        };
         let mut total = 0;
         for bytes in raw {
             let block = self.decoder.block_size(&bytes)?;
-            let frames = previous.map_or(0, |last| return (last + block) / 4);
+            let frames = match previous {
+                Some(last) => (last + block) / 4,
+                None => 0,
+            };
             previous = Some(block);
             self.largest = self.largest.max(bytes.len() as u64);
             total += u64::from(frames);
@@ -132,8 +141,9 @@ impl<R: Read + Seek> Playback<R> {
                 ));
             }
         };
-        let granule = u64::try_from(page.granule)
-            .map_err(|_| return invalid("Missing Ogg Vorbis sample position"))?;
+        let Ok(granule) = u64::try_from(page.granule) else {
+            return Err(invalid("Missing Ogg Vorbis sample position"));
+        };
         let total = self.unpack(raw)?;
         if total == 0 {
             if page.last || granule != 0 {
@@ -147,12 +157,12 @@ impl<R: Read + Seek> Playback<R> {
         let origin = self
             .origin
             .expect("the first overlap established an origin");
-        let end = granule
-            .checked_sub(origin)
-            .ok_or_else(|| return invalid("Ogg Vorbis granule precedes the track"))?;
-        let mut available = end
-            .checked_sub(self.through)
-            .ok_or_else(|| return invalid("Ogg Vorbis granule moved backwards"))?;
+        let Some(end) = granule.checked_sub(origin) else {
+            return Err(invalid("Ogg Vorbis granule precedes the track"));
+        };
+        let Some(mut available) = end.checked_sub(self.through) else {
+            return Err(invalid("Ogg Vorbis granule moved backwards"));
+        };
         if available > total - skip || (!page.last && available != total - skip) {
             return Err(invalid(
                 "Ogg Vorbis page duration disagrees with its packets",

@@ -10,6 +10,10 @@
 use rusty_vorbis::decode::Decoder as Synthesis;
 use std::io;
 
+fn malformed_comments() -> io::Error {
+    return io::Error::new(io::ErrorKind::InvalidData, "Invalid Vorbis comments");
+}
+
 /// What:
 /// Check Vorbis I section 5 lengths and the required framing bit in place.
 /// Why:
@@ -19,8 +23,10 @@ use std::io;
 /// In TypeScript,
 /// `readVendor(); for (const field of comments) skip(field.length)`.
 fn validate_comments(comment: &[u8]) -> io::Result<()> {
-    let malformed = || return io::Error::new(io::ErrorKind::InvalidData, "Invalid Vorbis comments");
-    let mut rest = comment.strip_prefix(b"\x03vorbis").ok_or_else(malformed)?;
+    let mut rest = match comment.strip_prefix(b"\x03vorbis") {
+        Some(rest) => rest,
+        None => return Err(malformed_comments()),
+    };
     // What: Consume a length or count and advance the borrowed remainder.
     // Why: No file-supplied value is used to allocate or index unchecked.
     // In TypeScript, read a little-endian uint32 and advance by four bytes.
@@ -29,15 +35,27 @@ fn validate_comments(comment: &[u8]) -> io::Result<()> {
         *bytes = following;
         return Some(u32::from_le_bytes(*word) as usize);
     }
-    let vendor = number(&mut rest).ok_or_else(malformed)?;
-    rest = rest.get(vendor..).ok_or_else(malformed)?;
-    let count = number(&mut rest).ok_or_else(malformed)?;
+    let Some(vendor) = number(&mut rest) else {
+        return Err(malformed_comments());
+    };
+    let Some(remaining) = rest.get(vendor..) else {
+        return Err(malformed_comments());
+    };
+    rest = remaining;
+    let Some(count) = number(&mut rest) else {
+        return Err(malformed_comments());
+    };
     for _ in 0..count {
-        let size = number(&mut rest).ok_or_else(malformed)?;
-        rest = rest.get(size..).ok_or_else(malformed)?;
+        let Some(size) = number(&mut rest) else {
+            return Err(malformed_comments());
+        };
+        let Some(remaining) = rest.get(size..) else {
+            return Err(malformed_comments());
+        };
+        rest = remaining;
     }
-    if rest.first().is_none_or(|byte| return *byte & 1 == 0) {
-        return Err(malformed());
+    if !matches!(rest.first(), Some(byte) if *byte & 1 != 0) {
+        return Err(malformed_comments());
     }
     return Ok(());
 }
@@ -90,7 +108,7 @@ impl Decoder {
         // Vorbis I section 4.3.9 specifies speaker assignments up to 7.1.
         // The channel count follows the identification signature and version.
         const CHANNEL: usize = b"\x01vorbis".len() + size_of::<u32>();
-        if identification.get(CHANNEL).is_some_and(|&n| return n > 8) {
+        if matches!(identification.get(CHANNEL), Some(&n) if n > 8) {
             return Err(io::Error::new(
                 io::ErrorKind::Unsupported,
                 "Vorbis channel layout has no standard speaker order",
