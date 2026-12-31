@@ -7,232 +7,183 @@
 // file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The typed values consumed by the player's File details layout.
-//! Only shared declarations from symphonia-core/src/meta.rs are retained.
+//! The kinds,
+//! their words,
+//! their groups and how their values are read live in `standard_tag_table.rs`.
+//! Only the types from symphonia-core/src/meta.rs are retained here.
 //! The format readers own their own tag parsing and storage.
 
+/// Import the shared reference-counted text owner.
+/// What:
+///     `Arc<String>` is a reference-counted shared pointer to an owned string.
+///     Its siblings are `Rc<String>` and plain `String`.
+/// Why:
+///     One parsed tag text can be cloned into several rows without copying it,
+///     and rows are sent to another thread in the apps,
+/// which `Rc` cannot do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // TypeScript strings are shared by reference already.
+/// ```
 use std::sync::Arc;
 
 /// iTunes parental advisory values after converting their numeric representation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ContentAdvisory {
+    /// No advisory is recorded.
     None,
+    /// Explicit content is marked.
     Explicit,
+    /// Censored content is marked.
     Censored,
 }
 
-/// File details preserves numbers until it can pair them with totals or units.
-/// Text can be referenced by more than one entry in the ordered display.
+/// Which part of the D188 list a tag belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Section {
+    /// The recording's own rows,
+    /// without a heading.
+    Recording,
+    /// The File group.
+    File,
+    /// The People group.
+    People,
+    /// The Release group.
+    Release,
+    /// The levels written in the file.
+    WrittenLevels,
+    /// Comments and lyrics.
+    Comments,
+    /// Links and numbers.
+    Links,
+    /// Other tags,
+    /// including sort names.
+    Other,
+}
+
+/// The role a value plays when rows of one tag are put together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Part {
+    /// A plain value.
+    Plain,
+    /// A track number in a track pair.
+    TrackNumber,
+    /// A track total in a track pair.
+    TrackTotal,
+    /// A disc number in a disc pair.
+    DiscNumber,
+    /// A disc total in a disc pair.
+    DiscTotal,
+    /// A movement number in a movement pair.
+    MovementNumber,
+    /// A movement total in a movement pair.
+    MovementTotal,
+    /// A part number in a part pair.
+    PieceNumber,
+    /// A part total in a part pair.
+    PieceTotal,
+    /// A volume number in a volume pair.
+    VolumeNumber,
+    /// A volume total in a volume pair.
+    VolumeTotal,
+    /// A TV season number in a season pair.
+    SeasonNumber,
+    /// A TV season total in a season pair.
+    SeasonTotal,
+    /// A TV episode number in an episode pair.
+    EpisodeNumber,
+    /// A TV episode total in an episode pair.
+    EpisodeTotal,
+    /// A release or recording date,
+    /// with its exactness rank.
+    Date {
+        /// Larger ranks are more exact.
+        rank: u8,
+    },
+    /// An original date,
+    /// with its exactness rank.
+    OriginalDate {
+        /// Larger ranks are more exact.
+        rank: u8,
+    },
+}
+
+/// How a standard tag value is read from the file and written for File details.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ValueKind {
+    /// Text shown on one line beside its label.
+    Text,
+    /// Long text shown below its label over the whole width.
+    Prose,
+    /// Unsigned whole number without a unit.
+    Unsigned,
+    /// Small unsigned number with its own width.
+    Small,
+    /// Year number with its own width.
+    Year,
+    /// Tempo in beats per minute.
+    Tempo,
+    /// Rating in percent scaled by ten thousand.
+    Rating,
+    /// Yes or no flag.
+    Flag,
+    /// Parental advisory choice.
+    Advisory,
+}
+
+/// One row of the standard tag table.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct TagRow {
+    /// Fixed kind name that readers and tests use to choose this row.
+    pub(crate) name: &'static str,
+    /// Plain English label shown in File details.
+    pub(crate) label: &'static str,
+    /// Group that holds the row.
+    pub(crate) section: Section,
+    /// How the value joins other values of the same kind.
+    pub(crate) part: Part,
+    /// How the raw tag text is read and the typed value is shown.
+    pub(crate) value_kind: ValueKind,
+    /// Normalized raw tag names that mean this kind.
+    pub(crate) aliases: &'static [&'static str],
+}
+
+/// The typed value a standard tag holds.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum StandardTag {
-    AccurateRipCount(Arc<String>),
-    AccurateRipCountAllOffsets(Arc<String>),
-    AccurateRipCountWithOffset(Arc<String>),
-    AccurateRipCrc(Arc<String>),
-    AccurateRipDiscId(Arc<String>),
-    AccurateRipId(Arc<String>),
-    AccurateRipOffset(Arc<String>),
-    AccurateRipResult(Arc<String>),
-    AccurateRipTotal(Arc<String>),
-    AcoustIdFingerprint(Arc<String>),
-    AcoustIdId(Arc<String>),
-    Actor(Arc<String>),
-    Album(Arc<String>),
-    AlbumArtist(Arc<String>),
-    Arranger(Arc<String>),
-    ArtDirector(Arc<String>),
-    Artist(Arc<String>),
-    AssistantDirector(Arc<String>),
-    Author(Arc<String>),
-    Bpm(u64),
-    CdToc(Arc<String>),
-    CdTrackIndex(u8),
-    ChapterTitle(Arc<String>),
-    Choregrapher(Arc<String>),
-    Cinematographer(Arc<String>),
-    CollectionTitle(Arc<String>),
-    Comment(Arc<String>),
-    CompilationFlag(bool),
-    Composer(Arc<String>),
-    Conductor(Arc<String>),
-    ContentAdvisory(ContentAdvisory),
-    ContentRating(Arc<String>),
-    ContentType(Arc<String>),
-    Coproducer(Arc<String>),
-    Copyright(Arc<String>),
-    CostumeDesigner(Arc<String>),
-    CueToolsDbDiscConfidence(Arc<String>),
-    CueToolsDbTrackConfidence(Arc<String>),
-    Description(Arc<String>),
-    DigitizedDate(Arc<String>),
-    Director(Arc<String>),
-    DiscNumber(u64),
-    DiscSubtitle(Arc<String>),
-    DiscTotal(u64),
-    Distributor(Arc<String>),
-    EditedBy(Arc<String>),
-    EditionTitle(Arc<String>),
-    EncodedBy(Arc<String>),
-    Encoder(Arc<String>),
-    EncoderSettings(Arc<String>),
-    EncodingDate(Arc<String>),
-    Engineer(Arc<String>),
-    Ensemble(Arc<String>),
-    ExecutiveProducer(Arc<String>),
-    Genre(Arc<String>),
-    Grouping(Arc<String>),
-    IdentAsin(Arc<String>),
-    IdentBarcode(Arc<String>),
-    IdentCatalogNumber(Arc<String>),
-    IdentEanUpn(Arc<String>),
-    IdentIsbn(Arc<String>),
-    IdentIsrc(Arc<String>),
-    IdentLccn(Arc<String>),
-    IdentPn(Arc<String>),
-    IdentPodcast(Arc<String>),
-    IdentUpc(Arc<String>),
-    ImdbTitleId(Arc<String>),
-    InitialKey(Arc<String>),
-    InternetRadioName(Arc<String>),
-    InternetRadioOwner(Arc<String>),
-    Keywords(Arc<String>),
-    Label(Arc<String>),
-    LabelCode(Arc<String>),
-    Language(Arc<String>),
-    License(Arc<String>),
-    Lyricist(Arc<String>),
-    Lyrics(Arc<String>),
-    Measure(Arc<String>),
-    MediaFormat(Arc<String>),
-    MixDj(Arc<String>),
-    MixEngineer(Arc<String>),
-    Mood(Arc<String>),
-    MovementName(Arc<String>),
-    MovementNumber(u64),
-    MovementTotal(u64),
-    MovieTitle(Arc<String>),
-    Mp3GainAlbumMinMax(Arc<String>),
-    Mp3GainMinMax(Arc<String>),
-    Mp3GainUndo(Arc<String>),
-    MusicBrainzAlbumArtistId(Arc<String>),
-    MusicBrainzAlbumId(Arc<String>),
-    MusicBrainzArtistId(Arc<String>),
-    MusicBrainzDiscId(Arc<String>),
-    MusicBrainzGenreId(Arc<String>),
-    MusicBrainzLabelId(Arc<String>),
-    MusicBrainzOriginalAlbumId(Arc<String>),
-    MusicBrainzOriginalArtistId(Arc<String>),
-    MusicBrainzRecordingId(Arc<String>),
-    MusicBrainzReleaseGroupId(Arc<String>),
-    MusicBrainzReleaseStatus(Arc<String>),
-    MusicBrainzReleaseTrackId(Arc<String>),
-    MusicBrainzReleaseType(Arc<String>),
-    MusicBrainzTrackId(Arc<String>),
-    MusicBrainzTrmId(Arc<String>),
-    MusicBrainzWorkId(Arc<String>),
-    Narrator(Arc<String>),
-    Opus(Arc<String>),
-    OpusNumber(u64),
-    OriginalAlbum(Arc<String>),
-    OriginalArtist(Arc<String>),
-    OriginalFile(Arc<String>),
-    OriginalLyricist(Arc<String>),
-    OriginalRecordingDate(Arc<String>),
-    OriginalRecordingTime(Arc<String>),
-    OriginalRecordingYear(u16),
-    OriginalReleaseDate(Arc<String>),
-    OriginalReleaseTime(Arc<String>),
-    OriginalReleaseYear(u16),
-    OriginalWriter(Arc<String>),
-    Owner(Arc<String>),
-    Part(Arc<String>),
-    PartNumber(u64),
-    PartTitle(Arc<String>),
-    PartTotal(u64),
-    Performer(Arc<String>),
-    Period(Arc<String>),
-    PlayCounter(u64),
-    PodcastCategory(Arc<String>),
-    PodcastDescription(Arc<String>),
-    PodcastFlag(bool),
-    PodcastKeywords(Arc<String>),
-    Producer(Arc<String>),
-    ProductionCopyright(Arc<String>),
-    ProductionDesigner(Arc<String>),
-    ProductionStudio(Arc<String>),
-    PurchaseDate(Arc<String>),
-    Rating(u32),
-    RecordingDate(Arc<String>),
-    RecordingLocation(Arc<String>),
-    RecordingTime(Arc<String>),
-    RecordingYear(u16),
-    ReleaseCountry(Arc<String>),
-    ReleaseDate(Arc<String>),
-    ReleaseTime(Arc<String>),
-    ReleaseYear(u16),
-    Remixer(Arc<String>),
-    ReplayGainAlbumGain(Arc<String>),
-    ReplayGainAlbumPeak(Arc<String>),
-    ReplayGainAlbumRange(Arc<String>),
-    ReplayGainReferenceLoudness(Arc<String>),
-    ReplayGainTrackGain(Arc<String>),
-    ReplayGainTrackPeak(Arc<String>),
-    ReplayGainTrackRange(Arc<String>),
-    ScreenplayAuthor(Arc<String>),
-    Script(Arc<String>),
-    Soloist(Arc<String>),
-    SortAlbum(Arc<String>),
-    SortAlbumArtist(Arc<String>),
-    SortArtist(Arc<String>),
-    SortCollectionTitle(Arc<String>),
-    SortComposer(Arc<String>),
-    SortEditionTitle(Arc<String>),
-    SortMovieTitle(Arc<String>),
-    SortOpusTitle(Arc<String>),
-    SortPartTitle(Arc<String>),
-    SortTrackTitle(Arc<String>),
-    SortTvEpisodeTitle(Arc<String>),
-    SortTvSeasonTitle(Arc<String>),
-    SortTvSeriesTitle(Arc<String>),
-    SortVolumeTitle(Arc<String>),
-    Subject(Arc<String>),
-    Summary(Arc<String>),
-    Synopsis(Arc<String>),
-    TaggingDate(Arc<String>),
-    TermsOfUse(Arc<String>),
-    Thanks(Arc<String>),
-    TmdbMovieId(Arc<String>),
-    TmdbSeriesId(Arc<String>),
-    TrackNumber(u64),
-    TrackSubtitle(Arc<String>),
-    TrackTitle(Arc<String>),
-    TrackTotal(u64),
-    Tuning(Arc<String>),
-    TvdbEpisodeId(Arc<String>),
-    TvdbMovieId(Arc<String>),
-    TvdbSeriesId(Arc<String>),
-    TvEpisodeNumber(u64),
-    TvEpisodeTitle(Arc<String>),
-    TvEpisodeTotal(u64),
-    TvNetwork(Arc<String>),
-    TvSeasonNumber(u64),
-    TvSeasonTitle(Arc<String>),
-    TvSeasonTotal(u64),
-    TvSeriesTitle(Arc<String>),
-    Url(Arc<String>),
-    UrlArtist(Arc<String>),
-    UrlCopyright(Arc<String>),
-    UrlInternetRadio(Arc<String>),
-    UrlLabel(Arc<String>),
-    UrlOfficial(Arc<String>),
-    UrlPayment(Arc<String>),
-    UrlPodcast(Arc<String>),
-    UrlPurchase(Arc<String>),
-    UrlSource(Arc<String>),
-    Version(Arc<String>),
-    VolumeNumber(u64),
-    VolumeTitle(Arc<String>),
-    VolumeTotal(u64),
-    Work(Arc<String>),
-    Writer(Arc<String>),
-    WrittenDate(Arc<String>),
+pub(crate) enum TagValue {
+    /// Shared text value.
+    Text(
+        /// The shared string holding the tag text.
+        Arc<String>,
+    ),
+    /// Unsigned whole number value.
+    Number(
+        /// The number read from the tag.
+        u64,
+    ),
+    /// Rating value in percent scaled by ten thousand.
+    Rating(
+        /// Rating in parts per million.
+        u32,
+    ),
+    /// Yes or no value.
+    YesNo(
+        /// The flag read from the tag.
+        bool,
+    ),
+    /// Parental advisory value.
+    Advisory(
+        /// The advisory choice read from the tag.
+        ContentAdvisory,
+    ),
+}
+
+/// One standard tag as its table row and typed value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct StandardTag {
+    /// Table row of the kind.
+    pub(crate) row: &'static TagRow,
+    /// Value read from the file.
+    pub(crate) value: TagValue,
 }

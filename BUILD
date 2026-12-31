@@ -518,6 +518,13 @@ files(
 )
 
 files(
+    name="workspace_sources_package_audio-decode_aac",
+    sources=[
+        "package/speed-comparison-in-turns/core-rust/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_before-enter_cli",
     sources=[
         "package/desktop-notification/core-rust/**",
@@ -3065,6 +3072,7 @@ files(
     name="workspace_sources_package_music-player_desktop-app",
     sources=[
         "package/audio-decode/core-rust/**",
+        "package/audio-decode/aac/**",
         "package/common-folder/core-rust/**",
         "package/disk-stored-names/core-rust/**",
         "package/debounced-folder-watch/core-rust/**",
@@ -3262,6 +3270,11 @@ files(
         "package/test-harness/core/**",
         "package/type-guard/core/**",
     ],
+)
+
+files(
+    name="workspace_sources_package_mvm_cli-rust",
+    sources=["package/speed-comparison-in-turns/core-rust/**"],
 )
 
 files(
@@ -5907,12 +5920,17 @@ files(
         "package/async-prompt/cli/BUILD",
         "package/async-prompt/cli/src/lib.rs",
         "package/audio-decode/core-rust/Cargo.lock",
+        "package/audio-decode/aac/Cargo.lock",
         "package/audio-decode/core-rust/Cargo.toml",
+        "package/audio-decode/aac/Cargo.toml",
         "package/audio-decode/core-rust/src/*",
+        "package/audio-decode/aac/src/*",
         "package/audio-file-facts/core-rust/Cargo.lock",
         "package/audio-file-facts/core-rust/Cargo.toml",
         "package/audio-file-facts/core-rust/src/*",
         "package/before-enter/cli/BUILD",
+        "package/browser-selector/desktop-app/Cargo.lock",
+        "package/browser-selector/desktop-app/Cargo.toml",
         "package/browserslist/core-rust/BUILD",
         "package/cargo-shadow/cli/BUILD",
         "package/catalog-specifier/core-rust/BUILD",
@@ -6263,6 +6281,11 @@ files(
         "package/monorepo-task/core-exec/src/processor-allowance.ts",
         "package/zfs/request-to-openzfs-kernel-device/e2e/prepare-the-ubuntu-guest-install.ts",
     ],
+)
+
+files(
+    name="external_inputs_package_mvm_cli-rust",
+    sources=["package/mvm/cli/src/cli.ts"],
 )
 
 files(
@@ -6784,6 +6807,7 @@ adhoc_tool(
         "//package/array-at/core:build",
         "//package/async-iter/core:build",
         "//package/async-time/core:build",
+        "//package/audio-decode/aac:build",
         "//package/audio-file-facts/core-rust:build",
         "//package/backup-path/cli:build",
         "//package/async-prompt/cli:build",
@@ -6908,6 +6932,7 @@ adhoc_tool(
         "//package/music-player/truepeak-core.bench:build",
         "//package/mutation-test/cli:build",
         "//package/mutation-test/cli-unused-export:build",
+        "//package/mvm/cli-rust:build",
         "//package/mvm/cli:build",
         "//package/named-error/core:build",
         "//package/nearest-vectors/core-rust:build",
@@ -7483,6 +7508,7 @@ adhoc_tool(
     execution_dependencies=[
         "//:gitignore",
         "//package/async-prompt/cli:test",
+        "//package/audio-decode/aac:test",
         "//package/audio-file-facts/core-rust:test",
         "//package/before-enter/cli:test",
         "//package/browser-selector/desktop-app:test",
@@ -7543,6 +7569,7 @@ adhoc_tool(
         "//package/music-player/search-core:test",
         "//package/music-player/truepeak-core:test",
         "//package/music-player/truepeak-core.bench:test",
+        "//package/mvm/cli-rust:test",
         "//package/nearest-vectors/core-rust:test",
         "//package/nested-wayland-session/cli:test",
         "//package/nested-wayland-session/starting-a-program-in-a-test-rust:test",
@@ -8001,6 +8028,7 @@ adhoc_tool(
         "//package/async-iter/core:lint",
         "//package/async-prompt/cli:lint",
         "//package/async-time/core:lint",
+        "//package/audio-decode/aac:lint",
         "//package/audio-file-facts/core-rust:lint",
         "//package/backup-path/cli:lint",
         "//package/before-enter/cli:lint",
@@ -8146,6 +8174,7 @@ adhoc_tool(
         "//package/mutation-test/cli-unused-export:lint",
         "//package/mutation-test/cli.fixture:lint",
         "//package/mutation-test/cli:lint",
+        "//package/mvm/cli-rust:lint",
         "//package/mvm/cli:lint",
         "//package/mvm/guest-name:lint",
         "//package/named-error/core:lint",
@@ -8559,9 +8588,6 @@ while (queue.length) {
       for (const group of [manifest.dependencies, manifest.optionalDependencies, manifest.peerDependencies]) {
         for (const child of Object.keys(group ?? {})) edges.add(name + '>' + child);
       }
-    }
-  }
-}
 const problems = [];
 const prefix = 'future guard:';
 for (const { key, note } of selectors) {

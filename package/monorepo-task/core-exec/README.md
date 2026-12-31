@@ -1504,9 +1504,15 @@ package folder,
 launcher entry,
 archive files and install notes,
 and `src/ide-release-package.ts` and `src/ide-release-check-archive.ts` take the product as an argument.
-The products' entry programs are `src/ide-release-archive.ts` and `src/system-monitor-release-archive.ts`
-(`package` and `check`),
-and `src/write-ide-release-notes.ts` and `src/write-system-monitor-release-notes.ts`.
+The products' entry programs are `src/ide-release-archive.ts`,
+`src/system-monitor-release-archive.ts`,
+`src/browser-selector-release-archive.ts` (`package` and `check`),
+`src/write-ide-release-notes.ts`,
+`src/write-system-monitor-release-notes.ts` and `src/write-browser-selector-release-notes.ts`.
+The product release notes of the IDE,
+the system monitor and the Browser Selector share
+`productReleaseNotes` and `productReleaseNotesOfText` in `src/ide-release-notes.ts`,
+each with its own text file.
 
 A job that runs a program on the runner's own Node may import nothing that needs Node 24:
 the Ubuntu 24.04 runner images carry Node 22,
@@ -7574,8 +7580,9 @@ every check that such a push would start runs.
 
 ### Product releases run their own tests
 
-`.github/workflows/ide-release.yml` and `.github/workflows/music-player-release.yml` have a `tests` job
-beside their builds,
+`.github/workflows/browser-selector-release.yml`,
+`.github/workflows/ide-release.yml`,
+`.github/workflows/music-player-release.yml` have a `tests` job beside their builds,
 and the jobs that attest and publish need it.
 `src/product-release-products.data.ts` names the crate folders each product is built from.
 `src/product-release-tested-crates.ts` selects the crates the Rust tests check tests in the released files,
@@ -7587,6 +7594,8 @@ in the same order,
 saving no cache and writing no record step.
 
 - Both releases' `tests` jobs have an `x64` and an `arm64` leg.
+  The Browser Selector release's `tests` and `build` jobs have the same two legs,
+  on GitHub's `ubuntu-24.04` and `ubuntu-24.04-arm`.
   The IDE release's `build` job has the same two legs.
   The IDE's `arm64` legs run on GitHub's `ubuntu-24.04-arm`.
   The IDE's `x64` legs run on Namespace machines of 16 processors and 32 GiB,
@@ -7597,7 +7606,8 @@ saving no cache and writing no record step.
   The music player's `x64` tests leg stays on `ubuntu-latest`,
   and its `arm64` tests leg runs on GitHub's `ubuntu-26.04-arm`,
   because Ubuntu 24.04 has no KDE Frameworks 6 that the desktop notification tests call.
-- The IDE release tests `package/ide/app` and every crate it reaches;
+- The Browser Selector release tests `package/browser-selector/desktop-app` and every crate it reaches;
+  the IDE release tests `package/ide/app` and every crate it reaches;
   the music player release tests `package/music-player/desktop-app`,
   `package/music-player/android-app` and every crate they reach.
 - The music player's `android-checks` job runs the Android host checks (`music-player-android-app`),

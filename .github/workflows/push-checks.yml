@@ -769,10 +769,9 @@ jobs:
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-forbidden-strings-record == 'on-success' && steps.forbidden-strings.outcome == 'success' }}
         run: echo The forbidden-strings scan passed at this commit
 # Directory walks must see the same files as the plan. The scan above reads every file Git lists, the games among them,
-# so the games leave the checkout only after it. README.md shows one game's picture, and monochromatic-lint before the
-# release that asks Git's index calls a picture that is not checked out gone.
+# so the games leave the checkout only after it.
       - name: Leave games out of the quick checks
-        run: git sparse-checkout set --no-cone '/*' '!/package/game/' '/package/game/gold-inside-out/flight.png'
+        run: git sparse-checkout set --no-cone '/*' '!/package/game/'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Install the repository tools the quick checks run
@@ -981,6 +980,9 @@ jobs:
           containers: 'false'
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
+      - name: Take the desktop notification library an earlier run compiled
+        continue-on-error: true
+        uses: ./.github/actions/desktop-notification-library
       - name: Install the repository tools the Oxlint check runs
         uses: ./.github/actions/repo-tools-setup
         with:
@@ -1125,6 +1127,9 @@ jobs:
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: ${{ steps.needs.outputs.rust }}
+      - name: Take the desktop notification library an earlier run compiled
+        continue-on-error: true
+        uses: ./.github/actions/desktop-notification-library
       - name: Prepare the pnpm dependencies and the gitignored local outputs
         run: pants --no-pantsd export-codegen //:prepare.pnpm
       - name: Build, type check and test the packages this push selected
@@ -1952,6 +1957,9 @@ jobs:
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: cargo-shadow
+      - name: Take the desktop notification library an earlier run compiled
+        continue-on-error: true
+        uses: ./.github/actions/desktop-notification-library
       - name: Run the fast-subset tasks this push selected
 # Each heavy Linux job runs this one program over its own tasks, which the program picks by the job's id (GITHUB_JOB).
 # One loop per job, not one job per task: a loop bills one rounded minute where a matrix bills one per leg. Every
@@ -2450,6 +2458,7 @@ jobs:
       ANDROID_APP_RUST_INPUTS: |-
         .cargo/config.toml
         clippy.toml
+        package/audio-decode/aac/**
         package/audio-decode/core-rust/**
         package/audio-file-facts/core-rust/**
         package/file-read-ahead/core-rust/**
@@ -2518,6 +2527,8 @@ jobs:
 # The Android app's Gradle build cache: the Rust codegen tasks and the other cacheable tasks store their outputs here,
 # named by Gradle's cache key, and the key is the family, the runner and a digest of the entry names the build leaves
 # (doc/decision/ci-caching.md, "Android app Gradle build cache"). The restore prefix takes the newest entry of this runner.
+# Each leg that keeps results has a family of its own, which the check chooser names (ANDROID_APP_GRADLE_FAMILIES in
+# ci-push-checks-android-app-shards.ts); one whose family is still empty starts from the unit tests' leg's.
       - name: Restore the Gradle build cache
         id: gradle-build-cache-restore
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-android-app-runs == 'true' }}
@@ -2525,8 +2536,9 @@ jobs:
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: music-player-gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-
+          key: ${{ matrix.gradleFamily }}-${{ runner.os }}-${{ runner.arch }}-
           restore-keys: |
+            ${{ matrix.gradleFamily }}-${{ runner.os }}-${{ runner.arch }}-
             music-player-gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Set up node and Pants
         uses: ./.github/actions/pants-setup
@@ -2611,14 +2623,14 @@ jobs:
         # step, and the step that states the failure would be missing.
         timeout-minutes: 35
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
-# Only a run of main saves, and only the leg whose tasks fill the folder with both Rust codegen entries: the leg that
-# runs test.unit.app. The key step leaves the entries this build loaded or stored, and the save step runs only when the
-# folder differs from the restored entry.
+# Only a run of main saves, and each leg that keeps results saves its own family. The key step leaves the entries this
+# build loaded or stored, and the save step runs only when the folder differs from the restored entry.
       - name: Keep the Gradle build cache entries this build used and name its key
         id: gradle-build-cache-key
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.savesGradleBuildCache == true && needs.choose-checks.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         continue-on-error: true
         env:
+          GRADLE_FAMILY: ${{ matrix.gradleFamily }}
           RESTORED_KEY: ${{ steps.gradle-build-cache-restore.outputs.cache-matched-key }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-gradle-build-cache.ts
       - name: Save the Gradle build cache
