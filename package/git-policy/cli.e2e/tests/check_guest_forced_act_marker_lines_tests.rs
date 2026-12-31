@@ -14,6 +14,7 @@
 //! markersNamingNoPhase({ markers, phases });
 //! ```
 
+use git_policy_cli_container_tests::rented_options_javascript_text::is_ascii_digits;
 use git_policy_cli_container_tests::source_layout_rust_module::rust_source_file_of_module;
 use git_policy_cli_e2e::check_guest_forced_act_marker_source::driver_markers;
 use git_policy_cli_e2e::check_guest_forced_act_marker_source::markers_naming_no_phase;
@@ -30,6 +31,16 @@ use std::path::PathBuf;
 
 /// The driver source the marker list is read from.
 const DRIVER_SOURCE: &str = include_str!("../src/check_guest_forced_act_constants.rs");
+
+/// Check that the shared digit rule accepts only decimal digit words.
+#[test]
+fn the_shared_ascii_digit_rule_accepts_only_decimal_digits() {
+    assert!(is_ascii_digits("0"));
+    assert!(is_ascii_digits("17"));
+    assert!(!is_ascii_digits(""));
+    assert!(!is_ascii_digits("1x"));
+    assert!(!is_ascii_digits("١٢"));
+}
 /// What every arm file name begins with.
 const THE_ARMS_FILES_OPEN: &str = "the_forced_act_guest_arms";
 /// The release step's file prefix,

@@ -9,7 +9,14 @@
 //! // for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
-/// Import the gate image reader and its constants.
+/// Import the shared gate image tag constants and reader.
+use git_policy_cli_container_tests::gate_manifest_image_tag::{
+    DEFAULT_GATE_IMAGE_TAG,
+    GATE_IMAGE_TAG_VARIABLE,
+    NATIVE_TEST_IMAGE_REPOSITORY,
+    gate_image_tag_of,
+};
+/// Import the gate image launcher arguments under test.
 use git_policy_cli_mutation::git_campaign_inputs_gate_image_tag as gate_image_tag;
 /// Import the campaign command module.
 use git_policy_cli_mutation::git_mutation_campaign_command as campaign_command_module;
@@ -126,15 +133,15 @@ fn git_campaign_inputs_gate_image_tag_cases_match_the_typescript_capture() {
     .expect("the gate image fixture is JSON");
     let constants: &Value = &fixture["constants"];
     assert_eq!(
-        gate_image_tag::NATIVE_TEST_IMAGE_REPOSITORY,
+        NATIVE_TEST_IMAGE_REPOSITORY,
         fixture_text(constants, "nativeTestImageRepository")
     );
     assert_eq!(
-        gate_image_tag::GATE_IMAGE_TAG_VARIABLE,
+        GATE_IMAGE_TAG_VARIABLE,
         fixture_text(constants, "gateImageTagVariable")
     );
     assert_eq!(
-        gate_image_tag::DEFAULT_GATE_IMAGE_TAG,
+        DEFAULT_GATE_IMAGE_TAG,
         fixture_text(constants, "defaultGateImageTag")
     );
     let cases: &Vec<Value> = fixture
@@ -152,7 +159,7 @@ fn git_campaign_inputs_gate_image_tag_cases_match_the_typescript_capture() {
             "gateImageTagOf" => {
                 let expected_tag: &str = expected.as_str().expect("captured tag is text");
                 assert_eq!(
-                    gate_image_tag::gate_image_tag_of(&environment),
+                    gate_image_tag_of(environment.get(GATE_IMAGE_TAG_VARIABLE).map(String::as_str)),
                     expected_tag,
                     "{id}: gate image tag differs"
                 );
@@ -170,7 +177,7 @@ fn git_campaign_inputs_gate_image_tag_cases_match_the_typescript_capture() {
                     String::from("--task"),
                     String::from("//package/git-policy/cli:native:mutation:scoped"),
                     String::from("--tag-env"),
-                    String::from(gate_image_tag::GATE_IMAGE_TAG_VARIABLE),
+                    String::from(GATE_IMAGE_TAG_VARIABLE),
                 ];
                 argv.extend(gate_image_tag::launcher_image_arguments(&environment));
                 argv.extend(fixture_strings(&test_case["extraArgs"]));
