@@ -2046,6 +2046,31 @@ Their scoped oxlint disable directives name the rules and the reason at the top 
 the type check
 and tests run without those directives.
 
+## The quick checks before main
+
+`src/quick-checks-before-main.ts` runs the quick checks a change needs before it goes to `main`,
+chosen by the files the change touches,
+prints one line per check with its result and its seconds,
+names a check no changed file calls for as not needed,
+prints the lines that say why under a red check,
+and exits 1 when one is red.
+It compares `HEAD` with the merge base of `origin/main` and `HEAD` and fetches nothing;
+`--base <commit>` compares with another commit instead,
+which the throwaway-worktree controls of the command use.
+The table it reads is `src/quick-checks-table.data.ts`,
+one row per check:
+a name,
+what in a change calls for it and what runs.
+A row that names a push-checks catalogue check takes that catalogue's own reads and shared inputs through
+`src/quick-checks-selection.ts`;
+a row the catalogue lacks states its own reads and is judged by the same matcher and dependency graph.
+The decision that names the command is
+`doc/decision/a-change-goes-to-main-without-a-whole-github-run-first.md`.
+
+Clippy,
+type checks and each package's own tests stay out of the command:
+they are the tests for the change and belong to whoever changed it.
+
 ## The push-checks plan
 
 Status:
