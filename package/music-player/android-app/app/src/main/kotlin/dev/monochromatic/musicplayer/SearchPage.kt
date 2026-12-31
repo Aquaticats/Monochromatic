@@ -1749,10 +1749,10 @@ private fun searchResultList(
  * Draws one result row with its glyph in a 40 dp circle, highlighted title, optional parent line, and one merged
  * accessible action.
  *
- * The row is flat on the canvas. Its rounded 21.3 dp shape bounds the press indication and the keyboard ring just
- * inside its edge (D120), and starts 8 dp before the content, so the glyph and the title keep the header's columns.
- * A result for the current track carries the same mark as that row in the track list: a 4 dp primary bar on its start
- * edge and a bold name (D36).
+ * A row that is not the current track is flat on the canvas. Its rounded 21.3 dp shape bounds its fill, the press
+ * indication and the keyboard ring just inside its edge (D120), and starts 8 dp before the content, so the glyph and
+ * the title keep the header's columns. A result for the current track carries the same mark as that row in the track
+ * list: the soft fill, a 4 dp primary bar on its start edge cut by the shape's corners, and a bold name (D36).
  *
  * @param child index of this row among the list's rows, which is the unit the hinge strip moves (E3).
  * @param rowText where the rows report their own text, which the list answers its strip from (E3).
@@ -1787,15 +1787,22 @@ private fun searchResultRow(
     val ink: Color = MaterialTheme.colorScheme.onSurface
     /** Margins of the rounded shape and the padding that returns the content to the page insets. */
     val insets = searchRowInsets(startInsetDp = startInset.value, endInsetDp = endInset.value)
-    /** Rounded shape of the press indication and the keyboard ring. */
+    /** Rounded shape of the fill, the press indication and the keyboard ring. */
     val shape = RoundedCornerShape(SEARCH_ROW_RADIUS_DP.dp)
-    // What:     `Box(...)` is the row's rounded, clickable shape, with the content `Row` and the playing bar inside.
-    // Why:      The bar takes the row's measured height through `matchParentSize` without adding to the layout, and the
-    //           shape's clip cuts both to the same rounded edge.
+    /** Surface role behind the current track's row (D36), and transparent behind every other row. */
+    val rowBackground: Color = if (current) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        Color.Transparent
+    }
+    // What:     `Box(...)` is the row's rounded, clickable shape, with the fill, the content `Row` and the playing bar
+    //           inside.
+    // Why:      The shape's clip cuts the fill and the bar, which takes the row's measured height through
+    //           `matchParentSize` without adding to the layout, to the same rounded edge.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // <div class="row-shape">
+    // <div class="row-shape" style={{ background: current ? currentRow : "transparent" }}>
     //   <div class="row-content">{icon}{text}</div>
     //   {current && <PlayingRowBar />}
     // </div>
@@ -1806,6 +1813,7 @@ private fun searchResultRow(
             .padding(start = insets.outerStartDp.dp, end = insets.outerEndDp.dp)
             .focusRing(shape, placement = FocusRingPlacement.INSIDE)
             .clip(shape)
+            .background(rowBackground)
             .clickable(role = Role.Button, onClickLabel = rowSpeech.actionLabel) { onOpenResult(result) }
             .semantics(mergeDescendants = true) {
                 /** Current-track state read from the row's speech, or null when the row is not current. */

@@ -887,8 +887,9 @@ They cover the Compose call sites that no pure function can reach:
   near ring inside it,
   corner bare),
   the row clips its indication to the rounded shape,
-  and the result of the playing song starts with a 4 dp `primary` bar along its rounded shape's start edge and a bold
-  title while the other rows stay plain.
+  and the result of the playing song has the track list's current-row fill on its rounded shape,
+  a 4 dp `primary` bar along that shape's start edge cut by its corners,
+  and a bold title while the other rows stay flat and plain.
   The window insets are dispatched to the composition root with `ViewCompat.dispatchApplyWindowInsets`,
   and keyboard focus needs `InputModeManager.requestInputMode(InputMode.Keyboard)` first,
   because a Compose test starts in touch mode,
@@ -2919,13 +2920,16 @@ the geometry is in
 The status strip,
 the header and the results are the canvas color (pure white or pure black),
 with a 1 dp `outlineVariant` divider under the 72 dp header.
-A result row is flat on the canvas with a 40 dp `secondaryContainer` circle holding its 24 dp glyph,
+A result row that is not the current track is flat on the canvas with a 40 dp `secondaryContainer` circle holding its
+24 dp glyph,
 centered in the same 48 dp slot as Back (D58),
 and a rounded 21.3 dp shape that starts 8 dp before the content
-and carries the press indication and the keyboard ring just inside its edge (D117,
+and carries the fill,
+the press indication and the keyboard ring just inside its edge (D117,
 D120).
 The result of the current track carries the track list's mark (D36):
-a 4 dp `primary` bar on the start edge of its rounded shape,
+the playing-row fill (`surfaceContainerLow`) on its rounded shape,
+a 4 dp `primary` bar on the shape's start edge cut by its corners,
 drawn by
 [`PlayingRowBar.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayingRowBar.kt),
 and a bold title.
