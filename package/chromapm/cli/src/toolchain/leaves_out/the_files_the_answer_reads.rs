@@ -11,7 +11,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! state.tracked = readTrackedPaths(file);
-//! readCargoFiles(state); // skips an unreadable manifest, throws on an unreadable lock
+//! readCargoFiles(state); // skips an unreadable manifest or lock
 //! ```
 
 /// Imports `BTreeSet` for the package and version sets one lock names.
@@ -177,17 +177,17 @@ fn parse_manifest(
 /// Parses the package names and name-version pairs of one `Cargo.lock` text.
 /// Why:
 /// A package or version the lock does not name is left out of a copy,
-/// and a lock this release cannot parse names nothing rather than ending the command.
-fn parse_lock(text: &str) -> PackageLock {
+/// and a lock this release cannot parse counts as no lock rather than ending the command.
+fn parse_lock(text: &str) -> Option<PackageLock> {
+    let Ok(document) = text.parse::<toml::Table>() else {
+        return None;
+    };
     let mut lock: PackageLock = PackageLock {
         names: BTreeSet::new(),
         versions: BTreeSet::new(),
     };
-    let Ok(document) = text.parse::<toml::Table>() else {
-        return lock;
-    };
     let Some(packages) = document.get("package").and_then(toml::Value::as_array) else {
-        return lock;
+        return Some(lock);
     };
     for package in packages {
         let Some(table) = package.as_table() else {
@@ -201,7 +201,7 @@ fn parse_lock(text: &str) -> PackageLock {
             lock.versions.insert(format!("{name}\0{version}"));
         }
     }
-    return lock;
+    return Some(lock);
 }
 
 /// What:
@@ -209,8 +209,8 @@ fn parse_lock(text: &str) -> PackageLock {
 /// and records every lock beside a manifest.
 /// Why:
 /// An unreadable manifest leaves its package alone,
-/// while a lock the command needs that cannot be read is a one-line failure.
-pub(super) fn read_cargo_files(state: &mut LeavesOut) -> Result<(), String> {
+/// and an unreadable or unparsable lock counts as no lock.
+pub(super) fn read_cargo_files(state: &mut LeavesOut) {
     let tracked: Vec<Vec<u8>> = state.tracked.clone();
     for relative in &tracked {
         let name: &[u8] = file_name_bytes(relative.as_slice());
@@ -235,15 +235,13 @@ pub(super) fn read_cargo_files(state: &mut LeavesOut) -> Result<(), String> {
                 .insert(folder, parsed.path_dependencies);
         } else if name == b"Cargo.lock" {
             let full: PathBuf = path_of(state.root.as_path(), relative.as_slice());
-            let text: String = std::fs::read_to_string(full.as_path()).map_err(|error| {
-                return format!(
-                    "cannot read the Cargo lock {}: {error}",
-                    shown_in_a_sentence(full.as_path())
-                );
-            })?;
-            state
-                .locks
-                .insert(relative.clone(), parse_lock(text.as_str()));
+            let Ok(text) = std::fs::read_to_string(full.as_path()) else {
+                continue;
+            };
+            let Some(lock): Option<PackageLock> = parse_lock(text.as_str()) else {
+                continue;
+            };
+            state.locks.insert(relative.clone(), lock);
         }
     }
     let manifest_folders: Vec<Vec<u8>> = state.manifests.keys().cloned().collect();
@@ -260,13 +258,12 @@ pub(super) fn read_cargo_files(state: &mut LeavesOut) -> Result<(), String> {
         if !full.is_file() {
             continue;
         }
-        let text: String = std::fs::read_to_string(full.as_path()).map_err(|error| {
-            return format!(
-                "cannot read the Cargo lock {}: {error}",
-                shown_in_a_sentence(full.as_path())
-            );
-        })?;
-        state.locks.insert(lock_relative, parse_lock(text.as_str()));
+        let Ok(text) = std::fs::read_to_string(full.as_path()) else {
+            continue;
+        };
+        let Some(lock): Option<PackageLock> = parse_lock(text.as_str()) else {
+            continue;
+        };
+        state.locks.insert(lock_relative, lock);
     }
-    return Ok(());
 }

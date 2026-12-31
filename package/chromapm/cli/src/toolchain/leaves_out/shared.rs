@@ -29,18 +29,6 @@ pub(super) const CACHE_NAMES: [&[u8]; 4] = [b".pnpm-store", b".gradle", b".kotli
 pub(super) const TARGET_CACHE_NAMES: [&[u8]; 2] = [b"incremental", b"zig-global-cache"];
 
 /// What:
-/// The prefix the wrapper gives a private stage container.
-/// Why:
-/// Another add's payload is the wrapper's own state and not package state of this source.
-const STAGE_PREFIX: &[u8] = b".cli-git-worktree-copy-";
-
-/// What:
-/// The folder below which the wrapper keeps its per-add trash directories.
-/// Why:
-/// A trash directory is named by forty lowercase hexadecimal digits there.
-const TRASH_PARENT: &[u8] = b".claude/cli-git-trash";
-
-/// What:
 /// One entry of a directory listing as the rules see it.
 /// Why:
 /// The walk needs a child's name and whether it is a folder or a plain file.
@@ -160,35 +148,6 @@ pub(super) fn join_relative(
 /// Another checkout below the folder stays the wrapper's and is not walked.
 pub(super) fn holds_git_marker(entries: &[ListedEntry]) -> bool {
     return entries.iter().any(|entry| return entry.name == b".git");
-}
-
-/// What:
-/// Whether a name has the shape of a wrapper trash directory.
-/// Why:
-/// Only forty lowercase hexadecimal digits name a trash the wrapper made.
-fn is_trash_name(name: &[u8]) -> bool {
-    if name.len() != 40 {
-        return false;
-    }
-    for byte in name {
-        if !(byte.is_ascii_digit() || (b'a'..=b'f').contains(byte)) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/// What:
-/// Whether a relative path is the wrapper's private stage or trash.
-/// Why:
-/// Neither is package state,
-/// and both can hold a whole ignored copy.
-pub(super) fn is_wrappers_private(relative: &[u8]) -> bool {
-    let name: &[u8] = file_name_bytes(relative);
-    if name.starts_with(STAGE_PREFIX) {
-        return true;
-    }
-    return parent_bytes(relative) == TRASH_PARENT && is_trash_name(name);
 }
 
 /// What:

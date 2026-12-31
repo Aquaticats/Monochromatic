@@ -41,7 +41,6 @@ use self::shared::{
     PackageLock,
     file_name_bytes,
     holds_git_marker,
-    is_wrappers_private,
     listed_entries,
     matches_cache_rule,
     path_of,
@@ -128,10 +127,9 @@ fn emit(
 }
 
 /// What:
-/// Adds every child folder that is not the wrapper's own to the pending walk.
+/// Adds every child folder that is not `.git` to the pending walk.
 /// Why:
-/// The walk does not enter the wrapper's stage,
-/// trash or run records.
+/// The walk does not enter a nested checkout's Git folder.
 fn push_children(
     entries: &[ListedEntry],
     relative: &[u8],
@@ -146,9 +144,6 @@ fn push_children(
             child.push(b'/');
         }
         child.extend_from_slice(entry.name.as_slice());
-        if is_wrappers_private(child.as_slice()) {
-            continue;
-        }
         pending.push(child);
     }
 }
@@ -184,7 +179,7 @@ pub fn paths_a_copy_may_leave_out(
         path_dependencies: BTreeMap::new(),
         found: BTreeSet::new(),
     };
-    read_cargo_files(&mut state)?;
+    read_cargo_files(&mut state);
     let mut pending: Vec<Vec<u8>> = vec![Vec::new()];
     while let Some(relative) = pending.pop() {
         let full: PathBuf = path_of(state.root.as_path(), relative.as_slice());

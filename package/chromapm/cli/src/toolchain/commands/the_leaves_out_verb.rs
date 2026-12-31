@@ -28,7 +28,7 @@ use super::super::leaves_out::paths_a_copy_may_leave_out;
 /// Why:
 /// The answer is this verb's whole product,
 /// so a lost write is a failed command,
-/// and an unreadable manifest or lock is one named line.
+/// and an unreadable folder or tracked-paths file is one named line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
