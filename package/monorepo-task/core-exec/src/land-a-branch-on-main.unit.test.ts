@@ -7,6 +7,7 @@
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
+import { existsSync, } from 'node:fs';
 import { chmod, mkdir, mkdtempDisposable, readFile, writeFile, } from 'node:fs/promises';
 import { dirname, join, } from 'node:path';
 import { text, } from 'node:stream/consumers';
@@ -237,6 +238,71 @@ function greenChecks({ calls, onCall, }: {
 }
 
 /**
+ The quick-check name of the repository linter row.
+ */
+const LINT_CHECK_NAME = 'the repository linter over the changed static files and the workflow security check';
+
+/**
+ The quick-check name of a unit-test row whose findings cannot be compared safely.
+ */
+const UNIT_TEST_CHECK_NAME = 'the claims repository Markdown makes about the current tree';
+
+/**
+ One linter finding as the linter's JSONL line holds it.
+
+ @param message - the finding's own sentence
+ @param filename - repository-relative file the finding is about
+
+ @returns the JSON line
+ */
+function lintFindingLine({ message, filename, }: { readonly message: string; readonly filename: string; },): string {
+  return JSON.stringify({
+    message,
+    code: 'rust/layout-file-order',
+    severity: 'error',
+    causes: [],
+    filename,
+    labels: [{ span: { offset: 0, length: 0, line: 1, column: 1, }, },],
+    related: [],
+  },);
+}
+
+/**
+ A quick-checks report with one red check, as the quick-checks command prints it.
+
+ @param name - the check's name
+ @param lines - the lines the check's output holds
+ @param seconds - its printed seconds
+
+ @returns the report text
+ */
+function redCheckReportOf({ name, lines, seconds, }: { readonly name: string; readonly lines: readonly string[]; readonly seconds: string; },): string {
+  return [
+    'quick checks from aaaa to bbbb',
+    `FAILED ${seconds}s ${name}`,
+    '  $ node stand-in',
+    ...lines.map((line,) => `  ${line}`,),
+    '  whole output: .cache/quick-checks/0.log',
+    '',
+  ].join('\n',);
+}
+
+/**
+ A quick-checks report with one passed check.
+
+ @param name - the check's name
+
+ @returns the report text
+ */
+function passedCheckReportOf(name: string,): string {
+  return [
+    'quick checks from cccc to dddd',
+    `PASSED 0.1s ${name}`,
+    '',
+  ].join('\n',);
+}
+
+/**
  The last line printed by a landing command.
 
  @param lines - the lines it printed
@@ -401,6 +467,173 @@ await describe({
         expect(result.status,).not.toBe(0,);
         expectRefusal({ lines: result.lines, expected: ['the quick checks are red; output is', 'quick-checks.log',], },);
         expect(await readFile(join(fixture.worktree, '.cache', 'land-a-branch-on-main', 'quick-checks.log',), 'utf8',),).toContain('the stand-in check went red',);
+      },
+    },),
+    it({
+      name: 'lands when every finding of a red check stands on origin/main too and names what it left to main',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-main-same-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const findingOne = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `one.rs` is not listed in any top doc.';
+        const findingTwo = 'The folder package/y/src holds module files but no mod.rs to list them in, so the file `two.rs` is not listed in any top doc.';
+        const extraOnMain = 'The folder package/z/src holds module files but no mod.rs to list them in, so the file `extra.rs` is not listed in any top doc.';
+        const calls: string[] = [];
+        let mainWorktree = '';
+        const result = await runLanding({
+          fixture,
+          quickChecks: async function redOnBoth({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
+            calls.push(worktree,);
+            if (worktree === fixture.worktree) {
+              return {
+                exitStatus: 1,
+                output: redCheckReportOf({
+                  name: LINT_CHECK_NAME,
+                  seconds: '4.2',
+                  lines: [
+                    lintFindingLine({ message: findingOne, filename: 'package/x/src/one.rs', },),
+                    lintFindingLine({ message: findingTwo, filename: 'package/y/src/two.rs', },),
+                    '::error::The lint printed 2 finding(s); 2 error finding(s), so this check fails.',
+                  ],
+                },),
+              };
+            }
+            mainWorktree = worktree;
+            expect(await readFile(join(worktree, 'base.txt',), 'utf8',),).toBe('base\n',);
+            expect(existsSync(join(worktree, 'feature.txt',),),).toBe(false,);
+            return {
+              exitStatus: 1,
+              output: redCheckReportOf({
+                name: LINT_CHECK_NAME,
+                seconds: '0.1',
+                lines: [
+                  lintFindingLine({ message: findingTwo, filename: 'package/y/src/two.rs', },),
+                  lintFindingLine({ message: extraOnMain, filename: 'package/z/src/extra.rs', },),
+                  lintFindingLine({ message: findingOne, filename: 'package/x/src/one.rs', },),
+                  '::error::The lint printed 3 finding(s); 3 error finding(s), so this check fails.',
+                ],
+              },),
+            };
+          },
+        },);
+        expect(result.status,).toBe(0,);
+        const landed = expectLanded({ lines: result.lines, },);
+        expect(calls,).toHaveLength(2,);
+        expect(mainWorktree,).not.toBe(fixture.worktree,);
+        expect(result.lines.some((line,) => line.includes(findingOne,)),).toBe(true,);
+        expect(result.lines.some((line,) => line.includes(findingTwo,)),).toBe(true,);
+        expect(result.lines.some((line,) => line.includes(extraOnMain,)),).toBe(false,);
+        expect(result.lines.filter((line,) => line.includes('not from this branch',)),).toHaveLength(2,);
+        expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(landed,);
+        const worktrees = await gitStep({
+          cwd: fixture.main,
+          args: ['worktree', 'list', '--porcelain',],
+          environment: fixture.environment,
+        },);
+        expect(worktrees,).not.toContain(mainWorktree,);
+        expect(existsSync(mainWorktree,),).toBe(false,);
+      },
+    },),
+    it({
+      name: 'refuses a finding only the branch has when main is green',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-only-green-main-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const oldMain = await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },);
+        const branchOnly = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `branch.rs` is not listed in any top doc.';
+        const calls: string[] = [];
+        const result = await runLanding({
+          fixture,
+          quickChecks: async function redOnBranch({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
+            calls.push(worktree,);
+            if (worktree === fixture.worktree) {
+              return {
+                exitStatus: 1,
+                output: redCheckReportOf({
+                  name: LINT_CHECK_NAME,
+                  seconds: '1.0',
+                  lines: [
+                    lintFindingLine({ message: branchOnly, filename: 'package/x/src/branch.rs', },),
+                  ],
+                },),
+              };
+            }
+            return { exitStatus: 0, output: passedCheckReportOf(LINT_CHECK_NAME,), };
+          },
+        },);
+        expect(result.status,).not.toBe(0,);
+        expectRefusal({ lines: result.lines, expected: ['the quick checks are red; output is', 'quick-checks.log',], },);
+        expect(calls,).toHaveLength(2,);
+        expect(result.lines.some((line,) => line.includes('not from this branch',)),).toBe(false,);
+        expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(oldMain,);
+      },
+    },),
+    it({
+      name: 'refuses a finding only the branch has even when main is red with another one',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-only-red-main-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const oldMain = await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },);
+        const shared = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `shared.rs` is not listed in any top doc.';
+        const branchOnly = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `branch.rs` is not listed in any top doc.';
+        const calls: string[] = [];
+        const result = await runLanding({
+          fixture,
+          quickChecks: async function redOnBoth({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
+            calls.push(worktree,);
+            if (worktree === fixture.worktree) {
+              return {
+                exitStatus: 1,
+                output: redCheckReportOf({
+                  name: LINT_CHECK_NAME,
+                  seconds: '1.0',
+                  lines: [
+                    lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),
+                    lintFindingLine({ message: branchOnly, filename: 'package/x/src/branch.rs', },),
+                  ],
+                },),
+              };
+            }
+            return {
+              exitStatus: 1,
+              output: redCheckReportOf({
+                name: LINT_CHECK_NAME,
+                seconds: '0.2',
+                lines: [
+                  lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),
+                ],
+              },),
+            };
+          },
+        },);
+        expect(result.status,).not.toBe(0,);
+        expectRefusal({ lines: result.lines, expected: ['the quick checks are red; output is', 'quick-checks.log',], },);
+        expect(calls,).toHaveLength(2,);
+        expect(result.lines.some((line,) => line.includes('not from this branch',)),).toBe(false,);
+        expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(oldMain,);
+      },
+    },),
+    it({
+      name: 'keeps refusing and says so when a red check has findings that cannot be told apart safely',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-unsafe-finding-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        const report = redCheckReportOf({
+          name: UNIT_TEST_CHECK_NAME,
+          seconds: '1.0',
+          lines: ['[error] [root] [the test] [FAIL] something failed in 12ms',],
+        },);
+        const calls: string[] = [];
+        const result = await runLanding({
+          fixture,
+          quickChecks: async function redStandIn({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
+            calls.push(worktree,);
+            return { exitStatus: 1, output: report, };
+          },
+        },);
+        expect(result.status,).not.toBe(0,);
+        expect(result.lines.some((line,) => line.includes('cannot be told apart safely',)),).toBe(true,);
+        expect(result.lines.some((line,) => line.includes(UNIT_TEST_CHECK_NAME,)),).toBe(true,);
+        expect(calls,).toEqual([fixture.worktree,],);
       },
     },),
     it({
