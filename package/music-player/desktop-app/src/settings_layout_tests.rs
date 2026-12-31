@@ -51,9 +51,18 @@ fn rows_run_margin_to_margin_with_no_maximum_width() {
 
 #[test]
 fn rows_are_72_tall_with_2_between_them() {
+    assert_eq!(row_height(1.0), 72.0);
+    assert_eq!(header_height(1.0), 64.0);
     assert_eq!(row_top(0, 1.0), 0.0);
     assert_eq!(row_top(1, 1.0), row_height(1.0) + ROW_GAP);
     assert_eq!(row_top(2, 1.0), 2.0 * (row_height(1.0) + ROW_GAP));
+}
+
+#[test]
+fn rows_grow_with_the_text_scale_like_the_markup_lines() {
+    assert!(row_height(1.3) > row_height(1.0));
+    assert!(row_height(2.0) > row_height(1.3));
+    assert!(header_height(2.0) >= header_height(1.0));
 }
 
 #[test]

@@ -99,9 +99,9 @@ pub fn row_width(pane_width: f32) -> f32 {
 /// the rows carry a body-large line over a body-medium line with 14 px above and below,
 /// and both lines grow through the system text scale table `Sp`.
 pub fn row_height(text_scale_factor: f32) -> f32 {
-    let table: [f32; 9] = music_player::text_scale::table_for_factor(text_scale_factor);
-    let title_line: f32 = music_player::text_scale::scaled_px(16.0, &table) * 3.0 / 2.0;
-    let detail_line: f32 = music_player::text_scale::scaled_px(14.0, &table) * 10.0 / 7.0;
+    let table: [f32; 9] = crate::text_scale::table_for_factor(text_scale_factor);
+    let title_line: f32 = crate::text_scale::scaled_px(16.0, &table) * 3.0 / 2.0;
+    let detail_line: f32 = crate::text_scale::scaled_px(14.0, &table) * 10.0 / 7.0;
     return 14.0 + title_line + detail_line + 14.0;
 }
 
@@ -111,8 +111,8 @@ pub fn row_height(text_scale_factor: f32) -> f32 {
 /// Why:
 /// the header holds the 56 px Back target and a title-large line that grows with the text.
 pub fn header_height(text_scale_factor: f32) -> f32 {
-    let table: [f32; 9] = music_player::text_scale::table_for_factor(text_scale_factor);
-    let title_line: f32 = music_player::text_scale::scaled_px(22.0, &table) * 3.0 / 2.0;
+    let table: [f32; 9] = crate::text_scale::table_for_factor(text_scale_factor);
+    let title_line: f32 = crate::text_scale::scaled_px(22.0, &table) * 3.0 / 2.0;
     return (64.0_f32).max(title_line + 8.0);
 }
 

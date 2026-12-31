@@ -2328,7 +2328,8 @@ Its buttons and number cell keep a 48 px minimum height and grow when a line of 
 It has a 48 by 48 px minus button,
 a 60 by 48 px number cell showing the value and its `px` unit centred together with even space on both sides,
 and a 48 by 48 px plus button,
-in a fixed 156 px row width so no digits or value changes move anything and the four rows line up.
+in a fixed 156 px row width at 100 percent so no digits or value changes move anything and the four rows line up;
+at a larger system text scale the cell grows only when the scaled number and unit outgrow it.
 The caller gives the cell width for what it shows:
 six digits with `MB` needs a wider cell,
 and the number and unit centre in that width in the same way.
@@ -2454,7 +2455,7 @@ The page has one row,
 **Memory for track levels**,
 with the shared `NumberStepper` component:
 minus,
-a number with the `MB` unit in a fixed 96 px cell,
+a number with the `MB` unit in a 96 px cell at 100 percent that grows when the scaled text outgrows it,
 and plus.
 It limits the memory that keeps saved track levels,
 the peak cache's records and the table of gains.
