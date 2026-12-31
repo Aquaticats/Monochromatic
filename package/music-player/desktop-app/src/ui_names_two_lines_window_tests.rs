@@ -222,6 +222,32 @@ fn lines_in_row(
 /// `ink_bands` groups the rows of a box that hold ink into consecutive vertical bands.
 /// Why:
 /// one text line is one band and two text lines are two bands with a blank gap between them.
+fn dominant_color(
+    frame: &Frame,
+    box_: (f32, f32, f32, f32),
+) -> [u8; 3] {
+    let left: usize = box_.0.max(0.0).ceil() as usize;
+    let right: usize = (box_.0 + box_.2).max(0.0).floor() as usize;
+    let top: usize = box_.1.max(0.0).ceil() as usize;
+    let bottom: usize = (box_.1 + box_.3).max(0.0).floor() as usize;
+    let mut counts: Vec<([u8; 3], usize)> = Vec::new();
+    for y in top..bottom {
+        for x in left..right {
+            let pixel: [u8; 3] = frame.at(x, y);
+            if let Some(entry) = counts.iter_mut().find(|entry| return entry.0 == pixel) {
+                entry.1 += 1;
+            } else {
+                counts.push((pixel, 1));
+            }
+        }
+    }
+    counts.sort_by_key(|entry| return std::cmp::Reverse(entry.1));
+    return counts
+        .first()
+        .map(|entry| return entry.0)
+        .unwrap_or([0, 0, 0]);
+}
+
 fn ink_bands(
     frame: &Frame,
     box_: (f32, f32, f32, f32),
@@ -230,7 +256,7 @@ fn ink_bands(
     let right: usize = (box_.0 + box_.2).max(0.0).floor() as usize;
     let top: usize = box_.1.max(0.0).ceil() as usize;
     let bottom: usize = (box_.1 + box_.3).max(0.0).floor() as usize;
-    let background: [u8; 3] = frame.at(left, top);
+    let background: [u8; 3] = dominant_color(frame, box_);
     let mut bands: Vec<(usize, usize)> = Vec::new();
     let mut open: Option<(usize, usize)> = None;
     for y in top..bottom {
@@ -270,7 +296,7 @@ fn ends_in_dots(
     let right: usize = (box_.0 + box_.2).max(0.0).floor() as usize;
     let top: usize = box_.1.max(0.0).ceil() as usize;
     let bottom: usize = (box_.1 + box_.3).max(0.0).floor() as usize;
-    let background: [u8; 3] = frame.at(left, top);
+    let background: [u8; 3] = dominant_color(frame, box_);
     let ink_at = |x: usize, y: usize| {
         let pixel: [u8; 3] = frame.at(x, y);
         return pixel
