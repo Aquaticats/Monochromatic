@@ -172,7 +172,7 @@ impl Fixture {
         fs::write(fixture.work().join("chromapm.plan.jsonc"), plan).expect("write plan");
         fs::write(
             fixture.work().join("chromapm.lock.json"),
-            render_lock(&parsed),
+            render_lock(&parsed.lock),
         )
         .expect("write lock");
         let mut fixture = fixture;
@@ -282,7 +282,7 @@ impl Fixture {
                     let _ = child.kill();
                     let _ = child.wait();
                     panic!(
-                        "chromapm did not answer before {deadline:?}: stdout {!}, stderr {}",
+                        "chromapm did not answer before {deadline:?}: stdout {}, stderr {}",
                         fs::read_to_string(out).unwrap_or_default(),
                         fs::read_to_string(err).unwrap_or_default()
                     );
@@ -319,9 +319,8 @@ impl Fixture {
         needle: &str,
     ) -> String {
         let started = Instant::now();
-        let mut last = String::new();
         loop {
-            last = self.fetch_status();
+            let last = self.fetch_status();
             if last.contains(needle) {
                 return last;
             }

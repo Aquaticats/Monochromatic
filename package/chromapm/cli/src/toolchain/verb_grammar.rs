@@ -6,7 +6,7 @@ use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
 /// The verbs that answer other programs.
 use super::verb_grammar_of_questions_other_programs_ask::{
     catalog_specifiers_command,
-    fetch_command,
+    forget_command,
     leaves_out_command,
 };
 /// The parser,
@@ -66,12 +66,10 @@ pub fn build_command() -> Command {
         .subcommand(install_command(
             Command::new("install").visible_alias("i").about("Install the tools in the lockfile and link their executables"),
             install_tools_arg(),
-            true,
         ))
         .subcommand(install_command(
             Command::new("add").about("Add tools to the plan and install them"),
             install_tools_arg().required(true).num_args(1..),
-            false,
         ))
         .subcommand(update_command())
         .subcommand(outdated_command())
@@ -86,7 +84,6 @@ pub fn build_command() -> Command {
         .subcommand(forbid_command())
         .subcommand(forget_command())
         .subcommand(setup_command())
-        .subcommand(fetch_command())
         .subcommand(prune_command("Remove tools installed by package managers that no known lockfile needs"))
         .subcommand(
             Command::new("store")
@@ -127,9 +124,8 @@ fn prune_command(description: &'static str) -> Command {
 fn install_command(
     command: Command,
     tools: Arg,
-    with_background: bool,
 ) -> Command {
-    let command = command
+    return command
         .arg(tools)
         .arg(
             Arg::new("frozen-lockfile")
@@ -170,15 +166,6 @@ fn install_command(
                 .help("Record that this folder may do what FOLDER may; FOLDER's folders list must be allowed on this computer"),
         )
         .arg(global_flag());
-    if !with_background {
-        return command;
-    }
-    return command.arg(
-        Arg::new("background")
-            .long("background")
-            .action(ArgAction::SetTrue)
-            .help("Do only local work here and download each missing locked tool in a background worker; the command returns 0 without opening a connection"),
-    );
 }
 
 /// The `update` verb:
@@ -395,28 +382,6 @@ fn forbid_command() -> Command {
     return Command::new("forbid")
         .about("Take back the allowance recorded for this checkout's folders list on this computer")
         .arg(global_flag());
-}
-
-/// What:
-/// The `forget` verb:
-/// drops a folder from the record of folders chromapm installed for.
-/// Why:
-/// The wrapper calls it when it removes a worktree,
-/// so the record needs no evidence of a folder a person has just taken away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function forgetCommand(): Command { return new Command('forget').about('...').argument('<folder>') }
-/// ```
-fn forget_command() -> Command {
-    return Command::new("forget")
-        .about("Drop a folder from the record of folders chromapm installed for")
-        .arg(
-            Arg::new("folder")
-                .required(true)
-                .value_name("FOLDER")
-                .help("The folder to forget in the record"),
-        );
 }
 
 /// The `setup` verb:
