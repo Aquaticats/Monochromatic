@@ -9,6 +9,8 @@
 //! expect(await takeAnySlot({ options })).toEqual(expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_slot_support/gate_slot_attempt_values.rs"]
 mod gate_slot_attempt_values;
 #[path = "gate_slot_support/gate_slot_fixture_load.rs"]

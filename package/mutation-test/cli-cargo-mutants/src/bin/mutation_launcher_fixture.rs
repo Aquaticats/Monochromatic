@@ -12,6 +12,10 @@
 //! // const role = path.basename(process.argv[1]);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the signal named by the fixture configuration.
 use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_fixture_actions::signal_named;
 /// Import the process id and signal sender for an interrupted unit stand-in.

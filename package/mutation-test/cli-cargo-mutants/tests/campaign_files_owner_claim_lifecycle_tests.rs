@@ -9,6 +9,8 @@
 //! // it('takes over the claim of a run that was killed', async () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the owner claim API.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_files_owner_claim::{
     ClaimOutcome,

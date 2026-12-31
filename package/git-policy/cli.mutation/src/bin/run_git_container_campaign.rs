@@ -14,6 +14,10 @@
 //! // node bin/mutate-native-container.ts --memory 2g --file src/part.rs
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the clap parser derive and trait.
 use clap::Parser;
 /// Import the repository root helper for the wrapper's bin and scratch paths.

@@ -9,6 +9,8 @@
 //! node bin/gate-slot.ts --slot-count 1 --lock-dir <root> -- sh -c 'exit 7';
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_slot_support/gate_slot_fixture_load.rs"]
 mod gate_slot_fixture_load;
 #[path = "gate_slot_support/gate_slot_fixture_strings.rs"]

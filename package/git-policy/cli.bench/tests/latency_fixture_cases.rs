@@ -9,6 +9,8 @@
 //! // for (const fixture of fixtures) for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Replay of `judge.json` against the pure requirement judge.
 #[path = "latency_fixture_cases/judge.rs"]
 mod judge;

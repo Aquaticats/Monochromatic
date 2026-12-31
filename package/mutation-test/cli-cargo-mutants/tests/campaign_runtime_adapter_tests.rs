@@ -9,6 +9,8 @@
 //! const result = await runCaptured({ program: helper, args, capture: true });
 //! ```
 
+use monochromatic_empty_home as _;
+
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_runtime_environment::{
     CampaignRuntime,
     InstalledToolPathSource,

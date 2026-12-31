@@ -4,6 +4,8 @@
 //!  The captured corpus pins the one-line shell program,
 //!  every rejection and the arguments a real shell delivers to the task.
 
+use monochromatic_empty_home as _;
+
 use std::env;
 use std::fs;
 /// Import permission-mode setting for the stand-in scripts.

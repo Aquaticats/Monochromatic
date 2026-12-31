@@ -11,6 +11,8 @@
 //! // for (const fixture of fixtures) for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Paired measure loop cases with fixed clocks and stand-in commands.
 #[path = "measure_git_fixture_cases/measure_git_measure_cases.rs"]
 mod measure_git_measure_cases;

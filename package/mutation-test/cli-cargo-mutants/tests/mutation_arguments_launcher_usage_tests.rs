@@ -1,5 +1,7 @@
 //! Fixture control for the exact launcher usage text.
 
+use monochromatic_empty_home as _;
+
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_usage::launcher_usage;
 use serde_json::Value;
 

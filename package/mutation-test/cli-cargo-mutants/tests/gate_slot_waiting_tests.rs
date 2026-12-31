@@ -11,6 +11,8 @@
 //! const status = await runInSlot({ options, runCommand, watchDirectory, write, now });
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_slot_support/gate_slot_live_process.rs"]
 mod gate_slot_live_process;
 #[path = "gate_slot_support/gate_slot_pending_watch.rs"]
