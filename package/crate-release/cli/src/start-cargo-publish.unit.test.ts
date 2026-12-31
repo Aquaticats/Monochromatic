@@ -11,6 +11,7 @@ import {
   jobsNotDecidingRelease,
   mergeJobName,
 } from './constants.ts';
+import { CrateReleaseError } from './error.ts';
 import type {
   ProgramCall,
   ProgramResult,
@@ -142,6 +143,7 @@ async function record({
   crate = 'c',
   branch = 'release/c-1.0.0',
   dryRun = false,
+  buildAndTestOnly = false,
 }: {
   readonly listAnswer?: ProgramResult;
   readonly runAnswer?: (runId: string) => ProgramResult;
@@ -151,6 +153,7 @@ async function record({
   readonly crate?: string;
   readonly branch?: string;
   readonly dryRun?: boolean;
+  readonly buildAndTestOnly?: boolean;
 }) {
   /**
    Every call made.
@@ -165,6 +168,7 @@ async function record({
     crate,
     branch,
     dryRun,
+    buildAndTestOnly,
     releaseCommit: 'a'.repeat(40),
     repo: 'o/r',
     run: async function answerCall(call): Promise<ProgramResult> {
@@ -486,6 +490,51 @@ await describe({
           return call.args.includes('git-wrapper-release-check.yml')
             || call.args.includes('git-wrapper-zfs-worktree-tests.yml');
         })).toBe(false);
+      },
+    }),
+    it({
+      name: 'starts a build-and-test-only rehearsal without asking for the two Git wrapper checks',
+      fn: async () => {
+        const result = await record({
+          branch: 'release/dry-run-c-1.0.0',
+          dryRun: true,
+          buildAndTestOnly: true,
+        });
+        expect(result.status).toBe(0);
+        /**
+         The dispatch call.
+         */
+        const dispatch = result.calls.find(function isDispatch(call) {
+          return (call.program === 'gh') && (call.args[0] === 'workflow') && (call.args[1] === 'run');
+        });
+        expect(dispatch?.args).toContain('--raw-field=build-and-test-only=true');
+        expect(dispatch?.args.join(' ')).not.toContain('run-git-wrapper-release-checks');
+      },
+    }),
+    it({
+      name: 'refuses build-and-test-only for a real release, because a published version keeps all its checks',
+      fn: async () => {
+        let caught: unknown;
+        try {
+          await startCargoPublish({
+            root: '/repo',
+            crate: 'c',
+            branch: 'release/c-1.0.0',
+            dryRun: false,
+            buildAndTestOnly: true,
+            releaseCommit: 'a'.repeat(40),
+            repo: 'o/r',
+            run: async function refusesToRun() {
+              throw new Error('no program may run');
+            },
+            print: function print() {},
+          });
+        }
+        catch (error) {
+          caught = error;
+        }
+        expect(caught).toBeInstanceOf(CrateReleaseError);
+        expect((caught as Error).message).toContain('--build-and-test-only');
       },
     }),
     it({

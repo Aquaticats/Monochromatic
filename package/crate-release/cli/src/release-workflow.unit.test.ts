@@ -1003,6 +1003,21 @@ await describe({
           },
         }),
         it({
+          name: 'declares a build-and-test-only input and hands it from the publish job to the program that starts cargo-publish',
+          fn: async () => {
+            expect(releaseLines).toContain('      build-and-test-only:');
+            /**
+             The job that starts cargo-publish.
+             */
+            const publishJob = jobBlocks(releaseLines)
+              .find(function isPublish(job) {
+                return job.id === 'publish';
+              });
+            expect(publishJob).toBeDefined();
+            expect((publishJob?.lines ?? []).join('\n')).toContain('BUILD_AND_TEST_ONLY: ${{ inputs.build-and-test-only }}');
+          },
+        }),
+        it({
           name: 'starts cargo-publish through the program that cancels an older run whose deciding jobs passed and only checks remain',
           fn: async () => {
             const publishJob = jobBlocks(releaseLines)
