@@ -962,6 +962,7 @@ class SlintBoxLayoutNumericTest {
                 }
             }
         }
+        val failures = ArrayList<String>()
         for (name in fixtures.keys.sorted()) {
             recordedWidths.clear()
             current.value = name
@@ -972,10 +973,14 @@ class SlintBoxLayoutNumericTest {
             val tolerance = if (name.startsWith("text_") || name == "nested_card") 2.5f else 1.25f
             for ((tag, expected) in fixture.elements) {
                 val bounds = rule.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-                assertClose("$name $tag x", bounds.left - root.left, expected.x, tolerance)
-                assertClose("$name $tag y", bounds.top - root.top, expected.y, tolerance)
-                assertClose("$name $tag width", bounds.width, expected.width, tolerance)
-                assertClose("$name $tag height", bounds.height, expected.height, tolerance)
+                try {
+                    assertClose("$name $tag x", bounds.left - root.left, expected.x, tolerance)
+                    assertClose("$name $tag y", bounds.top - root.top, expected.y, tolerance)
+                    assertClose("$name $tag width", bounds.width, expected.width, tolerance)
+                    assertClose("$name $tag height", bounds.height, expected.height, tolerance)
+                } catch (error: AssertionError) {
+                    failures.add(error.message ?: "assertion failed")
+                }
             }
             when (name) {
                 "hidden_cell" -> rule.onNodeWithTag("ghost", useUnmergedTree = true).assertDoesNotExist()
@@ -1000,6 +1005,9 @@ class SlintBoxLayoutNumericTest {
                     }
                 }
             }
+        }
+        if (failures.isNotEmpty()) {
+            throw AssertionError(failures.joinToString(separator = "\n"))
         }
     }
 

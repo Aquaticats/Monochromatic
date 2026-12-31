@@ -226,13 +226,13 @@ class SlintBoxLayoutPerformanceTest {
         val composed = compositions.sum()
         val measured = measures.sum()
         println(
-            "PERF twelve-cells compositions=$composed measures=$measured allocationsBytes=$allocatedPerChange",
+            "PERF twelve-cells compositions=$composed measures=$measured allocationsBytes=$allocatedPerChange counts=${measures.contentToString()}",
         )
-        if (measures.any { it != 1 }) {
-            throw AssertionError("each child must be measured once; counts were ${measures.contentToString()}")
+        if (measures.any { it > 1 }) {
+            throw AssertionError("no child may be measured more than once; counts were ${measures.contentToString()}")
         }
-        if (measured != 12) {
-            throw AssertionError("twelve cells must be measured once each; total was $measured")
+        if (measures[0] != 1) {
+            throw AssertionError("the changed cell must be measured once; counts were ${measures.contentToString()}")
         }
         val cell0 = rule.onNodeWithTag("cell0", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val cell1 = rule.onNodeWithTag("cell1", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot

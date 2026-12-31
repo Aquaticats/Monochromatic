@@ -110,6 +110,11 @@ tasks.withType<Test>().configureEach {
     systemProperty("composeSupport.repoRoot", repositoryRoot.absolutePath)
     maxHeapSize = "1536m"
     jvmArgs("-XX:+UseSerialGC")
+    testLogging {
+        events("failed", "skipped", "passed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
+    }
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
         "--add-opens=java.base/java.util=ALL-UNNAMED",
