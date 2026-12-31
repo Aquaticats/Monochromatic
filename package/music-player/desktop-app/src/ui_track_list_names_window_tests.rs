@@ -14,6 +14,7 @@
 use i_slint_backend_testing::ElementHandle;
 use music_player::command::Update;
 use music_player::track_measure::TrackMeasure;
+use slint::Model;
 
 use crate::AppWindow;
 use crate::ui_screen::{
@@ -376,6 +377,7 @@ fn only_a_cut_name_offers_the_full_name_tooltip() {
     let labels: Vec<String> = touchers
         .iter()
         .filter_map(|touch| return touch.accessible_label())
+        .map(|label| return label.to_string())
         .collect();
     assert!(
         labels
