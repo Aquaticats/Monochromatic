@@ -5,6 +5,40 @@ use super::{
     port_source,
 };
 
+use crate::port::{
+    group_inner_start,
+    split_top_level,
+};
+
+/// The dialect porter splits on a delimiter outside groups and classes.
+///
+/// What:
+///  splits `a|(?:b|c)|[x|y]` on `|` and checks only the top-level bar splits.
+///  Why:
+///  the splitter shared from the rule porter must stay depth- and class-aware
+///  for the dialect porter.
+#[test]
+fn shared_split_top_level_ignores_bars_nested_in_groups_and_classes() {
+    let parts = split_top_level("a|(?:b|c)|[x|y]", b'|');
+    assert_eq!(
+        parts,
+        vec!["a".to_string(), "(?:b|c)".to_string(), "[x|y]".to_string()],
+    );
+}
+
+/// The dialect porter skips a non-capturing group prefix when rewrapping a group.
+///
+/// What:
+///  checks `group_inner_start` returns the index after `(?:` or `(`.
+///  Why:
+///  the helper shared from the rule porter must keep rewrapping at the group's content,
+///  not its prefix.
+#[test]
+fn shared_group_inner_start_skips_only_the_group_prefix() {
+    assert_eq!(group_inner_start(b"(?:abc", 0), 3);
+    assert_eq!(group_inner_start(b"(abc", 0), 1);
+}
+
 /// A rule that merely starts like the mongodb rule ports faithfully.
 ///
 /// What:
