@@ -17,8 +17,6 @@
 //! so the drawn picture and the boxes are checked together,
 //! and every page is looked at in both window forms and with Japanese names.
 
-/// Imports the element handle that reads a page's elements and invokes their actions.
-use i_slint_backend_testing::ElementHandle;
 /// Imports the text scale table setter that makes every text as large as the system asks.
 use crate::ui_text_scale::set_text_scale;
 /// Imports the window builder,
@@ -26,7 +24,6 @@ use crate::ui_text_scale::set_text_scale;
 use crate::ui_test_support::{
     RecordingHost,
     load_library,
-    tap,
 };
 /// Imports the software-rendered window and its picture helper.
 use crate::ui_render_support::Rendered;
@@ -215,7 +212,7 @@ fn the_pages_keep_every_text_whole_at_every_scale_and_width() {
         for scale in SCALES {
             std::thread::spawn(move || return sweep_one_window(width, scale))
                 .join()
-                .unwrap_or_else(|_| return panic!("the sweep at {width} px and {scale} scale failed"));
+                .unwrap_or_else(|_| panic!("the sweep at {width} px and {scale} scale failed"));
         }
     }
 }

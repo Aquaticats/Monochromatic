@@ -58,7 +58,7 @@ fn visible_text_boxes(
         Some(type_name) => {
             let root = ElementHandle::find_by_element_type_name(&rendered.app, type_name)
                 .next()
-                .unwrap_or_else(|| return panic!("the page {type_name} is mounted"));
+                .unwrap_or_else(|| panic!("the page {type_name} is mounted"));
             root.query_descendants().match_inherits("Text").find_all()
         }
         None => ElementHandle::find_by_element_type_name(&rendered.app, "Text").collect(),
