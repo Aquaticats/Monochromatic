@@ -36,6 +36,7 @@ import {
   describeReleaseCheckStatus,
   printRehearsalReport,
 } from './release-check-status-line.ts';
+import { runLinkOf } from './run-link-of.ts';
 import { buildRunListArguments } from './run-request-arguments.ts';
 import {
   buildCratesIoArguments,
@@ -170,44 +171,6 @@ function decidingReleaseSettled(value: RunOutcome): boolean {
   if (failed.length > 0)
     return true;
   return decidingJobsPassedAndOnlyChecksOpen(value);
-}
-
-/**
- Link of a run, from its answer or the named repository.
-
- @param outcome - what the run says about itself
-
- @param repo - repository named on the command line, when one was
-
- @param runId - numeric run identifier
-
- @returns the link, or an empty text when neither names one
-
- @example
- ```ts
- runLinkOf({ outcome, repo: 'o/r', runId: '77' });
- ```
- */
-function runLinkOf({
-  outcome,
-  repo,
-  runId,
-}: {
-  readonly outcome: Lookup<RunOutcome>;
-  readonly repo?: string;
-  readonly runId: string;
-}): string {
-  if (!outcome.found)
-    return '';
-  /**
-   What the run says about itself.
-   */
-  const { value } = outcome;
-  if (value.link !== undefined)
-    return value.link;
-  if (repo === undefined)
-    return '';
-  return `https://github.com/${repo}/actions/runs/${runId}`;
 }
 
 /**

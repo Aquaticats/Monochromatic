@@ -13,7 +13,6 @@ import {
   gotNoAnswer,
 } from './ask-github-within-its-rate-limit.ts';
 import {
-  buildAndTestOnlyInput,
   defaultWorkflow,
   failureExitCode,
   ghProgram,
@@ -397,7 +396,7 @@ export async function startCargoPublish({
       `--raw-field=${releaseWorkflowInputs.crate}=${crate}`,
       `--raw-field=${releaseWorkflowInputs.dryRun}=${String(dryRun)}`,
       ...(dryRun && (!buildAndTestOnly) ? [`--raw-field=${publishRunChecksInput}=true`] : []),
-      ...(buildAndTestOnly ? [`--raw-field=${buildAndTestOnlyInput}=true`] : []),
+      ...(buildAndTestOnly ? [`--raw-field=${releaseWorkflowInputs.buildAndTestOnly}=true`] : []),
       `--raw-field=${publishReleaseCommitInput}=${releaseCommit}`,
     ],
     cwd: root,

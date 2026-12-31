@@ -1011,7 +1011,7 @@ await describe({
             const refusal = stepBlocks(releaseLines)
               .find(function refuses(step) {
                 return step.some(function hasCondition(line) {
-                  return (line.trim() === 'if: ${{ inputs.build-and-test-only && !inputs.dry-run }}');
+                  return line.trim() === `if: \${{ inputs.build-and-test-only && !inputs.dry-run }}`;
                 });
               });
             expect(refusal).toBeDefined();
@@ -1040,7 +1040,7 @@ await describe({
                 return job.id === 'publish';
               });
             expect(publishJob).toBeDefined();
-            expect((publishJob?.lines ?? []).join('\n')).toContain('BUILD_AND_TEST_ONLY: ${{ inputs.build-and-test-only }}');
+            expect((publishJob?.lines ?? []).join('\n')).toContain(`BUILD_AND_TEST_ONLY: \${{ inputs.build-and-test-only }}`);
           },
         }),
         it({

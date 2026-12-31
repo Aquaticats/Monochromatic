@@ -8,7 +8,6 @@ import {
 } from '@monochromatic-dev/shell-argument-core/ts/character-set.ts';
 
 import {
-  buildAndTestOnlyInput,
   cratesIoApiBase,
   cratesIoIndexBase,
   releaseWorkflow,
@@ -108,7 +107,7 @@ export function buildReleaseDispatchArguments({
     `--raw-field=${releaseWorkflowInputs.commit}=${commit}`,
     `--raw-field=${releaseWorkflowInputs.note}=${note}`,
     ...(dryRun ? [`--raw-field=${releaseWorkflowInputs.dryRun}=true`] : []),
-    ...(buildAndTestOnly ? [`--raw-field=${buildAndTestOnlyInput}=true`] : []),
+    ...(buildAndTestOnly ? [`--raw-field=${releaseWorkflowInputs.buildAndTestOnly}=true`] : []),
     ...repoArguments(repo),
   ];
 }
