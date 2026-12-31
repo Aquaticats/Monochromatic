@@ -1,5 +1,7 @@
 //! Fixture controls for the launcher option parser and its rejections.
 
+use monochromatic_empty_home as _;
+
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_options::{
     Environment,
     LauncherOptions,

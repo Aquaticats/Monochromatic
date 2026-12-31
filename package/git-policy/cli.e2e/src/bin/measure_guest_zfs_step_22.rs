@@ -14,6 +14,10 @@
 //! await runTheStep(options({ argumentsRead: runArguments({ argv: process.argv.slice(2) }) }));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `BTreeMap` copies the process environment so the driver reads it as one record.
 ///  Sibling `HashMap` is unordered and `Vec` would need lookup.

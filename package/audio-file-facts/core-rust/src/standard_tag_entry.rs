@@ -1,9 +1,9 @@
 //! Places every standard tag in a section of the D188 list and gives its value as text.
 
 /// Import the content advisory type from symphonia's metadata module.
-use symphonia::core::meta::ContentAdvisory;
+use crate::tag_values::ContentAdvisory;
 /// Import the standard tag type that this module classifies.
-use symphonia::core::meta::StandardTag;
+use crate::tag_values::StandardTag;
 
 /// Import the comments tag table.
 use crate::standard_tags_comments::standard_tag_in_comments;

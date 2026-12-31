@@ -33,6 +33,10 @@
 //! - `container_options_task_arguments.rs`:
 //!   campaign task argument builder.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Fixed defaults,
 ///  option flags and protocol names of the mutation container helpers.

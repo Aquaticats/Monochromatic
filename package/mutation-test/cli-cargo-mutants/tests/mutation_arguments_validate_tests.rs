@@ -1,5 +1,7 @@
 //! Fixture controls for the shared mutation argument validators.
 
+use monochromatic_empty_home as _;
+
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_validate::{
     environment_entry,

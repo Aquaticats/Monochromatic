@@ -6,6 +6,8 @@
 //! Why:
 //!  The captured TypeScript behavior is the durable oracle for the port.
 
+use monochromatic_empty_home as _;
+
 #[path = "planted_evidence_test_support/planted_evidence_test_support.rs"]
 mod planted_evidence_support;
 

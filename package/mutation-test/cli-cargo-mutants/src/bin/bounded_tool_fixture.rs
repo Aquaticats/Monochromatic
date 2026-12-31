@@ -17,6 +17,10 @@
 //! const [mode, ...rest] = process.argv.slice(2);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import clap's parser and subcommand derives.
 use clap::{
     Parser,

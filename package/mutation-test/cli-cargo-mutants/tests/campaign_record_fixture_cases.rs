@@ -9,6 +9,8 @@
 //! // for (const fixture of fixtures) for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Replay of the per-attempt report fixture.
 #[path = "campaign_record_fixture_cases/attempts.rs"]
 mod attempts;

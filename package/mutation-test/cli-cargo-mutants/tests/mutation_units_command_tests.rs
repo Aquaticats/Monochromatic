@@ -6,6 +6,8 @@
 //!  signal naming and start failure classification,
 //!  and the captured corpus never starts a host program.
 
+use monochromatic_empty_home as _;
+
 use std::collections::BTreeMap;
 use std::env;
 use std::path::Path;

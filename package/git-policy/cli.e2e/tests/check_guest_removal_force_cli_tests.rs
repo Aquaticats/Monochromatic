@@ -12,6 +12,8 @@
 //! // node e2e/removal-force-guest.ts <bad input> prints one error line and exits 1.
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the disposable case-folder helper for child directories.
 /// What:
 ///     `fresh_case` creates a target-folder temporary directory whose files

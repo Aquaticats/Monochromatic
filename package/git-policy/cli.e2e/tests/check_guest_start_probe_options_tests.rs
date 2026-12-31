@@ -1,5 +1,7 @@
 //! Option parsing and validation cases of the start-probe driver.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_e2e::check_guest_start_probe_fixture::{
     DEFAULT_GUEST_NAME,
     default_log_dir,

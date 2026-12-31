@@ -559,7 +559,9 @@ impl Engine {
         // const borrowed = fd; // "borrow": use it, but it is the JVM's to close
         // ```
         if fd < 0 {
-            return Err(PlayerError::Unsupported("invalid file descriptor".to_owned()));
+            return Err(PlayerError::Unsupported(
+                "invalid file descriptor".to_owned(),
+            ));
         }
         let borrowed = unsafe { BorrowedFd::borrow_raw(fd) };
         // What:     `let file = std::fs::File::from(borrowed.try_clone_to_owned()?);`. Inner

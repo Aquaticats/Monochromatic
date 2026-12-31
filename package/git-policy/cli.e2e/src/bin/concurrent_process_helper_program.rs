@@ -10,6 +10,10 @@
 //! if (mode === 'emit') { process.stdout.write('out-line\n'); process.stderr.write('err-line\n'); process.exit(7); }
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the command-line parser for the mode word and its arguments.
 /// What:
 ///     `clap::Parser` builds the argument parser from the fields of one type.

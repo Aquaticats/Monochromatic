@@ -11,6 +11,10 @@
 //! // fs.appendFileSync(callsFile, JSON.stringify({ program: role, args, environment }) + '\n');
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import clap's parser trait and derive macro.
 ///
 /// What:

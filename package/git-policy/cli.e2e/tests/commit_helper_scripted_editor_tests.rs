@@ -1,3 +1,5 @@
+use monochromatic_empty_home as _;
+
 pub mod commit_helper_fixture_runner;
 
 use commit_helper_fixture_runner::{

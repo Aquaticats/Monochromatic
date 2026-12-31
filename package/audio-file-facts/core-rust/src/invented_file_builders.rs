@@ -15,9 +15,6 @@ use std::sync::atomic::{
     AtomicUsize,
     Ordering,
 };
-/// Import the media source trait.
-use symphonia::core::io::MediaSource;
-
 /// A cursor that counts every byte read and every seek through it.
 pub(crate) struct CountingSource {
     /// The bytes being read.
@@ -50,19 +47,6 @@ impl Seek for CountingSource {
     ) -> std::io::Result<u64> {
         self.seek_count.fetch_add(1, Ordering::Relaxed);
         return self.inner.seek(position);
-    }
-}
-
-/// Telling symphonia the counted cursor is a seekable in-memory source.
-impl MediaSource for CountingSource {
-    /// Always seekable.
-    fn is_seekable(&self) -> bool {
-        return true;
-    }
-
-    /// Length of the bytes held.
-    fn byte_len(&self) -> Option<u64> {
-        return Some(self.inner.get_ref().len() as u64);
     }
 }
 

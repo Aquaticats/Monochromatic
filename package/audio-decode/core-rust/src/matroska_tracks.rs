@@ -54,7 +54,7 @@ const OPERATION: u32 = 0xe2;
 /// A decoder reset is required when codec state comes from earlier tracks.
 const DECODE_ALL: u32 = 0xaa;
 /// The longest supported identifier from the Matroska codec mappings.
-const IDENTIFIER: usize = b"A_VORBIS".len();
+const IDENTIFIER: usize = b"A_PCM/FLOAT/IEEE".len();
 /// A FLAC signature,
 /// a metadata header and STREAMINFO (RFC 9639 sections 7 and 8.2).
 /// This also covers OpusHead and the small AAC configuration records.
@@ -84,12 +84,13 @@ fn entry(
     input: &mut Input<impl Read + Seek>,
     end: u64,
     selected: bool,
-    video: &mut bool,
+    summary: &mut Summary,
 ) -> io::Result<Option<Track>> {
     let mut number = 0;
     let mut kind = 0;
     let mut id = [0; IDENTIFIER];
     let mut used = 0;
+    let mut audio = None;
     let mut fixed = [0; INLINE];
     let mut fixed_size = 0;
     let mut setup = Vec::new();
@@ -100,6 +101,7 @@ fn entry(
         let limit = element.limit()?;
         let size = limit - input.at;
         match element.id {
+            0xe1 => audio = Some((input.at, limit)),
             NUMBER => number = input.integer(limit, false)?,
             KIND => kind = input.integer(limit, false)?,
             CODEC_ID if size <= IDENTIFIER as u64 => {
@@ -135,7 +137,9 @@ fn entry(
         input.skip(limit)?;
     }
     let codec_id = &id[..used];
-    *video |= kind == VIDEO && !matches!(codec_id, b"V_MJPEG" | b"V_PNG");
+    summary.audio |= kind == AUDIO;
+    summary.video |=
+        kind == VIDEO && !matches!(codec_id, b"V_MJPEG" | b"V_PNG" | b"V_WEBP" | b"V_GIF");
     if kind != AUDIO || selected {
         return Ok(None);
     }
@@ -152,10 +156,17 @@ fn entry(
     } else {
         setup.as_slice()
     };
-    if bytes.is_empty() {
-        return Err(unsupported("Matroska CodecPrivate is missing or too large"));
-    }
-    let codec = Codec::open(codec_id, bytes)?;
+    let codec = if codec_id.starts_with(b"A_PCM/") {
+        if !bytes.is_empty() {
+            return Err(unsupported("unexpected Matroska PCM private data"));
+        }
+        Codec::Pcm(super::pcm::Pcm::read(input, audio, codec_id)?)
+    } else {
+        if bytes.is_empty() {
+            return Err(unsupported("Matroska CodecPrivate is missing or too large"));
+        }
+        Codec::open(codec_id, bytes)?
+    };
     if codec.rate() == 0 || codec.channels() == 0 {
         return Err(invalid(
             "Matroska track has no output rate or channel count",
@@ -174,24 +185,50 @@ fn entry(
     }));
 }
 
-/// Preserve first-audio selection even if a later track is easier to decode.
-pub(super) fn first_audio(
+/// Track kinds alone suffice to size the read-ahead window.
+#[derive(Default)]
+struct Summary {
+    audio: bool,
+    video: bool,
+}
+
+/// The background header probe skips every CodecPrivate and never constructs a decoder.
+fn scan(
     input: &mut Input<impl Read + Seek>,
     end: u64,
-) -> io::Result<(Track, bool)> {
+    select: bool,
+) -> io::Result<(Option<Track>, Summary)> {
     let mut audio = None;
-    let mut video = false;
+    let mut summary = Summary::default();
     while let Some(element) = input.next(Some(end))? {
         let limit = element.limit()?;
         if element.id == TRACK_ENTRY
-            && let Some(track) = entry(input, limit, audio.is_some(), &mut video)?
+            && let Some(track) = entry(input, limit, !select || audio.is_some(), &mut summary)?
         {
             audio = Some(track);
         }
         input.skip(limit)?;
     }
+    return Ok((audio, summary));
+}
+
+/// A picture-only file has no playable sound for the music player to hold.
+pub(super) fn has_sound_and_video(
+    input: &mut Input<impl Read + Seek>,
+    end: u64,
+) -> io::Result<bool> {
+    let (_, summary) = scan(input, end, false)?;
+    return Ok(summary.audio && summary.video);
+}
+
+/// Preserve first-audio selection even if a later track is easier to decode.
+pub(super) fn first_audio(
+    input: &mut Input<impl Read + Seek>,
+    end: u64,
+) -> io::Result<(Track, bool)> {
+    let (audio, summary) = scan(input, end, true)?;
     let Some(track) = audio else {
         return Err(unsupported("No Matroska audio track"));
     };
-    return Ok((track, video));
+    return Ok((track, summary.video));
 }

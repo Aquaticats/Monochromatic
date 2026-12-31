@@ -3,7 +3,6 @@
 //!  opens the new decoder,
 //!  publishes the new track's facts,
 //!  and starts the output for the shared `perform_load` order in `engine_worker_gain_order`.
-
 /// What:
 ///      `use std::sync::atomic::Ordering;`.
 ///  Imports the memory-ordering enum for atomic stores,
@@ -102,7 +101,6 @@ use super::{
 /// const now = performance.now();
 /// ```
 use std::time::Instant;
-
 
 /// What:
 ///      `pub(super) struct NativeLoadOutput<'worker, O: AudioOutput> { ... }`.
@@ -317,8 +315,7 @@ impl<O: AudioOutput> LoadOutput for NativeLoadOutput<'_, O> {
         // try { source = decode.openMediaSource(file); }
         // catch { return; }
         // ```
-        let source = match decode::open_media_source_with_held(file, self.held.take())
-        {
+        let source = match decode::open_media_source_with_held(file, self.held.take()) {
             // What:     `Ok(source) => source` unwraps the opened decoder.
             // Why:      Continue to read the stream spec.
             //

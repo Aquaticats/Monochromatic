@@ -9,6 +9,8 @@
 //! // for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Replay of the campaign-attempt cases.
 #[path = "campaign_files_fixture_cases/campaign_attempt_cases.rs"]
 mod campaign_attempt_cases;

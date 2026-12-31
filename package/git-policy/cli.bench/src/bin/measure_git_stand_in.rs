@@ -11,6 +11,10 @@
 //! // stand-in programs written under the fixture root
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `Read` and `Write` read the holder's stdin and write stand-in diagnostics.
 /// Why:

@@ -40,3 +40,6 @@ mod mp4_held_speed_tests;
 
 #[cfg(test)]
 mod elementary_speed_tests;
+
+#[cfg(test)]
+mod previous_clock;

@@ -14,6 +14,8 @@
 //! // process-fixture.unit.test.ts plus runner_cases.json rows
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the runner fixture helpers.
 /// What:
 ///     `concurrent_process_runner_support` builds specs and compares normalized results.

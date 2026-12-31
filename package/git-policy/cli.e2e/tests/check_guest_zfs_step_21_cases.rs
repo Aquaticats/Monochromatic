@@ -16,6 +16,8 @@
 //! }
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_argv_support.rs"]
 mod support_argv;
 #[path = "check_guest_zfs_step_21_support/check_guest_zfs_step_21_case_folder_support.rs"]

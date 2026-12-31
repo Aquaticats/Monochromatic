@@ -8,16 +8,14 @@ use crate::chapter_facts::ChapterFacts;
 use crate::ordering::finalize_facts;
 /// Import the picture record type.
 use crate::picture_facts::PictureFacts;
+/// Import the standard tag type.
+use crate::tag_values::StandardTag;
 /// Import the tag record type.
 use crate::tags::TagRecord;
+/// Import the codec id type.
+use crate::words::RawValue;
 /// Import the raw value writer under test.
 use crate::words::raw_value_text;
-/// Import the codec id under test.
-use symphonia::core::codecs::audio::well_known::CODEC_ID_OPUS;
-/// Import the codec id type.
-use symphonia::core::meta::RawValue;
-/// Import the standard tag type.
-use symphonia::core::meta::StandardTag;
 
 #[path = "detail_tests.rs"]
 mod detail_tests;

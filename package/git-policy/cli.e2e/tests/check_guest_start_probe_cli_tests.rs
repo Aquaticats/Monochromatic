@@ -1,5 +1,7 @@
 //! Call the real start-probe CLI binary on valid and rejected command lines.
 
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_start_probe_support/check_guest_start_probe_case_folder_support.rs"]
 mod folder;
 #[path = "check_guest_start_probe_support/check_guest_start_probe_paths_support.rs"]

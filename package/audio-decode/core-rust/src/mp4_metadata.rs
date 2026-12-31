@@ -97,6 +97,9 @@ fn select<R: Read + Seek>(
             | (b"mdia", b"hdlr" | b"mdhd")
             | (b"ilst", b"----") => false,
             (b"mdia", b"minf") if keep_media => false,
+            // Preserve video sample descriptions so a still cover keeps the full room.
+            (b"mdia", b"minf") | (b"minf", b"stbl") => true,
+            (b"stbl", b"stsd") => false,
             _ => continue,
         };
         let at_size = output.len();

@@ -9,6 +9,8 @@
 //! // for each fixture case expect(port(testCase.input)).toEqual(testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Load the shared fixture support and case-replay modules.
 /// What:
 ///     `check_guest_removal_force_support` owns fixture readers,

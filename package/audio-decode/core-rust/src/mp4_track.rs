@@ -40,7 +40,9 @@ fn select(movie: &[u8]) -> io::Result<(&[u8], bool)> {
         let handler = required(media, b"hdlr")?;
         match handler.get(8..12) {
             Some(b"soun") if audio.is_none() => audio = Some(body),
-            Some(b"vide") => video = true,
+            Some(b"vide") if !video => {
+                video = super::picture::moving(&mut io::Cursor::new(media), 0..media.len() as u64)?;
+            }
             None => return Err(invalid("short MP4 handler")),
             _ => {}
         }
@@ -119,6 +121,23 @@ impl Track {
                 packet_limit,
             )?)
         };
+        let group = if let super::Codec::Pcm(layout) = description.codec {
+            let width = layout.frame_bytes(description.channels);
+            if !clock.frame_clock()
+                || extensions.is_some()
+                || !index
+                    .as_ref()
+                    .is_some_and(|table| return table.matches_width(width))
+            {
+                return Err(unsupported("unsupported MP4 PCM sample layout"));
+            }
+            // FFmpeg PCM_DEMUX_TARGET_FPS and the shared WAVE reader target
+            // ten blocks per second, rounding the frame count down to a power of two.
+            let frames = 1_u32 << (description.rate / 10).max(1).ilog2();
+            frames.min(u32::try_from(packet_limit / width as usize).unwrap_or(u32::MAX))
+        } else {
+            1
+        };
         let fragments = if let Some(defaults) = extensions {
             // tkhd stores the track id immediately after the timestamps,
             // in the same position as the timescale in mdhd.
@@ -142,6 +161,7 @@ impl Track {
             description,
             clock,
             index,
+            group,
             fragments,
             origin: located.origin,
             video,

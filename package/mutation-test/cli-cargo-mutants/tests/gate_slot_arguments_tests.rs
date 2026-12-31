@@ -8,6 +8,8 @@
 //! expect(parseGateSlotArguments({ argv, environment, home })).toEqual(expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_slot_support/gate_slot_fixture_load.rs"]
 mod fixture_io;
 #[path = "gate_slot_support/gate_slot_fixture_strings.rs"]

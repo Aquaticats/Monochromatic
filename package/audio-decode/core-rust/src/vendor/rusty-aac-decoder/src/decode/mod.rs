@@ -1,4 +1,5 @@
 //! Modified by Monochromatic to share windows and allocate prediction history only for profiles that use it.
+//! Also retains fixed-layout AAC-LC buffers at a seek and advances hidden overlap without copying PCM.
 //! The AAC decoder:
 //! `raw_data_block` / `er_raw_data_block` → channel elements →
 //! spectral tools → synthesis → PCM (ISO 14496-3 §4.4 / §4.6).
@@ -163,7 +164,67 @@ pub struct Decoder {
     discovery: Option<Vec<Tag>>,
 }
 
+// Initial seed for AAC perceptual noise substitution on open and seek.
+const INITIAL_RNG: u32 = 0x1f2e3d4c;
+
 impl Decoder {
+    /// Monochromatic:
+    /// restart an ordinary mono or stereo AAC-LC stream
+    /// without releasing and reallocating its channels.
+    /// In-band layout changes,
+    /// incomplete packets and extension profiles need a new decoder instead.
+    pub fn rewind_lc(&mut self) -> bool {
+        let cc = self.cfg.channel_config;
+        if self.cfg.object_type != aot::AAC_LC
+            || self.cfg.sbr
+            || self.cfg.ps
+            || self.cfg.pce.is_some()
+            || !matches!(cc, 1 | 2)
+            || self.chan_config != cc
+            || self.saw_sbr
+            || self.partial
+            || self.discovery.is_some()
+        {
+            return false;
+        }
+        let ty = if cc == 1 { TYPE_SCE } else { TYPE_CPE };
+        // Keep only the original one-element layout. Two separate single-channel
+        // elements may have replaced a pair without changing the channel count.
+        if self.oc.map.len() != 1
+            || self.oc.map[0].syn_ele != ty
+            || self.oc.map[0].id != 0
+            || self.oc.outputs.len() != usize::from(cc)
+            || self.elements.iter().flatten().flatten().count() != 1
+        {
+            return false;
+        }
+        let Some(element) = self.elements[usize::from(ty)][0].as_deref_mut() else {
+            return false;
+        };
+        for channel in &mut element.ch[..usize::from(cc)] {
+            channel.ics = Ics::default();
+            channel.data.band_type.fill(0);
+            channel.data.sfo.fill(0);
+            channel.data.tns = Default::default();
+            channel.data.coeffs.fill(0.0);
+            channel.data.quant.fill(0);
+            channel.saved.fill(0.0);
+            channel.output.fill(0.0);
+        }
+        // Prediction and long-term prediction are absent from AAC-LC. Mono's
+        // unused second channel is touched only by extensions excluded here.
+        element.present = false;
+        element.ms_mask.fill(false);
+        element.ms_present = 0;
+        element.common_window = false;
+        self.buf.fill(0.0);
+        self.tags_mapped = 0;
+        self.rng = INITIAL_RNG;
+        self.locked = false;
+        true
+    }
+
+
     /// A plain AAC-LC decoder at `sample_rate` (layout learned from the stream).
     ///
     /// # Panics
@@ -257,7 +318,7 @@ impl Decoder {
             oc: OutputConfig::default(),
             chan_config: cfg.channel_config,
             tags_mapped: 0,
-            rng: 0x1f2e3d4c,
+            rng: INITIAL_RNG,
             saw_sbr: false,
             sbr_state: if cfg.sbr {
                 Some(true)
@@ -526,6 +587,19 @@ impl Decoder {
     ///
     /// As [`decode`](Self::decode).
     pub fn decode_block(&mut self, au: &[u8], pts: Option<i64>) -> Result<(DecodedAudio, usize)> {
+        let consumed = self.advance(au)?;
+        Ok((self.collect_output(pts), consumed))
+    }
+
+    /// Monochromatic:
+    /// decode the complete overlap history at a seek without
+    /// allocating interleaved output that would immediately be discarded.
+    /// The return value is the number of compressed bytes consumed.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same packet errors as [`decode`](Self::decode).
+    pub fn advance(&mut self, au: &[u8]) -> Result<usize> {
         let mut r = BitReader::new(au);
         // Only elements parsed in THIS block may be rendered. A block that
         // fails part-way leaves its elements marked present with half-updated
@@ -546,7 +620,7 @@ impl Decoder {
             self.decode_ga_frame(&mut r)?;
         }
         self.partial = false;
-        Ok((self.collect_output(pts), r.position().div_ceil(8)))
+        Ok(r.position().div_ceil(8))
     }
 
     #[warn(

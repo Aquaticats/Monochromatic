@@ -383,35 +383,12 @@ class NativeBridgeTest {
         assertEquals(1, NativeBridge.nativeOpusSelfTest())
     }
 
-    // What:     `@Test` annotation marking the next method as a test case.
-    // Why:      Registers `symphoniaRegistryInitializesOnDevice`.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // it("symphoniaRegistryInitializesOnDevice", () => { /* body */ });
-    // ```
+    // What: Exercise the same library and reader the Android player loads.
+    // Why: JNI registration alone cannot detect missing or incorrect sample decoding.
+    // In TypeScript, `expect(nativeAddon.nativeDecoderSelfTest()).toBe(1)`.
     @Test
-    // What:     `fun symphoniaRegistryInitializesOnDevice() { ... }`. Domain note:
-    //           proves symphonia (a pure-Rust decoder covering all the codecs)
-    //           cross-compiled and links into the .so. Native side
-    //           (`nativeSymphoniaSelfTest`) initializes symphonia's format prober
-    //           plus codec registry and returns 1.
-    // Why:      Confirms the Rust audio stack is present and self-initializes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function symphoniaRegistryInitializesOnDevice(): void { /* body */ }
-    // ```
-    fun symphoniaRegistryInitializesOnDevice() {
-        // What:     `assertEquals(1, NativeBridge.nativeSymphoniaSelfTest())`
-        //           calls the native self-test and asserts `Int` `1`.
-        // Why:      `1` means symphonia's prober + codec registry initialized.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // expect(nativeAddon.nativeSymphoniaSelfTest()).toBe(1);
-        // ```
-        assertEquals(1, NativeBridge.nativeSymphoniaSelfTest())
+    fun embeddedDecoderReadsWaveOnDevice() {
+        assertEquals(1, NativeBridge.nativeDecoderSelfTest())
     }
 
     // What:     `@Test` annotation marking the next method as a test case.
@@ -519,7 +496,7 @@ class NativeBridgeTest {
             // ```
             val usPerSample = NativeBridge.nativeDecodeBenchmark(fixture.absolutePath)
             // What:     `Log.i("NativeBench", "$name -> $usPerSample us/sample`
-            //           `(native symphonia/opus, decode-only)")`. `Log.i(tag, msg)`
+            //           `(embedded Rust, decode-only)")`. `Log.i(tag, msg)`
             //           writes an info-level logcat line. `$name` and
             //           `$usPerSample` are string-template interpolations.
             // Why:      Emits the timing to logcat so a human can read off the
@@ -527,9 +504,9 @@ class NativeBridgeTest {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // console.info("NativeBench", `${name} -> ${usPerSample} us/sample (native symphonia/opus, decode-only)`);
+            // console.info("NativeBench", `${name} -> ${usPerSample} us/sample (embedded Rust, decode-only)`);
             // ```
-            Log.i("NativeBench", "$name -> $usPerSample us/sample (native symphonia/opus, decode-only)")
+            Log.i("NativeBench", "$name -> $usPerSample us/sample (embedded Rust, decode-only)")
             // What:     `assertTrue("decode failed for $name (native code`
             //           `$usPerSample)", usPerSample > 0.0)`. Fails the test
             //           UNLESS `usPerSample > 0.0`. The first arg is the failure
@@ -1105,16 +1082,16 @@ class NativeBridgeTest {
                 NativeBridge.nativeDecodeFdBenchmark(pfd.fd)
             } ?: -100.0
             // What:     `Log.i("NativeBench", "content-fd $extension ($uri) ->`
-            //           `$usPerSample us/sample (native symphonia/opus,`
+            //           `$usPerSample us/sample (embedded Rust,`
             //           `decode-only)")`. Info logcat line; `$extension`, `$uri`,
             //           `$usPerSample` interpolated.
             // Why:      Logs which extension/track decoded and how fast.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // console.info("NativeBench", `content-fd ${extension} (${uri}) -> ${usPerSample} us/sample (native symphonia/opus, decode-only)`);
+            // console.info("NativeBench", `content-fd ${extension} (${uri}) -> ${usPerSample} us/sample (embedded Rust, decode-only)`);
             // ```
-            Log.i("NativeBench", "content-fd $extension ($uri) -> $usPerSample us/sample (native symphonia/opus, decode-only)")
+            Log.i("NativeBench", "content-fd $extension ($uri) -> $usPerSample us/sample (embedded Rust, decode-only)")
             // What:     `assertTrue("content-fd decode failed for $extension`
             //           `(native code $usPerSample)", usPerSample > 0.0)`. Fails
             //           unless the throughput is positive; `0.0` is a `Double`

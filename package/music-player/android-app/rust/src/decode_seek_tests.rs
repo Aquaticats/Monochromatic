@@ -135,9 +135,14 @@ fn a_seek_near_the_sound_heard_last_starts_at_the_place() {
 }
 
 // Both seek and duration checks derive tolerance from this file's own clock.
-fn frames_per_tick(name:&str,rate:u32)->usize {
-    let path=Path::new(env!("CARGO_MANIFEST_DIR")).join("../../desktop-app/fixture").join(name);
-    return super::tests::frames_per_tick(&path,rate);
+fn frames_per_tick(
+    name: &str,
+    rate: u32,
+) -> usize {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../desktop-app/fixture")
+        .join(name);
+    return super::tests::frames_per_tick(&path, rate);
 }
 
 // A song resumed before any sound was played seeks from the right second 0:

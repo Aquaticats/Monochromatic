@@ -196,6 +196,23 @@ impl Tables<'_> {
 }
 
 impl Clock {
+    /// QuickTime uncompressed tracks use one media tick per interleaved frame.
+    pub(crate) fn frame_clock(&self) -> bool {
+        return self.media_rate == self.output_rate
+            && self.runs.iter().all(|row| return row.delta == 1);
+    }
+
+    /// Clip a contiguous PCM block from a validated one-tick sample table.
+    pub(crate) fn pcm(
+        &self,
+        number: u32,
+        decoded: u32,
+    ) -> io::Result<Packet> {
+        if decoded == 0 || decoded > self.count.saturating_sub(number) {
+            return Err(invalid("PCM block beyond MP4 timing table"));
+        }
+        return Ok(self.clip(u64::from(number), u64::from(number + decoded), decoded));
+    }
     /// Total number of compressed access units,
     /// including priming and padding.
     pub fn packet_count(&self) -> u32 {
@@ -239,6 +256,15 @@ impl Clock {
         {
             return Err(unsupported("MP4 packet length disagrees with the decoder"));
         }
+        return Ok(self.clip(first, next, decoded));
+    }
+
+    fn clip(
+        &self,
+        first: u64,
+        next: u64,
+        decoded: u32,
+    ) -> Packet {
         let start = self
             .audible
             .start
@@ -247,12 +273,12 @@ impl Clock {
         let kept = next
             .min(self.audible.end)
             .saturating_sub(first.max(self.audible.start)) as u32;
-        return Ok(Packet {
+        return Packet {
             timestamp: i128::from(first) - i128::from(self.audible.start),
             trim_start: start,
             frames: kept,
             trim_end: decoded - start - kept,
-        });
+        };
     }
 
     /// Find the packet containing a frame relative to the first audible sample.

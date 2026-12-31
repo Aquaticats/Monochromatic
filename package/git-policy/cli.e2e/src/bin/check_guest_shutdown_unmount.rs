@@ -14,6 +14,10 @@
 //! await step(chosen);
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the clap parser derive.
 /// What:
 ///     `Parser` turns the raw-word struct into a command-line parser with generated usage and help plumbing.

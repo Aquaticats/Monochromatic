@@ -12,6 +12,8 @@
 //! await describe({ name: removeScratchRoot.name, children: [ ... ] });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Derived scenario report,
 /// judge,
 /// report line and violation line cases.

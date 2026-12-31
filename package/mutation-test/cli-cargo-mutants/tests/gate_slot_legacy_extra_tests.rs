@@ -8,6 +8,8 @@
 //! expect(await probeLegacyLock({ path, retireWhenFree: true, afterLocking })).toBe('held');
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_slot_support/gate_slot_old_holder.rs"]
 mod gate_slot_old_holder;
 #[path = "gate_slot_support/gate_slot_tree.rs"]
