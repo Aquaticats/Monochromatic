@@ -1417,7 +1417,10 @@ class PlayerController(
         QueuePage(identity = pageIdentity(page), indices = indices)
     }
 
-    /** Shows the page at [page] to the shared queue by its stable identity and returns that identity, or null when none. */
+    /**
+     * Shows the page at [page] to the shared queue by its stable identity and returns that identity,
+     * or null when none.
+     */
     private fun showPage(page: Int): String? {
         /** Page the UI shows, or null when the library has no such page. */
         val shown: Page = pages.getOrNull(page) ?: return null
@@ -1436,7 +1439,9 @@ class PlayerController(
      * ```ts
      * const playbackOrderList = (): readonly number[] => {
      *   const revision = queue.playbackOrderRevision();
-     *   if (revision !== orderRevision) { orderSnapshot = unpack(queue.playbackOrderRangePacked(0, queue.playbackOrderLen())); }
+     *   if (revision !== orderRevision) {
+     *     orderSnapshot = unpack(queue.playbackOrderRangePacked(0, queue.playbackOrderLen()));
+     *   }
      *   return orderSnapshot;
      * };
      * ```
@@ -2090,7 +2095,10 @@ class PlayerController(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // playIndex(index: number): void { if (this.queue.playIndex(index.toUInt())?.toInt() === null) return; this.playCurrent(); }
+    // playIndex(index: number): void {
+    //   if (this.queue.playIndex(index) === null) return;
+    //   this.playCurrent();
+    // }
     // ```
     /**
      * Defines play index behavior for this music-player component; the TypeScript-oriented notes above explain
@@ -2210,7 +2218,8 @@ class PlayerController(
         pendingSavedSelection = null
         /** Address of the saved track, which the branch above leaves non-null. */
         val uri: String = session.selected ?: return false
-        // What:     `if (index >= 0) { queue.playIndex(index.toUInt())?.toInt() }` selects the row only when the list already holds it.
+        // What:     `if (index >= 0) { queue.playIndex(index.toUInt())?.toInt() }` selects the row only when the
+        //           list already holds it.
         // Why:      the list still arriving cannot name the row yet; the loaded address is adopted once it stands.
         //
         // In TS you'd write (pseudocode):
@@ -2298,8 +2307,9 @@ class PlayerController(
         // ```
         /** Load-order index of [uri] in the library now, or -1 when the library does not hold it. */
         val index: Int = uris.indexOf(uri)
-        // What:     `if (index >= 0) { queue.playIndex(index.toUInt())?.toInt() }` selects the saved track in the queue only when the
-        //           library lists it, because `playIndex` takes a load-order index and nothing else.
+        // What:     `if (index >= 0) { queue.playIndex(index.toUInt())?.toInt() }` selects the saved track in the
+        //           queue only when the library lists it, because `playIndex` takes a load-order index and nothing
+        //           else.
         // Why:      Selecting the track is what makes the row current, switches the page to its folder and lets the
         //           following Play resume it by URI.
         //
@@ -2402,7 +2412,12 @@ class PlayerController(
                 return
             }
         }
-        when (rowActivationFor(autoPlayOnSelect = autoPlayOnSelect, isCurrent = queue.currentIndex()?.toInt() == index)) {
+        when (
+            rowActivationFor(
+                autoPlayOnSelect = autoPlayOnSelect,
+                isCurrent = queue.currentIndex()?.toInt() == index,
+            ),
+        ) {
             RowActivation.TOGGLE_PLAY -> togglePlay()
             RowActivation.SELECT_AND_PLAY -> playIndex(index)
             RowActivation.SELECT_ONLY -> selectIndex(index)
@@ -3209,7 +3224,10 @@ class PlayerController(
         // In TS you'd write (pseudocode):
         // ```ts
         // const part = alone ? { first: 0, last: 0 }
-        //   : this.queuePart.place(held !== null ? heldPosition : this.queue.cursorPosition()?.toInt() ?? 0, order.length);
+        //   : this.queuePart.place(
+        //       held !== null ? heldPosition : this.queue.cursorPosition()?.toInt() ?? 0,
+        //       order.length,
+        //     );
         // ```
         /** Positions of the playback order that get rows. */
         val part: IntRange = if (alone) {
@@ -3288,9 +3306,9 @@ class PlayerController(
             // items,
             // ```
             items = items,
-            // What:     `currentIndex = if (detached != null) 0 else queue.cursorPosition()?.toInt()` passes the current
-            //           timeline position by name: the one resumed row is at position 0, and every other case is the
-            //           queue's own cursor.
+            // What:     `currentIndex = if (detached != null) 0 else queue.cursorPosition()?.toInt()` passes the
+            //           current timeline position by name: the one resumed row is at position 0, and every other
+            //           case is the queue's own cursor.
             // Why:      Which timeline row is current; media3 reads the item to show from this index.
             //
             // In TS you'd write (pseudocode):
