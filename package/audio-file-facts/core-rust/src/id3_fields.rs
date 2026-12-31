@@ -152,10 +152,17 @@ impl<'a> Iterator for Utf16CodeUnits<'a> {
     /// }
     /// ```
     fn next(&mut self) -> Option<u16> {
-        // `split_at_checked(2)` returns None when fewer than two bytes remain.
-        let Some((first, rest)) = self.rest.split_at_checked(2) else {
-            return None;
-        };
+        // What: `split_at_checked(2)?` calls the method that returns `Some((first, rest))` with at least two bytes or `None` otherwise.
+        // `?` is Rust's early-return operator on `Option`: on `None` it returns `None` from this function, otherwise it unwraps the pair.
+        // Why: an iterator reports exhaustion by returning `None`, so fewer than two remaining bytes must end this iterator at once.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const split = this.rest.length >= 2 ? [this.rest.subarray(0, 2), this.rest.subarray(2)] : undefined;
+        // if (split === undefined) return undefined;
+        // const [first, rest] = split;
+        // ```
+        let (first, rest) = self.rest.split_at_checked(2)?;
         // Keep the remaining bytes for the next call.
         self.rest = rest;
         // Copy the two bytes into a fixed array for the endian decoder.
@@ -283,7 +290,7 @@ fn split(
     // UTF-16 encodings use two-byte code units; the others use one byte.
     let width = if matches!(encoding, 1 | 2) { 2 } else { 1 };
     // Walk whole code units in order and stop at the first unit whose bytes are all zero.
-    let mut position = 0;
+    let mut chunk_index = 0;
     let mut terminator = None;
     for part in bytes.chunks_exact(width) {
         // Check every byte of this code unit for zero.
@@ -296,10 +303,10 @@ fn split(
         }
         // The first all-zero unit is the terminator; its chunk index is the position.
         if all_zero {
-            terminator = Some(position);
+            terminator = Some(chunk_index);
             break;
         }
-        position += 1;
+        chunk_index += 1;
     }
     // No terminator means the whole input is the first field and nothing follows.
     let Some(position) = terminator else {
