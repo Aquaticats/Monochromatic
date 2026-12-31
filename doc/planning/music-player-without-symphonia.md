@@ -22,6 +22,170 @@ Replacing that lookup or requiring every decoder to be Rust adds separate work.
 These are estimates of labour for feature parity at a fixed point.
 No end-to-end migration or subsequent maintenance rate has been measured.
 
+## Existing Rust ports of FFmpeg, 2026-12-31T05:13:55-05:00
+
+The owner specified “Only count ffmpeg ports.”
+Codex checked the source and counted only projects that identify FFmpeg implementation code they translated.
+This excludes bindings,
+independent implementations of a format and comparisons that use FFmpeg only as a reference.
+The estimate of 99,000 lines including tests used a broader set of libraries.
+I would use 100,000 only as a rough scale for a selective port.
+There is no measured ceiling for the whole player scope.
+
+### Direct examples
+
+- [Rustmpeg][rm] calls itself a clean-room rewrite but describes porting specific C files literally.
+  Its [AAC reader and decoder][rmaac] names the FFmpeg 9.1 sources and follows the C arithmetic statement by statement.
+  Its [Opus decoder][rmopus] maps to `libavcodec/opus/dec.c`.
+  The [Matroska reader][rmmkv] identifies its source and lists unsupported cases.
+- [FFmpeg Safe PoC][safemov] ports FFmpeg's MOV and MP4 reader and
+  [Matroska and WebM reader][safemkv] into the existing program.
+  [FLAC seeking still uses C][limits].
+  The authors [report][checks] that after 2.4 million Matroska test sessions showed no problem,
+  different starting inputs exposed a port error and errors in the test harness.
+- [`ffmpeg_rs`][young] maps its MP3 decoder to FFmpeg's floating-point implementation.
+  The [AAC port][young-aac] handles the low-complexity core and skips the high-efficiency extensions.
+- [Wedeo's licence][wedeo] identifies FFmpeg as the source of its translation.
+  It [lists][wcode] MP4,
+  Matroska,
+  WAV and PCM alongside audio adapters.
+  The adapters are outside this count.
+- [Oxmpeg][ox] [started as a Wedeo fork][lineage].
+  It identifies native [AAC, SBR and parametric stereo ports][ox-aac] but lists [ALAC through an adapter][oxalac].
+  The projects share history,
+  so they are separate repositories with overlapping work.
+
+These examples came from GitHub repository and code searches for FFmpeg ports and names of the corresponding C files.
+This is a sample,
+with no claim of an exhaustive census or completed player compatibility.
+I checked source and project documentation without running the projects' test suites.
+
+### A count from a single port
+
+I counted a selection of Rustmpeg revision `48557f04f151` using Tokei 15.
+The same 77 files gave 79,586 Rust code lines with inline tests and 70,941 after removing
+50 `#[cfg(test)]` modules in a scratch copy.
+The removed modules contained 384 `#[test]` declarations.
+No such declarations remained in the sample.
+
+- Container and metadata sources accounted for 37,766 lines.
+- Opus accounted for 14,987,
+  including 10,062 in [mechanically generated tables][optables].
+- AAC including HE-AAC accounted for 8,644.
+- The remaining selected codec sources accounted for 9,544.
+
+The sample omits shared I/O,
+signal processing,
+resampling,
+player integration and separate test suites.
+Some files combine reading with writing or handle media outside the player's scope.
+It therefore gives neither a minimum nor a maximum.
+The Opus tables illustrate how much the line count can vary with how data is written.
+
+For reproduction,
+take these `.rs` file stems from the [audio codec source][rmaudio].
+
+- `aac`,
+  `aac_swb`,
+  `aac_tables`,
+  `aacps`,
+  `aacsbr`,
+  `adpcm`,
+  `alac`,
+  `flac`,
+  `flac_parser`,
+  `flacdsp`,
+  `g711`.
+- `mp3`,
+  `mp3_tables`,
+  `opus`,
+  `opus_celt`,
+  `opus_parse`,
+  `opus_parser`,
+  `opus_pvq`,
+  `opus_rc`,
+  `opus_silk`,
+  `opus_tables`.
+- `pcm`,
+  `vorbis`,
+  `vorbis_parser`,
+  `vorbis_tables`.
+
+For each [format crate][rmcrates] use `crates/rustmpeg-formats-<format>/src` with these stems.
+
+- `aac` uses `lib`.
+- `aiff` uses `aiff`,
+  `demux`,
+  `id3v2`,
+  `lib`,
+  `pcm`.
+- `caf` uses `caf`,
+  `demux`,
+  `esds`,
+  `lib`.
+- `flac` uses `demux`,
+  `id3v2`,
+  `lib`,
+  `metadata`,
+  `picture`,
+  `seek`.
+- `matroska` uses `attachments`,
+  `codec_tags`,
+  `demux`,
+  `ebml`,
+  `language`,
+  `lib`,
+  `lzo`,
+  `riff`,
+  `tags`.
+- `mp3` uses `id3v2`,
+  `lib`.
+- `mp4` uses `demux`,
+  `isom`,
+  `isom_tags`,
+  `lib`,
+  `mov_chan`,
+  `mov_esds`,
+  `mov_udta`.
+- `ogg` uses `chapter`,
+  `codecs`,
+  `demux`,
+  `flac`,
+  `lib`,
+  `opus`,
+  `picture`,
+  `seek`,
+  `skeleton`,
+  `vorbis`,
+  `vorbiscomment`.
+- `wav` uses `bext`,
+  `chapters`,
+  `demux`,
+  `id3v2`,
+  `lib`,
+  `riff_info`,
+  `wav_tags`.
+
+[rm]: https://github.com/Yashhh999/rustmpeg/blob/48557f0/README.md
+[rmaac]: https://github.com/Yashhh999/rustmpeg/blob/48557f0/crates/rustmpeg-codecs-audio/src/aac.rs#L1-L19
+[rmopus]: https://github.com/Yashhh999/rustmpeg/blob/48557f0/crates/rustmpeg-codecs-audio/src/opus.rs#L1-L15
+[rmmkv]: https://github.com/Yashhh999/rustmpeg/blob/48557f0/crates/rustmpeg-formats-matroska/src/demux.rs#L1-L29
+[safemov]: https://github.com/GhalebDweikat/ffmpeg-safe-poc/blob/72a7756/rust/mov-demux-core/src/lib.rs#L1-L7
+[safemkv]: https://github.com/GhalebDweikat/ffmpeg-safe-poc/blob/72a7756/rust/matroska-demux-core/src/lib.rs#L1-L9
+[limits]: https://github.com/GhalebDweikat/ffmpeg-safe-poc/blob/72a7756/README.md#what-this-does-not-show
+[checks]: https://github.com/GhalebDweikat/ffmpeg-safe-poc/blob/72a7756/README.md#what-went-wrong-on-our-side
+[young]: https://github.com/YoungHaKim7/ffmpeg_rs/blob/d5284a0/src/codec/audio/mp3.rs#L1-L4
+[young-aac]: https://github.com/YoungHaKim7/ffmpeg_rs/blob/d5284a0/src/codec/audio/aac.rs#L1-L25
+[wedeo]: https://github.com/sharifhsn/wedeo/blob/bc13bd4/LICENSE#L1-L7
+[wcode]: https://github.com/sharifhsn/wedeo/blob/bc13bd4/README.md#inside-the-project
+[ox]: https://github.com/hakergeniusz/oxmpeg/blob/a89856e/NOTICE#L8-L16
+[lineage]: https://github.com/hakergeniusz/oxmpeg/blob/a89856e/README.md#-license
+[ox-aac]: https://github.com/hakergeniusz/oxmpeg/blob/a89856e/codecs/oxmpeg-codec-aac/src/lib.rs#L1-L14
+[oxalac]: https://github.com/hakergeniusz/oxmpeg/blob/a89856e/CODECS.md#L48-L55
+[optables]: https://github.com/Yashhh999/rustmpeg/blob/48557f0/crates/rustmpeg-codecs-audio/src/opus_tables.rs#L1-L16
+[rmaudio]: https://github.com/Yashhh999/rustmpeg/tree/48557f0/crates/rustmpeg-codecs-audio/src
+[rmcrates]: https://github.com/Yashhh999/rustmpeg/tree/48557f0/crates
+
 ## Size of the partial FFmpeg port, 2026-12-31T04:58:20-05:00
 
 Plan for **60,000 production lines** of Rust and **20,000 lines of tests**.

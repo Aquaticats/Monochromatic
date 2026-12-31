@@ -3,6 +3,8 @@
 Static site generator for the Aquaticat blog.
 Converts MDX content into flat HTML pages served by Caddy with clean URLs.
 
+[Write, preview and publish a post](#content-authoring).
+
 ## Architecture
 
 The build pipeline runs as a sequence of Pants targets (`pants --no-pantsd export-codegen //package/ssg/aquati.cat:build`):
@@ -93,20 +95,62 @@ which would first build `dist/client/` again and take the hashed bundle out of t
 
 ## Content authoring
 
-Add `.mdx` files under `src/content/{lang}/` with YAML frontmatter:
+For an English post at `/en/a-walk-in-the-snow`,
+create `src/content/en/a-walk-in-the-snow.mdx` in this package.
+Use [On Humanity](src/content/en/on-humanity.mdx) as a short template
+or see [Using MDX](src/content/en/mdx.mdx) for more examples.
 
-```yaml
+```mdx
 ---
-title: Post Title
-description: Short description
+# src/content/en/a-walk-in-the-snow.mdx
+title: "A walk in the snow"
+description: "What I noticed on the way home."
 tags:
-  - design
   - photography
 ---
+
+The first thing I noticed was how quiet it was.
+
+## On the way home
+
+I stopped to take a picture.
 ```
 
-The filename becomes the URL slug.
-The parent directory name becomes the language code.
+Write Markdown after the closing `---`.
+The site uses `title` as the page heading and adds the post to the language index,
+tag pages and RSS feed.
+For a translation,
+use the same filename in `src/content/ca/` for Catalan or `src/content/zh/` for Chinese.
+
+### Preview a post
+
+Run these commands from the repository root.
+
+```sh
+# package/ssg/aquati.cat/BUILD
+pants --no-pantsd export-codegen //package/ssg/aquati.cat:build
+pants --no-pantsd export-codegen //package/ssg/aquati.cat:dev.serve
+```
+
+Open `http://localhost:4321/en/a-walk-in-the-snow` with your filename in place of `a-walk-in-the-snow`.
+After editing,
+rerun the build in another terminal and refresh the page.
+
+### Publish a post
+
+Commit the file when it is ready.
+The first commit sets the publication date.
+Pushing to `main` alone leaves the live site unchanged.
+
+1.  Once the commit is on GitHub's `main` branch,
+    copy its full hash (`git rev-parse HEAD` if it is your current commit).
+2.  Open [site-publish](https://github.com/Aquaticats/Monochromatic/actions/workflows/site-publish.yml)
+    and select **Run workflow** on `main`.
+3.  Paste the hash into **Full commit hash to publish**.
+    Clear **Build, test and sweep only, no release, no mirror write** to publish.
+    Leave **Upload every file** unchecked.
+4.  Select **Run workflow** and check that `verify` passes.
+    Open the post on `aquati.cat` at the same path you previewed.
 
 ### Publication and update dates
 
@@ -153,10 +197,8 @@ so the query drops it and its date never reaches `updated`.
 
 ### Fallbacks
 
-- Untracked or uncommitted files fall back to file mtime for both dates.
-  This keeps dev previews of new posts rendering without git history.
-- Authoring a post without committing is undefined behavior:
-  published dates in dev previews will jump to the commit timestamp on first commit.
+- You can preview a new post before committing it.
+  The preview uses the file's modification time for both dates until the first commit.
 - Shallow clones (common in CI) lack the oldest commits needed for `published`
   and may cut off the newest word-changing commit.
   When `git rev-parse --is-shallow-repository` reports `true`,
