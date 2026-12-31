@@ -89,18 +89,25 @@ pub struct Entry {
 }
 
 /// What:
-/// Shows the list until the person is done,
+/// Shows the heading and the list until the person is done,
 /// and gives back what is ticked then.
 /// `None` means that they do not want to change anything.
 /// Why:
 /// The list goes to where messages go,
 /// so the answer of the command stays apart from it.
+/// The heading is shown here and not by the caller,
+/// because changing the terminal mode throws away every key pressed before it:
+/// with the heading on the screen first,
+/// a person who answered it at once pressed keys that never arrived.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function choose(entries: Entry[]): Promise<Entry[] | undefined>
+/// async function choose(heading: string, entries: Entry[]): Promise<Entry[] | undefined>
 /// ```
-pub fn choose(mut entries: Vec<Entry>) -> io::Result<Option<Vec<Entry>>> {
+pub fn choose(
+    heading: &str,
+    mut entries: Vec<Entry>,
+) -> io::Result<Option<Vec<Entry>>> {
     let width: usize = terminal_width();
     // What:
     // `Hidden` changes the terminal mode and puts it back when the value drops at the end of this function.
@@ -115,6 +122,8 @@ pub fn choose(mut entries: Vec<Entry>) -> io::Result<Option<Vec<Entry>>> {
     let mut keys = io::stdin().lock().bytes().peekable();
     let mut at: usize = 0;
     let mut out: io::Stderr = io::stderr();
+    // From here on every key counts, so this is the first thing the person sees.
+    writeln!(out, "{heading}")?;
     loop {
         let lines: Vec<String> = drawn(&entries, at, width);
         out.write_all(lines.concat().as_bytes())?;

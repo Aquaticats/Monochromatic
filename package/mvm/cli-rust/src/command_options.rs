@@ -1,0 +1,638 @@
+//! What:
+//!     The shared option builders and the options several commands take,
+//!     each declared once.
+//! Why:
+//!     `create`,
+//!     `run`,
+//!     `sizes` and `run-commit` share options,
+//!     and one declaration keeps their value names and sentences from drifting apart.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // index-parsers-cmds.ts: option parsers shared by the subcommands.
+//! ```
+
+/// Import `Arg` (one option or positional),
+/// `Command` (one command line),
+/// and the actions the declarations use.
+/// What:
+///     `ArgAction::Append` takes a value more than once,
+///     `ArgAction::Help` prints the enclosing command's help,
+///     and `ArgAction::SetTrue` marks a flag that takes no value.
+///     Their sibling `ArgAction::Set` is clap's default for a one-value option.
+/// Why:
+///     Every option of every command is one of these shapes,
+///     and `Help` lets clap stop on `--help` before its required checks.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { argument, command, flag, option } from '@optique/core/primitives';
+/// ```
+use clap::ArgAction::{
+    Append,
+    Help,
+    SetTrue,
+};
+/// Import `Arg` and `Command`,
+/// the two clap builder types used here.
+/// What:
+///     `Arg` describes one option or positional and `Command` describes a command line.
+///     Their sibling `ArgMatches` holds parsed values,
+/// which this program never reads.
+/// Why:
+///     These declarations are all the program builds,
+/// since every call but help is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { argument, command, flag, option } from '@optique/core/primitives';
+/// ```
+use clap::{
+    Arg,
+    Command,
+};
+
+/// What:
+///     The options that stand before every command,
+///     repeated after each command's own help.
+/// Why:
+///     The footer names every backend and the two flags that are stripped before parsing,
+///     and it is the same sentence in both programs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const HELP_FOOTER = `Pass --verbose ...`;
+/// ```
+pub(crate) const HELP_FOOTER: &str = "Pass --verbose before the subcommand to enable debug logging. Pass --backend <auto|aws|beam|beam-container|gcloud|gcloud-run|hetzner|hyper-v|libvirt|ovh|podman|utm|windows-sandbox> (or set MVM_BACKEND) to name the backend. There is no default. A branch scan with --live-listing needs no backend.";
+
+/// What:
+///     `fn value_option(name: &'static str, value_name: &'static str, help: &'static str) -> Arg` builds a long option that takes one value.
+/// Why:
+///     Every option without choices,
+///     a default or a repeat has this shape.
+///     The `&'static str` type is borrowed text that lives for the whole program;
+///     its sibling `String` would own memory clap's builder does not need.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const valueOption = (name: string, valueName: string, help: string) => option(`--${name}`, string({ metavar: valueName }), { description: message`${help}` });
+/// ```
+pub(crate) fn value_option(
+    name: &'static str,
+    value_name: &'static str,
+    help: &'static str,
+) -> Arg {
+    // What: `Arg::new(name)` starts an argument whose id is the option word without dashes.
+    // Why:  `.long` adds the dashes and `.value_name` and `.help` carry the two texts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return option(`--${name}`, string({ metavar: valueName }), { description: help });
+    // ```
+    return Arg::new(name).long(name).value_name(value_name).help(help);
+}
+
+/// What:
+///     `fn flag_option(name: &'static str, help: &'static str) -> Arg` builds a long boolean flag.
+/// Why:
+///     Flags such as `--stdin` and `--only-what-changed` must not look for a value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const flagOption = (name: string, help: string) => flag(`--${name}`, { description: message`${help}` });
+/// ```
+pub(crate) fn flag_option(
+    name: &'static str,
+    help: &'static str,
+) -> Arg {
+    // What: `.action(SetTrue)` makes the option take no value and default to false.
+    // Why:  a flag never consumes the next word, even when that word is `--help`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return flag(`--${name}`, { description: help });
+    // ```
+    return Arg::new(name).long(name).action(SetTrue).help(help);
+}
+
+/// What:
+///     `fn choice_option(name: &'static str, value_name: &'static str, choices: &'static [&'static str], help: &'static str) -> Arg` builds a long option whose allowed values are the slice of words.
+/// Why:
+///     `--network`,
+///     `--screen`,
+///     `--needs-vm`,
+///     `--by` and `--system` each accept named words.
+///     The slice is borrowed text;
+///     its sibling `Vec` would own copies of words fixed at compile time.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const choiceOption = (name, valueName, choices, help) => option(`--${name}`, choice(choices, { metavar: valueName }), { description: message`${help}` });
+/// ```
+pub(crate) fn choice_option(
+    name: &'static str,
+    value_name: &'static str,
+    choices: &'static [&'static str],
+    help: &'static str,
+) -> Arg {
+    // What: `choices.to_vec()` copies the borrowed slice into an owned `Vec` so clap can turn it into a value parser.
+    // Why:  clap's `ValueParser` conversion takes an array or a `Vec`, not a borrowed slice.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return option(`--${name}`, choice([...choices], { metavar: valueName }), { description: help });
+    // ```
+    return Arg::new(name)
+        .long(name)
+        .value_name(value_name)
+        .value_parser(choices.to_vec())
+        .help(help);
+}
+
+/// What:
+///     `fn required_argument(id: &'static str, value_name: &'static str) -> Arg` builds a positional word every call must write.
+/// Why:
+///     A command such as `shell NAME` cannot run without that word.
+///     `id` names it inside clap;
+///     its sibling `value_name` is the word help shows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const requiredArgument = (id: string, valueName: string) => argument(string({ metavar: valueName }));
+/// ```
+pub(crate) fn required_argument(
+    id: &'static str,
+    value_name: &'static str,
+) -> Arg {
+    // What: `.value_name(value_name)` shows the placeholder and `.required(true)` marks the word mandatory.
+    // Why:  clap's help shows the angle-bracketed name and its usage line lists what a call must give.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return argument(string({ metavar: valueName }));
+    // ```
+    return Arg::new(id).value_name(value_name).required(true);
+}
+
+/// What:
+///     `fn optional_argument(id: &'static str, value_name: &'static str) -> Arg` builds a positional word a call may leave out.
+/// Why:
+///     `destroy NAME` and `destroy --all` are two forms of one command,
+///     so the word stays optional.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const optionalArgument = (id: string, valueName: string) => argument(string({ metavar: valueName }));
+/// ```
+pub(crate) fn optional_argument(
+    id: &'static str,
+    value_name: &'static str,
+) -> Arg {
+    // What: `.required(false)` lets a call omit the word.
+    // Why:  either `--all` or a word names the machines a destroy ends.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return argument(string({ metavar: valueName }));
+    // ```
+    return Arg::new(id).value_name(value_name).required(false);
+}
+
+/// What:
+///     `fn repeated_argument(id: &'static str, value_name: &'static str) -> Arg` builds a positional word that may stand zero or more times.
+/// Why:
+///     `exec`,
+///     `run` and `run-commit` take the guest's words after `--`,
+///     one word or several.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const repeatedArgument = (id: string, valueName: string) => multiple(argument(string({ metavar: valueName })));
+/// ```
+pub(crate) fn repeated_argument(
+    id: &'static str,
+    value_name: &'static str,
+) -> Arg {
+    // What: `.action(Append)` collects repeated words and `.num_args(0..)` allows none.
+    // Why:  a `run` call may give no words, and `exec` may give one word or several.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return multiple(argument(string({ metavar: valueName })));
+    // ```
+    return Arg::new(id)
+        .value_name(value_name)
+        .action(Append)
+        .num_args(0..);
+}
+
+/// What:
+///     `fn subcommand(name: &'static str) -> Command` starts a subcommand with clap's generated help and version flags turned off and one hidden `--help` flag added.
+/// Why:
+///     Today's program prints help for `--help` alone and refuses `-h`,
+///     `help` and `--version`,
+///     so the Rust program must hand those over instead of answering them.
+///     Its sibling `Command::new` alone would also accept `-h`,
+///     `--version` and a `help` subcommand.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const subcommand = (name: string) => new Command(name).disableHelpFlag().addHelpOption({ long: '--help', hidden: true });
+/// ```
+pub(crate) fn subcommand(name: &'static str) -> Command {
+    // What: `.disable_help_flag(true)` and `.disable_version_flag(true)` remove clap's generated options.
+    // Why:  clap would otherwise answer `-h` and `--version` itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.disableHelpFlag = true; command.disableVersionFlag = true;
+    // ```
+    return Command::new(name)
+        .disable_help_flag(true)
+        .disable_version_flag(true)
+        // What: `Arg::new("help")` adds the long help word with the Help action and hides it from the list.
+        // Why:  today's subcommand help lists no `--help` entry, yet `mvm <command> --help` answers.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // command.arg(flag('--help', { hidden: true }));
+        // ```
+        .arg(Arg::new("help").long("help").action(Help).hide(true));
+}
+
+/// What:
+///     `fn all_option() -> Arg` builds `--all` with its value name and sentence once,
+///     shared by `destroy`,
+///     `rm`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const all_option = () => option('--all', string({ metavar: '' }), { description: message`...` });
+/// ```
+pub(crate) fn all_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return flag_option("all", "Destroy every managed VM");
+    // ```
+    return flag_option("all", "Destroy every managed VM");
+}
+
+/// What:
+///     `fn by_option() -> Arg` builds `--by` with its value name and sentence once,
+///     shared by `destroy`,
+///     `rm`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const by_option = () => option('--by', string({ metavar: 'READING' }), { description: message`...` });
+/// ```
+pub(crate) fn by_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return choice_option("by", "READING", &["id", "name"], "Which reading the one word of a destroy takes: id, the machine's provider identifier, which only the OVHcloud backend reads; or name, every machine the project's listing holds under that name on OVHcloud and the one machine of that name on every other backend. With no --by, a word that fits one reading is read that way, and a word that is both a machine's name and another machine's identifier is refused with the two commands that settle it");
+    // ```
+    return choice_option(
+        "by",
+        "READING",
+        &["id", "name"],
+        "Which reading the one word of a destroy takes: id, the machine's provider identifier, which only the OVHcloud backend reads; or name, every machine the project's listing holds under that name on OVHcloud and the one machine of that name on every other backend. With no --by, a word that fits one reading is read that way, and a word that is both a machine's name and another machine's identifier is refused with the two commands that settle it",
+    );
+}
+
+/// What:
+///     `fn from_option() -> Arg` builds `--from` with its value name and sentence once,
+///     shared by `create`,
+///     `run`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const from_option = () => option('--from', string({ metavar: 'SOURCE' }), { description: message`...` });
+/// ```
+pub(crate) fn from_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value_option("from", "SOURCE", "Clone from an existing VM instead of creating fresh; a clone keeps the source's size, so --vcpus and --memory are refused beside it");
+    // ```
+    return value_option(
+        "from",
+        "SOURCE",
+        "Clone from an existing VM instead of creating fresh; a clone keeps the source's size, so --vcpus and --memory are refused beside it",
+    );
+}
+
+/// What:
+///     `fn image_option() -> Arg` builds `--image` with its value name and sentence once,
+///     shared by `create`,
+///     `run`,
+///     `sizes`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const image_option = () => option('--image', string({ metavar: 'IMAGE' }), { description: message`...` });
+/// ```
+pub(crate) fn image_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value_option("image", "IMAGE", "Image to use: ubuntu (default), fedora, alpine, windows, windows-desktop, windows-plain, windows-desktop-plain, reactos, or a custom template name; windows and windows-desktop carry the repository's dev tools, windows-plain and windows-desktop-plain are the plain Windows templates without them, windows-desktop is Windows Server 2025 Standard Evaluation with Desktop Experience, and reactos is the newest 64-bit nightly build of ReactOS's master branch, installed the first time a create finds it");
+    // ```
+    return value_option(
+        "image",
+        "IMAGE",
+        "Image to use: ubuntu (default), fedora, alpine, windows, windows-desktop, windows-plain, windows-desktop-plain, reactos, or a custom template name; windows and windows-desktop carry the repository's dev tools, windows-plain and windows-desktop-plain are the plain Windows templates without them, windows-desktop is Windows Server 2025 Standard Evaluation with Desktop Experience, and reactos is the newest 64-bit nightly build of ReactOS's master branch, installed the first time a create finds it",
+    );
+}
+
+/// What:
+///     `fn location_option() -> Arg` builds `--location` with its value name and sentence once,
+///     shared by `create`,
+///     `sizes`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const location_option = () => option('--location', string({ metavar: 'LOCATION' }), { description: message`...` });
+/// ```
+pub(crate) fn location_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value_option("location", "LOCATION", "Use Hetzner locations (fsn1,nbg1), exact OVHcloud project region names (BHS5,GRA11), or Google Cloud zones or regions in order. Defaults to the Hetzner EU locations or the project’s available OVHcloud regions. The libvirt backend ignores this option.");
+    // ```
+    return value_option(
+        "location",
+        "LOCATION",
+        "Use Hetzner locations (fsn1,nbg1), exact OVHcloud project region names (BHS5,GRA11), or Google Cloud zones or regions in order. Defaults to the Hetzner EU locations or the project’s available OVHcloud regions. The libvirt backend ignores this option.",
+    );
+}
+
+/// What:
+///     `fn memory_option() -> Arg` builds `--memory` with its value name and sentence once,
+///     shared by `create`,
+///     `run`,
+///     `sizes`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const memory_option = () => option('--memory', string({ metavar: 'GIB' }), { description: message`...` });
+/// ```
+pub(crate) fn memory_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value_option("memory", "GIB", "Least memory the machine may have, in gibibytes; a libvirt guest gets exactly this much, the Hetzner backend takes the smallest server type with at least this much, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. On OVHcloud the number is compared with the number the catalogue lists for a size, and a size listed with 8 holds 8000 MiB (7.81 GiB), so ask for 9 for a full 8 GiB. Omit both this and --vcpus to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone leaves the vCPU floor unset");
+    // ```
+    return value_option(
+        "memory",
+        "GIB",
+        "Least memory the machine may have, in gibibytes; a libvirt guest gets exactly this much, the Hetzner backend takes the smallest server type with at least this much, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. On OVHcloud the number is compared with the number the catalogue lists for a size, and a size listed with 8 holds 8000 MiB (7.81 GiB), so ask for 9 for a full 8 GiB. Omit both this and --vcpus to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone leaves the vCPU floor unset",
+    );
+}
+
+/// What:
+///     `fn needs_vm_option() -> Arg` builds `--needs-vm` with its value name and sentence once,
+///     shared by `create`,
+///     `run`,
+///     `run-commit`,
+///     `sizes`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const needs_vm_option = () => option('--needs-vm', string({ metavar: 'NEED' }), { description: message`...` });
+/// ```
+pub(crate) fn needs_vm_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return choice_option("needs-vm", "NEED", &["own-kernel", "kernel-modules", "kvm", "graphics-card", "nested-podman", "container-kernel-missing-system-call"], "A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, graphics-card, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one").action(Append);
+    // ```
+    return choice_option("needs-vm", "NEED", &["own-kernel", "kernel-modules", "kvm", "graphics-card", "nested-podman", "container-kernel-missing-system-call"], "A need only a virtual machine meets, keeping the job on virtual machines instead of containers: own-kernel, kernel-modules, kvm, graphics-card, nested-podman or container-kernel-missing-system-call; repeat for more needs, and omit it to run in a container where a host offers one").action(Append);
+}
+
+/// What:
+///     `fn network_option() -> Arg` builds `--network` with its value name and sentence once,
+///     shared by `create`,
+///     `run`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const network_option = () => option('--network', string({ metavar: 'MODE' }), { description: message`...` });
+/// ```
+pub(crate) fn network_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return choice_option("network", "MODE", &["user", "none"], "Whether the guest gets a network device: user (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and none gives it no network device at all, so nothing inside it can reach a network while the guest agent, the serial console and the virtiofs share keep working; libvirt only, because a rented machine always has an interface the provider starts it with");
+    // ```
+    return choice_option(
+        "network",
+        "MODE",
+        &["user", "none"],
+        "Whether the guest gets a network device: user (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and none gives it no network device at all, so nothing inside it can reach a network while the guest agent, the serial console and the virtiofs share keep working; libvirt only, because a rented machine always has an interface the provider starts it with",
+    );
+}
+
+/// What:
+///     `fn no_run_report_option() -> Arg` builds `--no-run-report` with its value name and sentence once,
+///     shared by `run`,
+///     `run-commit`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const no_run_report_option = () => option('--no-run-report', string({ metavar: '' }), { description: message`...` });
+/// ```
+pub(crate) fn no_run_report_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return flag_option("no-run-report", "Leave the run report lines off standard error and skip the guest measuring and record, for a caller that parses standard error or wants no measuring cost");
+    // ```
+    return flag_option(
+        "no-run-report",
+        "Leave the run report lines off standard error and skip the guest measuring and record, for a caller that parses standard error or wants no measuring cost",
+    );
+}
+
+/// What:
+///     `fn prefix_option() -> Arg` builds `--prefix` with its value name and sentence once,
+///     shared by `list`,
+///     `ls`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const prefix_option = () => option('--prefix', string({ metavar: 'PREFIX' }), { description: message`...` });
+/// ```
+pub(crate) fn prefix_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value_option("prefix", "PREFIX", "Show only the machines whose name begins this round's own prefix, as yd-, and count the machines of other rounds without naming them; a listing printed whole names machines other rounds rented");
+    // ```
+    return value_option(
+        "prefix",
+        "PREFIX",
+        "Show only the machines whose name begins this round's own prefix, as yd-, and count the machines of other rounds without naming them; a listing printed whole names machines other rounds rented",
+    );
+}
+
+/// What:
+///     `fn quota_wait_seconds_option() -> Arg` builds `--quota-wait-seconds` with its value name and sentence once,
+///     shared by `create`,
+///     `run`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const quota_wait_seconds_option = () => option('--quota-wait-seconds', string({ metavar: 'SECONDS' }), { description: message`...` });
+/// ```
+pub(crate) fn quota_wait_seconds_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value_option("quota-wait-seconds", "SECONDS", "Longest a Beam or Google Cloud create refused by the account's quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal; ignored by other backends");
+    // ```
+    return value_option(
+        "quota-wait-seconds",
+        "SECONDS",
+        "Longest a Beam or Google Cloud create refused by the account's quota waits for room before failing, in seconds; omitted waits until the provider accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal; ignored by other backends",
+    );
+}
+
+/// What:
+///     `fn screen_option() -> Arg` builds `--screen` with its value name and sentence once,
+///     shared by `create`,
+///     `run`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const screen_option = () => option('--screen', string({ metavar: 'MODE' }), { description: message`...` });
+/// ```
+pub(crate) fn screen_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return choice_option("screen", "MODE", &["on", "off"], "Whether the guest gets a video card whose picture mvm screenshot saves: on by default for windows and reactos guests, off for Linux guests; libvirt only, and refused beside --from, because a clone keeps its source's setting");
+    // ```
+    return choice_option(
+        "screen",
+        "MODE",
+        &["on", "off"],
+        "Whether the guest gets a video card whose picture mvm screenshot saves: on by default for windows and reactos guests, off for Linux guests; libvirt only, and refused beside --from, because a clone keeps its source's setting",
+    );
+}
+
+/// What:
+///     `fn server_type_option() -> Arg` builds `--server-type` with its value name and sentence once,
+///     shared by `create`,
+///     `sizes`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const server_type_option = () => option('--server-type', string({ metavar: 'TYPE' }), { description: message`...` });
+/// ```
+pub(crate) fn server_type_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value_option("server-type", "TYPE", "Server type: the Hetzner server type (e.g. cx23), the OVHcloud flavor name or id (e.g. b3-8), or the Google Cloud machine type (e.g. n4-highcpu-4); a size named here is made exactly as named, and no floor applies to it, so it cannot be combined with --vcpus or --memory; refused beside --from, where a clone's size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE; ignored by the libvirt backend");
+    // ```
+    return value_option(
+        "server-type",
+        "TYPE",
+        "Server type: the Hetzner server type (e.g. cx23), the OVHcloud flavor name or id (e.g. b3-8), or the Google Cloud machine type (e.g. n4-highcpu-4); a size named here is made exactly as named, and no floor applies to it, so it cannot be combined with --vcpus or --memory; refused beside --from, where a clone's size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE; ignored by the libvirt backend",
+    );
+}
+
+/// What:
+///     `fn vcpus_option() -> Arg` builds `--vcpus` with its value name and sentence once,
+///     shared by `create`,
+///     `run`,
+///     `sizes`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const vcpus_option = () => option('--vcpus', string({ metavar: 'COUNT' }), { description: message`...` });
+/// ```
+pub(crate) fn vcpus_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return value_option("vcpus", "COUNT", "Fewest virtual CPUs the machine may have; a libvirt guest gets exactly this many, the Hetzner backend takes the smallest server type with at least this many, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and --memory to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone asks a rented machine for 2 GiB of memory for each vCPU, while libvirt and podman keep their own default memory");
+    // ```
+    return value_option(
+        "vcpus",
+        "COUNT",
+        "Fewest virtual CPUs the machine may have; a libvirt guest gets exactly this many, the Hetzner backend takes the smallest server type with at least this many, and the OVHcloud backend the cheapest size that fits, or the smallest numbers when no hourly price can be read. Omit both this and --memory to be given the default floors of 4 vCPUs and 8 GiB, which every backend honours; writing this number alone asks a rented machine for 2 GiB of memory for each vCPU, while libvirt and podman keep their own default memory",
+    );
+}

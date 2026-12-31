@@ -34,15 +34,15 @@ const OFFLINE_VERBS: &[&str] = &[
     "prune",
     "store",
     "cache",
-    "cache-folders",
     "allow",
     "forbid",
     "init",
     "doctor",
     "use",
+    "forget",
     "leaves-out",
     "catalog-specifiers",
-    "forget",
+    "cache-folders",
 ];
 
 /// Root targets that must be found as fetching,
@@ -376,7 +376,8 @@ mod compiling_on_this_computer {
     pub const THE_OPTION_THAT_ALLOWS_COMPILING: &str = "compile-on-this-computer";
 }
 
-/// Compile the sibling parser of the questions other programs ask.
+/// Compile the part of the parser that holds the verbs other programs ask,
+/// which the parser imports under this name.
 #[path = "../../../chromapm/cli/src/toolchain/verb_grammar_of_questions_other_programs_ask.rs"]
 mod verb_grammar_of_questions_other_programs_ask;
 

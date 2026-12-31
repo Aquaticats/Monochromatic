@@ -49,7 +49,13 @@ dylint_linting::declare_lint! {
     /// Reports a closure expression unless (1) rustc's capture analysis says it captures something and (2) it is a direct call or method-call argument whose declared parameter requires `'static` (also through `Box::new(closure)`,
     /// `impl Trait` arguments,
     /// supertrait bounds,
-    /// trait methods and async closures).
+    /// trait methods and async closures),
+    /// or it is handed to a callee that accepts only a closure carrying that state (`std::thread::scope`,
+    /// `Scope::spawn`,
+    /// `Builder::spawn_scoped`,
+    /// `std::panic::catch_unwind`,
+    /// and Tokio's `try_io`,
+    /// recognized by the compiler's resolved definition path).
     ///
     /// ### Why is this bad?
     ///

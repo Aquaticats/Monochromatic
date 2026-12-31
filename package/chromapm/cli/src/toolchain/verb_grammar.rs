@@ -5,6 +5,7 @@
 use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
 /// The verbs that answer other programs.
 use super::verb_grammar_of_questions_other_programs_ask::{
+    cache_folders_command,
     catalog_specifiers_command,
     fetch_command,
     forget_command,
@@ -79,6 +80,7 @@ pub fn build_command() -> Command {
         .subcommand(list_command())
         .subcommand(use_command())
         .subcommand(leaves_out_command())
+        .subcommand(cache_folders_command())
         .subcommand(bin_command())
         .subcommand(init_command())
         .subcommand(doctor_command())
@@ -169,6 +171,13 @@ fn install_command(
                 .long("same-allowance-as")
                 .value_name("FOLDER")
                 .help("Record that this folder may do what FOLDER may; FOLDER's folders list must be allowed on this computer"),
+        )
+        .arg(
+            Arg::new("folder")
+                .long("folder")
+                .value_name("FOLDER")
+                .conflicts_with("global")
+                .help("Install for FOLDER instead of the checkout the command was started in"),
         )
         .arg(global_flag());
     if !with_background {

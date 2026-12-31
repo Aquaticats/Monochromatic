@@ -25,6 +25,21 @@
 #[path = "../a_search_path_without_an_installed_async_prompt/mod.rs"]
 mod a_search_path_without_an_installed_async_prompt;
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the sorted environment map.
 /// What:
 /// `BTreeMap` owns its keys and keeps them sorted;
@@ -1292,8 +1307,8 @@ impl InteractiveFish {
     pub fn finish(mut self) -> Vec<u8> {
         // Asking fish to exit closes the shell and its liveness pipe.
         self.send_line("exit");
-        // `Instant::now() + 3s` bounds the wait for fish's exit.
-        let deadline: Instant = Instant::now() + Duration::from_secs(3);
+        // `Instant::now() + A_HANG` bounds the wait for fish's exit.
+        let deadline: Instant = Instant::now() + A_HANG;
         // `let mut exited = false` remembers whether the child ended before the deadline.
         let mut exited: bool = false;
         // `while Instant::now() < deadline` polls the child without blocking forever.
@@ -1316,6 +1331,13 @@ impl InteractiveFish {
         let _closed: Option<std::fs::File> = self.writer.take();
         self.collect_for(Duration::from_millis(50));
         self.waited = true;
+        // A shell that never ends costs its test the whole limit every time and shows it nowhere else,
+        // as when the test left typed text on the line that `exit` then joined.
+        assert!(
+            exited || Instant::now() < deadline,
+            "the shell did not end after `exit`; collected: {}",
+            String::from_utf8_lossy(&self.collected)
+        );
         return self.collected.clone();
     }
 }

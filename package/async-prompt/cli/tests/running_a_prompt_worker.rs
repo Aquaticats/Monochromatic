@@ -22,6 +22,21 @@ use monochromatic_empty_home as _;
 mod account_mask_fixtures;
 mod worker_fixtures;
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the shared shipped-account mask expectation.
 /// What:
 /// `expected_mask` builds the mask from an input's characters and ends.
@@ -64,19 +79,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-
-/// Import the time spans.
-/// What:
-/// `Duration` is a span of time,
-/// used here for bounded waits.
-/// Why:
-/// Every wait for processes or results has a deadline.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: setTimeout takes milliseconds in TS.
-/// ```
-use std::time::Duration;
 
 /// Import the results reader.
 /// What:
@@ -362,14 +364,10 @@ fn results_arrive_while_a_slower_segment_is_still_running() {
     // `.to_path_buf()` copies the printed results folder path into an owned path.
     let results_folder: PathBuf = shell.results_folder().to_path_buf();
     // `wait_for` waits for the fast segment's rewritten result to appear.
-    wait_for(
-        "fast result in the results folder",
-        Duration::from_secs(10),
-        || {
-            let results: BTreeMap<String, String> = read_results(&results_folder);
-            return results.get("fast").map(String::as_str) == Some("F1");
-        },
-    );
+    wait_for("fast result in the results folder", A_HANG, || {
+        let results: BTreeMap<String, String> = read_results(&results_folder);
+        return results.get("fast").map(String::as_str) == Some("F1");
+    });
     // `read_results` reads the results present while the slow segment still runs.
     let results: BTreeMap<String, String> = read_results(&results_folder);
     assert_eq!(
@@ -396,13 +394,9 @@ fn results_arrive_while_a_slower_segment_is_still_running() {
     // `close_input` closes the test's end of bash's input pipe, so bash closes the liveness pipe.
     shell.close_input();
     // `wait_for` waits for the worker's whole group to disappear.
-    wait_for(
-        "worker group ended after pipe close",
-        Duration::from_secs(10),
-        || {
-            return processes_in_group(group).is_empty();
-        },
-    );
+    wait_for("worker group ended after pipe close", A_HANG, || {
+        return processes_in_group(group).is_empty();
+    });
     // `wait` reaps bash and returns its status.
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
@@ -447,14 +441,10 @@ fn a_git_status_result_arrives_from_a_repository() {
     let marker_text: String = wait_for_marker(&slow_marker);
     let (_slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
     // `wait_for` waits for the git-status segment's result to reach the folder.
-    wait_for(
-        "git-status result in the results folder",
-        Duration::from_secs(10),
-        || {
-            let results: BTreeMap<String, String> = read_results(&results_folder);
-            return results.contains_key("git-status");
-        },
-    );
+    wait_for("git-status result in the results folder", A_HANG, || {
+        let results: BTreeMap<String, String> = read_results(&results_folder);
+        return results.contains_key("git-status");
+    });
     // `read_results` reads the git-status result text.
     let results: BTreeMap<String, String> = read_results(&results_folder);
     let status_text: &str = results
@@ -464,13 +454,9 @@ fn a_git_status_result_arrives_from_a_repository() {
     assert_eq!(status_text, "?");
     // `close_input` and `wait` clean up the fixture and worker group.
     shell.close_input();
-    wait_for(
-        "worker group ended after pipe close",
-        Duration::from_secs(10),
-        || {
-            return processes_in_group(group).is_empty();
-        },
-    );
+    wait_for("worker group ended after pipe close", A_HANG, || {
+        return processes_in_group(group).is_empty();
+    });
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
 }
@@ -503,13 +489,9 @@ fn a_failing_git_status_gives_no_result() {
     let marker_text: String = wait_for_marker(&slow_marker);
     let (_slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
     // `wait_for` waits until the Git child has left the worker's group, so its exit status is known.
-    wait_for(
-        "git child left the worker group",
-        Duration::from_secs(10),
-        || {
-            return !group_has_process_named(group, "git");
-        },
-    );
+    wait_for("git child left the worker group", A_HANG, || {
+        return !group_has_process_named(group, "git");
+    });
     // `read_results` reads the results present after Git exited with a failure.
     let results: BTreeMap<String, String> = read_results(&results_folder);
     assert!(
@@ -518,13 +500,9 @@ fn a_failing_git_status_gives_no_result() {
     );
     // `close_input` and `wait` end the fixture cleanly.
     shell.close_input();
-    wait_for(
-        "worker group ended after pipe close",
-        Duration::from_secs(10),
-        || {
-            return processes_in_group(group).is_empty();
-        },
-    );
+    wait_for("worker group ended after pipe close", A_HANG, || {
+        return processes_in_group(group).is_empty();
+    });
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
 }
@@ -561,14 +539,10 @@ fn the_account_reaches_the_results_folder_only_masked() {
     let marker_text: String = wait_for_marker(&slow_marker);
     let (_slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
     // `wait_for` waits for the gcloud segment's result to reach the folder.
-    wait_for(
-        "gcloud result in the results folder",
-        Duration::from_secs(10),
-        || {
-            let results: BTreeMap<String, String> = read_results(&results_folder);
-            return results.contains_key("gcloud");
-        },
-    );
+    wait_for("gcloud result in the results folder", A_HANG, || {
+        let results: BTreeMap<String, String> = read_results(&results_folder);
+        return results.contains_key("gcloud");
+    });
     // `read_results` reads the gcloud result text.
     let results: BTreeMap<String, String> = read_results(&results_folder);
     let gcloud_text: &str = results
@@ -595,13 +569,9 @@ fn the_account_reaches_the_results_folder_only_masked() {
     );
     // `close_input` and `wait` clean up the fixture and the worker group.
     shell.close_input();
-    wait_for(
-        "worker group ended after pipe close",
-        Duration::from_secs(10),
-        || {
-            return processes_in_group(group).is_empty();
-        },
-    );
+    wait_for("worker group ended after pipe close", A_HANG, || {
+        return processes_in_group(group).is_empty();
+    });
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
 }
@@ -651,14 +621,10 @@ fn a_broken_account_mask_reaches_the_folder_as_stars() {
     let marker_text: String = wait_for_marker(&slow_marker);
     let (_slow_pid, group): (i32, i32) = parse_process_and_group(&marker_text);
     // `wait_for` waits for the gcloud result to reach the folder.
-    wait_for(
-        "gcloud result in the results folder",
-        Duration::from_secs(10),
-        || {
-            let results: BTreeMap<String, String> = read_results(&results_folder);
-            return results.contains_key("gcloud");
-        },
-    );
+    wait_for("gcloud result in the results folder", A_HANG, || {
+        let results: BTreeMap<String, String> = read_results(&results_folder);
+        return results.contains_key("gcloud");
+    });
     // `read_results` reads the gcloud result text.
     let results: BTreeMap<String, String> = read_results(&results_folder);
     let gcloud_text: &str = results
@@ -675,13 +641,9 @@ fn a_broken_account_mask_reaches_the_folder_as_stars() {
     );
     // `close_input` and `wait` clean up the fixture and worker group.
     shell.close_input();
-    wait_for(
-        "worker group ended after pipe close",
-        Duration::from_secs(10),
-        || {
-            return processes_in_group(group).is_empty();
-        },
-    );
+    wait_for("worker group ended after pipe close", A_HANG, || {
+        return processes_in_group(group).is_empty();
+    });
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
 }
@@ -733,13 +695,9 @@ fn closing_the_pipe_ends_the_group_with_gits_children() {
     let child_pid: i32 = fields[1].parse().expect("hook child process number");
     let group: i32 = fields[2].parse().expect("hook process group");
     // `wait_for` waits until no process of the worker's group remains after the pipe closed.
-    wait_for(
-        "worker group with Git children ended",
-        Duration::from_secs(10),
-        || {
-            return processes_in_group(group).is_empty();
-        },
-    );
+    wait_for("worker group with Git children ended", A_HANG, || {
+        return processes_in_group(group).is_empty();
+    });
     // `shell_is_running` proves the pipe closed while the shell itself was still alive.
     assert!(
         shell.shell_is_running(),
@@ -789,13 +747,9 @@ fn the_shell_exit_ends_the_worker_group() {
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
     // `wait_for` waits until every process of the worker's group is gone.
-    wait_for(
-        "worker group ended after shell exit",
-        Duration::from_secs(10),
-        || {
-            return processes_in_group(group).is_empty();
-        },
-    );
+    wait_for("worker group ended after shell exit", A_HANG, || {
+        return processes_in_group(group).is_empty();
+    });
     assert!(
         !Path::new(&format!("/proc/{slow_pid}")).exists(),
         "the slow segment process ended with the group"
@@ -845,7 +799,7 @@ fn the_worker_ends_by_itself_when_every_segment_has_a_result() {
     // `wait_for` waits for the worker to remove its results folder while the shell still holds the pipe.
     wait_for(
         "worker removed its results folder by itself",
-        Duration::from_secs(10),
+        A_HANG,
         || {
             return !results_folder.exists();
         },
@@ -858,7 +812,7 @@ fn the_worker_ends_by_itself_when_every_segment_has_a_result() {
     // `wait_for` waits until no process of the worker's group remains: the worker removes its folder first and ends after.
     wait_for(
         "the worker group is gone after the natural end",
-        Duration::from_secs(10),
+        A_HANG,
         || {
             return processes_in_group(group).is_empty();
         },
@@ -971,13 +925,9 @@ fn a_segment_no_line_names_starts_no_process() {
     );
     // `close_input` closes the shell's liveness pipe, and `wait_for` waits for the worker group to end.
     shell.close_input();
-    wait_for(
-        "worker group ended after pipe close",
-        Duration::from_secs(10),
-        || {
-            return processes_in_group(group).is_empty();
-        },
-    );
+    wait_for("worker group ended after pipe close", A_HANG, || {
+        return processes_in_group(group).is_empty();
+    });
     // `wait` reaps bash and returns its status.
     let status = shell.wait();
     assert!(status.success(), "bash fixture ended cleanly: {status}");
@@ -1052,7 +1002,7 @@ fn empty_fresh_results_clear_the_folders_kept_values() {
     // `wait_for` waits for the worker to remove its results folder when every segment has finished.
     wait_for(
         "worker removed its results folder after its empty results",
-        Duration::from_secs(10),
+        A_HANG,
         || {
             return !results_folder.exists();
         },
@@ -1085,7 +1035,7 @@ fn empty_fresh_results_clear_the_folders_kept_values() {
     // `wait_for` waits until no process of the worker's group remains: the worker removes its folder first and ends after.
     wait_for(
         "the worker group is gone after the natural end",
-        Duration::from_secs(10),
+        A_HANG,
         || {
             return processes_in_group(group).is_empty();
         },
@@ -1145,7 +1095,7 @@ fn a_switched_off_segment_loses_its_kept_value() {
     let results_folder: PathBuf = shell.results_folder().to_path_buf();
     wait_for(
         "worker removed its results folder after every segment reported",
-        Duration::from_secs(10),
+        A_HANG,
         || return !results_folder.exists(),
     );
     let kept_after: KeptForFolder = read_kept_state(&repository, &state_directory);
