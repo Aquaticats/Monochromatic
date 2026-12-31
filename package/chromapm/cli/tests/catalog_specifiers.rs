@@ -18,16 +18,21 @@
 
 use monochromatic_empty_home as _;
 
+/// Imports the status that asks the caller for every tracked path.
+use chromapm::constants::CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE;
 /// Imports JSON values for reading the command's lines.
 use serde_json::Value;
-/// Imports `OsString` and its byte form for a path that is not UTF-8.
+/// Imports `OsString` for a path that is not UTF-8.
 use std::ffi::OsString;
 /// Imports the file-system calls for fixture folders.
 use std::fs;
 /// Imports `Write` to send the framed contents on standard input.
 use std::io::Write;
-/// Imports Unix byte conversion for the non-UTF-8 path case.
-use std::os::unix::ffi::OsStringExt;
+/// Imports Unix byte conversions for paths that are not UTF-8.
+use std::os::unix::ffi::{
+    OsStrExt,
+    OsStringExt,
+};
 /// Imports `PermissionsExt` for the stand-in programs.
 use std::os::unix::fs::PermissionsExt;
 /// Imports path types for fixtures.
@@ -47,80 +52,163 @@ use std::process::{
 /// the only manifest name whose bytes the rule reads.
 const MANIFEST_NAME: &str = "package.json";
 
+/// The workspace file whose name the first call adds to the paths it wants.
+const WORKSPACE_NAME: &str = "pnpm-workspace.yaml";
+
 /// One manifest path and the bytes the caller says the snapshot holds for it.
 struct Manifest {
     /// The path as the caller names it;
     /// its bytes may not be UTF-8.
     path: OsString,
-    /// The file's bytes in the snapshot being judged.
-    content: Vec<u8>,
+    /// The file's bytes in the snapshot being judged,
+    /// or absent for a path the snapshot does not hold.
+    content: Option<Vec<u8>>,
 }
 
-/// Builds one manifest from a text path and byte content.
+/// Builds one present manifest from a text path and byte content.
 fn manifest(
     path: &str,
     content: &[u8],
 ) -> Manifest {
     return Manifest {
         path: OsString::from(path),
-        content: content.to_vec(),
+        content: Some(content.to_vec()),
     };
 }
 
-/// Encodes one caller request in the documented standard-input frames:
-/// the workspace presence byte and its bytes when present,
-/// then a big-endian length and bytes for each manifest in command-line order.
-fn framed_input(
-    workspace: Option<&[u8]>,
-    manifests: &[Manifest],
+/// Builds one absent manifest entry from a text path.
+fn absent_manifest(path: &str) -> Manifest {
+    return Manifest {
+        path: OsString::from(path),
+        content: None,
+    };
+}
+
+/// Encodes paths as NUL-ended bytes.
+fn paths_to_nul(paths: &[Vec<u8>]) -> Vec<u8> {
+    let mut stream: Vec<u8> = Vec::new();
+    for path in paths {
+        stream.extend_from_slice(path.as_slice());
+        stream.push(0);
+    }
+    return stream;
+}
+
+/// Encodes one path and its snapshot bytes as one second-call frame.
+fn frame(
+    path: &[u8],
+    content: Option<&[u8]>,
 ) -> Vec<u8> {
     let mut stream: Vec<u8> = Vec::new();
-    match workspace {
+    let path_length: u64 = u64::try_from(path.len()).expect("path fits a u64");
+    stream.extend_from_slice(&path_length.to_be_bytes());
+    stream.extend_from_slice(path);
+    match content {
         None => stream.push(0),
         Some(bytes) => {
             stream.push(1);
-            let length: u64 = u64::try_from(bytes.len()).expect("workspace fits a u64");
-            stream.extend_from_slice(&length.to_be_bytes());
+            let content_length: u64 = u64::try_from(bytes.len()).expect("content fits a u64");
+            stream.extend_from_slice(&content_length.to_be_bytes());
             stream.extend_from_slice(bytes);
         }
-    }
-    for entry in manifests {
-        let length: u64 = u64::try_from(entry.content.len()).expect("manifest fits a u64");
-        stream.extend_from_slice(&length.to_be_bytes());
-        stream.extend_from_slice(entry.content.as_slice());
     }
     return stream;
 }
 
 /// Runs the built command with the given folder,
-/// workspace bytes and manifests.
+/// workspace bytes and manifests through both calls.
 fn run_command(
     folder: &Path,
     workspace: Option<&[u8]>,
     manifests: &[Manifest],
 ) -> Output {
-    return run_with_stream(
-        folder,
-        manifests,
-        framed_input(workspace, manifests).as_slice(),
-    );
+    let mut changed: Vec<Vec<u8>> = Vec::new();
+    for entry in manifests {
+        changed.push(entry.path.as_os_str().as_bytes().to_vec());
+    }
+    let which: Output = run_which(folder, changed.as_slice(), &[]);
+    let wanted: Vec<Vec<u8>> = wanted_paths_of(&which);
+    let mut frames: Vec<u8> = Vec::new();
+    for path in &wanted {
+        if path.as_slice() == WORKSPACE_NAME.as_bytes() {
+            frames.extend_from_slice(frame(path.as_slice(), workspace).as_slice());
+            continue;
+        }
+        let entry: &Manifest = manifests
+            .iter()
+            .find(|entry| return entry.path.as_os_str().as_bytes() == path.as_slice())
+            .expect("a wanted path is a manifest of the fixture");
+        frames.extend_from_slice(frame(path.as_slice(), entry.content.as_deref()).as_slice());
+    }
+    return run_with_stream(folder, &[], frames.as_slice());
 }
 
-/// Runs the built command with the manifest paths,
+/// Runs the first call over the changed paths and flags.
+fn run_which(
+    folder: &Path,
+    changed: &[Vec<u8>],
+    flags: &[&str],
+) -> Output {
+    let mut args: Vec<&str> = vec!["--which"];
+    args.extend_from_slice(flags);
+    return run_with_stream(folder, args.as_slice(), paths_to_nul(changed).as_slice());
+}
+
+/// Parses the NUL-ended paths wanted by one successful first call.
+fn wanted_paths_of(output: &Output) -> Vec<Vec<u8>> {
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "exit {:?}: {}",
+        output.status.code(),
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert_eq!(
+        String::from_utf8_lossy(output.stderr.as_slice()),
+        "",
+        "no notice belongs on standard error"
+    );
+    let mut paths: Vec<Vec<u8>> = Vec::new();
+    if output.stdout.is_empty() {
+        return paths;
+    }
+    assert_eq!(output.stdout.last(), Some(&0), "wanted paths are NUL-ended");
+    for part in output.stdout.split(|byte| return *byte == 0) {
+        if !part.is_empty() {
+            paths.push(part.to_vec());
+        }
+    }
+    return paths;
+}
+
+/// Runs the built command with extra arguments,
 /// raw standard input and a controlled environment.
 fn run_with_stream(
     folder: &Path,
-    manifests: &[Manifest],
+    extra_args: &[&str],
     input: &[u8],
 ) -> Output {
     let home: PathBuf = folder.join("home-that-the-command-never-reads");
+    return run_with_environment(folder, extra_args, input, home.as_path(), "/usr/bin:/bin");
+}
+
+/// Runs the built command with extra arguments,
+/// raw standard input,
+/// a home and a `PATH`.
+fn run_with_environment(
+    folder: &Path,
+    extra_args: &[&str],
+    input: &[u8],
+    home: &Path,
+    path: &str,
+) -> Output {
     let mut child = Command::new(env!("CARGO_BIN_EXE_chromapm"))
         .args(["catalog-specifiers", "--folder"])
         .arg(folder)
-        .args(manifests.iter().map(|entry| return entry.path.as_os_str()))
+        .args(extra_args)
         .env_clear()
-        .env("HOME", &home)
-        .env("PATH", "/usr/bin:/bin")
+        .env("HOME", home)
+        .env("PATH", path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -301,7 +389,7 @@ fn files_that_are_not_manifests_are_ignored() {
         "docs/mypackage.json",
         "package.yaml/readme.txt",
         "package.json5/readme.txt",
-        "pnpm-workspace.yaml",
+        "docs/pnpm-workspace.yaml",
     ] {
         manifests.push(manifest(path, literal));
     }
@@ -338,13 +426,19 @@ fn the_three_unsupported_manifest_names_are_reported() {
 }
 
 /// The old policy case over deletions and changed manifests:
-/// a deleted manifest is not in the caller's list and reports nothing,
+/// a deleted manifest reports nothing whether it is left out or sent as an absent frame,
 /// while a manifest whose bytes are sent again is checked.
 #[test]
 fn a_deleted_manifest_is_not_checked() {
     let folder: tempfile::TempDir = fixture_folder();
     let empty: Output = run_command(folder.path(), None, &[]);
     assert_eq!(success_findings(&empty), Vec::<Value>::new());
+    let absent: Vec<Manifest> = vec![
+        absent_manifest("package.json"),
+        absent_manifest("package.yaml"),
+    ];
+    let deleted: Output = run_command(folder.path(), None, absent.as_slice());
+    assert_eq!(success_findings(&deleted), Vec::<Value>::new());
     let manifests: Vec<Manifest> = vec![
         manifest("package.json", br#"{"dependencies": {"zod": "^5"}}"#),
         manifest("package.yaml", b"name: y\n"),
@@ -580,12 +674,19 @@ fn no_candidates_check_nothing_and_a_truncated_frame_fails() {
     let folder: tempfile::TempDir = fixture_folder();
     let empty: Output = run_command(folder.path(), None, &[]);
     assert_eq!(success_findings(&empty), Vec::<Value>::new());
-    let truncated: Output = run_with_stream(folder.path(), &[], &[1, 0, 0, 0, 0, 0, 0, 0, 10]);
+    let truncated: Output = run_with_stream(folder.path(), &[], &[0, 0, 0, 0, 0, 0, 0, 1]);
     assert_eq!(truncated.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(truncated.stderr.as_slice()).into_owned();
     assert!(stderr.contains("standard input"), "{stderr}");
-    let bad_flag: Output = run_with_stream(folder.path(), &[], &[2]);
+    let mut bad_presence: Vec<u8> = frame(b"package.json", None);
+    let presence_index: usize = bad_presence.len() - 1;
+    bad_presence[presence_index] = 2;
+    let bad_flag: Output = run_with_stream(folder.path(), &[], bad_presence.as_slice());
     assert_eq!(bad_flag.status.code(), Some(1));
+    let unterminated: Output = run_with_stream(folder.path(), &["--which"], b"README.md");
+    assert_eq!(unterminated.status.code(), Some(1));
+    let stderr: String = String::from_utf8_lossy(unterminated.stderr.as_slice()).into_owned();
+    assert!(stderr.contains("standard input"), "{stderr}");
 }
 
 /// The old path case over a non-UTF-8 directory:
@@ -597,17 +698,22 @@ fn a_manifest_below_a_name_that_is_not_utf8_is_still_checked() {
     let manifests: Vec<Manifest> = vec![
         Manifest {
             path: OsString::from_vec(b"caf\xe9/package.json".to_vec()),
-            content: br#"{"dependencies": {"zod": "^4.6.7"}}"#.to_vec(),
+            content: Some(br#"{"dependencies": {"zod": "^4.6.7"}}"#.to_vec()),
         },
         Manifest {
             path: OsString::from_vec(b"caf\xe9/package.yaml".to_vec()),
-            content: b"name: x\n".to_vec(),
+            content: Some(b"name: x\n".to_vec()),
         },
         Manifest {
             path: OsString::from_vec(b"caf\xe9/package.json.bak".to_vec()),
-            content: b"{}".to_vec(),
+            content: Some(b"{}".to_vec()),
         },
     ];
+    let which: Output = run_which(folder.path(), &[b"caf\xe9/package.json".to_vec()], &[]);
+    assert_eq!(
+        which.stdout,
+        b"caf\xe9/package.json\0pnpm-workspace.yaml\0".to_vec()
+    );
     let output: Output = run_command(folder.path(), None, manifests.as_slice());
     let found: Vec<Value> = success_findings(&output);
     assert_eq!(found.len(), 2);
@@ -690,23 +796,33 @@ fn starts_no_program_and_writes_nothing_with_a_path_of_stand_ins() {
         ),
     ];
     let workspace: &[u8] = b"packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n";
-    let input: Vec<u8> = framed_input(Some(workspace), manifests.as_slice());
-    let mut child = Command::new(env!("CARGO_BIN_EXE_chromapm"))
-        .args(["catalog-specifiers", "--folder"])
-        .arg(&work)
-        .args(manifests.iter().map(|entry| return entry.path.as_os_str()))
-        .env_clear()
-        .env("HOME", folder.path())
-        .env("PATH", &stand_ins)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("start chromapm");
-    let mut stdin = child.stdin.take().expect("piped standard input");
-    stdin.write_all(input.as_slice()).expect("write frames");
-    drop(stdin);
-    let output: Output = child.wait_with_output().expect("wait for chromapm");
+    let mut changed: Vec<Vec<u8>> = Vec::new();
+    for entry in &manifests {
+        changed.push(entry.path.as_os_str().as_bytes().to_vec());
+    }
+    let stand_in_path: &str = stand_ins.to_str().expect("stand-ins path text");
+    let which: Output = run_with_environment(
+        &work,
+        &["--which"],
+        paths_to_nul(changed.as_slice()).as_slice(),
+        folder.path(),
+        stand_in_path,
+    );
+    let wanted: Vec<Vec<u8>> = wanted_paths_of(&which);
+    let mut frames: Vec<u8> = Vec::new();
+    for path in &wanted {
+        if path.as_slice() == WORKSPACE_NAME.as_bytes() {
+            frames.extend_from_slice(frame(path.as_slice(), Some(workspace)).as_slice());
+            continue;
+        }
+        let entry: &Manifest = manifests
+            .iter()
+            .find(|entry| return entry.path.as_os_str().as_bytes() == path.as_slice())
+            .expect("a wanted path is a manifest of the fixture");
+        frames.extend_from_slice(frame(path.as_slice(), entry.content.as_deref()).as_slice());
+    }
+    let output: Output =
+        run_with_environment(&work, &[], frames.as_slice(), folder.path(), stand_in_path);
     let found: Vec<Value> = success_findings(&output);
     assert_eq!(
         kinds_and_paths(found.as_slice()),
@@ -728,6 +844,107 @@ fn starts_no_program_and_writes_nothing_with_a_path_of_stand_ins() {
     }
     entries.sort();
     assert_eq!(entries, vec![MANIFEST_NAME.to_string()]);
+}
+
+/// The file of one sample exchange under `tests/what_other_programs_read`.
+fn sample_file(
+    scenario: &str,
+    name: &str,
+) -> PathBuf {
+    return Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/what_other_programs_read")
+        .join(scenario)
+        .join(name);
+}
+
+/// Reads one sample exchange file.
+fn read_sample(
+    scenario: &str,
+    name: &str,
+) -> Vec<u8> {
+    let path: PathBuf = sample_file(scenario, name);
+    return fs::read(path).expect("read sample exchange file");
+}
+
+/// The sample exchanges the tests and the wrapper's tests read:
+/// every scenario's changed paths produce exactly its wanted paths,
+/// and its frames produce exactly its findings.
+#[test]
+fn the_sample_exchanges_match_the_recorded_files() {
+    let folder: tempfile::TempDir = fixture_folder();
+    assert_ne!(CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE, 0);
+    assert_ne!(CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE, 1);
+    assert_ne!(
+        CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE,
+        chromapm::constants::USAGE_EXIT_CODE
+    );
+    for (name, unfinished, needs_all_tracked) in [
+        ("nothing-wanted", false, false),
+        ("one-manifest-with-a-literal-version", false, false),
+        ("workspace-file-changed", false, true),
+        ("unfinished-commit", true, false),
+        ("a-package-yaml", false, false),
+    ] {
+        let changed: Vec<u8> = read_sample(name, "changed-paths");
+        let wanted: Vec<u8> = read_sample(name, "wanted-paths");
+        let which: Output = if needs_all_tracked {
+            let first: Output = run_with_stream(folder.path(), &["--which"], changed.as_slice());
+            assert_eq!(
+                first.status.code(),
+                Some(CATALOG_SPECIFIERS_NEEDS_ALL_TRACKED_EXIT_CODE),
+                "{name}"
+            );
+            assert!(first.stdout.is_empty(), "{name}");
+            assert!(first.stderr.is_empty(), "{name}");
+            let all_tracked: PathBuf = sample_file(name, "all-tracked");
+            let all_tracked_text: &str = all_tracked.to_str().expect("sample path text");
+            let second: Output = run_with_stream(
+                folder.path(),
+                &["--which", "--all-tracked", all_tracked_text],
+                changed.as_slice(),
+            );
+            second
+        } else {
+            let mut flags: Vec<&str> = vec!["--which"];
+            if unfinished {
+                flags.push("--unfinished");
+            }
+            run_with_stream(folder.path(), flags.as_slice(), changed.as_slice())
+        };
+        assert_eq!(which.status.code(), Some(0), "{name}");
+        assert_eq!(
+            String::from_utf8_lossy(which.stderr.as_slice()),
+            "",
+            "{name}"
+        );
+        assert_eq!(which.stdout, wanted, "{name}");
+        let frames: Vec<u8> = read_sample(name, "frames");
+        let findings: Output = run_with_stream(folder.path(), &[], frames.as_slice());
+        assert_eq!(findings.status.code(), Some(0), "{name}");
+        assert_eq!(
+            String::from_utf8_lossy(findings.stderr.as_slice()),
+            "",
+            "{name}"
+        );
+        assert_eq!(findings.stdout, read_sample(name, "findings"), "{name}");
+    }
+}
+
+/// A missing all-tracked file is a named failure,
+/// not the special status again.
+#[test]
+fn a_missing_all_tracked_file_fails_the_first_call() {
+    let folder: tempfile::TempDir = fixture_folder();
+    let missing: PathBuf = folder.path().join("no-such-tracked-file");
+    let missing_text: &str = missing.to_str().expect("missing path text");
+    let output: Output = run_with_stream(
+        folder.path(),
+        &["--which", "--all-tracked", missing_text],
+        b"pnpm-workspace.yaml\0",
+    );
+    assert_eq!(output.status.code(), Some(1));
+    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(stderr.contains("tracked paths file"), "{stderr}");
 }
 
 /// Every case of the shared rule crate's `fixtures/vectors.json` through the command:
