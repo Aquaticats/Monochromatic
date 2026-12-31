@@ -1499,8 +1499,9 @@ evaluator,
 mistake sentences,
 typing help,
 parsed-template cache and measure text.
-The desktop app depends on it by path;
-Android's wiring and the deletion of its Kotlin copy are the next step.
+The desktop app depends on it by path,
+and Android calls it through JNI in its Rust crate;
+its Kotlin template copy is gone.
 See the [row templates library](row-templates/README.md) for its public surface.
 
 ## Design record

@@ -410,6 +410,27 @@ fun trackListPane(
     val listState = rememberLazyListState()
     /** Source of each row's supporting line, or null when the entries already carry theirs. */
     val rowLines: TrackRowLineSource? = LocalTrackRowLines.current
+    /** Library indices of the track rows laid out right now, updated by the layout effect below. */
+    var visibleRowIndices: List<Int> by remember { mutableStateOf(emptyList()) }
+    // What:     `visibleLines` holds the supporting lines of the rows this list lays out, from one native batch.
+    // Why:      each visible row reads its line from the map, and one measure change triggers one batch call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const visibleLines = useDerived(() => rowLines?.linesOf(visibleRowIndices(entries, listState)) ?? {});
+    // ```
+    /** Lines of the laid-out rows, keyed by library index, recomputed when the visible rows or a measure changes. */
+    val visibleLines: Map<Int, String?> by remember(rowLines, entries) {
+        derivedStateOf {
+            /** Source of the lines, or null when entries carry their own. */
+            val source: TrackRowLineSource = rowLines ?: return@derivedStateOf emptyMap()
+            /** Library indices of the track rows laid out right now. */
+            val visible: List<Int> = visibleRowIndices
+            /** Warm-up rows before the first layout reports its visible window. */
+            val chosen: List<Int> = if (visible.isEmpty()) firstRowIndices(entries) else visible
+            source.linesOf(chosen)
+        }
+    }
     keepRowInPlace(listState = listState, entries = entries)
     /** Library index of the playing track, which the entries do not carry so that a track change keeps them. */
     val playingIndex: Int? = LocalPlayingIndex.current
@@ -512,19 +533,18 @@ fun trackListPane(
         }
     }
     LaunchedEffect(listState, entries, visibleIndicesSink) {
-        if (visibleIndicesSink != null) {
-            snapshotFlow {
-                /**
-                 * Visible list items of the track list this layout pass.
-                 * Only the laid-out items are read, so the cost follows the screen and not the page size.
-                 */
-                val visibleItems = listState.layoutInfo.visibleItemsInfo
-                visibleItems.mapNotNull { item ->
-                    rowIndexAt(entries, item.index)
-                }
-            }.collect { indices ->
-                visibleIndicesSink.value = indices
+        snapshotFlow {
+            /**
+             * Visible list items of the track list this layout pass.
+             * Only the laid-out items are read, so the cost follows the screen and not the page size.
+             */
+            val visibleItems = listState.layoutInfo.visibleItemsInfo
+            visibleItems.mapNotNull { item ->
+                rowIndexAt(entries, item.index)
             }
+        }.collect { indices ->
+            visibleRowIndices = indices
+            visibleIndicesSink?.value = indices
         }
     }
     LaunchedEffect(listState, entries, firstVisibleSink, visibleCountSink) {
@@ -651,6 +671,7 @@ fun trackListPane(
                         row = rowWithLine(
                             row = rowWithPlayingFlag(row = entry.row, playingIndex = playingIndex),
                             lines = rowLines,
+                            line = if (rowLines == null) null else visibleLines[entry.row.indexInLibrary],
                         ),
                         onPlay = onPlay,
                         onOpenMenu = onOpenMenu,
@@ -811,27 +832,52 @@ private fun menuAnchorOfRect(bounds: Rect): MenuAnchorRect = MenuAnchorRect(
     bottom = bounds.bottom.roundToInt(),
 )
 
-// What:     `@Composable private fun rowWithLine(row: TrackRowModel, lines: TrackRowLineSource?): TrackRowModel` gives
-//           the row the supporting line that its own measure produces.
-// Why:      The line is read through `derivedStateOf`, so a measure that arrives for another track does not recompose
-//           this row, and a measure that leaves this row's line unchanged does not either.
+// What:     `private fun firstRowIndices(entries)` lists the first laid-out rows before layout reports them.
+// Why:      the first frame has no visible window yet, and a small warm-up batch fills the top rows at once.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function rowWithLine(row: TrackRowModel, lines: TrackRowLineSource | null): TrackRowModel {
-//   const line = useDerived(() => lines?.lineOf(row.indexInLibrary));
+// const firstRowIndices = (entries) => entries.filter(isRow)
+//   .slice(0, WARM_ROW_COUNT).map((row) => row.row.indexInLibrary);
+// ```
+/** Returns up to the first [WARM_ROW_COUNT] track row library indices in the list. */
+private fun firstRowIndices(entries: List<TrackListEntry>): List<Int> {
+    /** Row library indices found so far. */
+    val found: MutableList<Int> = mutableListOf()
+    for (entry in entries) {
+        if (entry is TrackListEntry.RowEntry) {
+            found.add(entry.row.indexInLibrary)
+            if (found.size >= WARM_ROW_COUNT) {
+                break
+            }
+        }
+    }
+    return found
+}
+
+// What:     `private const val WARM_ROW_COUNT: Int = 32` bounds the first-frame batch before layout reports rows.
+// Why:      a phone screen shows about twenty rows, so a few spare cover the first frame.
+/** Number of first-frame rows warmed up before layout reports the visible window. */
+private const val WARM_ROW_COUNT: Int = 32
+
+// What:     `@Composable private fun rowWithLine(row, lines, line)` gives the row the batched line.
+// Why:      the line comes from the visible batch map, and a list without a source keeps its own entries' lines.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function rowWithLine(row: TrackRowModel, lines: TrackRowLineSource | null, line: string | null): TrackRowModel {
 //   return lines === null ? row : { ...row, supportingLine: line };
 // }
 // ```
-/** Returns the row with the line [lines] computes for it from its own measure, or the row itself without a source. */
+/** Returns the row with the batched line when a source is present, or the row itself without one. */
 @Composable
-private fun rowWithLine(row: TrackRowModel, lines: TrackRowLineSource?): TrackRowModel {
+private fun rowWithLine(
+    row: TrackRowModel,
+    lines: TrackRowLineSource?,
+    line: String?,
+): TrackRowModel {
     if (lines == null) {
         return row
-    }
-    /** Line of this row, recomputed when its measure changes and published only when the text differs. */
-    val line: String? by remember(lines, row.indexInLibrary) {
-        derivedStateOf { lines.lineOf(row.indexInLibrary, row.displayPath) }
     }
     return row.copy(supportingLine = line)
 }

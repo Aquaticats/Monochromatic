@@ -138,7 +138,10 @@ fn the_duration_field_lists_minutes_and_seconds() {
     settle();
     let rows: Vec<ElementHandle> =
         ElementHandle::find_by_element_id(&app, "SettingsPage::row-touch").collect();
-    assert!(!rows.is_empty(), "the Settings list draws its template rows");
+    assert!(
+        !rows.is_empty(),
+        "the Settings list draws its template rows"
+    );
     rows[0].invoke_accessible_default_action();
     settle();
     let texts = drawn_texts(&app);

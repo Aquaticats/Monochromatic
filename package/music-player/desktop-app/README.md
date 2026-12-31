@@ -2166,7 +2166,8 @@ typing help,
 plain mistake sentences,
 parsed-template cache and measure text live in the shared [`row-templates`](../row-templates/README.md) crate;
 the desktop app keeps its editor state,
-preview and window glue.
+preview and window glue,
+and Android calls the same crate through JNI.
 
 The Preview rows and the Fields list are real tracks of the open library (D90,
 D95):

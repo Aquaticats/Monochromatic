@@ -16,14 +16,13 @@ package dev.monochromatic.musicplayer
 // ```
 import dev.monochromatic.musicplayer.core.TemplateKind
 
-// What:     `import dev.monochromatic.musicplayer.core.parseTemplate` checks that a sample text really is malformed.
-// Why:      A test for the parse fallback must first prove its text fails to parse, so the test is not vacuous.
+// What:     `import org.junit.Assert.assertFalse` checks that a sample text really is refused.
+// Why:      A test for the parse fallback must first prove its text fails to apply, so the test is not vacuous.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { parseTemplate } from "./core/TrackTemplate";
+// import { assert } from "@junit/assert";
 // ```
-import dev.monochromatic.musicplayer.core.parseTemplate
 
 // What:     `import org.junit.Assert` brings in the assertions the tests use.
 // Why:      Each fallback is checked by comparing the stored-text result to the expected text.
@@ -33,6 +32,7 @@ import dev.monochromatic.musicplayer.core.parseTemplate
 // import { assert } from "@junit/assert";
 // ```
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -131,7 +131,7 @@ class SessionStoreTemplateTest {
     /** A stored text that does not parse falls back to the default for its kind. */
     @Test
     fun fallsBackWhenStoredTextDoesNotParse() {
-        assertTrue(parseTemplate(MALFORMED_TEXT).errors.isNotEmpty())
+        assertFalse(SessionStore.templateApplies(text = MALFORMED_TEXT, kind = TemplateKind.TRACK_ROWS))
         assertEquals(
             TemplateKind.TRACK_ROWS.defaultTemplate,
             SessionStore.templateOrDefault(stored = MALFORMED_TEXT, kind = TemplateKind.TRACK_ROWS),

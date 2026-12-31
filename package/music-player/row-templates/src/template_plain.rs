@@ -36,12 +36,13 @@ use crate::template_parse::TemplatePart;
 /// such as `$mi(`,
 /// makes the parser record three mistakes that are one problem,
 /// so the editor keeps the first mistake of each formula that does not parse.
-/// Formulas that parse but misuse a call keep every mistake,
+/// Formulas that parse keep every mistake,
+/// also while another formula cannot be parsed,
 /// because each is its own fix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const plainLines = (text: string, errors: TemplateError[]) => collapse(sortBy(errors, "at"), formulaSpans(text)).map(sentence);
+/// const plainLines = (text: string, errors: TemplateError[]) => collapseBroken(sortBy(errors, "at"), formulaSpans(text)).map(sentence);
 /// ```
 pub fn plain_lines(
     text: &str,
@@ -50,86 +51,49 @@ pub fn plain_lines(
     let mut ordered: Vec<&TemplateError> = errors.iter().collect();
     ordered.sort_by_key(error_position);
     let parsed = parsed_for(text);
-    if parsed.errors.is_empty() {
-        let mut sentences: Vec<String> = Vec::with_capacity(ordered.len());
-        for error in &ordered {
-            sentences.push(plain_sentence(error));
-        }
-        return sentences;
-    }
-    let mut spans: Vec<(usize, usize)> = Vec::new();
-    for part in &parsed.parts {
-        if let TemplatePart::Formula(formula) = part {
-            spans.push((formula.start, formula.end));
-        }
-    }
-    let mut seen: Vec<usize> = Vec::new();
-    let mut lines = Vec::new();
-    for error in ordered {
-        let mut owner: Option<usize> = None;
-        for (position, (start, end)) in spans.iter().enumerate() {
-            if *start <= error.at && error.at <= *end {
-                owner = Some(position);
-                break;
-            }
-        }
-        if let Some(index) = owner {
-            if seen.contains(&index) {
-                continue;
-            }
-            seen.push(index);
-        }
-        lines.push(plain_sentence(error));
-    }
-    return lines;
-}
-
-/// What:
-///  `pub fn plain_lines_one_per_formula(text: &str, errors: &[TemplateError]) -> Vec<String>` writes one plain sentence per formula that has a mistake,
-///  in template order.
-/// Why:
-///  Android's current `errorSentences` keeps the first mistake of each formula even for a formula that parsed;
-///  the desktop's `plain_lines` keeps every mistake of a formula that parsed,
-///  and this function names that other grouping so a caller can pick the one it shows.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const plainLinesOnePerFormula = (text, errors) => onePerFormula(sortBy(errors, "at"), formulaSpans(text)).map(sentence);
-/// ```
-pub fn plain_lines_one_per_formula(
-    text: &str,
-    errors: &[TemplateError],
-) -> Vec<String> {
-    let mut ordered: Vec<&TemplateError> = errors.iter().collect();
-    ordered.sort_by_key(error_position);
-    let parsed = parsed_for(text);
     // What: `spans` holds each formula's start and end as UTF-16 offsets.
-    // Why: a mistake belongs to the formula whose span contains its place.
+    // Why: broken formulas collapse their parser cascade while parsed formulas keep every mistake.
     let mut spans: Vec<(usize, usize)> = Vec::new();
     for part in &parsed.parts {
         if let TemplatePart::Formula(formula) = part {
             spans.push((formula.start, formula.end));
         }
     }
-    // What: `seen` holds the formula indexes that already got a sentence.
-    // Why: each formula gets at most one sentence.
-    let mut seen: Vec<usize> = Vec::new();
-    let mut lines: Vec<String> = Vec::new();
-    for error in ordered {
-        // What: `owner` is the index of the formula whose span contains this mistake, or `None`.
-        // Why: a mistake outside every formula keeps its own sentence.
-        let mut owner: Option<usize> = None;
-        for (position, (start, end)) in spans.iter().enumerate() {
-            if *start <= error.at && error.at <= *end {
-                owner = Some(position);
-                break;
-            }
+    // What: `parse_positions` are the sorted places of parse mistakes.
+    // Why: a broken formula is found in one sweep without rescanning every mistake per formula.
+    let mut parse_positions: Vec<usize> =
+        parsed.errors.iter().map(|error| return error.at).collect();
+    parse_positions.sort_unstable();
+    // What: `broken_spans` marks each formula span that holds a parse mistake.
+    // Why: only a broken formula collapses its cascade; a parsed formula keeps its own fixes.
+    let mut broken_spans: Vec<bool> = vec![false; spans.len()];
+    let mut parse_index: usize = 0;
+    for (span_index, (start, end)) in spans.iter().enumerate() {
+        while parse_index < parse_positions.len() && parse_positions[parse_index] < *start {
+            parse_index += 1;
         }
-        if let Some(index) = owner {
-            if seen.contains(&index) {
+        if parse_index < parse_positions.len() && parse_positions[parse_index] <= *end {
+            broken_spans[span_index] = true;
+        }
+    }
+    // What: `seen` marks the broken formulas that already got a sentence.
+    // Why: each broken formula gets at most one sentence.
+    let mut seen: Vec<bool> = vec![false; spans.len()];
+    // What: `lines` collects the sentences in template order.
+    // Why: the editor lists them where they sit in the template.
+    let mut lines: Vec<String> = Vec::with_capacity(ordered.len());
+    // What: `span_index` walks the disjoint spans alongside the sorted mistakes.
+    // Why: the sweep is linear in formulas plus mistakes.
+    let mut span_index: usize = 0;
+    for error in ordered {
+        while span_index < spans.len() && error.at > spans[span_index].1 {
+            span_index += 1;
+        }
+        if span_index < spans.len() && error.at >= spans[span_index].0 && broken_spans[span_index] {
+            if seen[span_index] {
                 continue;
             }
-            seen.push(index);
+            seen[span_index] = true;
         }
         lines.push(plain_sentence(error));
     }

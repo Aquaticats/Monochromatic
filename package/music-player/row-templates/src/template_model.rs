@@ -75,7 +75,7 @@ pub fn track_template_fields() -> Vec<TemplateField> {
         TemplateField {
             mode: "len",
             label: "Duration",
-            description: "The duration in seconds; tf formats it.",
+            description: "The length of the track, shown here as minutes and seconds. In a template it is a number of seconds, and tf formats it, as in tf(mi(len)).",
         },
         TemplateField {
             mode: "peak",

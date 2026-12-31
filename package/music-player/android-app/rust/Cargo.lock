@@ -911,6 +911,7 @@ dependencies = [
  "paired-text",
  "paranoid-android",
  "ringbuf",
+ "row-templates",
  "search-core",
  "sound-output-recovery",
  "tracing",
@@ -1222,6 +1223,10 @@ dependencies = [
  "portable-atomic",
  "portable-atomic-util",
 ]
+
+[[package]]
+name = "row-templates"
+version = "0.1.0"
 
 [[package]]
 name = "rustc-hash"

@@ -2037,7 +2037,7 @@ row menu and feedback timers.
 ### A second crate through UniFFI
 
 The existing generator serves every UniFFI crate in the Android Rust crate,
-so File details' facts surface is the pattern the next one follows.
+and File details' facts surface is one such crate.
 The crate enables `uniffi` behind its own feature in its `Cargo.toml`,
 with the pinned `uniffi` workspace dependency and `uniffi::setup_scaffolding!()` behind the same feature.
 It owns a `uniffi.toml` whose `[bindings.kotlin]` sets `package_name` for its generated package,
@@ -2052,6 +2052,25 @@ R8 keep rules name the new generated package:
 `-keepclasseswithmembers` with `native <methods>` for its scaffolding,
 `-keep class <package>.uniffi.UniffiKt { public static *; }` for its lift functions,
 and `-keep class <package>.** { *; }` for its generated classes.
+
+## Shared row templates
+
+The template parser,
+evaluator,
+mistake sentences,
+typing help and parsed-template cache live in the shared
+[`row-templates`](../row-templates/README.md) crate.
+Android reaches it through JNI entries in
+[`rust/src/template_jni.rs`](rust/src/template_jni.rs)
+and a thin Kotlin binding in
+[`core/TemplateBridge.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TemplateBridge.kt);
+the Kotlin template engine copy is gone.
+A screen of rows evaluates as one batch call,
+and one template edit reads its validation,
+mistakes,
+preview rows,
+fields,
+help and Settings lines from one snapshot call.
 
 ## The feedback overlay
 
