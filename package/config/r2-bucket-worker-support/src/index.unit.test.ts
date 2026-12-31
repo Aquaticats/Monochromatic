@@ -8,6 +8,7 @@
 
 import { createHash, } from 'node:crypto';
 
+import type { Logger, } from '@monochromatic-dev/logger-core/ts';
 import {
   describe,
   expect,
@@ -54,6 +55,62 @@ const SECRET = 'se:cret';
 const OTHER_SECRET = 'other-secret';
 
 //endregion Fixtures
+
+//region Test logger
+
+/**
+ Logger whose error messages and flush calls a case can inspect.
+ */
+type RecordingLogger = {
+  /**
+   Error messages logged through the logger, in call order.
+   */
+  readonly errors: string[];
+  /**
+   How many times the logger was flushed.
+   */
+  readonly flushCount: () => number;
+  /**
+   Logger handed to the entry or to its handler.
+   */
+  readonly logger: Logger;
+};
+
+/**
+ Build a logger that records error messages and flush calls.
+
+ @returns logger plus the records its calls leave
+ */
+function recordingLogger(): RecordingLogger {
+  /**
+   Error messages in call order.
+   */
+  const errors: string[] = [];
+  /**
+   Flush calls so far.
+   */
+  let flushes = 0;
+  return {
+    errors,
+    flushCount: (): number => flushes,
+    logger: {
+      debug: (): void => undefined,
+      error: (message: string,): void => {
+        errors.push(message,);
+      },
+      fatal: (): void => undefined,
+      flush: (): Promise<void> => {
+        flushes += 1;
+        return Promise.resolve();
+      },
+      info: (): void => undefined,
+      trace: (): void => undefined,
+      warn: (): void => undefined,
+    },
+  };
+}
+
+//endregion Test logger
 
 await describe({
   name: '',
@@ -354,7 +411,7 @@ await describe({
       name: createWorkerFetch.name,
       children: [
         it({
-          name: 'routes through the handler and schedules the log flush',
+          name: 'builds the logger lazily, gives it to the handler, and schedules its flush',
           fn: async () => {
             /**
              Promises the context was handed.
@@ -369,26 +426,46 @@ await describe({
               },
             };
             /**
+             Logger the entry's caller supplies.
+             */
+            const recorded = recordingLogger();
+            /**
+             How many times the entry asked its caller for the logger.
+             */
+            let loggerCalls = 0;
+            /**
+             Logger the handler received.
+             */
+            let handledLogger: Logger | undefined;
+            /**
              Worker under test.
              */
             const worker = createWorkerFetch({
-              tag: 'test-worker',
-              handle(): Response {
+              logger(): Logger {
+                loggerCalls += 1;
+                return recorded.logger;
+              },
+              handle(_request, _env, _ctx, l,): Response {
+                handledLogger = l;
                 return new Response('ok',);
               },
             },);
+            expect(loggerCalls,).toBe(0,);
             /**
              Answer to one request.
              */
             const response = await worker.fetch(new Request('https://test.invalid/'), {}, ctx,);
             expect(response.status,).toBe(200,);
             expect(await response.text(),).toBe('ok',);
+            expect(loggerCalls,).toBe(1,);
+            expect(handledLogger,).toBe(recorded.logger,);
             expect(pending,).toHaveLength(1,);
             await Promise.all(pending,);
+            expect(recorded.flushCount(),).toBe(1,);
           },
         },),
         it({
-          name: 'rethrows an unexpected handler failure and still schedules the flush',
+          name: 'rethrows an unexpected handler failure, logs the shared wording, and still flushes',
           fn: async () => {
             /**
              Promises the context was handed.
@@ -403,10 +480,14 @@ await describe({
               },
             };
             /**
+             Logger the entry's caller supplies.
+             */
+            const recorded = recordingLogger();
+            /**
              Worker whose handler fails.
              */
             const worker = createWorkerFetch({
-              tag: 'test-worker',
+              logger: () => recorded.logger,
               handle(): never {
                 throw new Error('handler failed',);
               },
@@ -422,8 +503,12 @@ await describe({
               caught = error;
             }
             expect((caught as Error).message,).toBe('handler failed',);
+            expect(recorded.errors,).toEqual([
+              'unhandled failure for GET https://test.invalid/: Error: handler failed',
+            ],);
             expect(pending,).toHaveLength(1,);
             await Promise.all(pending,);
+            expect(recorded.flushCount(),).toBe(1,);
           },
         },),
       ],
