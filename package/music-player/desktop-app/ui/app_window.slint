@@ -14,7 +14,7 @@ import { DeckStatus } from "round_button_face.slint";
 import { FolderPickerPane, FolderRailCell } from "folders.slint";
 import { CoverTopRow, UnfoldedFoldersHeader, UnfoldedTrackHeader, HeaderActions } from "bars.slint";
 import { Focus } from "focus.slint";
-import { TrackListPane, TrackListRow } from "tracks.slint";
+import { TrackLayout, TrackListPane, TrackListRow } from "tracks.slint";
 import { SearchPage, SearchRow } from "search.slint";
 import { FeedbackOverlay, FeedbackItem } from "overlays.slint";
 import { FileDetails, FileFact, FileDetailsDialog } from "file_details.slint";
@@ -61,6 +61,12 @@ export component AppWindow inherits Window {
         if (root.route == 0) {
             key-scope.focus();
         }
+        // The list measures its names at the width of the pane that is now on screen.
+        TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
+    }
+    // A width change keeps the folded and the unfolded list wrapped at their own widths (D207).
+    changed width => {
+        TrackLayout.pane-width-changed(root.unfolded ? root.width / 2 : root.width);
     }
 
     // Settings on a wide window (D110): the list pane takes the default split ratio 0.3636 of the window width, rounded

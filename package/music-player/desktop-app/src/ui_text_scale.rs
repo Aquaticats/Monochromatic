@@ -102,7 +102,7 @@ pub(crate) fn set_text_scale(
     });
     let top_row: Option<usize> = if previous_factor != text_scale && !rows.is_empty() {
         let offset: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
-        let old_tops: Vec<f32> = crate::ui_screen_scroll::row_tops_px(&rows);
+        let old_tops: Vec<f32> = crate::ui_lists::published_tops();
         Some(crate::ui_screen_scroll::row_at_px(
             &old_tops,
             offset.max(0.0),
@@ -113,8 +113,13 @@ pub(crate) fn set_text_scale(
     FACTOR.set(text_scale);
     set_text_scale_on(app, text_scale);
     if let Some(index) = top_row {
-        let new_offset: f32 = crate::ui_screen_scroll::row_offset_px(&rows, index);
-        crate::ui_lists::publish_track_layout(app, &rows);
+        let _lines = crate::ui_lists::publish_track_layout(
+            app,
+            &rows,
+            crate::ui_lists::active_pane_width(app),
+        );
+        let new_offset: f32 =
+            crate::ui_lists::row_offset_at(index.min(rows.len().saturating_sub(1)));
         app.set_scroll_offset(new_offset);
         app.set_scroll_tick(app.get_scroll_tick() + 1);
     }

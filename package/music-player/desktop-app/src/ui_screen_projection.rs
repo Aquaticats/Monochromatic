@@ -70,12 +70,13 @@ use slint::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ScrollRequest, next_scroll_request, scroll_offset_for } from "./ui_screen_scroll";
+/// import { ScrollRequest, next_scroll_request, scroll_offset_for_heights } from "./ui_screen_scroll";
 /// ```
 use crate::ui_screen_scroll::{
     ScrollRequest,
     next_scroll_request,
-    scroll_offset_for,
+    row_at_px,
+    scroll_offset_for_heights,
 };
 /// What:
 ///      `use crate::ui_screen_view::{...}` brings the screen state and the view it projects.
@@ -137,20 +138,38 @@ use super::{
 };
 
 /// What:
-/// `apply_scroll_request` moves the track list for one pending request by writing its offset and bumping the tick.
+/// `apply_scroll_request` moves the track list for one pending request by writing its offset and bumping the tick,
+/// or carries the place of the row at the top over a change of the rows' heights.
 /// Why:
 /// the offset is written before the tick,
 /// so the list reads the new offset when the tick changes;
-/// without a request the list keeps its scroll position.
+/// without a request the same row stays where the listener was looking,
+/// even when a wrapped line changed the heights above it.
 fn apply_scroll_request(
     app: &AppWindow,
     pending: Option<ScrollRequest>,
     rows: &[crate::ui_screen_rows::ListRow],
+    anchor: Option<(usize, f32)>,
 ) {
-    let Some(request) = pending else {
+    if let Some(request) = pending {
+        let heights: Vec<f32> = crate::ui_lists::published_heights();
+        app.set_scroll_offset(scroll_offset_for_heights(request, rows, &heights));
+        app.set_scroll_tick(app.get_scroll_tick() + 1);
+        return;
+    }
+    let Some((index, delta)) = anchor else {
         return;
     };
-    app.set_scroll_offset(scroll_offset_for(request, rows));
+    if rows.is_empty() {
+        return;
+    }
+    let at: usize = index.min(rows.len() - 1);
+    let offset: f32 = (crate::ui_lists::row_offset_at(at) + delta).max(0.0);
+    let current: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
+    if (offset - current).abs() <= 0.1 {
+        return;
+    }
+    app.set_scroll_offset(offset);
     app.set_scroll_tick(app.get_scroll_tick() + 1);
 }
 
@@ -195,9 +214,49 @@ pub(crate) fn project(app: &AppWindow) {
     // screenState.shownRows = screen.rows;
     // ```
     write_screen().shown_rows = screen.rows.clone();
-    app.set_track_rows(model_of(screen.rows.iter().map(track_row).collect()));
-    crate::ui_lists::publish_track_layout(app, &screen.rows);
-    apply_scroll_request(app, request, &screen.rows);
+    // What:
+    // `anchor` is the row at the top of the list and how far into it the view sat before this projection.
+    // Why:
+    // a projection that scrolls nowhere keeps the listener at the same row when a name wrapped or unwrapped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const oldTops = publishedTops();
+    // const anchor = request === null && oldTops.length > 1
+    //   ? { row: rowAtPx(oldTops, scroll), delta: scroll - oldTops[row] }
+    //   : null;
+    // ```
+    let anchor: Option<(usize, f32)> = if request.is_none() {
+        let old_tops: Vec<f32> = crate::ui_lists::published_tops();
+        if old_tops.len() > 1 {
+            let scroll: f32 = (-app.global::<crate::TrackLayout>().get_scroll_y()).max(0.0);
+            let top: usize = row_at_px(&old_tops, scroll);
+            let top_offset: f32 = old_tops.get(top).copied().unwrap_or(0.0);
+            Some((top, scroll - top_offset))
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    let lines: Vec<crate::ui_screen_scroll::RowLines> = crate::ui_lists::publish_track_layout(
+        app,
+        &screen.rows,
+        crate::ui_lists::active_pane_width(app),
+    );
+    app.set_track_rows(model_of(
+        screen
+            .rows
+            .iter()
+            .enumerate()
+            .map(|(index, row)| {
+                let row_lines: crate::ui_screen_scroll::RowLines =
+                    lines.get(index).copied().unwrap_or_default();
+                return track_row_with_lines(row, row_lines);
+            })
+            .collect(),
+    ));
+    apply_scroll_request(app, request, &screen.rows, anchor);
     app.set_current_folder(screen.folder_title.as_str().into());
     write_screen().shown_folder = screen.folder_title.clone();
     crate::ui_picker::show(app);
@@ -223,17 +282,22 @@ pub(crate) fn project(app: &AppWindow) {
 }
 
 /// What:
-/// `track_row` converts one plain list row into the window's `TrackListRow`.
+/// `track_row_with_lines` converts one plain list row and its measured lines into the window's `TrackListRow`.
 /// Why:
-/// the window struct carries Slint strings,
+/// the window struct carries Slint strings and whether a text was cut at two lines,
 /// which the pure row model does not.
-fn track_row(row: &crate::ui_screen_rows::ListRow) -> TrackListRow {
+fn track_row_with_lines(
+    row: &crate::ui_screen_rows::ListRow,
+    lines: crate::ui_screen_scroll::RowLines,
+) -> TrackListRow {
     return TrackListRow {
         kind: row.kind,
         title: SharedString::from(row.title.as_str()),
         supporting: SharedString::from(row.supporting.as_str()),
         current: row.current,
         index: row.index,
+        title_cut: lines.title_cut,
+        supporting_cut: lines.supporting_cut,
     };
 }
 
