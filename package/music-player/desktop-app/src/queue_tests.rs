@@ -751,3 +751,100 @@ fn worth_reading_ahead_is_what_can_start_next_and_never_the_playing_track() {
     );
     assert_eq!(q.advance(false), Some(0));
 }
+
+/// What:
+///     A prefetched shuffle pick belongs to the folder that was shown when it was drawn.
+/// Why:
+///     The player reads the next track ahead after a track starts,
+///     so changing the folder shown before the song ends must not make Next play a song from the folder that was left.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// test("a prefetched shuffle pick belongs to the folder shown when it was drawn", () => {
+///   const queue = Queue.withSeed(19);
+///   queue.setTracks(["A/1.flac", "A/2.flac", "B/3.flac", "B/4.flac"]);
+///   queue.setPageScope([0, 1]);
+///   queue.setPlaybackMode("shuffle_page");
+///   queue.peekNext(true);
+///   queue.setPageScope([2, 3]);
+///   expect([2, 3]).toContain(queue.advance(false));
+/// });
+/// ```
+#[test]
+fn shuffle_page_change_drops_a_prefetched_pick_from_the_old_page() {
+    // What: `let mut q = Queue::with_rng_seed(19);` builds a mutable queue whose shuffle draws repeat.
+    // Why:  the test checks one seeded sequence.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const q = Queue.withSeed(19);
+    // ```
+    let mut q = Queue::with_rng_seed(19);
+    // What: load two tracks in folder A and two in folder B.
+    // Why:  each folder is one page that Shuffle the folder confines itself to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // q.setTracks(["A/1.flac", "A/2.flac", "B/3.flac", "B/4.flac"]);
+    // ```
+    q.set_tracks(track_paths(&[
+        "A/1.flac", "A/2.flac", "B/3.flac", "B/4.flac",
+    ]));
+    // What: `q.set_page_scope(vec![0, 1]);` makes folder A the displayed page.
+    // Why:  the first pick is drawn from folder A alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // q.setPageScope([0, 1]);
+    // ```
+    q.set_page_scope(vec![0, 1]);
+    // What: switch to Shuffle the folder.
+    // Why:  this is the mode with a shuffle history and a prefetched next track.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // q.setPlaybackMode("shuffle_page");
+    // ```
+    q.set_playback_mode(PlaybackMode::ShufflePage);
+    // What: `let prefetched = q.peek_next(true).expect("...");` asks for the next track as the read-ahead does.
+    // Why:  the player reads ahead after every track start, so this call happens in real listening.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(q.peekNext(true)).not.toBeNull();
+    // ```
+    let prefetched = q.peek_next(true);
+    assert!(
+        prefetched == Some(0) || prefetched == Some(1),
+        "the first shuffle pick comes from the first folder: {prefetched:?}"
+    );
+    // What: show folder B while the song in folder A is still playing.
+    // Why:  this is the folder the listener asked to hear next.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // q.setPageScope([2, 3]);
+    // ```
+    q.set_page_scope(vec![2, 3]);
+    // What: `let next = q.advance(false).expect("...");` is what Next plays now.
+    // Why:  the listener hears a song of the folder shown when they pressed Next.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const next = q.advance(false);
+    // ```
+    let next = q
+        .advance(false)
+        .expect("the folder shown has a next track");
+    // What: assert the next track lies in folder B.
+    // Why:  a prefetched pick from folder A is no longer what the shown folder holds.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect([2, 3]).toContain(next);
+    // ```
+    assert!(
+        [2, 3].contains(&next),
+        "Next played track {next} from the folder that was shown before"
+    );
+}
