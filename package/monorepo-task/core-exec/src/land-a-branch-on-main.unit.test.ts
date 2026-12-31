@@ -625,14 +625,14 @@ await describe({
           },
         },);
         expect(result.status,).not.toBe(0,);
-        expectRefusal({ lines: result.lines, expected: ['the quick checks are red; output is', 'quick-checks.log',], },);
+        expectRefusal({ lines: result.lines, expected: ['the quick checks are red; output is', 'quick-checks.log', 'only this branch prints', 'branch.rs',], },);
         expect(calls,).toHaveLength(2,);
         expect(result.lines.some((line,) => line.includes('not from this branch',)),).toBe(false,);
         expect(await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },),).toBe(oldMain,);
       },
     },),
     it({
-      name: 'lands when a check with no parser has the same line on origin/main with its path and duration taken out',
+      name: 'lands when a check with no parser has the same line on origin/main with its path and duration taken out, whatever it says of its progress',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-line-check-',),);
         const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
@@ -650,7 +650,11 @@ await describe({
                   worktree,
                   name: UNIT_TEST_CHECK_NAME,
                   seconds: '1.0',
-                  lines: [lineOf(worktree, '12ms',),],
+                  lines: [
+                    lineOf(worktree, '12ms',),
+                    'BUILD files: Pants read them all and lists 12 targets',
+                    '08:46:17.12 [INFO] Shutdown completed: "pants_run_of_the_branch"',
+                  ],
                 },),
               };
             }
@@ -661,7 +665,10 @@ await describe({
                 worktree,
                 name: UNIT_TEST_CHECK_NAME,
                 seconds: '0.2',
-                lines: [lineOf(worktree, '3ms',),],
+                lines: [
+                  lineOf(worktree, '3ms',),
+                  'BUILD files: the range changed no BUILD file and not pants.toml, so Pants was not asked to read them',
+                ],
               },),
             };
           },

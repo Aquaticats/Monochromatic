@@ -21,10 +21,8 @@ import {
   mergeOriginMain,
 } from "./land-a-branch-questions-to-git.ts";
 import { run, } from "./land-a-branch-running-a-program.ts";
-import {
-  runChecks,
-  type QuickChecksRunner,
-} from "./land-a-branch-running-the-checks.ts";
+import type { QuickChecksRunner, } from './land-a-branch-red-findings-on-main.ts';
+import { runChecks, } from './land-a-branch-running-the-checks.ts';
 
 /**
  What lands one branch.
