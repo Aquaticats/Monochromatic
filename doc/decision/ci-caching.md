@@ -568,8 +568,8 @@ The steady state in this section keeps the newest entry of each family on `main`
 - `final-newline.yml` and `npm-release.yml`:
   80 MB.
 - `codeql.yml`:
-  about 145 MB per daily main run kept for 7 days,
-  at most about 1 GB.
+  about 145 MB per main run,
+  which is weekly since 2026-12-31.
 - `music-player-release.yml`:
   about 4.0 GB,
   as reported by its author (seven entries of 387 MB to 651 MB).
