@@ -1715,6 +1715,9 @@ importers:
 
   package/cloudflare-worker/rand:
     dependencies:
+      '@monochromatic-dev/config-r2-bucket-worker-support':
+        specifier: workspace:*
+        version: link:../../config/r2-bucket-worker-support
       '@monochromatic-dev/logger-core':
         specifier: workspace:*
         version: link:../../logger/core
