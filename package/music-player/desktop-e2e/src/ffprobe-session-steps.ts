@@ -1,6 +1,6 @@
 /**
  The isolated File details library and keyboard selection.
- Start every selection at Home so any one check also works alone.
+ Start every selection at the nearer edge so any one check also works alone.
 
  @packageDocumentation
  */
@@ -53,21 +53,64 @@ export async function buildDetailsLibrary(context: RunContext,): Promise<string>
   /**
    A fresh folder avoids prior metadata and peak caches.
    */
-  const library = join(context.base, 'file-details-library',);
+  const library = join(
+    context.base,
+    'file-details-library',
+  );
   /**
    Valid files are shared with the Rust File details tests.
    */
-  const fixtures = join(context.config.appDir, 'fixture',);
+  const fixtures = join(
+    context.config
+      .appDir,
+    'fixture',
+  );
   /**
    Bind destinations in the same order as the keyboard walk.
    */
   const [damaged, ordinary, archived, enhanced,] = TRACKS;
-  await mkdir(library, { recursive: true, },);
+  await mkdir(
+    library,
+    { recursive: true, },
+  );
   await Promise.all([
-    writeFile(join(library, damaged,), 'This file contains no audio header.',),
-    copyFile(join(fixtures, 'tone.wav',), join(library, ordinary,),),
-    copyFile(join(fixtures, 'invented-matroska.mka',), join(library, archived,),),
-    copyFile(join(fixtures, 'tone.he-aac.m4a',), join(library, enhanced,),),
+    writeFile(
+      join(
+        library,
+        damaged,
+      ),
+      'This file contains no audio header.',
+    ),
+    copyFile(
+      join(
+        fixtures,
+        'tone.wav',
+      ),
+      join(
+        library,
+        ordinary,
+      ),
+    ),
+    copyFile(
+      join(
+        fixtures,
+        'invented-matroska.mka',
+      ),
+      join(
+        library,
+        archived,
+      ),
+    ),
+    copyFile(
+      join(
+        fixtures,
+        'tone.he-aac.m4a',
+      ),
+      join(
+        library,
+        enhanced,
+      ),
+    ),
   ],);
   return library;
 }
@@ -92,8 +135,22 @@ async function focusTrackList(session: Session,): Promise<void> {
 }
 
 /**
- Walks the list and waits for each exact title.
- Home can leave the ring in place without a new state line.
+ Drops the extension to match how the list draws the title.
+
+ @param track - fixture filename
+
+ @returns name under the keyboard ring
+ */
+function titleOf(track: DetailsTrack,): string {
+  return track.slice(
+    0,
+    track.lastIndexOf('.',),
+  );
+}
+
+/**
+ Walks from Home or End to the adjacent pair of rows.
+ A key that leaves the ring in place need not cause a new state line.
 
  @param session - running player
 
@@ -116,22 +173,40 @@ export async function selectDetailsTrack(
   },
 ): Promise<void> {
   await focusTrackList(session,);
-  for (const name of TRACKS) {
-    /**
-     The track list drops the extension from its visible title.
-     */
-    const title = name.slice(0, name.lastIndexOf('.',),);
-    if ((name !== TRACKS[0]) || !(await session.last()).ring_track_title.includes(title,)) {
-      await press({
-        session,
-        act: tapKey(name === TRACKS[0] ? 'home' : 'down',),
-        until: function ringOnTrack(state,): boolean {
-          return state.ring_track_title.includes(title,);
-        },
-        what: `the ring on ${title}`,
-      },);
-    }
-    if (name === track)
-      return;
+  /**
+   The first and last rows are directly reachable.
+   Each inner row is one key away from its nearest edge.
+   */
+  const [first, second, , last,] = TRACKS;
+  /**
+   Which side of the list to start from.
+   */
+  const fromHome = (track === first) || (track === second);
+  /**
+   The anchor row of this keyboard walk.
+   */
+  const edge = fromHome ? first : last;
+  if (!(await session.last()).ring_track_title
+    .includes(titleOf(edge,),)) {
+    await press({
+      session,
+      act: tapKey(fromHome ? 'home' : 'end',),
+      until: function ringOnEdge(state,): boolean {
+        return state.ring_track_title
+          .includes(titleOf(edge,),);
+      },
+      what: `the ring on ${edge}`,
+    },);
   }
+  if (track === edge)
+    return;
+  await press({
+    session,
+    act: tapKey(fromHome ? 'down' : 'up',),
+    until: function ringOnTrack(state,): boolean {
+      return state.ring_track_title
+        .includes(titleOf(track,),);
+    },
+    what: `the ring on ${track}`,
+  },);
 }

@@ -51,7 +51,10 @@ export async function expectOnlyControl(record: string,): Promise<void> {
   /**
    A call without arguments still appends a newline.
    */
-  const calls = await readFile(record, 'utf8',);
+  const calls = await readFile(
+    record,
+    'utf8',
+  );
   expect({
     condition: calls === `${CONTROL}\n`,
     message: `Expected only the runner's control invocation in ${record}. Recorded ffprobe calls were ${JSON.stringify(calls,)}`,
@@ -77,14 +80,26 @@ export async function installFfprobeStandIn(base: string,): Promise<string> {
   /**
    The same directory the runner uses for its file manager stub.
    */
-  const binDir = join(base, 'bin',);
+  const binDir = join(
+    base,
+    'bin',
+  );
   /**
    This run has a fresh scratch directory.
    */
-  const record = join(base, 'ffprobe-calls',);
-  await mkdir(binDir, { recursive: true, },);
+  const record = join(
+    base,
+    'ffprobe-calls',
+  );
+  await mkdir(
+    binDir,
+    { recursive: true, },
+  );
   await writeFile(
-    join(binDir, PROGRAM,),
+    join(
+      binDir,
+      PROGRAM,
+    ),
     stubScript(record,),
     { mode: OWNER_READ_WRITE_EXECUTE, },
   );
@@ -94,7 +109,9 @@ export async function installFfprobeStandIn(base: string,): Promise<string> {
   const result = await runCommand({
     command: PROGRAM,
     args: [CONTROL,],
-    env: { PATH: `${binDir}${delimiter}${process.env.PATH ?? ''}`, },
+    env: { PATH: `${binDir}${delimiter}${process.env
+      .PATH
+      ?? ''}`, },
   },);
   expect({
     condition: result.status === 0,
