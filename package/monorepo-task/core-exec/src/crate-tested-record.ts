@@ -40,6 +40,11 @@ import {
 export const TESTED_FOLDER_VARIABLE = 'TESTED';
 
 /**
+ Environment variable that names the folder the speed record was downloaded into.
+ */
+export const SPEED_TESTED_FOLDER_VARIABLE = 'SPEED_TESTED';
+
+/**
  Environment variable GitHub sets to the commit the run was started on.
  */
 const COMMIT_VARIABLE = 'GITHUB_SHA';
@@ -261,6 +266,82 @@ export async function requireTestedRecord(
       status: 1,
     },);
   say(`The tests of ${crate} passed in this run on ${published}.`,);
+}
+
+/**
+ Ends the step unless the crate's speed tests passed in this run on this commit, where the crate has a speed job of its
+ own.
+
+ @param leg - The job's matrix entry, with `crate`, `version` and `requiresSpeedPass`
+
+ @param deed - What happens to the crate next, as the messages say it: `uploaded` or `released`
+
+ @throws {@link StepExitError} With status 1 when there is no speed record, or it is of another commit
+
+ @example
+ ```ts
+ await requireSpeedRecord({ leg: readLeg(), deed: 'uploaded', },);
+ ```
+ */
+export async function requireSpeedRecord({
+  leg,
+  deed,
+}: {
+  readonly leg: Leg;
+  readonly deed: 'uploaded' | 'released';
+},): Promise<void> {
+  if (!legFlag({
+    leg,
+    key: 'requiresSpeedPass',
+  },)) return;
+  /**
+   Crate about to be published.
+   */
+  const crate = legText({
+    leg,
+    key: 'crate',
+  },);
+  /**
+   Its version.
+   */
+  const version = legText({
+    leg,
+    key: 'version',
+  },);
+  /**
+   The record the speed job uploaded.
+   */
+  const record = join(
+    requiredEnvironment(SPEED_TESTED_FOLDER_VARIABLE,),
+    crate,
+  );
+  if (!(await pathFacts(record,)).isFile)
+    failWith({
+      message: `::error::${crate} ${version} is ${deed} only after its speed tests passed in this run, and this run holds no record of that. The log of the job speed-crate (${crate}) says why; run the failed jobs again.`,
+      status: 1,
+    },);
+  /**
+   The commit the record names and what it says of the speed tests.
+   */
+  const [commit, verdict = '',] = (await readFile(
+    record,
+    'utf8',
+  )).split('\n',);
+  /**
+   The commit this run publishes.
+   */
+  const published = requiredEnvironment(COMMIT_VARIABLE,);
+  if (commit !== published)
+    failWith({
+      message: `::error::${crate} ${version} is ${deed} only after its speed tests passed on the commit that is published, ${published}, and the record of its speed tests names ${String(commit,)}.`,
+      status: 1,
+    },);
+  if (verdict !== PASSED)
+    failWith({
+      message: `::error::${crate} ${version} is ${deed} only after its speed tests passed, and the record of its speed tests says ${JSON.stringify(verdict,)}.`,
+      status: 1,
+    },);
+  say(`The speed tests of ${crate} passed in this run on ${published}.`,);
 }
 
 /**

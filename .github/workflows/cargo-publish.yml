@@ -128,6 +128,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       crate_tests: ${{ steps.detect.outputs.crate_tests }}
+      crate_speed_tests: ${{ steps.detect.outputs.crate_speed_tests }}
       publish_stage_1: ${{ steps.detect.outputs.publish_stage_1 }}
       publish_stage_2: ${{ steps.detect.outputs.publish_stage_2 }}
       publish_stage_3: ${{ steps.detect.outputs.publish_stage_3 }}
@@ -300,13 +301,83 @@ jobs:
         overwrite: true
         retention-days: ${{ inputs.dry-run && 1 || 7 }}
 
+  # The speed tasks of every crate this run publishes or releases that has one and no speed check job of its own, alphas
+  # included. It is a job of its own on a machine prepared with the crate's runner needs, without the stored copy because
+  # it serves a release, and one crate's red speed task writes no record, so that crate alone is withheld while the other
+  # crates go on. The record it uploads is `speed.<crate>`.
+  speed-crate:
+    needs: detect
+    if: ${{ needs.detect.outputs.crate_speed_tests != '[]' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.detect.outputs.crate_speed_tests) }}
+    name: speed-crate (${{ matrix.crate }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        fetch-depth: 1
+        # Nothing here pushes, and the speed tests run with no token in .git/config.
+        persist-credentials: false
+
+    - name: Prepare a Namespace machine and the caches it keeps
+      if: ${{ matrix.namespaceMachine }}
+      uses: ./.github/actions/namespace-machine-setup
+      with:
+        caches: 'true'
+        containers: 'true'
+        control-group: 'true'
+
+    - name: Set up node, pnpm and the task CLI
+      uses: ./.github/actions/pants-setup
+
+    - name: Say what the crate's speed tests need of the runner
+      id: needs
+      env:
+        PACKAGES: ${{ matrix.directory }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-prepare-runner.ts
+
+    - name: Install the system libraries the crate's speed tests need
+      env:
+        LIBRARIES: ${{ steps.needs.outputs.libraries }}
+      run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
+
+    - name: Install the pinned Rust toolchain and the components the crate tests read
+      uses: ./.github/actions/rust-toolchain-setup
+      with:
+        components: rust-src clippy rustfmt rustc-dev llvm-tools
+
+    - name: Install the repository tools the crate's speed tests run
+      uses: ./.github/actions/repo-tools-setup
+      with:
+        tools: ${{ steps.needs.outputs.tools }}
+
+    - name: Run the crate's speed tests
+      env:
+        LEG: ${{ toJSON(matrix) }}
+      run: node package/monorepo-task/core-exec/src/crate-publish-speed-step.ts
+
+    - name: Upload the record of this crate's speed tests
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+      with:
+        name: speed.${{ matrix.crate }}
+        path: ${{ runner.temp }}/speed/${{ matrix.crate }}
+        if-no-files-found: error
+        overwrite: true
+        retention-days: ${{ inputs.dry-run && 1 || 7 }}
+
   # The crates.io side of every crate this run publishes or releases (.github/actions/cargo-publish-crate). A crate that
   # builds on another crate of the registry is uploaded in a later stage than it, because `cargo package` compiles the
   # packaged crate against what crates.io holds; the detect job works the stages out from the registry's pin files, and a
   # run that uploads one crate has it in the first. A failed entry does not skip a later stage: what needed it fails on
   # its own, and the rest goes on.
   publish-crate:
-    needs: [detect, test-crate]
+    needs: [detect, test-crate, speed-crate]
     # A failed test job does not skip this one: each entry asks for its own crate's record and refuses without it.
     if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.publish_stage_1 != '[]' }}
     strategy:
@@ -337,7 +408,7 @@ jobs:
         dry-run: ${{ inputs.dry-run }}
 
   publish-crate-stage-2:
-    needs: [detect, test-crate, publish-crate]
+    needs: [detect, test-crate, speed-crate, publish-crate]
     if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.publish_stage_2 != '[]' }}
     strategy:
       fail-fast: false
@@ -366,7 +437,7 @@ jobs:
         dry-run: ${{ inputs.dry-run }}
 
   publish-crate-stage-3:
-    needs: [detect, test-crate, publish-crate, publish-crate-stage-2]
+    needs: [detect, test-crate, speed-crate, publish-crate, publish-crate-stage-2]
     if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.publish_stage_3 != '[]' }}
     strategy:
       fail-fast: false
@@ -398,8 +469,8 @@ jobs:
   # same push; it uploads and attests nothing, because an alpha does not go to crates.io, and holds no credential that
   # could.
   publish-crate-alpha:
-    needs: detect
-    if: ${{ needs.detect.outputs.publish_alpha != '[]' }}
+    needs: [detect, speed-crate]
+    if: ${{ !cancelled() && needs.detect.outputs.publish_alpha != '[]' }}
     strategy:
       fail-fast: false
       matrix:
@@ -619,7 +690,7 @@ jobs:
   # did not pass, a publish job of its crate that did not pass, a speed check that did not pass. A failed build, test or
   # publish of one crate therefore does not stop another crate's release.
   create-release:
-    needs: [detect, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, build-binary, attest-binary, async-prompt-speed]
+    needs: [detect, test-crate, speed-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, build-binary, attest-binary, async-prompt-speed]
     if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases != '[]' && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]' || needs.attest-binary.result == 'success') }}
     strategy:
       fail-fast: false
@@ -649,7 +720,7 @@ jobs:
   # The releases of alphas. They need no test job and no publish job that needs one, so an alpha is released without
   # waiting for the tests of another crate of the same push.
   create-release-alpha:
-    needs: [detect, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed]
+    needs: [detect, speed-crate, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed]
     if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases_alpha != '[]' && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]' || needs.attest-binary.result == 'success') }}
     strategy:
       fail-fast: false
@@ -680,7 +751,7 @@ jobs:
   # its release action refuses a crate without the passed test record. It has a job of its own, so the release of
   # another alpha of the same push still waits for no test job.
   create-release-alpha-tested:
-    needs: [detect, test-crate, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed]
+    needs: [detect, test-crate, speed-crate, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed]
     if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.releases_alpha_tested != '[]' && (inputs.dry-run || needs.detect.outputs.build_binaries == '[]' || needs.attest-binary.result == 'success') }}
     strategy:
       fail-fast: false
@@ -712,7 +783,7 @@ jobs:
   # failed jobs to run again, and fails when GitHub refuses the merge, saying how to do it by hand. A dry run rehearses
   # the merge on a throwaway branch and deletes the trial branches. A push this job's token makes starts no workflow.
   merge-release:
-    needs: [detect, detection-result, test-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed, create-release, create-release-alpha, create-release-alpha-tested]
+    needs: [detect, detection-result, test-crate, speed-crate, publish-crate, publish-crate-stage-2, publish-crate-stage-3, publish-crate-alpha, build-binary, attest-binary, async-prompt-speed, create-release, create-release-alpha, create-release-alpha-tested]
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/heads/release/') }}
     runs-on: ubuntu-latest
     # A few API calls after the setup the detect job does, whose longest measured run was 1.8 minutes.

@@ -615,19 +615,6 @@ For every other version:
 - A test target that fails,
   that Pants matches no target for,
   or whose nextest summary ran no test is red.
-- After the crate's test target passes,
-  the job runs every speed task the crate's `BUILD` file declares,
-  found through `measuresSpeed` of `package-test-kinds-rust-test-profile.ts`.
-  A speed task that fails is red like a failing test,
-  writes no record,
-  and so keeps the crate from being uploaded or released.
-  A crate whose registry entry names its own `speedCheck` job runs none of its speed tasks here,
-  because that job runs them once;
-  `monochromatic-async-prompt` is the one such crate.
-  The job runs the speed tasks one after another,
-  on the machine prepared with the crate's runner needs,
-  so no other heavy step runs beside a speed measurement.
-  A real release and a rehearsal with `--build-and-test-only` both run this job.
 - A crate that passes gets a record,
   the artifact `tested.<crate>`,
   which names the commit.
@@ -639,6 +626,17 @@ For every other version:
   (`waitsForPublish` is false):
   the test record is a gate of its own,
   so a refused upload of a tested version leaves their release as it was.
+
+The `speed-crate` job beside the tests runs every speed task a crate's `BUILD` file declares
+(`measuresSpeed` of `package-test-kinds-rust-test-profile.ts`),
+for every version built for a release or a rehearsal,
+alphas and `--build-and-test-only` included.
+It exists only for crates with a speed task and no `speedCheck` job of their own,
+and it runs one crate per machine prepared with that crate's runner needs,
+without the stored copy of the repository because it serves a release.
+Its step runs the speed tasks one after another and uploads `speed.<crate>` only when all passed;
+a red speed task writes no record,
+so only that crate is kept from being uploaded or released.
 
 Two kinds of crate are published without a test run here whatever the version,
 and each step that publishes one that is no alpha says `NOT TESTED` as a warning of the run:
@@ -867,6 +865,11 @@ A release of an alpha runs
 - no test job in the publish run,
   except where the crate's registry entry holds `alphasNeedTests`
   ("A crate's tests come before its upload and release").
+- no ordinary tests,
+  but its speed tasks still run in the `speed-crate` job when it has any and no `speedCheck` job of its own.
+  That measures the optimized build the release makes,
+  as `async-prompt`'s own speed check already did,
+  and a red speed task keeps the alpha from being uploaded or released.
 
 The release command prints one `no <step>: <why>` line for each step it leaves out,
 before the first step runs,

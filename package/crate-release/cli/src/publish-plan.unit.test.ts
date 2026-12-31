@@ -407,19 +407,30 @@ await describe({
           },
         }),
         it({
-          name: 'tells a test job the crate\'s own speed check job, so the test job runs no speed task twice',
+          name: 'gives an alpha whose crate has a speed task and no speed check of its own a speed job, and no crate without one',
           fn: async () => {
+            const crate = 'monochromatic-before-enter';
+            const version = '0.1.0-alpha.17';
+            const plan = await planOf({ publishing: { [crate]: version, }, });
+            expect(plan.tests,).toEqual([],);
+            expect(plan.speedTests,).toEqual([{
+              crate,
+              version,
+              directory: 'package/before-enter/cli',
+              runner: githubTestRunner,
+              namespaceMachine: false,
+            },],);
+            expect(plan.alphaPublishes[0]?.requiresSpeedPass,).toBe(true,);
+            expect(plan.alphaReleases[0]?.requiresSpeedPass,).toBe(true,);
             const prompt = await planOf({
-              publishing: { 'monochromatic-async-prompt': '0.2.0' },
+              publishing: { 'monochromatic-async-prompt': '0.1.0-alpha.16', },
               dryRun: true,
             });
-            expect(prompt.tests.map(function named(leg) {
-              return [leg.crate, leg.speedCheck,];
-            },),).toEqual([['monochromatic-async-prompt', 'async-prompt-speed',],],);
-            const other = await planOf({ publishing: { 'monochromatic-lint': '0.6.0' } });
-            expect(other.tests.map(function named(leg) {
-              return [leg.crate, leg.speedCheck,];
-            },),).toEqual([['monochromatic-lint', '',],],);
+            expect(prompt.speedTests,).toEqual([],);
+            expect(prompt.speedChecks,).toEqual(['async-prompt-speed',],);
+            const plain = await planOf({ publishing: { 'monochromatic-lint': '0.6.0', }, });
+            expect(plain.speedTests,).toEqual([],);
+            expect(plain.publishStages.flat()[0]?.requiresSpeedPass,).toBe(false,);
           },
         }),
         it({
@@ -541,7 +552,6 @@ await describe({
               directory: 'package/nested-wayland-session/cli',
               runner: githubTestRunner,
               namespaceMachine: false,
-              speedCheck: '',
             }]);
           },
         }),
@@ -609,7 +619,6 @@ await describe({
               directory: 'package/git-policy/cli',
               runner: namespaceTestRunnerLabels,
               namespaceMachine: true,
-              speedCheck: '',
             }]);
             expect(plan.alphaPublishes.map(function crateOf(leg) {
               return leg.crate;
