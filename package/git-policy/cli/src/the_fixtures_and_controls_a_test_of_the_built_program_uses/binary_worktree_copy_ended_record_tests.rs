@@ -281,8 +281,7 @@ fn a_creating_command_in_the_main_checkout_names_no_other_worktrees_record() {
 /// ```
 #[test]
 fn a_command_in_another_worktree_says_nothing_of_an_owed_copy_and_doctor_names_it() {
-    let (fixture, repo, one, two, common) =
-        repository_with_two_worktrees("owed-copy-other-doctor");
+    let (fixture, repo, one, two, common) = repository_with_two_worktrees("owed-copy-other-doctor");
     let source: PathBuf = std::fs::canonicalize(repo.as_path()).expect("canonical source");
     let owed: OwedCopy = OwedCopy {
         source,
