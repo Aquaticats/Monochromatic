@@ -30744,8 +30744,7 @@ named `git <subcommand>`),
 `finishRung` (its parts `bindRegistration`,
 `recordBinding`,
 `prepareTarget`,
-`takeSnapshot` with `snapshotAhead` (its part `snapshotAheadProof`),
-`snapshotAheadWait` and `snapshotIoctl`,
+`takeSnapshot` with `snapshotIoctl`,
 `readOwnIndex`,
 `prune`,
 `removeStubs`,
@@ -30775,13 +30774,7 @@ threads overlap,
 so `work` is not part of the sum rule,
 and a name whose sum exceeds the step that waited for it is work that ran side by side.
 `notes` names the rung taken (`route`),
-the cause when the add was not a snapshot (`slowRoute`),
-and how the snapshot was found (`snapshotAhead`:
-`claimed`,
-`waited`,
-`timed-out`,
-`given-up`,
-`not-for-a-source-with-changes` or `no-service`).
+and the cause when the add was not a snapshot (`slowRoute`).
 
 The completion marker (`markCompleteFile`) is written by rename without a flush to disk,
 by the owner's decision of 2026-11-03 ("Drop the fsync (Recommended)").
