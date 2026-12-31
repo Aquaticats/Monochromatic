@@ -11,6 +11,7 @@
 //! // node package/git-policy/cli/bin/native-test-base-download-control.ts [--base-image <reference>] [--memory <size>] [--cpus <count>] [--pids-limit <count>]
 //! ```
 
+/// Import the trim of the end as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript_end as trim_end_javascript;
 
 /// Import the base image lookup and shared limit builders.

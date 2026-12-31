@@ -9,6 +9,7 @@
 //! // import { judge } from './scenario-model-fixture-the-scenario-types.ts';
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
 use monochromatic_javascript_text::javascript_order;
 
 /// Import the serde derive macros used to replay captured judge cases.

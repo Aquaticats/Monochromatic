@@ -12,6 +12,7 @@
 //! leftoverProcessesOf({ cgroupPath }); waitForLeftoversGone({ cgroupPath, deadlineMilliseconds });
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
 use monochromatic_javascript_text::javascript_order;
 
 /// Import the sentence count helper shared by scope messages.

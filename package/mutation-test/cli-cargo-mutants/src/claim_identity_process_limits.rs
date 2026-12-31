@@ -12,6 +12,8 @@
 //! import { nearestPidsLimit, ownPidsLimit, casesWithin, casesWithinRun, processLimitMessage, mentionsProcessLimit } from './process-limits.ts';
 //! ```
 
+/// Import the larger of two numbers as `Math.max` answers it,
+/// and the smaller of two numbers as `Math.min` answers it.
 use monochromatic_javascript_text::{
     javascript_max as js_max,
     javascript_min as js_min,

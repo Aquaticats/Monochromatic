@@ -54,14 +54,18 @@ pub mod utf16_order;
 /// `trimStart` and `trimEnd` remove.
 pub mod whitespace;
 
+/// Quoting a string as `JSON.stringify` does it.
 pub use json_string::{
     javascript_json_string,
     push_javascript_json_string,
 };
+/// `Math.min` and `Math.max` as JavaScript answers them.
 pub use math::{
     javascript_max,
     javascript_min,
 };
+/// Reading a number as `Number(text)` does it,
+/// and its predicates.
 pub use number::{
     MAX_SAFE_INTEGER,
     is_integer,
@@ -69,11 +73,13 @@ pub use number::{
     parse_javascript_number,
     positive_safe_integer,
 };
+/// The order in which JavaScript sorts strings.
 pub use utf16_order::{
     by_javascript_order,
     javascript_order,
     sort_javascript_order,
 };
+/// The trims and the set of characters they remove.
 pub use whitespace::{
     is_javascript_whitespace,
     trim_javascript,
@@ -81,21 +87,27 @@ pub use whitespace::{
     trim_javascript_start,
 };
 
+/// Tests of the answers a real Node.js run gave.
 #[cfg(test)]
 #[path = "javascript_answers_tests.rs"]
 mod javascript_answers_tests;
+/// Tests of the quoting of a string.
 #[cfg(test)]
 #[path = "json_string_tests.rs"]
 mod json_string_tests;
+/// Tests of the smaller and the larger number.
 #[cfg(test)]
 #[path = "math_tests.rs"]
 mod math_tests;
+/// Tests of the reading of a number.
 #[cfg(test)]
 #[path = "number_tests.rs"]
 mod number_tests;
+/// Tests of the order of strings.
 #[cfg(test)]
 #[path = "utf16_order_tests.rs"]
 mod utf16_order_tests;
+/// Tests of the trims.
 #[cfg(test)]
 #[path = "whitespace_tests.rs"]
 mod whitespace_tests;

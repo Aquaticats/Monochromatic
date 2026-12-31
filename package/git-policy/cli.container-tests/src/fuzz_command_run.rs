@@ -42,6 +42,7 @@ use crate::rented_options_javascript_text::{
     javascript_number_to_string,
     parse_digit_run_as_number,
 };
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import serialization for the exit record.
 use serde::Serialize;

@@ -13,6 +13,7 @@
 //! // import { reachingModules, scopeFilterset, testScope, type TestScope } from './rust-test-scope.ts';
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
 use monochromatic_javascript_text::javascript_order as compare_utf16;
 
 /// Import the target scanner and its parsed target types.

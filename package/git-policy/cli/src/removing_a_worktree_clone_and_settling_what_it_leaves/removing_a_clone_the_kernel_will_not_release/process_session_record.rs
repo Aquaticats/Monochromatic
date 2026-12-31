@@ -28,6 +28,7 @@
 //! const record = readProcessRecord(pid);   // { kind: 'found', record } | { kind: 'gone' } | { kind: 'blind', errno }
 //! ```
 
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::forced_removal_words::RefusalWord;
 

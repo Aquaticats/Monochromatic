@@ -80,6 +80,7 @@ use crate::rented_options_timeline::{
     gate_stages_of,
     highest_memory_mib_of,
 };
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:

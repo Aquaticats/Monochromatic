@@ -14,6 +14,7 @@
 //! Number(text); Number.isInteger(value); Number.isSafeInteger(value);
 //! ```
 
+/// Import the trim of both ends as JavaScript does it.
 use crate::whitespace::trim_javascript;
 
 /// What:

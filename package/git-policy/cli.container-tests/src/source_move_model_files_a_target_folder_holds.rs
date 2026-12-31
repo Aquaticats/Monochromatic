@@ -11,6 +11,7 @@
 //! // import { filesOfTargetFolder, testOnlyNamesOf } from './native-source-folder-move-the-files-a-target-folder-holds.ts';
 //! ```
 
+/// Import the test for a character JavaScript trims.
 use monochromatic_javascript_text::is_javascript_whitespace as is_whitespace;
 
 /// Import the boundary traits for the test predicate and file reads.

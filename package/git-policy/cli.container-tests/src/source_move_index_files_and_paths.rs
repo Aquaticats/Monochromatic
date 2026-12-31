@@ -11,6 +11,7 @@
 //! // import { dirname, join, relative } from 'node:path';
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
 use monochromatic_javascript_text::javascript_order as compare_utf16;
 
 /// Import the shared refusal type.
