@@ -31,7 +31,6 @@ const DEMO_TOOL_DIR: &str = "cargo-monochromatic-demo-tool";
 const DEMO_PROGRAM: &str = "demo-tool";
 const VERSION: &str = "1.0.0";
 const INNER_DIR: &str = "monochromatic-demo-tool-1.0.0-x86_64-unknown-linux-gnu";
-const RELEASED_RECORD: &str = ".chromapm-released-demo-tool";
 const SHA: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const RELEASED_SAYS: &str = "demo-tool 1.0.0 released";
 const BUILD_SAYS: &str = "demo-tool 9.9.9 build";
@@ -127,11 +126,6 @@ impl Fixture {
         )
         .expect("link the stable program");
         fs::write(
-            self.version_dir().join(RELEASED_RECORD),
-            format!("{INNER_DIR}/{DEMO_PROGRAM}\n"),
-        )
-        .expect("record the released program");
-        fs::write(
             self.version_dir().join(".chromapm-installed"),
             format!("{DEMO_TOOL_ID} {VERSION} sha256:{SHA}\n"),
         )
@@ -203,10 +197,6 @@ impl Fixture {
 
     fn stable_link(&self) -> PathBuf {
         return self.version_dir().join(DEMO_PROGRAM);
-    }
-
-    fn released_record(&self) -> PathBuf {
-        return self.version_dir().join(RELEASED_RECORD);
     }
 
     fn build_folders(&self) -> Vec<String> {
@@ -422,48 +412,45 @@ fn a_file_that_is_no_program_for_this_machine_is_one_line_and_changes_nothing() 
 }
 
 #[test]
-fn a_hand_placed_build_with_no_released_record_is_one_line_and_changes_nothing() {
+fn an_earlier_install_with_a_hand_placed_link_switches_and_releases_to_the_archive_program() {
     let fixture = Fixture::new();
-    let hand_placed = fixture
-        .version_dir()
-        .join("demo-tool-1.0.0-from-main-3bf552cc49b");
+    let hand_placed_folder = "demo-tool-1.0.0-from-main-3bf552cc49b";
+    let hand_placed = fixture.version_dir().join(hand_placed_folder);
     write_program(
         &hand_placed.join(DEMO_PROGRAM),
         a_program("hand placed build", "hand").as_bytes(),
     );
     fs::remove_file(fixture.stable_link()).expect("replace the stable link");
     symlink(
-        Path::new("demo-tool-1.0.0-from-main-3bf552cc49b").join(DEMO_PROGRAM),
+        Path::new(hand_placed_folder).join(DEMO_PROGRAM),
         fixture.stable_link(),
     )
     .expect("point the link at the hand-placed build");
-    fs::remove_file(fixture.released_record()).expect("delete the install's released record");
+    let before_released = fs::read(fixture.released_file()).expect("read released");
     let build = fixture.build_script("demo-build");
-    let before = fs::read_link(fixture.stable_link()).expect("the link");
-    let out = fixture.run(&[
+    let switched = fixture.run(&[
         "use",
         DEMO_TOOL_ID,
         "--program",
         build.to_str().expect("a path as text"),
     ]);
-    assert_ne!(out.status.code(), Some(0));
-    let stderr = String::from_utf8_lossy(&out.stderr);
-    assert_eq!(stderr.lines().count(), 1, "{stderr}");
-    assert!(stderr.contains("released"), "{stderr}");
-    assert_eq!(
-        fs::read_link(fixture.stable_link()).expect("the link"),
-        before,
-        "the link the hand-placed build pointed at is left alone"
-    );
-    assert!(fixture.build_folders().is_empty(), "no new copy was kept");
+    assert_eq!(switched.status.code(), Some(0), "{}", text(&switched));
+    let listed = fixture.run(&["list"]);
+    let report = text(&listed);
+    assert!(report.contains("runs a build"), "{report}");
+    assert!(report.contains(BUILD_SAYS), "{report}");
     let undone = fixture.run(&["use", DEMO_TOOL_ID, "--released"]);
-    assert_ne!(undone.status.code(), Some(0));
-    let undone_stderr = String::from_utf8_lossy(&undone.stderr);
-    assert_eq!(undone_stderr.lines().count(), 1, "{undone_stderr}");
+    assert_eq!(undone.status.code(), Some(0), "{}", text(&undone));
     assert_eq!(
         fs::read_link(fixture.stable_link()).expect("the link"),
-        before,
-        "--released does not lead back to the hand-placed build"
+        Path::new(INNER_DIR).join(DEMO_PROGRAM),
+        "--released goes to the archive's program, never to the hand-placed one"
+    );
+    let back = fixture.run_current(&["two"]);
+    assert!(text(&back).contains("released:two"), "{}", text(&back));
+    assert_eq!(
+        fs::read(fixture.released_file()).expect("released"),
+        before_released
     );
 }
 

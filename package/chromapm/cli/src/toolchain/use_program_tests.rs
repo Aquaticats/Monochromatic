@@ -19,6 +19,7 @@ use super::super::runner::{
 use super::the_build_copy::{
     BuildUseRecord,
     build_folder_name,
+    copy_the_program,
     format_utc_timestamp,
     parse_record,
     render_record,
@@ -66,6 +67,25 @@ impl Runner for AStandInRunner {
 fn the_epoch_and_one_billion_seconds_name_the_utc_moment_to_the_second() {
     assert_eq!(format_utc_timestamp(0), "1970-01-01T00:00:00Z");
     assert_eq!(format_utc_timestamp(1_000_000_000), "2001-09-09T01:46:40Z");
+}
+
+#[test]
+fn a_failed_copy_leaves_no_build_folder_behind() {
+    let directory = crate::test_scratch::scratch();
+    let version_dir: PathBuf = directory.path().join("version");
+    std::fs::create_dir_all(&version_dir).expect("make the version folder");
+    let missing: PathBuf = directory.path().join("missing-program");
+    let outcome = copy_the_program(&version_dir, "demo-tool", "1.0.0", &missing, 1_000_000_000);
+    assert!(outcome.is_err(), "a missing source cannot be copied");
+    let left: Vec<PathBuf> = std::fs::read_dir(&version_dir)
+        .expect("read the version folder")
+        .flatten()
+        .map(|entry| return entry.path())
+        .collect();
+    assert!(
+        left.is_empty(),
+        "the empty build folder is removed when the copy fails: {left:?}"
+    );
 }
 
 #[test]

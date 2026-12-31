@@ -55,10 +55,8 @@ use super::published_archive_tests::{
     named_lock,
     release_body,
     release_digest,
-    release_folder,
     release_url,
     serve_releases,
-    serve_versioned_releases,
     tar_lines,
     unmarked_archive,
 };
@@ -1020,24 +1018,5 @@ fn a_recorded_program_that_is_there_reads_none_missing() {
         a_recorded_program_is_missing(&directory),
         Some(BIN.to_string()),
         "the answer names the program the copy lost"
-    );
-}
-
-#[test]
-fn a_release_archive_install_records_the_released_program_it_placed() {
-    let rig = Rig::new();
-    let lock: Lock = lock_at(&rig, "0.2.0");
-    serve_versioned_releases(&rig, &["0.2.0"]);
-    let ctx = context_of(&rig, &rig.scope, &lock);
-    let first = sync_tools(&ctx, None);
-    assert_eq!(first.installed, vec![ID.to_string()], "{first:?}");
-    let version_dir: PathBuf = the_version_directory(&rig, "0.2.0");
-    let record: PathBuf = version_dir.join(format!(".chromapm-released-{BIN}"));
-    let recorded: String =
-        fs::read_to_string(&record).expect("the install records its released program");
-    assert_eq!(
-        recorded.trim(),
-        format!("{}/{BIN}", release_folder("0.2.0")),
-        "the record names the relative target the install placed"
     );
 }
