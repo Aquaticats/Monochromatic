@@ -272,6 +272,16 @@ const DECLARED_AND_NOT_READ_BY: Readonly<Record<string, readonly string[]>> = {
     'pnpm-workspace.yaml',
     'unit_test_exempt_packages.json',
   ],
+  // The instrumented tasks' generated `BUILD` rows declare the same root files, which the Android build loads none of.
+  'music-player-android-device-tests': [
+    '.browserslistrc',
+    '.gitignore',
+    'browserslist-data.lock.json',
+    'oxlint.config.ts',
+    'pnpm-lock.yaml',
+    'pnpm-workspace.yaml',
+    'unit_test_exempt_packages.json',
+  ],
 };
 
 //endregion What a task declares and no check reads
