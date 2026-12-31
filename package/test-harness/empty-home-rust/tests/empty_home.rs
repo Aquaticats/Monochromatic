@@ -247,7 +247,7 @@ fn report_from(
     let mut command: Command = child_command();
     prepare_child(&mut command, &fake_home, &temporary, &report_path, mode);
     configure(&mut command, &scratch);
-    let output: Output = run_child(command);
+    let _output: Output = run_child(command);
     let report: BTreeMap<String, String> = report_of(&report_path);
     return (report, scratch, fake_home);
 }
@@ -594,7 +594,7 @@ fn a_killed_process_leaves_only_its_folder() {
         .collect();
     assert_eq!(
         remaining,
-        vec![root_a],
+        vec![root_a.clone()],
         "only the killed process's folder remains"
     );
     fs::remove_dir_all(&root_a).expect("remove the killed process's fresh root");
