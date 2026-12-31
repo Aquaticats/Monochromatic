@@ -330,6 +330,35 @@ fn parse_rectangle(text: &str) -> Result<(i32, i32, i32, i32)> {
     return Ok((parts[0], parts[1], parts[2], parts[3]));
 }
 
+/// Count pixels in the logical rectangle that changed between two screenshots.
+fn changed_pixels(
+    before: &image::DynamicImage,
+    after: &image::DynamicImage,
+    rect: (i32, i32, i32, i32),
+    scale: f64,
+) -> usize {
+    let before = before.to_rgba8();
+    let after = after.to_rgba8();
+    let left = ((rect.0 as f64) * scale).floor() as u32;
+    let top = ((rect.1 as f64) * scale).floor() as u32;
+    let right = (((rect.0 + rect.2) as f64) * scale).ceil() as u32;
+    let bottom = (((rect.1 + rect.3) as f64) * scale).ceil() as u32;
+    let mut count = 0;
+    for y in top..bottom.min(after.height()) {
+        for x in left..right.min(after.width()) {
+            let first = before.get_pixel(x, y);
+            let second = after.get_pixel(x, y);
+            let differs = first[0].abs_diff(second[0]) > 8
+                || first[1].abs_diff(second[1]) > 8
+                || first[2].abs_diff(second[2]) > 8;
+            if differs {
+                count += 1;
+            }
+        }
+    }
+    return count;
+}
+
 /// Count pixels in the logical rectangle that differ from one colour.
 fn differing_pixels(
     image: &image::DynamicImage,
@@ -443,9 +472,9 @@ fn exercise_composition(
         bail!("screenshot during preedit answered {reply}");
     }
     let during = image::open(&during_path).context("opening the during screenshot")?;
-    let candidate_pixels = differing_pixels(&during, candidate_rect, scale, [0x20, 0x40, 0x60]);
+    let candidate_pixels = changed_pixels(&before, &during, candidate_rect, scale);
     if candidate_pixels == 0 {
-        bail!("the candidate window at {candidate} drew no pixel in the screenshot");
+        bail!("the candidate window at {candidate} changed no pixel in the screenshot");
     }
     let preedit_pixels = differing_pixels(&during, (90, 70, 340, 30), scale, [0x30, 0x50, 0x70]);
     if preedit_pixels == 0 {
