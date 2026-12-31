@@ -617,6 +617,7 @@ fn a_fully_matching_report_says_so() {
         observed: Some("1".to_string()),
         in_sync: true,
         missing_parts: Vec::new(),
+        build_run: None,
     }];
     assert!(
         format_status(&observations)

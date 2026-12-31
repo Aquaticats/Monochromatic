@@ -52,6 +52,11 @@ use super::model::{
 use super::parse_output::version_matches;
 /// Imports `is_published_archive` from `super::published_archive`.
 use super::published_archive::is_published_archive;
+/// Imports what `use` switched to a build.
+use super::use_program::{
+    BuildRun,
+    what_a_tool_runs_from,
+};
 /// Imports `compare_versions` from `crate::version`.
 use crate::version::compare_versions;
 /// Imports `Ordering` from `std::cmp`.
@@ -302,6 +307,9 @@ pub struct Observation {
     /// Empty for every other route,
     /// and for a toolchain that holds every declared part.
     pub missing_parts: Vec<String>,
+    /// What `chromapm use --program` switched this tool to,
+    /// when the tool's program link runs a build right now.
+    pub build_run: Option<BuildRun>,
 }
 
 /// What:
@@ -348,6 +356,7 @@ pub fn observe_all(
                 observed: row.toolchain,
                 in_sync,
                 missing_parts: row.missing_parts,
+                build_run: what_a_tool_runs_from(ctx.scope, tool),
             });
             continue;
         }
@@ -375,6 +384,7 @@ pub fn observe_all(
             observed,
             in_sync,
             missing_parts: Vec::new(),
+            build_run: what_a_tool_runs_from(ctx.scope, tool),
         });
     }
     return Ok(observations);
@@ -395,13 +405,21 @@ pub fn format_status(observations: &[Observation]) -> String {
     let mut text: String = String::new();
     for observation in observations {
         if observation.in_sync {
+            let build_suffix: String = match &observation.build_run {
+                Some(run) => format!("  ({})", run.sentence()),
+                None => String::new(),
+            };
             text.push_str(&format!(
-                "ok      {}  {}\n",
+                "ok      {}  {}{build_suffix}\n",
                 observation.id, observation.locked
             ));
         } else if observation.missing_parts.is_empty() {
+            let build_suffix: String = match &observation.build_run {
+                Some(run) => format!("  ({})", run.sentence()),
+                None => String::new(),
+            };
             text.push_str(&format!(
-                "drift   {}  locked={}  observed={}\n",
+                "drift   {}  locked={}  observed={}{build_suffix}\n",
                 observation.id,
                 observation.locked,
                 observation.observed.as_deref().unwrap_or("(absent)")

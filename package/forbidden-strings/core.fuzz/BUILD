@@ -569,7 +569,7 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--lib", "--bin", "decode_artifact", "--release"],
+    args=["nextest", "run", "--lib", "--bin", "decode_artifact"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

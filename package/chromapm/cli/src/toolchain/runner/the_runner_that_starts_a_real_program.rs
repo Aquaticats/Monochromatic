@@ -96,9 +96,9 @@ impl Runner for ProcessRunner {
                     stdout: String::new(),
                     stderr: format!("cannot start {}: {error}", request.command),
                     code: 1,
-                    // A program that never started was never waited for,
-                    // so no deadline ended it.
-                    end: TheEndOfAProgram::EndedOnItsOwn,
+                    // A program the system refused to start is no program that exited nonzero,
+                    // and no deadline ended a wait it never entered.
+                    end: TheEndOfAProgram::CouldNotStart,
                 };
             }
         };
@@ -130,7 +130,7 @@ impl Runner for ProcessRunner {
                 stdout: String::new(),
                 stderr: format!("cannot start {}: {error}", request.command),
                 code: 1,
-                end: TheEndOfAProgram::EndedOnItsOwn,
+                end: TheEndOfAProgram::CouldNotStart,
             },
         };
     }

@@ -29,15 +29,51 @@ use std::fs;
 /// ```
 use std::path::Path;
 
+/// One local decoder package whose production sources enter the measurement
+/// identity.
+/// What:
+///     `domain` is the package name hashed before its files,
+/// so identically
+///     named files in two crates stay distinct;
+/// `relative` is the package's
+///     `src` folder relative to the truepeak-core package root.
+/// Why:
+///     Cargo.lock records these path packages' versions without a revision or
+///     checksum,
+/// so their source code must enter the identity another way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DecoderSourceTree = { domain: string; relative: string };
+/// ```
+pub struct DecoderSourceTree {
+    /// The package name used as the hash domain.
+    pub domain: &'static str,
+    /// The decoder package's `src` folder,
+    /// relative to truepeak-core.
+    pub relative: &'static str,
+}
+
 /// The local decoder packages are path dependencies.
 /// Cargo.lock records their versions
 /// without a revision or checksum.
 /// Both apps use these source trees:
 /// the shared reader and transport,
-/// and the AAC decoder package it depends on.
-pub const DECODER_SOURCE_DIRS: &[&str] = &[
-    "../../audio-decode/core-rust/src",
-    "../../audio-decode/aac/src",
+/// the AAC decoder package,
+/// and the MP3 decoder package.
+pub const DECODER_SOURCE_TREES: &[DecoderSourceTree] = &[
+    DecoderSourceTree {
+        domain: "monochromatic-audio-decode",
+        relative: "../../audio-decode/core-rust/src",
+    },
+    DecoderSourceTree {
+        domain: "monochromatic-audio-decode-aac",
+        relative: "../../audio-decode/aac/src",
+    },
+    DecoderSourceTree {
+        domain: "monochromatic-audio-decode-mp3",
+        relative: "../../audio-decode/mp3/src",
+    },
 ];
 
 /// The production source files whose code can change a measured level.
@@ -371,11 +407,11 @@ fn add_source(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function measuringCodeIdOfDirs(root: string, decoderSrcs: readonly string[]): bigint { ... }
+/// function measuringCodeIdOfDirs(root: string, decoderSrcs: readonly [string, string][]): bigint { ... }
 /// ```
 pub fn measuring_code_id_of_dirs(
     root: &Path,
-    decoder_srcs: &[&Path],
+    decoder_srcs: &[(&str, &Path)],
 ) -> u64 {
     let mut hash = fold_bytes(FNV_OFFSET, b"truepeak.measuring-code.v1\0");
     let mut sorted: Vec<&str> = MEASURING_SOURCES.to_vec();
@@ -383,13 +419,8 @@ pub fn measuring_code_id_of_dirs(
     for relative in sorted {
         hash = add_source(hash, root, relative);
     }
-    for (index, decoder_src) in decoder_srcs.iter().enumerate() {
-        let domain: &[u8] = if index == 0 {
-            b"monochromatic-audio-decode"
-        } else {
-            b"monochromatic-audio-decode-aac"
-        };
-        hash = fold_part(hash, domain);
+    for (domain, decoder_src) in decoder_srcs {
+        hash = fold_part(hash, domain.as_bytes());
         let files = decoder_sources(decoder_src).unwrap_or_else(|error| {
             panic!(
                 "cannot enumerate decoder sources in {}: {error}",
@@ -418,7 +449,7 @@ pub fn measuring_code_id(
     root: &Path,
     decoder_src: &Path,
 ) -> u64 {
-    return measuring_code_id_of_dirs(root, &[decoder_src]);
+    return measuring_code_id_of_dirs(root, &[("monochromatic-audio-decode", decoder_src)]);
 }
 
 /// What:

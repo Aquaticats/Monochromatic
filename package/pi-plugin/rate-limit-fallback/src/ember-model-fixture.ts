@@ -41,13 +41,13 @@ function catalogModelOf({
 /**
  The Ember models Pi's installed catalog holds, with their windows and prices as Pi states them.
 
- @returns Pi's catalog models for Vercel AI Gateway's Ember and OpenRouter's, in the order the pool asks them
+ @returns Pi's catalog models for OpenRouter's Ember and Vercel AI Gateway's, in the order the pool asks them
 
  @throws Error when Pi's catalog does not hold one of them
 
  @example
  ```ts
- const [vercelEmber, openRouterEmber,] = emberModelsFromPiCatalog();
+ const [openRouterEmber, vercelEmber,] = emberModelsFromPiCatalog();
  ```
  */
 export function emberModelsFromPiCatalog(): readonly [
@@ -56,12 +56,12 @@ export function emberModelsFromPiCatalog(): readonly [
 ] {
   return [
     catalogModelOf({
-      provider: 'vercel-ai-gateway',
-      id: VERCEL_AI_GATEWAY_EMBER_MODEL.id,
-    },),
-    catalogModelOf({
       provider: 'openrouter',
       id: OPENROUTER_EMBER_MODEL.id,
+    },),
+    catalogModelOf({
+      provider: 'vercel-ai-gateway',
+      id: VERCEL_AI_GATEWAY_EMBER_MODEL.id,
     },),
   ];
 }
