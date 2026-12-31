@@ -231,7 +231,7 @@ internal fun DrawPlayerTextSizeRow(metrics: SlintTextMetrics) {
     ) {
         Cell(
             source = labelBox,
-            minWidth = 142f,
+            minWidth = 156f,
             horizontalStretch = 1f,
         ) {
             SlintVerticalLayout(
