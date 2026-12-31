@@ -16,7 +16,6 @@ use monochromatic_javascript_text::javascript_order as compare_code_units;
 /// Import the use line record.
 use crate::source_groups_folder_rule_line::UseLine;
 /// Import orderings for UTF-16 name sorting.
-use std::cmp::Ordering;
 /// Import maps for folder positions.
 use std::collections::BTreeMap;
 

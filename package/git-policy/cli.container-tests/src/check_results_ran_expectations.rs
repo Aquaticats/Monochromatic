@@ -97,7 +97,7 @@ use crate::release_smoke_paths::resolve_path;
 /// ```ts
 /// files.toSorted();
 /// ```
-use crate::sidecar_locks_collation::compare_code_units;
+use monochromatic_javascript_text::javascript_order as compare_code_units;
 /// Import filesystem reading for the unit test file discovery.
 ///
 /// What:

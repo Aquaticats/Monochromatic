@@ -10,7 +10,7 @@
 //! `${JSON.stringify(value, undefined, '\t')}`
 //! ```
 
-use monochromatic_javascript_text::push_javascript_json_string as write_json_string;
+use monochromatic_javascript_text::push_javascript_json_string;
 
 /// Import the ordered JSON value this writer walks.
 ///
@@ -200,7 +200,7 @@ fn write_json_value(
                 output.push_str("null");
             }
         }
-        GateProfileJson::String(text) => write_json_string(text.as_str(), output),
+        GateProfileJson::String(text) => push_javascript_json_string(output, text.as_str()),
         GateProfileJson::Array(items) => {
             if items.is_empty() {
                 // What: `push_str` writes the empty array inline.
@@ -244,7 +244,7 @@ fn write_json_value(
             let last_index: usize = emitted.len() - 1;
             for (index, entry) in emitted.iter().enumerate() {
                 push_indent(depth + 1, output);
-                write_json_string(entry.0.as_str(), output);
+                push_javascript_json_string(output, entry.0.as_str());
                 // What: `push_str` writes the colon and following space.
                 // Why:  JSON.stringify separates key and value with `: `.
                 output.push_str(": ");

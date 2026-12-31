@@ -14,7 +14,7 @@
 //! ```
 
 /// Import the code-unit comparator used for sidecar path ordering.
-use crate::sidecar_locks_collation::compare_code_units;
+use monochromatic_javascript_text::javascript_order as compare_code_units;
 /// Import the shared refusal type.
 use crate::sidecar_locks_types::SidecarLockError;
 /// Import path component types for lexical resolution.

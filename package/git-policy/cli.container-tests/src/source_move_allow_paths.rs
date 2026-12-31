@@ -11,7 +11,12 @@
 //! // import { dirname, lastSegment, withoutLevel } from './native-source-folder-move-the-path-of-each-move.ts';
 //! ```
 
-use monochromatic_javascript_text::javascript_order as compare_code_units;
+/// What:
+///  Compare two strings by UTF-16 code units,
+///  as JavaScript's sort does.
+/// Why:
+///  The allow-list readers and writers sort names the way the TypeScript does.
+pub use monochromatic_javascript_text::javascript_order as compare_code_units;
 
 /// Import the ordered map for target paths.
 use crate::source_move_allow_collections::OrderedStringMap;
