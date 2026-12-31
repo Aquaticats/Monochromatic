@@ -68,7 +68,7 @@ struct WorkspaceRules<'a> {
 /// Whether a folder's listing carries Cargo's profile lock.
 /// Why:
 /// Cargo makes profile folders at the target's top and below a target triple.
-fn is_profile(entries: &[ListedEntry]) -> bool {
+pub(super) fn is_profile(entries: &[ListedEntry]) -> bool {
     for entry in entries {
         if entry.is_file && is_named(entry.name.as_slice(), &PROFILE_LOCKS) {
             return true;
@@ -99,7 +99,9 @@ fn nearest_manifest_folder(
 ) -> Option<Vec<u8>> {
     let mut current: Vec<u8> = relative.to_vec();
     loop {
-        if state.manifests.contains_key(&current) {
+        if state.unreadable_manifests.contains(&current)
+            || state.manifests.contains_key(&current)
+        {
             return Some(current);
         }
         if current.is_empty() {
@@ -124,6 +126,12 @@ fn rules_for<'a>(
             lock: None,
         };
     };
+    if state.unreadable_manifests.contains(&folder) {
+        return WorkspaceRules {
+            local: BTreeSet::new(),
+            lock: None,
+        };
+    }
     let mut local: BTreeSet<String> = BTreeSet::new();
     let mut pending: Vec<Vec<u8>> = vec![folder.clone()];
     let mut visited: BTreeSet<Vec<u8>> = BTreeSet::new();
@@ -333,9 +341,6 @@ pub(super) fn scan_target(
     entries: &[ListedEntry],
 ) -> Vec<Vec<u8>> {
     let mut found: Vec<Vec<u8>> = Vec::new();
-    if holds_git_marker(entries) {
-        return found;
-    }
     let rules: WorkspaceRules<'_> = rules_for(state, target_relative);
     let mut pending: Vec<(Vec<u8>, usize)> = Vec::new();
     for entry in entries {

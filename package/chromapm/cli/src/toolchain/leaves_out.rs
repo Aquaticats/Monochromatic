@@ -45,7 +45,6 @@ use self::shared::{
     is_wrappers_private,
     listed_entries,
     matches_cache_rule,
-    parent_bytes,
     path_of,
 };
 /// Imports the Cargo target scanner.
@@ -70,9 +69,11 @@ struct LeavesOut {
     /// The sorted tracked paths,
     /// used to keep every tracked path out of the answer.
     tracked: Vec<Vec<u8>>,
-    /// The package name of every tracked `Cargo.toml`,
+    /// The package name of every readable tracked `Cargo.toml`,
     /// by its folder's relative path.
     manifests: BTreeMap<Vec<u8>, String>,
+    /// The folders whose tracked `Cargo.toml` could not be read or parsed.
+    unreadable_manifests: BTreeSet<Vec<u8>>,
     /// The parsed lock of every tracked `Cargo.lock`,
     /// by its relative path.
     locks: BTreeMap<Vec<u8>, PackageLock>,
@@ -179,6 +180,7 @@ pub fn paths_a_copy_may_leave_out(
         root,
         tracked,
         manifests: BTreeMap::new(),
+        unreadable_manifests: BTreeSet::new(),
         locks: BTreeMap::new(),
         path_dependencies: BTreeMap::new(),
         found: BTreeSet::new(),
@@ -202,21 +204,12 @@ pub fn paths_a_copy_may_leave_out(
         }
         let name: &[u8] = file_name_bytes(relative.as_slice());
         if !relative.is_empty() && name == b"target" {
-            let parent: &[u8] = parent_bytes(relative.as_slice());
-            let parent_full: PathBuf = path_of(state.root.as_path(), parent);
-            if parent_full.join("Cargo.toml").is_file() {
-                emit(&mut state, relative.as_slice());
-            }
             for child in scan_target(&state, relative.as_slice(), entries.as_slice()) {
                 emit(&mut state, child.as_slice());
             }
             continue;
         }
-        let is_profile: bool = entries.iter().any(|entry| {
-            return entry.is_file
-                && (entry.name == b".cargo-build-lock" || entry.name == b".cargo-lock");
-        });
-        if !relative.is_empty() && is_profile {
+        if !relative.is_empty() && the_cargo_leave_outs::is_profile(entries.as_slice()) {
             for child in
                 the_cargo_leave_outs::scan_profile(&state, relative.as_slice(), entries.as_slice())
             {

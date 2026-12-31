@@ -57,14 +57,6 @@ pub(super) fn read_tracked_paths(path: &Path) -> Result<Vec<Vec<u8>>, String> {
 }
 
 /// What:
-/// The folder part of a tracked manifest or lock path.
-/// Why:
-/// The manifest's package name belongs to the folder the file stands in.
-fn folder_of(relative: &[u8]) -> Vec<u8> {
-    return parent_bytes(relative).to_vec();
-}
-
-/// What:
 /// One manifest's package name and the path-dependency folders it declares.
 /// Why:
 /// Cargo names a local package's build folder by the package name,
@@ -154,18 +146,15 @@ fn collect_path_dependencies(
 /// What:
 /// Parses one `Cargo.toml` text for its package name and path dependencies.
 /// Why:
-/// Cargo names local package build folders from both.
+/// Cargo names local package build folders from both,
+/// and a half-written manifest answers nothing rather than ending the command.
 fn parse_manifest(
     text: &str,
-    path: &Path,
     folder: &[u8],
-) -> Result<ParsedManifest, String> {
-    let document: toml::Table = text.parse::<toml::Table>().map_err(|error| {
-        return format!(
-            "cannot read the Cargo manifest {}: {error}",
-            shown_in_a_sentence(path)
-        );
-    })?;
+) -> Option<ParsedManifest> {
+    let Ok(document) = text.parse::<toml::Table>() else {
+        return None;
+    };
     let name: Option<String> = document
         .get("package")
         .and_then(toml::Value::as_table)
@@ -178,7 +167,7 @@ fn parse_manifest(
         folder,
         &mut path_dependencies,
     );
-    return Ok(ParsedManifest {
+    return Some(ParsedManifest {
         name,
         path_dependencies,
     });
@@ -245,15 +234,17 @@ pub(super) fn read_cargo_files(state: &mut LeavesOut) -> Result<(), String> {
         let name: &[u8] = file_name_bytes(relative.as_slice());
         if name == b"Cargo.toml" {
             let full: PathBuf = path_of(state.root.as_path(), relative.as_slice());
-            let text: String = std::fs::read_to_string(full.as_path()).map_err(|error| {
-                return format!(
-                    "cannot read the Cargo manifest {}: {error}",
-                    shown_in_a_sentence(full.as_path())
-                );
-            })?;
-            let folder: Vec<u8> = folder_of(relative.as_slice());
-            let parsed: ParsedManifest =
-                parse_manifest(text.as_str(), full.as_path(), folder.as_slice())?;
+            let folder: Vec<u8> = parent_bytes(relative.as_slice()).to_vec();
+            let Ok(text) = std::fs::read_to_string(full.as_path()) else {
+                state.unreadable_manifests.insert(folder);
+                continue;
+            };
+            let Some(parsed): Option<ParsedManifest> =
+                parse_manifest(text.as_str(), folder.as_slice())
+            else {
+                state.unreadable_manifests.insert(folder);
+                continue;
+            };
             state
                 .manifests
                 .insert(folder.clone(), parsed.name.unwrap_or_default());

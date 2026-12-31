@@ -1524,9 +1524,9 @@ llama-cpu-cli \
   `.kotlin`,
   `.zig-cache` and every nested `.cache`,
   `incremental` and `zig-global-cache` below a `target` folder,
-  a `target` folder beside `Cargo.toml`,
   and the Cargo profile `incremental` folders,
   local package build folders and lock-dropped package and unit folders.
+  A Cargo `target` folder stays in the copy and only the parts named inside it are left out.
   It leaves the root `.cache`,
   other checkouts,
   the wrapper's stage and trash,
@@ -1534,10 +1534,11 @@ llama-cpu-cli \
   the tracked paths come from the caller's file
   (`git ls-files -z --full-name`),
   because chromapm asks Git nothing.
+  A tracked `Cargo.toml` that cannot be read or parsed leaves nothing out for its package,
+  and the rest of the answer stands.
   It exits 0,
   or exits 1 with one `chromapm leaves-out: <reason>` line on standard error
-  when a manifest,
-  lock,
+  when a lock,
   folder or tracked-paths file it needs cannot be read.
 - `chromapm list`:
   compares the installed tools with the lock.
@@ -5859,8 +5860,7 @@ so a full disk or a pipeline that stopped reading changes what a caller reads an
   see "No compiler starts unless the command asks"),
   `list` found drift,
   `outdated` found a tool that would move,
-  `leaves-out` could not read a manifest,
-  lock,
+  `leaves-out` could not read a lock,
   folder or tracked-paths file it needs,
   or the only product a verb had,
   the report on standard output,
