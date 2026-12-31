@@ -583,6 +583,7 @@ await describe({
         const oldMain = await gitStep({ cwd: fixture.origin, args: ['rev-parse', 'main',], environment: fixture.environment, },);
         const shared = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `shared.rs` is not listed in any top doc.';
         const branchOnly = 'The folder package/x/src holds module files but no mod.rs to list them in, so the file `branch.rs` is not listed in any top doc.';
+        const mainOnly = 'The folder package/y/src holds module files but no mod.rs to list them in, so the file `main.rs` is not listed in any top doc.';
         const calls: string[] = [];
         const result = await runLanding({
           fixture,
@@ -608,6 +609,7 @@ await describe({
                 seconds: '0.2',
                 lines: [
                   lintFindingLine({ message: shared, filename: 'package/x/src/shared.rs', },),
+                  lintFindingLine({ message: mainOnly, filename: 'package/y/src/main.rs', },),
                 ],
               },),
             };
@@ -621,27 +623,45 @@ await describe({
       },
     },),
     it({
-      name: 'keeps refusing and says so when a red check has findings that cannot be told apart safely',
+      name: 'lands when a check with no parser has the same line on origin/main with its path and duration taken out',
       fn: async () => {
-        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-unsafe-finding-',),);
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-line-check-',),);
         const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
-        const report = redCheckReportOf({
-          name: UNIT_TEST_CHECK_NAME,
-          seconds: '1.0',
-          lines: ['[error] [root] [the test] [FAIL] something failed in 12ms',],
-        },);
         const calls: string[] = [];
+        let mainWorktree = '';
+        const lineOf = (worktree: string, duration: string,): string => `[error] [2026-12-31T11:39:19.339Z] ${worktree}/package/x/file.ts failed in ${duration}`;
         const result = await runLanding({
           fixture,
-          quickChecks: async function redStandIn({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
+          quickChecks: async function redOnBoth({ worktree, }: { readonly worktree: string; readonly environment: NodeJS.ProcessEnv; }): Promise<QuickChecksOutcome> {
             calls.push(worktree,);
-            return { exitStatus: 1, output: report, };
+            if (worktree === fixture.worktree) {
+              return {
+                exitStatus: 1,
+                output: redCheckReportOf({
+                  name: UNIT_TEST_CHECK_NAME,
+                  seconds: '1.0',
+                  lines: [lineOf(worktree, '12ms',),],
+                },),
+              };
+            }
+            mainWorktree = worktree;
+            return {
+              exitStatus: 1,
+              output: redCheckReportOf({
+                name: UNIT_TEST_CHECK_NAME,
+                seconds: '0.2',
+                lines: [lineOf(worktree, '3ms',),],
+              },),
+            };
           },
         },);
-        expect(result.status,).not.toBe(0,);
-        expect(result.lines.some((line,) => line.includes('cannot be told apart safely',)),).toBe(true,);
-        expect(result.lines.some((line,) => line.includes(UNIT_TEST_CHECK_NAME,)),).toBe(true,);
-        expect(calls,).toEqual([fixture.worktree,],);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(calls,).toHaveLength(2,);
+        expect(result.lines.filter((line,) => line.includes('not from this branch',)),).toHaveLength(1,);
+        expect(result.lines.some((line,) => line.includes('package/x/file.ts',)),).toBe(true,);
+        expect(result.lines.some((line,) => line.includes(fixture.worktree,)),).toBe(false,);
+        expect(result.lines.some((line,) => line.includes(mainWorktree,)),).toBe(false,);
       },
     },),
     it({
