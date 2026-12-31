@@ -40,19 +40,49 @@ pub use tags::{
     trailing_start,
 };
 
-/// Skip runs of zero bytes in bounded reads.
-/// A file type box can begin with
-/// several zeros,
-/// so check for it before looking past the first byte.
+/// Zero bytes preceding an audio file or its tags.
+/// Reuse the same counter
+/// for the whole file so that an intervening tag cannot reset the search.
+#[derive(Default)]
+pub struct Padding {
+    /// Number of bytes already skipped,
+    /// excluding tag and atom headers.
+    skipped: u64,
+}
+
+impl Padding {
+    /// Stop before metadata as well as audio.
+    /// File details must read the
+    /// fields that playback can skip.
+    /// The input is restored on a declined
+    /// signature and otherwise points at the next record.
+    ///
+    /// # Errors
+    ///
+    /// A read or seek failure is returned to the caller.
+    pub fn next_record(
+        &mut self,
+        input: &mut (impl Read + Seek),
+        origin: u64,
+    ) -> io::Result<Option<(u64, [u8; SIGNATURE])>> {
+        return position_at(input, origin, self, false);
+    }
+}
+
+/// The four-byte length before `ftyp` may start with up to three zeros
+/// even when all those bytes fall in a run of leading file padding.
+const LENGTH_ZEROS: usize = size_of::<u32>() - 1;
+
 fn find(
     input: &mut (impl Read + Seek),
     mut offset: u64,
+    padding: &mut Padding,
+    skip_tags: bool,
 ) -> io::Result<Option<(u64, [u8; SIGNATURE])>> {
-    let mut padding = 0_u64;
     let mut bytes = [0; SIGNATURE];
     input.read_exact(&mut bytes)?;
     loop {
-        if &bytes == tags::APE {
+        if skip_tags && &bytes == tags::APE {
             let Some(end) = tags::after_header(input, offset)? else {
                 return Ok(None);
             };
@@ -60,7 +90,7 @@ fn find(
             input.read_exact(&mut bytes)?;
             continue;
         }
-        if &bytes[4..] == b"ftyp" || (bytes[0] != 0 && !bytes.starts_with(b"ID3")) {
+        if &bytes[4..] == b"ftyp" || (bytes[0] != 0 && (!skip_tags || !bytes.starts_with(b"ID3"))) {
             return Ok(Some((offset, bytes)));
         }
         if bytes.starts_with(b"ID3") {
@@ -80,11 +110,12 @@ fn find(
             // Read at most one KiB at a time from a damaged all-zero source.
             let mut chunk = [0; 1024];
             loop {
-                let used = padding + zeros as u64;
-                if used > PADDING_LIMIT {
+                let used = padding.skipped + zeros as u64;
+                let maximum = PADDING_LIMIT + LENGTH_ZEROS as u64;
+                if used > maximum {
                     return Ok(None);
                 }
-                let available = (PADDING_LIMIT - used + 1) as usize;
+                let available = (maximum - used + 1) as usize;
                 let limit = available.min(chunk.len());
                 let count = match input.read(&mut chunk[..limit]) {
                     Ok(0) => return Ok(None),
@@ -99,15 +130,27 @@ fn find(
                 zeros += count;
             }
         }
-        padding += zeros as u64;
-        if padding > PADDING_LIMIT {
-            return Ok(None);
-        }
         offset = offset.checked_add(zeros as u64).ok_or_else(|| {
             return io::Error::new(ErrorKind::InvalidData, "padding offset overflow");
         })?;
         input.seek(SeekFrom::Start(offset))?;
         input.read_exact(&mut bytes)?;
+        // Restore length bytes only when the next signature really is
+        // a file type box. Do not search through arbitrary stream data.
+        for back in 1..=zeros.min(LENGTH_ZEROS) {
+            let at = size_of::<u32>() - back;
+            if bytes[at..].starts_with(b"ftyp") {
+                bytes.copy_within(..SIGNATURE - back, back);
+                bytes[..back].fill(0);
+                offset -= back as u64;
+                zeros -= back;
+                break;
+            }
+        }
+        padding.skipped += zeros as u64;
+        if padding.skipped > PADDING_LIMIT {
+            return Ok(None);
+        }
     }
 }
 
@@ -133,7 +176,16 @@ pub fn locate_at(
     input: &mut (impl Read + Seek),
     origin: u64,
 ) -> io::Result<Option<(u64, [u8; SIGNATURE])>> {
-    let result = find(input, origin);
+    return position_at(input, origin, &mut Padding::default(), true);
+}
+
+fn position_at(
+    input: &mut (impl Read + Seek),
+    origin: u64,
+    padding: &mut Padding,
+    skip_tags: bool,
+) -> io::Result<Option<(u64, [u8; SIGNATURE])>> {
+    let result = find(input, origin, padding, skip_tags);
     let resume = match &result {
         Ok(Some((start, _))) => *start,
         _ => origin,

@@ -129,3 +129,47 @@ fn failed_padding_scan_propagates_the_underlying_error() {
     );
     assert_eq!(input.0.position(), 0);
 }
+
+/// A length prefix can start with one to three zeros.
+/// They belong to the
+/// file type atom even when its first nonzero byte starts a new input block.
+#[test]
+fn leading_zero_padding_stops_at_the_length_of_the_file_type_atom() {
+    for size in [32u32, 256, 65536] {
+        let length = size.to_be_bytes();
+        let atom = [length.as_slice(), b"ftyp", b"isom"].concat();
+        for padding in [1, 4, 19, 1024, super::PADDING_LIMIT as usize] {
+            let bytes = [vec![0; padding], atom.clone()].concat();
+            let mut input = Cursor::new(bytes);
+            let (offset, signature) = locate(&mut input).expect("padding").expect("type atom");
+            assert_eq!(offset, padding as u64);
+            assert_eq!(signature, atom[..signature.len()]);
+            assert_eq!(input.position(), offset);
+        }
+    }
+}
+
+/// A tag starts the next record even if more padding and audio follow.
+/// Reading another record with the same scanner retains the spent limit.
+#[test]
+fn the_metadata_probe_stops_at_every_tag_and_shares_the_padding_limit() {
+    let tag = b"ID3\x04\0\0\0\0\0\0";
+    let mut bytes = vec![0; super::PADDING_LIMIT as usize];
+    bytes.extend(tag);
+    bytes.extend(b"\0fLaCdata");
+    let mut input = Cursor::new(bytes);
+    let mut padding = super::Padding::default();
+    let (offset, signature) = padding
+        .next_record(&mut input, 0)
+        .expect("first")
+        .expect("tag");
+    assert_eq!(offset, super::PADDING_LIMIT);
+    assert!(signature.starts_with(b"ID3"));
+    let after = offset + tag.len() as u64;
+    input.set_position(after);
+    assert_eq!(
+        padding.next_record(&mut input, after).expect("second"),
+        None
+    );
+    assert_eq!(input.position(), after);
+}
