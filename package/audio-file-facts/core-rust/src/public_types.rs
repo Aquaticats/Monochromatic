@@ -455,9 +455,12 @@ impl AudioFileFacts {
         if self.sample_rate? == 0 {
             return None;
         }
-        // `filter` keeps the duration only when the closure returns true; `|duration|` is a closure capturing nothing.
-        return self
-            .duration_secs
-            .filter(|duration| return duration.is_finite() && *duration >= 0.0);
+        // `match` keeps the duration only when it is present, finite and non-negative.
+        return match self.duration_secs {
+            // A present, finite and non-negative duration is playable sound.
+            Some(duration) if duration.is_finite() && duration >= 0.0 => Some(duration),
+            // A missing duration or an invalid value gives no playable length.
+            _ => None,
+        };
     }
 }
