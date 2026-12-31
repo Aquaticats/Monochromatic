@@ -306,6 +306,24 @@ fn parent_writes_child_bindings_in_the_state_init() {
     assert!(!body.contains("child.badge"));
 }
 
+// What: the generated OpenPill calls the real layout support and gives each cell its layout info.
+// Why: a layout cannot place a cell correctly when the cell reports zero size and the support is only a stand-in.
+#[test]
+fn open_pill_calls_the_real_layout_support_with_cell_info() {
+    // Generated window text and support files.
+    let (text, support, _name) = generate_with("open_pill.slint", "OpenPill");
+    // The layout solver and box layout composables are copied into the output.
+    for file in ["SlintBoxLayout.kt", "SlintBoxSolver.kt", "LayoutInfo.kt"] {
+        assert!(
+            support.iter().any(|(path, _)| return path == &format!("support/{file}")),
+            "missing support/{file}"
+        );
+    }
+    // Each layout child passes its own state as the cell's layout-info source.
+    assert!(text.contains("Cell(source = state.openGlyph"), "text: {text}");
+    assert!(text.contains("Cell(source = state.openLabel"), "text: {text}");
+}
+
 // What: FlexboxLayout, ListView, Timer, TextInput and GridLayout are refused by name and line.
 // Why: those features stay out of this piece and must never be skipped silently.
 #[test]
