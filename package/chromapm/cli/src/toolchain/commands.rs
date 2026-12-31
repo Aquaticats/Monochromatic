@@ -145,12 +145,12 @@ pub fn dispatch(
         return Some(doctor_verb(&home, &env));
     }
     let global: bool = matches.get_flag("global");
-    let folder: Option<&String> = if name == "install" || name == "add" {
+    let folder_word: Option<&String> = if name == "install" || name == "add" {
         matches.get_one::<String>("folder")
     } else {
         None
     };
-    let resolved: Result<Scope, ToolchainError> = if !global && let Some(folder) = folder {
+    let resolved: Result<Scope, ToolchainError> = if !global && let Some(folder) = folder_word {
         let path: PathBuf = PathBuf::from(folder);
         if !path.is_dir() {
             Err(ToolchainError::config(format!(
