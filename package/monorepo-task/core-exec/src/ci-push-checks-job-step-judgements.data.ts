@@ -159,6 +159,11 @@ export const JOB_STEP_JUDGEMENTS: readonly JobStepJudgement[] = [
   },
   {
     job: 'oxlint-packages',
+    step: 'Name what the slowest lint rule worked out',
+    counts: false,
+  },
+  {
+    job: 'oxlint-packages',
     step: 'Keep what the slowest lint rule worked out for the next runs',
     counts: false,
   },
