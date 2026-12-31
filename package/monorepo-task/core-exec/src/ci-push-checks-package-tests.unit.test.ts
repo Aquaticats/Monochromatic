@@ -1161,6 +1161,7 @@ await describe({
              The packages of this checkout with a window test this check runs.
              */
             const withWindowTest = [...BUILD_FILES,].filter(function hasOne([folder, text,],): boolean {
+              expect(targetsIn(text,),).toBe(targetsIn(text,),);
               return packageTasksOf({
                 folder,
                 targets: targetsIn(text,),

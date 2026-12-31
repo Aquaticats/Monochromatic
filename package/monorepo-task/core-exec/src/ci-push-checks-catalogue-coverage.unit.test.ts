@@ -92,6 +92,47 @@ function trackedPathsOfCheckout(): readonly string[] {
 const TRACKED = trackedPathsOfCheckout();
 
 /**
+ The tracked paths each pattern matches, read once per pattern.
+ */
+const PATHS_BY_PATTERN = new Map<string, ReadonlySet<string>>();
+
+/**
+ The tracked paths one pattern matches.
+
+ @param pattern - the pattern to match
+
+ @returns each tracked path it reads
+ */
+function pathsMatching(pattern: string,): ReadonlySet<string> {
+  const cached = PATHS_BY_PATTERN.get(pattern,);
+  if (cached !== undefined) return cached;
+  const matched = new Set(TRACKED.filter(function matches(path: string,): boolean {
+    return pathMatches({
+      path,
+      pattern,
+    },);
+  },),);
+  PATHS_BY_PATTERN.set(
+    pattern,
+    matched,
+  );
+  return matched;
+}
+
+/**
+ The tracked paths any of some patterns matches.
+
+ @param patterns - the patterns to match
+
+ @returns each tracked path any pattern reads
+ */
+function pathsMatchingAny(patterns: readonly string[],): ReadonlySet<string> {
+  const matched = new Set<string>();
+  for (const pattern of patterns) for (const path of pathsMatching(pattern,)) matched.add(path,);
+  return matched;
+}
+
+/**
  The dependency graph over this checkout's own manifests.
  */
 const GRAPH = manifestGraphOf(
@@ -340,26 +381,22 @@ await describe({
                 ...DECLARED_AND_NOT_READ_BY[check.id] ?? [],
               ];
               /**
+               The tracked paths these patterns and excused patterns select.
+               */
+              const selected = pathsMatchingAny([
+                ...patterns,
+                ...excused,
+              ],);
+              /**
+               The tracked paths the tasks declare.
+               */
+              const declaredPaths = pathsMatchingAny(declared,);
+              /**
                The declared files a change to which would not start the check.
                */
-              const missed = TRACKED
-                .filter(function doesNotSelect(path: string,): boolean {
-                  return !(anyPathMatches({
-                    path,
-                    patterns,
-                  },) || anyPathMatches({
-                    path,
-                    patterns: excused,
-                  },));
-                },)
-                .filter(function isDeclared(path: string,): boolean {
-                  return declared.some(function declares(glob: string,): boolean {
-                    return pathMatches({
-                      path,
-                      pattern: glob,
-                    },);
-                  },);
-                },);
+              const missed = TRACKED.filter(function isMissed(path: string,): boolean {
+                return declaredPaths.has(path,) && (!selected.has(path,));
+              },);
               expect(placesOf(missed,),).toEqual([],);
             },
           },);

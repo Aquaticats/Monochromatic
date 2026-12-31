@@ -66,12 +66,64 @@ export function pathMatches({
   readonly pattern: string;
 },): boolean {
   if (pattern.endsWith(PATH_SEPARATOR,)) return path.startsWith(pattern,);
+  /**
+   Where the pattern's first wildcard stands, or -1 when it holds none.
+   */
+  const wildcardAt = firstWildcardAt(pattern,);
+  if (wildcardAt === (-1)) return path === pattern;
+  /**
+   The literal text before the first wildcard, which every match must start with.
+   */
+  const literalPrefix = pattern.slice(
+    0,
+    wildcardAt,
+  );
+  if (!path.startsWith(literalPrefix,)) return false;
+  if ((wildcardAt === (pattern.length - STAR_PAIR_LENGTH))
+    && pattern.startsWith(
+      '**',
+      wildcardAt,
+    )
+    && ((wildcardAt === 0) || (pattern.charAt(wildcardAt - 1,) === PATH_SEPARATOR))) return true;
+  if ((wildcardAt === 0) && pattern.startsWith('**/',)) {
+    /**
+     The rest of a pattern that starts with a star pair and holds no other wildcard.
+     */
+    const rest = pattern.slice(
+      '**/'.length,
+    );
+    if (firstWildcardAt(rest,) === (-1)) return (path === rest) || path.endsWith(`/${rest}`,);
+  }
   return matchesFrom({
     path,
     pattern,
     pathAt: 0,
     patternAt: 0,
   },);
+}
+
+/**
+ Where the first `*` or `?` of a pattern stands.
+
+ @param pattern - the pattern to scan
+
+ @returns its index, or -1 when it holds neither character
+ */
+function firstWildcardAt(pattern: string,): number {
+  /**
+   Where the star stands, or -1.
+   */
+  const star = pattern.indexOf(SHALLOW_WILDCARD,);
+  /**
+   Where the question mark stands, or -1.
+   */
+  const question = pattern.indexOf(ONE_CHARACTER_WILDCARD,);
+  if (star === (-1)) return question;
+  if (question === (-1)) return star;
+  return Math.min(
+    star,
+    question,
+  );
 }
 
 /**
