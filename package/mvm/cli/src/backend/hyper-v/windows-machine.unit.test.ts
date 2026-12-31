@@ -10,6 +10,7 @@
  @module
  */
 
+import { spawnSync, } from 'node:child_process';
 import {
   access,
   mkdir,
@@ -135,6 +136,14 @@ const SSH_STAND_IN = join(
 );
 
 /**
+ Interpreter that runs the stand-in: bun starts it in about 11 ms against
+ node's 54 ms, and node runs it when bun is absent.
+ */
+const STAND_IN_RUNTIME = (spawnSync('bun', ['--version',], { stdio: 'ignore', },).status === 0)
+  ? 'bun'
+  : process.execPath;
+
+/**
  Stand-in base bytes, made up here.
  */
 const STAND_IN_ISO_BYTES = 'stand-in windows evaluation iso bytes\n';
@@ -171,7 +180,7 @@ function envOf({
   return {
     [HOST_ROOT_FOLDER_ENV]: root,
     [HOST_SCP_COMMAND_ENV]: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       SSH_STAND_IN,
       '--scp',
     ],),
@@ -186,6 +195,7 @@ function envOf({
       'scp-calls.log',
     ),
     MVM_FAKE_SSH_DIR: state,
+    MVM_HYPER_V_WINDOWS_BASE_BAKE_START: '0',
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_WINDOWS_EXEC_RETRY_DELAY_MS: '1',
@@ -193,7 +203,7 @@ function envOf({
     MVM_HOST_CONNECTION_PROBE_MS: '500',
     MVM_HOST_HOLD_WAIT_MS: '10000',
     MVM_HOST_SSH_COMMAND: JSON.stringify([
-      process.execPath,
+      STAND_IN_RUNTIME,
       SSH_STAND_IN,
     ],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
@@ -813,7 +823,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             const created = await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -863,7 +872,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -934,7 +942,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             let cutOff: unknown;
             try {
               await hyperVBackend.create({
@@ -987,7 +994,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               deleteAfter: '5m',
               host: 'x13-win',
@@ -1038,7 +1044,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             let caught: unknown;
             try {
               await hyperVBackend.create({
@@ -1076,7 +1081,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -1163,7 +1167,6 @@ await describe({
             MVM_HOST_COMMAND_TIMEOUT_MS: String(HOST_ANSWER_BOUND_MS,),
           },
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -1259,7 +1262,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -1320,7 +1322,6 @@ await describe({
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -1366,7 +1367,6 @@ second ü\nno final newline`;
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
@@ -1433,7 +1433,6 @@ second ü\nno final newline`;
             state: world.state,
           },),
           async () => {
-            await makeBase();
             await hyperVBackend.create({
               host: 'x13-win',
               image: 'windows',
