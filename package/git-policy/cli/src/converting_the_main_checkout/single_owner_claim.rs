@@ -195,10 +195,11 @@ pub fn take_claim(
     directory: &Path,
     prefix: &OsStr,
 ) -> Result<ClaimOutcome, MigrateError> {
-    return take_claim_seamed_with_purpose(
+    return take_claim_with_purpose_seamed(
         directory,
         prefix,
         ClaimPurpose::AnythingElse,
+        &mut do_nothing,
         &mut do_nothing,
     );
 }
@@ -209,11 +210,24 @@ pub(crate) fn take_claim_with_purpose(
     prefix: &OsStr,
     purpose: ClaimPurpose,
 ) -> Result<ClaimOutcome, MigrateError> {
-    return take_claim_seamed_with_purpose(directory, prefix, purpose, &mut do_nothing);
+    return take_claim_with_purpose_seamed(
+        directory,
+        prefix,
+        purpose,
+        &mut do_nothing,
+        &mut do_nothing,
+    );
 }
 
-/// The call `take_claim` makes between the listing and the creation:
-/// none.
+/// What:
+///  The call the claim takers make at a seam when no control wants one.
+/// Why:
+///  A control arms one seam or both to let another command act at that moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function doNothing(): void {}
+/// ```
 fn do_nothing() {}
 
 /// `take_claim` with a call between the listing of the generations and the creation of the next one,
@@ -223,19 +237,35 @@ pub fn take_claim_seamed(
     prefix: &OsStr,
     after_listing: &mut dyn FnMut(),
 ) -> Result<ClaimOutcome, MigrateError> {
-    return take_claim_seamed_with_purpose(
+    return take_claim_with_purpose_seamed(
         directory,
         prefix,
         ClaimPurpose::AnythingElse,
         after_listing,
+        &mut do_nothing,
     );
 }
 
-fn take_claim_seamed_with_purpose(
+/// What:
+///  Take the claim with a purpose,
+///  and with calls at two seams a control may hold open:
+///  `after_listing` before the next generation is created,
+///  and `after_publishing_claim` after the claim file stands and before its note is written.
+/// Why:
+///  A control enters the moment a taker's claim stands before its note,
+///  through this seam rather than a pause,
+///  so it can show what a waiting removal sees while another removal takes the claim.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function takeClaimWithPurposeSeamed(directory, prefix, purpose, afterListing, afterPublishingClaim): ClaimOutcome;
+/// ```
+pub(crate) fn take_claim_with_purpose_seamed(
     directory: &Path,
     prefix: &OsStr,
     purpose: ClaimPurpose,
     after_listing: &mut dyn FnMut(),
+    after_publishing_claim: &mut dyn FnMut(),
 ) -> Result<ClaimOutcome, MigrateError> {
     let record: ClaimRecord = own_record()?;
     for _round in 0..MOST_ROUNDS {
@@ -264,6 +294,7 @@ fn take_claim_seamed_with_purpose(
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
             Err(error) => return Err(MigrateError::io("create the claim", path.as_path(), &error)),
         }
+        after_publishing_claim();
         let note_path: PathBuf = purpose_note_path(path.as_path());
         if let Err(error) = write_purpose_note(directory, path.as_path(), &record, purpose) {
             let _withdrawn: std::io::Result<()> = std::fs::remove_file(&path);

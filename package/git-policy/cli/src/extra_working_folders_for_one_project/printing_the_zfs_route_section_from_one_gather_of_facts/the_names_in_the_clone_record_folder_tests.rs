@@ -241,13 +241,23 @@ fn every_entry_the_wrapper_writes_is_known_and_any_other_is_still_named() {
     );
 }
 
-/// A note beside a claim is an entry the sweep knows and leaves no unknown note.
+/// What:
+///  A note left beside a released claim is an entry the sweep knows,
+///  and the released claim with its note leaves no unknown note and names no live owner.
+/// Why:
+///  A kill between the claim's rewrite and the note's removal leaves that pair,
+///  which readers disregard and the sweep reports without an unknown entry.
 #[test]
 fn a_claim_purpose_note_is_an_entry_the_sweep_knows() {
     let fixture = TheFixturesReaders::made("doctor-claim-purpose-note");
     let common = common_directory_in(&fixture.checkout);
     let home = home_folder(&common);
     std::fs::create_dir_all(&home).expect("a disposable record folder");
+    std::fs::write(
+        home.join("one.claim.7"),
+        b"monochromatic-git-policy-cli owner-claim v1\nreleased\n",
+    )
+    .expect("plant a released claim");
     std::fs::write(home.join("one.claim.7.purpose"), b"purpose note").expect("plant a note");
     let listed = names_in(&fixture.checkout, &common);
     assert!(!listed.incomplete, "{:?}", listed.notes);
@@ -258,6 +268,11 @@ fn a_claim_purpose_note_is_an_entry_the_sweep_knows() {
             .any(|note| return note.contains("unrecognized entry")),
         "{:?}",
         listed.notes
+    );
+    assert!(
+        !listed.claimed.contains("one"),
+        "the released claim names no live owner: {:?}",
+        listed.claimed
     );
 }
 

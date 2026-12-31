@@ -14,6 +14,7 @@ use crate::converting_the_main_checkout::single_owner_claim_liveness::{
     own_record_for_a_process_that_makes_a_commands_own_removal,
     own_record_of_a_forced_acts_child,
 };
+use crate::converting_the_main_checkout::single_owner_claim_record::ClaimPurpose;
 use crate::converting_the_main_checkout::single_owner_claim_record::ClaimRecord;
 use crate::converting_the_main_checkout::single_owner_claim_record::decode;
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::current_birth_identity;
@@ -157,6 +158,51 @@ fn a_note_beside_a_claim_goes_when_the_claim_is_released_or_replaced() {
         "the note goes with the older generation the take removes"
     );
     drop(third);
+    remove(directory.as_path());
+}
+
+/// What:
+///  A note left beside a released claim by a kill,
+///  between the claim's rewrite and the note's removal,
+///  is cleared by the next taker,
+///  which takes the next generation.
+/// Why:
+///  The note names an owner that no longer holds the claim,
+///  which readers already disregard,
+///  and the next take removes the older generation's claim and note together.
+#[test]
+fn a_note_left_when_a_claim_is_released_is_removed_by_the_next_taker() {
+    let directory: PathBuf = fixture("claim-note-left-after-release");
+    let mut first: OwnerClaim = held(take_claim_with_purpose(
+        directory.as_path(),
+        prefix(),
+        ClaimPurpose::Removal,
+    ));
+    let first_claim: PathBuf = path_of(directory.as_path(), prefix(), FIRST);
+    let first_note: PathBuf = the_purpose_note_path(first_claim.as_path());
+    assert!(
+        first_note.exists(),
+        "the take wrote the note beside its claim"
+    );
+    std::fs::write(first_claim.as_path(), encode(&ClaimRecord::Released))
+        .expect("a released claim whose note a kill left");
+    first.hand_over();
+    drop(first);
+    assert!(
+        first_note.exists(),
+        "the note a kill left between the two writes still stands"
+    );
+    let second: OwnerClaim = held(take_claim_with_purpose(
+        directory.as_path(),
+        prefix(),
+        ClaimPurpose::Removal,
+    ));
+    assert_eq!(present(directory.as_path()), vec![FIRST + 1]);
+    assert!(
+        !first_note.exists(),
+        "the next taker clears the released claim's note"
+    );
+    drop(second);
     remove(directory.as_path());
 }
 
@@ -597,6 +643,76 @@ fn a_claim_on_a_flushing_thread_flushes_its_record_and_its_directory() {
             assert_eq!(
                 counts.skipped, 0,
                 "nothing was skipped where the thread flushes: {counts:?}"
+            );
+            remove(directory.as_path());
+        },
+    );
+}
+
+/// What:
+///  A purpose note a power cut left empty,
+///  torn or absent,
+///  lets the next taker go on,
+///  and writing the note asks the shared flush step nothing.
+/// Why:
+///  The note is worthless after a power loss because its owner is gone,
+///  so its flushes guard nothing another command needs,
+///  and a reader that meets an empty or torn note treats it as no purpose and goes on.
+#[test]
+fn a_claim_purpose_note_kept_empty_torn_or_absent_lets_the_next_taker_go_on_without_a_flush() {
+    monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own(
+        module_path!(),
+        "a_claim_purpose_note_kept_empty_torn_or_absent_lets_the_next_taker_go_on_without_a_flush",
+        || {
+            for (case, left_by_a_power_cut) in [
+                ("absent", None),
+                ("empty", Some("")),
+                (
+                    "torn",
+                    Some("monochromatic-git-policy-cli owner-claim-purpose v1\npid="),
+                ),
+            ] {
+                let directory: PathBuf = fixture(format!("claim-note-power-cut-{case}").as_str());
+                plant_claim_for_tests(
+                    directory.as_path(),
+                    prefix(),
+                    FIRST,
+                    unused_pid_for_tests(),
+                    NO_SUCH_BIRTH,
+                );
+                let note: PathBuf =
+                    the_purpose_note_path(path_of(directory.as_path(), prefix(), FIRST).as_path());
+                if let Some(text) = left_by_a_power_cut {
+                    std::fs::write(note.as_path(), text).expect("the note a power cut left");
+                }
+                let next: OwnerClaim =
+                    held(take_claim_with_purpose(directory.as_path(), prefix(), ClaimPurpose::Removal));
+                assert_eq!(
+                    present(directory.as_path()),
+                    vec![FIRST + 1],
+                    "the next taker goes on after a {case} note"
+                );
+                assert!(
+                    !note.exists(),
+                    "the next taker clears the note a power cut left ({case})"
+                );
+                drop(next);
+                remove(directory.as_path());
+            }
+            let directory: PathBuf = fixture("claim-purpose-note-no-flush");
+            let counts = syncs_of(|| {
+                let _kept =
+                    crate::converting_the_main_checkout::subvolume_file_write_steps::WritesKeptInMemory::for_this_thread();
+                let mut claim: OwnerClaim = held(take_claim_with_purpose(
+                    directory.as_path(),
+                    prefix(),
+                    ClaimPurpose::Removal,
+                ));
+                claim.release().expect("released");
+            });
+            assert_eq!(
+                counts.skipped, 4,
+                "the claim's own record and directory of the take and of the release are the only flush steps: {counts:?}"
             );
             remove(directory.as_path());
         },

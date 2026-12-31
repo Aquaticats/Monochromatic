@@ -31,13 +31,18 @@ use crate::converting_the_main_checkout::single_owner_claim::{
     live_owner_of,
     plant_claim_for_tests,
     take_claim,
+    take_claim_with_purpose_seamed,
     unused_pid_for_tests,
 };
 use crate::converting_the_main_checkout::single_owner_claim_record::{
+    ClaimPurpose,
     ClaimRecord,
     decode,
 };
-use crate::converting_the_main_checkout::single_owner_claim_files::rewrite_as_released;
+use crate::converting_the_main_checkout::single_owner_claim_files::{
+    rewrite_as_released,
+    rewrite_as_released_seamed,
+};
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::{
     binding_name,
     claim_generation_of,
@@ -97,7 +102,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_slot_claim::{
     ClaimEnd,
     RemovalClaim,
+    TheClaimTheOrderTook,
+    hand_the_claim_to_the_child,
     release_at_the_last_step,
+    take_the_claim_for_the_order,
     take_the_claim_over_a_try_to_settle,
     take_the_removals_claim,
 };
@@ -986,6 +994,204 @@ fn a_removal_that_waits_for_another_removal_takes_the_slot_when_the_worktree_sta
         "the typed removal took the next generation"
     );
     remove(fixture.common().parent().expect("the fixture root"));
+}
+
+/// What:
+///  A removal taking the claim is held at the seam between publishing its claim and writing its note,
+///  and a typed removal that looks at that moment waits for it rather than refusing.
+/// Why:
+///  The gap between the claim and its note is what made a waiter see the owner as an add and give up;
+///  the seam holds that moment open without a pause so the look is the test's own.
+#[test]
+fn a_waiting_removal_that_looks_while_another_takes_its_claim_waits_and_takes_the_slot() {
+    let fixture: RemovalFixture = a_fixture("removal-waits-while-claim-is-taken");
+    let common: PathBuf = fixture.common().to_path_buf();
+    let home: PathBuf = home_folder(common.as_path());
+    let slot: String = String::from(THE_SLOT);
+    let (reached_tx, reached_rx) = std::sync::mpsc::channel::<()>();
+    let (go_tx, go_rx) = std::sync::mpsc::channel::<()>();
+    let taker_home: PathBuf = home.clone();
+    let taker_slot: String = slot.clone();
+    let taker: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        let mut reached = Some(reached_tx);
+        let mut go = Some(go_rx);
+        let outcome = take_claim_with_purpose_seamed(
+            taker_home.as_path(),
+            claim_prefix(taker_slot.as_str()).as_os_str(),
+            ClaimPurpose::Removal,
+            &mut || {},
+            &mut || {
+                if let Some(sender) = reached.take() {
+                    let _sent: Result<(), std::sync::mpsc::SendError<()>> = sender.send(());
+                }
+                if let Some(receiver) = go.take() {
+                    let _waited: Result<(), std::sync::mpsc::RecvTimeoutError> =
+                        receiver.recv_timeout(Duration::from_secs(30));
+                }
+            },
+        )
+        .expect("the taker reads the claim folder");
+        match outcome {
+            ClaimOutcome::Held(mut claim) => {
+                claim.release().expect("the taker gives the claim back");
+            }
+            ClaimOutcome::Busy(owner) => {
+                panic!("the taker expected the free slot, found {}", owner.pid)
+            }
+        }
+    });
+    reached_rx
+        .recv_timeout(Duration::from_secs(30))
+        .expect("the taker reached the moment its claim stands before its note is written");
+    let go_at_first_wait = go_tx.clone();
+    let wait: TheWaitForAHolderToLeave =
+        a_short_wait(Duration::from_secs(5)).with_wait_hook(Box::new(move || {
+            let _sent: Result<(), std::sync::mpsc::SendError<()>> = go_at_first_wait.send(());
+        }));
+    let taken: Result<TheClaimTheOrderTook, RemovalStop> = take_the_claim_for_the_order(
+        common.as_path(),
+        THE_SLOT,
+        ClaimPurpose::Removal,
+        Some(&wait),
+        None,
+    );
+    let _unblock: Result<(), std::sync::mpsc::SendError<()>> = go_tx.send(());
+    taker.join().expect("the taker ends");
+    let failure: Option<String> = match &taken {
+        Ok(TheClaimTheOrderTook::Held(_)) => None,
+        Ok(TheClaimTheOrderTook::JustRemoved {
+            ..
+        }) => Some(String::from(
+            "the worktree stands, so the order should hold the claim rather than answer it was just removed",
+        )),
+        Err(stop) => Some(stop.message()),
+    };
+    let waited: bool = wait.did_wait();
+    remove(fixture.common().parent().expect("the fixture root"));
+    assert!(failure.is_none(), "{}", failure.unwrap_or_default());
+    assert!(
+        waited,
+        "the waiting removal waited for the taker rather than refusing at once"
+    );
+}
+
+/// What:
+///  A removal giving its claim back is held at the seam between replacing its claim and removing its note,
+///  and a typed removal that looks at that moment takes the slot rather than refusing.
+/// Why:
+///  The gap between the claim and its note is what made a waiter see the owner as an add and give up;
+///  the seam holds that moment open without a pause so the look is the test's own.
+#[test]
+fn a_waiting_removal_that_looks_while_another_gives_back_its_claim_takes_the_slot() {
+    let fixture: RemovalFixture = a_fixture("removal-waits-while-claim-is-given-back");
+    let common: PathBuf = fixture.common().to_path_buf();
+    let home: PathBuf = home_folder(common.as_path());
+    let slot: String = String::from(THE_SLOT);
+    let (reached_tx, reached_rx) = std::sync::mpsc::channel::<()>();
+    let (go_tx, go_rx) = std::sync::mpsc::channel::<()>();
+    let giver_common: PathBuf = common.clone();
+    let giver_slot: String = slot.clone();
+    let giver_home: PathBuf = home.clone();
+    let giver: std::thread::JoinHandle<()> = std::thread::spawn(move || {
+        let mut held: RemovalClaim =
+            take_the_removals_claim(giver_common.as_path(), giver_slot.as_str())
+                .expect("the giver takes the claim");
+        let claim_path: PathBuf = held.path().to_path_buf();
+        let mut reached = Some(reached_tx);
+        let mut go = Some(go_rx);
+        rewrite_as_released_seamed(giver_home.as_path(), claim_path.as_path(), &mut || {
+            if let Some(sender) = reached.take() {
+                let _sent: Result<(), std::sync::mpsc::SendError<()>> = sender.send(());
+            }
+            if let Some(receiver) = go.take() {
+                let _waited: Result<(), std::sync::mpsc::RecvTimeoutError> =
+                    receiver.recv_timeout(Duration::from_secs(30));
+            }
+        })
+        .expect("the giver rewrites its claim as released");
+        hand_the_claim_to_the_child(&mut held);
+    });
+    reached_rx
+        .recv_timeout(Duration::from_secs(30))
+        .expect("the giver reached the moment between the two writes of its release");
+    let taken: Result<TheClaimTheOrderTook, RemovalStop> = take_the_claim_for_the_order(
+        common.as_path(),
+        THE_SLOT,
+        ClaimPurpose::Removal,
+        Some(&a_short_wait(Duration::from_secs(5))),
+        None,
+    );
+    let _unblock: Result<(), std::sync::mpsc::SendError<()>> = go_tx.send(());
+    giver.join().expect("the giver ends");
+    let failure: Option<String> = match &taken {
+        Ok(TheClaimTheOrderTook::Held(_)) => None,
+        Ok(TheClaimTheOrderTook::JustRemoved {
+            ..
+        }) => Some(String::from(
+            "the worktree stands, so the order should hold the claim rather than answer it was just removed",
+        )),
+        Err(stop) => Some(stop.message()),
+    };
+    let generations: Vec<u64> = the_claim_generations(&fixture);
+    remove(fixture.common().parent().expect("the fixture root"));
+    assert!(failure.is_none(), "{}", failure.unwrap_or_default());
+    assert_eq!(
+        generations,
+        vec![2],
+        "the waiting removal took the next generation"
+    );
+}
+
+/// What:
+///  A waiter that just saw a removal as the owner looks again
+///  when that same owner stands without its note,
+///  and ends at its bound rather than refusing at once.
+/// Why:
+///  An installed release removes the note before it marks its claim released,
+///  so a newer waiter meets that gap too;
+///  looking again keeps it waiting for the same owner until released.
+#[test]
+fn a_waiting_removal_that_saw_its_holder_as_a_removal_looks_again_when_the_same_owner_stands_without_a_note()
+ {
+    let fixture: RemovalFixture = a_fixture("removal-waits-same-owner-without-note");
+    let held: RemovalClaim =
+        take_the_removals_claim(fixture.common(), THE_SLOT).expect("the holder takes the claim");
+    let claim_path: PathBuf = the_claim_file(&fixture, 1);
+    let note_path: PathBuf = the_purpose_note_path(claim_path.as_path());
+    let wait: TheWaitForAHolderToLeave =
+        a_short_wait(Duration::from_millis(200)).with_wait_hook(Box::new(move || {
+            let _removed: std::io::Result<()> = std::fs::remove_file(note_path.as_path());
+        }));
+    let result: Result<TheClaimTheOrderTook, RemovalStop> = take_the_claim_for_the_order(
+        fixture.common(),
+        THE_SLOT,
+        ClaimPurpose::Removal,
+        Some(&wait),
+        None,
+    );
+    drop(held);
+    remove(fixture.common().parent().expect("the fixture root"));
+    let stop: RemovalStop = result.expect_err("the holder never gave its claim back");
+    match &stop {
+        RemovalStop::TheSlotIsClaimed {
+            waited,
+            ..
+        } => assert_eq!(
+            *waited,
+            Some(Duration::from_millis(200)),
+            "the waiter looked again and ended at its bound"
+        ),
+        other => panic!("the claim refusal is the one that stops the removal, not {other:?}"),
+    }
+    let message: String = stop.message();
+    assert!(
+        message.contains("another command holds the claim on the slot"),
+        "{message}"
+    );
+    assert!(
+        message.contains("waited 200 ms"),
+        "the refusal says how long it waited: {message}"
+    );
 }
 
 /// Another removal never ends,

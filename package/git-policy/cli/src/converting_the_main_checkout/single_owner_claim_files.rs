@@ -407,13 +407,56 @@ pub(crate) fn rewrite_as_owned(
     return sync_directory(directory);
 }
 
-/// Replace the claim file at `path` by a released record through a new private file and a rename,
-/// then make it durable.
+/// What:
+///  The call [`rewrite_as_released`] makes at its seam when no control wants one.
+/// Why:
+///  A control arms the seam to hold the moment between the two writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function doNothing(): void {}
+/// ```
+fn do_nothing() {}
+
+/// What:
+///  Replace the claim file at `path` by a released record through a new private file and a rename,
+///  then make it durable.
+/// Why:
+///  A released claim lets the next command take the next generation at once,
+///  and a control can hold the moment between the two writes through the seamed form.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rewriteAsReleased(directory: string, path: string): void {
+///   rewriteAsReleasedSeamed(directory, path, () => {});
+/// }
+/// ```
 pub(crate) fn rewrite_as_released(
     directory: &Path,
     path: &Path,
 ) -> std::io::Result<()> {
+    return rewrite_as_released_seamed(directory, path, &mut do_nothing);
+}
+
+/// What:
+///  [`rewrite_as_released`] with a call `between_the_two_writes` between removing the note and replacing the claim.
+/// Why:
+///  A control enters that moment through the seam rather than a pause,
+///  so it can show what a reader of the slot sees while another removal gives its claim back.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rewriteAsReleasedSeamed(directory: string, path: string, between: () => void): void {
+///   removePurposeNote(path); between(); write(private(Released)); rename(private, path); sync(directory);
+/// }
+/// ```
+pub(crate) fn rewrite_as_released_seamed(
+    directory: &Path,
+    path: &Path,
+    between_the_two_writes: &mut dyn FnMut(),
+) -> std::io::Result<()> {
     remove_purpose_note(path)?;
+    between_the_two_writes();
     let private: PathBuf = write_private(directory, &ClaimRecord::Released)?;
     if let Err(error) = std::fs::rename(&private, path) {
         let _removed: std::io::Result<()> = std::fs::remove_file(&private);
