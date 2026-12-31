@@ -1090,10 +1090,10 @@ impl<R: Read + Seek> Playback<R> {
             // ```ts
             // if (this.duration !== undefined && end > this.duration) throw invalid("Ogg FLAC frames exceed the stream duration");
             // ```
-            if let Some(length) = self.duration {
-                if end > length {
-                    return Err(invalid("Ogg FLAC frames exceed the stream duration"));
-                }
+            if let Some(length) = self.duration
+                && end > length
+            {
+                return Err(invalid("Ogg FLAC frames exceed the stream duration"));
             }
             // What:
             //     `self.largest = self.largest.max(bytes.len() as u64)` records the largest frame byte length,
@@ -1159,10 +1159,10 @@ impl<R: Read + Seek> Playback<R> {
         // }
         // ```
         if page.last {
-            if let Some(end) = self.duration {
-                if end != self.through {
-                    return Err(invalid("Ogg FLAC duration mismatch"));
-                }
+            if let Some(end) = self.duration
+                && end != self.through
+            {
+                return Err(invalid("Ogg FLAC duration mismatch"));
             }
             self.duration = Some(self.through);
             self.last = true;
@@ -1393,10 +1393,10 @@ impl<R: Read + Seek> Playback<R> {
             // ```ts
             // if (this.duration !== undefined && this.target >= this.duration) return new Float32Array(0);
             // ```
-            if let Some(end) = self.duration {
-                if self.target >= end {
-                    return Ok(Vec::new());
-                }
+            if let Some(end) = self.duration
+                && self.target >= end
+            {
+                return Ok(Vec::new());
             }
             // What:
             //     `self.advance()?` reads and validates the next audio page into the packet cache,

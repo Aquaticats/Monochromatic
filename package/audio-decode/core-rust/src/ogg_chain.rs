@@ -299,15 +299,14 @@ impl<R: Read + Seek> Pages<R> {
         // ```ts
         // const known = finished === undefined ? undefined : { byte: next, granule: finished };
         // ```
-        let known = match finished {
+        let mut known: Option<Boundary> = None;
+        if let Some(granule) = finished {
             // A known final granule is paired with the byte just past the primed page.
-            Some(granule) => Some(Boundary {
+            known = Some(Boundary {
                 byte: next,
                 granule,
-            }),
-            // Without a known final granule there is no boundary yet.
-            None => None,
-        };
+            });
+        }
         // What:
         //     `if next == end` compares the read position with the physical end.
         // Why:
@@ -601,10 +600,10 @@ impl<R: Read + Seek> Pages<R> {
                 // if (continued !== undefined && continued !== page.continued)
                 //   throw invalid("Invalid Ogg packet continuation at a join");
                 // ```
-                if let Some(required) = continued {
-                    if required != page.continued {
-                        return Err(invalid("Invalid Ogg packet continuation at a join"));
-                    }
+                if let Some(required) = continued
+                    && required != page.continued
+                {
+                    return Err(invalid("Invalid Ogg packet continuation at a join"));
                 }
                 // What:
                 //     `Some(page.laces.last() == Some(&u8::MAX))` stores whether the last lace is a full 255-byte segment.

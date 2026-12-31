@@ -202,10 +202,10 @@ impl<R: Read + Seek> Playback<R> {
         // if (this.duration !== undefined && this.duration !== Number(last.granule))
         //   throw invalid("Ogg FLAC final granule disagrees with STREAMINFO");
         // ```
-        if let Some(length) = self.duration {
-            if length != last.granule {
-                return Err(invalid("Ogg FLAC final granule disagrees with STREAMINFO"));
-            }
+        if let Some(length) = self.duration
+            && length != last.granule
+        {
+            return Err(invalid("Ogg FLAC final granule disagrees with STREAMINFO"));
         }
         // What:
         //     `self.duration = Some(last.granule)` stores the verified final granule as the duration,
@@ -342,11 +342,11 @@ impl<R: Read + Seek> Playback<R> {
         // ```ts
         // if (this.duration !== undefined && target >= this.duration) { this.cursor = this.packets.length; return; }
         // ```
-        if let Some(end) = self.duration {
-            if target >= end {
-                self.cursor = self.packets.len();
-                return Ok(());
-            }
+        if let Some(end) = self.duration
+            && target >= end
+        {
+            self.cursor = self.packets.len();
+            return Ok(());
         }
         // What:
         //     `self.packets.first()` returns `Option<&Packet>` for the first cached packet;
