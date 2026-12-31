@@ -61,6 +61,38 @@ fn reported_loop_over_all() {
     items.iter().for_each(|x| total += x);
 }
 
+fn reported_map_before_collect() {
+    let values = [1u16, 2, 3];
+    let setting = 2i32;
+    let _: Vec<i32> = values
+        .iter()
+        // verdict: reported
+        .map(|value| i32::from(*value) + setting)
+        .collect();
+}
+
+fn reported_filter_map_before_sum() {
+    let values = [1i32, 2, 3];
+    let limit = 1i32;
+    let _: i32 = values
+        .iter()
+        // verdict: reported
+        .filter_map(|value| (*value > limit).then_some(*value))
+        .sum();
+}
+
+fn reported_flat_map_before_extend() {
+    let values = [1i32, 2];
+    let copies = 2usize;
+    let mut out: Vec<i32> = Vec::new();
+    out.extend(
+        values
+            .iter()
+            // verdict: reported
+            .flat_map(|value| std::iter::repeat(*value).take(copies)),
+    );
+}
+
 fn apply<F: FnOnce() -> usize>(f: F) -> usize {
     return f();
 }
