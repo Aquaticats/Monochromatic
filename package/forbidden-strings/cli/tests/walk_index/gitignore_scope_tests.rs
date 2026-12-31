@@ -26,10 +26,10 @@ use crate::{
 
 /// Creates a disposable directory with no `.git` entry above it.
 fn standalone_fixture(label: &str) -> PathBuf {
-    // `home_dir` reads the variable each system names the home folder with, which on Windows is not `HOME`.
-    let home: PathBuf = std::env::home_dir()
-        .expect("the test needs a home folder to place a directory outside any repository");
-    let root: PathBuf = home.join("temp").join("agent").join(format!(
+    // The empty home sits below the checkout's target folder, whose ancestors hold the checkout's `.git`.
+    // This test needs a folder outside any repository, so it names the real home instead of reading `HOME`.
+    let home: PathBuf = monochromatic_empty_home::real_home_path("temp/agent");
+    let root: PathBuf = home.join(format!(
         "fs-gitignore-{}-{}",
         label,
         std::process::id()
