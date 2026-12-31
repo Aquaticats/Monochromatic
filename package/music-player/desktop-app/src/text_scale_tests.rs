@@ -4,7 +4,7 @@
 //! and the linear ends below 103 percent and above 200 percent.
 
 /// Imports the table,
-/// its common sizes and the conversion through it.
+/// its common sizes and the conversion through it from the library's scale module.
 use crate::text_scale::{
     SP_SIZES,
     scaled_px,

@@ -69,15 +69,21 @@ fn font_sizes_in(markup: &str) -> Vec<(String, String)> {
 
 /// Says whether a value has a number of its own,
 /// also as a factor on a size from the catalog.
-/// The `/ 1px` of turning a catalog length into the number `Sp.of` takes is a unit conversion,
-/// not a size.
 fn has_a_number(value: &str) -> bool {
-    let without_unit_conversion: String = value.replace("/ 1px", "");
-    return without_unit_conversion
-        .chars()
-        .any(|character: char| -> bool {
-            return character.is_ascii_digit();
-        });
+    return value.chars().any(|character: char| -> bool {
+        return character.is_ascii_digit();
+    });
+}
+
+/// Says whether a font size value passes a catalog value through the system scale table `Sp.of`.
+/// Why:
+/// `Sp.of` takes a number,
+/// so a catalog length is divided by `1px` first;
+/// that unit conversion is the only number the value may hold.
+fn is_a_catalog_size_through_sp(value: &str) -> bool {
+    return value.starts_with("Sp.of(")
+        && value.ends_with(" / 1px)")
+        && !has_a_number(&value[6..value.len() - 7]);
 }
 
 /// No markup file outside the catalog types in a font size.
@@ -99,7 +105,7 @@ fn no_font_size_is_typed_in_outside_the_catalog() {
         let markup: String = std::fs::read_to_string(&path).expect("the markup file reads");
         for (name, value) in font_sizes_in(&markup) {
             sizes_read += 1;
-            if has_a_number(&value) {
+            if has_a_number(&value) && !is_a_catalog_size_through_sp(&value) {
                 typed_in.push(format!("{file}: {name}: {value}"));
             }
         }
@@ -142,5 +148,11 @@ fn the_reading_tells_a_typed_size_from_one_of_the_catalog() {
         "Rectangle { height: 18px; }",
     ] {
         assert!(!typed(markup), "{markup}");
+    }
+    for markup in [
+        "Text { font-size: Sp.of(13 / 1px); }",
+        "Text { font-size: Sp.of(TextSize.pane-title * 1.5 / 1px); }",
+    ] {
+        assert!(typed(markup), "{markup}");
     }
 }
