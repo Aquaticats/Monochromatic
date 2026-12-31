@@ -262,3 +262,39 @@ pub(super) fn decode<const THREE: bool>(
     }
     return Ok(());
 }
+
+/// Decode one QuickTime IMA block from a Core Audio Format file.
+/// FFmpeg n9.1 libavcodec/adpcm.c ADPCM_IMA_QT describes the big-endian
+/// preamble and low nibble first.
+/// Retain the old player's independent
+/// block predictors and single rounding so a random seek reproduces playback.
+pub(crate) fn quicktime(
+    bytes: &[u8],
+    channels: u16,
+) -> io::Result<Vec<f32>> {
+    // Two header bytes and 32 pairs of residuals per channel.
+    const BLOCK: usize = 34;
+    const FRAMES: usize = 64;
+    let width = usize::from(channels);
+    if !matches!(width, 1 | 2) || bytes.len() != width * BLOCK {
+        return Err(Error::new(
+            ErrorKind::InvalidData,
+            "invalid QuickTime IMA block",
+        ));
+    }
+    let mut out = vec![0.0; FRAMES * width];
+    for (lane, block) in bytes.as_chunks::<BLOCK>().0.iter().enumerate() {
+        let prefix = i16::from_be_bytes([block[0], block[1]]);
+        // The upper nine bits hold a signed predictor, the lower seven an index.
+        let mut state = Channel {
+            predictor: i32::from(prefix & !0x7f),
+            index: i32::from(prefix & 0x7f).min((STEPS.len() - 1) as i32),
+        };
+        for (pair, &byte) in block[2..].iter().enumerate() {
+            let at = lane + 2 * pair * width;
+            out[at] = state.four(byte);
+            out[at + width] = state.four(byte >> 4);
+        }
+    }
+    return Ok(out);
+}
