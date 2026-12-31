@@ -37,12 +37,6 @@ import {
 //region Constants
 
 /**
- Environment variable of the built command that names the addresses a host name
- has, for the speed case whose four dead addresses no system name gives.
- */
-const ADDRESSES_ENV = 'MVM_HOST_ADDRESSES';
-
-/**
  Alias the last-address case asks.
  */
 const LAST_ADDRESS_ALIAS = 'reach-last-address';
@@ -418,7 +412,7 @@ await describe({
           return call.opensConnection === true;
         },);
         expect(opener?.hostName,).toBe('127.0.0.1',);
-        expect(opener?.hostKeyAlias,).toBe(LAST_ADDRESS_ALIAS,);
+        expect(opener?.hostKeyAlias,).toBe(`[localhost]:${String(listener.port,)}`,);
         expect(listener.connections(),).toBeGreaterThan(0,);
       },
       timeout: 30_000,
@@ -464,7 +458,7 @@ await describe({
           return call.opensConnection === true;
         },);
         expect(opener?.hostName,).toBe('::1',);
-        expect(opener?.hostKeyAlias,).toBe(FIRST_ADDRESS_REFUSES_ALIAS,);
+        expect(opener?.hostKeyAlias,).toBe(`[localhost]:${String(listener.port,)}`,);
         expect(listener.connections(),).toBeGreaterThan(0,);
       },
       timeout: 30_000,
@@ -600,6 +594,7 @@ await describe({
           return (call.alias === PLAIN_ALIAS) && (call.opensConnection === true);
         },);
         expect(plainOpener?.hostName,).toBe('127.0.0.1',);
+        expect(plainOpener?.hostKeyAlias,).toBe(`[localhost]:${String(listener.port,)}`,);
       },
       timeout: 30_000,
     },),
@@ -693,21 +688,12 @@ await describe({
             },
           },);
           /**
-           Environment of both arms, naming the four dead addresses
-           `localhost` has in this case.
+           Environment of both arms.
            */
           // oxlint-disable-next-line no-await-in-loop -- one round's environment is written before its arms
           const env = await testEnv({
             alias: deadAlias,
-            env: {
-              MVM_HOST_COMMAND_TIMEOUT_MS: '8000',
-              [ADDRESSES_ENV]: JSON.stringify({
-                localhost: [
-                  ...FOUR_DEAD_ADDRESSES,
-                  LIVING_LOOPBACK_ADDRESS,
-                ],
-              },),
-            },
+            env: { MVM_HOST_COMMAND_TIMEOUT_MS: '8000', },
             state,
           },);
           /**
