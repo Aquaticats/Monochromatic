@@ -341,10 +341,14 @@ fn payload<'input>(
 ///     `unsync: bool` tells `payload` whether the tag-level unsynchronisation flag is set.
 ///     `remaining: &mut usize` is the shared decompression budget.
 ///     `context: &mut C` is the caller's mutable state passed through unchanged.
-///     `emit: fn(&mut C, &str, &[u8], &mut usize)` is a named function called for each readable frame with the context,
+///     `emit: impl FnMut(&mut C, &str, &[u8], &mut usize)` is a named function called for each readable frame with the context,
 ///     the frame key,
 ///     decoded bytes and the budget.
-///     It returns nothing.
+///     It returns nothing,
+///     and it is not a closure.
+///     The caller's named function inlines into this loop.
+///     Its siblings are a function pointer and a boxed trait object;
+///     this bound keeps the call direct and avoids a heap allocation.
 /// Why:
 ///     One framing loop serves both whole-tag frames and the nested frames inside a CHAP chapter,
 ///     while the two callers do different things with each frame.
@@ -379,7 +383,7 @@ fn frames<C>(
     unsync: bool,
     remaining: &mut usize,
     context: &mut C,
-    emit: fn(&mut C, &str, &[u8], &mut usize),
+    mut emit: impl FnMut(&mut C, &str, &[u8], &mut usize),
 ) {
     // v2.2 uses a three-byte ID and six-byte header; v2.3 and v2.4 use four and ten.
     let (id_bytes, header) = if version == 2 { (3, 6) } else { (4, 10) };

@@ -432,14 +432,8 @@ fn collect_title(
 ///   const [, body] = split(0, data);
 ///   const [positions, subframes] = splitAt(body, 16) ?? return;
 ///   const start = readU32BE(positions, 0);
-///   let title: string | undefined;
-///   frames(version, subframes, false, budget, (key, bytes) => {
-///     if (key === 'TIT2' && title === undefined) {
-///       const [encoding, value] = splitFirst(bytes);
-///       const name = text(encoding, value, false);
-///       if (name !== '') title = name;
-///     }
-///   });
+///   const title: { value?: string } = {};
+///   frames(version, subframes, false, budget, title, collectTitle);
 ///   facts.chapters.push({ startSecs: start / 1000, title });
 /// }
 /// ```
