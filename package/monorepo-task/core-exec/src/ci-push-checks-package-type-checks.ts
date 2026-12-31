@@ -47,6 +47,12 @@ const CARGO_RUNNABLE = '//:cargo';
 const COMPILER_RUNNABLE = '//:tsrs';
 
 /**
+ The end of the word that names the compiler's wrapper by its file, as a target does that checks single files without the
+ shared compiler options. Such a run writes no file, so it prints no line about one.
+ */
+const COMPILER_WRAPPER_FILE = '/tsrs-filter.ts';
+
+/**
  The file that says which files the compiler reads for one package.
  */
 export const PACKAGE_TSCONFIG_NAME = 'tsconfig.json';
@@ -150,8 +156,13 @@ function compilersReachedBy({
     return target.runsCompilerWrapper;
   },);
   return {
-    typescript: wrapper || reached.some(function compiles(target: BuildTarget,): boolean {
-      return target.runnable === COMPILER_RUNNABLE;
+    typescript: wrapper || reached.some(function compiles({
+      args,
+      runnable,
+    }: BuildTarget,): boolean {
+      return (runnable === COMPILER_RUNNABLE) || args.some(function namesTheWrapper(word: string,): boolean {
+        return word.endsWith(COMPILER_WRAPPER_FILE,);
+      },);
     },),
     wrapper,
     cargo: reached.some(function runsCargo(target: BuildTarget,): boolean {
