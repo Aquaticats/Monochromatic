@@ -1466,8 +1466,12 @@ These follow D214 and the rules above:
   `Cell`,
   `Info`) are a proposed shape;
   they may be renamed without changing the one-composable-per-component rule.
-- The slow-list audit on the emulator remains open and is not claimed here;
-  the frame cost of the generated list stays a separate measurement.
+- The slow-list audit on the emulator remains open and is not claimed here:
+  the trial's `SongList.kt` built only rows in view
+  (`built_count` from pane height and `first_row` from the scroll position),
+  so rows kept alive was not the cause
+  (corrected on 2026-12-31T14:50:03-05:00);
+  why its frames took longer is still unknown and belongs to the separate measurement.
 
 ## What was checked and by whom
 
