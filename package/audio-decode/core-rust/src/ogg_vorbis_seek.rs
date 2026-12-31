@@ -615,33 +615,22 @@ impl<R: Read + Seek> Playback<R> {
             }
         }
         // What:
-        //     `cursor` is the index of the first cached packet whose
-        //     `start + frames` is greater than the target, found by scanning in order.
-        //     `packet.start` is `u64`, `u64::from(packet.frames)` widens its `u32` count,
-        //     and `packet.start + ...` is the frame just past that packet.
+        //     `partition_point` is a binary search over a list whose front part answers `true` and whose rest `false`.
+        //     It returns the index where the answer changes, which is the length of the list when every packet says `true`.
+        //     `|packet| { ... }` is a function without a name that takes one packet and answers for it.
+        //     `packet.start` is a `u64`, and `u64::from(packet.frames)` widens the `u32` count so that the two can be added.
         // Why:
-        //     The target lies either in this packet or after it; the scan keeps only
-        //     packets whose range starts at or before the target.
+        //     The packets stand in playing order, so those that end at or before the target are all in front,
+        //     and the first one after them holds the target.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // let cursor = 0;
-        // while (cursor < this.packets.length
-        //        && this.packets[cursor].start + BigInt(this.packets[cursor].frames) <= target) {
-        //   cursor++;
-        // }
+        // const found = this.packets.findIndex((packet) => packet.start + BigInt(packet.frames) > target);
+        // const cursor = found === -1 ? this.packets.length : found;
         // ```
-        let mut cursor = 0;
-        while cursor < self.packets.len() {
-            // Borrow the candidate packet read-only to test its frame range.
-            let packet = &self.packets[cursor];
-            // Stop at the first packet that extends past the target.
-            if packet.start + u64::from(packet.frames) > target {
-                break;
-            }
-            // This packet ends at or before the target, so try the next one.
-            cursor += 1;
-        }
+        let cursor = self.packets.partition_point(|packet| {
+            return packet.start + u64::from(packet.frames) <= target;
+        });
         // Store the first packet that contains or follows the target.
         self.cursor = cursor;
         // What:
