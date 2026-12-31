@@ -8,6 +8,13 @@
  */
 
 export {
+  giveTheSdkItsNdk,
+  highestNdkIn,
+  MACHINE_RELEASES_ADDRESS,
+  ndkOfMachineList,
+  newestMachineListOf,
+} from './android-ndk-highest-on-github.ts';
+export {
   decodedXmlText,
   xmlTagsOf,
   type XmlTag,
