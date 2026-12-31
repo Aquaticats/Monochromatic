@@ -664,6 +664,7 @@ name = "git-policy-cli-container-tests"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "monochromatic-fs-path",
  "monochromatic-git-policy-cli",
  "monochromatic-javascript-text",
  "monochromatic-mutation-test-cli-cargo-mutants",
@@ -1488,6 +1489,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-fs-path"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-git-policy-cli"
 version = "0.6.1-alpha.153"
 dependencies = [
@@ -1556,6 +1561,7 @@ name = "monochromatic-mutation-test-cli-cargo-mutants"
 version = "0.0.0"
 dependencies = [
  "clap",
+ "monochromatic-fs-path",
  "monochromatic-javascript-text",
  "monochromatic-starting-and-watching-programs",
  "rustix",

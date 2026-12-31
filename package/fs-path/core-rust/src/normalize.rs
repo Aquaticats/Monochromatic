@@ -347,9 +347,9 @@ pub fn normalize_bytes(path: &[u8]) -> Vec<u8> {
             return b"./".to_vec();
         }
         NormalizedShape::Segments {
-            absolute,
-            trailing_separator,
-            segments,
+            absolute: keep_leading_slash,
+            trailing_separator: keep_trailing_slash,
+            segments: kept_segments,
         } => {
             // What: `result` is the owned byte vector this function answers.
             // Why:  Each kept segment is appended with one slash between segments.
@@ -359,7 +359,7 @@ pub fn normalize_bytes(path: &[u8]) -> Vec<u8> {
             // const result = Buffer.alloc(0);
             // ```
             let mut result: Vec<u8> = Vec::new();
-            if absolute {
+            if keep_leading_slash {
                 // What: `result.push(b'/')` writes the leading separator.
                 // Why:  An absolute path's answer begins with `/`.
                 //
@@ -369,7 +369,7 @@ pub fn normalize_bytes(path: &[u8]) -> Vec<u8> {
                 // ```
                 result.push(b'/');
             }
-            for (index, segment) in segments.iter().enumerate() {
+            for (index, segment) in kept_segments.iter().enumerate() {
                 if index > 0 {
                     // What: `result.push(b'/')` separates two kept segments.
                     // Why:  Node writes one separator between segments.
@@ -389,7 +389,7 @@ pub fn normalize_bytes(path: &[u8]) -> Vec<u8> {
                 // ```
                 result.extend_from_slice(segment);
             }
-            if trailing_separator {
+            if keep_trailing_slash {
                 // What: `result.push(b'/')` restores the input's trailing slash.
                 // Why:  Node's normalize keeps one trailing slash.
                 //
@@ -471,18 +471,18 @@ pub fn normalize(path: &str) -> String {
             return String::from("./");
         }
         NormalizedShape::Segments {
-            absolute,
-            trailing_separator,
-            segments,
+            absolute: keep_leading_slash,
+            trailing_separator: keep_trailing_slash,
+            segments: kept_segments,
         } => {
-            // What: `segments.join("/")` joins the kept segments with one slash.
+            // What: `kept_segments.join("/")` joins the kept segments with one slash.
             // Why:  Node writes one separator between kept segments.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // const body = segments.join('/');
             // ```
-            let body: String = segments.join("/");
+            let body: String = kept_segments.join("/");
             // What: `result` is the owned normalized text.
             // Why:  The leading and trailing slash are added around the joined body.
             //
@@ -491,7 +491,7 @@ pub fn normalize(path: &str) -> String {
             // let result = '';
             // ```
             let mut result: String = String::new();
-            if absolute {
+            if keep_leading_slash {
                 // What: `result.push('/')` writes the leading slash.
                 // Why:  An absolute path's answer starts with `/`.
                 //
@@ -509,7 +509,7 @@ pub fn normalize(path: &str) -> String {
             // result += body;
             // ```
             result.push_str(body.as_str());
-            if trailing_separator {
+            if keep_trailing_slash {
                 // What: `result.push('/')` restores one trailing slash.
                 // Why:  Node keeps a trailing slash the input had.
                 //
