@@ -293,33 +293,31 @@ pub(crate) fn track_rows_with_lines(
     rows: &[crate::ui_screen_rows::ListRow],
     lines: &[crate::ui_screen_scroll::RowLines],
 ) -> Vec<TrackListRow> {
-    return rows
-        .iter()
-        .enumerate()
-        .map(|(index, row)| {
-            // What:
-            // `row_lines` is the measured lines of this row, or the default when a row was not measured.
-            // Why:
-            // every drawn row carries the cut flags of its own measured lines.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const rowLines = lines[index] ?? { title: 1, supporting: 0, titleCut: false, supportingCut: false };
-            // ```
-            let row_lines: crate::ui_screen_scroll::RowLines =
-                lines.get(index).copied().unwrap_or_default();
-            return TrackListRow {
-                kind: row.kind,
-                title: SharedString::from(row.title.as_str()),
-                supporting: SharedString::from(row.supporting.as_str()),
-                current: row.current,
-                index: row.index,
-                title_wrapped: row_lines.title > 1,
-                title_cut: row_lines.title_cut,
-                supporting_cut: row_lines.supporting_cut,
-            };
-        })
-        .collect();
+    let mut out: Vec<TrackListRow> = Vec::with_capacity(rows.len());
+    for (index, row) in rows.iter().enumerate() {
+        // What:
+        // `row_lines` is the measured lines of this row, or the default when a row was not measured.
+        // Why:
+        // every drawn row carries the cut flags of its own measured lines.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const rowLines = lines[index] ?? { title: 1, supporting: 0, titleCut: false, supportingCut: false };
+        // ```
+        let row_lines: crate::ui_screen_scroll::RowLines =
+            lines.get(index).copied().unwrap_or_default();
+        out.push(TrackListRow {
+            kind: row.kind,
+            title: SharedString::from(row.title.as_str()),
+            supporting: SharedString::from(row.supporting.as_str()),
+            current: row.current,
+            index: row.index,
+            title_wrapped: row_lines.title > 1,
+            title_cut: row_lines.title_cut,
+            supporting_cut: row_lines.supporting_cut,
+        });
+    }
+    return out;
 }
 
 /// What:

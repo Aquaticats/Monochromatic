@@ -91,6 +91,18 @@ pub struct RowLines {
 }
 
 /// What:
+/// `track_title_size_px` reads the track title size setting from the screen state.
+/// Why:
+/// the title line height follows the chosen track title size.
+fn track_title_size_px(state: &ScreenState) -> f32 {
+    return f32::from(
+        state
+            .text_sizes
+            .get(music_player::text_size::TextElement::TrackTitle),
+    );
+}
+
+/// What:
 /// `track_text_metrics` gives the track list's text sizes and line heights at the current scale and setting.
 /// Why:
 /// the Rust row measurement and `ui/tracks.slint` must start from one size table and one title size.
@@ -102,13 +114,7 @@ pub struct RowLines {
 pub fn track_text_metrics() -> TrackTextMetrics {
     let factor: f32 = crate::ui_text_scale::factor();
     let table: [f32; 9] = music_player::text_scale::table_for_factor(factor);
-    let title_px: f32 = crate::ui_screen::read_state(|state| {
-        return f32::from(
-            state
-                .text_sizes
-                .get(music_player::text_size::TextElement::TrackTitle),
-        );
-    });
+    let title_px: f32 = crate::ui_screen::read_state(track_title_size_px);
     // The title size after the system table, as `Sp.of(TextSize.track-title / 1px)` is in the markup.
     let title_size: f32 = music_player::text_scale::scaled_px(title_px, &table);
     // The caption and subfolder name sizes, the fixed 12 and 14 pixel base sizes of `Theme`.

@@ -73,6 +73,14 @@ pub(crate) fn reset_factor() {
 }
 
 /// What:
+/// `shown_rows` copies the last projected track rows from the screen state.
+/// Why:
+/// a text scale change measures those rows again and keeps the top one in view.
+fn shown_rows(state: &crate::ui_screen_view::ScreenState) -> Vec<crate::ui_screen_rows::ListRow> {
+    return state.shown_rows.clone();
+}
+
+/// What:
 /// `set_text_scale` stores `text_scale` as the UI-thread factor and writes its table into `Sp.to`.
 /// Why:
 /// the running app calls it once with 100 percent,
@@ -97,9 +105,7 @@ pub(crate) fn set_text_scale(
     // Why:
     // the row heights grow with the scale, so keeping the same pixel scroll offset would bring another row to
     // the top; remembering the row and scrolling to its new top keeps what the listener was looking at.
-    let rows: Vec<crate::ui_screen_rows::ListRow> = crate::ui_screen::read_state(|state| {
-        return state.shown_rows.clone();
-    });
+    let rows: Vec<crate::ui_screen_rows::ListRow> = crate::ui_screen::read_state(shown_rows);
     let top_row: Option<usize> = if previous_factor != text_scale && !rows.is_empty() {
         let offset: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
         let old_tops: Vec<f32> = crate::ui_lists::published_tops();

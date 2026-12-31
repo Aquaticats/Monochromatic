@@ -320,6 +320,19 @@ fn recompute_geometry(
 }
 
 /// What:
+/// `current_row_position` finds the shown row that is the playing row.
+/// Why:
+/// the bold title width belongs to that one row.
+fn current_row_position(rows: &[ListRow]) -> Option<usize> {
+    for (index, row) in rows.iter().enumerate() {
+        if row.current {
+            return Some(index);
+        }
+    }
+    return None;
+}
+
+/// What:
 /// `estimate_row_widths` gives a row's rough widths from the lengths of its texts.
 /// Why:
 /// a large list shows its first frame with these estimates before exact shaping fills them in.
@@ -440,20 +453,23 @@ fn update_widths(
             stored.exact_widths[index] = true;
         }
     }
-    let current_position: Option<usize> = rows.iter().position(|row| return row.current);
+    let current_position: Option<usize> = current_row_position(rows);
     match current_position {
         Some(index) => {
             let row: &ListRow = &rows[index];
-            let title_changed: bool =
-                match previous_rows.and_then(|previous| return previous.get(index)) {
-                    Some(old_row) => old_row.kind != row.kind || old_row.title != row.title,
-                    None => false,
-                };
+            let previous_row: Option<&ListRow> = match previous_rows {
+                Some(previous) => previous.get(index),
+                None => None,
+            };
+            let title_changed: bool = match previous_row {
+                Some(old_row) => old_row.kind != row.kind || old_row.title != row.title,
+                None => false,
+            };
             let reusable: bool = stored.style == Some(style)
                 && !style_changed
                 && !length_changed
                 && !title_changed
-                && stored.bold_title.is_some_and(|bold| return bold.row == index);
+                && matches!(stored.bold_title, Some(bold) if bold.row == index);
             if !reusable {
                 let measurer: &mut TrackLineMeasurer =
                     measurer_slot.get_or_insert_with(TrackLineMeasurer::new);

@@ -16,9 +16,12 @@ use std::borrow::Cow;
 
 /// Reaches the window's Slint font context without creating a platform.
 use i_slint_core::context::with_existing_context;
-/// Imports the font request and logical length types Slint passes to text shaping.
+/// Imports the font request Slint passes to text shaping.
 use i_slint_core::graphics::FontRequest;
+/// Imports the logical length type a font size is carried in.
 use i_slint_core::lengths::LogicalLength;
+/// Imports the Slint context type through which the window fonts are reached.
+use i_slint_core::context::SlintContext;
 /// Imports the shared Parley font context and text layout types Slint draws with.
 use i_slint_core::textlayout::sharedparley::{
     self,
@@ -163,8 +166,16 @@ fn natural_line_px(
     // Slint reports the line height of a one-line text with the natural factor as a logical length.
     let mut wrapper: sharedparley::FontContext =
         sharedparley::FontContext::new(font_context.clone());
-    return sharedparley::text_line_height(&mut wrapper, &request, None)
-        .map(|line| return line.get());
+    let line = sharedparley::text_line_height(&mut wrapper, &request, None)?;
+    return Some(line.get());
+}
+
+/// What:
+/// `clone_font_context` copies the window's Parley font context from Slint's context.
+/// Why:
+/// the measuring context outlives the callback that lends it.
+fn clone_font_context(context: &SlintContext) -> parley::FontContext {
+    return context.font_context().borrow().inner.clone();
 }
 
 /// What:
@@ -262,9 +273,7 @@ impl TrackLineMeasurer {
     /// Why:
     /// the measured widths and line breaks must come from the same fonts Slint draws with.
     pub(crate) fn new() -> TrackLineMeasurer {
-        let fonts: Option<parley::FontContext> = match with_existing_context(|context| {
-            return context.font_context().borrow().inner.clone();
-        }) {
+        let fonts: Option<parley::FontContext> = match with_existing_context(clone_font_context) {
             Ok(context) => Some(context),
             Err(error) => {
                 tracing::warn!(%error, "no font context, so track names are measured as one line");
@@ -386,7 +395,7 @@ pub(crate) fn estimate_width(
     if text.is_empty() {
         return 0.0;
     }
-    if text.bytes().any(|byte| return byte == b'\n' || byte == b'\r') {
+    if text.contains('\n') || text.contains('\r') {
         return f32::INFINITY;
     }
     let count: f32 = text.chars().count() as f32;
