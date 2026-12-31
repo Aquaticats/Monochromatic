@@ -118,6 +118,17 @@ use tracing::info;
 /// const code = run(parseArgs(argv));
 /// ```
 pub fn run(config: Config) -> Result<i32> {
+    // What:     Resolve the chosen input method's programs before any display or event loop.
+    // Why:      A missing fcitx or Pinyin fails with one sentence and starts nothing,
+    //           not even a window or a backend.
+    let input_method_programs = match config.input_method {
+        Some(choice) => Some((
+            choice,
+            crate::input_method_environment::find_programs(choice).map_err(anyhow::Error::msg)?,
+        )),
+        None => None,
+    };
+
     // What:     `let mut event_loop: EventLoop<Compositor> = EventLoop::try_new()
     //           .context("creating the calloop event loop")?;`. Creates the loop whose
     //           shared data type is `Compositor`. `mut` because sources are registered
@@ -198,11 +209,37 @@ pub fn run(config: Config) -> Result<i32> {
     // Why:      Stop the loop when the hosted client exits.
     register_exit_poll(&loop_handle);
 
+    // What:     Make the private HOME and XDG folders before the bus starts.
+    // Why:      D-Bus activation needs the service entry to carry those folders.
+    let mut input_method_environment = match input_method_programs.as_ref() {
+        Some((choice, _programs)) => {
+            let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR")
+                .map(std::path::PathBuf::from)
+                .context(
+                    "XDG_RUNTIME_DIR is not set; the input method's private folders need the per-user runtime directory",
+                )?;
+            Some(
+                crate::input_method_environment::create_environment(&runtime_directory, *choice)
+                    .map_err(anyhow::Error::msg)?,
+            )
+        }
+        None => None,
+    };
+
     // What:     `let private_bus = if ... { Some(Arc::new(PrivateBus::start()?)) } else { None };`.
     //           Starts one private session bus when either option needs one.
     // Why:      The appearance portal and the taskbar listener share this bus,
     //           so the compositor starts only one `dbus-daemon`.
-    let private_bus = if config.color_scheme.is_some()
+    let private_bus = if let (Some((_choice, programs)), Some(environment)) = (
+        input_method_programs.as_ref(),
+        input_method_environment.as_ref(),
+    ) {
+        let exec_line = crate::input_method::fcitx_service_exec(environment, programs);
+        Some(Arc::new(
+            PrivateBus::start_with_fcitx_service(&exec_line)
+                .context("starting the private session bus for the input method")?,
+        ))
+    } else if config.color_scheme.is_some()
         || config.accent_color.is_some()
         || config.launcher_log
         || config.accessibility
@@ -282,6 +319,31 @@ pub fn run(config: Config) -> Result<i32> {
     state.private_bus = private_bus;
     state.launcher = launcher;
 
+    // What:     Register the text-input-v3 globals and start fcitx beside the hosted program.
+    // Why:      The globals must exist before fcitx connects, and the private bus and folders
+    //           keep the owner's fcitx session untouched.
+    if let Some((choice, programs)) = input_method_programs.as_ref() {
+        state.enable_input_method();
+        let bus = state
+            .private_bus
+            .as_ref()
+            .context("the private session bus is missing for the input method")?;
+        let environment = input_method_environment
+            .take()
+            .context("the private input method environment is missing")?;
+        let socket_name = state.socket_name.to_string_lossy().into_owned();
+        let session = crate::input_method::start(
+            *choice,
+            programs,
+            environment,
+            bus,
+            &socket_name,
+            &state.display_handle,
+        )
+        .context("starting the input method")?;
+        state.input_method = Some(session);
+    }
+
     if config.screen_reader.is_some() {
         let accessibility = state
             .a11y
@@ -344,14 +406,18 @@ pub fn run(config: Config) -> Result<i32> {
         memory_max: config.app_memory_max.clone(),
         tasks_max: config.app_tasks_max,
     };
-    if config.screen_reader.is_some() {
+    if config.screen_reader.is_some() || config.input_method.is_some() {
         state.pending_hosted_child = Some(crate::screen_reader_startup::PendingHostedChild {
             command: config.child_command.clone(),
             isolation,
             session_bus_address: private_bus_address,
             accessibility_bus_address,
         });
-        crate::screen_reader_startup::register(&loop_handle);
+        if config.screen_reader.is_some() {
+            crate::screen_reader_startup::register(&loop_handle);
+        } else {
+            crate::input_method_startup::register(&loop_handle);
+        }
     } else {
         spawn_child(
             &mut state,
