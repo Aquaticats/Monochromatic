@@ -126,7 +126,7 @@ await describe({
             .map(function overrideLine([name, target,],): string {
               return `  '${name}': '${target}'\n`;
             },)
-            .join('',)}storeDir: ${'${HOME}'}/.local/share/pnpm/store\n`,
+            .join('',)}storeDir: \${HOME}/.local/share/pnpm/store\n`,
         );
         await spawn(
           'pnpm',
