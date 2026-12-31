@@ -503,9 +503,9 @@ fn only_a_path_below_the_document_portal_is_a_chosen_folders_song() {
     assert!(!flatpak_home_trash::lies_below_document_portal(Path::new(
         "/run/flatpak/doc"
     )));
-    assert!(!flatpak_home_trash::lies_below_document_portal(
-        Path::new("/run/flatpak/documents/abc123/a.flac")
-    ));
+    assert!(!flatpak_home_trash::lies_below_document_portal(Path::new(
+        "/run/flatpak/documents/abc123/a.flac"
+    )));
     let runtime = std::env::var_os("XDG_RUNTIME_DIR").expect("XDG_RUNTIME_DIR is set");
     let doc = Path::new(&runtime).join("doc");
     assert!(flatpak_home_trash::lies_below_document_portal(

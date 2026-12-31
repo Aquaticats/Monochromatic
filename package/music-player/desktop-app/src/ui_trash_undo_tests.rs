@@ -141,7 +141,7 @@ impl Trash for ChosenFolderTrash {
         let failure = monochromatic_trash_and_put_back::MoveFailure::ChosenFolder;
         return Err(crate::ui_files::FileActionError::Trash(
             crate::ui_files::move_sentence(
-                crate::system_trash_name::THIS_SYSTEM,
+                music_player::system_trash_name::THIS_SYSTEM,
                 &name,
                 &failure,
             ),
@@ -388,7 +388,7 @@ fn deleting_a_song_of_a_chosen_folder_says_to_choose_music_or_put_it_there() {
     press(&player.app, ShortcutAction::RowTrash);
     let failure = monochromatic_trash_and_put_back::MoveFailure::ChosenFolder;
     let expected = crate::ui_files::move_sentence(
-        crate::system_trash_name::THIS_SYSTEM,
+        music_player::system_trash_name::THIS_SYSTEM,
         "02 Harbor.wav",
         &failure,
     );

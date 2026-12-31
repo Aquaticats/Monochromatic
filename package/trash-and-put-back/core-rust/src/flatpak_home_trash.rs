@@ -140,8 +140,8 @@ pub(crate) fn lies_below_document_portal(path: &Path) -> bool {
     // ```ts
     // const inFlatpak = path.startsWith('/run/flatpak/doc/');
     // ```
-    let in_flatpak: bool = path.starts_with("/run/flatpak/doc")
-        && path != Path::new("/run/flatpak/doc");
+    let in_flatpak: bool =
+        path.starts_with("/run/flatpak/doc") && path != Path::new("/run/flatpak/doc");
     if in_flatpak {
         return true;
     }

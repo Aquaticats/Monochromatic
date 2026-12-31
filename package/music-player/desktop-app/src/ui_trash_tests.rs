@@ -727,11 +727,13 @@ fn a_chosen_folders_song_still_offers_the_trash() {
         println!("no runtime folder here, so no chosen folder can be lent");
         return;
     };
-    let song: PathBuf = PathBuf::from(runtime)
-        .join("doc/1a2b3c4d/Chosen Tunes/01 Morning.flac");
+    let song: PathBuf = PathBuf::from(runtime).join("doc/1a2b3c4d/Chosen Tunes/01 Morning.flac");
     let (app, _host) = crate::ui_test_support::fresh_window_at(850.0, 900.0);
     crate::ui_screen::apply_update(&app, &Update::Library(vec![song.clone()].into()));
-    crate::ui_screen::apply_update(&app, &Update::Queue(vec!["01 Morning.flac".to_string()].into()));
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::Queue(vec!["01 Morning.flac".to_string()].into()),
+    );
     crate::ui_test_support::settle();
     app.invoke_menu_request(0);
     crate::ui_test_support::settle();

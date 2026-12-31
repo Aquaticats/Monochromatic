@@ -577,10 +577,7 @@ fn a_chosen_folders_songs_are_not_lent_songs() {
     let runtime = PathBuf::from("/run/user/1000");
     let folder = runtime.join("doc").join("abc123").join("Chosen Tunes");
     let song = folder.join("01 Morning.flac");
-    assert!(!has_lent_song(
-        std::slice::from_ref(&song),
-        Some(&runtime)
-    ));
+    assert!(!has_lent_song(std::slice::from_ref(&song), Some(&runtime)));
     assert!(!has_lent_song(
         std::slice::from_ref(&folder),
         Some(&runtime)
