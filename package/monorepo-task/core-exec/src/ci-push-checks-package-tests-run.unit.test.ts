@@ -41,6 +41,11 @@ import {
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
 
 /**
+ How many bytes one gibibyte holds.
+ */
+const GIBIBYTE = 1_024 ** 3;
+
+/**
  What stands before the number of the process that a program under test started.
  */
 const HOLDER_MARK = 'holder ';
@@ -864,19 +869,19 @@ await describe({
             expect(
               await mostAtOnce(
                 4,
-                16 * 1024 ** 3,
+                16 * GIBIBYTE,
               ),
             ).toBe(2,);
             expect(
               await mostAtOnce(
                 16,
-                4 * 1024 ** 3,
+                4 * GIBIBYTE,
               ),
             ).toBe(1,);
             expect(
               await mostAtOnce(
                 16,
-                32 * 1024 ** 3,
+                32 * GIBIBYTE,
               ),
             ).toBe(8,);
           },
@@ -908,15 +913,6 @@ await describe({
              Releases both stand-in test runs.
              */
             const gate = Promise.withResolvers<void>();
-            /**
-             Resolves when both packages have started.
-             */
-            const bothStarted = Promise.withResolvers<void>();
-            void bothStarted.promise.then(function note(): void {
-              groupsWhileRunning = printed.filter(function isGroup(line: string,): boolean {
-                return line.startsWith('::group::',);
-              },).length;
-            },);
             // A machine that runs one package at a time starts only one, so a bound ends the wait and the checks fail.
             const bound = setTimeout(gate.resolve, 200,);
             /**
@@ -929,20 +925,22 @@ await describe({
               ],
               cwd: '/nowhere',
               processors: 4,
-              totalMemoryBytes: 16 * 1024 ** 3,
+              totalMemoryBytes: 16 * GIBIBYTE,
               needsOf: needsFrom({},),
               runTest: async function test(request) {
+                const { folder, } = request;
                 /**
                  Where the stand-in run writes its output.
                  */
-                const write = (request as {
-                  write?: (text: string) => void;
-                }).write;
-                const { folder, } = request;
+                const { write, } = request as {
+                  readonly write?: (text: string,) => void;
+                };
                 active += 1;
                 if (active === 2) {
                   overlapped = true;
-                  bothStarted.resolve();
+                  groupsWhileRunning = printed.filter(function isGroup(line: string,): boolean {
+                    return line.startsWith('::group::',);
+                  },).length;
                 }
                 write?.(`${folder} first line\n`,);
                 write?.(`${folder} second line`,);
@@ -1027,7 +1025,7 @@ await describe({
               folders: ['package/one/core',],
               cwd: '/nowhere',
               processors: 1,
-              totalMemoryBytes: 16 * 1024 ** 3,
+              totalMemoryBytes: 16 * GIBIBYTE,
               needsOf: needsFrom({},),
               runTest: async function test() {
                 return {
@@ -1048,7 +1046,7 @@ await describe({
               ],
               cwd: '/nowhere',
               processors: 4,
-              totalMemoryBytes: 16 * 1024 ** 3,
+              totalMemoryBytes: 16 * GIBIBYTE,
               needsOf: needsFrom({},),
               runTest: async function test() {
                 return {
@@ -1112,7 +1110,7 @@ await describe({
               ],
               cwd: '/nowhere',
               processors: 4,
-              totalMemoryBytes: 16 * 1024 ** 3,
+              totalMemoryBytes: 16 * GIBIBYTE,
               needsOf: needsFrom({},),
               aloneOf: function needsAlone(folder: string,): boolean {
                 return folder === 'package/alone/core';

@@ -274,7 +274,10 @@ export async function judgedRunsOf({
     /**
      What the type check left.
      */
-    const run = await tools.runTypeCheck(typeCheckTask, tools.write,);
+    const run = await tools.runTypeCheck(
+      typeCheckTask,
+      tools.write,
+    );
     earlierOutputs.push(run.output,);
     runs.push(judgedRunOf({
       run,
@@ -394,7 +397,10 @@ export async function judgedRunsOf({
     /**
      What the window test left.
      */
-    const run = await tools.runWindowTest(windowTestTask, tools.write,);
+    const run = await tools.runWindowTest(
+      windowTestTask,
+      tools.write,
+    );
     earlierOutputs.push(run.output,);
     runs.push(judgedRunOf({
       run,

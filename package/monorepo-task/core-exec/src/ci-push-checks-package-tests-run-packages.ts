@@ -26,10 +26,10 @@ import {
 import type {
   PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
+import type { NeededStepRunner, } from './ci-push-checks-needed-steps-met-once.ts';
 import {
   outcomeOf,
   packageTargetsOf,
-  type NeededStepRunner,
   type PackageTargetsReader,
   type PackageTestOutcome,
   type ShardTools,
@@ -75,7 +75,8 @@ import {
 import * as measuredTime from './ci-push-checks-measured-time.ts';
 import { packagesAtOnceOf, } from './ci-push-checks-package-tests-at-once.ts';
 import { PACKAGE_TEST_RUNS_ALONE, } from './ci-push-checks-package-tests-run-alone.data.ts';
-import type { OutputWriter, } from './ci-push-checks-package-tests-task.ts';
+import { packageTestOutputBufferOf, } from './ci-push-checks-package-tests-output-buffer.ts';
+import { packageTestTurnSchedulerOf, } from './ci-push-checks-package-tests-turn-scheduler.ts';
 import { runInBoundedPool, } from './run-in-a-bounded-pool.ts';
 
 export type { PackageTestOutcome, } from './ci-push-checks-package-tests-one-package.ts';
@@ -93,6 +94,22 @@ const MILLISECONDS_PER_SECOND = 1_000;
 const RUNS_ALONE: ReadonlySet<string> = new Set(PACKAGE_TEST_RUNS_ALONE.map(function folderOf(entry,): string {
   return entry.folder;
 },),);
+
+/**
+ Whether a package's tests need the machine alone.
+
+ @param folder - the package folder
+
+ @returns whether the list names the package
+
+ @example
+ ```ts
+ needsAlone('package/a/core'); // false
+ ```
+ */
+function needsAlone(folder: string,): boolean {
+  return RUNS_ALONE.has(folder,);
+}
 
 //endregion Constants
 
@@ -258,27 +275,11 @@ export async function testPackages({
   /**
    Whether a package's tests need the machine alone.
    */
-  const runsAlone = aloneOf ?? function needsAlone(folder: string,): boolean {
-    return RUNS_ALONE.has(folder,);
-  };
+  const runsAlone = aloneOf ?? needsAlone;
   /**
-   How many packages hold a slot now, how many wait for a turn alone, and whether one runs alone now.
+   The turns of the packages, keeping the pool's share and a package that needs the machine alone.
    */
-  const state = {
-    activeCount: 0,
-    waitingAloneCount: 0,
-    aloneRunning: false,
-  };
-  /**
-   Resolves the packages waiting for their turn to start.
-   */
-  const turnWaiters: (() => void)[] = [];
-  /**
-   Wakes every package waiting for a turn to start.
-   */
-  function wakeTurnWaiters(): void {
-    for (const resolve of turnWaiters.splice(0,)) resolve();
-  }
+  const scheduler = packageTestTurnSchedulerOf();
   /**
    The outcome of a package or part the deadline left unstarted.
 
@@ -355,57 +356,24 @@ export async function testPackages({
           files: work.files,
         }
         : {};
-      if (now() >= deadline) return notLookedAt({
-        folder,
-        partLabel,
-        partFields,
-      },);
       /**
        Whether this package must run while no other package runs.
        */
       const isAlone = runsAlone(folder,);
-      if (isAlone) state.waitingAloneCount += 1;
       /**
-       Whether this package may start now.
+       Whether this package took its turn before the deadline passed.
        */
-      const turnAllowed = isAlone
-        ? function aloneTurn(): boolean {
-          return (state.activeCount === 0) && (!state.aloneRunning);
-        }
-        : function sharedTurn(): boolean {
-          return (!state.aloneRunning) && (state.waitingAloneCount === 0);
-        };
-      /* oxlint-disable eslint/no-await-in-loop -- it waits for every running package to end before it may start. */
-      while (!turnAllowed()) {
-        /**
-         The promise that wakes this package when a running package ends.
-         */
-        const turn = Promise.withResolvers<void>();
-        turnWaiters.push(turn.resolve,);
-        await turn.promise;
-      }
-      /* oxlint-enable eslint/no-await-in-loop */
-      if (isAlone) {
-        state.waitingAloneCount -= 1;
-        if (now() >= deadline) {
-          wakeTurnWaiters();
-          return notLookedAt({
-            folder,
-            partLabel,
-            partFields,
-          },);
-        }
-        state.aloneRunning = true;
-      }
-      else if (now() >= deadline) {
-        wakeTurnWaiters();
-        return notLookedAt({
-          folder,
-          partLabel,
-          partFields,
-        },);
-      }
-      state.activeCount += 1;
+      const started = await scheduler.takeTurn({
+        isAlone,
+        deadlinePassed: function deadlinePassed(): boolean {
+          return now() >= deadline;
+        },
+      },);
+      if (!started) return notLookedAt({
+        folder,
+        partLabel,
+        partFields,
+      },);
       /**
        When this work item started.
        */
@@ -415,52 +383,19 @@ export async function testPackages({
        */
       const title = `${folder}${partLabel} (${String(at + 1,)} of ${String(shardWorks.length,)})`;
       /**
-       The complete lines of this package's output, kept apart from every other package's.
+       This package's output buffer, keeping its lines apart from every other package's.
        */
-      const buffered: string[] = [];
-      /**
-       The line that has not ended yet.
-       */
-      const pending = { text: '', };
-      /**
-       Appends raw text to this package's output.
-
-       @param text - the output text
-
-       @example
-       ```ts
-       append('a line\n');
-       ```
-       */
-      function append(text: string,): void {
-        pending.text += text;
-        /**
-         The lines between this package's line breaks.
-         */
-        const lines = pending.text.split('\n',);
-        pending.text = lines.pop() ?? '';
-        for (const line of lines) buffered.push(line,);
-      }
-      /**
-       Appends one line and its break to this package's output.
-
-       @param line - the line's text
-
-       @example
-       ```ts
-       appendLine('Passed package/a/core');
-       ```
-       */
-      function appendLine(line: string,): void {
-        append(`${line}\n`,);
-      }
+      const buffer = packageTestOutputBufferOf({
+        title,
+        print,
+      },);
       /**
        What this package runs with, its output kept in its own group.
        */
       const itemTools: ShardTools = {
         ...tools,
-        print: appendLine,
-        write: append,
+        print: buffer.print,
+        write: buffer.write,
       };
       /**
        Whether this package's group has been printed and its slot released.
@@ -477,16 +412,8 @@ export async function testPackages({
       function release(): void {
         if (released.done) return;
         released.done = true;
-        if (isAlone) state.aloneRunning = false;
-        state.activeCount -= 1;
-        if (pending.text !== '') {
-          buffered.push(pending.text,);
-          pending.text = '';
-        }
-        print(`::group::${title}`,);
-        for (const line of buffered) print(line,);
-        print('::endgroup::',);
-        wakeTurnWaiters();
+        scheduler.release(isAlone,);
+        buffer.flush();
       }
       /**
        Releases the package's slot and prints its group however its run ends.
@@ -496,7 +423,7 @@ export async function testPackages({
           release();
         },
       };
-      if (split) appendLine(`part-files ${workKeyOf(work,)} ${work.files
+      if (split) buffer.print(`part-files ${workKeyOf(work,)} ${work.files
         .join(' ',)}`,);
       /**
        What became of the package or part.

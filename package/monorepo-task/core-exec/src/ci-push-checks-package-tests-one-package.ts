@@ -18,6 +18,7 @@ import {
   type OwnBuilds,
   type PackageNeedsReader,
 } from './ci-push-checks-package-tests-builds.ts';
+import type { NeededStepRunner, } from './ci-push-checks-needed-steps-met-once.ts';
 import type { NeededStep, } from './ci-push-checks-package-tests-runner-needs.ts';
 import {
   packageUnitTestTaskOf,
@@ -162,15 +163,6 @@ export function buildRefusalOf({
     task,
   },);
 }
-
-/**
- Meets one need of a package's tests: runs a Pants task, or pulls a container image.
- */
-export type NeededStepRunner = (request: {
-  readonly step: NeededStep;
-  readonly cwd: string;
-  readonly write?: OutputWriter;
-}) => Promise<PackageTestRun>;
 
 /**
  Reads what one package's `BUILD` file declares.
@@ -372,7 +364,10 @@ export async function outcomeOf({
           /**
            What doing it left.
            */
-          const ran = await tools.runNeeded(need, tools.write,);
+          const ran = await tools.runNeeded(
+            need,
+            tools.write,
+          );
           return buildRefusalOf({
             built: {
               // A Pants run that ran no target ends with status 0 and met nothing; a pull has no such line.
