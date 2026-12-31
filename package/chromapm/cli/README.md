@@ -30,6 +30,7 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   asks,
   and records that this computer allows the list,
   while `forbid` takes that allowance back.
+- `forget` drops a folder from the record of folders chromapm installed for.
 - `init` puts the hook that follows a checkout's folders on `PATH` into the shells' start files,
   or prints it for one shell,
   and `doctor` reports a shell without that line,
@@ -381,6 +382,16 @@ and copies the list bytes to the checkout's allowed path on a yes;
 `chromapm forbid` finds the checkout the same way,
 removes its allowed `list` file,
 and removes the folders below `allowed-lists` that are empty then.
+`chromapm install` and `chromapm allow` record each folder installed for in
+`<data home>/monochromatic-dev/chromapm/installed-folders`,
+one file per folder holding its physical path,
+its parent folder's device number and inode,
+and the tool rows its lock named.
+`chromapm forget <folder>` drops that folder's entry.
+A missing folder whose parent folder exists,
+is readable,
+and has the recorded device number and inode is taken as deleted and its entry goes;
+a missing folder whose parent is missing or on another file system keeps the tool versions its entry recorded.
 pnpm has no verb for allowing or forbidding a folder list,
 so these two names stand outside the pnpm-named verbs.
 This does not protect against a program that already runs as the person,
@@ -1781,6 +1792,11 @@ llama-cpu-cli \
   (see "What a manager installed and the lock no longer declares").
   `--dry-run` prints the same lines and removes nothing,
   and `--lockfile` protects a clone git does not list.
+- `chromapm forget <folder>`:
+  drops the folder's entry from the record of folders chromapm installed for,
+  uses no network and deletes no file outside the record,
+  and prints whether an entry was there.
+  It exits 1 when the record entry cannot be removed.
 - `chromapm store status <tool> <file> [--platform <id>]`:
   hashes a downloaded file and compares it with the lock's SHA-256 for that tool and platform.
 - `chromapm bin [--json]`:
@@ -4481,12 +4497,13 @@ from one list in the code.
   and two picks the session made itself").
 
 - Known locks are this scope's lock,
-  the `chromapm.lock.json` of every worktree `git worktree list --porcelain` reports,
+  the `chromapm.lock.json` of every recorded folder that exists,
+  the recorded tool rows of every recorded folder whose lock cannot be read,
   the machine-wide scope's lock when the run is a repository scope,
   and each file given with `--lockfile` (a clone that git does not list).
   The machine-wide scope knows no checkout of this repository,
   so it reads its own lock and the ones `--lockfile` names.
-- The machine-wide lock is the one known lock no `git worktree list` reports on,
+- The machine-wide lock is the one known lock no recorded folder holds,
   so its absence is the one absence this tool has to ask about before it reads it as a lock that names nothing:
   a folder a person removed,
   a mount point whose file system is not mounted,
@@ -5194,7 +5211,8 @@ beside `.postinstall-links.json`.
 - The known locks are the ones `store prune` reads,
   from one place:
   this scope's lock,
-  the `chromapm.lock.json` of every worktree `git worktree list --porcelain` reports,
+  the `chromapm.lock.json` of every recorded folder that exists,
+  the recorded tool rows of every recorded folder whose lock cannot be read,
   the machine-wide scope's lock when this scope is a repository one,
   and each file given with `--lockfile`.
   An install a manager shares is one for the whole account,
@@ -5642,7 +5660,7 @@ and the launchers it made were made before the removal.
   rustup's proxies and links to other programs there are never touched.
 - Every directory under `.cache` whose name ends in `-bin` (`monochromatic-git-policy-cli-bin`,
   `search-shadow-bin`,
-  `chromapm-bin`) in the scope's own worktree and in every worktree that `git worktree list --porcelain` reports.
+  `chromapm-bin`) in the scope's own folder and in every recorded folder that exists.
 - Only symbolic links directly in those directories are looked at.
 - A link is judged by the file it finally resolves to,
   never by its text:
@@ -5685,8 +5703,7 @@ when:
   it is kept with one warning line naming the copy and how many processes hold it,
   and a later install removes it once no process uses it.
 - some place could not be searched:
-  git could not list the worktrees,
-  a listed worktree's directory is missing and not marked `prunable`,
+  a folder record entry could not be read,
   a directory could not be read,
   or the run is `install --global`,
   which has no repository and searches no checkout (run `chromapm install` inside a checkout to finish).
