@@ -10,7 +10,6 @@ import {
   describe,
   expect,
   it,
-  realHomePath,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { spawn, } from 'node:child_process';
@@ -102,9 +101,6 @@ async function runOverCrate({
       env: {
         ...process.env,
         ...environment,
-        // The locked toolchain lives in rustup's and cargo's real home folders, which the empty home does not have.
-        CARGO_HOME: realHomePath('.cargo',),
-        RUSTUP_HOME: realHomePath('.rustup',),
       },
     },
   );
