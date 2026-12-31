@@ -2080,8 +2080,11 @@ Android reaches it through JNI entries in
 and a thin Kotlin binding in
 [`core/TemplateBridge.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TemplateBridge.kt);
 the Kotlin template engine copy is gone.
-A screen of rows evaluates as one batch call,
-and one template edit reads its validation,
+A block of thirty-two neighboring rows evaluates as one batch call when its first row is composed,
+so a row that scrolls into view and every row of a list that opens in its middle have their line
+and final height in their first frame,
+and blocks far from the view are let go;
+one template edit reads its validation,
 mistakes,
 preview rows,
 fields,

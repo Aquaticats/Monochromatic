@@ -45,6 +45,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+// What:     `import androidx.compose.runtime.State` brings the read-only holder `derivedStateOf` returns.
+// Why:      The map of blocks keeps each block's lines as a State, so a row reads only its own block's value.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { State } from "compose/runtime";
+// ```
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -411,27 +419,16 @@ fun trackListPane(
     val listState = rememberLazyListState()
     /** Source of each row's supporting line, or null when the entries already carry theirs. */
     val rowLines: TrackRowLineSource? = LocalTrackRowLines.current
-    /** Library indices of the track rows laid out right now, updated by the layout effect below. */
-    var visibleRowIndices: List<Int> by remember { mutableStateOf(emptyList()) }
-    // What:     `visibleLines` holds the supporting lines of the rows this list lays out, from one native batch.
-    // Why:      each visible row reads its line from the map, and one measure change triggers one batch call.
+    // What:     `lineBlocks` holds one derived batch of lines for each block of thirty-two neighboring positions.
+    // Why:      A row that enters the screen reads its block while it composes, so its line and final height are in
+    //           its first frame; one crate call fills the block, and blocks far from the view are let go.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const visibleLines = useDerived(() => rowLines?.linesOf(visibleRowIndices(entries, listState)) ?? {});
+    // const lineBlocks = useMemo(() => new RowLineBlocks(entries, rowLines), [rowLines, entries]);
     // ```
-    /** Lines of the laid-out rows, keyed by library index, recomputed when the visible rows or a measure changes. */
-    val visibleLines: Map<Int, String?> by remember(rowLines, entries) {
-        derivedStateOf {
-            /** Source of the lines, or null when entries carry their own. */
-            val source: TrackRowLineSource = rowLines ?: return@derivedStateOf emptyMap()
-            /** Library indices of the track rows laid out right now. */
-            val visible: List<Int> = visibleRowIndices
-            /** Warm-up rows before the first layout reports its visible window. */
-            val chosen: List<Int> = if (visible.isEmpty()) firstRowIndices(entries) else visible
-            source.linesOf(chosen)
-        }
-    }
+    /** Lines of the page's blocks of neighboring rows, made when each block's first row composes. */
+    val lineBlocks: RowLineBlocks = remember(rowLines, entries) { RowLineBlocks(entries, rowLines) }
     keepRowInPlace(listState = listState, entries = entries)
     /** Library index of the playing track, which the entries do not carry so that a track change keeps them. */
     val playingIndex: Int? = LocalPlayingIndex.current
@@ -533,18 +530,22 @@ fun trackListPane(
             listState.scrollToItem(at)
         }
     }
-    LaunchedEffect(listState, entries, visibleIndicesSink) {
+    LaunchedEffect(listState, entries, visibleIndicesSink, lineBlocks) {
         snapshotFlow {
             /**
              * Visible list items of the track list this layout pass.
              * Only the laid-out items are read, so the cost follows the screen and not the page size.
              */
             val visibleItems = listState.layoutInfo.visibleItemsInfo
-            visibleItems.mapNotNull { item ->
-                rowIndexAt(entries, item.index)
-            }
-        }.collect { indices ->
-            visibleRowIndices = indices
+            /** First visible position, which bounds the blocks kept computed. */
+            val firstPosition: Int = visibleItems.firstOrNull()?.index ?: 0
+            /** Last visible position, which bounds the blocks kept computed. */
+            val lastPosition: Int = visibleItems.lastOrNull()?.index ?: 0
+            /** Library indices of the visible track rows. */
+            val indices: List<Int> = visibleItems.mapNotNull { item -> rowIndexAt(entries, item.index) }
+            Triple(firstPosition, lastPosition, indices)
+        }.collect { (firstPosition, lastPosition, indices) ->
+            lineBlocks.keepNear(firstPosition, lastPosition)
             visibleIndicesSink?.value = indices
         }
     }
@@ -672,7 +673,11 @@ fun trackListPane(
                         row = rowWithLine(
                             row = rowWithPlayingFlag(row = entry.row, playingIndex = playingIndex),
                             lines = rowLines,
-                            line = if (rowLines == null) null else visibleLines[entry.row.indexInLibrary],
+                            line = if (rowLines == null) {
+                                null
+                            } else {
+                                lineBlocks.lineAt(position, entry.row.indexInLibrary)
+                            },
                         ),
                         onPlay = onPlay,
                         onOpenMenu = onOpenMenu,
@@ -833,33 +838,92 @@ private fun menuAnchorOfRect(bounds: Rect): MenuAnchorRect = MenuAnchorRect(
     bottom = bounds.bottom.roundToInt(),
 )
 
-// What:     `private fun firstRowIndices(entries)` lists the first laid-out rows before layout reports them.
-// Why:      the first frame has no visible window yet, and a small warm-up batch fills the top rows at once.
+// What:     `private class RowLineBlocks(...)` holds each block of neighboring rows' lines in a derived state.
+// Why:      A row that enters the screen reads its block during its own composition, so its line is there in its
+//           first frame; a block costs one crate call, stays across scroll steps, and leaves when far from view.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const firstRowIndices = (entries) => entries.filter(isRow)
-//   .slice(0, WARM_ROW_COUNT).map((row) => row.row.indexInLibrary);
+// class RowLineBlocks {
+//   private readonly blocks = new Map<number, DerivedState<Map<number, string | null>>>();
+//   constructor(private readonly entries: TrackListEntry[], private readonly source: TrackRowLineSource | null) {}
+//   lineAt(position: number, indexInLibrary: number): string | null { /* ... */ }
+// }
 // ```
-/** Returns up to the first [WARM_ROW_COUNT] track row library indices in the list. */
-private fun firstRowIndices(entries: List<TrackListEntry>): List<Int> {
-    /** Row library indices found so far. */
-    val found: MutableList<Int> = mutableListOf()
-    for (entry in entries) {
-        if (entry is TrackListEntry.RowEntry) {
-            found.add(entry.row.indexInLibrary)
-            if (found.size >= WARM_ROW_COUNT) {
-                break
+/** Lines of blocks of neighboring rows, computed when a block's first row composes and let go far from the view. */
+private class RowLineBlocks(
+    /** Entries of the shown page, whose positions are the blocks' neighbors. */
+    private val entries: List<TrackListEntry>,
+    /** Source of every row's line, or null when the entries already carry their own. */
+    private val source: TrackRowLineSource?,
+) {
+    /** Lines of each block whose first row has been composed, keyed by block number. */
+    private val blocks: MutableMap<Int, State<Map<Int, String?>>> = mutableMapOf()
+
+    /** Returns the supporting line of the row at [position] whose library index is [indexInLibrary]. */
+    fun lineAt(position: Int, indexInLibrary: Int): String? {
+        /** Number of the block that holds this row's position. */
+        val block: Int = position / ROW_LINE_BLOCK_ROWS
+        // What:     `blocks.getOrPut(block) { ... }` finds this block's state or makes it on first use.
+        // Why:      The first composed row of a block creates its derived batch, and every later row reuses it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lines = blocks.get(block) ?? new DerivedState(() => blockLines(block)); blocks.set(block, lines);
+        // ```
+        /** Derived lines of that block, made now when this is its first composed row. */
+        val lines: State<Map<Int, String?>> = blocks.getOrPut(block) {
+            derivedStateOf { blockLines(block) }
+        }
+        return lines.value[indexInLibrary]
+    }
+
+    /** Computes the lines of every track row in block [block] from one batch call to the source. */
+    private fun blockLines(block: Int): Map<Int, String?> {
+        // What:     `val lines: TrackRowLineSource = source ?: return emptyMap()` leaves when no source is present.
+        // Why:      A list whose entries carry their own lines asks the crate for nothing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const lines = source; if (lines === null) return new Map();
+        // ```
+        /** Source of the lines, or null when the entries carry their own. */
+        val lines: TrackRowLineSource = source ?: return emptyMap()
+        /** First position of the block. */
+        val start: Int = block * ROW_LINE_BLOCK_ROWS
+        /** Position after the block's last row, capped at the page's end. */
+        val end: Int = minOf(entries.size, start + ROW_LINE_BLOCK_ROWS)
+        /** Library indices of the track rows in this block, in list order. */
+        val indices: MutableList<Int> = mutableListOf()
+        for (position in start until end) {
+            /** Entry at this position of the page. */
+            val entry: TrackListEntry = entries[position]
+            if (entry is TrackListEntry.RowEntry) {
+                indices.add(entry.row.indexInLibrary)
             }
         }
+        return lines.linesOf(indices)
     }
-    return found
+
+    /** Lets every block farther than [ROW_LINE_KEPT_BLOCKS] blocks from [firstPosition]..[lastPosition] go. */
+    fun keepNear(firstPosition: Int, lastPosition: Int) {
+        /** First block number still kept. */
+        val firstKept: Int = firstPosition / ROW_LINE_BLOCK_ROWS - ROW_LINE_KEPT_BLOCKS
+        /** Last block number still kept. */
+        val lastKept: Int = lastPosition / ROW_LINE_BLOCK_ROWS + ROW_LINE_KEPT_BLOCKS
+        /** Block numbers to drop, collected before removing them from the map. */
+        val far: List<Int> = blocks.keys.filter { block -> block < firstKept || block > lastKept }
+        for (block in far) {
+            blocks.remove(block)
+        }
+    }
 }
 
-// What:     `private const val WARM_ROW_COUNT: Int = 32` bounds the first-frame batch before layout reports rows.
-// Why:      a phone screen shows about twenty rows, so a few spare cover the first frame.
-/** Number of first-frame rows warmed up before layout reports the visible window. */
-private const val WARM_ROW_COUNT: Int = 32
+/** Rows of neighboring positions whose lines one batch call computes together. */
+private const val ROW_LINE_BLOCK_ROWS: Int = 32
+
+/** Blocks on each side of the view that stay computed, so scrolling back reads no line again. */
+private const val ROW_LINE_KEPT_BLOCKS: Int = 2
 
 // What:     `@Composable private fun rowWithLine(row, lines, line)` gives the row the batched line.
 // Why:      the line comes from the visible batch map, and a list without a source keeps its own entries' lines.

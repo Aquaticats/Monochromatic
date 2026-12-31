@@ -1,7 +1,7 @@
-// The supporting lines of one page's track rows, computed row by row when a row is drawn. The list of rows keeps its
-// shape while the analysis publishes measures, so a new measure recomposes only the row it belongs to, never the whole
-// list (an ANR on a folder of thousands of tracks). This file is pure logic with no Compose imports, so it is
-// unit-tested on the JVM.
+// The supporting lines of one page's track rows, computed for a block of neighboring rows when its first row is drawn.
+// The list of rows keeps its shape while the analysis publishes measures, so a new measure recomposes only that block,
+// never the whole list (an ANR on a folder of thousands of tracks). This file is pure logic with no Compose imports, so
+// it is unit-tested on the JVM.
 
 // What:     `package dev.monochromatic.musicplayer.core` places the source beside the row entries it complements.
 // Why:      The source evaluates the same template fields as the entries, so it shares their package.
@@ -13,8 +13,8 @@
 package dev.monochromatic.musicplayer.core
 
 // What:     `class TrackRowLineSource(...)` answers the supporting line of any row of one page.
-// Why:      The host builds the rows once per page, playing row and template. Each visible row then asks this source
-//           for its own line, reading its own measure, so the work per analysis step is the visible rows, not the page.
+// Why:      The host builds the rows once per page, playing row and template. Each block of visible rows then asks this
+//           source for its lines, so the work per analysis step is the visible blocks, not the page.
 //
 // In TS you'd write (pseudocode):
 // ```ts
