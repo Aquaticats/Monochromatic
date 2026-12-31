@@ -33,7 +33,12 @@ pub mod ogg;
 // In TypeScript, `export * as matroska from "./matroska"`.
 pub mod matroska;
 
-// What: Export the two high-efficiency AAC profiles.
+// What: Decode Apple Lossless packets with an ALAC codec configuration.
+// Why: MP4 can now deliver exact lossless samples without a player callback.
+// In TypeScript, `export * as alac from "./alac"`.
+pub mod alac;
+
+// What: Export low-complexity and high-efficiency AAC.
 // Why: Both players can now consume MP4 packets without launching an external process.
 // In TypeScript, `export * as aac from "./aac"`.
 pub mod aac;

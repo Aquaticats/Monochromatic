@@ -34,6 +34,10 @@ The port uses the version 3 or later option.
   copyright (c) 2009 Justin Ruggles.
 - `libavcodec/flacdec.c` and `libavcodec/flacdata.c`,
   copyright (c) 2003 Alex Beregszaszi.
+- `libavcodec/alac.c` and `libavcodec/alacdsp.c`,
+  copyright (c) 2005 David Hammerton.
+- `libavcodec/alac_data.c` and `libavcodec/alac_data.h`,
+  The FFmpeg project.
 - `libavcodec/flacdsp_template.c`,
   copyright (c) 2012 Mans Rullgard.
 

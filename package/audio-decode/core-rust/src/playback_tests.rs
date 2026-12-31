@@ -108,6 +108,7 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
             let claimed = match track.as_ref() {
                 Track::OggVorbis(_) => name.ends_with(".ogg"),
                 Track::Mp3(_) => name.ends_with(".mp3"),
+                Track::Matroska(_) => matches!(name, "first-sound.mkv" | "seek.mka"),
                 Track::Mp4(_) => name.ends_with(".mp4"),
                 Track::Wave(_) => name.ends_with(".wav"),
                 Track::Flac(_) => name.ends_with(".flac"),
@@ -140,6 +141,8 @@ fn mp4_needs_complete_input_and_preserves_codec_history_on_restart() {
     for name in [
         "tone-opus.mp4",
         "tone-short-2.5.mp4",
+        "tone.aac.m4a",
+        "tone.alac.m4a",
         "tone.he-aac.m4a",
         "ticks.he-aac-v2.m4a",
     ] {
@@ -170,24 +173,22 @@ fn mp4_needs_complete_input_and_preserves_codec_history_on_restart() {
     }
 }
 
-/// The standalone probe cannot claim AAC-LC or ALAC on its own.
-/// Host errors,
-/// including cancellation,
-/// still reach the caller directly.
+/// A valid MP4 with an unknown sample description must be returned intact.
+/// Changing the sample entry should not cause the reader to claim it by extension.
 #[test]
-fn mp4_external_codec_errors_do_not_consume_the_fallback_source() {
-    let base = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../music-player/desktop-app/fixture");
-    for file in ["tone.aac.m4a", "tone.alac.m4a"] {
-        let bytes = std::fs::read(base.join(file)).expect("MP4");
-        let Opened::Other(source) =
-            Opened::open(Cursor::new(&bytes), Access::Complete).expect("probe")
-        else {
-            panic!("claimed {file} without a decoder");
-        };
-        assert_eq!(source.position(), 0);
-        let cancelled = Opened::with_mp4(source, Access::Complete, |_| {
-            return Err(ErrorKind::WouldBlock.into());
-        });
-        assert!(matches!(cancelled, Err(error) if error.kind() == ErrorKind::WouldBlock));
-    }
+fn unknown_mp4_codec_preserves_the_input_for_other_readers() {
+    let original = include_bytes!("../../../music-player/desktop-app/fixture/tone.alac.m4a");
+    let mut bytes = original.to_vec();
+    let codec = b"alac";
+    let offset = bytes
+        .windows(codec.len())
+        .position(|part| return part == codec)
+        .expect("ALAC sample description");
+    bytes[offset..offset + codec.len()].copy_from_slice(b"none");
+    let Opened::Other(source) = Opened::open(Cursor::new(&bytes), Access::Complete).expect("probe")
+    else {
+        panic!("claimed an unknown audio codec");
+    };
+    assert_eq!(source.position(), 0);
+    assert_eq!(source.into_inner(), &bytes);
 }

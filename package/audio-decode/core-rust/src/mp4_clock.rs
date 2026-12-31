@@ -185,13 +185,6 @@ impl Clock {
         return self.count;
     }
 
-    /// The existing AAC-LC reader reports its first timestamp as minus
-    /// the initial delay.
-    /// Its seek ceiling is that timestamp plus duration.
-    pub(crate) fn legacy_seek_end(&self) -> u64 {
-        return self.frames().saturating_sub(self.audible.start);
-    }
-
     /// Length of the selected audio in output frames.
     pub fn frames(&self) -> u64 {
         return self.audible.end - self.audible.start;

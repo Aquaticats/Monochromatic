@@ -71,21 +71,20 @@ pub(super) fn open_from(
         None if !media.is_seekable() => Access::ForwardOnly,
         _ => Access::Complete,
     };
-    let remaining =
-        match Opened::with_mp4(media, access, truepeak_core::mp4_packet_decoder::create)? {
-            Opened::Ready(track) => {
-                if let Some(held_file) = file {
-                    let seconds = track.duration_secs();
-                    truepeak_core::held_container::set_picture_room(
-                        held_file,
-                        track.has_video(),
-                        (seconds > 0.0).then_some(seconds),
-                    );
-                }
-                return Ok(track);
+    let remaining = match Opened::open(media, access)? {
+        Opened::Ready(track) => {
+            if let Some(held_file) = file {
+                let seconds = track.duration_secs();
+                truepeak_core::held_container::set_picture_room(
+                    held_file,
+                    track.has_video(),
+                    (seconds > 0.0).then_some(seconds),
+                );
             }
-            Opened::Other(input) => input,
-        };
+            return Ok(track);
+        }
+        Opened::Other(input) => input,
+    };
     // What:     `MediaSourceStream::new(Box::new(file), Default::default())`. `Box::new(file)`
     //           heap-allocates the file and erases it to the `MediaSource` trait object the
     //           stream wants. `Default::default()` builds the default options struct (type

@@ -1,10 +1,10 @@
 //! Progressive MP4 playback.
-//! Only the caller supplies AAC-LC and ALAC codecs.
 //! Decode pre-roll before exposing samples,
 //! including fully trimmed AAC blocks.
 
 use crate::{
     aac,
+    alac,
     mp4::{
         Codec,
         Description,
@@ -26,72 +26,70 @@ use std::io::{
 };
 
 /// What:
-/// The same contract for the built-in and caller-supplied packet decoders.
+/// The decoder for the selected MP4 sample description.
 /// Why:
-/// Trimming belongs to the MP4 clock.
-/// All codecs must return the complete
-/// untrimmed block in the declared channel order until the next decode.
+/// The MP4 reader owns presentation trims and drops fully hidden packets
+/// only after they have advanced the decoder.
 /// In TypeScript,
-/// `type Decoder = { decode(bytes: Uint8Array): Float32Array; reset(): void }`.
-pub trait Decoder: Send {
-    fn decode_packet(
-        &mut self,
-        bytes: &[u8],
-    ) -> io::Result<Cow<'_, [f32]>>;
-    fn reset(&mut self);
+/// `type Decoder = OpusDecoder | AacDecoder | AlacDecoder`.
+enum Decoder {
+    Opus(Box<opus::Decoder>),
+    Aac(Box<aac::Decoder>),
+    Alac(Box<alac::Decoder>),
 }
-
-/// An adapter for codecs whose implementations are still provided by the player.
-pub type Factory = fn(&Description) -> io::Result<Box<dyn Decoder>>;
 
 fn opus_error(error: opus::Error) -> io::Error {
     return io::Error::new(ErrorKind::InvalidData, error);
 }
 
-impl Decoder for opus::Decoder {
+impl Decoder {
+    fn open(info: &Description) -> io::Result<Self> {
+        return Ok(match info.codec {
+            Codec::Opus => Self::Opus(Box::new(
+                opus::Decoder::from_stream(info.channels as u8, info.gain_q8)
+                    .map_err(opus_error)?,
+            )),
+            Codec::Aac | Codec::HeAac => Self::Aac(Box::new(aac::Decoder::open(&info.config)?)),
+            Codec::Alac => {
+                let decoder = alac::Decoder::open(&info.config)?;
+                if decoder.rate() != info.rate || decoder.channels() != info.channels {
+                    return Err(io::Error::new(
+                        ErrorKind::InvalidData,
+                        "inconsistent ALAC output layout",
+                    ));
+                }
+                Self::Alac(Box::new(decoder))
+            }
+        });
+    }
+
     fn decode_packet(
         &mut self,
         bytes: &[u8],
     ) -> io::Result<Cow<'_, [f32]>> {
-        return self
-            .decode_borrowed(bytes)
-            .map(Cow::Borrowed)
-            .map_err(opus_error);
+        return match self {
+            Self::Opus(decoder) => decoder
+                .decode_borrowed(bytes)
+                .map(Cow::Borrowed)
+                .map_err(opus_error),
+            Self::Aac(decoder) => decoder.decode(bytes, 0, 0).map(Cow::Owned),
+            Self::Alac(decoder) => decoder.decode(bytes).map(Cow::Owned),
+        };
     }
-    fn reset(&mut self) {
-        opus::Decoder::reset(self);
-    }
-}
 
-impl Decoder for aac::Decoder {
-    fn decode_packet(
-        &mut self,
-        bytes: &[u8],
-    ) -> io::Result<Cow<'_, [f32]>> {
-        return self.decode_borrowed(bytes, 0, 0).map(Cow::Borrowed);
-    }
     fn reset(&mut self) {
-        aac::Decoder::reset(self);
+        match self {
+            Self::Opus(decoder) => decoder.reset(),
+            Self::Aac(decoder) => decoder.reset(),
+            // ALAC stores all predictor coefficients and history in the packet.
+            Self::Alac(_) => {}
+        }
     }
-}
-
-/// Keep the general format dependency outside this library.
-fn decoder(
-    info: &Description,
-    external: Factory,
-) -> io::Result<Box<dyn Decoder>> {
-    return match info.codec {
-        Codec::Opus => Ok(Box::new(
-            opus::Decoder::from_stream(info.channels as u8, info.gain_q8).map_err(opus_error)?,
-        )),
-        Codec::HeAac => Ok(Box::new(aac::Decoder::open(&info.config)?)),
-        Codec::Aac | Codec::Alac => external(info),
-    };
 }
 
 pub struct Playback<R> {
     reader: Reader<R>,
-    decoder: Box<dyn Decoder>,
+    decoder: Decoder,
     first: Option<Vec<f32>>,
     wanted: u64,
 }
@@ -125,13 +123,12 @@ impl<R: Read + Seek> Playback<R> {
     pub(crate) fn probe(
         input: R,
         start: u64,
-        external: Factory,
     ) -> io::Result<Opened<R>> {
         let reader = match Reader::try_open(input, ALLOWANCE) {
             Ok(reader) => reader,
             Err((source, error)) => return fallback(source, start, error),
         };
-        let decoder = match decoder(reader.description(), external) {
+        let decoder = match Decoder::open(reader.description()) {
             Ok(value) => value,
             Err(error) => return fallback(reader.into_inner(), start, error),
         };
@@ -194,7 +191,7 @@ impl<R: Read + Seek> Playback<R> {
             }
             self.wanted = 0;
             let range = begin as usize * width..end as usize * width;
-            // The AAC-LC and ALAC adapters already interleaved these samples.
+            // The AAC and ALAC decoders already interleaved these samples.
             // Transfer that allocation directly and trim in place if needed.
             return Ok(match samples {
                 Cow::Borrowed(data) => data[range].to_vec(),
@@ -230,14 +227,9 @@ impl<R: Read + Seek> Playback<R> {
             _ => 80,
         };
         let history = (u64::from(info.rate) * u64::from(history_ms)).div_ceil(1000);
-        // The fallback AAC decoder keeps its perceptual noise generator
-        // across resets. Visit exactly the same history even on an overshoot,
-        // so the next seek produces the same PCM for a held and a complete file.
-        let origin = if info.codec == Codec::Aac {
-            target
-                .min(self.reader.clock().legacy_seek_end())
-                .saturating_sub(history)
-        } else if target >= self.reader.clock().frames() {
+        // A reset now discards all AAC history, including perceptual noise.
+        // An overshoot can go directly to EOF without reconstructing a tail.
+        let origin = if target >= self.reader.clock().frames() {
             target
         } else {
             target.saturating_sub(history)
