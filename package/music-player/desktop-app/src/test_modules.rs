@@ -174,6 +174,11 @@ mod ui_screen_reader_settings_window_tests;
 #[path = "ui_screen_reader_file_details_window_tests.rs"]
 mod ui_screen_reader_file_details_window_tests;
 
+/// Window tests that a screen reader walking every page meets each text once (D197).
+#[cfg(test)]
+#[path = "ui_screen_reader_each_text_once_window_tests.rs"]
+mod ui_screen_reader_each_text_once_window_tests;
+
 /// Window tests of the second polish review's interaction defects:
 /// click-through,
 /// menu position,
