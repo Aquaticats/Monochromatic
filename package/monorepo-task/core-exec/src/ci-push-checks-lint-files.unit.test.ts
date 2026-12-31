@@ -30,6 +30,7 @@ import {
   type GitAnswer,
   type GitRunner,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
+import { GAME_FILES_GLOB, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import {
   CLOSURE_FAILURES,
   OTHER_ERROR_FINDING,
@@ -39,6 +40,11 @@ import {
 } from './ci-push-checks-lint-fixture.ts';
 
 //region The words the fixtures use
+
+/**
+ Arguments of a whole-tree lint: no path, and the games left out as GitHub's checkout leaves them out.
+ */
+const WALK_WITHOUT_GAMES: readonly string[] = ['--ignore-pattern', GAME_FILES_GLOB,];
 
 /**
  A commit name the fixtures compare against.
@@ -422,7 +428,7 @@ await describe({
             expect(requests.length,).toBe(3,);
             expect(linted.length,).toBe(1,);
             expect(linted[0]?.file,).toBe('monochromatic-lint',);
-            expect(linted[0]?.args,).toStrictEqual([],);
+            expect(linted[0]?.args,).toStrictEqual(WALK_WITHOUT_GAMES,);
           },
         },),
         it({
@@ -464,7 +470,7 @@ await describe({
               'a.md',
               'b.rs',
             ],);
-            expect(linted[1]?.args,).toStrictEqual([],);
+            expect(linted[1]?.args,).toStrictEqual(WALK_WITHOUT_GAMES,);
           },
         },),
         it({
