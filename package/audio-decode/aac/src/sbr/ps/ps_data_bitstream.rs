@@ -1,27 +1,21 @@
 //! What:
 //!     Reading of the `ps_data()` bitstream syntax (ISO/IEC 14496-3 section 8.4.2,
-//!     the section
-//!     the original file cites):
+//!     the section the original file cites):
 //!     the optional header with the IID and ICC modes and extension flag,
 //!     the envelope count and border positions,
 //!     the delta-coded IID and ICC parameters,
 //!     the extension-byte walk that calls the phase-extension reader,
-//!     and the check that adds
-//!     a repeated last envelope when the final border stops before the frame end.
+//!     and the check that adds a repeated last envelope when the final border stops before the frame end.
 //!     A worked example:
 //!     a frame with header IID mode 0 (10 bands,
 //!     coarse quantization),
 //!     no ICC,
-//!     fixed borders
-//!     with 1 envelope and 32 slots has `frame_class = 0`,
+//!     fixed borders with 1 envelope and 32 slots has `frame_class = 0`,
 //!     `log2 = 0`,
-//!     so its single border
-//!     is `32 - 1 = 31`;
+//!     so its single border is `32 - 1 = 31`;
 //!     the reader then decodes 10 IID deltas for that envelope.
-//!     Since the
-//!     final border already equals `slots - 1`,
-//!     no repeated envelope is appended and the
-//!     function reports the bits consumed.
+//!     Since the final border already equals `slots - 1`,
+//!     no repeated envelope is appended and the function reports the bits consumed.
 //! Why:
 //!     Every later stage reads the rows and flags this parser fills;
 //!     on a malformed or excessive payload `read_data` disables PS and consumes exactly the
@@ -36,8 +30,7 @@
 
 /// What:
 ///     `SbrBook` is the SBR decoder's Huffman lookup type from `sbr::dec`:
-///     it maps the next
-///     bits to one decoded integer delta using its canonical entries and 9-bit fast table.
+///     it maps the next bits to one decoded integer delta using its canonical entries and 9-bit fast table.
 ///     This file only borrows it (`&SbrBook`) to call `decode`.
 /// Why:
 ///     PS parameters are Huffman-coded with the same canonical-code machinery as SBR,
@@ -51,12 +44,10 @@ use super::super::dec::SbrBook;
 
 /// What:
 ///     `books` from the sibling `cached_codebooks` file returns the shared record of eight
-///     built PS Huffman books that this file selects from by parameter kind and differential
-///     direction.
+///     built PS Huffman books that this file selects from by parameter kind and differential direction.
 /// Why:
 ///     The reader needs the coarse/fine IID books,
-///     the ICC books and (through extensions) the
-///     phase books without rebuilding them per frame.
+///     the ICC books and (through extensions) the phase books without rebuilding them per frame.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -65,17 +56,13 @@ use super::super::dec::SbrBook;
 use super::cached_codebooks::books;
 
 /// What:
-///     From the parent `ps` module this file imports the fixed shape limits `MAX_ENV` and
-///     `MAX_PAR`,
+///     From the parent `ps` module this file imports the fixed shape limits `MAX_ENV` and `MAX_PAR`,
 ///     the mode-to-band-count tables `NR_IIDICC_PAR` and `NR_IPDOPD_PAR`,
-///     the
-///     envelope-count table `NUM_ENV_TAB`,
+///     the envelope-count table `NUM_ENV_TAB`,
 ///     the state type `PsState`,
-///     and the three checked
-///     conversions `sx32`,
+///     and the three checked conversions `sx32`,
 ///     `sx64` and `ux` that move syntax counts between `usize`,
-///     `i32` and
-///     `i64`.
+///     `i32` and `i64`.
 /// Why:
 ///     The parser writes `PsState` rows and needs the same limits and mode tables the state
 ///     and mixer use,
@@ -100,12 +87,10 @@ use super::{
 
 /// What:
 ///     `Result` is the crate's result alias `Result<T, crate::Error>`,
-///     used by the two
-///     methods that read bits so a truncated payload can propagate an error with `?`.
+///     used by the two methods that read bits so a truncated payload can propagate an error with `?`.
 /// Why:
 ///     The bit reader and Huffman decoder both return this `Result`,
-///     so the parser's own
-///     reads compose with them without unwrapping.
+///     so the parser's own reads compose with them without unwrapping.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,8 +100,7 @@ use crate::Result;
 
 /// What:
 ///     `BitReader` is this crate's bit reservoir reader from `crate::bits`;
-///     it tracks the
-///     bit position and returns fields (`read_bool`,
+///     it tracks the bit position and returns fields (`read_bool`,
 ///     `read_bits`,
 ///     `read_i32`,
 ///     `skip`).
@@ -136,12 +120,9 @@ use crate::bits::BitReader;
 ///     `Par` names the four kinds of stereo parameter this decoder stores:
 ///     `Iid` intensity difference,
 ///     `Icc` coherence,
-///     `Ipd` inter-channel phase difference and
-///     `Opd` overall phase difference.
-///     `#[derive(Clone, Copy)]` asks the compiler to make values copyable so passing `p` by
-///     value does not move state;
-///     the siblings `PartialEq` or `Debug` are not needed because
-///     the code only matches on the variants.
+///     `Ipd` inter-channel phase difference and `Opd` overall phase difference.
+///     `#[derive(Clone, Copy)]` asks the compiler to make values copyable so passing `p` by value does not move state;
+///     the siblings `PartialEq` or `Debug` are not needed because the code only matches on the variants.
 /// Why:
 ///     One generic `read_par` and one accessor `par` handle all four kinds;
 ///     the enum selects
@@ -155,8 +136,7 @@ use crate::bits::BitReader;
 pub(super) enum Par {
     /// What:
     ///               `Iid` selects the intensity-difference row (`iid_par`),
-    ///           limited to the
-    ///           stream's `nr_iid_par` bands and checked against the quantization limit.
+    ///           limited to the stream's `nr_iid_par` bands and checked against the quantization limit.
     /// Why:
     ///                IID carries the loudness ratio between channels.
     ///
@@ -167,8 +147,7 @@ pub(super) enum Par {
     Iid,
     /// What:
     ///               `Icc` selects the coherence row (`icc_par`),
-    ///           limited to `nr_icc_par` bands and
-    ///           checked to stay in 0 through 7.
+    ///           limited to `nr_icc_par` bands and checked to stay in 0 through 7.
     /// Why:
     ///                ICC carries how alike the two channels are.
     ///
@@ -179,8 +158,7 @@ pub(super) enum Par {
     Icc,
     /// What:
     ///               `Ipd` selects the inter-channel phase row (`ipd_par`),
-    ///           limited to
-    ///           `nr_ipdopd_par` bands and masked to 3 bits.
+    ///           limited to `nr_ipdopd_par` bands and masked to 3 bits.
     /// Why:
     ///                IPD carries the phase difference between the two ears.
     ///
@@ -190,8 +168,7 @@ pub(super) enum Par {
     /// ```
     Ipd,
     /// What:
-    ///               `Opd` selects the overall phase row (`opd_par`) with the same band count and
-    ///           3-bit mask as `Ipd`.
+    ///               `Opd` selects the overall phase row (`opd_par`) with the same band count and 3-bit mask as `Ipd`.
     /// Why:
     ///                OPD carries the overall phase offset that combines with IPD.
     ///
@@ -204,12 +181,10 @@ pub(super) enum Par {
 
 /// What:
 ///     This `impl PsState` block adds the parameter accessor `par` and the delta-decoding
-///     routine `read_par` used by both the main `ps_data` reader and the phase extension
-///     reader.
+///     routine `read_par` used by both the main `ps_data` reader and the phase extension reader.
 /// Why:
 ///     All four parameter kinds share the same decoding loop;
-///     one implementation selected by
-///     `Par` avoids four near-identical copies.
+///     one implementation selected by `Par` avoids four near-identical copies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -219,16 +194,12 @@ pub(super) enum Par {
 /// ```
 impl PsState {
     /// What:
-    ///     `par` returns a mutable reference to the chosen parameter's five-by-34 `i8` row
-    ///     array in the state:
+    ///     `par` returns a mutable reference to the chosen parameter's five-by-34 `i8` row array in the state:
     ///     `Iid` gives `iid_par`,
     ///     `Icc` `icc_par`,
-    ///     `Ipd` `ipd_par` and
-    ///     `Opd` `opd_par`.
-    ///     The return type `&mut [[i8; MAX_PAR]; MAX_ENV]` is a mutable borrow of the state's
-    ///     fixed-size array;
-    ///     `&mut` says the caller may write through it while Rust checks no
-    ///     other borrow of that field is alive.
+    ///     `Ipd` `ipd_par` and `Opd` `opd_par`.
+    ///     The return type `&mut [[i8; MAX_PAR]; MAX_ENV]` is a mutable borrow of the state's fixed-size array;
+    ///     `&mut` says the caller may write through it while Rust checks no other borrow of that field is alive.
     /// Why:
     ///     `read_par` writes decoded values and reads earlier envelopes through one accessor,
     ///     so it does not repeat a four-way match for every read and write.
@@ -271,12 +242,10 @@ impl PsState {
     ///     `#[warn(...)]` raises clippy's possible-truncation,
     ///     sign-loss and wrap casts to warn
     ///     for this function,
-    ///     so the intentional `as i8` storage cast is the only one that
-    ///     needs its own reason attribute.
+    ///     so the intentional `as i8` storage cast is the only one that needs its own reason attribute.
     /// Why:
     ///     The adapted PS code keeps the linter's cast checks visible;
-    ///     intentional casts carry
-    ///     a reason beside them.
+    ///     intentional casts carry a reason beside them.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -288,18 +257,14 @@ impl PsState {
         clippy::cast_possible_wrap
     )]
     /// What:
-    ///     `read_par` delta-decodes one envelope `e` of parameter kind `p` from `r` using the
-    ///     supplied Huffman book,
+    ///     `read_par` delta-decodes one envelope `e` of parameter kind `p` from `r` using the supplied Huffman book,
     ///     and answers `Result<bool>`:
-    ///     `Ok(true)` when every value was
-    ///     legal,
+    ///     `Ok(true)` when every value was legal,
     ///     `Ok(false)` on an illegal value,
-    ///     and `Err` when the bit reader or codebook
-    ///     found a truncated payload.
+    ///     and `Err` when the bit reader or codebook found a truncated payload.
     ///     `dt` true means each band's delta is added to the same band of the previous envelope;
     ///     false means deltas accumulate across the bands of this envelope.
-    ///     Phase values are
-    ///     masked to 3 bits (modulo 8);
+    ///     Phase values are masked to 3 bits (modulo 8);
     ///     IID and ICC are checked against their ranges.
     /// Why:
     ///     All four parameter kinds share this decoding;
@@ -522,12 +487,10 @@ impl PsState {
 
     /// What:
     ///     `#[warn(...)]` raises the clippy cast lints to warnings for this function,
-    ///     the same
-    ///     level the other PS bitstream functions use.
+    ///     the same level the other PS bitstream functions use.
     /// Why:
     ///     A new accidental cast in the parser should be visible;
-    ///     intentional casts carry
-    ///     reasons.
+    ///     intentional casts carry reasons.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -548,16 +511,13 @@ impl PsState {
     ///     and returns all of `bits_left`.
     /// Why:
     ///     The SBR caller subtracts the return value from its remaining payload bits;
-    ///     reporting
-    ///     the whole budget on failure keeps the outer bitstream aligned while PS stops using
+    ///     reporting the whole budget on failure keeps the outer bitstream aligned while PS stops using
     ///     the corrupt frame.
     ///     A worked example:
     ///     with `bits_left = 64`,
-    ///     a valid frame that consumed 37 bits returns
-    ///     37;
+    ///     a valid frame that consumed 37 bits returns 37;
     ///     a frame that reads past 64 bits returns 64,
-    ///     zeroes the rows and leaves the reader
-    ///     at `start + 64`.
+    ///     zeroes the rows and leaves the reader at `start + 64`.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -645,8 +605,7 @@ impl PsState {
 
     /// What:
     ///     `#[warn(...)]` raises the clippy cast lints to warnings for `read_data_inner`,
-    ///     as for
-    ///     the sibling bitstream readers.
+    ///     as for the sibling bitstream readers.
     /// Why:
     ///     An accidental narrowing cast in the parser becomes visible.
     ///
@@ -670,12 +629,10 @@ impl PsState {
     ///     and borders,
     ///     the delta-coded IID and ICC envelopes,
     ///     the extension blocks,
-    ///     and finally
-    ///     appends a repeated last envelope and updates the 20/34-band flag.
+    ///     and finally appends a repeated last envelope and updates the 20/34-band flag.
     /// Why:
     ///     This fills every per-frame parameter the later stages read;
-    ///     separating it from
-    ///     `read_data` lets that wrapper handle the bit budget and error reset in one place.
+    ///     separating it from `read_data` lets that wrapper handle the bit budget and error reset in one place.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

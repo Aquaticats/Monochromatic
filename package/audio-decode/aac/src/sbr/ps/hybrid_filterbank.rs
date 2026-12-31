@@ -1,7 +1,6 @@
 //! What:
 //!     The hybrid filterbank of Parametric Stereo (ISO/IEC 14496-3 section 8.6.4.3,
-//!     the
-//!     section the original file cites):
+//!     the section the original file cites):
 //!     hybrid analysis splits the few lowest QMF bands into finer sub-subbands so stereo
 //!     parameters can vary more finely than one QMF band at low frequencies,
 //!     and hybrid synthesis sums those sub-subbands back into the 64 QMF bands.
@@ -10,37 +9,29 @@
 //!     say,
 //!     8 sub-subbands costs a 13-slot complex filter convolution per
 //!     output slot and yields 8 rows where there was one.
-//!     In 20-band mode band 0 becomes 6 rows (the standard's reordered combinations of 8 filter
-//!     outputs),
+//!     In 20-band mode band 0 becomes 6 rows (the standard's reordered combinations of 8 filter outputs),
 //!     bands 1 and 2 each become 2 rows through a simple symmetric splitter,
-//!     and bands
-//!     3 to 63 pass through unchanged,
+//!     and bands 3 to 63 pass through unchanged,
 //!     giving 71 rows.
 //!     In 34-band mode bands 0 to 4 split into 12,
 //!     8,
 //!     4,
-//!     4 and 4 rows and bands 5 to 63 pass
-//!     through,
+//!     4 and 4 rows and bands 5 to 63 pass through,
 //!     giving 91 rows.
 //!     A worked example:
 //!     the symmetric 2-band splitter has centre tap 0.5 at tap 6 and odd taps 0.01899, -0.07293
 //!     and 0.30597 at taps 1,
 //!     3 and 5.
 //!     On a window whose centre value is 2.0 and whose odd symmetric sums are 0,
-//!     the centre
-//!     term is 0.5 * 2.0 = 1.0 and both outputs are 1.0;
+//!     the centre term is 0.5 * 2.0 = 1.0 and both outputs are 1.0;
 //!     if the taps around it add 0.2,
-//!     one
-//!     output is 1.0 + 0.2 = 1.2 and the other is 1.0 - 0.2 = 0.8,
+//!     one output is 1.0 + 0.2 = 1.2 and the other is 1.0 - 0.2 = 0.8,
 //!     the two frequency halves.
 //! Why:
 //!     The stereo parameters (IID/ICC/phase) are coded per parameter band,
-//!     and the standard’s
-//!     low parameter bands are far narrower than a single QMF band.
-//!     The analysis rows let the mixer give each narrow low-frequency slice its own stereo
-//!     image;
-//!     synthesis must then recombine the rows so the QMF bank receives the normal
-//!     64-band frame again.
+//!     and the standard’s low parameter bands are far narrower than a single QMF band.
+//!     The analysis rows let the mixer give each narrow low-frequency slice its own stereo image;
+//!     synthesis must then recombine the rows so the QMF bank receives the normal 64-band frame again.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -50,8 +41,7 @@
 //! ```
 
 /// What:
-///     `Cpx` is the parent module's complex-number type `[f32; 2]` (real and imaginary
-///     single-precision floats),
+///     `Cpx` is the parent module's complex-number type `[f32; 2]` (real and imaginary single-precision floats),
 ///     shared with the QMF grids and the mixing matrices.
 /// Why:
 ///     Both filterbanks move complex subband values;
@@ -66,12 +56,10 @@ use super::Cpx;
 
 /// What:
 ///     `PsState` is the parent PS state whose `hybrid_analysis` method this file adds;
-///     that
-///     method reads and updates the state's `in_buf` sliding history and `slots` count.
+///     that method reads and updates the state's `in_buf` sliding history and `slots` count.
 /// Why:
 ///     The analysis needs per-stream history between frames,
-///     so it lives on the state while
-///     the pure synthesis function takes its buffers directly.
+///     so it lives on the state while the pure synthesis function takes its buffers directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -80,11 +68,9 @@ use super::Cpx;
 use super::PsState;
 
 /// What:
-///     `tables` from the sibling `derived_tables` file returns the cached complex filter
-///     banks `f20_0_8`,
+///     `tables` from the sibling `derived_tables` file returns the cached complex filter banks `f20_0_8`,
 ///     `f34_0_12`,
-///     `f34_1_8` and `f34_2_4` that analysis uses for each QMF
-///     band.
+///     `f34_1_8` and `f34_2_4` that analysis uses for each QMF band.
 /// Why:
 ///     The filter coefficients are derived once per process from the standard's prototypes;
 ///     this file only reads the finished backward-compatible filters.
@@ -98,17 +84,14 @@ use super::derived_tables::tables;
 /// What:
 ///     `G1_Q2` is the real 2-band split filter for the 20-band mode's extra two low bands:
 ///     seven `f32` taps with the centre tap 0.5 at index 6 and only the odd taps 1,
-///     3 and 5
-///     nonzero (`0.018_994_875`,
+///     3 and 5 nonzero (`0.018_994_875`,
 ///     `-0.072_931_394`,
 ///     `0.305_966_32`).
 ///     `f32` matches the sample precision;
-///     an `[f32; 7]` fixed array is enough because the
-///     tap count is a constant (sibling `Vec` would allocate).
+///     an `[f32; 7]` fixed array is enough because the tap count is a constant (sibling `Vec` would allocate).
 /// Why:
 ///     It turns one QMF band into two rows with half the band's width each:
-///     the sum of the
-///     centre and odd-tap symmetric sums is one half and their difference is the other.
+///     the sum of the centre and odd-tap symmetric sums is one half and their difference is the other.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,22 +115,16 @@ const G1_Q2: [f32; 7] = [
 ///     for `j` from 0 to 5,
 ///     `x[j]` and `x[12 - j]` are combined into even/odd sums and
 ///     differences and multiplied by the complex tap `filter[j]`,
-///     accumulating real and
-///     imaginary parts.
+///     accumulating real and imaginary parts.
 ///     `#[inline]` asks the compiler to paste the short body into its callers,
-///     which call it
-///     once per filter per band per slot.
+///     which call it once per filter per band per slot.
 /// Why:
-///     Hybrid analysis's inner work is this convolution of one low QMF band's history with a
-///     complex prototype filter;
-///     the symmetric indexing halves the tap reads by pairing
-///     opposite ends of the window.
+///     Hybrid analysis's inner work is this convolution of one low QMF band's history with a complex prototype filter;
+///     the symmetric indexing halves the tap reads by pairing opposite ends of the window.
 ///     A worked example:
 ///     if the window has only `x[6] = 1` and all other taps zero,
-///     the output is exactly
-///     `filter[6] * 1`,
-///     so the centre tap's real part `0.125` for the 20-band filter scales that
-///     sample to `[0.125, 0]`.
+///     the output is exactly `filter[6] * 1`,
+///     so the centre tap's real part `0.125` for the 20-band filter scales that sample to `[0.125, 0]`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -224,15 +201,12 @@ fn hybrid_filter(
 /// What:
 ///     This `impl PsState` block adds `hybrid_analysis` to the PS state.
 ///     The method fills `out` (one row per hybrid sub-subband,
-///     32 slots each) from the mono
-///     QMF grid `l` (38 slots by 64 bands) using the current `slots` count and the
+///     32 slots each) from the mono QMF grid `l` (38 slots by 64 bands) using the current `slots` count and the
 ///     `is34` band-mode flag,
-///     carrying the five low bands' history in `self.in_buf` between
-///     frames.
+///     carrying the five low bands' history in `self.in_buf` between frames.
 /// Why:
 ///     The stereo mixer needs sub-subband rows below the first few QMF bands;
-///     this method
-///     produces the 71-row (20-band) or 91-row (34-band) layout and preserves the 13-tap
+///     this method produces the 71-row (20-band) or 91-row (34-band) layout and preserves the 13-tap
 ///     window history so consecutive frames join without a click.
 ///
 /// In TS you'd write (pseudocode):
@@ -245,18 +219,15 @@ impl PsState {
     ///     `hybrid_analysis` splits the five lowest QMF bands of `l` into the finer sub-subband
     ///     rows of `out` and copies the higher QMF bands unchanged into the remaining rows.
     ///     The split patterns follow the standard's 20-band and 34-band layouts;
-    ///     `in_buf` holds
-    ///     six slots of history and twelve slots of current/lookahead window per low band,
+    ///     `in_buf` holds six slots of history and twelve slots of current/lookahead window per low band,
     ///     and
     ///     after filling `out` the method slides that history forward by `slots` slots.
     /// Why:
     ///     Stereo parameters are finer than QMF bands at low frequencies;
-    ///     this stage brings the
-    ///     mono signal to the parameter resolution before the side signal and mixing exist.
+    ///     this stage brings the mono signal to the parameter resolution before the side signal and mixing exist.
     ///     A worked example of the layouts:
     ///     20-band mode writes rows 0 to 5 from band 0's 8 filter outputs,
-    ///     rows 6 to 9 from
-    ///     bands 1 and 2's 2-band splits,
+    ///     rows 6 to 9 from bands 1 and 2's 2-band splits,
     ///     and rows 10 to 70 from QMF bands 3 to 63.
     ///     34-band mode writes rows 0 to 31 from the five low bands (12 + 8 + 4 + 4 + 4) and
     ///     rows 32 to 90 from QMF bands 5 to 63.
@@ -526,14 +497,11 @@ impl PsState {
 
 /// What:
 ///     `add_cpx` adds two complex samples component by component,
-///     returning `[a[0] + b[0],
-///     a[1] + b[1]]` as a new `Cpx`.
-///     `#[inline]` asks the compiler to paste it into the
-///     synthesis loops.
+///     returning `[a[0] + b[0], a[1] + b[1]]` as a new `Cpx`.
+///     `#[inline]` asks the compiler to paste it into the synthesis loops.
 /// Why:
 ///     Hybrid synthesis sums sub-subband rows back into QMF bands;
-///     a named function replaces
-///     the closure the linter rejected and is as fast after inlining.
+///     a named function replaces the closure the linter rejected and is as fast after inlining.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -555,8 +523,7 @@ fn add_cpx(
 }
 
 /// What:
-///     `sum_bands` adds the complex values `inp[i][n]` for each band index `i` in `range` at
-///     slot `n`,
+///     `sum_bands` adds the complex values `inp[i][n]` for each band index `i` in `range` at slot `n`,
 ///     starting from zero,
 ///     and returns the sum.
 ///     `range` is a `std::ops::Range<usize>`,
@@ -565,8 +532,7 @@ fn add_cpx(
 ///     and `n` the slot index.
 /// Why:
 ///     The 34-band synthesis sums five groups of sub-subbands into QMF bands 0 to 4;
-///     one named
-///     function serves all five groups with the same addition order.
+///     one named function serves all five groups with the same addition order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -614,16 +580,13 @@ fn sum_bands(
 
 /// What:
 ///     `hybrid_synthesis` is the reverse of hybrid analysis:
-///     for each slot `n` from 0 to
-///     `len - 1`,
-///     it sums the low hybrid sub-subbands back into QMF bands 0 to 4 (34-band mode)
-///     or 0 to 2 (20-band mode),
+///     for each slot `n` from 0 to `len - 1`,
+///     it sums the low hybrid sub-subbands back into QMF bands 0 to 4 (34-band mode) or 0 to 2 (20-band mode),
 ///     and copies the high rows into the remaining QMF bands of `out`
 ///     (64 bands per slot).
 /// Why:
 ///     The QMF synthesis bank expects the normal 64-band grid;
-///     this turns the stereo-processed
-///     hybrid rows back into that grid for both channels.
+///     this turns the stereo-processed hybrid rows back into that grid for both channels.
 ///     A worked example:
 ///     in 34-band mode,
 ///     output band 0 is the sum of rows 0 to 11,
@@ -631,14 +594,12 @@ fn sum_bands(
 ///     band 2 sums rows 20 to 23,
 ///     band 3 sums rows 24 to 27,
 ///     band 4 sums rows 28 to 31,
-///     and
-///     output band 5 is copied from row 32,
+///     and output band 5 is copied from row 32,
 ///     continuing up to output band 63 from row 90.
 ///     In 20-band mode,
 ///     output band 0 sums rows 0 to 5,
 ///     band 1 sums rows 6 and 7,
-///     band 2 sums
-///     rows 8 and 9,
+///     band 2 sums rows 8 and 9,
 ///     and band 3 onward copies rows 10 to 70.
 ///
 /// In TS you'd write (pseudocode):

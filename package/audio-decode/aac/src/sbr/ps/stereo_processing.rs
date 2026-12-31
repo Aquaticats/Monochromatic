@@ -7,21 +7,17 @@
 //!     optionally rotating the side by smoothed IPD/OPD phase.
 //!     A worked example of the mixer with no phase:
 //!     for one band,
-//!     `h0[0]` and `h0[1]` are left and right mono gains and `h0[2]` and `h0[3]`
-//!     are left and right side gains,
-//!     so `left = h0[0] * mono + h0[2] * side` and
-//!     `right = h0[1] * mono + h0[3] * side`.
+//!     `h0[0]` and `h0[1]` are left and right mono gains and `h0[2]` and `h0[3]` are left and right side gains,
+//!     so `left = h0[0] * mono + h0[2] * side` and `right = h0[1] * mono + h0[3] * side`.
 //!     With equal loudness and coherence 0.36764 the gains are `[0.827, 0.827, 0.562, -0.562]`:
 //!     a mono sample 1 and side sample 0 produce left 0.827 and right 0.827 (centered vocal),
 //!     while mono 0 and side 1 produce left +0.562 and right -0.562 (anti-phase widening).
 //!     With phase on,
 //!     the matrix carries real and imaginary parts on each complex sample and
 //!     the same matrix formula runs with complex products,
-//!     so left and right can arrive with a
-//!     phase offset a listener hears as direction and depth.
+//!     so left and right can arrive with a phase offset a listener hears as direction and depth.
 //! Why:
-//!     This is the stage that actually produces two distinct channels from one mono signal and
-//!     its decorrelated copy;
+//!     This is the stage that actually produces two distinct channels from one mono signal and its decorrelated copy;
 //!     interpolation across envelopes avoids clicks at boundary slots,
 //!     and the mode-change path converts persisted matrices so a resolution switch stays smooth.
 //!
@@ -33,14 +29,11 @@
 
 /// What:
 ///     `PsState` is the parent PS state whose `stereo_processing` method this file adds;
-///     the
-///     method reads the parsed parameter rows and matrices and rewrites `h`,
-///     the phase
-///     histories and both hybrid grids.
+///     the method reads the parsed parameter rows and matrices and rewrites `h`,
+///     the phase histories and both hybrid grids.
 /// Why:
 ///     The matrices and phase histories persist per stream across frames,
-///     so the mixing runs
-///     on the state it is updating.
+///     so the mixing runs on the state it is updating.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,9 +57,7 @@ use super::derived_tables::tables;
 /// What:
 ///     From the sibling `parameter_mapping` file this file imports the three maps it needs:
 ///     `remap` maps coded parameter rows onto the processing band count,
-///     and
-///     `map_val_20_to_34` / `map_val_34_to_20` convert the persisted mixing matrices when the
-///     band mode switches.
+///     and `map_val_20_to_34` / `map_val_34_to_20` convert the persisted mixing matrices when the band mode switches.
 /// Why:
 ///     A stream can code parameters at 10,
 ///     20 or 34 bands and switch modes between frames;
@@ -84,8 +75,7 @@ use super::parameter_mapping::{
 
 /// What:
 ///     From the parent module this file imports the complex sample type `Cpx`,
-///     the row-to-band
-///     maps `K_TO_I_20`/`K_TO_I_34`,
+///     the row-to-band maps `K_TO_I_20`/`K_TO_I_34`,
 ///     the band limit `MAX_PAR`,
 ///     the total row count `NR_BANDS`,
 ///     the phase band count `NR_IPDOPD_BANDS` and the processing band count `NR_PAR_BANDS`.
@@ -113,12 +103,10 @@ use super::{
 ///     The method walks each envelope,
 ///     builds the matrix coefficients for its bands (with phase
 ///     if enabled),
-///     then interpolates those coefficients slot by slot and mixes the mono and
-///     side rows in `l` and `r` in place.
+///     then interpolates those coefficients slot by slot and mixes the mono and side rows in `l` and `r` in place.
 /// Why:
 ///     Both grids already hold the mono rows in `l` and side rows in `r`;
-///     mixing in place into
-///     left and right avoids two more full-grid buffers.
+///     mixing in place into left and right avoids two more full-grid buffers.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -130,8 +118,7 @@ impl PsState {
     ///     left (`l`) and right (`r`) rows for every envelope and slot in the frame.
     ///     For each envelope it copies the previous frame's last matrix into matrix slot 0,
     ///     remaps the parameter rows to the processing band count,
-    ///     converts persisted matrices
-    ///     on a band-mode change,
+    ///     converts persisted matrices on a band-mode change,
     ///     then for each band interpolates from the previous envelope's
     ///     matrix to this envelope's matrix across the envelope's slots.
     /// Why:

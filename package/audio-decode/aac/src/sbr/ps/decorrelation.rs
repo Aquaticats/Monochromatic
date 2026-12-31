@@ -1,21 +1,16 @@
 //! What:
-//!     Decorrelation of the mono hybrid rows into a diffuse side signal (ISO/IEC 14496-3
-//!     section 8.6.4.5,
+//!     Decorrelation of the mono hybrid rows into a diffuse side signal (ISO/IEC 14496-3 section 8.6.4.5,
 //!     the section the original file cites),
 //!     with a transient ducking gain.
 //!     The mono rows `s` arrive as 64-band QMF values split by hybrid analysis;
-//!     for the low
-//!     rows this stage runs the signal through three all-pass filter links in series,
-//!     each link
-//!     delaying and phase-rotating the signal by a frequency-dependent amount so the result
+//!     for the low rows this stage runs the signal through three all-pass filter links in series,
+//!     each link delaying and phase-rotating the signal by a frequency-dependent amount so the result
 //!     has similar loudness to the mono but different phase at each frequency.
 //!     Rows above the all-pass range skip the chain and use a fixed delay:
-//!     14 slots below the
-//!     short-delay band and one slot above it.
+//!     14 slots below the short-delay band and one slot above it.
 //!     A worked example of the sound:
 //!     if the mono band carries a pure tone of amplitude 1,
-//!     the three-link chain outputs a tone
-//!     of the same amplitude at a shifted phase (no frequency band loses power).
+//!     the three-link chain outputs a tone of the same amplitude at a shifted phase (no frequency band loses power).
 //!     For the transient gain,
 //!     if a steady band of power 1.0 falls to 0,
 //!     the decaying peak stays above the smoothed power:
@@ -25,20 +20,16 @@
 //!     so the side copy briefly quietens after the drop rather than smearing it.
 //!     Another numeric example of the slope:
 //!     in 20-band mode `DECAY_CUTOFF` is 10;
-//!     at band k = 10
-//!     the slope is 1.0,
+//!     at band k = 10 the slope is 1.0,
 //!     at k = 20 it is `1 - 0.05 * 10 = 0.5`,
 //!     and by k = 30 it clamps to 0,
 //!     leaving only the fixed-delay path above.
 //! Why:
-//!     IID/ICC/phase mixing needs a second input that is related to the mono signal but not
-//!     identical to it;
+//!     IID/ICC/phase mixing needs a second input that is related to the mono signal but not identical to it;
 //!     a filter that changes phase without changing magnitude provides exactly
 //!     that diffuse version.
-//!     The per-band gains keep the stereo image from smearing on quick
-//!     transients,
-//!     and the mode switch clears history so a 20-band to 34-band change cannot
-//!     click.
+//!     The per-band gains keep the stereo image from smearing on quick transients,
+//!     and the mode switch clears history so a 20-band to 34-band change cannot click.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,11 +39,9 @@
 
 /// What:
 ///     `PsState` is the parent PS state whose `decorrelation` method this file adds;
-///     the
-///     method reads and updates `delay`,
+///     the method reads and updates `delay`,
 ///     `ap_delay`,
-///     the three smoothed band energies and
-///     the persistent `gain` buffer.
+///     the three smoothed band energies and the persistent `gain` buffer.
 /// Why:
 ///     The all-pass and delay histories live per stream so consecutive frames continue their
 ///     filters without restarting.
@@ -115,13 +104,11 @@ use super::{
 
 /// What:
 ///     This `impl PsState` block adds `decorrelation` to the PS state.
-///     The method writes one diffuse side row per hybrid row into `out` from the mono rows
-///     `s`,
+///     The method writes one diffuse side row per hybrid row into `out` from the mono rows `s`,
 ///     using the current frame's `slots` count and `is34` band mode.
 /// Why:
 ///     The stereo mixer uses `out` as its side input;
-///     keeping the whole filter and transient
-///     detector in one method preserves their shared state in the right order.
+///     keeping the whole filter and transient detector in one method preserves their shared state in the right order.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -129,19 +116,15 @@ use super::{
 /// ```
 impl PsState {
     /// What:
-    ///     `decorrelation` fills `out` (same row/slot shape as `s`) with the diffuse side
-    ///     signal:
+    ///     `decorrelation` fills `out` (same row/slot shape as `s`) with the diffuse side signal:
     ///     low rows through the three all-pass links with a transient gain,
-    ///     high rows
-    ///     through a fixed 14-slot or 1-slot delay with the same gain.
+    ///     high rows through a fixed 14-slot or 1-slot delay with the same gain.
     ///     It first computes per-parameter-band power and the smoothed transient gain,
-    ///     then
-    ///     updates each row's delay history,
+    ///     then updates each row's delay history,
     ///     then filters.
     /// Why:
     ///     The side signal is what lets the mixer create width and coherence differences;
-    ///     the
-    ///     per-band gain and mode-reset keep that width natural and continuous.
+    ///     the per-band gain and mode-reset keep that width natural and continuous.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -155,24 +138,55 @@ impl PsState {
         s: &[[Cpx; 32]],
         is34: bool,
     ) {
-        // What:     these five `const` values are the transient detector and all-pass
-        //           coefficients: `TRANSIENT_IMPACT` 1.5 scales the peak-difference denominator,
-        //           `A_SMOOTH` 0.25 is the running-average weight, `PEAK_DECAY` 0.7659283 is the
-        //           per-slot peak decay factor, and `AP_A` holds the three link gains
-        //           (0.651439, 0.5647181, 0.48954166). The array is `[f32; 3]` because there
-        //           are exactly three links; the standalone constants use `f32` to match the
-        //           sample arithmetic.
-        // Why:      These values shape how fast a transient lowers the side gain and how each
-        //           all-pass link delays phase; naming them keeps the formulas readable.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const TRANSIENT_IMPACT = 1.5, A_SMOOTH = 0.25, PEAK_DECAY = 0.7659283;
-        // const AP_A = [0.651439, 0.5647181, 0.48954166];
-        // ```
+        /// What:
+        ///     `TRANSIENT_IMPACT` is the `f32` constant 1.5 that multiplies
+        ///     `peak_decay_diff_smooth` to form the transient gain's denominator.
+        ///     `f32` matches the sample arithmetic (siblings `f64` and integers would convert or change rounding).
+        /// Why:
+        ///     The gain compares `power_smooth` with `1.5 * peak_decay_diff_smooth`;
+        ///     a larger impact lowers the gain for more of the decaying tail.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// const TRANSIENT_IMPACT = 1.5;
+        /// ```
         const TRANSIENT_IMPACT: f32 = 1.5;
+        /// What:
+        ///     `A_SMOOTH` is the `f32` running-average weight 0.25 each slot applies to
+        ///     `power_smooth` and `peak_decay_diff_smooth`.
+        /// Why:
+        ///     A quarter-step smoothing turns single-slot power jumps into a gradual envelope.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// const A_SMOOTH = 0.25;
+        /// ```
         const A_SMOOTH: f32 = 0.25;
+        /// What:
+        ///     `PEAK_DECAY` is the `f32` factor 0.7659283 by which `peak_decay_nrg` falls per
+        ///     slot when the current power is lower than the peak.
+        /// Why:
+        ///     The slow decay keeps the peak above a falling signal for several slots,
+        ///     which is what makes the difference term positive after a loud-to-quiet change.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// const PEAK_DECAY = 0.7659283;
+        /// ```
         const PEAK_DECAY: f32 = 0.765_928_3;
+        /// What:
+        ///     `AP_A` is a three-element `f32` array of all-pass link gains `[0.651439, 0.5647181, 0.48954166]`,
+        ///     one per link;
+        ///     `[f32; 3]` is fixed because
+        ///     `AP_LINKS` is three (siblings `Vec<f32>` would allocate and `[f32; 4]` wastes a slot).
+        /// Why:
+        ///     Each of the three all-pass links uses its own gain,
+        ///     scaled by the per-band slope.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// const AP_A = [0.651439, 0.5647181, 0.48954166];
+        /// ```
         const AP_A: [f32; 3] = [0.651_439, 0.564_718_1, 0.489_541_66];
         // What:     `t` borrows the cached derived tables; `len` copies the frame slot count;
         //           `i34` converts the mode bool to a 0/1 usize for indexing the two-entry tables;

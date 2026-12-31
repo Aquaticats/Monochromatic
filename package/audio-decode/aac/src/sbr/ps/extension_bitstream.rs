@@ -1,7 +1,6 @@
 //! What:
 //!     Reading of a Parametric Stereo extension payload:
-//!     the optional inter-channel phase
-//!     difference (IPD) and overall phase difference (OPD) values for every envelope.
+//!     the optional inter-channel phase difference (IPD) and overall phase difference (OPD) values for every envelope.
 //!     The extension id 0 is PS;
 //!     after the phase flag it carries one time-differential flag
 //!     and one delta-coded IPD value per envelope and phase band,
@@ -9,10 +8,8 @@
 //!     then one reserved bit.
 //!     A worked example:
 //!     a frame with 2 envelopes and 5 phase bands reads 1 phase flag bit,
-//!     then for each
-//!     envelope a 1-bit IPD differential flag followed by 5 Huffman-delimited IPD deltas,
-//!     and
-//!     a 1-bit OPD differential flag followed by 5 OPD deltas;
+//!     then for each envelope a 1-bit IPD differential flag followed by 5 Huffman-delimited IPD deltas,
+//!     and a 1-bit OPD differential flag followed by 5 OPD deltas;
 //!     the function returns the whole
 //!     bit count it consumed so the caller can subtract it from the extension byte count.
 //! Why:
@@ -32,8 +29,7 @@
 /// What:
 ///     `PsState` is the parent PS state type whose `read_extension` method this file adds;
 ///     the method writes the decoded phase rows (`ipd_par`,
-///     `opd_par`) and `enable_ipdopd`
-///     flag into that state.
+///     `opd_par`) and `enable_ipdopd` flag into that state.
 /// Why:
 ///     The parsing logic belongs beside the other bitstream readers while the fields stay in
 ///     the root state struct shared by all stages.
@@ -45,16 +41,13 @@
 use super::PsState;
 
 /// What:
-///     `books` from the sibling `cached_codebooks` file returns the process-wide cached
-///     Huffman lookup books;
+///     `books` from the sibling `cached_codebooks` file returns the process-wide cached Huffman lookup books;
 ///     this file borrows `bk.ipd_dt`,
 ///     `bk.ipd_df`,
-///     `bk.opd_dt` and
-///     `bk.opd_df` from it.
+///     `bk.opd_dt` and `bk.opd_df` from it.
 /// Why:
 ///     The phase deltas use the same canonical-code lookup tables as IID and ICC,
-///     so the
-///     extension reader reuses the cached books instead of owning copies.
+///     so the extension reader reuses the cached books instead of owning copies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -64,12 +57,10 @@ use super::cached_codebooks::books;
 
 /// What:
 ///     `Par` is the parameter-kind enum from the sibling `ps_data_bitstream` file,
-///     whose
-///     `Ipd` and `Opd` variants tell `read_par` which state row and band count to fill.
+///     whose `Ipd` and `Opd` variants tell `read_par` which state row and band count to fill.
 /// Why:
 ///     Phase values are delta-decoded with the same routine as IID and ICC,
-///     so this file
-///     passes the same enum variants rather than duplicating the decoder.
+///     so this file passes the same enum variants rather than duplicating the decoder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,13 +70,11 @@ use super::ps_data_bitstream::Par;
 
 /// What:
 ///     `Result` is this crate's result alias `Result<T, crate::Error>`;
-///     its sibling
-///     `std::result::Result<T, E>` spells out the error type each time.
+///     its sibling `std::result::Result<T, E>` spells out the error type each time.
 ///     `read_extension` returns `Result<usize>` so a truncated payload reports an error
 ///     instead of a partial bit count.
 /// Why:
-///     The `?` operator below needs a `Result` return type bound to the crate's single error
-///     type.
+///     The `?` operator below needs a `Result` return type bound to the crate's single error type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -95,8 +84,7 @@ use crate::Result;
 
 /// What:
 ///     `BitReader` is this crate's bit reader from `crate::bits`,
-///     which reads fields from the
-///     payload's bit reservoir and tracks the current bit position.
+///     which reads fields from the payload's bit reservoir and tracks the current bit position.
 /// Why:
 ///     The extension fields are tightly packed bits;
 ///     the reader supplies `read_bool`,
@@ -112,14 +100,11 @@ use crate::bits::BitReader;
 /// What:
 ///     This `impl PsState` block adds `read_extension` to the PS state.
 ///     The method reads one extension block with the given 2-bit `id`:
-///     for id 0 it reads the
-///     optional IPD/OPD phase data and returns the number of bits consumed;
-///     for any other id
-///     it returns 0 and consumes no bits.
+///     for id 0 it reads the optional IPD/OPD phase data and returns the number of bits consumed;
+///     for any other id it returns 0 and consumes no bits.
 /// Why:
 ///     `read_data_inner` calls it while walking the extension byte count,
-///     so its return value
-///     is subtracted from the remaining bytes to know where the next extension starts.
+///     so its return value is subtracted from the remaining bytes to know where the next extension starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -128,12 +113,9 @@ use crate::bits::BitReader;
 impl PsState {
     /// What:
     ///     The `#[warn(...)]` attribute raises clippy's possible-truncation,
-    ///     sign-loss and
-    ///     wrap casts from allow to warn for this function body,
-    ///     so an unintentional `as` cast
-    ///     is reported instead of silently ignored;
-    ///     the intentional casts are inside
-    ///     `read_par`,
+    ///     sign-loss and wrap casts from allow to warn for this function body,
+    ///     so an unintentional `as` cast is reported instead of silently ignored;
+    ///     the intentional casts are inside `read_par`,
     ///     not directly in this body.
     /// Why:
     ///     The PS bitstream functions were adapted with the linter's cast rules in mind and
@@ -149,24 +131,20 @@ impl PsState {
         clippy::cast_possible_wrap
     )]
     /// What:
-    ///     `read_extension` reads one PS extension payload from `r` and answers the bit count
-    ///     it consumed,
+    ///     `read_extension` reads one PS extension payload from `r` and answers the bit count it consumed,
     ///     wrapped in `Result` because a short payload is an error.
     ///     `id` is the 2-bit extension type;
     ///     only id 0 (phase data) is consumed here.
     ///     A worked example:
     ///     with `num_env = 1` and 5 phase bands,
     ///     id 0 reads 1 enable bit;
-    ///     if
-    ///     it is true,
+    ///     if it is true,
     ///     the loop reads an IPD differential flag,
     ///     5 IPD deltas,
-    ///     an OPD flag and
-    ///     5 OPD deltas,
+    ///     an OPD flag and 5 OPD deltas,
     ///     then one reserved bit.
     /// Why:
-    ///     The caller needs the bit count to step through several extension blocks inside one
-    ///     SBR extension payload.
+    ///     The caller needs the bit count to step through several extension blocks inside one SBR extension payload.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

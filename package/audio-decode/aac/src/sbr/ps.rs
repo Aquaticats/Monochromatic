@@ -1,8 +1,7 @@
 //! What:
 //!     Parametric Stereo (PS), the tool HE-AAC v2 uses to carry a stereo song as one
 //!     channel plus a few numbers per frequency band and short time slice.
-//!     ISO/IEC 14496-3 section 8.6.4 describes it, the section the file cites in the original
-//!     header.
+//!     ISO/IEC 14496-3 section 8.6.4 describes it, the section the file cites in the original header.
 //!     The decoder receives the mono SBR result already split into 64 complex QMF bands
 //!     (one complex number per band and time slot, holding the amplitude and phase of that
 //!     frequency band in that short time slice).
@@ -32,8 +31,7 @@
 //!     correlation is `0.827^2 - 0.562^2 = 0.368`, the coherence the encoder asked for;
 //!     with ICC index 0 instead the matrix is `left = mono, right = mono` (dead-center mono),
 //!     and with IID index 3 (amplitude ratio 2.2387) and ICC index 0 the gains are 1.291 and 0.577,
-//!     so the left band is 2.24 times the amplitude of the right band while their squared gains
-//!     still sum to 2.
+//!     so the left band is 2.24 times the amplitude of the right band while their squared gains still sum to 2.
 //!     Phase parameters rotate the decorrelated side before mixing, so a band can arrive at one
 //!     ear earlier or inverted relative to the other.
 //! Why:
@@ -76,8 +74,7 @@ use self::hybrid_filterbank::hybrid_synthesis;
 ///     built once per process.
 /// Why:
 ///     Parsing every frame needs the same codebooks;
-///     keeping their built form in one lazy cache
-///     avoids rebuilding the canonical decode tables per stream.
+///     keeping their built form in one lazy cache avoids rebuilding the canonical decode tables per stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -103,12 +100,10 @@ mod decorrelation;
 ///     once per process,
 ///     the mixing matrices
 ///     for every IID/ICC pair,
-///     the smoothed phase table and the decorrelator and hybrid filter
-///     coefficients from the standard's constants.
+///     the smoothed phase table and the decorrelator and hybrid filter coefficients from the standard's constants.
 /// Why:
 ///     Trigonometry over hundreds of entries would cost time per frame;
-///     the tables depend only on
-///     constants,
+///     the tables depend only on constants,
 ///     so the first frame computes them and later frames read them.
 ///
 /// In TS you'd write (pseudocode):
@@ -121,8 +116,7 @@ mod derived_tables;
 ///     `extension_bitstream` is the sibling file that reads a PS extension payload (id 0),
 ///     which is where the optional IPD and OPD phase parameters travel.
 /// Why:
-///     Phase parameters are optional and sit after the IID/ICC data in their own extension
-///     blocks,
+///     Phase parameters are optional and sit after the IID/ICC data in their own extension blocks,
 ///     so parsing them is a separate step called from the main PS data reader.
 ///
 /// In TS you'd write (pseudocode):
@@ -136,8 +130,7 @@ mod extension_bitstream;
 ///     (hybrid analysis) and merges them back (hybrid synthesis).
 /// Why:
 ///     Stereo parameters are coded in 20 or 34 bands,
-///     finer than the 64 QMF bands at low
-///     frequencies,
+///     finer than the 64 QMF bands at low frequencies,
 ///     so the low bands must be subdivided before mixing and merged afterwards.
 ///
 /// In TS you'd write (pseudocode):
@@ -161,11 +154,9 @@ mod parameter_codebooks;
 
 /// What:
 ///     `parameter_mapping` is the sibling file that maps parameter values between the 10,
-///     20 and
-///     34 band resolutions and between the 20 and 34 band matrix sizes.
+///     20 and 34 band resolutions and between the 20 and 34 band matrix sizes.
 /// Why:
-///     A stream may code parameters at one resolution while the decorrelator and mixer run at
-///     another,
+///     A stream may code parameters at one resolution while the decorrelator and mixer run at another,
 ///     so the values are duplicated or averaged onto the processing grid first.
 ///
 /// In TS you'd write (pseudocode):
@@ -180,8 +171,7 @@ mod parameter_mapping;
 ///     envelope borders and the delta-coded IID and ICC parameters.
 /// Why:
 ///     The bitstream values fill the state that every later stage reads;
-///     keeping the parser in
-///     one file isolates it from the sample arithmetic.
+///     keeping the parser in one file isolates it from the sample arithmetic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -194,8 +184,7 @@ mod ps_data_bitstream;
 ///     that allocate a fresh per-stream state and report whether a header has started PS.
 /// Why:
 ///     The state type lives in this root file so every child module can touch its fields,
-///     while
-///     allocation lives beside it in a small file of its own.
+///     while allocation lives beside it in a small file of its own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -208,8 +197,7 @@ mod state;
 ///     to each envelope's time slots,
 ///     with or without phase rotation.
 /// Why:
-///     This is the step that actually creates two distinct channels out of the mono and
-///     decorrelated rows;
+///     This is the step that actually creates two distinct channels out of the mono and decorrelated rows;
 ///     it has the most per-slot arithmetic and deserves its own file.
 ///
 /// In TS you'd write (pseudocode):
@@ -219,14 +207,12 @@ mod state;
 mod stereo_processing;
 
 /// What:
-///     `sx64` converts a syntax-bounded `usize` count or position to a signed 64-bit integer
-///     `i64`.
+///     `sx64` converts a syntax-bounded `usize` count or position to a signed 64-bit integer `i64`.
 ///     `usize` is this platform's unsigned index type (siblings `u32`,
 ///     `u64`,
 ///     `i32`,
 ///     `i64`);
-///     `i64` is chosen because the count is later subtracted or compared with `-1` and
-///     signed arithmetic is needed,
+///     `i64` is chosen because the count is later subtracted or compared with `-1` and signed arithmetic is needed,
 ///     while `i32` (the sibling type the border math uses) can hold
 ///     these values too but the reference arithmetic here is in `i64`.
 /// Why:
@@ -262,8 +248,7 @@ const fn sx64(v: usize) -> i64 {
 ///     `i32` matches the width the border arrays store.
 /// Why:
 ///     Envelope borders are subtracted from each other and stored in `i32` fields,
-///     so the
-///     conversion happens where the syntax value enters that arithmetic.
+///     so the conversion happens where the syntax value enters that arithmetic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -287,8 +272,7 @@ const fn sx32(v: usize) -> i32 {
 }
 
 /// What:
-///     `ux` converts a value the caller has checked or clamped to be non-negative from `i64`
-///     into `usize`,
+///     `ux` converts a value the caller has checked or clamped to be non-negative from `i64` into `usize`,
 ///     the unsigned machine-width type slice indexing and bit skips need.
 ///     Its siblings `sx64` and `sx32` go the other way;
 ///     `ux` is the only conversion to `usize`.
@@ -322,15 +306,13 @@ const fn ux(v: i64) -> usize {
 ///     index 0 is the real part
 ///     and index 1 the imaginary part.
 ///     The siblings a reader might expect are a tuple `(f32, f32)`,
-///     a struct `{re, im}` and a
-///     three-element array `[f32; 3]`;
+///     a struct `{re, im}` and a three-element array `[f32; 3]`;
 ///     the two-element array is chosen because it matches the QMF grid's element type in
 ///     `sbr` (so whole grids are copied without conversion) and its real/imaginary numbers sit
 ///     adjacent in memory like the `[re, im]` pairs the mixing arithmetic writes back.
 /// Why:
 ///     A QMF band value is a complex number:
-///     its magnitude is the band's loudness and its angle
-///     is the phase;
+///     its magnitude is the band's loudness and its angle is the phase;
 ///     every stage here reads and writes pairs `[re, im]`.
 ///
 /// In TS you'd write (pseudocode):
@@ -342,19 +324,16 @@ type Cpx = [f32; 2];
 /// What:
 ///     `MAX_ENV` is the largest number of envelopes in one PS frame, 5.
 ///     An array of envelope rows is sized with it;
-///     including the repeated last envelope the
-///     reader may append,
+///     including the repeated last envelope the reader may append,
 ///     a frame holds at most five.
 ///     `usize` is used for lengths (siblings `u32`,
 ///     `u64`,
-///     `i32`) because array lengths and
-///     indices in Rust take `usize`.
+///     `i32`) because array lengths and indices in Rust take `usize`.
 /// Why:
 ///     The parameter arrays `iid_par`,
 ///     `icc_par`,
 ///     `ipd_par`,
-///     `opd_par` and the history matrix use
-///     this bound so the state holds every envelope a frame can code.
+///     `opd_par` and the history matrix use this bound so the state holds every envelope a frame can code.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -392,8 +371,7 @@ const MAX_PAR: usize = 34;
 const MAX_SSB: usize = 91;
 
 /// What:
-///     `AP_LINKS` is the number of all-pass filter links chained in series per band in the
-///     decorrelator, 3.
+///     `AP_LINKS` is the number of all-pass filter links chained in series per band in the decorrelator, 3.
 /// Why:
 ///     The decorrelator's per-band delay history stores one line per link and the coefficient
 ///     array has one gain per link,
@@ -411,8 +389,7 @@ const AP_LINKS: usize = 3;
 ///     The delay history vectors are allocated `QMF_SLOTS + MAX_DELAY` long so the oldest
 ///     needed slot is still present when a frame advances.
 /// Why:
-///     Bands below the short-delay band use a fixed 14-slot delay and the all-pass chain reads
-///     up to 14 slots back,
+///     Bands below the short-delay band use a fixed 14-slot delay and the all-pass chain reads up to 14 slots back,
 ///     so the history must span a frame plus that delay.
 ///
 /// In TS you'd write (pseudocode):
@@ -422,13 +399,11 @@ const AP_LINKS: usize = 3;
 const MAX_DELAY: usize = 14;
 
 /// What:
-///     `MAX_AP_DELAY` is the extra history each all-pass delay line keeps beyond a frame's
-///     slots,
+///     `MAX_AP_DELAY` is the extra history each all-pass delay line keeps beyond a frame's slots,
 ///     5 slots.
 /// Why:
 ///     The all-pass loop reads `n + 2 - m` and writes `n + 5`,
-///     so a frame of up to 32 slots
-///     needs 5 slots of context stored in the same buffer.
+///     so a frame of up to 32 slots needs 5 slots of context stored in the same buffer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -438,15 +413,13 @@ const MAX_AP_DELAY: usize = 5;
 
 /// What:
 ///     `QMF_SLOTS` is the largest number of QMF time slots in one frame, 32.
-///     A 1024-sample AAC frame at the core rate gives 16 quadratically mirrored analysis
-///     slots,
+///     A 1024-sample AAC frame at the core rate gives 16 quadratically mirrored analysis slots,
 ///     doubled by the SBR output rate to 32;
 ///     a 960-sample frame gives 30.
 ///     `usize` is the index/length type used by the state's fixed arrays.
 /// Why:
 ///     Buffers that keep one frame of history are sized from this upper bound,
-///     and the state's
-///     `slots` field records the actual 30 or 32 for a stream.
+///     and the state's `slots` field records the actual 30 or 32 for a stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -463,8 +436,7 @@ const QMF_SLOTS: usize = 32;
 ///     the length type array indexing needs.
 /// Why:
 ///     The bitstream codes a small selector rather than the count itself;
-///     this table gives the
-///     count directly and also explains why the fixed-border path computes equally spaced
+///     this table gives the count directly and also explains why the fixed-border path computes equally spaced
 ///     borders while the explicit path reads them.
 ///
 /// In TS you'd write (pseudocode):
@@ -474,8 +446,7 @@ const QMF_SLOTS: usize = 32;
 const NUM_ENV_TAB: [[usize; 4]; 2] = [[0, 1, 2, 4], [1, 2, 3, 4]];
 
 /// What:
-///     `NR_IIDICC_PAR` maps each of the six IID/ICC quantization modes to its number of
-///     parameter bands:
+///     `NR_IIDICC_PAR` maps each of the six IID/ICC quantization modes to its number of parameter bands:
 ///     `[10, 20, 34, 10, 20, 34]`.
 ///     The array is six `usize` entries because modes are stored as indices.
 /// Why:
@@ -489,8 +460,7 @@ const NUM_ENV_TAB: [[usize; 4]; 2] = [[0, 1, 2, 4], [1, 2, 3, 4]];
 const NR_IIDICC_PAR: [usize; 6] = [10, 20, 34, 10, 20, 34];
 
 /// What:
-///     `NR_IPDOPD_PAR` maps the same six modes to the number of bands that carry phase
-///     parameters:
+///     `NR_IPDOPD_PAR` maps the same six modes to the number of bands that carry phase parameters:
 ///     `[5, 11, 17, 5, 11, 17]`.
 ///     The halves are the coarse choices 5/11/17 for 10/20/34 band modes.
 /// Why:
@@ -522,8 +492,7 @@ const NR_PAR_BANDS: [usize; 2] = [20, 34];
 ///     11 bands in 20-band mode and 17 in 34-band mode.
 /// Why:
 ///     The mixer applies the phase rotation only to these low bands,
-///     leaving the remaining
-///     bands with the plain IID/ICC matrix.
+///     leaving the remaining bands with the plain IID/ICC matrix.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -536,8 +505,7 @@ const NR_IPDOPD_BANDS: [usize; 2] = [11, 17];
 ///     71 rows for the 20-band mode and 91 rows for the 34-band mode.
 /// Why:
 ///     Hybrid analysis writes and decorrelation reads exactly this many rows per slot,
-///     and the
-///     delay history is cleared above the top signal band relative to this count.
+///     and the delay history is cleared above the top signal band relative to this count.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -562,15 +530,13 @@ const NR_BANDS: [usize; 2] = [71, 91];
 const DECAY_CUTOFF: [i32; 2] = [10, 32];
 
 /// What:
-///     `NR_ALLPASS_BANDS` is the number of hybrid rows that use the three-link all-pass
-///     decorrelator in each mode:
+///     `NR_ALLPASS_BANDS` is the number of hybrid rows that use the three-link all-pass decorrelator in each mode:
 ///     30 rows in 20-band mode,
 ///     50 in 34-band mode.
 ///     Rows past this count use a fixed delay instead.
 /// Why:
 ///     Low bands need a filter with frequency-dependent delay to sound diffuse;
-///     high bands can
-///     use a plain one-slot or fourteen-slot delay cheaper.
+///     high bands can use a plain one-slot or fourteen-slot delay cheaper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -585,8 +551,7 @@ const NR_ALLPASS_BANDS: [usize; 2] = [30, 50];
 ///     62 in 34-band mode.
 /// Why:
 ///     Very high frequencies need only a tiny time offset between ears;
-///     a 14-slot delay there
-///     would sound like an echo,
+///     a 14-slot delay there would sound like an echo,
 ///     so rows at or above this band use one slot.
 ///
 /// In TS you'd write (pseudocode):
@@ -596,24 +561,20 @@ const NR_ALLPASS_BANDS: [usize; 2] = [30, 50];
 const SHORT_DELAY_BAND: [usize; 2] = [42, 62];
 
 /// What:
-///     `K_TO_I_20` maps each of the 71 hybrid rows in 20-band mode to its stereo parameter
-///     band (0 to 19);
+///     `K_TO_I_20` maps each of the 71 hybrid rows in 20-band mode to its stereo parameter band (0 to 19);
 ///     the values come from Tables 8.48/8.49 of the standard.
 ///     `u8` holds indices up to 33,
-///     the sibling `usize` would work but doubles memory and
-///     `i8` cannot hold values above 127 safely in signed math;
+///     the sibling `usize` would work but doubles memory and `i8` cannot hold values above 127 safely in signed math;
 ///     the table is index-only.
 ///     For example row 0 maps to band 1,
 ///     rows 1 and 2 to band 0,
 ///     row 3 to band 1,
 ///     and row 4 to band 2;
-///     the first rows are reordered because the hybrid filterbank's
-///     sub-subbands are numbered in the standard's order,
+///     the first rows are reordered because the hybrid filterbank's sub-subbands are numbered in the standard's order,
 ///     not straight frequency order.
 /// Why:
 ///     Decorrelation gains,
-///     mixing matrices and parameter mapping are indexed by parameter
-///     band while the arithmetic runs on hybrid rows,
+///     mixing matrices and parameter mapping are indexed by parameter band while the arithmetic runs on hybrid rows,
 ///     so this turns a row index into its band.
 ///
 /// In TS you'd write (pseudocode):
@@ -627,15 +588,13 @@ const K_TO_I_20: [u8; 71] = [
 ];
 
 /// What:
-///     `K_TO_I_34` maps each of the 91 hybrid rows in 34-band mode to its stereo parameter
-///     band (0 to 33),
+///     `K_TO_I_34` maps each of the 91 hybrid rows in 34-band mode to its stereo parameter band (0 to 33),
 ///     also from Tables 8.48/8.49.
 ///     `u8` is enough because the largest band index is 33.
 ///     Row 0 maps to band 0,
 ///     row 1 to band 1,
 ///     row 7 to band 6,
-///     row 9 to band 2 and row 11 to
-///     band 0;
+///     row 9 to band 2 and row 11 to band 0;
 ///     rows 68 onward map to band 33.
 /// Why:
 ///     The 34-band mode runs 91 hybrid rows through the same decorrelator and mixer and needs
@@ -656,8 +615,7 @@ const K_TO_I_34: [u8; 91] = [
 ///     `PsState` is the per-stream Parametric Stereo state:
 ///     the parsed header flags and parameter rows for the current frame,
 ///     plus every history buffer the stages carry from frame to frame.
-///     `#[derive(Clone)]` asks the compiler to write the code that duplicates the struct and
-///     its vectors.
+///     `#[derive(Clone)]` asks the compiler to write the code that duplicates the struct and its vectors.
 /// Why:
 ///     The decoder creates one state per stream when PS is signalled and feeds it one frame's
 ///     parameters (`read_data`) and one frame's QMF grid (`apply`) at a time;
@@ -679,11 +637,9 @@ pub struct PsState {
     ///     `false` when a frame fails or omits one;
     ///     `started()` returns it.
     ///     `bool` has only two states,
-    ///     so its siblings `u8` and an enum with two variants would
-    ///     cost more bytes or code for no benefit.
+    ///     so its siblings `u8` and an enum with two variants would cost more bytes or code for no benefit.
     /// Why:
-    ///     Until a header arrives the SBR caller copies the mono grid into the right channel
-    ///     instead of running PS,
+    ///     Until a header arrives the SBR caller copies the mono grid into the right channel instead of running PS,
     ///     so the decoder must know whether PS has started.
     start: bool,
     /// What:
@@ -705,17 +661,14 @@ pub struct PsState {
     iid_quant: usize,
     /// What:
     ///     `nr_iid_par` is the number of IID parameter bands for this stream's mode (10,
-    ///     20 or
-    ///     34),
+    ///     20 or 34),
     ///     copied from `NR_IIDICC_PAR[mode]`.
     /// Why:
-    ///     The reader loops over exactly this many bands and the portion check at the frame end
-    ///     bounds by it.
+    ///     The reader loops over exactly this many bands and the portion check at the frame end bounds by it.
     nr_iid_par: usize,
     /// What:
     ///     `nr_ipdopd_par` is the number of phase parameter bands for the stream's mode (5,
-    ///     11 or
-    ///     17),
+    ///     11 or 17),
     ///     copied from `NR_IPDOPD_PAR[mode]`.
     /// Why:
     ///     The phase extension reader uses it to read the matching number of IPD and OPD values.
@@ -736,14 +689,12 @@ pub struct PsState {
     /// What:
     ///     `nr_icc_par` is the number of ICC bands for the chosen mode (10,
     ///     20 or 34),
-    ///     read from
-    ///     `NR_IIDICC_PAR[icc_mode]`.
+    ///     read from `NR_IIDICC_PAR[icc_mode]`.
     /// Why:
     ///     The ICC reader uses it to know how many deltas to decode per envelope.
     nr_icc_par: usize,
     /// What:
-    ///     `enable_ext` records the header flag that says extension payloads (phase data) follow
-    ///     the main parameters.
+    ///     `enable_ext` records the header flag that says extension payloads (phase data) follow the main parameters.
     /// Why:
     ///     Only then does the reader parse extension blocks and possibly enable IPD/OPD.
     enable_ext: bool,
@@ -753,8 +704,7 @@ pub struct PsState {
     ///     `u8` could hold 0 to 4 but would be cast
     ///     for indexing.
     /// Why:
-    ///     The first envelope of a delta-coded frame predicts from the previous frame's last
-    ///     envelope,
+    ///     The first envelope of a delta-coded frame predicts from the previous frame's last envelope,
     ///     and stereo processing copies the previous last matrix into envelope slot 0.
     num_env_old: usize,
     /// What:
@@ -765,19 +715,16 @@ pub struct PsState {
     ///     index `num_env` before it is incremented.
     num_env: usize,
     /// What:
-    ///     `enable_ipdopd` is true when the extension payload carried phase parameters and the
-    ///     current frame has them.
+    ///     `enable_ipdopd` is true when the extension payload carried phase parameters and the current frame has them.
     /// Why:
-    ///     The mixer rotates the decorrelated component by the smoothed phase only when this flag
-    ///     is set,
+    ///     The mixer rotates the decorrelated component by the smoothed phase only when this flag is set,
     ///     and otherwise uses the phase-free matrix path.
     enable_ipdopd: bool,
     /// What:
     ///     `border_position` holds the envelope borders in QMF slots:
     ///     index 0 is the start-of-frame
     ///     sentinel -1 and index `e` (1 to `num_env`) is the end border of envelope `e - 1`.
-    ///     It is an array of 6 `i32` because `MAX_ENV + 1` borders fit and `i32` is signed to
-    ///     hold -1;
+    ///     It is an array of 6 `i32` because `MAX_ENV + 1` borders fit and `i32` is signed to hold -1;
     ///     its siblings `u32` and `usize` cannot represent the sentinel.
     /// Why:
     ///     The stereo mixer converts each `(border_position[e], border_position[e + 1])` pair
@@ -793,20 +740,17 @@ pub struct PsState {
     ///     The mixer indexes the mixing table with `iid_par[e][b]` plus the quantization offset.
     iid_par: [[i8; MAX_PAR]; MAX_ENV],
     /// What:
-    ///     `icc_par` stores the decoded ICC indices (0 to 7) per envelope and parameter band as
-    ///     `i8`,
+    ///     `icc_par` stores the decoded ICC indices (0 to 7) per envelope and parameter band as `i8`,
     ///     the same storage width as the other parameter rows.
     /// Why:
     ///     The mixing table's second index is this coherence index.
     icc_par: [[i8; MAX_PAR]; MAX_ENV],
     /// What:
     ///     `ipd_par` stores the decoded inter-channel phase difference indices (0 to 7,
-    ///     modulo 8)
-    ///     per envelope and phase band as `i8`.
+    ///     modulo 8) per envelope and phase band as `i8`.
     /// Why:
     ///     When phase is enabled,
-    ///     stereo processing reads it to build the smoothed phase index
-    ///     together with the previous value history.
+    ///     stereo processing reads it to build the smoothed phase index together with the previous value history.
     ipd_par: [[i8; MAX_PAR]; MAX_ENV],
     /// What:
     ///     `opd_par` stores the decoded overall phase difference indices (0 to 7) per envelope
@@ -830,23 +774,19 @@ pub struct PsState {
     is34bands_old: bool,
     /// What:
     ///     `slots` is the number of QMF time slots in this stream's frame:
-    ///     32 for a 1024-sample
-    ///     core frame,
+    ///     32 for a 1024-sample core frame,
     ///     30 for 960 samples;
     ///     `usize` is the loop bound and slice index type.
     ///     Its siblings `u8` and `u16` could hold the value,
-    ///     but counts used as slice bounds
-    ///     stay `usize` to avoid casts.
+    ///     but counts used as slice bounds stay `usize` to avoid casts.
     /// Why:
     ///     `read_data` sets it from the SBR caller and every stage loops `0..slots`;
-    ///     the
-    ///     persistent buffers' tail beyond this count is re-zeroed in `apply`.
+    ///     the persistent buffers' tail beyond this count is re-zeroed in `apply`.
     slots: usize,
     /// What:
     ///     `in_buf` is the hybrid analysis history:
     ///     five low QMF bands,
-    ///     each a vector of
-    ///     `44` complex slots (`QMF_SLOTS` 32 plus 12 context slots for the 13-tap filter).
+    ///     each a vector of `44` complex slots (`QMF_SLOTS` 32 plus 12 context slots for the 13-tap filter).
     ///     `Vec<[Cpx; 44]>` is used instead of a fixed array because the number of bands is the
     ///     constant five and the vector keeps the same heap-allocated buffer across frames;
     ///     its siblings `[[Cpx; 44]; 5]` and `&[[Cpx; 44]]` differ in ownership.
@@ -856,17 +796,14 @@ pub struct PsState {
     in_buf: Vec<[Cpx; 44]>,
     /// What:
     ///     `delay` is the decorrelator's per-hybrid-row input history:
-    ///     one vector of
-    ///     `QMF_SLOTS + MAX_DELAY` (46) complex slots for each of the 91 possible rows.
+    ///     one vector of `QMF_SLOTS + MAX_DELAY` (46) complex slots for each of the 91 possible rows.
     /// Why:
     ///     The all-pass chain and the fixed delays read the mono input up to 14 slots back,
-    ///     so
-    ///     every row keeps a frame plus that delay of its own input.
+    ///     so every row keeps a frame plus that delay of its own input.
     delay: Vec<[Cpx; QMF_SLOTS + MAX_DELAY]>,
     /// What:
     ///     `ap_delay` is the all-pass chain's own history:
-    ///     50 rows (the largest
-    ///     `NR_ALLPASS_BANDS`),
+    ///     50 rows (the largest `NR_ALLPASS_BANDS`),
     ///     each with 3 links and `QMF_SLOTS + MAX_AP_DELAY` (37) slots.
     /// Why:
     ///     Each all-pass link is a recursive filter whose output feeds the next link and is
@@ -882,8 +819,7 @@ pub struct PsState {
     /// Why:
     ///     Hybrid analysis writes it,
     ///     decorrelation reads it,
-    ///     stereo processing rewrites it in
-    ///     place as the left channel,
+    ///     stereo processing rewrites it in place as the left channel,
     ///     and hybrid synthesis reads it back out.
     lbuf: Vec<[Cpx; 32]>,
     /// What:
@@ -896,37 +832,31 @@ pub struct PsState {
     ///     `apply` lets the decorrelation and mixing methods borrow `self` mutably.
     rbuf: Vec<[Cpx; 32]>,
     /// What:
-    ///     `gain` is the decorrelator's transient ducking gain per parameter band (34 rows) and
-    ///     slot (32 slots),
+    ///     `gain` is the decorrelator's transient ducking gain per parameter band (34 rows) and slot (32 slots),
     ///     kept in a vector so `std::mem::take` can move it to a stack-owned
     ///     local during decorrelation and return it without a per-frame allocation.
     /// Why:
     ///     Each row multiplies its output by `gain[band][slot]`;
-    ///     keeping the buffer persistent
-    ///     avoids zeroing and allocating it every frame.
+    ///     keeping the buffer persistent avoids zeroing and allocating it every frame.
     gain: Vec<[f32; 32]>,
     /// What:
     ///     `peak_decay_nrg` is one running peak energy value per parameter band (34 `f32`s),
     ///     decayed each slot by 0.7659283 and raised to the current power.
     ///     `f32` matches the signal samples' precision;
-    ///     its siblings `f64` would double state
-    ///     memory and change rounding.
+    ///     its siblings `f64` would double state memory and change rounding.
     /// Why:
     ///     The transient detector compares the current smoothed power with a decaying peak to
     ///     decide when to lower the side gain.
     peak_decay_nrg: [f32; 34],
     /// What:
     ///     `power_smooth` is the smoothed signal power per band,
-    ///     a running average updated with
-    ///     weight 0.25 each slot.
+    ///     a running average updated with weight 0.25 each slot.
     /// Why:
-    ///     The transient gain is `power_smooth / (1.5 * peak_decay_diff_smooth)` when that ratio
-    ///     is below 1,
+    ///     The transient gain is `power_smooth / (1.5 * peak_decay_diff_smooth)` when that ratio is below 1,
     ///     so the smoothed power is the numerator.
     power_smooth: [f32; 34],
     /// What:
-    ///     `peak_decay_diff_smooth` is the smoothed difference between the decaying peak and the
-    ///     current power,
+    ///     `peak_decay_diff_smooth` is the smoothed difference between the decaying peak and the current power,
     ///     the measure of a transient.
     /// Why:
     ///     After a loud band drops in level,
@@ -936,10 +866,8 @@ pub struct PsState {
     /// What:
     ///     `h` holds the four mixing coefficients H11,
     ///     H12,
-    ///     H21 and H22 (first index 0 to 3)
-    ///     as separate real (second index 0) and imaginary (index 1) parts,
-    ///     for each envelope position 0 to `MAX_ENV` (third index) and parameter band (fourth
-    ///     index),
+    ///     H21 and H22 (first index 0 to 3) as separate real (second index 0) and imaginary (index 1) parts,
+    ///     for each envelope position 0 to `MAX_ENV` (third index) and parameter band (fourth index),
     ///     stored as `f32`.
     ///     The outer four entries sit in `[[[[f32; MAX_PAR]; MAX_ENV + 1]; 2]; 4]` because the
     ///     mixer wants to read a 4-element coefficient vector per envelope and band.
@@ -951,8 +879,7 @@ pub struct PsState {
     /// What:
     ///     `opd_hist` is the last 3-value-smoothed OPD index per parameter band (34 `i8`s);
     ///     its siblings `u8` and `i16` differ in signedness or width,
-    ///     and the low six bits
-    ///     of the combined index are stored here as a signed byte because the next frame
+    ///     and the low six bits of the combined index are stored here as a signed byte because the next frame
     ///     multiplies it by 8.
     /// Why:
     ///     Phase smoothing combines the previous two angle indices with the current one;
@@ -960,8 +887,7 @@ pub struct PsState {
     opd_hist: [i8; MAX_PAR],
     /// What:
     ///     `ipd_hist` is the matching last smoothed IPD index per parameter band,
-    ///     stored as
-    ///     `i8` for the same reason as `opd_hist`.
+    ///     stored as `i8` for the same reason as `opd_hist`.
     /// Why:
     ///     The IPD angle is smoothed over three values the same way OPD is.
     ipd_hist: [i8; MAX_PAR],
@@ -970,13 +896,11 @@ pub struct PsState {
 /// What:
 ///     This `impl PsState` block adds the frame entry point `apply` to the state.
 ///     `apply` turns the mono QMF grid `l` (the SBR result,
-///     38 slots by 64 bands) and the
-///     caller's second grid `r` into a stereo pair by running hybrid analysis,
+///     38 slots by 64 bands) and the caller's second grid `r` into a stereo pair by running hybrid analysis,
 ///     decorrelation,
 ///     stereo processing and hybrid synthesis in that order.
 /// Why:
-///     The SBR decoder calls exactly one PS method per frame after the high band has been
-///     reconstructed;
+///     The SBR decoder calls exactly one PS method per frame after the high band has been reconstructed;
 ///     keeping the whole stage order visible in one place makes the data flow
 ///     obvious and matches the standard's processing chain.
 ///
@@ -990,27 +914,23 @@ impl PsState {
     ///     `apply` transforms the mono QMF grid `l` (38 slots x 64 complex bands) in place into
     ///     the left channel and fills `r` with the matching right channel.
     ///     The parameter `top` is the highest QMF band that carries signal;
-    ///     rows derived from
-    ///     bands above it have their decorrelation history cleared so stale sound cannot leak
+    ///     rows derived from bands above it have their decorrelation history cleared so stale sound cannot leak
     ///     through them.
     ///     It first clears history above the signal top,
     ///     takes the two persistent hybrid
     ///     matrices out of `self` (so methods can borrow `self` mutably while writing them),
     ///     re-zeroes unused tail slots for 960-sample frames,
-    ///     runs the four stages in order and
-    ///     stores the matrices back.
+    ///     runs the four stages in order and stores the matrices back.
     /// Why:
     ///     The SBR decoder calls this once per frame only when PS has started;
-    ///     a correct stage
-    ///     order and persistent state are what keep the stereo image stable across frames.
+    ///     a correct stage order and persistent state are what keep the stereo image stable across frames.
     ///     A worked example of the data flow for 34-band mode with 32 slots:
     ///     `l[slot][band]` has 64 bands;
     ///     hybrid analysis splits bands 0 to 4 into 32 sub-rows
     ///     and copies bands 5 to 63 into rows 32 to 90,
     ///     giving `lbuf[row][slot]` with 91 rows;
     ///     decorrelation writes `rbuf[row][slot]`;
-    ///     stereo processing mixes each row's two
-    ///     complex values into new left/right values;
+    ///     stereo processing mixes each row's two complex values into new left/right values;
     ///     hybrid synthesis sums the sub-rows back
     ///     into `l[slot][band]` and `r[slot][band]` for the QMF synthesis bank.
     pub(crate) fn apply(

@@ -11,19 +11,16 @@
 //!     the IID fine frequency-differential codebook starts with `(28, 4)`,
 //!     `(32, 4)`,
 //!     `(29, 3)`,
-//!     and
-//!     has offset -30.
+//!     and has offset -30.
 //!     `SbrBook::new` builds canonical codes by adding `1 << (32 - length)` to a running counter:
 //!     the first entry becomes the 4-bit code 0000 and decodes to symbol 28 - 30 = -2;
 //!     the second becomes 0001 and decodes to 32 - 30 = +2;
 //!     the third becomes 001 (3 bits) and decodes to 29 - 30 = -1.
 //!     Codebooks are in canonical order,
-//!     meaning a sequence of lengths alone decides every
-//!     bit pattern,
+//!     meaning a sequence of lengths alone decides every bit pattern,
 //!     so only the symbol and length per row are stored here.
 //! Why:
-//!     PS sends parameter bands as Huffman-coded differences from the previous band or the
-//!     previous envelope,
+//!     PS sends parameter bands as Huffman-coded differences from the previous band or the previous envelope,
 //!     so the decoder needs these exact tables to turn bit patterns into the
 //!     signed steps that `read_par` accumulates and clips into the parameter rows.
 //!     Keeping the number data in one file keeps the bitstream logic in `ps_data_bitstream.rs`
@@ -37,21 +34,17 @@
 
 /// What:
 ///     `HUFF_IID_DF1` is the fine-quantization (quantization index 1,
-///     modes above 2) IID
-///     frequency-differential codebook,
+///     modes above 2) IID frequency-differential codebook,
 ///     with offset -30:
 ///     each decoded symbol (0 to 60) plus the offset is one IID delta between -30 and +30
 ///     relative to the previous parameter band of the same envelope.
 ///     The type is a borrowed static slice of `(u8, u8)` pairs plus an `i32` offset.
 ///     `u8` holds the symbol and bit length (both far below 255;
-///     siblings `u16` and `i8`
-///     would widen the table or fail for symbols above 127),
+///     siblings `u16` and `i8` would widen the table or fail for symbols above 127),
 ///     and `i32` holds the negative
-///     offset without overflow (its sibling `i8` would overflow on addition and `u32` cannot
-///     be negative).
+///     offset without overflow (its sibling `i8` would overflow on addition and `u32` cannot be negative).
 ///     The outer `&` lends the slice from the binary's read-only table,
-///     so no allocation
-///     happens and the sibling owned `Vec<(u8, u8)>` is unnecessary.
+///     so no allocation happens and the sibling owned `Vec<(u8, u8)>` is unnecessary.
 /// Why:
 ///     `read_par` selects it when IID is enabled,
 ///     the stream uses fine quantization and the
@@ -134,8 +127,7 @@ pub(super) const HUFF_IID_DF1: (&[(u8, u8)], i32) = (
 ///     It uses the same `(&[(u8, u8)], i32)` shape and width reasons as `HUFF_IID_DF1`.
 /// Why:
 ///     `read_par` selects it when the time-differential flag is set,
-///     so the decoder adds the
-///     delta to `iid_par[e_prev][b]` instead of accumulating across bands.
+///     so the decoder adds the delta to `iid_par[e_prev][b]` instead of accumulating across bands.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -262,8 +254,7 @@ pub(super) const HUFF_IID_DF0: (&[(u8, u8)], i32) = (
 ///     each symbol becomes a delta from the same band of the previous envelope.
 /// Why:
 ///     `read_par` picks it when IID is enabled,
-///     coarse quantization is used and the
-///     time-differential flag is set.
+///     coarse quantization is used and the time-differential flag is set.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -308,12 +299,10 @@ pub(super) const HUFF_IID_DT0: (&[(u8, u8)], i32) = (
 ///     `HUFF_ICC_DF` is the ICC coherence frequency-differential codebook with offset -7:
 ///     the 15 rows cover deltas from -7 to +7 relative to the previous band.
 ///     It uses the same `(&[(u8, u8)], i32)` shape;
-///     the symbols and lengths fit `u8` and the
-///     offset -7 fits `i32`.
+///     the symbols and lengths fit `u8` and the offset -7 fits `i32`.
 /// Why:
 ///     `read_par` uses it for coherence values when the frame is frequency-differential;
-///     the
-///     accumulated index is checked to stay in 0 through 7.
+///     the accumulated index is checked to stay in 0 through 7.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -375,8 +364,7 @@ pub(super) const HUFF_ICC_DT: (&[(u8, u8)], i32) = (
 ///     `HUFF_IPD_DF` is the inter-channel phase difference (IPD) frequency-differential codebook,
 ///     with offset 0:
 ///     its symbols 0 to 7 are already the phase index values,
-///     which
-///     `read_par` masks with 7 so they stay in the 8-step angle table.
+///     which `read_par` masks with 7 so they stay in the 8-step angle table.
 ///     The offset is `i32` even though it is zero because all codebook constants share one type.
 /// Why:
 ///     The phase extension in `extension_bitstream.rs` reads IPD with it when the time-differential flag is off,
@@ -426,8 +414,7 @@ pub(super) const HUFF_IPD_DT: (&[(u8, u8)], i32) = (
 );
 
 /// What:
-///     `HUFF_OPD_DF` is the overall phase difference (OPD) frequency-differential codebook with
-///     offset 0,
+///     `HUFF_OPD_DF` is the overall phase difference (OPD) frequency-differential codebook with offset 0,
 ///     whose symbols 0 to 7 are phase indices modulo 8.
 /// Why:
 ///     The phase extension reads OPD with it when the OPD delta is frequency-differential.
@@ -452,8 +439,7 @@ pub(super) const HUFF_OPD_DF: (&[(u8, u8)], i32) = (
 
 /// What:
 ///     `HUFF_OPD_DT` is the OPD time-differential codebook with offset 0,
-///     giving phase index
-///     deltas relative to the previous envelope's OPD.
+///     giving phase index deltas relative to the previous envelope's OPD.
 /// Why:
 ///     The phase extension reads OPD with it when the OPD delta is time-differential.
 ///

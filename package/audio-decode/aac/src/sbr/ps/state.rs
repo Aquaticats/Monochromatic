@@ -2,8 +2,7 @@
 //!     Construction of a fresh Parametric Stereo state and the `started` query.
 //!     A fresh state has every header flag off,
 //!     every parameter row zero,
-//!     every history
-//!     buffer zeroed and 32 QMF slots per frame;
+//!     every history buffer zeroed and 32 QMF slots per frame;
 //!     `started` reports whether a PS header has been read and PS should run.
 //! Why:
 //!     Each SBR stream owns one `PsState`,
@@ -21,8 +20,7 @@
 
 /// What:
 ///     `AP_LINKS` is the parent module's count of all-pass filter links per band (3),
-///     used
-///     here to size each row of the all-pass delay history.
+///     used here to size each row of the all-pass delay history.
 /// Why:
 ///     `ap_delay` stores one delay line per link,
 ///     so the allocation needs the link count.
@@ -35,8 +33,7 @@ use super::AP_LINKS;
 
 /// What:
 ///     `MAX_AP_DELAY` is the parent module's extra all-pass history past a frame (5 slots),
-///     used here to size each all-pass delay line large enough for one frame plus its read
-///     lookback.
+///     used here to size each all-pass delay line large enough for one frame plus its read lookback.
 /// Why:
 ///     `ap_delay` must keep those extra slots between frames.
 ///
@@ -48,8 +45,7 @@ use super::MAX_AP_DELAY;
 
 /// What:
 ///     `MAX_DELAY` is the parent module's longest fixed decorrelator delay (14 slots),
-///     used
-///     here to size each row of `delay` as one frame plus that delay.
+///     used here to size each row of `delay` as one frame plus that delay.
 /// Why:
 ///     A frame of up to 32 slots needs 46 slots of history per row.
 ///
@@ -61,8 +57,7 @@ use super::MAX_DELAY;
 
 /// What:
 ///     `MAX_ENV` is the parent module's maximum envelope count (5),
-///     used here to size the
-///     per-envelope parameter rows and the envelope axis of the mixing history.
+///     used here to size the per-envelope parameter rows and the envelope axis of the mixing history.
 /// Why:
 ///     Every state that holds one row per envelope is allocated with this bound.
 ///
@@ -74,8 +69,7 @@ use super::MAX_ENV;
 
 /// What:
 ///     `MAX_PAR` is the parent module's maximum parameter band count (34),
-///     used here to size
-///     each parameter row,
+///     used here to size each parameter row,
 ///     the matrix history and the phase index histories.
 /// Why:
 ///     The 34-band mode is the widest,
@@ -89,8 +83,7 @@ use super::MAX_PAR;
 
 /// What:
 ///     `MAX_SSB` is the parent module's maximum hybrid row count (91),
-///     used here to size the
-///     per-row vectors `delay`,
+///     used here to size the per-row vectors `delay`,
 ///     `lbuf` and `rbuf`.
 /// Why:
 ///     The 34-band mode has 91 hybrid rows,
@@ -117,12 +110,10 @@ use super::PsState;
 
 /// What:
 ///     `QMF_SLOTS` is the parent module's maximum number of QMF slots per frame (32),
-///     used
-///     here to initialize `slots` and to size the decorrelator and all-pass history rows.
+///     used here to initialize `slots` and to size the decorrelator and all-pass history rows.
 /// Why:
 ///     A newly created state starts as if its stream used 1024-sample frames;
-///     `read_data`
-///     later replaces it with the actual frame's slot count (30 for 960-sample frames).
+///     `read_data` later replaces it with the actual frame's slot count (30 for 960-sample frames).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -134,8 +125,7 @@ use super::QMF_SLOTS;
 ///     This `impl PsState` block holds the constructor `new` and the query `started` for the
 ///     state struct declared in the root module.
 /// Why:
-///     The SBR decoder creates one state per stream with `PsState::new` and checks
-///     `started()` before calling `apply`,
+///     The SBR decoder creates one state per stream with `PsState::new` and checks `started()` before calling `apply`,
 ///     so both live together here.
 ///
 /// In TS you'd write (pseudocode):
@@ -149,15 +139,12 @@ impl PsState {
     /// What:
     ///     `new` builds a fresh `PsState` with every flag false,
     ///     every count zero,
-    ///     every
-    ///     parameter row zero and every history vector allocated and zero-filled.
+    ///     every parameter row zero and every history vector allocated and zero-filled.
     ///     The initial `slots` is `QMF_SLOTS` (32),
-    ///     to be overwritten by `read_data` from the
-    ///     SBR frame length.
+    ///     to be overwritten by `read_data` from the SBR frame length.
     /// Why:
     ///     The SBR decoder calls this once when PS is first signalled;
-    ///     starting from a known
-    ///     zero state makes the first decoded frame independent of earlier streams.
+    ///     starting from a known zero state makes the first decoded frame independent of earlier streams.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -455,8 +442,7 @@ impl PsState {
     ///     `started` returns the state's `start` flag as a `bool`.
     /// Why:
     ///     The SBR decoder checks `started()` before calling `apply`;
-    ///     before the first PS header
-    ///     it copies the mono QMF grid into the right channel instead.
+    ///     before the first PS header it copies the mono QMF grid into the right channel instead.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

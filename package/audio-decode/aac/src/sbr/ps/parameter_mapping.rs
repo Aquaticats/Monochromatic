@@ -7,8 +7,7 @@
 //!     processing grid the mixer runs on;
 //!     these functions copy,
 //!     split or average the indices
-//!     (and convert previously mixed matrix values when the frame's mode switches) onto the
-//!     20-band or 34-band grid.
+//!     (and convert previously mixed matrix values when the frame's mode switches) onto the 20-band or 34-band grid.
 //!     A worked example of the index mapping:
 //!     mapping 10 bands to 20 bands duplicates each band twice:
 //!     band 0 becomes bands 0 and 1,
@@ -16,20 +15,15 @@
 //!     and so on;
 //!     in the 34-band grid band 0 becomes bands 0 to 2
 //!     (three copies) and band 9 becomes bands 28 to 33 (six copies),
-//!     matching the wider
-//!     low-frequency bands of the 10-band table.
-//!     Mapping 34 bands down to 20 averages neighbours where one 20-band band spans two or
-//!     three 34-band bands:
+//!     matching the wider low-frequency bands of the 10-band table.
+//!     Mapping 34 bands down to 20 averages neighbours where one 20-band band spans two or three 34-band bands:
 //!     20-band band 4 is `(p[6] + p[7]) / 2`,
-//!     and 20-band band 18 is
-//!     `(p[28] + p[29] + p[30] + p[31]) / 4`.
+//!     and 20-band band 18 is `(p[28] + p[29] + p[30] + p[31]) / 4`.
 //! Why:
 //!     The bitstream can choose any of the three resolutions,
-//!     while the decorrelator and mixer
-//!     always need 20 or 34 parameter bands;
+//!     while the decorrelator and mixer always need 20 or 34 parameter bands;
 //!     remapping keeps the loudness,
-//!     coherence and phase
-//!     values aligned with the band each hybrid row reads.
+//!     coherence and phase values aligned with the band each hybrid row reads.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -42,8 +36,7 @@
 ///     and `MAX_PAR` (34 bands) used to type the parameter rows.
 /// Why:
 ///     The remap output keeps the same fixed-size row array as `PsState`,
-///     so it uses the same
-///     bounds.
+///     so it uses the same bounds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -56,26 +49,21 @@ use super::{
 
 /// What:
 ///     `map_idx_10_to_20` maps a 10-band row `par` into a 20-band row `out`:
-///     when `full` is
-///     true it duplicates bands 0 to 9 into pairs 0-1 through 18-19;
+///     when `full` is true it duplicates bands 0 to 9 into pairs 0-1 through 18-19;
 ///     when `full` is false
 ///     (the phase-only range) it maps bands 0 to 4,
 ///     writes `out[10] = 0`,
 ///     and leaves the rest.
-///     The loop runs backwards (`(0..=top).rev()`) so `out` can be written safely even if the
-///     slices overlap,
+///     The loop runs backwards (`(0..=top).rev()`) so `out` can be written safely even if the slices overlap,
 ///     though callers pass separate rows.
 /// Why:
 ///     A 10-band stream's parameters must reach a mixer running on the 20-band grid;
-///     `full`
-///     distinguishes IID/ICC (all bands) from the fewer phase bands.
+///     `full` distinguishes IID/ICC (all bands) from the fewer phase bands.
 ///     A worked example:
 ///     with `full = true` and `par = [3, 4, ...]`,
 ///     `out[0]` and `out[1]` become 3,
-///     `out[2]` and
-///     `out[3]` become 4;
-///     with `full = false` only bands 0 to 4 are copied to `out[0..9]` and
-///     `out[10]` is zeroed.
+///     `out[2]` and `out[3]` become 4;
+///     with `full = false` only bands 0 to 4 are copied to `out[0..9]` and `out[10]` is zeroed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,13 +113,11 @@ fn map_idx_10_to_20(
 /// What:
 ///     `to_i8` turns an `i32` index into the `i8` storage type used by parameter rows,
 ///     wrapping to eight bits with `as i8`.
-///     `#[inline]` suggests pasting it into the index
-///     mapping calls.
+///     `#[inline]` suggests pasting it into the index mapping calls.
 /// Why:
 ///     The averaging formulas compute in `i32` (so intermediate sums do not overflow signed
 ///     8-bit cells) and then store the result back into `i8`;
-///     this named helper replaced a
-///     closure the linter rejected.
+///     this named helper replaced a closure the linter rejected.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -154,17 +140,13 @@ fn to_i8(v: i32) -> i8 {
 ///     Bands 0 to 3 blend groups of two or three neighbours (`(2*idx[0] + idx[1]) / 3`,
 ///     `(idx[1] + 2*idx[2]) / 3`,
 ///     and so on);
-///     bands 4 to 10 take single values or two-band
-///     halves;
+///     bands 4 to 10 take single values or two-band halves;
 ///     when `full` is true bands 11 to 19 are filled too,
-///     ending with the four-band
-///     average at `out[18]` and the two-band average at `out[19]`.
-///     `idx` copies the input `i8` cells widened to `i32` by `p.map(i32::from)` so the sums
-///     use 32-bit arithmetic;
+///     ending with the four-band average at `out[18]` and the two-band average at `out[19]`.
+///     `idx` copies the input `i8` cells widened to `i32` by `p.map(i32::from)` so the sums use 32-bit arithmetic;
 ///     `to_i8` narrows each result back.
 /// Why:
-///     A 34-band stream must be mixed on the 20-band grid when the processing tables are
-///     20-band;
+///     A 34-band stream must be mixed on the 20-band grid when the processing tables are 20-band;
 ///     the weights follow how the standard's band centres overlap.
 ///     A worked example:
 ///     with `p[0] = 6` and `p[1] = 9`,
@@ -240,26 +222,21 @@ fn map_idx_34_to_20(
 ///     `map_idx_10_to_34` maps a 10-band row `p` into a 34-band row `out` by repeating each
 ///     source band over its range of 34-band cells:
 ///     `out[0..3]` from `p[0]`,
-///     `out[3..6]` from
-///     `p[1]`,
+///     `out[3..6]` from `p[1]`,
 ///     `out[6..10]` from `p[2]`,
 ///     `out[10..12]` from `p[3]`,
 ///     `out[12..16]` from `p[4]`,
 ///     and
 ///     when `full` is true `out[16..18]` from `p[5]` through `out[28..34]` from `p[9]`;
-///     when
-///     not full (phase only),
+///     when not full (phase only),
 ///     `out[16]` is zeroed and the upper bands stay untouched.
 /// Why:
-///     A 10-band stream played into the 34-band mixing grid needs its bands spread over the
-///     finer grid;
-///     `slice.fill(value)` writes the copied value across every cell of each
-///     destination range in one call.
+///     A 10-band stream played into the 34-band mixing grid needs its bands spread over the finer grid;
+///     `slice.fill(value)` writes the copied value across every cell of each destination range in one call.
 ///     A worked example:
 ///     with `p = [3, 4, ...]`,
 ///     `out[0..3]` are all 3 and `out[3..6]` are all 4;
-///     `out[28..34]`
-///     would be `p[9]` in the full IID/ICC mapping.
+///     `out[28..34]` would be `p[9]` in the full IID/ICC mapping.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -320,15 +297,11 @@ fn map_idx_10_to_34(
 ///     For the first bands it assigns single cells or copies one 20-band value into a range
 ///     (`out[32..34]` from `p[19]`,
 ///     and so on down to `out[17] = p[11]` when `full`),
-///     then
-///     fills bands 0 to 16 from the lower 20-band values,
-///     averaging two neighbours at
-///     `out[1]` and `out[4]` (`(p[0] + p[1]) / 2` and `(p[2] + p[3]) / 2`).
+///     then fills bands 0 to 16 from the lower 20-band values,
+///     averaging two neighbours at `out[1]` and `out[4]` (`(p[0] + p[1]) / 2` and `(p[2] + p[3]) / 2`).
 /// Why:
-///     A 20-band stream in the 34-band processing grid needs its bands split to the finer
-///     resolution;
-///     the two averaged cells are where a 34-band boundary falls inside one
-///     20-band span.
+///     A 20-band stream in the 34-band processing grid needs its bands split to the finer resolution;
+///     the two averaged cells are where a 34-band boundary falls inside one 20-band span.
 ///     A worked example:
 ///     with `p = [4, 6, ...]`,
 ///     `out[0] = 4`,
@@ -410,12 +383,10 @@ fn map_idx_20_to_34(
 /// What:
 ///     `half_sum` returns `(a + b) * 0.5`,
 ///     the average of two `f32` values;
-///     `#[inline]`
-///     suggests pasting it into the value-mapping calls.
+///     `#[inline]` suggests pasting it into the value-mapping calls.
 /// Why:
 ///     In-place value remapping averages neighbouring `f32` matrix coefficients;
-///     the named
-///     function replaced a let-bound closure the linter rejected and is as fast after inlining.
+///     the named function replaced a let-bound closure the linter rejected and is as fast after inlining.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -437,28 +408,23 @@ fn half_sum(
 }
 
 /// What:
-///     `map_val_34_to_20` maps a 34-band row of already-dequantized `f32` matrix values in
-///     place down to 20 bands:
+///     `map_val_34_to_20` maps a 34-band row of already-dequantized `f32` matrix values in place down to 20 bands:
 ///     the first eight cells average two or three neighbours with
 ///     weights 2/3 and 1/3 (for example `par[0] = (2.0 * par[0] + par[1]) * 0.333_333_33`),
 ///     cells 4 to 13 copy or average pairs,
-///     and cell 18 averages four neighbours with weight
-///     0.25.
+///     and cell 18 averages four neighbours with weight 0.25.
 ///     Each assignment reads only source indices not yet overwritten (it writes low indices
 ///     from higher ones left to right),
 ///     so it is safe in place.
 /// Why:
 ///     When a stream switches from 34-band to 20-band mode,
-///     the persisted mixing matrices `h`
-///     from the previous frame must be converted to the new band resolution before
+///     the persisted mixing matrices `h` from the previous frame must be converted to the new band resolution before
 ///     interpolating this frame's matrices;
-///     this applies the same band overlaps as the index
-///     map to the numeric coefficients.
+///     this applies the same band overlaps as the index map to the numeric coefficients.
 ///     A worked example:
 ///     with `par[0] = 1.0` and `par[1] = 4.0`,
 ///     `par[0]` becomes `(2 + 4) / 3 = 2.0`;
-///     with
-///     `par[6] = 2.0` and `par[7] = 4.0`,
+///     with `par[6] = 2.0` and `par[7] = 4.0`,
 ///     `par[4]` becomes `3.0`.
 ///
 /// In TS you'd write (pseudocode):
@@ -515,18 +481,14 @@ pub(super) fn map_val_34_to_20(par: &mut [f32; MAX_PAR]) {
 
 /// What:
 ///     `map_val_20_to_34` maps a 20-band row of `f32` matrix values up to 34 bands in place:
-///     it writes `par[33]` down to `par[20]` by duplicating each high source value two or four
-///     times,
-///     and maps the low bands with copies and two `half_sum` averages at `par[4]` and
-///     `par[1]`.
+///     it writes `par[33]` down to `par[20]` by duplicating each high source value two or four times,
+///     and maps the low bands with copies and two `half_sum` averages at `par[4]` and `par[1]`.
 ///     It writes high indices from lower source values right to left,
-///     so it reads
-///     old values before overwriting them.
+///     so it reads old values before overwriting them.
 /// Why:
 ///     When the stream switches from 20-band to 34-band mode,
 ///     the previous frame's persisted
-///     mixing matrices must be spread onto the finer 34-band grid before this frame's values
-///     are interpolated.
+///     mixing matrices must be spread onto the finer 34-band grid before this frame's values are interpolated.
 ///     A worked example:
 ///     with `par[0] = 1.0` and `par[1] = 4.0`,
 ///     `par[1]` becomes `2.5` and `par[0]` stays 1.0;
@@ -597,16 +559,14 @@ pub(super) fn map_val_20_to_34(par: &mut [f32; MAX_PAR]) {
 
 /// What:
 ///     `ParRows` is the type of a parameter table:
-///     five envelope rows (`MAX_ENV`) of 34 signed
-///     bytes (`MAX_PAR`),
+///     five envelope rows (`MAX_ENV`) of 34 signed bytes (`MAX_PAR`),
 ///     matching the state's `iid_par`,
 ///     `icc_par`,
 ///     `ipd_par` and `opd_par`.
 ///     The alias gives the `remap` signature a short readable name.
 /// Why:
 ///     `remap` returns a whole parameter table copy,
-///     so writing `ParRows` keeps the type
-///     explicit without repeating the nested array.
+///     so writing `ParRows` keeps the type explicit without repeating the nested array.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -616,22 +576,17 @@ type ParRows = [[i8; MAX_PAR]; MAX_ENV];
 
 /// What:
 ///     `remap` copies a parameter table `par` and maps each of the first `num_env` envelope
-///     rows from the stream's coded resolution `num_par` to the processing grid chosen by
-///     `is34` (20 bands when false,
+///     rows from the stream's coded resolution `num_par` to the processing grid chosen by `is34` (20 bands when false,
 ///     34 when true);
-///     `full` says whether every band (IID/ICC)
-///     or only the phase range is mapped,
+///     `full` says whether every band (IID/ICC) or only the phase range is mapped,
 ///     and selects `map_idx_*`'s upper-band branch.
 ///     The `match (is34, num_par)` covers the four conversion pairs;
-///     any already-matching
-///     count (or combination) leaves the copied row unchanged via `_ => {}`.
+///     any already-matching count (or combination) leaves the copied row unchanged via `_ => {}`.
 /// Why:
 ///     Stereo processing always runs on the 20 or 34 band grid;
-///     this adapts coded parameters
-///     from 10,
+///     this adapts coded parameters from 10,
 ///     20 or 34 bands (and phase's 5,
-///     11 or 17) to that grid while leaving envelopes
-///     beyond `num_env` untouched.
+///     11 or 17) to that grid while leaving envelopes beyond `num_env` untouched.
 ///     A worked example:
 ///     a 10-band IID row with `is34 = false` and `full = true` takes the `(false, 10 | 5)` arm,
 ///     which duplicates each of the ten values into 20 bands;

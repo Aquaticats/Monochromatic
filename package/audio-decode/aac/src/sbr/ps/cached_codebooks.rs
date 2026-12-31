@@ -1,28 +1,22 @@
 //! What:
-//!     The built Parametric Stereo Huffman lookup books and the process-wide cache that
-//!     creates them once.
-//!     The raw `(symbol, bit length)` rows in `parameter_codebooks.rs` are turned into
-//!     `SbrBook` values,
+//!     The built Parametric Stereo Huffman lookup books and the process-wide cache that creates them once.
+//!     The raw `(symbol, bit length)` rows in `parameter_codebooks.rs` are turned into `SbrBook` values,
 //!     each holding the canonical code table and a short 9-bit lookup table
 //!     for fast decoding.
 //!     `PsBooks` stores all eight books the reader can ask for:
-//!     IID frequency- and
-//!     time-differential in two quantization widths (`[0]` coarse,
+//!     IID frequency- and time-differential in two quantization widths (`[0]` coarse,
 //!     `[1]` fine),
-//!     ICC
-//!     frequency- and time-differential,
+//!     ICC frequency- and time-differential,
 //!     and IPD and OPD frequency- and time-differential.
 //! Why:
 //!     Building a lookup table walks the codebook rows and fills a 512-entry table;
-//!     doing it
-//!     once per process and borrowing the result from every stream makes parsing repeat frames
+//!     doing it once per process and borrowing the result from every stream makes parsing repeat frames
 //!     cost only the bit reads.
 //!     A worked example:
 //!     `iid_df[1]` is built from `HUFF_IID_DF1` (fine quantization,
 //!     frequency-differential);
 //!     its first entry is the 4-bit code 0000 for value 28 - 30 = -2,
-//!     which lands in the fast
-//!     lookup table because 4 <= 9,
+//!     which lands in the fast lookup table because 4 <= 9,
 //!     while a longer entry such as (2, 18) needs the slow path
 //!     because 18 > 9.
 //!
@@ -39,13 +33,11 @@
 
 /// What:
 ///     `SbrBook` is the SBR decoder's Huffman lookup type from the sibling `dec` module:
-///     it holds each entry as `(code, length, value)` in canonical order and a 512-entry
-///     short-code lookup table.
+///     it holds each entry as `(code, length, value)` in canonical order and a 512-entry short-code lookup table.
 ///     This import brings the type into scope for `PsBooks` and `build_books`.
 /// Why:
 ///     PS shares the SBR codebook decoder rather than writing a second Huffman reader,
-///     so the
-///     same canonical-code construction and bit reading apply here.
+///     so the same canonical-code construction and bit reading apply here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -55,17 +47,14 @@ use super::super::dec::SbrBook;
 
 /// What:
 ///     These ten imports bring the raw PS codebook constants from the sibling
-///     `parameter_codebooks` module into scope so `build_books` can pass each one to
-///     `SbrBook::new`.
-///     `HUFF_IID_DF0` and `HUFF_IID_DF1` are the coarse and fine IID frequency-differential
-///     tables,
+///     `parameter_codebooks` module into scope so `build_books` can pass each one to `SbrBook::new`.
+///     `HUFF_IID_DF0` and `HUFF_IID_DF1` are the coarse and fine IID frequency-differential tables,
 ///     `HUFF_IID_DT0` and `HUFF_IID_DT1` their time-differential twins,
 ///     `HUFF_ICC_DF` and `HUFF_ICC_DT` the coherence tables,
 ///     and `HUFF_IPD_*` and `HUFF_OPD_*` the phase tables.
 /// Why:
 ///     The cached book struct has to name every table it builds;
-///     importing them by name keeps
-///     the construction below readable and checked by the compiler.
+///     importing them by name keeps the construction below readable and checked by the compiler.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,8 +76,7 @@ use super::parameter_codebooks::{
 };
 
 /// What:
-///     `OnceLock` is a cell that one thread may fill once and every later caller reads by
-///     shared reference;
+///     `OnceLock` is a cell that one thread may fill once and every later caller reads by shared reference;
 ///     its siblings are `LazyLock` (same idea with a closure) and a plain
 ///     `static` (which needs a constant initializer that building these tables is not).
 ///     `OnceLock::get_or_init` here stores the `PsBooks` value on first call.
@@ -107,18 +95,15 @@ use std::sync::OnceLock;
 /// What:
 ///     `PsBooks` is the record holding all eight built `SbrBook` lookup tables:
 ///     one pair for IID (indexed by quantization 0 coarse or 1 fine,
-///     each with a
-///     frequency-differential and a time-differential book),
+///     each with a frequency-differential and a time-differential book),
 ///     and one frequency/time pair each
 ///     for ICC,
 ///     IPD and OPD.
 ///     `pub(super)` exposes the struct and its fields to the PS sibling modules,
-///     which are the
-///     only code that decodes these parameter streams.
+///     which are the only code that decodes these parameter streams.
 /// Why:
 ///     The bitstream readers choose one book by parameter kind and differential flag;
-///     having all
-///     eight reachable through one borrowed reference avoids passing them individually.
+///     having all eight reachable through one borrowed reference avoids passing them individually.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -131,8 +116,7 @@ pub(super) struct PsBooks {
     ///     `iid_df`,
     ///     a two-element array of `SbrBook`,
     ///     holds the coarse (`[0]`,
-    ///     from
-    ///     `HUFF_IID_DF0`) and fine (`[1]`,
+    ///     from `HUFF_IID_DF0`) and fine (`[1]`,
     ///     from `HUFF_IID_DF1`) IID frequency-differential books;
     ///     `iid_quant` indexes it.
     /// Why:
@@ -148,8 +132,7 @@ pub(super) struct PsBooks {
     ///     `iid_dt` holds the coarse (`[0]`) and fine (`[1]`) IID time-differential books,
     ///     indexed by `iid_quant`.
     /// Why:
-    ///     `read_data_inner` picks `bk.iid_dt[q]` when IID is coded as a delta from the previous
-    ///     envelope.
+    ///     `read_data_inner` picks `bk.iid_dt[q]` when IID is coded as a delta from the previous envelope.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -222,29 +205,29 @@ pub(super) struct PsBooks {
 ///     `books` returns a shared static reference to the single built `PsBooks` value,
 ///     creating it on the first call and reusing it afterwards.
 ///     The `'static` lifetime means the borrowed value lasts for the program,
-///     so callers need
-///     not keep the owning cache around;
+///     so callers need not keep the owning cache around;
 ///     `&'static PsBooks` is a read-only borrow,
-///     where an
-///     owned return would require cloning the lookup tables.
+///     where an owned return would require cloning the lookup tables.
 /// Why:
 ///     Every decoded frame of every PS stream needs the same eight lookup tables;
-///     the cache
-///     avoids rebuilding them and returns a borrow cheap enough to call inside the bit loop.
+///     the cache avoids rebuilding them and returns a borrow cheap enough to call inside the bit loop.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function books(): PsBooks { return cache ??= buildBooks(); }
 /// ```
 pub(super) fn books() -> &'static PsBooks {
-    // What:     `static B: OnceLock<PsBooks>` declares one process-wide cell that holds the
-    //           `PsBooks` once initialized; `OnceLock::new()` creates it empty.
-    // Why:      The cache must outlive any stream; a local would rebuild it every frame.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // static const B: OnceLock<PsBooks> = new OnceLock();
-    // ```
+    /// What:
+    ///     `static B: OnceLock<PsBooks>` declares one process-wide cell that holds the `PsBooks` once initialized;
+    ///     `OnceLock::new()` creates it empty.
+    /// Why:
+    ///     The cache must outlive any stream;
+    ///     a local would rebuild it every frame.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static const B: OnceLock<PsBooks> = new OnceLock();
+    /// ```
     static B: OnceLock<PsBooks> = OnceLock::new();
     // What:     `B.get_or_init(build_books)` calls the named function `build_books` only if the
     //           cell is empty, stores its result, and returns a `&'static PsBooks` borrow.
@@ -263,8 +246,7 @@ pub(super) fn books() -> &'static PsBooks {
 ///     constants in the one order the struct fields declare.
 /// Why:
 ///     `books` passes this function to `OnceLock::get_or_init`;
-///     writing it by name keeps the
-///     construction out of a closure and makes the initialization-only code easy to see.
+///     writing it by name keeps the construction out of a closure and makes the initialization-only code easy to see.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

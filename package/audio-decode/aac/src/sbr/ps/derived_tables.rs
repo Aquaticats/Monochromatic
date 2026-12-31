@@ -8,31 +8,25 @@
 //!     the four hybrid subband filter banks (`f20_0_8`,
 //!     `f34_0_12`,
 //!     `f34_1_8`,
-//!     `f34_2_4`)
-//!     and the fractional-delay all-pass twiddles (`q_fract_allpass`,
+//!     `f34_2_4`) and the fractional-delay all-pass twiddles (`q_fract_allpass`,
 //!     `phi_fract`).
 //!     A worked example of the mixing table:
 //!     one row is chosen by IID (an amplitude ratio `c` between the two channels) and one
 //!     column by ICC (a coherence `rho` between -1 and +1,
-//!     where 0 means unrelated sides and
-//!     1 means identical sides).
+//!     where 0 means unrelated sides and 1 means identical sides).
 //!     For IID 0 (`c = 1.0`) and ICC index 4 (`rho = 0.36764`),
-//!     procedure R_A gives
-//!     `alpha = 0.5 * acos(0.36764) = 0.597`,
-//!     so the four gains are `cos(alpha) = 0.827` for both mono taps and
-//!     `+0.562` / `-0.562` for the side taps:
+//!     procedure R_A gives `alpha = 0.5 * acos(0.36764) = 0.597`,
+//!     so the four gains are `cos(alpha) = 0.827` for both mono taps and `+0.562` / `-0.562` for the side taps:
 //!     `left = 0.827 * mono + 0.562 * side` and `right = 0.827 * mono - 0.562 * side`,
 //!     which makes two unit-power signals have correlation `0.827^2 - 0.562^2 = 0.368`,
 //!     the asked-for coherence.
 //!     For IID index 10 (`c = 2.2387`,
 //!     left louder) and ICC index 0 (`rho = 1`),
 //!     `c1 = sqrt(2) / sqrt(1 + c^2) = 0.577` and `c2 = c * c1 = 1.291`,
-//!     so left and right mono gains are 1.291 and 0.577 (a 2.24 amplitude ratio) and their
-//!     squared gains sum to 2,
+//!     so left and right mono gains are 1.291 and 0.577 (a 2.24 amplitude ratio) and their squared gains sum to 2,
 //!     keeping the pair's total power equal to one mono channel's.
 //! Why:
-//!     The tables depend only on fixed standard constants and a handful of trigonometric
-//!     formulas;
+//!     The tables depend only on fixed standard constants and a handful of trigonometric formulas;
 //!     computing them on first use and caching them means each decoded frame only
 //!     indexes tables instead of running `cos`,
 //!     `sin`,
@@ -53,14 +47,11 @@
 
 /// What:
 ///     `Cpx` is the parent module's complex-number type,
-///     a two-element `f32` array holding
-///     `[real, imaginary]`;
-///     `f32` is used because the tables feed single-precision sample
-///     arithmetic.
+///     a two-element `f32` array holding `[real, imaginary]`;
+///     `f32` is used because the tables feed single-precision sample arithmetic.
 /// Why:
 ///     The hybrid filter coefficients and all-pass twiddles are complex factors,
-///     and the rest
-///     of the PS code multiplies them with `Cpx` values,
+///     and the rest of the PS code multiplies them with `Cpx` values,
 ///     so they use the same type.
 ///
 /// In TS you'd write (pseudocode):
@@ -71,12 +62,9 @@ use super::Cpx;
 
 /// What:
 ///     `std::f64::consts::PI` is pi in double precision (`f64`),
-///     the angle unit for the
-///     trigonometric tables built here;
-///     its siblings `std::f32::consts::PI` and a rounded
-///     literal differ in precision,
-///     and the extra bits keep angles accurate before casting
-///     results once to `f32`.
+///     the angle unit for the trigonometric tables built here;
+///     its siblings `std::f32::consts::PI` and a rounded literal differ in precision,
+///     and the extra bits keep angles accurate before casting results once to `f32`.
 ///     `SQRT_2` is the square root of two in `f64` for the same reason.
 /// Why:
 ///     The filter phase angles are `2 * pi * ...` and the mixing gains use `sqrt(2)` factors;
@@ -94,14 +82,12 @@ use std::f64::consts::{
 
 /// What:
 ///     `OnceLock` is a cell written once and then read by shared reference;
-///     its siblings
-///     `LazyLock` (closure-based) and a plain `static` (constant initializer only) differ in
+///     its siblings `LazyLock` (closure-based) and a plain `static` (constant initializer only) differ in
 ///     how the value is created,
 ///     and `OnceLock::get_or_init` builds this table struct lazily.
 /// Why:
 ///     The tables take trigonometry to build and are identical for every stream,
-///     so the
-///     first call builds them and every later frame borrows the same `'static` value.
+///     so the first call builds them and every later frame borrows the same `'static` value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,15 +102,13 @@ use std::sync::OnceLock;
 ///     `ha` and `hb` are mixing matrices (46 IID rows by 8 ICC columns by 4 real `f32` gains),
 ///     `f20_0_8`,
 ///     `f34_0_12`,
-///     `f34_1_8` and `f34_2_4` are hybrid filter banks (one vector of
-///     8-tap complex filters per output band),
+///     `f34_1_8` and `f34_2_4` are hybrid filter banks (one vector of 8-tap complex filters per output band),
 ///     `q_fract_allpass` holds three complex twiddles per all-pass band for the 20-band and
 ///     34-band modes (`[0]` and `[1]`),
 ///     and `phi_fract` holds one complex pre-twiddle per band for each mode.
 /// Why:
 ///     Every frame's decorrelation and hybrid analysis reads these same values,
-///     so they are
-///     built once and shared by all streams through a `'static` borrow.
+///     so they are built once and shared by all streams through a `'static` borrow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -138,10 +122,8 @@ use std::sync::OnceLock;
 pub(super) struct PsTables {
     /// What:
     ///     `pd_re_smooth` is the real part of the smoothed phase table:
-    ///     512 entries indexed
-    ///     by `oldest * 64 + middle * 8 + current`,
-    ///     each holding a unit-length complex
-    ///     factor's real part.
+    ///     512 entries indexed by `oldest * 64 + middle * 8 + current`,
+    ///     each holding a unit-length complex factor's real part.
     /// Why:
     ///     The phase mixer combines the last three 8-step angle indices with weights 0.25,
     ///     0.5 and 1 and reads this entry's real part as the cosine of the smoothed angle.
@@ -170,8 +152,7 @@ pub(super) struct PsTables {
     ///     then left and right side gains).
     /// Why:
     ///     ICC modes 0 to 2 use `ha`;
-    ///     its formula makes the mono and side gains reach the
-    ///     requested coherence and IID directly.
+    ///     its formula makes the mono and side gains reach the requested coherence and IID directly.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -179,13 +160,11 @@ pub(super) struct PsTables {
     /// ```
     pub(super) ha: Vec<[[f32; 4]; 8]>,
     /// What:
-    ///     `hb` is the R_B mixing table of the same 46-by-8-by-4 `f32` shape for ICC modes
-    ///     3 to 5,
+    ///     `hb` is the R_B mixing table of the same 46-by-8-by-4 `f32` shape for ICC modes 3 to 5,
     ///     computed through the alternative alpha/gamma angle formulas.
     /// Why:
     ///     The two ICC procedures sound different on strongly asymmetric bands,
-    ///     and the
-    ///     stream's ICC mode selects which table the mixer reads.
+    ///     and the stream's ICC mode selects which table the mixer reads.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -193,12 +172,10 @@ pub(super) struct PsTables {
     /// ```
     pub(super) hb: Vec<[[f32; 4]; 8]>,
     /// What:
-    ///     `f20_0_8` is the 8-output hybrid filter set for the 20-band mode's single low-band
-    ///     split:
+    ///     `f20_0_8` is the 8-output hybrid filter set for the 20-band mode's single low-band split:
     ///     8 filters of 8 complex taps each.
     ///     Its siblings `f34_0_12`,
-    ///     `f34_1_8` and `f34_2_4` serve the 34-band mode's splits
-    ///     into 12,
+    ///     `f34_1_8` and `f34_2_4` serve the 34-band mode's splits into 12,
     ///     8 and 4 outputs;
     ///     the trailing numbers are the output band counts.
     /// Why:
@@ -214,8 +191,7 @@ pub(super) struct PsTables {
     ///     `f34_0_12` is the 12-output hybrid filter set for the first 34-band split.
     /// Why:
     ///     In 34-band mode the lowest QMF band is split into 12 rows,
-    ///     so this filter bank
-    ///     gives the 12 complex filters.
+    ///     so this filter bank gives the 12 complex filters.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -248,13 +224,11 @@ pub(super) struct PsTables {
     pub(super) f34_2_4: Vec<[Cpx; 8]>,
     /// What:
     ///     `q_fract_allpass` holds one vector per band mode (`[0]` 20-band,
-    ///     `[1]` 34-band) of
-    ///     three complex phase twiddles per all-pass band,
+    ///     `[1]` 34-band) of three complex phase twiddles per all-pass band,
     ///     one per all-pass link.
     /// Why:
     ///     Each link rotates its band's phase by `-pi * link * f_center`,
-    ///     giving the
-    ///     frequency-dependent delay that spreads the mono signal into a diffuse side signal.
+    ///     giving the frequency-dependent delay that spreads the mono signal into a diffuse side signal.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -262,12 +236,10 @@ pub(super) struct PsTables {
     /// ```
     pub(super) q_fract_allpass: [Vec<[Cpx; 3]>; 2],
     /// What:
-    ///     `phi_fract` holds one vector per band mode of one complex pre-twiddle per all-pass
-    ///     band,
+    ///     `phi_fract` holds one vector per band mode of one complex pre-twiddle per all-pass band,
     ///     built with the 0.39 `gain` factor.
     /// Why:
-    ///     The decorrelator multiplies every mono input by this factor before the all-pass
-    ///     chain,
+    ///     The decorrelator multiplies every mono input by this factor before the all-pass chain,
     ///     setting the frequency-dependent phase offset of the diffuse output.
     ///
     /// In TS you'd write (pseudocode):
@@ -282,28 +254,23 @@ pub(super) struct PsTables {
 ///     7-entry real prototype slice `proto` and the `bands` count.
 ///     Its single argument is the tuple `(q, (proto, bands))` that zipping the band indices
 ///     with `std::iter::repeat((proto, bands))` produces,
-///     so `.map(filter_for_band)` can hand
-///     it to the iterator without a closure.
+///     so `.map(filter_for_band)` can hand it to the iterator without a closure.
 ///     For each prototype tap index `n`,
-///     it computes the phase angle
-///     `theta = 2 * pi * (q + 0.5) * (n - 6) / bands` and stores the complex weight
+///     it computes the phase angle `theta = 2 * pi * (q + 0.5) * (n - 6) / bands` and stores the complex weight
 ///     `p * [cos(theta), -sin(theta)]` at tap `n`;
 ///     tap 7 stays zero.
 /// Why:
 ///     This is one row of the hybrid analysis filterbank:
-///     the standard's complex modulated
-///     prototype filter for band `q`.
+///     the standard's complex modulated prototype filter for band `q`.
 ///     Passing captured state as a zipped argument and mapping
 ///     the named function keeps `.map(...).collect()` as fast as the closure form while
 ///     satisfying `rust/avoidable-closure`.
 ///     A worked example:
 ///     with `bands = 8` and `q = 0`,
 ///     the centre tap `n = 6` has `theta = 0`,
-///     so
-///     `f[6] = [p, 0]`;
+///     so `f[6] = [p, 0]`;
 ///     tap `n = 5` has `theta = -pi / 8`,
-///     so
-///     `f[5] = [p * 0.924, p * 0.383]` (because `-sin(-pi/8) = +0.383`).
+///     so `f[5] = [p * 0.924, p * 0.383]` (because `-sin(-pi/8) = +0.383`).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -398,8 +365,7 @@ fn filter_for_band(input: (usize, (&[f32; 7], usize))) -> [Cpx; 8] {
 ///     The hybrid filterbank multiplies a low QMF band by these complex modulated prototype
 ///     filters to split it into `bands` narrower sub-subbands.
 ///     Mapping a named function and
-///     collecting keeps the bulk conversion in the iterator form the compiler can unroll and
-///     vectorize;
+///     collecting keeps the bulk conversion in the iterator form the compiler can unroll and vectorize;
 ///     a capacity-reserved push loop was measured slower for bulk number work.
 ///
 /// In TS you'd write (pseudocode):
@@ -440,22 +406,23 @@ fn filters_from_proto(
 ///     Every decoded frame reads the mixing,
 ///     phase,
 ///     hybrid and all-pass tables;
-///     caching them
-///     avoids repeating the trigonometric setup per stream.
+///     caching them avoids repeating the trigonometric setup per stream.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function tables(): PsTables { return cache ??= buildTables(); }
 /// ```
 pub(super) fn tables() -> &'static PsTables {
-    // What:     `static T: OnceLock<PsTables>` is the one cell holding the tables; `OnceLock`
-    //           allows safe lazy initialization of a value shared for the program's life.
-    // Why:      All streams share one immutable table set rather than each allocating a copy.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // static const T: OnceLock<PsTables> = new OnceLock();
-    // ```
+    /// What:
+    ///     `static T: OnceLock<PsTables>` is the one cell holding the tables;
+    ///     `OnceLock` allows safe lazy initialization of a value shared for the program's life.
+    /// Why:
+    ///     All streams share one immutable table set rather than each allocating a copy.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static const T: OnceLock<PsTables> = new OnceLock();
+    /// ```
     static T: OnceLock<PsTables> = OnceLock::new();
     // What:     `T.get_or_init(build_tables)` builds the tables by calling the named function
     //           if the cell is empty and returns a shared `&'static PsTables` borrow.
@@ -472,15 +439,12 @@ pub(super) fn tables() -> &'static PsTables {
 /// What:
 ///     `build_tables` computes every entry of `PsTables`:
 ///     the smoothed phase factors,
-///     both
-///     mixing-matrix families from the IID and ICC constants,
-///     the fractional all-pass and
-///     pre-twiddle factors per band,
+///     both mixing-matrix families from the IID and ICC constants,
+///     the fractional all-pass and pre-twiddle factors per band,
 ///     and the four hybrid filter banks from their prototypes.
 /// Why:
 ///     `tables` calls this once through `OnceLock`;
-///     keeping the derivation in a named function
-///     separates table construction from the cache lookup.
+///     keeping the derivation in a named function separates table construction from the cache lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
