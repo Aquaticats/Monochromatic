@@ -67,7 +67,7 @@ use super::codec::Codec;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { invalid } from './elements.ts';
+/// import { invalid } from './matroska_elements.ts';
 /// ```
 use super::elements::invalid;
 /// What:

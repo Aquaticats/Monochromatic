@@ -35,7 +35,8 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { ATTACHMENTS, CHAPTERS, CLUSTER, CUES, INFO, SEEK_HEAD, TAGS, TRACKS, Element, Input } from './matroska.ts';
+/// import { ATTACHMENTS, CHAPTERS, CLUSTER, CUES, INFO, SEEK_HEAD, TAGS, TRACKS } from './matroska.ts';
+/// import { Element, Input } from './matroska_elements.ts';
 /// ```
 use super::{
     ATTACHMENTS,

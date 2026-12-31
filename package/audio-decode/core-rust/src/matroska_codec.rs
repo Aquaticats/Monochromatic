@@ -34,7 +34,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { invalid, unsupported } from './elements.ts';
+/// import { invalid, unsupported } from './matroska_elements.ts';
 /// ```
 use super::elements::{
     invalid,
@@ -53,7 +53,11 @@ use super::elements::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { aac, flac, opus, vorbis, OpusHeader, Packet } from '../index.ts';
+/// import { aac } from '../aac.ts';
+/// import { flac } from '../flac.ts';
+/// import { opus } from '../opus.ts';
+/// import { vorbis } from '../vorbis.ts';
+/// import { OpusHeader, Packet } from '../ogg.ts';
 /// ```
 use crate::{
     aac,

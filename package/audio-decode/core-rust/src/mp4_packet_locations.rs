@@ -34,7 +34,8 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { child, field, required, word, invalid, unsupported } from './mp4.ts';
+/// import { child, field, required, word } from './mp4_boxes.ts';
+/// import { invalid, unsupported } from './mp4.ts';
 /// ```
 use super::{
     boxes::{

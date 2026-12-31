@@ -25,7 +25,8 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { child, field, word, invalid } from './mp4.ts';
+/// import { child, field, word } from './mp4_boxes.ts';
+/// import { invalid } from './mp4.ts';
 /// ```
 use crate::mp4::{
     boxes::{

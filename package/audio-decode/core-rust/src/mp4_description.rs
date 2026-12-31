@@ -32,7 +32,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Pcm, child, field, next, required, word, invalid, unsupported } from './mp4.ts';
+/// import { Pcm } from './mp4_pcm.ts';
+/// import { child, field, next, required, word } from './mp4_boxes.ts';
+/// import { invalid, unsupported } from './mp4.ts';
 /// ```
 use super::{
     Pcm,
@@ -56,7 +58,8 @@ use super::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { aac, flac } from '../index.ts';
+/// import { aac } from '../aac.ts';
+/// import { flac } from '../flac.ts';
 /// ```
 use crate::{
     aac,

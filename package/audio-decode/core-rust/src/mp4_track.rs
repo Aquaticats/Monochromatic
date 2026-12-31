@@ -37,7 +37,12 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Description, Index, Track, boxes, fragments, invalid, root, unsupported } from './mp4.ts';
+/// import { Description } from './mp4_description.ts';
+/// import { Index } from './mp4_packet_locations.ts';
+/// import { Track, invalid, unsupported } from './mp4.ts';
+/// import * as boxes from './mp4_boxes.ts';
+/// import * as fragments from './mp4_fragments.ts';
+/// import * as root from './mp4_root.ts';
 /// ```
 use super::{
     Description,

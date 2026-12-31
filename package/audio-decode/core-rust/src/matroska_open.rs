@@ -57,7 +57,9 @@ use std::io::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Clock, Cluster, Input, Reader, layout, Index } from './matroska.ts';
+/// import { Clock, Cluster, Input, Reader } from './matroska.ts';
+/// import * as layout from './matroska_layout.ts';
+/// import { Index } from './matroska_seek.ts';
 /// ```
 use super::{
     Clock,

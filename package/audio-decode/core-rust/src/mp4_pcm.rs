@@ -17,18 +17,18 @@
 //! ```
 
 /// What:
-///     `super` names the parent `mp4_description` module.
-///     It supplies the box helpers `child`,
+///     `super` names the parent `mp4` module.
+///     From it this file imports the box helpers `child`,
 ///     `field` and `word`,
-///     the `invalid` and `unsupported` error constructors,
-///     the parent `Pcm` re-export and the shared PCM conversion module.
+///     and the `invalid` and `unsupported` error constructors.
 /// Why:
 ///     A sound description's `enda` atom is found with the same bounded box reader,
 ///     and a bad PCM layout must be reported with the same error kinds as the other descriptions.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { child, field, word, invalid, unsupported, pcm } from './mp4_description.ts';
+/// import { child, field, word } from './mp4_boxes.ts';
+/// import { invalid, unsupported } from './mp4.ts';
 /// ```
 use super::{
     boxes::{

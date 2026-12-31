@@ -47,7 +47,7 @@ use std::io::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Element, Input, invalid, unsupported } from './elements.ts';
+/// import { Element, Input, invalid, unsupported } from './matroska_elements.ts';
 /// ```
 use super::elements::{
     Element,
@@ -77,7 +77,8 @@ use super::tracks::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CUES, SEEK_HEAD, cues } from './matroska.ts';
+/// import { CUES, SEEK_HEAD } from './matroska.ts';
+/// import * as cues from './matroska_cues.ts';
 /// ```
 use super::{
     CUES,

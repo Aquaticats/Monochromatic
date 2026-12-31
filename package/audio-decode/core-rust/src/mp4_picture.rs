@@ -26,7 +26,8 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { header, invalid } from './mp4.ts';
+/// import { header } from './mp4_root.ts';
+/// import { invalid } from './mp4.ts';
 /// ```
 use super::{
     header,

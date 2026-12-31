@@ -26,7 +26,8 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Mark, Reader, Reading } from './matroska_seek.ts';
+/// import { Reader, Reading } from './matroska.ts';
+/// import { Mark } from './matroska_seek.ts';
 /// ```
 use super::{
     Mark,

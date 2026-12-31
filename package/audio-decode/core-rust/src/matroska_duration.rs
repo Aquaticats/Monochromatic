@@ -21,17 +21,20 @@
 //! ```
 
 /// What:
-///     `super::super` names the parent `matroska_seek` module.
-///     From it this file imports `Reader` (the stream state),
+///     `super::super` names the grandparent `matroska` module;
+///     the immediate parent `matroska_seek` declares this file as a child module.
+///     From `matroska` this file imports `Reader` (the stream state),
 ///     `Packet` (one compressed packet's bytes and timing),
-///     `SIMPLE_BLOCK` (element ID `0xa3`) and `LACING` (the flag bits marking a laced block).
+///     and the `packets` module's `SIMPLE_BLOCK` (element ID `0xa3`) and
+///     `LACING` (the flag bits marking a laced block).
 /// Why:
 ///     The buffered scan is a seek/duration helper,
 ///     and it must stamp packets through the same clock and index types as the regular reader.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Reader, Packet, SIMPLE_BLOCK, LACING } from './matroska_seek.ts';
+/// import { Reader, Packet } from './matroska.ts';
+/// import { SIMPLE_BLOCK, LACING } from './matroska_packets.ts';
 /// ```
 use super::super::{
     Packet,

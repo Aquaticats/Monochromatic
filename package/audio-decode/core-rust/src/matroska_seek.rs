@@ -43,7 +43,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Clock, Cluster, Reader, Reading, Cue, invalid, Layout } from './matroska.ts';
+/// import { Clock, Cluster, Reader, Reading, Layout } from './matroska.ts';
+/// import { Cue } from './matroska_cues.ts';
+/// import { invalid } from './matroska_elements.ts';
 /// ```
 use super::{
     Clock,

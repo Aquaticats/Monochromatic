@@ -36,7 +36,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Input, invalid, unsupported } from './elements.ts';
+/// import { Input, invalid, unsupported } from './matroska_elements.ts';
 /// ```
 use super::elements::{
     Input,
