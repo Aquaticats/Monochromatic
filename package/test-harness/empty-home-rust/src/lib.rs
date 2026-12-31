@@ -310,16 +310,49 @@ const REAL_TOOL_VARIABLES: [(&str, &str); 2] =
     [("CARGO_HOME", ".cargo"), ("RUSTUP_HOME", ".rustup")];
 
 /// What:
-///  The one fresh root this process created,
-///  kept for the exit hook.
+///  On Windows,
+///  the variables that name the account's program folders,
+///  each paired with the folder under the fresh root it gets.
+///  Their siblings are the XDG variables of `FRESH_VARIABLES`,
+///  which Windows programs do not read.
 /// Why:
-///  The exit callback has no arguments and reads the path here to remove the tree.
+///  A program under test keeps its settings and caches there on Windows,
+///  so without these two it would still write into the real account.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// let freshRoot: PathBuf | undefined;
+/// const WINDOWS_VARIABLES = [['APPDATA', 'config'], ['LOCALAPPDATA', 'cache']];
 /// ```
-static FRESH_ROOT: OnceLock<PathBuf> = OnceLock::new();
+#[cfg(windows)]
+const WINDOWS_VARIABLES: [(&str, &str); 2] = [("APPDATA", "config"), ("LOCALAPPDATA", "cache")];
+
+/// What:
+///  The exit status of a test process that could get no empty home.
+///  Its siblings are 101 (a failed Rust test) and 1 (any failure),
+///  which would not tell this end from those.
+/// Why:
+///  The process ends before its tests,
+///  and whoever reads the status can tell that no test ran.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_EMPTY_HOME_STATUS = 97;
+/// ```
+pub const NO_EMPTY_HOME_STATUS: i32 = 97;
+
+/// What:
+///  The one fresh root this process created and the number of the process that made it,
+///  kept for the exit hook.
+/// Why:
+///  The exit callback has no arguments and reads the path here to remove the tree.
+///  A forked child inherits the callback,
+///  and the number tells it that the tree is not its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// let freshRoot: { owner: number; path: string } | undefined;
+/// ```
+static FRESH_ROOT: OnceLock<(u32, PathBuf)> = OnceLock::new();
 
 // What:
 //  `atexit` registers a function the C runtime calls when the process ends normally.
@@ -950,9 +983,19 @@ extern "C" fn remove_fresh_folder() {
     // ```ts
     // const root = freshRoot; if (!root) return;
     // ```
-    let Some(root) = FRESH_ROOT.get() else {
+    let Some((owner, root)) = FRESH_ROOT.get() else {
         return;
     };
+    // What: `std::process::id()` differs from the recorded owner in a child made by `fork`.
+    // Why:  such a child runs this callback when it exits, while its parent still uses the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (process.pid !== owner) return;
+    // ```
+    if std::process::id() != *owner {
+        return;
+    }
     // What: `0..REMOVAL_RETRIES` retries a removal a late writer still races.
     // Why:  a child may write its last file as this process ends.
     //
@@ -1071,6 +1114,25 @@ fn short_process_name(process_id: u32) -> String {
 }
 
 /// What:
+///  `fn refuse_to_run_in_the_real_home(missing)` says what is missing and ends the process before its tests.
+///  Its sibling is a plain `return`,
+///  after which the tests would run with the real home.
+/// Why:
+///  A test that writes into the real home is what this crate exists to prevent,
+///  so a process without an empty home runs no test at all.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function refuseToRunInTheRealHome(missing: string): never { console.error(...); process.exit(97); }
+/// ```
+fn refuse_to_run_in_the_real_home(missing: &str) -> ! {
+    eprintln!(
+        "monochromatic-empty-home: {missing}, so this process ends before its tests instead of running them in the real home"
+    );
+    std::process::exit(NO_EMPTY_HOME_STATUS);
+}
+
+/// What:
 ///  `fn isolate_environment()` gives this process its fresh home,
 ///  XDG folders,
 ///  temporary folder and tool folders.
@@ -1121,7 +1183,7 @@ extern "C" fn isolate_environment() {
     // const realHome = os.homedir();
     // ```
     let Some(real_home) = env::home_dir() else {
-        return;
+        refuse_to_run_in_the_real_home("this account has no home folder");
     };
     // What: `std::process::id()` is this process's number, unique among live processes.
     // Why:  the fresh root's short name keeps two processes' fresh folders apart.
@@ -1155,7 +1217,8 @@ extern "C" fn isolate_environment() {
     // const root = makeFreshRoot(parent, rootName);
     // ```
     let Some(root) = make_fresh_root(parent.as_path(), root_name.as_str()) else {
-        return;
+        let missing: String = format!("no fresh folder could be made in {}", parent.display());
+        refuse_to_run_in_the_real_home(missing.as_str());
     };
     if !make_fresh_folders(root.as_path()) {
         // What: `fs::remove_dir_all(root.as_path())` cleans up a root whose folders could not all be made.
@@ -1163,12 +1226,13 @@ extern "C" fn isolate_environment() {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // fs.rmSync(root, { recursive: true, force: true }); return;
+        // fs.rmSync(root, { recursive: true, force: true }); throw new Error(...);
         // ```
         let _cleaned: std::io::Result<()> = fs::remove_dir_all(root.as_path());
-        return;
+        let missing: String = format!("the folders in {} could not all be made", root.display());
+        refuse_to_run_in_the_real_home(missing.as_str());
     }
-    if FRESH_ROOT.set(root.clone()).is_err() {
+    if FRESH_ROOT.set((process_id, root.clone())).is_err() {
         // What: `fs::remove_dir_all(root.as_path())` cleans up when another constructor already recorded a root.
         // Why:  only one fresh root belongs to this process.
         //
@@ -1216,6 +1280,17 @@ extern "C" fn isolate_environment() {
             // ```
             let folder: PathBuf = root.join(folder_name);
             env::set_var(variable, folder);
+        }
+        // What: `WINDOWS_VARIABLES` loops over the two program folders of a Windows account.
+        // Why:  Windows programs keep their files there and read no XDG variable.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // for (const [name, folder] of WINDOWS_VARIABLES) process.env[name] = join(root, folder);
+        // ```
+        #[cfg(windows)]
+        for (variable, folder_name) in WINDOWS_VARIABLES {
+            env::set_var(variable, root.join(folder_name));
         }
         // What: `env::remove_var("DBUS_SESSION_BUS_ADDRESS")` removes the inherited session bus address.
         // Why:  a test must not reach the account's session bus.

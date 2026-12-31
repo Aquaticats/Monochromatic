@@ -15,7 +15,10 @@
 #![cfg(unix)]
 
 use monochromatic_empty_home as _;
-use monochromatic_empty_home::real_home_path;
+use monochromatic_empty_home::{
+    NO_EMPTY_HOME_STATUS,
+    real_home_path,
+};
 
 use std::collections::BTreeMap;
 use std::env;
@@ -290,6 +293,33 @@ fn write_report(
     fs::write(report, text).expect("write the helper report");
 }
 
+// SAFETY: the declarations match the C library's own on every Unix system.
+unsafe extern "C" {
+    /// Makes a second process that runs on from the same place.
+    fn fork() -> i32;
+    /// Waits until one child process has ended.
+    fn waitpid(
+        process: i32,
+        status: *mut i32,
+        options: i32,
+    ) -> i32;
+}
+
+/// Make a child with `fork(2)` that exits as an ordinary process does,
+/// and wait for its end.
+fn fork_a_child_that_exits() {
+    // SAFETY: the helper runs alone with one test thread, and the child only exits.
+    let child: i32 = unsafe { fork() };
+    if child == 0 {
+        std::process::exit(0);
+    }
+    assert!(child > 0, "fork made no child");
+    let mut status: i32 = 0;
+    // SAFETY: `status` is a live integer and `child` is this process's own child.
+    let ended: i32 = unsafe { waitpid(child, &raw mut status, 0) };
+    assert_eq!(ended, child);
+}
+
 /// The helper test the parent tests start in a child test binary.
 #[test]
 #[ignore = "started as a child by the other tests"]
@@ -306,6 +336,9 @@ fn helper_process() {
                 socket_state = String::from("bound");
             }
         }
+    }
+    if mode == "fork" {
+        fork_a_child_that_exits();
     }
     write_report(&report, socket_state.as_str());
     if mode == "fail" {
@@ -489,6 +522,39 @@ fn keeps_socket_paths_under_the_unix_limit() {
         socket_path.display()
     );
     assert_eq!(report["SOCKET"], "bound");
+    remove_scratch(&scratch);
+}
+
+#[test]
+fn a_process_without_an_empty_home_runs_no_test() {
+    let scratch: PathBuf = scratch_dir("no-room");
+    let fake_home: PathBuf = real_home_dir(&scratch);
+    let file: PathBuf = scratch.join("a-file");
+    fs::write(&file, "").expect("make the file that stands where a folder has to be");
+    let report_path: PathBuf = scratch.join("report.txt");
+    let mut command: Command = child_command();
+    prepare_child(
+        &mut command,
+        &fake_home,
+        file.join("temp").as_path(),
+        &report_path,
+        "pass",
+    );
+    let output: Output = run_child(command);
+    assert_eq!(output.status.code(), Some(NO_EMPTY_HOME_STATUS));
+    let said: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(
+        said.contains("no fresh folder could be made in"),
+        "it said: {said}"
+    );
+    assert!(!report_path.exists(), "a test ran without an empty home");
+    remove_scratch(&scratch);
+}
+
+#[test]
+fn a_forked_child_that_exits_leaves_the_folder() {
+    let (report, scratch, _fake_home) = report_from("fork", "fork", |_command, _scratch| {});
+    assert_eq!(report["HOME.exists"], "true");
     remove_scratch(&scratch);
 }
 

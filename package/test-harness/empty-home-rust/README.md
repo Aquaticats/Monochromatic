@@ -23,6 +23,8 @@ one static constructor in the platform's init section
   `XDG_CONFIG_HOME`,
   `XDG_DATA_HOME`,
   `XDG_STATE_HOME` and `XDG_RUNTIME_DIR` to their own empty folders inside it;
+- on Windows,
+  `APPDATA` and `LOCALAPPDATA` to the folders of `XDG_CONFIG_HOME` and `XDG_CACHE_HOME`;
 - `TMPDIR`,
   `TMP` and `TEMP` to one empty folder inside it.
 
@@ -37,6 +39,9 @@ including the same test binary started again,
 inherits the test's home and creates none of its own.
 A process started with `--list` creates no folder.
 A killed process leaves only its fresh folder.
+A process that can get no empty home says why and ends with status 97 before its tests,
+so no test ever runs in the real home by accident.
+A child made by `fork` leaves the folder to its parent.
 The fresh folder is removed when the process ends,
 also after a failed test.
 
