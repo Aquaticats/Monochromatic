@@ -222,6 +222,37 @@ impl Header {
         return input.read_exact(&mut data[filled..]);
     }
 
+    /// The first ADTS header has already passed the decoder's full parser.
+    /// Compare the repeated fields in one word to count buffered packets
+    /// without building another AudioSpecificConfig for each one.
+    fn next_length(
+        &self,
+        prefix: &[u8],
+    ) -> Option<usize> {
+        if matches!(self.encoding, Encoding::Adts { .. }) {
+            let header = prefix.first_chunk::<ADTS_PREFIX>()?;
+            // Match the sync word, layer, profile, rate and channel configuration.
+            // Ignore MPEG version, CRC presence, the private bit and copyright flags.
+            const STREAM_FIELDS: u32 = u32::from_be_bytes([0xff, 0xf6, 0xfd, 0xc0]);
+            let first = u32::from_be_bytes(*self.prefix.first_chunk().expect("leading ADTS word"));
+            let next = u32::from_be_bytes(*header.first_chunk().expect("repeated ADTS word"));
+            if (first ^ next) & STREAM_FIELDS != 0 || adts_raw_blocks(header) != 0 {
+                return None;
+            }
+            // The thirteen-bit frame length begins at the last two bits of byte 3.
+            let word = u32::from_be_bytes([0, header[3], header[4], header[5]]);
+            let bytes = (word as usize >> 5) & MAX_BYTES;
+            let crc = if header[1] & 1 == 0 {
+                size_of::<u16>()
+            } else {
+                0
+            };
+            return (bytes > ADTS_PREFIX + crc).then_some(bytes);
+        }
+        let next = Self::parse(prefix)?;
+        return self.compatible(&next).then_some(next.bytes);
+    }
+
     /// Use only headers already buffered by the initial read.
     /// This is exact for
     /// the buffered file and an estimate,
@@ -259,14 +290,14 @@ impl Header {
                 available = covered as u64;
                 break;
             }
-            let Some(next) = Self::parse(prefix) else {
+            let Some(next) = self.next_length(prefix) else {
                 break;
             };
-            if !self.compatible(&next) || next.bytes > prefix.len() {
+            if next > prefix.len() {
                 break;
             }
             remember(covered as u64);
-            covered += next.bytes;
+            covered += next;
             packets += 1;
         }
         // A raw access unit cannot contribute a fraction of a packet.
@@ -279,5 +310,42 @@ impl Header {
             rate,
             duration_secs,
         };
+    }
+}
+
+/// Verify the buffered length scan against the full playback parser.
+/// Change each bit alone,
+/// then exercise every legal 13-bit length field
+/// with and without the optional two-byte checksum,
+/// including short frames.
+#[test]
+fn buffered_lengths_match_the_playback_parser() {
+    let data = include_bytes!("../../../music-player/desktop-app/fixture/seek.aac");
+    let first = Header::parse(data).expect("ADTS");
+    let check = |bytes: &[u8]| {
+        let expected = Header::parse(bytes)
+            .filter(|other| return first.compatible(other))
+            .map(|other| return other.bytes);
+        assert_eq!(first.next_length(bytes), expected, "{bytes:?}");
+    };
+    for size in 0..ADTS_PREFIX {
+        check(&first.prefix[..size]);
+    }
+    for index in 0..ADTS_PREFIX {
+        for bit in 0..u8::BITS {
+            let mut header = first.prefix;
+            header[index] ^= 1 << bit;
+            check(&header);
+        }
+    }
+    for absent in [0, 1] {
+        for bytes in 0..=MAX_BYTES {
+            let mut header = first.prefix;
+            header[1] = (header[1] & !1) | absent;
+            header[3] = (header[3] & !3) | (bytes >> 11) as u8;
+            header[4] = (bytes >> 3) as u8;
+            header[5] = (header[5] & 31) | (bytes << 5) as u8;
+            check(&header);
+        }
     }
 }

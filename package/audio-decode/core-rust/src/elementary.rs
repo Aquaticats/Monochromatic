@@ -133,8 +133,8 @@ fn declined(error: &io::Error) -> bool {
     );
 }
 
-/// Load the leading header only,
-/// sharing the same duration estimate between playback and metadata.
+/// Read the leading header and count packets in the initial buffer,
+/// which may be larger for File details than for playback.
 fn inspect<R: Read + Seek>(
     input: &mut BufReader<R>,
     origin: u64,
