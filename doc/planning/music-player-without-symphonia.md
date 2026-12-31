@@ -144,6 +144,74 @@ not the amount of Rust required to play a song.
 
 [pixels]: https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavutil/pixdesc.c#L203-L212
 
+## Why the estimate keeps libopus, 2026-12-31T05:04:03-05:00
+
+Codex assumed the existing Opus decoder stays when we replace the container readers.
+The owner asked about this dependency and has made no decision to keep or replace it.
+
+The [desktop](../../package/music-player/desktop-app/Cargo.lock) and
+[Android](../../package/music-player/android-app/rust/Cargo.lock) lockfiles select the same versions.
+The [Rust wrapper][wrapper] `opus` 0.4.0 calls into C.
+The [build script][bindings] in `opusic-sys` 0.7.9 bundles and statically links libopus 1.6.1 by default.
+The cached crate archives matched the checksums in the lockfiles.
+The installed Linux player's `readelf --dynamic` output lists no shared libopus dependency.
+A system Opus upgrade cannot update a copy linked into the player.
+We need to ship a new build to change that copy.
+
+The [desktop decoder](../../package/music-player/desktop-app/src/opus.rs) and
+[Android decoder](../../package/music-player/android-app/rust/src/opus.rs)
+pass mono or stereo packets to `decode_float` at 48 kHz.
+The reader supplies packets and timing.
+[Shared player code](../../package/music-player/truepeak-core/src/pcm_conversion.rs)
+removes the initial delay and packet padding.
+The [six-channel refusals][channels]
+come from our choice of decoder interface.
+
+In a standalone Linux consumer with the locked crate versions,
+`opus::version()` returned `libopus 1.6.1`.
+The first 454-byte packet from the desktop fixture `tone.opus` gave 960 stereo frames.
+Resetting the decoder and playing the same packet again produced identical samples.
+I did not run Android.
+In the [test vector comparison][vectors] the libopus path matched the length of all 12 reference outputs.
+FFmpeg's own Opus decoder had higher root mean square error on 10 of them.
+This measures agreement with those references,
+not perceptual quality.
+
+### Maintenance and size
+
+[Xiph lists 1.6.1 as stable](https://opus-codec.org/downloads/#source-code-stable-release).
+[Upstream development](https://github.com/xiph/opus/compare/v1.6.1...02ba31e110) continued after that release.
+The paginated GitHub commits endpoint for `xiph/opus` on `main` in 2026 through this check
+gave 150 distinct commits from 16 author names.
+Jean-Marc Valin authored 107 and was the committer on 125.
+Commit activity alone cannot establish future support.
+
+The [fork's Opus crate][placeholder] is a placeholder.
+The [pure Rust proposal](https://github.com/pdeljanov/Symphonia/pull/398) remained open.
+I measured [its source][proposed] at `2ad3a4a10870` without running it.
+Tokei 15 counted 10,752 Rust code lines after separating `#[cfg(test)]` items,
+`tests.rs` modules and `test_vectors.rs`.
+The separated code and the `tests/` tree totalled 8,902 lines.
+This proposal covers more than the player's mono and stereo use and depends on `symphonia-core`.
+For comparison,
+[FFmpeg's native decoder][ffopus] has 4,984 C and header code lines in `libavcodec/opus`
+counting the decoder objects and their local includes once.
+That excludes shared services such as resampling.
+
+For our own Rust Opus decoder I would budget about 10,000 production lines and 9,000 test lines.
+That brings the central estimate to about 70,000 production lines and 99,000 including tests.
+This is a scope estimate,
+with no evaluation of a replacement decoder's quality.
+
+[wrapper]: https://github.com/SpaceManiac/opus-rs/blob/31e8ba1ae8/src/lib.rs#L736-L754
+[bindings]: https://github.com/DoumanAsh/opusic-sys/blob/4418f9110f/build.rs#L261-L266
+[channels]: which-files-symphonia-refuses-and-ffmpeg-reads.md#codecs-symphonia-does-not-have-in-other-containers
+[vectors]:
+  which-files-symphonia-refuses-and-ffmpeg-reads.md#refusals-and-differences-that-are-not-refusals-of-valid-files
+[placeholder]: https://github.com/Aquaticat/Symphonia/blob/bf59f2e/symphonia-codec-opus/README.md
+[proposed]: https://github.com/jiztastamablastamarang/symphonia/tree/2ad3a4a10870/symphonia-codec-opus
+[ffopus]: https://github.com/FFmpeg/FFmpeg/blob/n9.1/libavcodec/opus/Makefile#L4-L20
+
 ## What the maintenance record shows
 
 The maintainer [asked for co-maintainers](https://github.com/pdeljanov/Symphonia/issues/203) in 2023.
