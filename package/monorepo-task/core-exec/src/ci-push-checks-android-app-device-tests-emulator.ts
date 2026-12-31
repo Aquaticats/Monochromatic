@@ -334,11 +334,11 @@ export async function waitForBoot({
   readonly startedAt: number;
 },): Promise<void> {
   /**
-   The clock reading after which the boot wait gives up.
+   The performance clock reading after which the boot wait gives up.
    */
   const deadline = startedAt + BOOT_TIMEOUT_MILLISECONDS;
   /* oxlint-disable eslint/no-await-in-loop -- the boot state is polled, and the wait between reads is the point. */
-  while (Date.now() < deadline) {
+  while (performance.now() < deadline) {
     if (child.exitCode !== null) {
       throw new Error(`the emulator exited with status ${String(child.exitCode,)} before boot completed. Its log ended:\n${await tailOf({
         path: logPath,
@@ -368,6 +368,12 @@ export async function waitForBoot({
     await waitMilliseconds(BOOT_POLL_MILLISECONDS,);
   }
   /* oxlint-enable eslint/no-await-in-loop */
+  if (child.exitCode !== null) {
+    throw new Error(`the emulator exited with status ${String(child.exitCode,)} before boot completed. Its log ended:\n${await tailOf({
+      path: logPath,
+      count: LOG_TAIL_LINES,
+    },)}`,);
+  }
   throw new Error(`the emulator did not report sys.boot_completed=1 within ${String(BOOT_TIMEOUT_MILLISECONDS,)} ms. Its log ended:\n${await tailOf({
     path: logPath,
     count: LOG_TAIL_LINES,
