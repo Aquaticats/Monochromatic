@@ -126,13 +126,13 @@ const GIT_DIRECTORY = '/usr/bin';
  Deadline of one listing call in the late-listing cases, small so the test does
  not wait a real minute.
  */
-const LATE_LISTING_TIMEOUT_MS = 3_000;
+const LATE_LISTING_TIMEOUT_MS = 1_000;
 
 /**
  Bounded wait for an answer in the late-listing cases, small so the test does
  not wait two real minutes.
  */
-const LATE_LISTING_ANSWER_WAIT_MS = 12_000;
+const LATE_LISTING_ANSWER_WAIT_MS = 4_000;
 
 /**
  Pause between two listing tries in the late-listing cases.
