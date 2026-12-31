@@ -546,12 +546,20 @@ fn allow_shows_and_asks_and_forbid_takes_the_allowance_back() {
     let forbidden = run(&fixture, &["forbid"], "");
     assert!(forbidden.status.success(), "{}", said(&forbidden));
     assert!(!allowed_path.exists(), "forbid takes the allowance back");
+    let marker: PathBuf = allowed_path
+        .parent()
+        .expect("the allowed copy has a folder")
+        .join("forbidden");
     assert!(
-        !fixture.state.join(ALLOWED_LISTS_RELATIVE_PATH).exists(),
-        "forbid removes the folders that are empty then"
+        marker.is_file(),
+        "forbid writes the per-folder no-borrow marker"
     );
     let scripted = run(&fixture, &["allow", "--yes"], "");
     assert!(scripted.status.success(), "{}", said(&scripted));
+    assert!(
+        !marker.exists(),
+        "allow clears the per-folder no-borrow marker"
+    );
     let copy_again = fs::read(&allowed_path).expect("the allowed copy is written");
     assert_eq!(copy_again, list_text.as_bytes());
 }
@@ -643,9 +651,13 @@ fn a_downloaded_folder_without_a_plan_can_be_allowed_and_forbidden() {
     let forbidden = run_at(&nested, &fixture.home, &fixture.state, &["forbid"], "");
     assert!(forbidden.status.success(), "{}", said(&forbidden));
     assert!(!allowed_path.exists(), "forbid removes the allowed copy");
+    let marker: PathBuf = allowed_path
+        .parent()
+        .expect("the allowed copy has a folder")
+        .join("forbidden");
     assert!(
-        !fixture.state.join(ALLOWED_LISTS_RELATIVE_PATH).exists(),
-        "forbid removes the folders that are empty then"
+        marker.is_file(),
+        "forbid writes the per-folder no-borrow marker"
     );
     let _keep: &tempfile::TempDir = &fixture.directory;
 }
