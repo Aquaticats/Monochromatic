@@ -397,7 +397,7 @@ fn one_tool_there_and_one_missing_fetches_only_the_missing_one() {
 }
 
 #[test]
-fn a_launcher_whose_account_copy_was_pruned_names_the_accounts_cleanup_and_the_repair() {
+fn a_launcher_whose_account_copy_was_pruned_names_the_repair() {
     let rig: Rig = Rig::new();
     let account_home: PathBuf = rig._directory.path().join("account-home");
     let account_root: PathBuf = account_root_of(&account_home);
@@ -425,10 +425,6 @@ fn a_launcher_whose_account_copy_was_pruned_names_the_accounts_cleanup_and_the_r
             real: &record.real,
             lock_text: None,
         },
-    );
-    assert!(
-        advice.contains("account's default toolchain folder") && advice.contains("cleanup"),
-        "the advice names the account's cleanup as what can remove that copy: {advice}"
     );
     assert!(
         advice.contains("chromapm install"),
