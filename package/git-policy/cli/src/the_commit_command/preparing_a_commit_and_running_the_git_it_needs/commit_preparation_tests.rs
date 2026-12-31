@@ -1117,6 +1117,19 @@ fn signing_included_by_exact_gitdir(
 #[test]
 fn signing_from_an_exact_gitdir_include_reaches_the_shadow() {
     let root: PathBuf = fixture("commit-preparation-gitdir-signing");
+    // What:
+    // `TMPDIR` names the folder Git writes the text into that `ssh-keygen` signs.
+    // Why:
+    // the temporary folder of a test stands in its empty home below `/tmp`,
+    // and the access rules of this repository's computers keep `ssh-keygen` out of that place.
+    // They let it work in the build folder, where this fixture stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // process.env.TMPDIR = root;
+    // ```
+    // SAFETY: nextest runs each test in a process of its own, and this one has started no thread that reads the environment.
+    unsafe { std::env::set_var("TMPDIR", root.as_path()) };
     let repo: PathBuf = prepared_repository(root.as_path());
     signing_included_by_exact_gitdir(root.as_path(), repo.as_path());
     // The positive control: real Git, in the real Git directory, signs this repository's commits.
