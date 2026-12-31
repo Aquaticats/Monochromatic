@@ -268,21 +268,25 @@ function lintFindingLine({ message, filename, }: { readonly message: string; rea
 }
 
 /**
- A quick-checks report with one red check, as the quick-checks command prints it.
+ Writes the log of one red check into the worktree and answers the report, both as the quick-checks command does.
 
+ @param worktree - the worktree the checks ran in
  @param name - the check's name
  @param lines - the lines the check's output holds
  @param seconds - its printed seconds
 
  @returns the report text
  */
-function redCheckReportOf({ name, lines, seconds, }: { readonly name: string; readonly lines: readonly string[]; readonly seconds: string; },): string {
+async function redCheckReportOf({ worktree, name, lines, seconds, }: { readonly worktree: string; readonly name: string; readonly lines: readonly string[]; readonly seconds: string; },): Promise<string> {
+  const log = '.cache/quick-checks/0.log';
+  await mkdir(dirname(join(worktree, log,),), { recursive: true, },);
+  await writeFile(join(worktree, log,), lines.join('\n',),);
   return [
     'quick checks from aaaa to bbbb',
     `FAILED ${seconds}s ${name}`,
     '  $ node stand-in',
     ...lines.map((line,) => `  ${line}`,),
-    '  whole output: .cache/quick-checks/0.log',
+    `  whole output: ${log}`,
     '',
   ].join('\n',);
 }
@@ -486,7 +490,8 @@ await describe({
             if (worktree === fixture.worktree) {
               return {
                 exitStatus: 1,
-                output: redCheckReportOf({
+                output: await redCheckReportOf({
+                  worktree,
                   name: LINT_CHECK_NAME,
                   seconds: '4.2',
                   lines: [
@@ -510,7 +515,8 @@ await describe({
             expect(onlyChecks,).toEqual([LINT_CHECK_NAME,],);
             return {
               exitStatus: 1,
-              output: redCheckReportOf({
+              output: await redCheckReportOf({
+                worktree,
                 name: LINT_CHECK_NAME,
                 seconds: '0.1',
                 lines: [
@@ -556,7 +562,8 @@ await describe({
             if (worktree === fixture.worktree) {
               return {
                 exitStatus: 1,
-                output: redCheckReportOf({
+                output: await redCheckReportOf({
+                  worktree,
                   name: LINT_CHECK_NAME,
                   seconds: '1.0',
                   lines: [
@@ -592,7 +599,8 @@ await describe({
             if (worktree === fixture.worktree) {
               return {
                 exitStatus: 1,
-                output: redCheckReportOf({
+                output: await redCheckReportOf({
+                  worktree,
                   name: LINT_CHECK_NAME,
                   seconds: '1.0',
                   lines: [
@@ -604,7 +612,8 @@ await describe({
             }
             return {
               exitStatus: 1,
-              output: redCheckReportOf({
+              output: await redCheckReportOf({
+                worktree,
                 name: LINT_CHECK_NAME,
                 seconds: '0.2',
                 lines: [
@@ -637,7 +646,8 @@ await describe({
             if (worktree === fixture.worktree) {
               return {
                 exitStatus: 1,
-                output: redCheckReportOf({
+                output: await redCheckReportOf({
+                  worktree,
                   name: UNIT_TEST_CHECK_NAME,
                   seconds: '1.0',
                   lines: [lineOf(worktree, '12ms',),],
@@ -647,7 +657,8 @@ await describe({
             mainWorktree = worktree;
             return {
               exitStatus: 1,
-              output: redCheckReportOf({
+              output: await redCheckReportOf({
+                worktree,
                 name: UNIT_TEST_CHECK_NAME,
                 seconds: '0.2',
                 lines: [lineOf(worktree, '3ms',),],
