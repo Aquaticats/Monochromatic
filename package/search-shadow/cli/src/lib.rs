@@ -14,6 +14,10 @@
 //! // ...one line per module...
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// `pub mod cli;` declares a public submodule named `cli` whose code is in `src/cli.rs`.
 /// `pub` makes it visible to code outside the crate

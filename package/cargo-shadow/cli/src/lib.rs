@@ -27,6 +27,10 @@
 //! // ...one line per module...
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 // Linux only, by the owner's word ("Ignore Win and mac until I say so."): the journal decides whether a killed run's owner is
 // alive by reading `/proc/<pid>`, which other Unix systems lack, so an active run there would look dead and be recovered
 // from under its own feet.

@@ -32,6 +32,8 @@
 // ```
 #![cfg(target_os = "linux")]
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `use std::ffi::OsString;` imports the owned operating-system text type (siblings:
 /// `String`,

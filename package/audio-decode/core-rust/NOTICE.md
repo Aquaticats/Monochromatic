@@ -11,6 +11,8 @@ The port uses the version 3 or later option.
   copyright (c) 2003-2008 The FFmpeg Project.
 - `libavformat/matroska.c`,
   copyright (c) 2003-2004 The FFmpeg project.
+- `libavformat/mp3dec.c` and `libavformat/id3v2.c`,
+  copyright (c) 2003 Fabrice Bellard.
 - `libavformat/oggdec.c`,
   copyright (C) 2005 Michael Ahlberg and Måns Rullgård,
   Ogg bitstream support by Luca Barbato,
@@ -50,6 +52,20 @@ The test suite uses the `opus` bindings to Xiph's C decoder as a reference.
 
 ## High-efficiency AAC
 
-The HE-AAC packet decoder uses the standalone Rust implementation in `aac-decoder`.
+The HE-AAC packet decoder uses the [local copy](src/vendor/aac-decoder/README.md)
+of the Rust implementation in `aac-decoder` 0.0.3.
+The [synthesis bank](src/vendor/aac-decoder/src/sbr/qmf.rs) computes adjacent outputs in groups of eight.
+The original arithmetic order is preserved for each sample.
+The unmodified registry release is the comparison decoder in the benchmark.
 Copyright (c) 2026 StayBlue.
 The [MIT licence and copyright notice](LICENSES/aac-decoder-MIT.txt) accompany the library.
+
+## AAC, MP3 and Vorbis
+
+The [local AAC decoder](src/vendor/rusty-aac-decoder/README.md) adapts `rusty_aac` 2.3.1.
+It imports the decoder and tests with modified synthesis window setup and signed spectral tables.
+This code and the `rusty_mp3` and `rusty_vorbis` decoders are copyright 2026 Mata Network.
+The [Apache License 2.0](LICENSES/mata-network-Apache-2.0.txt)
+accompanies these decoders,
+along with the original [math function notices](LICENSES/rusty-mp3-libm.txt)
+and [Vorbis data notice](LICENSES/rusty-vorbis-NOTICE.txt).

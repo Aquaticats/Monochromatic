@@ -53,6 +53,8 @@
 //! expect(pagesBelow('doc')).toEqual([...THE_PAGES.map(([one]) => one), ...THE_DATED_READS].sort())
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Imports the borrowed path type,
 /// whose owning sibling is `PathBuf`.
 /// The folder the walk starts from is lent to it and not owned.

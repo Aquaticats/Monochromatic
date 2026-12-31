@@ -27,6 +27,8 @@
 // ```
 #![cfg(target_os = "linux")]
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::io;
 use std::os::unix::fs::DirBuilderExt;

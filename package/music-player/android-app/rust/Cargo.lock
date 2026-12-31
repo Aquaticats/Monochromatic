@@ -5,8 +5,6 @@ version = 4
 [[package]]
 name = "aac-decoder"
 version = "0.0.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "311852a19f207db3aed8f3f582a16b722ef4e32267964d026b7accd49ab3c195"
 
 [[package]]
 name = "aead"
@@ -744,6 +742,9 @@ dependencies = [
  "aac-decoder",
  "opus1",
  "oxideav-opus",
+ "rusty-aac-decoder",
+ "rusty_mp3",
+ "rusty_vorbis",
 ]
 
 [[package]]
@@ -1159,6 +1160,22 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
+
+[[package]]
+name = "rusty-aac-decoder"
+version = "2.3.1"
+
+[[package]]
+name = "rusty_mp3"
+version = "1.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "83cddec05cf96f4aa82045db7912f94714f5253b2a0267096d7f6755b25a36fc"
+
+[[package]]
+name = "rusty_vorbis"
+version = "0.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af3ee5c30215b1927391f20706fa0840de3e04985cb47672e6b543794d963e95"
 
 [[package]]
 name = "scroll"
@@ -1803,6 +1820,7 @@ dependencies = [
  "aes-gcm",
  "arc-swap",
  "getrandom",
+ "monochromatic-audio-decode",
  "monochromatic-file-read-ahead",
  "sha2",
  "symphonia",

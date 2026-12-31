@@ -2,6 +2,8 @@
 //! the built binary started as `cargo` and as `cargo-shadow`,
 //! against a fake cargo on PATH.
 
+use monochromatic_empty_home as _;
+
 mod paths_of_a_replayed_build;
 
 /// What:

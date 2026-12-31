@@ -119,6 +119,8 @@ tempfile = { workspace = true }
 # libtest exit 0 with `running 0 tests`, so the child's own output is read through this crate's `finished` and `passed`
 # (`src/folders_child_processes_and_sinks_a_test_throws_away/child_test_process.rs`).
 monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # The switch with which a control makes a deadline pass when it says so.
 monochromatic-old-leftover-removal = { path = "../../old-leftover-removal/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 # The tmpfs a control mounts where the file system refuses a name that is not UTF-8 (issue 6550), in

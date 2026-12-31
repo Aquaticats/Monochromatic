@@ -18,6 +18,8 @@
 //! assert(outcome.kind === 'finished');
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod paths_of_a_replayed_build;
 
 #[path = "never_start_another_shadow/a_copy_that_cannot_read_its_own_file.rs"]

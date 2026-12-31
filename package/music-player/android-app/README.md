@@ -81,7 +81,8 @@ native FLAC and Opus in Ogg,
 WebM and Matroska.
 It applies Opus gain,
 pre-skip and end trims.
-Symphonia supplies MP4 and fallback packets.
+Complete progressive MP4 files use the [shared MP4 reader](../../audio-decode/core-rust/src/mp4.rs).
+Symphonia still decodes AAC-LC and ALAC packets and reads fragmented or partially available MP4 files.
 The shared HE-AAC and HE-AAC v2 decoders use the output rate and channel layout after reconstruction.
 Playback excludes the lead-in and padding cut by the M4A file.
 

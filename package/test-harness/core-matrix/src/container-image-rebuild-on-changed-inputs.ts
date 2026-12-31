@@ -26,6 +26,7 @@ import {
   type Logger,
 } from '@monochromatic-dev/logger-core/ts';
 
+import { environmentOfAnImageBuild, } from './image-build-temporary-folder.ts';
 import {
   createPacmanMirrorRetryWrapper,
   pacmanMirrorRetryVolumeArgument,
@@ -257,7 +258,10 @@ async function buildWithPodman(buildCommandArguments: readonly string[],): Promi
       'build',
       ...buildCommandArguments,
     ],
-    { stdio: 'inherit', },
+    {
+      stdio: 'inherit',
+      env: await environmentOfAnImageBuild({ environment: process.env, },),
+    },
   );
   await once(
     child,

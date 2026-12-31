@@ -14,17 +14,19 @@ The decisions are in [`decisions.md`](../../package/music-player/design/decision
 the text of the release in [`changelog/0.2.0.md`](../../package/music-player/changelog/0.2.0.md),
 the steps in [the release runbook](../runbook/release-the-music-player.md).
 
-## Replace Symphonia in both apps, 2026-12-31T07:40:34-05:00
+## Replace Symphonia in both apps, 2026-12-31T08:19:55-05:00
 
 [D202 and D203](../../package/music-player/design/decisions.md) define the scope and speed requirement.
 The [shared probe](../../package/audio-decode/core-rust/src/playback.rs) handles ordinary PCM and floating-point WAVE,
 native FLAC and seekable Ogg,
 Matroska and WebM carrying supported Opus tracks.
-Both players use the shared decoder for explicit HE-AAC profiles and Opus packets in MP4.
+Both apps use the [shared MP4 reader](../../package/audio-decode/core-rust/src/mp4.rs)
+for complete progressive files carrying AAC,
+ALAC or Opus.
+Explicit HE-AAC profiles and Opus use shared Rust decoders.
 The [desktop path](../../package/music-player/desktop-app/src/decode_open_from.rs)
 and [Android path](../../package/music-player/android-app/rust/src/decode.rs)
-retain Symphonia for MP4,
-MP3,
+retain Symphonia for MP3,
 Vorbis,
 AAC-LC,
 ALAC,
@@ -34,11 +36,11 @@ metadata and fallback inputs.
 Use the [release comparisons](../../package/audio-decode/core-rust.bench/README.md)
 to check readers against the previous player on the supported hardware.
 
-- The [MP4 clock check](../../package/audio-decode/core-rust.bench/README.md) covers presentation times and trims.
-  Production MP4 packet offsets,
-  track selection and seeking still belong to Symphonia.
-  Compare complete MP4 reads and seeks before routing AAC,
-  ALAC or Opus through a replacement.
+- The [AAC-LC and ALAC adapter](../../package/music-player/truepeak-core/src/mp4_packet_decoder.rs)
+  still uses the old codecs.
+  Fragmented and partially available MP4 files still use the fallback.
+  Preserve the [comparison with fallback seeks](../../package/music-player/desktop-app/src/decode_from_bytes_tests.rs)
+  when changing either path.
 - Retire the remaining readers,
   decoders and tag paths only when the playback,
   peak and File details checks agree on both platforms.

@@ -1,0 +1,45 @@
+[package]
+edition = "2024"
+# The synthesis loop uses slice::as_chunks_mut for groups of adjacent outputs.
+rust-version = "1.88"
+name = "aac-decoder"
+version = "0.0.3"
+publish = false
+build = false
+exclude = [
+    "/.github",
+    "/.gitignore",
+    "/conformance",
+    "/fuzz",
+    "/rust-toolchain.toml",
+    "/symphonia",
+]
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Decoder of AAC-LC, HE-AAC and HE-AAC v2 audio to 32-bit float PCM"
+readme = "README.md"
+keywords = [
+    "aac",
+    "audio",
+    "decoder",
+    "he-aac",
+    "codec",
+]
+categories = [
+    "multimedia::audio",
+    "multimedia::encoding",
+]
+license = "MIT"
+repository = "https://github.com/StayBlue/aac-decoder"
+
+[features]
+unstable = []
+
+[lib]
+name = "aac_decoder"
+path = "src/lib.rs"
+
+[dependencies]

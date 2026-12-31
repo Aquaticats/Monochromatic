@@ -137,18 +137,43 @@ impl<R: Read + Seek> Probe<R> {
         tail_available: bool,
     ) -> io::Result<Self> {
         let start = input.stream_position()?;
-        let opened = match container {
-            Container::Ogg => ogg::OpusReader::try_open(input)
-                .map(Box::new)
-                .map(Reader::Ogg),
-            Container::Matroska => matroska::OpusReader::try_open(input)
-                .map(Box::new)
-                .map(Reader::Matroska),
+        return match container {
+            Container::Ogg => match ogg::OpusReader::try_open(input) {
+                Ok(reader) => Self::from_ogg(reader, start, tail_available),
+                Err((original, error)) => Self::recover(original, start, error),
+            },
+            Container::Matroska => match matroska::OpusReader::try_open(input) {
+                Ok(reader) => Self::from_matroska(reader, start, tail_available),
+                Err((original, error)) => Self::recover(original, start, error),
+            },
         };
-        let reader = match opened {
-            Ok(reader) => reader,
-            Err((original, error)) => return Self::recover(original, start, error),
-        };
+    }
+
+    /// Continue from an Ogg identification packet that the shared container probe read.
+    pub(crate) fn from_ogg(
+        reader: ogg::OpusReader<R>,
+        start: u64,
+        tail_available: bool,
+    ) -> io::Result<Self> {
+        return Self::prime_reader(Reader::Ogg(Box::new(reader)), start, tail_available);
+    }
+
+    /// Continue from a Matroska track selection without re-reading the Segment headers.
+    pub(crate) fn from_matroska(
+        reader: matroska::OpusReader<R>,
+        start: u64,
+        tail_available: bool,
+    ) -> io::Result<Self> {
+        return Self::prime_reader(Reader::Matroska(Box::new(reader)), start, tail_available);
+    }
+
+    /// Both containers use the same gain,
+    /// priming and rewind-on-failure policy.
+    fn prime_reader(
+        reader: Reader<R>,
+        start: u64,
+        tail_available: bool,
+    ) -> io::Result<Self> {
         let header = reader.header();
         let decoder = match opus::Decoder::from_stream(header.channels, header.output_gain_q8) {
             Ok(decoder) => decoder,

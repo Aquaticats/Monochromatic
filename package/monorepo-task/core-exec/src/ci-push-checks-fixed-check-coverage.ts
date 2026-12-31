@@ -1,6 +1,7 @@
 /**
  What one fixed check reads out of a range, with a changed package list counting only for the packages the check runs,
- the root `BUILD` only for a target it runs, and a linter configuration block only for its own packages.
+ the root `BUILD` only for a target it runs, and a linter configuration block only for its own packages, and a workflow, an action or a program of the task folder only for
+ a check whose job uses it.
 
  A list or file that cannot be compared stays in the check's coverage whole, as it did before.
 
@@ -15,12 +16,20 @@ import {
   REASON_PATH_LIMIT,
   type CheckCoverage,
 } from './ci-push-checks-coverage.ts';
+import { MONOREPO_TASK_FOLDER, } from './ci-push-checks-catalogue.data.ts';
 import type { IgnoredRangeChanges, } from './ci-push-checks-ignored-range-changes.ts';
+import {
+  jobFilesOfRange,
+  type JobFilesReader,
+} from './ci-push-checks-job-files-as-shared-inputs.ts';
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import {
   packageListChangesAmongShared,
   type PackageListChanges,
 } from './ci-push-checks-package-list-changes.ts';
+import { anyPathMatches, } from './ci-push-checks-paths.ts';
+import { CHECK_CATALOGUE_DATA_PATH, } from './ci-push-checks-what-a-catalogue-change-reaches.ts';
+import { PUSH_CHECKS_WORKFLOW_PATH, } from './ci-push-checks-what-a-workflow-change-reaches.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -214,6 +223,102 @@ async function rootBuildCountsFor({
 
 //endregion The folders a check runs
 
+//region The shared files a check's job uses
+
+/**
+ The folder of every workflow, action and setting GitHub reads.
+ */
+const GITHUB_FOLDER = '.github/';
+
+/**
+ The file every composite action is written in, below the action's own folder.
+ */
+const ACTION_FILE = 'action.yml';
+
+/**
+ The read paths without the shared files the check's job does not use: another workflow, an action no step names, and a
+ program of the task folder nothing of the job or its task loads.
+
+ The check catalogue is left out as for the other checks: it changes what is selected and not what a job does.
+
+ @param check - the fixed check
+
+ @param graph - the dependency graph
+
+ @param changed - the check's range
+
+ @param readPaths - the changed paths the check reads
+
+ @param jobFilesFrom - reads the files the check's job uses, left out when every shared input counts
+
+ @returns the paths that still count, all of them when the job's files could not be read
+
+ @example
+ ```ts
+ await withoutFilesOfOtherJobs({ check, graph, changed, readPaths, jobFilesFrom });
+ ```
+ */
+async function withoutFilesOfOtherJobs({
+  check,
+  graph,
+  changed,
+  readPaths,
+  jobFilesFrom,
+}: {
+  readonly check: PushCheck;
+  readonly graph: DependencyGraph;
+  readonly changed: ChangedPaths;
+  readonly readPaths: readonly string[];
+  readonly jobFilesFrom?: JobFilesReader;
+},): Promise<readonly string[]> {
+  /**
+   The files the job uses, read only for a range that changed one they can narrow.
+   */
+  const { jobFiles = [], } = await jobFilesOfRange({
+    changed,
+    ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
+  },);
+  if (jobFiles.length === 0) return readPaths;
+  /**
+   The patterns the check names itself, whose files always count.
+   */
+  const { own, } = patternPartsOfCheck({
+    check,
+    graph,
+  },);
+  /**
+   What counts of the shared folders: the workflow, which is judged by the job's own lines, the job's files, and every
+   file beside an action the job uses.
+   */
+  const used = [
+    PUSH_CHECKS_WORKFLOW_PATH,
+    ...jobFiles.filter(function isNoCatalogue(path: string,): boolean {
+      return path !== CHECK_CATALOGUE_DATA_PATH;
+    },),
+    ...jobFiles.filter(function isAction(path: string,): boolean {
+      return path.startsWith(GITHUB_FOLDER,) && path.endsWith(`/${ACTION_FILE}`,);
+    },)
+      .map(function folderOfAction(path: string,): string {
+        return path.slice(
+          0,
+          -ACTION_FILE.length,
+        );
+      },),
+  ];
+  return readPaths.filter(function counts(path: string,): boolean {
+    if ((!path.startsWith(GITHUB_FOLDER,)) && (!path.startsWith(MONOREPO_TASK_FOLDER,))) return true;
+    return anyPathMatches({
+      path,
+      patterns: own,
+    },) || anyPathMatches({
+      path,
+      patterns: used,
+    },);
+  },);
+}
+
+//endregion The shared files a check's job uses
+
 //region The coverage of one fixed check
 
 /**
@@ -235,6 +340,8 @@ async function rootBuildCountsFor({
 
  @param rootBuildImpactFrom - reads what the root `BUILD`'s change reaches, left out when it was not read
 
+ @param jobFilesFrom - reads the shared files the check's job uses, left out when every shared input counts
+
  @returns the range's start, the first few paths that select the check, and how many do
 
  @example
@@ -251,6 +358,7 @@ export async function fixedCheckCoverageOf({
   workflowJobChanged,
   ignoredRangeChanges,
   rootBuildImpactFrom,
+  jobFilesFrom,
 }: {
   readonly check: PushCheck;
   readonly changed: ChangedPaths;
@@ -260,16 +368,23 @@ export async function fixedCheckCoverageOf({
   readonly workflowJobChanged?: boolean;
   readonly ignoredRangeChanges?: IgnoredRangeChanges;
   readonly rootBuildImpactFrom?: RootBuildImpactReader;
+  readonly jobFilesFrom?: JobFilesReader;
 },): Promise<CheckCoverage> {
   /**
    Every changed path this check reads, in the order the range listed them.
    */
-  const readPaths = readPathsOfCheck({
+  const readPaths = await withoutFilesOfOtherJobs({
     check,
-    changed,
     graph,
-    ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
-    ...(ignoredRangeChanges === undefined ? {} : { ignoredRangeChanges, }),
+    changed,
+    readPaths: readPathsOfCheck({
+      check,
+      changed,
+      graph,
+      ...(workflowJobChanged === undefined ? {} : { workflowJobChanged, }),
+      ...(ignoredRangeChanges === undefined ? {} : { ignoredRangeChanges, }),
+    },),
+    ...(jobFilesFrom === undefined ? {} : { jobFilesFrom, }),
   },);
   if ((changed.start === WHOLE_TREE_START) || (readPaths.length === 0)) return {
     start: changed.start,
