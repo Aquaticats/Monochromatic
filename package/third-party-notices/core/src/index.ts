@@ -25,6 +25,10 @@ export {
   acceptedLicenses,
   versionFromCargoToml,
 } from './about-config.ts';
+export {
+  writeApplicationNotices,
+  type ApplicationNoticesOptions,
+} from './application-notices.ts';
 export { renderAndroidLibrariesSection, } from './android-section.ts';
 export {
   runCommand,
