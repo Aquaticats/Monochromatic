@@ -1,15 +1,19 @@
 //! What:
-//!  Where a closure expression sits relative to the call that receives it.
+//!  Where a closure expression sits relative to the call that receives it,
+//!  and which declared callee that call names.
 //! Why:
 //!  The lint accepts a closure only when it is a direct argument whose declared parameter must be `'static`,
-//!  so this module answers the placement half of the criterion and nothing else.
+//!  and some callees accept only a closure;
+//!  this module answers both questions about the call.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! type Placement = 'kept-by-callee' | 'not-kept-by-callee' | 'let-initializer' | 'unresolved-callee' | 'other';
-//! function classifyPlacement(closure: Expr): Placement;
+//! function classify(closure: Expr): { placement: Placement; callee?: DefId };
 //! ```
 
+/// Import the test for the `AssertUnwindSafe` wrapper.
+use crate::callee::is_assert_unwind_safe;
 /// Import the shared test for a declared `'static` parameter.
 use crate::static_bound::parameter_requires_static;
 /// Import the compiler's definition kind to separate functions from constructors.
@@ -91,81 +95,136 @@ enum Slot {
 }
 
 /// What:
-///  Decide the placement of `closure`,
-///  looking through one `Box::new(..)` call.
+///  The placement of one closure expression and the callee its call names,
+///  when the compiler resolved one.
 /// Why:
-///  `Box::new(closure)` is how a closure reaches a `Box<dyn FnMut() + 'static>` parameter,
-///  so the box is transparent.
+///  The placement decides whether the closure is kept by its callee;
+///  the callee decides whether a closure is the only possible argument
+///  and which fast replacement the help names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function classifyPlacement(closure: Expr): Placement;
+/// type Classification = { placement: Placement; callee?: DefId };
 /// ```
-pub fn classify_placement<'tcx>(
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Classification {
+    /// Where the closure sits relative to its call.
+    pub placement: Placement,
+    /// The resolved declared callee,
+    /// when there is one.
+    pub callee: Option<DefId>,
+}
+
+/// What:
+///  Decide the placement of `closure` and its callee,
+///  looking through `Box::new(..)` and `AssertUnwindSafe(..)` calls.
+/// Why:
+///  `Box::new(closure)` is how a closure reaches a `Box<dyn FnMut() + 'static>` parameter,
+///  and `AssertUnwindSafe(closure)` is how it reaches `catch_unwind`,
+///  so both wrappers belong to the call that receives the closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function classify(closure: Expr): Classification;
+/// ```
+pub fn classify<'tcx>(
     cx: &LateContext<'tcx>,
     closure: &'tcx Expr<'tcx>,
-) -> Placement {
-    let (subject, boxed): (&'tcx Expr<'tcx>, bool) = look_through_box(cx, closure);
+) -> Classification {
+    let (subject, boxed): (&'tcx Expr<'tcx>, bool) = look_through_wrapper(cx, closure);
     let parent: Node<'tcx> = cx.tcx.parent_hir_node(subject.hir_id);
     if let Node::LetStmt(local) = parent {
-        if let Some(init) = local.init
+        let placement: Placement = if let Some(init) = local.init
             && init.hir_id == subject.hir_id
         {
-            return Placement::LetInitializer;
-        }
-        return Placement::Other;
+            Placement::LetInitializer
+        } else {
+            Placement::Other
+        };
+        return Classification {
+            placement,
+            callee: None,
+        };
     }
     let Node::Expr(parent_expr) = parent else {
-        return Placement::Other;
+        return Classification {
+            placement: Placement::Other,
+            callee: None,
+        };
     };
     return match declared_slot(cx, parent_expr, subject) {
         Slot::Declared {
             callee,
             index,
         } => {
-            if parameter_requires_static(cx, callee, index, boxed) {
+            let placement: Placement = if parameter_requires_static(cx, callee, index, boxed) {
                 Placement::KeptByCallee
             } else {
                 Placement::NotKeptByCallee
+            };
+            Classification {
+                placement,
+                callee: Some(callee),
             }
         }
-        Slot::Unresolved => Placement::UnresolvedCallee,
-        Slot::NotArgument => Placement::Other,
+        Slot::Unresolved => Classification {
+            placement: Placement::UnresolvedCallee,
+            callee: None,
+        },
+        Slot::NotArgument => Classification {
+            placement: Placement::Other,
+            callee: None,
+        },
     };
 }
 
 /// What:
-///  If `closure` is the only argument of a `Box::new(..)` call,
-///  return that call and `true`;
+///  If `closure` is the only argument of a `Box::new(..)` or `AssertUnwindSafe(..)` call,
+///  return the outermost such call and whether a box was crossed;
 ///  else the closure and `false`.
 /// Why:
 ///  The declared parameter type belongs to the box,
-///  not to the closure inside it.
+///  not to the closure inside it,
+///  and the call that receives an `AssertUnwindSafe` closure is the one outside the wrapper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lookThroughBox(closure: Expr): [Expr, boolean];
+/// function lookThroughWrapper(closure: Expr): [Expr, boolean];
 /// ```
-fn look_through_box<'tcx>(
+fn look_through_wrapper<'tcx>(
     cx: &LateContext<'tcx>,
     closure: &'tcx Expr<'tcx>,
 ) -> (&'tcx Expr<'tcx>, bool) {
-    let Node::Expr(parent) = cx.tcx.parent_hir_node(closure.hir_id) else {
-        return (closure, false);
-    };
-    let ExprKind::Call(callee, arguments) = parent.kind else {
-        return (closure, false);
-    };
-    if arguments.len() != 1 || arguments[0].hir_id != closure.hir_id {
-        return (closure, false);
+    let mut subject: &'tcx Expr<'tcx> = closure;
+    let mut boxed: bool = false;
+    loop {
+        let Node::Expr(parent) = cx.tcx.parent_hir_node(subject.hir_id) else {
+            return (subject, boxed);
+        };
+        let ExprKind::Call(callee, arguments) = parent.kind else {
+            return (subject, boxed);
+        };
+        if arguments.len() != 1 || arguments[0].hir_id != subject.hir_id {
+            return (subject, boxed);
+        }
+        let callee_type: rustc_middle::ty::Ty<'tcx> = cx.typeck_results().expr_ty(callee);
+        let TyKind::FnDef(definition, _) = callee_type.kind() else {
+            return (subject, boxed);
+        };
+        if is_assert_unwind_safe(cx, definition) {
+            subject = parent;
+            continue;
+        }
+        let Some(callee_def) = function_definition(cx, callee) else {
+            return (subject, boxed);
+        };
+        if cx.tcx.is_diagnostic_item(sym::box_new, callee_def) {
+            boxed = true;
+            subject = parent;
+            continue;
+        }
+        return (subject, boxed);
     }
-    let Some(callee_def) = function_definition(cx, callee) else {
-        return (closure, false);
-    };
-    if cx.tcx.is_diagnostic_item(sym::box_new, callee_def) {
-        return (parent, true);
-    }
-    return (closure, false);
 }
 
 /// What:

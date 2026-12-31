@@ -9,6 +9,21 @@
 
 use monochromatic_empty_home as _;
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the file functions.
 /// What:
 /// `fs` writes fake shell programs and reads the start files left behind.
@@ -287,7 +302,7 @@ fn run_list(
             }
         }
     });
-    let deadline: Instant = Instant::now() + Duration::from_secs(15);
+    let deadline: Instant = Instant::now() + A_HANG;
     let mut output: Vec<u8> = Vec::new();
     let mut sent: bool = false;
     let succeeded: bool = loop {
