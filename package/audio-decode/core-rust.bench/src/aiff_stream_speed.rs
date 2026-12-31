@@ -360,11 +360,11 @@ enum ResultOfRead {
     /// ```
     First(
         /// What:
-        ///      owns the first decoded interleaved sample block.
-        ///     Its sibling  would borrow a decoder buffer that no longer exists after the call.
+        ///     `Vec<f32>` owns the first decoded interleaved sample block.
+        ///     Its sibling `&[f32]` would borrow a decoder buffer that no longer exists after the call.
         /// Why:
         ///     The value is compared after both arms return,
-        ///      so it must own its samples.
+        ///     so it must own its samples.
         Vec<f32>,
     ),
     /// What:
@@ -378,8 +378,8 @@ enum ResultOfRead {
     /// ```
     Peak(
         /// What:
-        ///      is the single true-peak value the meter reported.
-        ///     Its sibling  would widen the meter's own precision without adding information.
+        ///     `f32` is the single true-peak value the meter reported.
+        ///     Its sibling `f64` would widen the meter's own precision without adding information.
         /// Why:
         ///     The test compares one measured peak between the two players.
         f32,
