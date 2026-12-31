@@ -74,6 +74,7 @@
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
+    "@monochromatic-dev/fs-path-tool-folders": "workspace:*",
     "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "@types/chai": "catalog:",

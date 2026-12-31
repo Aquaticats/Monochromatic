@@ -22,7 +22,7 @@ import {
 import {
   replacePropertyValue,
   withEnvironmentVariables,
-} from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
+} from '../dist/final/node/process-state.mjs';
 
 import {
   chooseScratchRoot,
