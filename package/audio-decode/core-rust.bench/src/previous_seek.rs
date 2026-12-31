@@ -101,18 +101,22 @@ impl Previous {
         let clock = track.time_base;
         // The old reader leaves MOV MP3 channels unset. The previous player
         // took its final layout from the first successfully decoded block.
-        let (rate, width) = if let (Some(rate), Some(layout)) = (params.sample_rate, params.channels.as_ref()) {
-            (rate, layout.count())
-        } else {
-            loop {
-                let packet = reader.next_packet().expect("reference packet").expect("first sound");
-                if packet.track_id == id {
-                    let block = decoder.decode(&packet).expect("reference layout");
-                    let spec = block.spec();
-                    break (spec.rate(), spec.channels().count());
+        let (rate, width) =
+            if let (Some(rate), Some(layout)) = (params.sample_rate, params.channels.as_ref()) {
+                (rate, layout.count())
+            } else {
+                loop {
+                    let packet = reader
+                        .next_packet()
+                        .expect("reference packet")
+                        .expect("first sound");
+                    if packet.track_id == id {
+                        let block = decoder.decode(&packet).expect("reference layout");
+                        let spec = block.spec();
+                        break (spec.rate(), spec.channels().count());
+                    }
                 }
-            }
-        };
+            };
         let lowest = frames_from_ticks(clock, rate, start);
         let highest = duration.map(|ticks| {
             return lowest + frames_from_ticks(clock, rate, ticks.get() as i64);
