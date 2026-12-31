@@ -1439,11 +1439,17 @@ impl<R: Read + Seek> Playback<R> {
     ///     and a seek in the already primed block must not discard filter state.
     ///     `&mut self` mutates the cursor,
     ///     decoder history and pending state;
-    ///     failures to read history or reposition the source propagate.
+    ///     a non-finite time is reported as `InvalidInput`,
+    ///     and failures to read history or reposition the source propagate.
+    ///
+    /// # Errors
+    ///
+    /// Returns `InvalidInput` for a non-finite time and propagates history or seek errors.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// seekSeconds(seconds: number): void {
+    ///   if (!Number.isFinite(seconds)) throw invalidInput("non-finite MP3 seek");
     ///   const audible = Math.round(seconds * this.rate());
     ///   const wanted = Math.max(0, audible + this.state.timing.delay);
     ///   // try the primed block first, then locate an anchor and reset the decoder
@@ -1453,6 +1459,24 @@ impl<R: Read + Seek> Playback<R> {
         &mut self,
         seconds: f64,
     ) -> io::Result<()> {
+        // What:
+        //     `!seconds.is_finite()` is true for `NaN` and both infinities,
+        //     before the float is converted to a frame number.
+        //     When true, the fixed `InvalidInput` error is returned and the seek state stays unchanged.
+        // Why:
+        //     A float-to-integer cast would silently turn a non-finite value into frame zero or the end,
+        //     while the shared playback API reports a non-finite seek time as invalid input.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!Number.isFinite(seconds)) throw Object.assign(new Error("non-finite MP3 seek"), { kind: "InvalidInput" });
+        // ```
+        if !seconds.is_finite() {
+            return Err(io::Error::new(
+                ErrorKind::InvalidInput,
+                "non-finite MP3 seek",
+            ));
+        }
         // What:
         //     `audible` is the requested frame position on the gapless timeline,
         //     computed by rounding `seconds * rate` and converting to `u64`.
