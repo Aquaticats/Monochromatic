@@ -336,11 +336,17 @@ fn search_rows() -> Vec<crate::SearchRow> {
     let row = |kind: i32, title: &str, parent: Option<&str>, index: i32| {
         return crate::SearchRow {
             kind,
-            title_segments: ModelRc::new(VecModel::from(vec![segment(title)])),
-            parent_segments: match parent {
+            title_first: ModelRc::new(VecModel::from(vec![segment(title)])),
+            title_second: ModelRc::new(VecModel::from(Vec::new())),
+            title_cut: false,
+            title_full: title.into(),
+            parent_first: match parent {
                 Some(text) => ModelRc::new(VecModel::from(vec![segment(text)])),
                 None => ModelRc::new(VecModel::from(Vec::new())),
             },
+            parent_second: ModelRc::new(VecModel::from(Vec::new())),
+            parent_cut: false,
+            parent_full: parent.unwrap_or("").into(),
             has_parent: parent.is_some(),
             current: false,
             playing: false,

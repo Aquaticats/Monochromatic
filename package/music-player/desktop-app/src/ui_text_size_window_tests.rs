@@ -1515,10 +1515,10 @@ fn folder_name_rows_keep_their_48_px_height() {
     for px in [MIN_TEXT_SIZE_PX, MAX_TEXT_SIZE_PX] {
         let app = window_at(1200.0);
         show_sizes(&app, TextSizes::default().with(TextElement::FolderName, px));
-        let labels = visible(&app, "FolderPickerPane::name-label");
-        assert!(!labels.is_empty());
-        for label in &labels {
-            assert_eq!(box_of(label).3, 48.0, "name label height at {px} px");
+        let targets = visible(&app, "FolderPickerPane::name-touch");
+        assert!(!targets.is_empty());
+        for target in &targets {
+            assert_eq!(box_of(target).3, 48.0, "name target height at {px} px");
         }
     }
 }
@@ -1599,8 +1599,8 @@ fn the_five_text_sites_read_the_global_and_hold_no_literal_size() {
     );
     assert_eq!(
         count(&folders, "font-size: Sp.of(TextSize.folder-name / 1px);"),
-        1,
-        "the visible name reads the setting; the Rust side measures it at the same size (ui_picker/widths.rs)"
+        2,
+        "the visible name and its invisible copy, which tells a cut name from a whole one for the tooltip; the Rust side measures the name at the same size (ui_picker/widths.rs)"
     );
     assert_eq!(
         count(&tracks, "font-size: Sp.of(TextSize.track-title / 1px);"),

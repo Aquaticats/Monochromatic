@@ -34,7 +34,7 @@ fn names_fill_a_line_and_the_next_one_starts_under_it() {
         widths: &widths,
         rows: &names,
     };
-    let flow = Flow::new(of, 220.0, 38.0, 48.0);
+    let flow = Flow::new(of, 220.0, 38.0, 24.0);
     assert_eq!(
         flow.place(of, 0),
         Place {
@@ -81,7 +81,7 @@ fn a_short_name_is_a_touch_target_wide_and_a_long_one_no_wider_than_the_line() {
         widths: &widths,
         rows: &names,
     };
-    let flow = Flow::new(of, 220.0, 38.0, 48.0);
+    let flow = Flow::new(of, 220.0, 38.0, 24.0);
     assert_eq!(flow.place(of, 1).width, 48.0);
     assert_eq!(
         flow.place(of, 2),
@@ -101,7 +101,7 @@ fn only_the_lines_that_cross_the_stretch_are_asked_for() {
         widths: &widths,
         rows: &names,
     };
-    let flow = Flow::new(of, 220.0, 38.0, 48.0);
+    let flow = Flow::new(of, 220.0, 38.0, 24.0);
     // The heading is 38 px, then every name is a line of its own, 48 px each.
     assert_eq!(flow.rows_between(0.0, 38.0, 11), 0..1);
     assert_eq!(flow.rows_between(38.0, 134.0, 11), 1..3);
@@ -116,7 +116,7 @@ fn only_the_lines_that_cross_the_stretch_are_asked_for() {
             },
             220.0,
             38.0,
-            48.0
+            24.0
         )
         .rows_between(0.0, 100.0, 0),
         0..0

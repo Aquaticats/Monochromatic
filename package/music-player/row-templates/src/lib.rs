@@ -131,3 +131,16 @@ pub mod track_measure;
 /// ```
 #[doc(hidden)]
 pub mod template_fixtures;
+
+/// What:
+/// `mod speed_tests;` pulls in the growth tests from `template_speed_tests.rs`.
+/// Why:
+/// the crate's row filling and mistake sentences are timed at two input sizes in turns.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // speed tests live in a sidecar file
+/// ```
+#[cfg(test)]
+#[path = "template_speed_tests.rs"]
+mod speed_tests;

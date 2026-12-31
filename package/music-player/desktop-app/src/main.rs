@@ -169,6 +169,9 @@ mod ui_search_anchor;
 /// in place.
 mod ui_search_apply;
 
+/// Breaking Search names and folders into two lines at most (D207).
+mod ui_search_layout;
+
 /// Window callbacks for the library screen:
 /// each user action becomes engine commands.
 mod ui_wire;

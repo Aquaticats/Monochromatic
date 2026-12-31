@@ -1,6 +1,6 @@
 /**
- The desktop player's keyboard end-to-end push check: which changes select it, and that a push starts it when the
- player changed rather than waiting for the daily schedule.
+ The desktop player's keyboard end-to-end and sound-output checks: which changes select them, and that a night starts
+ each only when something it reads changed since its last green night, never a push or a request.
 
  @module
  */
@@ -12,24 +12,30 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  carryTokenOf,
   CHECK_CATALOGUE,
   coverageOf,
   planOf,
   type ChangedPaths,
   type CheckDecision,
   type PushCheck,
+  type RecordState,
+  WHOLE_TREE_START,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 import { PLATFORM_INPUTS, } from '../dist/final/node/testing-music-player-release.mjs';
 
 //region Fixtures
 
 /**
- The check under test.
+ The checks under test, which share one job.
  */
-const CHECK_ID = 'music-player-desktop-e2e';
+const CHECK_IDS: readonly string[] = [
+  'music-player-desktop-e2e',
+  'music-player-desktop-sound',
+];
 
 /**
- The commit a recorded pass stands at.
+ The commit a last green night passed at.
  */
 const GREEN = 'a'.repeat(40,);
 
@@ -37,6 +43,11 @@ const GREEN = 'a'.repeat(40,);
  The commit under test.
  */
 const HEAD = 'b'.repeat(40,);
+
+/**
+ The commit a later night validated, where a red run wrote no record.
+ */
+const LATER = 'c'.repeat(40,);
 
 /**
  An unrelated file in the task package that the check does not read.
@@ -52,7 +63,9 @@ const NO_GRAPH = {
 };
 
 /**
- The catalogue's desktop end-to-end check.
+ The catalogue's desktop end-to-end or sound-output check.
+
+ @param id - the check's id
 
  @returns the check
 
@@ -60,14 +73,14 @@ const NO_GRAPH = {
 
  @example
  ```ts
- desktopE2eCheck().id; // 'music-player-desktop-e2e'
+ desktopCheckOf({ id: 'music-player-desktop-e2e' }).id; // 'music-player-desktop-e2e'
  ```
  */
-function desktopE2eCheck(): PushCheck {
+function desktopCheckOf({ id, }: { readonly id: string; },): PushCheck {
   const check = CHECK_CATALOGUE.find(function isThis(candidate: PushCheck,): boolean {
-    return candidate.id === CHECK_ID;
+    return candidate.id === id;
   },);
-  if (check === undefined) throw new Error(`the catalogue holds no ${CHECK_ID} check`,);
+  if (check === undefined) throw new Error(`the catalogue holds no ${id} check`,);
   return check;
 }
 
@@ -85,7 +98,7 @@ function desktopE2eCheck(): PushCheck {
  */
 function starts(path: string,): boolean {
   return coverageOf({
-    check: desktopE2eCheck(),
+    check: desktopCheckOf({ id: 'music-player-desktop-e2e', },),
     changed: {
       start: GREEN,
       paths: new Set([path,],),
@@ -96,44 +109,72 @@ function starts(path: string,): boolean {
 }
 
 /**
- One push decision for the check.
+ One decision for one of the two checks.
 
- @param changed - the changed paths since the recorded pass
+ @param id - the check's id
 
- @returns the decision
+ @param record - the record store's answer
+
+ @param head - the commit under test
+
+ @param changed - the changed paths since the anchor
+
+ @param kind - the kind of run
+
+ @param namedChecks - the checks a manual run names
+
+ @returns the decision and the anchors the check chooser read from
 
  @example
  ```ts
- await decide(['package/music-player/desktop-e2e/src/wide-playback-modes.ts']);
+ await decide({ id: 'music-player-desktop-sound', record: { kind: 'absent' }, head: HEAD, changed: [] });
  ```
  */
-async function decide(changed: readonly string[],): Promise<CheckDecision> {
+async function decide({
+  id,
+  record,
+  head,
+  changed,
+  kind = 'schedule',
+  namedChecks,
+}: {
+  readonly id: string;
+  readonly record: RecordState;
+  readonly head: string;
+  readonly changed: readonly string[];
+  readonly kind?: 'schedule' | 'push-main' | 'request' | 'dispatch';
+  readonly namedChecks?: readonly string[];
+},): Promise<{
+  readonly decision: CheckDecision;
+  readonly anchors: readonly string[];
+}> {
+  const anchors: string[] = [];
   const decisions = await planOf({
-    kind: 'push-main',
-    headCommit: HEAD,
-    baseCommit: '',
+    kind,
+    headCommit: head,
+    baseCommit: kind === 'request' ? GREEN : '',
     dayStart: '',
-    checks: [desktopE2eCheck(),],
+    checks: [desktopCheckOf({ id, },),],
     graph: NO_GRAPH,
     cargoFolders: new Set(),
-    recordOf: function recordOf() {
-      return {
-        kind: 'found',
-        commit: GREEN,
-        state: 'state=0',
-        observedAt: new Date('2026-12-31T00:00:00Z',),
-      };
+    recordOf: function recordOf(): RecordState {
+      return record;
     },
     changedPathsFrom: async function changedFrom(start: string,): Promise<ChangedPaths> {
+      anchors.push(start,);
       return {
         start,
         paths: new Set(changed,),
       };
     },
+    ...(namedChecks === undefined ? {} : { namedChecks, }),
   },);
   const [decision,] = decisions;
   if (decision === undefined) throw new Error('the check chooser answered no decision',);
-  return decision;
+  return {
+    decision,
+    anchors,
+  };
 }
 
 //endregion Fixtures
@@ -169,21 +210,145 @@ await describe({
           },
         },),
       ],
-    },),
+    }),
     describe({
-      name: 'how a push decides the desktop end-to-end check',
+      name: 'how a night decides the desktop player checks',
       children: [
-        it({
-          name: 'starts on a push when the player changed, and not when nothing it reads changed',
-          fn: async () => {
-            const player = await decide(['package/music-player/desktop-e2e/src/wide-playback-modes.ts',],);
-            expect(player.run,).toBe(true,);
-            expect(player.reason,).toContain('reads');
-            const unrelated = await decide([UNRELATED,],);
-            expect(unrelated.run,).toBe(false,);
-          },
+        ...CHECK_IDS.map(function nightlyDecision(id: string,) {
+          return it({
+            name: `${id} runs at night when something it reads changed since the last green night, and never on a push or a request`,
+            fn: async () => {
+              const changed = await decide({
+                id,
+                record: { kind: 'found', commit: GREEN, },
+                head: LATER,
+                changed: ['package/music-player/desktop-e2e/src/wide-playback-modes.ts',],
+              },);
+              expect(changed.decision.run,).toBe(true,);
+              expect(changed.decision.start,).toBe(GREEN,);
+              expect(changed.decision.record,).toBe('on-success',);
+              expect(changed.decision.fail,).toBe(false,);
+              expect(changed.decision.reason,).toContain('reads package/music-player/desktop-e2e/src/wide-playback-modes.ts');
+              expect(changed.anchors,).toStrictEqual([GREEN,],);
+              const onPush = await decide({
+                id,
+                kind: 'push-main',
+                record: { kind: 'absent', },
+                head: LATER,
+                changed: ['package/music-player/desktop-e2e/src/wide-playback-modes.ts',],
+              },);
+              expect(onPush.decision.run,).toBe(false,);
+              expect(onPush.decision.record,).toBe('never',);
+              const onRequest = await decide({
+                id,
+                kind: 'request',
+                record: { kind: 'absent', },
+                head: LATER,
+                changed: ['package/music-player/desktop-e2e/src/wide-playback-modes.ts',],
+              },);
+              expect(onRequest.decision.run,).toBe(false,);
+              expect(onRequest.decision.record,).toBe('never',);
+            },
+          },);
+        },),
+        ...CHECK_IDS.map(function unchangedDecision(id: string,) {
+          return it({
+            name: `${id} does not start on a night when nothing it reads changed, and carries a pass at the head`,
+            fn: async () => {
+              const record: RecordState = { kind: 'found', commit: GREEN, };
+              const { decision, } = await decide({
+                id,
+                record,
+                head: LATER,
+                changed: [],
+              },);
+              expect(decision.run,).toBe(false,);
+              expect(decision.start,).toBe(GREEN,);
+              expect(decision.record,).toBe('always',);
+              expect(decision.reason,).toContain('nothing it reads changed since the last green night, at aaaaaaa');
+              expect(carryTokenOf({
+                check: desktopCheckOf({ id, },),
+                kind: 'schedule',
+                decision,
+                record,
+                headCommit: LATER,
+              },),).toContain(`passed=${LATER}`,);
+            },
+          },);
+        },),
+        ...CHECK_IDS.map(function redNightDecision(id: string,) {
+          return it({
+            name: `${id} runs again after a red night because that night wrote no record, so the anchor stays at the last green night`,
+            fn: async () => {
+              const record: RecordState = {
+                kind: 'found',
+                commit: GREEN,
+                observedAt: new Date('2026-12-31T04:17:00Z',),
+              };
+              const { decision, } = await decide({
+                id,
+                record,
+                head: LATER,
+                changed: ['package/music-player/desktop-e2e/src/wide-playback-modes.ts',],
+              },);
+              expect(decision.run,).toBe(true,);
+              expect(decision.start,).toBe(GREEN,);
+              expect(decision.record,).toBe('on-success',);
+              expect(carryTokenOf({
+                check: desktopCheckOf({ id, },),
+                kind: 'schedule',
+                decision,
+                record,
+                headCommit: LATER,
+              },),).not.toContain(`passed=${LATER}`,);
+              expect(carryTokenOf({
+                check: desktopCheckOf({ id, },),
+                kind: 'schedule',
+                decision,
+                record,
+                headCommit: LATER,
+              },),).toContain(`passed=${GREEN}`,);
+            },
+          },);
+        },),
+        ...CHECK_IDS.map(function absentDecision(id: string,) {
+          return it({
+            name: `${id} reads the whole tree when no record of a passed night exists yet, and only a named manual run starts it`,
+            fn: async () => {
+              const { decision, anchors, } = await decide({
+                id,
+                record: { kind: 'absent', },
+                head: HEAD,
+                changed: ['package/music-player/desktop-e2e/src/wide-playback-modes.ts',],
+              },);
+              expect(decision.run,).toBe(true,);
+              expect(decision.start,).toBe(WHOLE_TREE_START,);
+              expect(decision.record,).toBe('on-success',);
+              expect(decision.reason,).toContain('no record of a passed run');
+              expect(anchors,).toStrictEqual([],);
+              const unnamed = await decide({
+                id,
+                kind: 'dispatch',
+                record: { kind: 'absent', },
+                head: LATER,
+                changed: [],
+              },);
+              expect(unnamed.decision.run,).toBe(false,);
+              const named = await decide({
+                id,
+                kind: 'dispatch',
+                record: { kind: 'absent', },
+                head: LATER,
+                changed: [],
+                namedChecks: [id,],
+              },);
+              expect(named.decision.run,).toBe(true,);
+              expect(named.decision.start,).toBe(WHOLE_TREE_START,);
+              expect(named.decision.record,).toBe('never',);
+            },
+          },);
         },),
       ],
-    },),
+    }),
   ],
 },);

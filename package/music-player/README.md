@@ -1508,8 +1508,9 @@ evaluator,
 mistake sentences,
 typing help,
 parsed-template cache and measure text.
-The desktop app depends on it by path;
-Android's wiring and the deletion of its Kotlin copy are the next step.
+The desktop app depends on it by path,
+and Android calls it through JNI in its Rust crate;
+its Kotlin template copy is gone.
 See the [row templates library](row-templates/README.md) for its public surface.
 
 ### Shared folder rail
@@ -1517,8 +1518,9 @@ See the [row templates library](row-templates/README.md) for its public surface.
 [`folder-rail`](folder-rail) holds the folder rail's writing-system sections,
 cells,
 accented-Latin folding and letter-follow rule.
-The desktop app depends on it by path;
-Android's wiring and the deletion of its Kotlin copies are the next step.
+The desktop app depends on it by path,
+and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings;
+the Kotlin copies are gone.
 See the [folder rail library](folder-rail/README.md) for its public surface.
 
 ## Design record

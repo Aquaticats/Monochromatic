@@ -35,6 +35,11 @@ fn track_rows_list_seven_fields_in_order() {
         modes(&track_template_fields()),
         vec!["title", "file", "ext", "folder", "path", "len", "peak"]
     );
+    assert_eq!(track_template_fields()[5].label, "Duration");
+    assert_eq!(
+        track_template_fields()[5].description,
+        "The length of the track, shown here as minutes and seconds. In a template it is a number of seconds, and tf formats it, as in tf(mi(len))."
+    );
     assert_eq!(track_template_fields()[6].label, "True peak");
     assert_eq!(
         track_template_fields()[6].description,

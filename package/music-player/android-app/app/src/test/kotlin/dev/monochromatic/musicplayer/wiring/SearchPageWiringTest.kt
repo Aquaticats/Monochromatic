@@ -519,10 +519,11 @@ class SearchPageWiringTest {
     //   expect(accentRun(playingRow)).toBe(4 * PX_PER_DP);
     //   expect(fillBesideBar(playingRow)).toBe(currentRow);
     //   expect(corner(playingRow)).toBe(canvas);
-    //   expect(styleOf("Lantern Season").fontWeight).toBe(700);
+    //   expect(styleOf("Lantern Season").fontWeight).toBe(400);
+    //   expect(styleOf("Lantern Season").fontFamily).not.toBe(styleOf("Dune Lantern").fontFamily);
     // });
     // ```
-    /** The playing result has the soft fill and clipped bar, and its name is bold; other rows stay flat and plain. */
+    /** The playing result has the soft fill and clipped bar, and its name takes the graded font; others stay plain. */
     @Test(timeout = CASE_LIMIT_MS)
     fun thePlayingResultDrawsAFourDpAccentBarAndABoldTitle() {
         show(threeResults(), query = "lan", currentTrackIndex = 1001, isPlaying = true)
@@ -582,11 +583,12 @@ class SearchPageWiringTest {
             scheme.surfaceContainerLowest.toArgb(),
             otherImage[otherImage.width - 3, otherMiddle].toArgb(),
         )
-        assertEquals("the playing row's name is bold", FontWeight.Bold, textStyleOf("Lantern Season").fontWeight)
+        assertEquals("the playing row's name keeps weight 400", FontWeight.Normal, textStyleOf("Lantern Season").fontWeight)
+        assertEquals("another row's name keeps weight 400", FontWeight.Normal, textStyleOf("Dune Lantern").fontWeight)
         assertNotEquals(
-            "another row's name keeps the regular weight",
-            FontWeight.Bold,
-            textStyleOf("Dune Lantern").fontWeight,
+            "the playing row's name takes the graded Roboto Flex family (D218)",
+            textStyleOf("Dune Lantern").fontFamily,
+            textStyleOf("Lantern Season").fontFamily,
         )
         playingRow.assert(
             SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, SEARCH_STATE_PLAYING),

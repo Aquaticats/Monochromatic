@@ -15,11 +15,11 @@ package dev.monochromatic.musicplayer
 // import { RailCell, RailSection } from "core/FolderRail";
 // ```
 import dev.monochromatic.musicplayer.core.RailCell
-import dev.monochromatic.musicplayer.core.RailLetterPlace
 import dev.monochromatic.musicplayer.core.RailSection
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TabletopRowHop
-import dev.monochromatic.musicplayer.core.railOffsetShowingLetters
+import dev.monochromatic.musicplayer.rail.RailLetterPlace
+import dev.monochromatic.musicplayer.rail.railOffsetShowingLetters
 
 // What:     `import androidx.compose.ui.platform.testTag` puts a name on a composable's node that a test can search
 //           for.

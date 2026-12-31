@@ -290,6 +290,18 @@ class TrackRowLinesTest {
         assertEquals(0, reads)
     }
 
+    /** A combining mark in the row template's duration format is a mistake, so the row shows no line. */
+    @Test
+    fun aCombiningMarkInTheRowTemplateFormatLeavesNoLine() {
+        /** Source of a page whose rows use a duration format holding a combining mark. */
+        val source: TrackRowLineSource = TrackRowLineSource.forPage(
+            pageItems = pageOf(12),
+            template = "\$tf(mi(len), ा:ss)\$",
+            measureOf = { TrackMeasure(durationSec = 185.0) },
+        )
+        assertNull(source.lineOf(100))
+    }
+
     // What:     `@Test fun contentUsesTheRailAndPlayingPlaceItIsGiven()` passes ready-made pieces to the builder.
     // Why:      The host builds the rail and the playing place once and hands them in, so the builder must use them
     //           and not index the playing folder again on every position tick.
