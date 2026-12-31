@@ -44,9 +44,7 @@ impl Rig {
         let sink = Arc::clone(&updates);
         let controller = Controller::new(
             Box::new(move |update| {
-                sink.lock()
-                    .expect("the sink is not poisoned")
-                    .push(update);
+                sink.lock().expect("the sink is not poisoned").push(update);
             }),
             None,
             CacheHandle::open_degraded(),
@@ -117,8 +115,8 @@ impl Rig {
 /// and the handle records the refusal.
 fn refused_watch(tree: &TempTree) -> (FolderWatcher, KnownFolders) {
     let missing = tree.path("never-made");
-    let mut watcher = FolderWatcher::new(IgnoredFolders::NONE, |_change| {})
-        .expect("the system gives a watcher");
+    let mut watcher =
+        FolderWatcher::new(IgnoredFolders::NONE, |_change| {}).expect("the system gives a watcher");
     let ref_known = watcher.watch_as_read(&missing);
     assert!(
         !ref_known.about_to_list(&missing),

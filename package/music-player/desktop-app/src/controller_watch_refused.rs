@@ -113,7 +113,10 @@ impl Controller {
         self.watch_refusal.refused = refused;
         self.watch_refusal.last_walk_nanos = Some(now);
         if refused == self.watch_refusal.reported_refused {
-            tracing::debug!(refused, "a walk ended and the watcher's answer did not change");
+            tracing::debug!(
+                refused,
+                "a walk ended and the watcher's answer did not change"
+            );
             return;
         }
         self.watch_refusal.reported_refused = refused;
