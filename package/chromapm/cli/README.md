@@ -1633,6 +1633,16 @@ llama-cpu-cli \
   (see "Old copies of this repository's tools").
   It starts no compiler on this computer without `--compile-on-this-computer`
   (see "No compiler starts unless the command asks").
+  On Linux,
+  when the data folder is another one than the account's default one,
+  as in a test with a home of its own,
+  a run for all tools first looks into the account's default folder.
+  A tool that stands there complete at the locked version is used from there:
+  nothing is downloaded or copied for it,
+  the links and launchers lead to the account's copy,
+  and one line names these tools.
+  Only what is missing there is installed into the run's own data folder.
+  chromapm itself only reads the account's folder.
 - `chromapm add <tool>... [--frozen-lockfile | --no-frozen-lockfile] [--compile-on-this-computer] [--global]`:
   the same run as `install` with tools,
   with at least one tool required on its command line,

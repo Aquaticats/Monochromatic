@@ -303,6 +303,17 @@ pub mod runner;
 /// The repository and global scopes and their paths.
 pub mod scope;
 
+/// The tools the account already has in its default toolchain store,
+/// which an install into another data folder reuses read-only.
+mod the_accounts_installed_tools;
+
+/// The launchers and links the reused account tools get.
+mod making_the_reused_links;
+
+/// The controls of reusing tools the account already has.
+#[cfg(all(test, unix))]
+mod the_accounts_installed_tools_tests;
+
 /// The `list` command.
 pub mod status_cmd;
 
