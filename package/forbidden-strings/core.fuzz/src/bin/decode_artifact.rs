@@ -5,6 +5,10 @@
 //        the caller naming the generator is what keeps a line_matches artifact from
 //        printing a pattern pair that never existed.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 use arbitrary::{
     Arbitrary,
     Unstructured,

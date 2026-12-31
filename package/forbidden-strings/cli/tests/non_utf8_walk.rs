@@ -11,6 +11,8 @@
 // Only Unix file systems hold a name that is not valid UTF-8, so on any other target this binary is empty.
 #![cfg(unix)]
 
+use monochromatic_empty_home as _;
+
 /// Imports ordinary filesystem operations for isolated fixtures.
 use std::fs;
 /// Imports the absolute path type for disposable fixtures.

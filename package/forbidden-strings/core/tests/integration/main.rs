@@ -11,6 +11,8 @@
 //! // integration.test.ts: the shared key, and the describe blocks imported from sibling files.
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     A valid 20-byte AWS-style key:
 ///  `AKIA` plus 16 bytes from `[A-Z2-7]`.

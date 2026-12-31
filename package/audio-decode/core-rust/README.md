@@ -13,6 +13,7 @@ Those dependencies contain internal unsafe code for initialization or CPU-specif
 
 Link `monochromatic-audio-decode` as a library.
 The calling process supplies a byte source implementing `Read + Seek`.
+Use [`source::prepare`](src/source.rs) to provide bounded rewind support over a forward-only stream.
 Call [`Opened::open`](src/playback.rs) for any supported codec and container.
 
 A ready track exposes sample rate,
@@ -39,6 +40,8 @@ service or installed media program.
   Both apps apply the signed output gain before peak measurement and playback.
   The MP4 reader supplies big-endian gain bytes,
   while Ogg and Matroska use little-endian fields.
+- [Raw AAC and MPEG Layers I and II](src/elementary.rs) follow packet headers after optional ID3 tags.
+  The initial duration estimate and packet index are shared by playback and File details.
 - [MP3](src/mp3.rs) reads Layer III frames and trims gapless delay and padding.
   A seek rebuilds the preceding compressed data and filter history before presenting samples.
   The ARM synthesis transform groups four sets of frequency coefficients.

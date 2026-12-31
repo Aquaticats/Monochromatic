@@ -16,6 +16,7 @@
 //! Each lane is a distinct time sample,
 //! so no reduction crosses channels or time.
 
+#[cfg(any(test, target_arch = "aarch64"))]
 use crate::frame::{
     GRANULE_LINES,
     SUBBAND_LINES,
@@ -89,6 +90,7 @@ stage!(
 /// four consecutive passes at once.
 /// The target supplies the decoder's baseline SIMD lane type.
 #[inline]
+#[cfg(any(test, target_arch = "aarch64"))]
 pub(super) fn four<F: Four>(
     time: &[f32; GRANULE_LINES],
     start: usize,
@@ -103,6 +105,26 @@ pub(super) fn four<F: Four>(
                 .expect("four time samples per band"),
         )
     });
+    transformed_rows(input, output);
+}
+
+/// Layer I supplies time-major blocks.
+/// Each vector gathers a single
+/// subband at four consecutive time positions before the same transform.
+#[inline]
+pub(super) fn layer1<F: Four>(
+    time: &[[f32; 32]; 4],
+    output: &mut [[f32; 32]; 4],
+) {
+    let input = std::array::from_fn(|i| F::load(&[time[0][i], time[1][i], time[2][i], time[3][i]]));
+    transformed_rows(input, output);
+}
+
+#[inline]
+fn transformed_rows<F: Four>(
+    input: [F; 32],
+    output: &mut [[f32; 32]; 4],
+) {
     let coefficients = dct32(input);
     for (index, column) in coefficients.as_chunks::<4>().0.iter().enumerate() {
         let rows = F::transpose(*column);

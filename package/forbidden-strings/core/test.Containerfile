@@ -5,5 +5,7 @@
 FROM localhost/forbidden-regex-mutants
 WORKDIR /work
 COPY . /work
+# The engine's ../../test-harness/empty-home-rust path dev-dependency resolves beside /work.
+COPY test-harness /test-harness
 RUN ["cargo", "fetch", "--locked"]
 ENV CARGO_NET_OFFLINE=true

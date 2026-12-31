@@ -13,6 +13,8 @@
 //! // builtin-precompiled.test.ts: compile rules, compare every byte with committed files
 //! ```
 
+use monochromatic_empty_home as _;
+
 use forbidden_strings::{
     BUILTIN_NAMES,
     BUILTIN_PRECOMPILED,

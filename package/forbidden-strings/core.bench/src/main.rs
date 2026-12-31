@@ -12,6 +12,10 @@
 //!  but on the overlapping dialect the restricted engine should still win on raw scanning throughput;
 //!  this measures whether it does on realistic rules.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The inline case-flag expander the porter shares with the scanner's own porter.
 mod caseexpand;
 

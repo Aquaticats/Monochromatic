@@ -102,6 +102,10 @@ fn open(bytes: &[u8]) -> Box<Track<Cursor<&[u8]>>> {
         assert!(matches!(*track, Track::Wave(_)));
     } else if bytes.starts_with(b"FORM") {
         assert!(matches!(*track, Track::Aiff(_)));
+    } else if bytes.starts_with(&[0xff]) && bytes[1] & 6 != 2 {
+        // Layer bits 01 identify MP3. The remaining sync prefixes here are
+        // native AAC, MPEG layer I and layer II.
+        assert!(matches!(*track, Track::Elementary(_)));
     } else {
         assert!(matches!(*track, Track::Mp3(_)));
     }
@@ -290,7 +294,14 @@ pub(super) fn check(
     let (_, new) = seek(bytes, seconds, true);
     // An implementation that returned identical but misplaced packets would fail this check.
     let from = midpoint * channels;
-    assert_eq!(new, current[from..from + new.len()], "{name} seek position");
+    let at_position = &current[from..from + new.len()];
+    if name.ends_with(".aac") {
+        // AAC perceptual noise substitution restarts its generator after a seek.
+        // Check every output sample against continuous playback at the target.
+        samples_match(name, at_position, &new);
+    } else {
+        assert_eq!(new, at_position, "{name} seek position");
+    }
     assert_eq!(new.len(), prior.len(), "{name} samples after seek");
     let sequential = &baseline[from..from + new.len()];
     // At 8 kHz the previous seek returned different samples from the same decoder's
