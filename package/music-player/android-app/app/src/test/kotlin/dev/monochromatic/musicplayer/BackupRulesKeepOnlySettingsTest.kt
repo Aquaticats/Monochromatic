@@ -335,18 +335,6 @@ class BackupRulesKeepOnlySettingsTest {
         populateAllAppStorage()
         /** Every file the app wrote, grouped by the Android backup domain it sits in. */
         val entries: List<StoredEntry> = storedEntries()
-        assertTrue(
-            "the session preference file was written",
-            entries.any { entry -> entry.domain == "sharedpref" && entry.path == "$SESSION_PREFS.xml" },
-        )
-        assertTrue(
-            "the settings preference file was written",
-            entries.any { entry -> entry.domain == "sharedpref" && entry.path == "$SETTINGS_PREFS.xml" },
-        )
-        assertTrue(
-            "a file was written under files",
-            entries.any { entry -> entry.domain == "file" && entry.path == "peak-cache/secret.sealed" },
-        )
         /** Every backup or transfer mode with its parsed rules. */
         val modes: Map<String, RuleSection> = rulesByMode()
         for ((mode, rules) in modes) {
@@ -361,6 +349,18 @@ class BackupRulesKeepOnlySettingsTest {
                 copied,
             )
         }
+        assertTrue(
+            "the session preference file was written",
+            entries.any { entry -> entry.domain == "sharedpref" && entry.path == "$SESSION_PREFS.xml" },
+        )
+        assertTrue(
+            "the settings preference file was written",
+            entries.any { entry -> entry.domain == "sharedpref" && entry.path == "$SETTINGS_PREFS.xml" },
+        )
+        assertTrue(
+            "a file was written under files",
+            entries.any { entry -> entry.domain == "file" && entry.path == "peak-cache/secret.sealed" },
+        )
         /** Settings preference file a new phone receives from the backup or transfer. */
         val settingsFile = File(File(File(context.applicationInfo.dataDir), "shared_prefs"), "$SETTINGS_PREFS.xml")
         /** Keys and values the restored settings file holds. */
