@@ -1,3 +1,6 @@
+// Trial glue copied from slint-compose keeps the owner's compact style; detekt has no per-file config, so this
+// file is suppressed as recorded in doc/troubleshooting/detekt-rejects-slint-compose-generated-kotlin.md.
+@file:Suppress("ALL")
 package trial.screensonce
 
 import android.graphics.Paint

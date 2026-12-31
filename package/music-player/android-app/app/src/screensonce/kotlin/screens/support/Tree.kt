@@ -1,3 +1,6 @@
+// slint-compose's generated support code keeps generator names and one-line layout; detekt has no per-file
+// config, so this file is suppressed as recorded in doc/troubleshooting/detekt-rejects-slint-compose-generated-kotlin.md.
+@file:Suppress("ALL")
 package screens.support
 
 import androidx.compose.runtime.*
