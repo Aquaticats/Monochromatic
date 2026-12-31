@@ -573,7 +573,7 @@ class BackupRulesKeepOnlySettingsTest {
                 is Long -> editor.putLong(key, value)
                 is Float -> editor.putFloat(key, value)
                 is String -> editor.putString(key, value)
-                else -> assertEquals("unexpected preference value type for $key", String::class.java, value.javaClass)
+                else -> assertEquals("unexpected preference value type for $key", String::class.java, value?.javaClass)
             }
         }
         assertTrue("preference file $name could be written", editor.commit())
