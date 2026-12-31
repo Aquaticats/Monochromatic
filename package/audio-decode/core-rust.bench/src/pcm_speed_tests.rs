@@ -3,6 +3,10 @@
 //! so this test times the converter alone.
 
 /// Include the real shared PCM source so the speed gate covers the exact code containers call.
+/// Why:
+/// The shared file also holds helpers for containers this gate does not time,
+/// so unused-helper warnings are expected here.
+#[allow(dead_code)]
 #[path = "../../core-rust/src/pcm.rs"]
 mod pcm;
 
@@ -68,13 +72,16 @@ const SIGNED32_MOST_TIMES: f64 = 4.0;
 
 /// Conversion may take at most this many times copying a result block for 32-bit float PCM.
 /// Why:
-/// The post-fix ratio is about 6 and the measured `push` form is above 10,
-/// so the bound leaves room for the finite check pass and still catches the early-return loop.
+/// The post-fix ratio was about 6.8 on x86-64-v3 and 5 to 6 on ARM,
+/// while the x86 `push` form was above 13;
+/// the bound leaves room for the finite check pass and ARM variance while catching the early-return loop on x86.
 const FLOAT32_MOST_TIMES: f64 = 8.0;
 
 /// Conversion may take at most this many times copying a result block for either G.711 table.
 /// Why:
-/// The post-fix ratio is about 3 and the measured `push` form is above 11.
+/// The post-fix ratio was about 4.5 on x86-64-v3 and 2.7 on ARM,
+/// while the measured `push` form was above 11 on x86
+/// and above 6 on ARM.
 const LAW_MOST_TIMES: f64 = 6.0;
 
 /// The six converter paths this gate covers.
