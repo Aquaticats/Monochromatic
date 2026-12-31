@@ -778,14 +778,14 @@ fn a_restore_that_skips_an_unreadable_file_leaves_the_next_song_at_the_start() {
 fn skipping_through_many_new_songs_leaves_at_most_two_skipped_measurements_running() {
     const TRACKS: usize = 16;
     let names: Vec<String> = (0..TRACKS)
-        .map(|number| format!("A/{number:02}.flac"))
+        .map(|number| return format!("A/{number:02}.flac"))
         .collect();
     let files: Vec<&str> = names.iter().map(String::as_str).collect();
     let library = Library::new("skip-many-measurements", &files);
     let mut controller = library.controller();
     let tracks: Vec<PathBuf> = names
         .iter()
-        .map(|name| library.root.join(name))
+        .map(|name| return library.root.join(name))
         .collect();
     controller.source_root = Some(library.root.clone());
     controller.queue.set_tracks(tracks);
@@ -815,8 +815,8 @@ fn skipping_through_many_new_songs_leaves_at_most_two_skipped_measurements_runni
         running <= 3,
         "skipping through {TRACKS} new songs left {running} measurements running; only the playing song and at most two skipped songs may measure at once"
     );
-    let deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
-    while controller.pending_peak.is_some() && std::time::Instant::now() < deadline {
+    let ready_deadline = std::time::Instant::now() + monochromatic_waiting_in_tests::A_HANG;
+    while controller.pending_peak.is_some() && std::time::Instant::now() < ready_deadline {
         controller.poll_pending_peak();
         std::thread::sleep(std::time::Duration::from_millis(5));
     }

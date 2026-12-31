@@ -64,9 +64,8 @@ pub(crate) struct MeasurementTurn<'a> {
 /// Dropping the turn frees the place and wakes a waiting measurement.
 impl Drop for MeasurementTurn<'_> {
     fn drop(&mut self) {
-        let mut counts = crate::mutex_poison_recovery::lock_recovering_from_poison(
-            &self.measurements.counts,
-        );
+        let mut counts =
+            crate::mutex_poison_recovery::lock_recovering_from_poison(&self.measurements.counts);
         counts.running -= 1;
         #[cfg(test)]
         {
