@@ -49,6 +49,11 @@ const LIBRARIES_PROGRAM = 'ci-push-checks-system-libraries-install.ts';
 const TESTS_PROGRAM = 'ci-push-checks-rust-tests-changed.ts';
 
 /**
+ The step program that runs the selected crates' speed tasks.
+ */
+const SPEED_TASKS_PROGRAM = 'product-release-speed-tasks.ts';
+
+/**
  The Android host check step program.
  */
 const ANDROID_CHECKS_PROGRAM = 'ci-push-checks-android-app-checks.ts';
@@ -689,13 +694,17 @@ await describe({
               return (step.run ?? '')
                 .includes(TESTS_PROGRAM,);
             },);
+            const speedTasks = steps.findIndex(function runsSpeedTasks(step: Step,): boolean {
+              return (step.run ?? '')
+                .includes(SPEED_TASKS_PROGRAM,);
+            },);
             const evidence = steps.findIndex(function uploads(step: Step,): boolean {
               const path = step.with?.path;
               return ((step.uses ?? '')
                 .startsWith('actions/upload-artifact@',))
                 && ((typeof path) === 'string') && (path === 'target/window-test-evidence/');
             },);
-            expect([selection, prepare, libraries, toolchain, tools, cache, tests, evidence,],)
+            expect([selection, prepare, libraries, toolchain, tools, cache, tests, speedTasks, evidence,],)
               .not
               .toContain(-1,);
             expect([
@@ -706,6 +715,7 @@ await describe({
               tools,
               cache,
               tests,
+              speedTasks,
               evidence,
             ],).toEqual([
               selection,
@@ -715,10 +725,15 @@ await describe({
               tools,
               cache,
               tests,
+              speedTasks,
               evidence,
             ].toSorted(function byOrder(left: number, right: number,): number {
               return left - right;
             },),);
+            expect(tests,).toBeLessThan(speedTasks,);
+            expect(speedTasks,).toBeLessThan(evidence,);
+            expect(steps[speedTasks]?.env?.PACKAGES,).toBe(`\${{ steps.${steps[selection]?.id ?? ''}.outputs.packages }}`,);
+            expect(steps[speedTasks]?.if,).toBeUndefined();
             expect(steps[selection]?.id,).toBeDefined();
             expect(steps[prepare]?.env?.PACKAGES,).toBe(`\${{ steps.${steps[selection]?.id ?? ''}.outputs.packages }}`,);
             expect(steps[tests]?.env?.PACKAGES,).toBe(`\${{ steps.${steps[selection]?.id ?? ''}.outputs.packages }}`,);
