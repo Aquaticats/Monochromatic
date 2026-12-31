@@ -12,7 +12,9 @@ The end goal is complete unification."
 
 The music player's screens exist twice:
 in Slint for the desktop and in Compose for Android.
-A program reads the desktop's `.slint` files with Slint's own compiler
+The `.slint` files become the one place where a screen is written,
+with everything that either app can do.
+A program reads them with Slint's own compiler
 and writes the Kotlin that draws the same screens with Compose.
 A change to a screen is then made once.
 
@@ -32,6 +34,10 @@ In short:
 - Android gets Compose,
   not Slint itself,
   because of its stable TalkBack support.
+- The end is complete unification,
+  and it is a superset:
+  "This doesn't mean go with desktop or android assumptions or build a subset;
+  we build a superset and gracefully degrade."
 - The generator is a package that knows no app.
 - The `.slint` files may change to suit it,
   and the desktop keeps its look.
@@ -160,6 +166,42 @@ as the repository's other Rust programs do.
     as today.
     An adapter carries the app's keyboard map over to the generated screen and back.
 
+## A superset, and how it degrades
+
+A shared screen asks what the device offers and never which system it runs on.
+One shared file holds those answers,
+and each app fills them in:
+
+- the fold and where it crosses the window
+- a finger,
+  a pointer that hovers,
+  a keyboard,
+  a keyboard on screen and the room it takes
+- the edges that bars of the system cover
+- how far a back gesture has gone
+- the size of each text,
+  less motion,
+  the direction of reading
+- a screen reader's own list of actions
+
+An answer that says "not here" takes that part away and leaves the rest of the screen whole.
+So the desktop's files gain what only Android has today:
+text that keeps clear of a fold,
+insets,
+the back gesture's movement,
+the mirrored layout.
+Android gains what only the desktop has:
+marks of the keyboard's shortcuts when a keyboard is attached,
+tips under a mouse or a pen,
+a scroll bar to drag.
+A capability the desktop's system does not report yet,
+such as the fold,
+is tested there by a made-up answer.
+
+A difference between the two apps that no device explains is listed before its screen moves,
+with both ways side by side,
+and the owner decides those that a listener would notice.
+
 ## What has to change in the trial's code
 
 - Its long lines are split into modules with the comments this repository asks for.
@@ -241,13 +283,11 @@ as the repository's other Rust programs do.
     the panes,
     the way between them and the fold come from the shared files too.
     Until then Android's handwritten frame holds the generated screens.
-    Two things are Android's own and have to be told to the shared window:
-    the back gesture,
-    whose movement follows the finger,
-    and where the fold is.
-    The shared window builds only the arrangement that shows;
-    the desktop keeps both alive today,
-    which would cost a phone twice.
+    The shared window holds what each app's frame can do today,
+the back gesture that follows the finger and the desktop's keyboard map among it.
+It builds only the arrangement that shows;
+the desktop keeps both alive today,
+which costs twice.
 
 When the last step is done,
 no screen is written by hand on Android.
@@ -278,10 +318,9 @@ and the places with Slint's own colors.
   by the review's count,
   draw handwritten screens;
   nobody has sorted them.
-- How many differences between the two apps the shared files have to carry,
+- Which differences between the two apps have no reason in the device,
   such as "Open" on Android and "Open folder" on the desktop.
-  Each becomes a condition in a shared file,
-  and many of them would undo the point.
+  Nobody has listed them yet.
 
 
 ## Who looked at it

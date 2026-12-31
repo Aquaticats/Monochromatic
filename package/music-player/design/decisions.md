@@ -7665,3 +7665,35 @@ modeled on Bison's:
 > changed or unchanged,
 > under terms of your choice,
 > so long as that work is not itself a program that generates screens from those support files.
+
+#### One superset that degrades gracefully (2026-12-31T12:33:38-05:00)
+
+The owner,
+on what unification means:
+"This doesn't mean go with desktop or android assumptions or build a subset;
+we build a superset and gracefully degrade."
+
+This is **written by Claude**,
+as the reading of it:
+
+- A shared screen,
+  and a shared piece of logic,
+  holds everything that either app can do today.
+  Nothing goes because the other app lacks it.
+- It asks what the device offers,
+  never which system it runs on:
+  a fold and where it is,
+  a finger,
+  a pointer that hovers,
+  a keyboard,
+  a keyboard on screen,
+  bars of the system that cover an edge,
+  a back gesture that follows the finger,
+  a trash that asks by itself.
+- What a device does not offer is left out quietly,
+  and the rest of the screen stays whole.
+  A device that offers it later gets it without a change to the screen,
+  so a PC that says where its fold is (D210) is served by the rule the phone has.
+- Where the two apps differ without such a reason,
+  that is a question of its own for each case,
+  and neither app's way wins by default.
