@@ -403,13 +403,15 @@ pub(crate) mod test_support;
 mod tests;
 
 /// What:
-/// `mod measurement_tests;` pulls in the ignored scale measurement from its sidecar file.
+/// `mod measurement_tests;` pulls in the ignored scale measurements from their sidecar file.
 /// Why:
-/// the measurement stays out of the normal test compilation and under the code-line limit.
+/// their words say what each answers,
+/// when to run it and how,
+/// and they stay out of the normal test compilation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // measurement is in search_index_parts_measurement_tests.rs
+/// // measurements are in search_index_parts_measurement_tests.rs
 /// ```
 #[cfg(test)]
 #[path = "search_index_parts_measurement_tests.rs"]

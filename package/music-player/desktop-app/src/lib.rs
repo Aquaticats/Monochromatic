@@ -749,16 +749,8 @@ mod template_fixtures;
 /// ```
 pub mod track_supporting_line;
 
-/// What:
-///      `pub mod folder_rail;` the folder rail sections and collation keys (`src/folder_rail.rs`).
-/// Why:
-///       The folder picker and the search page both sort folder names with the same collation rule.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export * as folderRail from "./folder_rail";
-/// ```
-pub mod folder_rail;
+// The folder rail sections, accented-letter folding and letter-follow rule live in
+// the shared `folder_rail` crate (`package/music-player/folder-rail`), used by both apps.
 
 /// What:
 ///      `pub mod track_entries;` the flat track rows for one folder,
@@ -1391,6 +1383,14 @@ pub mod music_folder_cache;
 #[cfg(test)]
 mod test_scratch;
 
+/// A private PipeWire for the tests that need one.
+/// Why:
+/// the sound-output tests need a sound server of their own,
+/// and the engine's real-sound test uses the same one.
+#[cfg(all(test, target_os = "linux", not(feature = "alsa-fallback")))]
+#[path = "output_pipewire_private_server.rs"]
+pub(crate) mod private_server;
+
 /// What:
 /// `mod test_fixture;` finds a committed fixture file under the package (`src/test_fixture.rs`).
 /// Why:
@@ -1551,6 +1551,19 @@ pub mod folder_write_notification;
 /// export * as windowsVersionResource from "./windows_version_resource";
 /// ```
 pub mod windows_version_resource;
+
+/// What:
+/// `pub mod window_initial_size;` chooses a new window's content size from the screen's free area
+/// (`src/window_initial_size.rs`).
+/// Why:
+/// the preferred height of 600 logical units is taller than a small screen at 150 % scale,
+/// and the entry point fits the first window before it is shown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as windowInitialSize from "./window_initial_size";
+/// ```
+pub mod window_initial_size;
 
 /// Tests of how much of a file with moving pictures is held.
 #[cfg(test)]

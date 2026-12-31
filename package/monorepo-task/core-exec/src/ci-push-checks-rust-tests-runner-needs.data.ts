@@ -207,6 +207,17 @@ export const CRATE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
     reason: 'its tests start a private dbus-daemon',
   },
   {
+    folder: 'package/music-player/desktop-app',
+    needs: [
+      ...WINDOW_TEST_NEEDS,
+      'apt:fontconfig',
+      'apt:kwin-wayland',
+      'apt:libgbm1',
+      'apt:libinput10',
+    ],
+    reason: 'its window test starts the built player in a hidden KWin session at a 150 percent display scale',
+  },
+  {
     folder: 'package/nested-wayland-session/cli',
     needs: [
       'apt:at-spi2-core',

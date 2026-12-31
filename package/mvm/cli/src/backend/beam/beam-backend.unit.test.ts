@@ -41,6 +41,7 @@ import {
 import {
   checkedSandboxEnvironment,
   createSandbox,
+  MVM_UNDER_TEST,
   runCli,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
@@ -229,18 +230,9 @@ async function startInterruptedCreate({
    The child process running `mvm create`.
    */
   const child = startProcess(
-    process.execPath,
+    MVM_UNDER_TEST.program,
     [
-      join(
-        import.meta.dirname,
-        '..',
-        '..',
-        '..',
-        'dist',
-        'final',
-        'node',
-        'cli.mjs',
-      ),
+      ...MVM_UNDER_TEST.words,
       '--backend',
       'beam',
       ...args,

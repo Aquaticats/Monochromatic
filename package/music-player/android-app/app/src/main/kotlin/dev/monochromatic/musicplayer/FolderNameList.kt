@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.core.FolderNameRows
@@ -197,7 +198,7 @@ private val NAMES_BOTTOM: Dp = 16.dp
 /** Returns the text style every name's target is as wide as. */
 @Composable
 internal fun folderNameSizingStyle(): TextStyle =
-    MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+    listNameStyle(weight = FontWeight.Medium)
 
 // What:     `class FolderNamesScroll` holds the list's scroll position and the rows it belongs to.
 // Why:      The rows change with the width, the text size and the library,
@@ -699,11 +700,7 @@ private fun folderNameTarget(
     /** Text color of the name, primary when it is the current folder and on-surface otherwise. */
     val textColor: Color = if (selected) accentColor else MaterialTheme.colorScheme.onSurface
     /** Text style of the name, with medium weight when it is the current folder. */
-    val textStyle = if (selected) {
-        MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
-    } else {
-        MaterialTheme.typography.bodyLarge
-    }
+    val textStyle = listNameStyle(weight = if (selected) FontWeight.Medium else null)
     Box(
         modifier = Modifier
             .defaultMinSize(minWidth = NAME_TARGET_MIN, minHeight = NAME_TARGET_MIN)
@@ -746,6 +743,8 @@ private fun folderNameTarget(
             modifier = Modifier.padding(horizontal = NAME_TEXT_PADDING).clearAndSetSemantics {},
             color = Color.Transparent,
             style = folderNameSizingStyle(),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = name,
@@ -753,6 +752,8 @@ private fun folderNameTarget(
             modifier = Modifier.padding(horizontal = NAME_TEXT_PADDING),
             color = textColor,
             style = textStyle,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

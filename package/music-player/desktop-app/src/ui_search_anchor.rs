@@ -27,11 +27,24 @@ use search_core::search_results::{
 
 /// What:
 ///      `pub const SEARCH_ROW_HEIGHT_PX: f32 = 72.0`.
-///  The height of one result row in the Search page.
+///  The least height of one result row in the Search page at 100 percent.
 /// Why:
-///       Rows have a fixed height in `search.slint`,
-/// so a scroll offset maps to a row by division.
+///       `row-height` in `search.slint` starts at 72 px and grows with the two lines' scaled sizes,
+/// so a scroll offset maps to a row with `search_row_height_px`.
 pub const SEARCH_ROW_HEIGHT_PX: f32 = 72.0;
+
+/// What:
+/// `search_row_height_px` gives the uniform result row height at the current system text scale.
+/// Why:
+/// `row-height` in `search.slint` is `max(72px, 24px + (Theme.body-large + Theme.body-medium) * 1.5)`,
+/// and the scroll anchor must divide the offset by the same height the list draws.
+pub fn search_row_height_px() -> f32 {
+    let factor: f32 = crate::ui_text_scale::factor();
+    let table: [f32; 9] = music_player::text_scale::table_for_factor(factor);
+    let body_large: f32 = music_player::text_scale::scaled_px(16.0, &table);
+    let body_medium: f32 = music_player::text_scale::scaled_px(14.0, &table);
+    return SEARCH_ROW_HEIGHT_PX.max(24.0 + (body_large + body_medium) * 1.5);
+}
 
 /// What:
 ///      `pub const SEARCH_VISIBLE_ROWS: usize = 12`.

@@ -2784,13 +2784,19 @@ fn a_batch_splits_a_part_when_its_merged_entries_pass_the_part_limit() {
 /// Why:
 ///     The README quotes the measured release-build fill duration beside `record_batch`;
 /// this measurement is not an assertion.
+/// When to run it:
+///     before and after a change to how the table stores or fills batches,
+///     in a release build and never on every push,
+/// because it builds a million keys.
+/// How:
+///     `cargo nextest run --release --all-features --run-ignored only --no-capture -E 'test(measure_filling_a_million_keys_in_slices_of_1024)'`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const started = performance.now(); for each slice table.recordBatch(slice); console.log(performance.now() - started);
 /// ```
 #[test]
-#[ignore = "release-build fill measurement; run once with cargo nextest --release --run-ignored only"]
+#[ignore = "builds a million keys to time batch fills; run in release before a change to how the table stores batches"]
 fn measure_filling_a_million_keys_in_slices_of_1024() {
     // What:     Create a table whose budget holds a million tracks.
     // Why:      The measurement fills the production million-track capacity without eviction.

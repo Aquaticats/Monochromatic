@@ -1404,14 +1404,13 @@ build and verify light and dark,
 and open it in the current system mode.
 
 HLM:
-HTML you write is self-contained except for multimedia:
+HTML you write is self-contained except multimedia:
 styles,
-scripts and fonts go inside the page,
-while images,
+scripts and fonts go inside;
+images,
 video and audio are files beside it,
 linked by relative path,
 never `data:` URLs.
-A page opened from disk loads them.
 [Why](doc/decision/html-pages-link-their-images-video-and-audio.md).
 
 ### TSDoc comments

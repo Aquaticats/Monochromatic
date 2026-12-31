@@ -368,7 +368,7 @@ fn deck_at_size(
     deck.global::<crate::Theme>().set_scheme_override(1);
     deck.set_shuffle_folder_label(folder.into());
     deck.set_mode(mode);
-    deck.set_text_scale(text_scale);
+    crate::ui_text_scale::set_text_scale_on(&deck, text_scale);
     deck.show()
         .expect("the deck window should show on the testing backend");
     slint::platform::update_timers_and_animations();
