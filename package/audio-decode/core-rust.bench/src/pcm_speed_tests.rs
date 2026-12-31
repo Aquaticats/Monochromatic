@@ -60,10 +60,10 @@ const SIGNED16_MOST_TIMES: f64 = 4.0;
 /// Conversion may take at most this many times copying a result block for signed 24-bit PCM.
 /// Why:
 /// Packed 24-bit unpacking is the slowest layout;
-/// its measured post-fix ratio is about 9,
-/// while the measured `push` form is about 15,
-/// so the bound sits between them.
-const SIGNED24_MOST_TIMES: f64 = 12.0;
+/// its measured post-fix ratio was about 9.7 on x86-64-v3 and 10.3 on an ARM cloud VM,
+/// reaching 10.5 beside other tests,
+/// while the x86 `push` form was 16.6.
+const SIGNED24_MOST_TIMES: f64 = 13.0;
 
 /// Conversion may take at most this many times copying a result block for signed 32-bit PCM.
 /// Why:
@@ -72,17 +72,21 @@ const SIGNED32_MOST_TIMES: f64 = 4.0;
 
 /// Conversion may take at most this many times copying a result block for 32-bit float PCM.
 /// Why:
-/// The post-fix ratio was about 6.8 on x86-64-v3 and 5 to 6 on ARM,
+/// The post-fix ratio was about 6.8 on x86-64-v3,
+/// up to 8.5 beside other tests,
+/// and 5 to 6 on ARM,
 /// while the x86 `push` form was above 13;
 /// the bound leaves room for the finite check pass and ARM variance while catching the early-return loop on x86.
-const FLOAT32_MOST_TIMES: f64 = 8.0;
+const FLOAT32_MOST_TIMES: f64 = 10.5;
 
 /// Conversion may take at most this many times copying a result block for either G.711 table.
 /// Why:
-/// The post-fix ratio was about 4.5 on x86-64-v3 and 2.7 on ARM,
+/// The post-fix ratio was about 4.5 on x86-64-v3,
+/// up to 5.5 beside other tests,
+/// and 2.7 on ARM,
 /// while the measured `push` form was above 11 on x86
 /// and above 6 on ARM.
-const LAW_MOST_TIMES: f64 = 6.0;
+const LAW_MOST_TIMES: f64 = 8.0;
 
 /// The six converter paths this gate covers.
 #[derive(Clone, Copy, Debug)]
