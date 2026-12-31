@@ -436,3 +436,11 @@ mod flatpak_patch_of_zbus_tests;
 #[cfg(test)]
 #[path = "ui_text_scale_tests.rs"]
 mod ui_text_scale_tests;
+
+/// Window tests that the song list,
+/// the folder picker and Search hold every drawn line at 100,
+/// 130 and 200
+/// percent text scale.
+#[cfg(test)]
+#[path = "ui_text_growth_window_tests.rs"]
+mod ui_text_growth_window_tests;
