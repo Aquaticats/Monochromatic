@@ -5,6 +5,8 @@
 //! The hook compares the project's file and the text of both files,
 //! so moving inside a project starts nothing and shows no message again.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::fs;

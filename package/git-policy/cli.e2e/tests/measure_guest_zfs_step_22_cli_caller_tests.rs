@@ -11,6 +11,8 @@
 //! const run = spawnSync(node, ['e2e/zfs-step-22-measurements-guest.ts', ...argv], { env });
 //! ```
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_container_tests::guest_options_recipe_step::guest_recipe_path;
 use serde_json::Value;
 use std::fs;

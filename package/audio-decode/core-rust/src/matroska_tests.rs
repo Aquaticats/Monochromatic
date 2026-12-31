@@ -192,3 +192,59 @@ fn metadata_cursor_uses_absolute_positions_and_rejects_stale_ranges() {
     input.skip(end).expect("skip");
     assert!(input.next(None).expect("EOF").is_none());
 }
+
+#[test]
+fn missing_track_number_is_a_diagnostic_but_incomplete_input_rewinds() {
+    use crate::playback::{
+        Access,
+        Opened,
+    };
+    let mut file = recording(None, &cluster(0));
+    let number = file
+        .windows(3)
+        .position(|field| return field == [0xd7, 0x81, 1])
+        .expect("TrackNumber");
+    // Replacing the field with an equal-sized Void keeps the parent sizes valid.
+    file[number] = 0xec;
+    let Err(error) = Opened::open(Cursor::new(file), Access::Complete) else {
+        panic!("missing TrackNumber lost its diagnostic");
+    };
+    assert_eq!(error.kind(), ErrorKind::InvalidData);
+    assert_eq!(error.to_string(), "Audio TrackEntry has no track number");
+    let truncated = recording(None, &[]);
+    let Opened::Other(source) =
+        Opened::open(Cursor::new(&truncated), Access::Complete).expect("probe")
+    else {
+        panic!("incomplete input was claimed");
+    };
+    assert_eq!(source.position(), 0);
+}
+
+#[test]
+fn unknown_segment_junk_resynchronizes_once_without_accepting_nested_ids() {
+    let mut packet_data = cluster(0);
+    packet_data.extend(group(0));
+    let valid = recording(None, &packet_data);
+    let start = valid
+        .windows(4)
+        .position(|id| return id == [0x16, 0x54, 0xae, 0x6b])
+        .expect("Tracks");
+    let mut source = valid[..start].to_vec();
+    // Same prefix as the desktop's damaged-file control.
+    source.extend(std::iter::repeat_n(0x0a, 134));
+    source.extend(element(&[0x83], &[2]));
+    source.extend_from_slice(&valid[start..]);
+    let mut reader = OpusReader::open(Cursor::new(source)).expect("recovered tracks");
+    assert_eq!(packet(&mut reader).data, SILENCE);
+    reader
+        .seek_to_frame(u64::from(SAMPLES))
+        .expect("seek after recovery");
+    assert_eq!(packet(&mut reader).start_frame, u64::from(SAMPLES));
+    let mut too_far = valid[..start].to_vec();
+    too_far.extend(std::iter::repeat_n(
+        0x0a,
+        super::resync::RESYNC_MAX_BYTES as usize,
+    ));
+    too_far.extend_from_slice(&valid[start..]);
+    assert!(OpusReader::open(Cursor::new(too_far)).is_err());
+}

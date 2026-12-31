@@ -14,6 +14,8 @@
 //! // crate-lookup-and-errors.test.ts: spawn the built rust-cli-fy against fixtures and check refusals
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Fixture builders and the tool runner shared by the integration tests.
 /// Why:

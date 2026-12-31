@@ -1,5 +1,7 @@
 //! Source-image invalidation must preserve caret geometry without needless painting.
 
+use monochromatic_empty_home as _;
+
 /// Consumer APIs use the same stamp as the native rendering boundary.
 use ide_app::{
     code_colors::CodeColors,

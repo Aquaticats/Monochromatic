@@ -158,6 +158,43 @@ impl Sizes {
 }
 
 impl Index {
+    pub(super) fn fixed_bytes(&self) -> Option<usize> {
+        return match &self.sizes {
+            Sizes::Fixed(size) => Some(*size as usize),
+            Sizes::Variable(_) => None,
+        };
+    }
+
+    /// Verify one complete frame per PCM packet before grouping adjacent frames.
+    pub(super) fn matches_width(
+        &self,
+        width: u32,
+    ) -> bool {
+        return match &self.sizes {
+            Sizes::Fixed(fixed) => *fixed == width,
+            Sizes::Variable(offsets) => offsets
+                .array_windows::<2>()
+                .all(|&[a, b]| return b - a == u64::from(width)),
+        };
+    }
+
+    /// Data from adjacent chunks can be separated by a video payload.
+    /// Never cross the end of this chunk in a grouped read.
+    pub(super) fn consecutive(
+        &self,
+        number: u32,
+        total: u32,
+        limit: u32,
+    ) -> u32 {
+        let next = self
+            .chunks
+            .partition_point(|chunk| return chunk.first <= number);
+        let after = self
+            .chunks
+            .get(next)
+            .map_or(total, |chunk| return chunk.first);
+        return limit.min(after - number);
+    }
     /// What:
     /// Walk chunk offsets and their packet-count runs together.
     /// Why:

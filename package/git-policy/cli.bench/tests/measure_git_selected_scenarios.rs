@@ -1,6 +1,8 @@
 //! The CLI should need a signing program only when a selected scenario uses SSH.
 //! Exercise setup failures through the compiled entry with its own home and an empty executable search path.
 
+use monochromatic_empty_home as _;
+
 use std::path::Path;
 use std::process::{
     Command,

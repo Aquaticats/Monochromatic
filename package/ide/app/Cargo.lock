@@ -2623,6 +2623,7 @@ dependencies = [
  "i-slint-backend-testing",
  "i-slint-backend-winit",
  "ignore",
+ "monochromatic-empty-home",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
  "monochromatic-speed-comparison-in-turns",
  "notify",
@@ -3214,6 +3215,10 @@ dependencies = [
  "wasi",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-nested-wayland-session-starting-a-program-in-a-test"

@@ -160,19 +160,15 @@ pub struct DisposableFixtureRoot {
 /// const root = join(parent.path, 'process-1', 'native-unit-1-commit-preparation-gitdir-signing');
 /// ```
 pub fn fresh_fixture_root() -> DisposableFixtureRoot {
-    // What: choose the agent scratch parent when HOME is present,
-    //       otherwise the build test scratch directory.
-    // Why:  this host's signing profile names the scratch tree,
-    //       and other hosts still have a disposable location.
+    // What: `real_home_path` names a path in the home this test process was started with, not in its empty one.
+    // Why:  this host's signing profile lets `ssh-keygen` write keys in the scratch tree of the real home,
+    //       and the empty home of a test stands in `/tmp`, where it may not.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const base = process.env.HOME ? join(process.env.HOME, 'temp/agent') : CARGO_TARGET_TMPDIR;
+    // const base = realHomePath('temp/agent');
     // ```
-    let base: PathBuf = match std::env::var_os("HOME") {
-        Some(home) => PathBuf::from(home).join("temp").join("agent"),
-        None => PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("tmp"),
-    };
+    let base: PathBuf = monochromatic_empty_home::real_home_path("temp/agent");
     fs::create_dir_all(&base).expect("the agent scratch parent is made");
     let parent: TempDir = tempfile::Builder::new()
         .prefix("concurrent-repository-fixture-")

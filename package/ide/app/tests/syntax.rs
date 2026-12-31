@@ -1,5 +1,7 @@
 //! Consumer syntax tests use the pinned runtime prepared by the package runtime task.
 
+use monochromatic_empty_home as _;
+
 /// Canonical text and the application-owned Helix adapter.
 use helix_core::Rope;
 /// Parser roles must address source characters rather than UTF-8 byte offsets.

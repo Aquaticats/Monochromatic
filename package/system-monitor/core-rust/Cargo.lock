@@ -111,6 +111,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-mounted-volumes"
 version = "0.1.0"
 dependencies = [
@@ -122,6 +126,7 @@ dependencies = [
 name = "monochromatic-system-monitor"
 version = "0.1.0"
 dependencies = [
+ "monochromatic-empty-home",
  "monochromatic-mounted-volumes",
  "monochromatic-time-growth-with-input-size",
  "monochromatic-zfs-request-to-openzfs-kernel-device",

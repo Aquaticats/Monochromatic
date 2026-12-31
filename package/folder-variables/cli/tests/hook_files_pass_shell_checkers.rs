@@ -4,6 +4,8 @@
 //! The hooks are files with their own extension,
 //! and the shell that loads one parses it first.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::io::Write;

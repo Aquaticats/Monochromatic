@@ -2,24 +2,13 @@
 //! whole-file playback and actual seeks with the previous player.
 //! D203 requires every fixture and phase to meet the control independently.
 
+use crate::mp3_speed_tests::compare_turns;
 use monochromatic_audio_decode::playback::{
     Access,
     Opened,
     Track,
 };
-use monochromatic_speed_comparison_in_turns::{
-    judging_the_turns::{
-        Bounds,
-        Figure,
-        Verdict,
-        WhichArms,
-        judge,
-    },
-    taking_turns::{
-        TakeATurn,
-        Turns,
-    },
-};
+use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 use std::{
     hint::black_box,
     io::Cursor,
@@ -42,9 +31,9 @@ const CANDIDATE: usize = 1;
 /// Measured with FFmpeg n9.1 decoding the first audio track to f32le.
 /// Frames are output bytes divided by channel count and four bytes per sample.
 /// Leading and trailing counts are frames in the previous player's untrimmed output.
-struct Case {
+struct Case<'data> {
     name: &'static str,
-    bytes: &'static [u8],
+    bytes: &'data [u8],
     rate: u32,
     channels: usize,
     frames: usize,
@@ -53,10 +42,10 @@ struct Case {
     lossless: bool,
 }
 
-impl Case {
+impl Case<'_> {
     /// Open all the way through first audible output,
     /// without accepting an older fallback.
-    fn open(&self) -> Box<Track<Cursor<&'static [u8]>>> {
+    fn open(&self) -> Box<Track<Cursor<&[u8]>>> {
         let Opened::Ready(player) =
             Opened::open(Cursor::new(self.bytes), Access::Complete).expect("source")
         else {
@@ -135,6 +124,10 @@ impl Case {
         // The two Vorbis implementations differed by at most 3.73e-8 on first-sound.mkv.
         let tolerance = if self.lossless {
             0.0
+        } else if self.name == "matroska-mp2.mka" {
+            // Layer II differed from the previous float decoder by at most 6.19e-7
+            // on this fixture, less than six f32 steps at unity.
+            6.0 * f32::EPSILON
         } else if self.leading > 0 {
             2.0 * f32::EPSILON
         } else {
@@ -166,7 +159,7 @@ enum Phase {
 }
 
 struct Batch<'a> {
-    case: &'a Case,
+    case: &'a Case<'a>,
     phase: Phase,
     passes: usize,
     starts: &'a [(i64, i64)],
@@ -226,7 +219,7 @@ impl TakeATurn for Batch<'_> {
 /// Compare the same work in all arms,
 /// using the package's existing calibration.
 fn measure(
-    case: Case,
+    case: Case<'_>,
     failures: &mut Vec<String>,
 ) {
     let starts = Previous::open(&case).timeline();
@@ -263,26 +256,8 @@ fn measure(
             passes: (2_000_000 / work).clamp(1, 128),
             starts: &starts,
         };
-        let mut turns = Turns::after_warm_up(&mut batch, 3, 1);
-        turns.take_rounds(&mut batch, 9);
-        let result = judge(
-            &turns,
-            0,
-            &WhichArms {
-                subject: vec![CANDIDATE],
-                control: vec![0, 2],
-            },
-            Bounds {
-                figure: Figure::Middle,
-                most_times: 1.0,
-                most_control_spread: 1.0,
-            },
-        );
-        let report = result.line(&format!("{} {phase:?}", case.name));
-        eprintln!("{report}");
-        if result.verdict != Verdict::Within {
-            failures.push(report);
-        }
+        // Preserve every turn. Only an inconclusive pair of controls extends a run.
+        compare_turns(&format!("{} {phase:?}", case.name), &mut batch, failures);
     }
 }
 
@@ -311,6 +286,19 @@ fn matroska_is_no_slower_for_each_codec_and_phase() {
             )
         };
     }
+    // FFmpeg n9.1 skip_samples and discard_padding supply the trim counts
+    // for MPEG. Apple Lossless stores a short final frame directly.
+    recording!("matroska-alac.mka", 48_000, 2, 14_400, 0, 0, true);
+    recording!("matroska-mp2.mka", 48_000, 2, 14_400, 481, 95, false);
+    recording!(
+        "matroska-libmp3lame.mka",
+        48_000,
+        2,
+        14_400,
+        1_105,
+        623,
+        false
+    );
     recording!("invented-matroska.mka", 44_100, 2, 44_100, 0, 0, true);
     recording!("unfinished-matroska.mka", 8_000, 1, 3_072, 0, 0, true);
     recording!("first-sound.mkv", 44_100, 2, 44_100, 0, 508, false);
@@ -319,3 +307,7 @@ fn matroska_is_no_slower_for_each_codec_and_phase() {
     recording!("halves-aac.mka", 48_000, 1, 768_000, 1_024, 0, false);
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+/// Raw PCM covers direct byte-order conversion and long cluster seeks.
+#[path = "matroska_pcm.rs"]
+mod pcm;

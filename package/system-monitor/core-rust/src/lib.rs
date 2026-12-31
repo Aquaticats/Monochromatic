@@ -59,6 +59,10 @@
 //! export { Everything } from './everything.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 // `mod name;` pulls the file `name.rs` into the crate; without it the file is not compiled.
 /// A stand-in for the kernel's files.
 #[cfg(test)]

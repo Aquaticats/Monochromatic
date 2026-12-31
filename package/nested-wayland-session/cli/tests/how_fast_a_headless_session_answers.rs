@@ -17,6 +17,8 @@
 //! ```
 #![cfg(target_os = "linux")]
 
+use monochromatic_empty_home as _;
+
 /// Import the comparison of two programs that take turns.
 /// What:
 ///     `compare_two_programs` runs a subject and a control that the shared crate

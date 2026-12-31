@@ -3,6 +3,8 @@
 //! Why:
 //!  The launcher prints these lines and the captured corpus pins them byte for byte.
 
+use monochromatic_empty_home as _;
+
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
 #[path = "mutation_units_support/number_reader.rs"]

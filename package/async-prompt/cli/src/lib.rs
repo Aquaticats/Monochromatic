@@ -35,6 +35,10 @@
 //! export * from './reading_the_command_line';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Names the program:
 /// the one text a person types and a version line starts with.
 pub mod naming_the_program;

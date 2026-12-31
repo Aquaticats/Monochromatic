@@ -1,6 +1,8 @@
 //! Markdown roles ask for a weight or the italic face as their second channel beside color,
 //!  and neither may move a caret.
 
+use monochromatic_empty_home as _;
+
 /// Production source font assets and shaping interfaces.
 use ide_app::{
     code_colors::CodeColors,

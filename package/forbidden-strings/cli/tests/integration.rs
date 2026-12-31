@@ -25,6 +25,8 @@
 //! // integration.test.ts: the harness, then the role modules below
 //! ```
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command as ProcessCommand;

@@ -17,6 +17,10 @@
 //! `reading_thread.rs` (the thread that reads),
 //! this file (the handle and the reader).
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the thing that is read from.
 /// What:
 ///     `mod drive;` declares a child module that lives in `drive.rs`,

@@ -17,6 +17,8 @@
 //! assert.equal(statSync(join(home, 'temp/agent')).mode & 0o777, 0o700);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the shared fixture and native process helpers.
 mod support;
 

@@ -8,6 +8,8 @@
 //! which is what a widened line looks like.
 //!  Run with `--nocapture` to print the measurements the README cites.
 
+use monochromatic_empty_home as _;
+
 /// Canonical source,
 ///  the production shaper,
 ///  its tab stops,

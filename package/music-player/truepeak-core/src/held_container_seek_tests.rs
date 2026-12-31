@@ -1,193 +1,170 @@
-//! Tests of Matroska seeking through the shared retry helper.
+//! Exercise the same playback and retry boundaries used by the players.
+//! Each invented PCM frame encodes its absolute location in the recording.
 
-use super::held_container::{
-    frames_from_ticks,
-    ticks_from_frames,
+use super::{
+    matroska_test_files::{
+        Cues,
+        Layout,
+        build,
+    },
+    seek_to_the_place::{
+        SeeksByFrame,
+        seek_to_before_the_place,
+    },
 };
-use super::matroska_test_files::{
-    Cues,
-    Layout,
-    build,
+use monochromatic_audio_decode::playback::{
+    Access,
+    Opened,
+    Track,
 };
-use super::seek_to_the_place::{
-    SeeksByFrame,
-    seek_to_before_the_place,
-};
-use std::io::{
-    Read,
-    Seek,
-    SeekFrom,
-};
-use std::sync::Arc;
-use std::sync::atomic::{
-    AtomicU64,
-    Ordering,
-};
-use symphonia::core::errors::Error;
-use symphonia::core::formats::{
-    FormatOptions,
-    FormatReader,
-    SeekMode,
-    SeekTo,
-    probe::Hint,
-};
-use symphonia::core::io::{
-    MediaSource,
-    MediaSourceStream,
-};
-use symphonia::core::meta::MetadataOptions;
-use symphonia::core::units::{
-    TimeBase,
-    Timestamp,
+use std::{
+    io::{
+        self,
+        Cursor,
+        ErrorKind,
+        Read,
+        Seek,
+        SeekFrom,
+    },
+    sync::{
+        Arc,
+        atomic::{
+            AtomicU64,
+            Ordering,
+        },
+    },
 };
 
-/// A byte stream that counts how many bytes were read from it.
-struct CountedSource {
-    bytes: Vec<u8>,
-    position: usize,
-    read_bytes: Arc<AtomicU64>,
+/// Count physical reads,
+/// excluding byte ranges skipped by position.
+struct CountedSource<'a> {
+    bytes: Cursor<&'a [u8]>,
+    read: Arc<AtomicU64>,
 }
 
-/// Reads count every byte handed to Symphonia.
-impl Read for CountedSource {
+impl Read for CountedSource<'_> {
     fn read(
         &mut self,
         into: &mut [u8],
-    ) -> std::io::Result<usize> {
-        let left = self.bytes.len().saturating_sub(self.position);
-        let count = left.min(into.len());
-        into[..count].copy_from_slice(&self.bytes[self.position..self.position + count]);
-        self.position += count;
-        self.read_bytes.fetch_add(count as u64, Ordering::Relaxed);
+    ) -> io::Result<usize> {
+        let count = self.bytes.read(into)?;
+        self.read.fetch_add(count as u64, Ordering::Relaxed);
         return Ok(count);
     }
 }
 
-/// Moves the counting stream.
-impl Seek for CountedSource {
+impl Seek for CountedSource<'_> {
     fn seek(
         &mut self,
         from: SeekFrom,
-    ) -> std::io::Result<u64> {
-        let next = match from {
-            SeekFrom::Start(at) => at as i64,
-            SeekFrom::Current(by) => self.position as i64 + by,
-            SeekFrom::End(by) => self.bytes.len() as i64 + by,
-        };
-        self.position = usize::try_from(next.max(0)).unwrap_or(self.bytes.len());
-        return Ok(self.position as u64);
+    ) -> io::Result<u64> {
+        return self.bytes.seek(from);
     }
 }
 
-/// The bytes are seekable and their length is known.
-impl MediaSource for CountedSource {
-    fn is_seekable(&self) -> bool {
-        return true;
+/// Recover a frame index from its signed 16-bit PCM words.
+/// This observes a stale laced packet even if its timestamp was rewritten.
+fn frame_index(frame: &[f32]) -> i64 {
+    let mut number = 0;
+    for &value in frame.iter().rev() {
+        let word = (value * -f32::from(i16::MIN)) as i16 as u16;
+        number = (number << u16::BITS) | i64::from(word);
     }
-
-    fn byte_len(&self) -> Option<u64> {
-        return Some(self.bytes.len() as u64);
-    }
+    return number;
 }
 
-/// A Matroska reader moved through the shared retry step.
+/// Keep the first decoded buffer so that checking the actual landed frame consumes no sound.
 struct HolderSeeker<'a> {
-    holder: &'a mut Option<Box<dyn FormatReader>>,
-    rate: u32,
-    time_base: Option<TimeBase>,
+    track: Box<Track<CountedSource<'a>>>,
+    first: Option<Vec<f32>>,
 }
 
-/// One try seeks the reader.
 impl SeeksByFrame for HolderSeeker<'_> {
-    type Failure = Error;
+    type Failure = io::Error;
 
     fn seek_to_frame(
         &mut self,
         frame: i64,
-    ) -> Result<i64, Error> {
-        let reader = self.holder.as_mut().expect("a reader");
-        let ticks = ticks_from_frames(self.time_base, self.rate, frame);
-        let landed = reader.seek(
-            SeekMode::Accurate,
-            SeekTo::Timestamp {
-                ts: Timestamp::new(ticks),
-                track_id: 1,
-            },
-        )?;
-        return Ok(frames_from_ticks(
-            self.time_base,
-            self.rate,
-            landed.actual_ts.get(),
-        ));
+    ) -> io::Result<i64> {
+        self.track
+            .seek_seconds(frame as f64 / f64::from(self.track.rate()))?;
+        self.first = None;
+        let samples = self.track.next_chunk()?;
+        if samples.is_empty() {
+            return Err(ErrorKind::UnexpectedEof.into());
+        }
+        let channels = usize::from(self.track.channels());
+        let actual = frame_index(&samples[..channels]);
+        self.first = Some(samples);
+        return Ok(actual);
     }
 }
 
-/// Opens invented bytes as a Matroska reader.
-fn open(source: CountedSource) -> Option<Box<dyn FormatReader>> {
-    let stream = MediaSourceStream::new(Box::new(source), Default::default());
-    let mut hint = Hint::new();
-    hint.with_extension("mkv");
-    let reader = symphonia::default::get_probe()
-        .probe(
-            &hint,
-            stream,
-            FormatOptions::default(),
-            MetadataOptions::default(),
-        )
-        .expect("the invented file opens");
-    return Some(reader);
+/// Open through the shared header probe without scanning the tail on a held source.
+fn open<'a>(
+    file: &'a [u8],
+    read: &Arc<AtomicU64>,
+) -> HolderSeeker<'a> {
+    let source = CountedSource {
+        bytes: Cursor::new(file),
+        read: read.clone(),
+    };
+    let Opened::Ready(track) = Opened::open(source, Access::Held).expect("Matroska probe") else {
+        panic!("the PCM file was not claimed");
+    };
+    assert!(matches!(track.as_ref(), Track::Matroska(_)));
+    return HolderSeeker {
+        track,
+        first: None,
+    };
 }
 
-/// Seeks one fresh reader and checks that it lands at or before `place`
-/// and covers the place when the file reaches that far.
+/// Seek through the real pre-roll helper and inspect every frame until reaching the place.
+fn verify(
+    seeker: &mut HolderSeeker<'_>,
+    place: u32,
+    covers: bool,
+) {
+    let rate = seeker.track.rate();
+    let target = i64::from(place) * i64::from(rate) / 1000;
+    let width = usize::from(seeker.track.channels());
+    seek_to_before_the_place(target, rate, 0, None, seeker).expect("the seek lands");
+    let mut previous = None;
+    loop {
+        let samples = if let Some(first) = seeker.first.take() {
+            first
+        } else {
+            seeker.track.next_chunk().expect("a packet or end")
+        };
+        if samples.is_empty() {
+            assert!(!covers, "no packet reached frame {target}");
+            return;
+        }
+        assert!(samples.len().is_multiple_of(width));
+        for frame in samples.chunks_exact(width) {
+            let position = frame_index(frame);
+            assert!(position <= target, "landed after frame {target}");
+            if let Some(last) = previous {
+                assert_eq!(position, last + 1, "a frame was skipped or repeated");
+            }
+            if position == target {
+                assert!(covers);
+                return;
+            }
+            previous = Some(position);
+        }
+    }
+}
+
 fn seek_and_check(
     file: &[u8],
     rate: u32,
     place: u32,
     covers: bool,
 ) {
-    let source = CountedSource {
-        bytes: file.to_vec(),
-        position: 0,
-        read_bytes: Arc::new(AtomicU64::new(0)),
-    };
-    let mut holder = open(source);
-    let time_base = Some(TimeBase::try_new(1, 1000).expect("a time base"));
-    let frames = i64::from(place) * i64::from(rate) / 1000;
-    let mut seeker = HolderSeeker {
-        holder: &mut holder,
-        rate,
-        time_base,
-    };
-    seek_to_before_the_place(frames, rate, 0, None, &mut seeker).expect("the seek lands");
-    let reader = holder.as_mut().expect("a reader");
-    let mut previous: Option<i64> = None;
-    let mut covered = false;
-    loop {
-        let Some(packet) = reader.next_packet().expect("a packet or end") else {
-            break;
-        };
-        if packet.track_id != 1 {
-            continue;
-        }
-        let pts = frames_from_ticks(time_base, rate, packet.pts.get());
-        let duration = frames_from_ticks(time_base, rate, packet.dur.get() as i64);
-        assert!(
-            pts <= frames,
-            "a packet at {pts} lies after the place {frames}"
-        );
-        if let Some(last) = previous {
-            assert!(pts > last, "packets go back from {last} to {pts}");
-        }
-        previous = Some(pts);
-        if pts <= frames && pts + duration > frames {
-            covered = true;
-            break;
-        }
-    }
-    if covers {
-        assert!(covered, "no packet covers the place {frames}");
-    }
+    let mut seeker = open(file, &Arc::new(AtomicU64::new(0)));
+    assert_eq!(seeker.track.rate(), rate);
+    verify(&mut seeker, place, covers);
 }
 
 #[test]
@@ -263,7 +240,11 @@ fn a_laced_block_leaves_no_old_frame_before_another_try() {
         channels: 1,
     };
     let file = build(layout).bytes;
-    seek_and_check(&file, layout.rate, 1500, true);
+    let mut seeker = open(&file, &Arc::new(AtomicU64::new(0)));
+    // Read only one of four laces, then jump away while others remain queued.
+    assert_eq!(seeker.seek_to_frame(0).expect("first frame"), 0);
+    verify(&mut seeker, 1500, true);
+    verify(&mut seeker, 85, true);
 }
 
 #[test]
@@ -276,32 +257,18 @@ fn a_middle_seek_reads_only_a_few_clusters() {
         channels: 2,
     };
     let invented = build(layout);
-    let read_bytes = Arc::new(AtomicU64::new(0));
-    let source = CountedSource {
-        bytes: invented.bytes.clone(),
-        position: 0,
-        read_bytes: Arc::clone(&read_bytes),
-    };
-    let mut holder = open(source);
-    let time_base = Some(TimeBase::try_new(1, 1000).expect("a time base"));
-    let place = (32_500_u32) * layout.rate / 1000;
-    let mut seeker = HolderSeeker {
-        holder: &mut holder,
-        rate: layout.rate,
-        time_base,
-    };
-    seek_to_before_the_place(i64::from(place), layout.rate, 0, None, &mut seeker)
-        .expect("the middle seek lands");
-    let read = read_bytes.load(Ordering::Relaxed);
+    let read = Arc::new(AtomicU64::new(0));
+    let mut seeker = open(&invented.bytes, &read);
+    verify(&mut seeker, 32_500, true);
+    let bytes = read.load(Ordering::Relaxed);
+    // Preserve the previous test's eight-cluster bound including startup and pre-roll.
     assert!(
-        read <= 8 * invented.cluster_bytes as u64,
-        "read {read} bytes for a {}-byte cluster",
+        bytes <= 8 * invented.cluster_bytes as u64,
+        "read {bytes} bytes for a {}-byte cluster",
         invented.cluster_bytes
     );
 }
 
-/// A forward seek then back to an earlier place lands at or before that place,
-/// in a file with cues and in one without cues.
 #[test]
 fn seeking_back_lands_in_a_file_with_cues_and_in_one_without_cues() {
     for cues in [Cues::WithRelative, Cues::WithoutRelative, Cues::None] {
@@ -313,50 +280,54 @@ fn seeking_back_lands_in_a_file_with_cues_and_in_one_without_cues() {
             channels: 1,
         };
         let file = build(layout).bytes;
+        let mut seeker = open(&file, &Arc::new(AtomicU64::new(0)));
         for place in [500, 2000, 5500] {
-            let source = CountedSource {
-                bytes: file.clone(),
-                position: 0,
-                read_bytes: Arc::new(AtomicU64::new(0)),
-            };
-            let mut holder = open(source);
-            let time_base = Some(TimeBase::try_new(1, 1000).expect("a time base"));
-            let mut seeker = HolderSeeker {
-                holder: &mut holder,
-                rate: layout.rate,
-                time_base,
-            };
-            seek_to_before_the_place(5000, layout.rate, 0, None, &mut seeker)
-                .expect("the forward seek lands");
-            let frames = i64::from(place) * i64::from(layout.rate) / 1000;
-            seek_to_before_the_place(frames, layout.rate, 0, None, &mut seeker)
-                .expect("the seek back lands");
-            let reader = holder.as_mut().expect("a reader");
-            let mut previous: Option<i64> = None;
-            let mut covered = false;
-            loop {
-                let Some(packet) = reader.next_packet().expect("a packet or end") else {
-                    break;
-                };
-                if packet.track_id != 1 {
-                    continue;
-                }
-                let pts = frames_from_ticks(time_base, layout.rate, packet.pts.get());
-                let duration = frames_from_ticks(time_base, layout.rate, packet.dur.get() as i64);
-                assert!(
-                    pts <= frames,
-                    "a packet at {pts} lies after the place {frames}"
-                );
-                if let Some(last) = previous {
-                    assert!(pts > last, "packets go back from {last} to {pts}");
-                }
-                previous = Some(pts);
-                if pts <= frames && pts + duration > frames {
-                    covered = true;
-                    break;
-                }
-            }
-            assert!(covered, "no packet covers the place {frames}");
+            verify(&mut seeker, 5000, true);
+            verify(&mut seeker, place, true);
         }
     }
+}
+
+/// A first seek cannot rely on checkpoints left by an earlier linear scan.
+/// The bytes through this position exceed one read-ahead piece at stereo PCM width.
+#[test]
+fn a_cold_seek_skips_pcm_data_even_with_fixed_laces() {
+    for laces in [1, 4] {
+        let layout = Layout {
+            clusters: 2,
+            cues: Cues::None,
+            laces,
+            rate: 48_000,
+            channels: 2,
+        };
+        let file = build(layout);
+        let target = layout.rate as usize * 19 / 20;
+        let width = usize::from(layout.channels) * size_of::<i16>();
+        assert!(target * width > monochromatic_file_read_ahead::PIECE_BYTES);
+        let bytes = Arc::new(AtomicU64::new(0));
+        let mut seeker = open(&file.bytes, &bytes);
+        let landed = seeker
+            .seek_to_frame(target as i64)
+            .expect("seek past a read-ahead piece");
+        assert_eq!(landed, target as i64);
+        assert!(bytes.load(Ordering::Relaxed) < file.cluster_bytes as u64);
+    }
+}
+
+#[test]
+fn a_rounded_cluster_timestamp_lands_on_the_same_frame_grid() {
+    let layout = Layout {
+        clusters: 2,
+        cues: Cues::WithRelative,
+        laces: 1,
+        rate: 44_100,
+        channels: 2,
+    };
+    let file = super::matroska_test_files::build_with_tick_error(layout, 1);
+    let mut seeker = open(&file.bytes, &Arc::new(AtomicU64::new(0)));
+    let target = i64::from(layout.rate) * 3 / 2;
+    assert_eq!(
+        seeker.seek_to_frame(target).expect("second cluster"),
+        target
+    );
 }

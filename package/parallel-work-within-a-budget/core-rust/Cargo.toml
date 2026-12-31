@@ -84,6 +84,8 @@ monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/
 
 # This crate's own test build: its sidecars name the test-folders library, and a build of them carries no feature.
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 monochromatic-disposable-test-folders = { path = "../../disposable-test-folders/core-rust", version = "=0.1.0-alpha.1" }
 
 # Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.

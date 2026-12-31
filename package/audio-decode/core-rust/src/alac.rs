@@ -122,16 +122,53 @@ impl Decoder {
         }
     }
 
-    /// One element header identifies a mono channel or stereo pair,
-    /// a partial packet,
-    /// any separately stored bytes,
-    /// and a raw PCM escape.
-    fn element(
-        &mut self,
+    /// What:
+    ///     Read the first audio element length without expanding any sample data.
+    /// Why:
+    ///     A Matroska packet can be shorter than the packet size in the cookie.
+    ///     Seeking and duration probes need the actual count before decoding.
+    ///     Full decoding verifies that all remaining channels agree with this count.
+    ///
+    /// # Errors
+    /// Returns malformed headers,
+    /// missing audio and unsupported syntax elements.
+    ///
+    /// In TypeScript,
+    /// `return firstAudioElement(packet).frames;`
+    pub fn packet_frames(
+        &self,
+        bytes: &[u8],
+    ) -> io::Result<u32> {
+        let mut bits = Bits::new(bytes)?;
+        loop {
+            let tag = bits.take(3)?;
+            match tag {
+                MONO | PAIR | LOW_FREQUENCY => {
+                    let (_, frames) = self.audio_header(&mut bits)?;
+                    return Ok(frames as u32);
+                }
+                DATA | FILL => skip_metadata(&mut bits, tag)?,
+                END => return Err(invalid("ALAC packet contains no audio")),
+                _ => {
+                    return Err(io::Error::new(
+                        io::ErrorKind::Unsupported,
+                        "Unsupported ALAC syntax element",
+                    ));
+                }
+            }
+        }
+    }
+
+    /// Regular ALAC packets use the cookie size except for a final partial packet.
+    pub(crate) fn max_packet_frames(&self) -> u32 {
+        return self.config.frames as u32;
+    }
+
+    /// Validate the audio flags and length identically in probes and full decoding.
+    fn audio_header(
+        &self,
         bits: &mut Bits<'_>,
-        destinations: &[usize],
-        output: &mut Vec<f32>,
-    ) -> io::Result<()> {
+    ) -> io::Result<(u32, usize)> {
         // Four instance bits, twelve reserved zero bits, then four flags.
         let header = bits.take(20)?;
         if header & 0xfff0 != 0 {
@@ -147,6 +184,20 @@ impl Decoder {
                 "ALAC frame count exceeds its configuration or is zero",
             ));
         }
+        return Ok((header, frames));
+    }
+
+    /// One element header identifies a mono channel or stereo pair,
+    /// a partial packet,
+    /// any separately stored bytes,
+    /// and a raw PCM escape.
+    fn element(
+        &mut self,
+        bits: &mut Bits<'_>,
+        destinations: &[usize],
+        output: &mut Vec<f32>,
+    ) -> io::Result<()> {
+        let (header, frames) = self.audio_header(bits)?;
         let channels = self.config.layout.len();
         // Cookie bounds guarantee that frames * channels fits even on 32-bit players.
         if output.is_empty() {

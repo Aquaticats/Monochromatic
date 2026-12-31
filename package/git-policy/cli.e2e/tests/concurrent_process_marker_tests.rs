@@ -11,6 +11,8 @@
 //! // marker_cases.json rows through pathExists, readOptionalText and waitForMarker
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the marker fixture helpers.
 /// What:
 ///     Materialization,

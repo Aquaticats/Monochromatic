@@ -1,5 +1,7 @@
 //! Native-font geometry tests for mixed-script source rather than terminal cells.
 
+use monochromatic_empty_home as _;
+
 /// Rasterization uses the same shaped rows and font faces.
 use ide_app::{
     code_colors::CodeColors,

@@ -469,6 +469,7 @@ dependencies = [
  "hyper-rustls",
  "hyper-util",
  "libc",
+ "monochromatic-empty-home",
  "monochromatic-speed-comparison-in-turns",
  "rustls",
  "serde_json",
@@ -478,6 +479,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-speed-comparison-in-turns"

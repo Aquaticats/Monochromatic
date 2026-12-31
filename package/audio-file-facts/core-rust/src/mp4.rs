@@ -8,6 +8,10 @@
 mod body;
 #[path = "mp4_chapters.rs"]
 mod chapters;
+#[path = "mp4_mpeg.rs"]
+mod mpeg;
+#[path = "mp4_other_descriptions.rs"]
+mod other;
 #[path = "mp4_tags.rs"]
 mod tags;
 #[cfg(test)]
@@ -75,15 +79,32 @@ fn duration(header: &[u8]) -> io::Result<Option<f64>> {
     return Ok((ticks != u64::MAX).then_some(ticks as f64 / f64::from(rate)));
 }
 
-fn sound(
+fn sound<R: Read + Seek>(
     facts: &mut AudioFileFacts,
     description: &[u8],
+    source: &mut R,
+    table: &Body<'_>,
+    data: Option<&Range<u64>>,
 ) -> io::Result<Option<&'static str>> {
     match Description::parse(description) {
         Ok(info) => {
             facts.sample_rate = Some(info.rate);
             facts.channels = Some(usize::from(info.channels));
             return Ok(Some(match info.codec {
+                Codec::MpegAudio if description.get(12..16) == Some(b".mp3") => "MP3",
+                Codec::MpegAudio => mpeg::mpeg_name(source, table, data)?,
+                Codec::Flac(stream) => {
+                    facts.bits_per_sample = Some(u32::from(stream.bits_per_sample));
+                    "FLAC"
+                }
+                Codec::Pcm(layout) => {
+                    let bits = layout.bits();
+                    facts.bits_per_sample = Some(bits);
+                    facts.float_bits = layout.floating();
+                    facts.sound_bit_rate_bps =
+                        Some(u64::from(info.rate) * u64::from(info.channels) * u64::from(bits));
+                    "PCM"
+                }
                 Codec::Opus => "Opus",
                 Codec::Aac | Codec::HeAac => "AAC",
                 Codec::Alac => {
@@ -97,18 +118,7 @@ fn sound(
         Err(error) if error.kind() == io::ErrorKind::Unsupported => {}
         Err(error) => return Err(error),
     }
-    // An unrecognized codec can still describe its channels and rate
-    // in the base QuickTime AudioSampleEntry.
-    let Some(entry) = description.get(16..) else {
-        return Ok(None);
-    };
-    if entry.len() >= 28 {
-        let channels = u16::from_be_bytes(field(entry, 16)?);
-        let rate = word(entry, 24)? >> 16;
-        facts.channels = (channels != 0).then_some(usize::from(channels));
-        facts.sample_rate = (rate != 0).then_some(rate);
-    }
-    return Ok(None);
+    return other::read(facts, description);
 }
 
 fn user_data<R: Read + Seek>(
@@ -172,7 +182,13 @@ fn movie<R: Read + Seek>(
                             && let Some(table) = info.child(source, b"stbl")?
                             && let Some(stsd) = table.child(source, b"stsd")?
                         {
-                            codec = sound(facts, &stsd.data(source, MAX_TAG_TEXT_BYTES)?)?;
+                            codec = sound(
+                                facts,
+                                &stsd.data(source, MAX_TAG_TEXT_BYTES)?,
+                                source,
+                                &table,
+                                data.as_ref(),
+                            )?;
                         }
                         if let Some(tags) = track.child(source, b"udta")? {
                             user_data(source, tags, facts)?;
@@ -225,9 +241,14 @@ fn movie<R: Read + Seek>(
 /// of the media data.
 /// Skip payloads by their validated absolute extents.
 pub(crate) fn read<R: Read + Seek>(
-    source: &mut R,
+    input: &mut R,
     extension: Option<&str>,
 ) -> io::Result<AudioFileFacts> {
+    let origin = input.stream_position()?;
+    let source = &mut body::Relative {
+        source: input,
+        origin,
+    };
     let end = source.seek(SeekFrom::End(0))?;
     let mut root = Body::File(0..end);
     if !matches!(root.next(source)?,Some((name,_)) if &name==b"ftyp") {

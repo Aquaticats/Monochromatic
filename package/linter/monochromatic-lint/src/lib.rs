@@ -9,6 +9,10 @@
 //! // Internal implementation entry imported by the executable and tests.
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  The configuration-value merge module,
 ///  visible to artifact and fuzz consumers.

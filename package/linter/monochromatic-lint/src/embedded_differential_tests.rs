@@ -19,6 +19,8 @@
 //! // for (const input of inputs) expect(fixSource(input)).toEqual(parse(spawnSync(binary, args, { cwd, input })));
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import child-process control and native paths.
 use std::{
     ffi::OsString,

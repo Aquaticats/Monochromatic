@@ -149,14 +149,6 @@ pub(super) fn read_header(
         // The loop condition guarantees that the header fits within the RIFF boundary.
         let payload = position + CHUNK_HEADER;
         let finish = advance(payload, u64::from(size))?;
-        // A held file must start playing without reading footer metadata. If the
-        // audio is followed by more chunks, let the existing player probe that layout.
-        if !inspect_footer && &name == b"data" && end.saturating_sub(finish) > u64::from(size & 1) {
-            return Err(Error::new(
-                ErrorKind::Unsupported,
-                "WAVE requires a footer probe",
-            ));
-        }
         if finish > end {
             // FFmpeg trusts a sized data chunk when the outer size is short. Check the
             // physical end only on this path, as in the documented divertimenti sample.
@@ -185,6 +177,11 @@ pub(super) fn read_header(
                     ));
                 }
                 audio = Some((payload, u64::from(size)));
+                // Playback can begin as soon as the format and data range are known.
+                // A following LIST or ID3 chunk is metadata, outside the sample region.
+                if !inspect_footer && description.is_some() {
+                    break;
+                }
             }
             // Preserve the previous player's complete-block duration even when a fact
             // chunk names fewer samples. The final coded block still contains audible PCM.
@@ -207,7 +204,10 @@ pub(super) fn read_header(
         ));
     };
     let width = u64::from(format.frame_bytes);
-    if !length.is_multiple_of(width) {
+    // The old player reads complete PCM frames in a recording ending mid-frame.
+    // The ten-channel desktop read-ahead control ends with 32 spare bytes.
+    // Never deliver part of a frame or a truncated predictor block.
+    if !length.is_multiple_of(width) && (length < width || format.frames_per_block() != 1) {
         return Err(Error::new(
             ErrorKind::InvalidData,
             "partial frame at end of WAVE data",

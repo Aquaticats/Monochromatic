@@ -72,7 +72,6 @@ truepeak-core = { path = "../../truepeak-core", features = ["service", "fingerpr
 
 # The shared Rust packet decoder also supplies the samples for peak measurements.
 monochromatic-audio-decode = { path = "../../../audio-decode/core-rust", version = "=0.1.0" }
-symphonia = { workspace = true, features = ["all"] }
 
 # AAudio output (raw ndk::audio, the chosen output backend): pure-Rust FFI to the
 # NDK audio C API, no C/C++ build; links the sysroot libaaudio via #[link]. The
@@ -100,7 +99,6 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 monochromatic-waiting-in-tests = { path = "../../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
 monochromatic-audio-decode = { path = "../../../audio-decode/core-rust", version = "=0.1.0" }
 ringbuf = { workspace = true }
-symphonia = { workspace = true, features = ["all"] }
 
 # UniFFI's Kotlin JNI generator: build.rs calls it to write the JNI scaffolding into OUT_DIR
 # from this crate's UniFFI-exporting dependencies (search-core behind its `uniffi` feature).
@@ -130,7 +128,6 @@ libc = ">=0.2.192"
 ndk = ">=0.9"
 paranoid-android = ">=0.2.2"
 ringbuf = ">=0.6.1"
-symphonia = { git = "https://github.com/Aquaticat/Symphonia", rev = "bf59f2eeb47fe2271f881ff28a7eb8f1fa32bcc1" }
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"
 uniffi-bindgen-kotlin-jni = { git = "https://github.com/mozilla/uniffi-rs", rev = "3c41e07ccb2e576b955ef0a3b5db4e652844b51c" }

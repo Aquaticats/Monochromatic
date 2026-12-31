@@ -2,6 +2,8 @@
 //! Direct calls exercise this reader even while a fallback remains available.
 
 use super::read;
+#[path = "../../../audio-decode/core-rust/src/mp4_audio_fixture_tests.rs"]
+mod iso;
 use crate::{
     AudioFileFacts,
     invented_container_builders::{
@@ -23,6 +25,124 @@ const HEAD: usize = size_of::<[u32; 2]>();
 
 fn facts(bytes: &[u8]) -> AudioFileFacts {
     return read(&mut Cursor::new(bytes), Some("m4a")).expect("valid MP4");
+}
+
+/// The dispatcher's cursor points to ftyp after reading the leading tag.
+/// Chunk addresses in the original file remain relative to that point.
+#[test]
+fn prepended_metadata_preserves_the_movie_audio_and_chapter_offsets() {
+    let audio = iso::cases()
+        .into_iter()
+        .find(|case| return case.name == "MP4 MP3")
+        .expect("MP4")
+        .bytes;
+    let chapters = chapter_movie(false);
+    let tagged = mp4_file();
+    let prefix = b"ID3\x04\0\0\0\0\0\0";
+    for file in [&audio, &chapters, &tagged] {
+        let original = facts(file);
+        let with_tag = [prefix.as_slice(), file].concat();
+        let mut source = Cursor::new(&with_tag);
+        source.set_position(prefix.len() as u64);
+        let result = read(&mut source, Some("m4a")).expect("after prefix");
+        assert_eq!(result.format_name, original.format_name);
+        assert_eq!(result.channels, original.channels);
+        assert_eq!(result.sample_rate, original.sample_rate);
+        assert_eq!(result.duration_secs, original.duration_secs);
+        assert_eq!(result.chapters.len(), original.chapters.len());
+        assert_eq!(result.tag_records.len(), original.tag_records.len());
+        if let Some(first) = result.chapters.first() {
+            assert_eq!(first.title.as_deref(), Some("First"));
+        }
+    }
+}
+
+#[test]
+fn codec_labels_survive_when_playback_does_not_support_the_sample_entry() {
+    let description = |tag: &[u8; 4], extra: &[u8]| {
+        let entry = iso::sound(tag, None, extra);
+        return [&[0, 0, 0, 0, 0, 0, 0, 1][..], &entry].concat();
+    };
+    for (kind, label) in [
+        (b"ac-3", "AC-3"),
+        (b"ima4", "IMA ADPCM"),
+        (b"alaw", "A-law"),
+        (b"ulaw", "mu-law"),
+    ] {
+        let mut result = AudioFileFacts::default();
+        let name = super::other::read(&mut result, &description(kind, &[])).expect("entry");
+        assert_eq!(name, Some(label));
+        assert_eq!(result.channels, Some(2));
+        assert_eq!(result.sample_rate, Some(48_000));
+    }
+    for (tag, bits, float) in [(b"ipcm", 24, false), (b"fpcm", 32, true)] {
+        let config = atom(b"pcmC", &[0, 0, 0, 0, 0, bits]);
+        let mut result = AudioFileFacts::default();
+        assert_eq!(
+            super::other::read(&mut result, &description(tag, &config)).expect("PCM"),
+            Some("PCM")
+        );
+        assert_eq!(result.bits_per_sample, Some(u32::from(bits)));
+        assert_eq!(result.float_bits, float);
+        assert_eq!(
+            result.sound_bit_rate_bps,
+            Some(48_000 * 2 * u64::from(bits))
+        );
+    }
+}
+
+#[test]
+fn quicktime_and_mp4_details_use_the_encoded_layout() {
+    for case in iso::cases() {
+        let found = facts(&case.bytes);
+        let (codec, depth) = match case.name {
+            "MOV AAC" => ("AAC", None),
+            "MOV MP3" | "MP4 MP3" => ("MP3", None),
+            "MP4 FLAC" => ("FLAC", Some(16)),
+            "MOV sowt" | "MOV twos" => ("PCM", Some(16)),
+            "MOV in24" => ("PCM", Some(24)),
+            "MOV fl32" => ("PCM", Some(32)),
+            _ => panic!("unexpected case"),
+        };
+        assert!(!case.source.is_empty());
+        assert_eq!(found.format_name, format!("{codec} in MP4"));
+        assert_eq!(found.sample_rate, Some(48_000));
+        assert_eq!(found.channels, Some(2));
+        assert_eq!(found.bits_per_sample, depth);
+        assert_eq!(found.float_bits, case.name == "MOV fl32");
+        if codec == "PCM" {
+            assert_eq!(
+                found.sound_bit_rate_bps,
+                depth.map(|bits| return u64::from(bits) * 48_000 * 2)
+            );
+        }
+    }
+}
+
+#[test]
+fn the_first_mpeg_header_disambiguates_the_shared_audio_object_type() {
+    let mut bytes = iso::cases()
+        .into_iter()
+        .find(|case| return case.name == "MP4 MP3")
+        .expect("MP4")
+        .bytes;
+    let media = bytes
+        .windows(4)
+        .position(|part| return part == b"mdat")
+        .expect("audio data")
+        + 4;
+    // Both MPEG-1 tracks use object type 0x6b. Swap only the first header.
+    let layer2 = include_bytes!("../../../music-player/desktop-app/fixture/tone.mp2");
+    bytes[media..media + 4].copy_from_slice(&layer2[..4]);
+    assert_eq!(facts(&bytes).format_name, "MP2 in MP4");
+    // A chunk offset pointing at the movie header must never be followed.
+    let offset = bytes
+        .windows(4)
+        .position(|part| return part == b"stco")
+        .expect("chunk table")
+        + 12;
+    bytes[offset..offset + 4].fill(0);
+    assert_eq!(facts(&bytes).format_name, "MPEG audio in MP4");
 }
 
 fn words(

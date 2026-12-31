@@ -3,5 +3,12 @@
 version = 4
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-speed-comparison-in-turns"
 version = "0.1.0-alpha.1"
+dependencies = [
+ "monochromatic-empty-home",
+]

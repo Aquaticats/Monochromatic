@@ -9,6 +9,8 @@
 //! // it('refuses at once and never waits when another process holds the claim', async () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the campaign lock entry point and claim prefix.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_files_lock::{
     CAMPAIGN_CLAIM_PREFIX,

@@ -45,6 +45,10 @@
 //! export * from './offering_to_every_shell';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Writes lines for the person or for the log of the system.
 pub mod lines_for_a_person;
 

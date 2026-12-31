@@ -16,6 +16,8 @@
 //! // tests/tool_command_runner.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod tool_version_fixtures;
 
 /// Import the runner and its result under test.

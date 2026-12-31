@@ -16,6 +16,10 @@
 //! node e2e/forced-act-guest.ts <step> [--name <guest>] [--log-dir <dir>] ...
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the runner that starts each child command through the shared supervisor.
 ///
 /// What:

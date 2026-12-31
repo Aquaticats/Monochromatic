@@ -17,6 +17,8 @@
 //! // tests/starships-git-status-segment-text.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the file functions.
 /// What:
 /// `fs` is the standard library part that writes files and removes a working-tree file.

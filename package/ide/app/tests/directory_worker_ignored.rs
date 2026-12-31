@@ -2,6 +2,8 @@
 //!  from the project's own rule files,
 //!  and a changed rule file reaches the rows.
 
+use monochromatic_empty_home as _;
+
 /// Disposable fixture directories,
 ///  in memory when the system has one.
 mod memory_fixture;

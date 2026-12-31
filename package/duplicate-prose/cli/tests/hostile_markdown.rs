@@ -9,6 +9,8 @@
 //! // hostile-markdown.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the public passage extractor.
 /// What:
 ///     `passages_of_markdown` turns one Markdown text into its passages.

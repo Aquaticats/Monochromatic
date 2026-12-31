@@ -13,6 +13,8 @@
 //!  in `tests/`,
 //!  not in this folder.
 
+use monochromatic_empty_home as _;
+
 /// Imports ordinary filesystem operations for isolated fixtures.
 use std::fs;
 /// Imports the absolute path type for disposable fixtures.

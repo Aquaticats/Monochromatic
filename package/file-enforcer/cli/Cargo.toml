@@ -59,6 +59,8 @@ monochromatic-browserslist = { path = "../../browserslist/core-rust", version = 
 monochromatic-xml-edit = { path = "../../xml-edit/core-rust", version = "=0.1.2" }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Disposable worktrees and runtime directories for the binary tests.
 tempfile = { workspace = true }
 # Reads the child process id from the server's reply and stops stray servers.

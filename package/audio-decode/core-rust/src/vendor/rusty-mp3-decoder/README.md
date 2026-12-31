@@ -50,3 +50,12 @@ Layer II uses the same AArch64 synthesis path as Layer III.
 Layer I has only twelve subband samples per packet and uses the shorter block interface.
 The upstream decoder tests including Layer I and II passed on Ryzen.
 The owner has not reviewed this revision.
+
+## Layer I synthesis, 2026-12-31T09:51:46-05:00
+
+Codex changed [Layer I](src/layer12.rs) to visit only subbands with allocated codes.
+[The synthesis filter bank](src/decode/synthesis.rs) keeps its circular history between packets
+and applies the factored transform in four time slots at a time on x86-64 and AArch64.
+The original twelve-slot block function remains the comparison for both mono and stereo.
+The imported decoder tests passed on Ryzen and compiled for Android AArch64.
+The owner has not reviewed this revision.

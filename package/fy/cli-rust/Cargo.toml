@@ -32,6 +32,8 @@ sha2 = { workspace = true }
 toml = { workspace = true }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Waits for a timed program and reads its processor time (tests/how_fast_a_plain_word_call_is.rs).
 libc = { workspace = true }
 monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }

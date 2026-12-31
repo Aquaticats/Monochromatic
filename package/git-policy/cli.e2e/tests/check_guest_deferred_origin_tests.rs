@@ -13,6 +13,8 @@
 //! for (const testCase of cases) expect(runCase(testCase)).toEqual(testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the shared support module.
 /// What:
 ///     It creates one disposable case and builds the actual JSON record

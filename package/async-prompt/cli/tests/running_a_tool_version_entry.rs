@@ -9,6 +9,8 @@
 //! a command and an output pattern,
 //! and that a prompt never installs a toolchain or shows a failed child's output.
 
+use monochromatic_empty_home as _;
+
 mod tool_version_entry_fixtures;
 
 /// Import the file functions.

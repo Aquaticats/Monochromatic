@@ -7,6 +7,8 @@
 //! while the version comes from two commands tried in order,
 //! and each source needs its own disposable fixture.
 
+use monochromatic_empty_home as _;
+
 mod c_gradle_terraform_package_fixtures;
 
 use std::fs;

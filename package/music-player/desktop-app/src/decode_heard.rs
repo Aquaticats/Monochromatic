@@ -19,6 +19,8 @@ use super::{
 };
 /// The app's error type.
 use crate::error::PlayerError;
+/// A complete lookahead window keeps the next priming read off the sound path.
+use monochromatic_audio_decode::source::REPLAY_BYTES;
 /// The held file,
 /// the size of its pieces and how ready it is.
 use monochromatic_file_read_ahead::{
@@ -29,19 +31,6 @@ use monochromatic_file_read_ahead::{
 };
 /// The path type that is borrowed.
 use std::path::Path;
-/// Import the settings of symphonia's stream.
-/// What:
-///     `symphonia` is the Rust audio decoding library this player is built on.
-///     A `MediaSourceStream` is the buffered stream it decodes from,
-///     and `MediaSourceStreamOptions` holds the size of that buffer.
-/// Why:
-///     How far ahead the bytes must be held follows from how much the decoder takes at once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StreamOptions } from "symphonia/io";
-/// ```
-use symphonia::core::io::MediaSourceStreamOptions;
 
 /// Opens the track that is heard from its held file,
 /// which reads ahead of the place.
@@ -80,7 +69,7 @@ fn open_heard_with_reader(
     // `inner` is the decoder over the held bytes; `?` hands its error on.
     let inner = open_from(
         path,
-        super::recognise::no_look_at_the_end(Box::new(crate::read_ahead::HeldMedia(reader))),
+        Box::new(crate::read_ahead::HeldMedia(reader)),
         Some(&held),
     )?;
     // `Box::new(...)` puts the record on the heap; `Ok(...)` is the success variant.
@@ -128,9 +117,9 @@ impl Source for HeardSource {
     /// the sound plays on from the output's buffer and then has a gap,
     /// and keys wait meanwhile.
     fn readiness(&self) -> Readiness {
-        // What:     `buffer_len` is the size of the buffer symphonia reads a stream through (64 KiB);
-        //           `default()` builds the settings `open_from` uses.
-        let buffer = MediaSourceStreamOptions::default().buffer_len;
+        // Keep the same lookahead used before the migration. An entire
+        // read-ahead piece would pause the song while the current piece still plays.
+        let buffer = REPLAY_BYTES;
         // What:     `try_from` narrows a `u64` to `usize`; `unwrap_or` takes the largest number when it does not fit.
         let packet = usize::try_from(self.inner.largest_packet_bytes()).unwrap_or(usize::MAX);
         // What:     `clamp(low, high)` keeps a number inside two bounds.

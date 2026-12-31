@@ -1,6 +1,8 @@
 //! The vertical mapping between pixels and source lines,
 //!  without fonts or a window.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Import the production mapping through the library's public interface.
 /// Why:

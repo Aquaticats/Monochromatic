@@ -81,6 +81,26 @@ pub fn header<R: Read + Seek>(
     }));
 }
 
+/// At a complete top-level box boundary the remaining bytes may be a tag.
+/// Ask the shared tag reader only after the ordinary box parser rejects them.
+/// Nested boxes and required media payloads retain their strict bounds.
+pub(super) fn next_box<R: Read + Seek>(
+    input: &mut R,
+    at: u64,
+    limit: &mut u64,
+) -> io::Result<Option<Header>> {
+    let result = header(input, at, *limit);
+    if let Err(error) = &result
+        && error.kind() == io::ErrorKind::InvalidData
+        && *limit != u64::MAX
+        && crate::prefix::trailing_start(input, at, *limit)? == at
+    {
+        *limit = at;
+        return Ok(None);
+    }
+    return result;
+}
+
 /// Read a metadata payload only after bounding its physical and retained size.
 /// This also works with an incompletely downloaded source.
 pub(super) fn append<R: Read>(
@@ -124,7 +144,7 @@ pub(super) fn locate<R: Read + Seek>(
     allowance: usize,
     tail_available: bool,
 ) -> io::Result<Movie> {
-    let limit = if tail_available {
+    let mut limit = if tail_available {
         input.seek(SeekFrom::End(0))?
     } else {
         u64::MAX
@@ -134,7 +154,7 @@ pub(super) fn locate<R: Read + Seek>(
     let mut media = None;
     let mut indices = Vec::new();
     let mut available = allowance;
-    while let Some(item) = header(input, at, limit)? {
+    while let Some(item) = next_box(input, at, &mut limit)? {
         if at == start && &item.kind != b"ftyp" {
             return Err(unsupported("MP4 file type must come first"));
         }
@@ -182,3 +202,7 @@ pub(super) fn locate<R: Read + Seek>(
         indices,
     });
 }
+
+#[cfg(test)]
+#[path = "mp4_trailer_tests.rs"]
+mod trailer_tests;

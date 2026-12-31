@@ -3,6 +3,10 @@
 //! "this folder" or "no folder" goes out,
 //! and no disk is read.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     `Path` is a borrowed view of a file path,
 ///     the sibling of the owned `PathBuf`.

@@ -296,7 +296,7 @@ class PeakSweepWorkerTest {
         // ```
         val uri: Uri = tracks.first().uri.toUri()
 
-        // What:     `val first: SweepOutcome = runBlocking { measureAndCache(context, uri) }`
+        // What:     `val first: SweepOutcome = runBlocking { ... }`
         //           declares a read-only local `first` of type `SweepOutcome` (an enum with values
         //           `CACHED`, `MEASURED`, `UNFINGERPRINTABLE`, `FAILED`). `runBlocking { ... }` runs
         //           the async block and waits; inside, `measureAndCache(context, uri)` is the async
@@ -308,9 +308,16 @@ class PeakSweepWorkerTest {
         //
         // In TS you'd write (pseudocode):
         // ```ts
+        // await TruePeakGain.registerViews(context, tracks);
         // const first: SweepOutcome = await measureAndCache(context, uri);
         // ```
-        val first: SweepOutcome = runBlocking { measureAndCache(context, uri) }
+        val first: SweepOutcome = runBlocking {
+            // BackgroundSweepRun and PreparedSweep register the indexed library
+            // before measuring. This lets a fresh cache identify the unit whose
+            // files it may store. Opening a descriptor alone cannot prove that.
+            TruePeakGain.registerViews(context, tracks)
+            measureAndCache(context, uri)
+        }
         // What:     `assertTrue(message, condition)` fails the test unless `condition` is `true`.
         //           The `message` here is a Kotlin STRING TEMPLATE: `"... was $first"`. Inside a
         //           double-quoted string, `$first` is interpolation: it inserts the runtime value of

@@ -11,6 +11,18 @@ use super::reading_turns::{
     ReadingTurns,
     Turn,
 };
+/// Import the trait a byte source of the decoder library implements.
+/// What:
+///     `symphonia` is the pure Rust audio decoding library the player decodes with;
+///     `MediaSource` is its interface for something bytes can be read and sought in.
+/// Why:
+///     The wrapper must be accepted wherever a file is.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { RandomAccessSource } from './decoder-library';
+/// ```
+use monochromatic_audio_decode::source::MediaSource;
 /// Import per-thread storage.
 /// What:
 ///     `RefCell` lets a value be changed through a shared handle,
@@ -31,18 +43,6 @@ use std::io::{
 };
 /// Import shared ownership.
 use std::sync::Arc;
-/// Import the trait a byte source of the decoder library implements.
-/// What:
-///     `symphonia` is the pure Rust audio decoding library the player decodes with;
-///     `MediaSource` is its interface for something bytes can be read and sought in.
-/// Why:
-///     The wrapper must be accepted wherever a file is.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { RandomAccessSource } from './decoder-library';
-/// ```
-use symphonia::core::io::MediaSource;
 
 /// What a measuring thread waits for.
 #[derive(Clone)]

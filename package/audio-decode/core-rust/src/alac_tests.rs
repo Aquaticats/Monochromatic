@@ -134,6 +134,12 @@ fn uncompressed_stereo_preserves_every_depth_and_rejects_truncated_packets() {
             packet.put(u32::from(depth), value);
         }
         let bytes = packet.finish();
+        assert_eq!(
+            decoder
+                .packet_frames(&bytes)
+                .expect("partial audio element"),
+            2
+        );
         for end in 0..bytes.len() {
             assert!(decoder.decode(&bytes[..end]).is_err());
         }
@@ -192,7 +198,12 @@ fn skips_aligned_extended_data_and_fill_elements() {
     packet.audio(MONO, true, 0, None);
     packet.put(16, 0x4000);
     let mut decoder = Decoder::open(&cookie(16, 1, 1)).expect("decoder");
-    assert_eq!(decoder.decode(&packet.finish()).expect("metadata"), [0.5]);
+    let bytes = packet.finish();
+    assert_eq!(
+        decoder.packet_frames(&bytes).expect("metadata then audio"),
+        1
+    );
+    assert_eq!(decoder.decode(&bytes).expect("metadata"), [0.5]);
 }
 
 #[test]

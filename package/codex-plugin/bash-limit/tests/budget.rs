@@ -1,5 +1,7 @@
 //! The same native executable must accept a changed user unit and refuse a stale or invalid one.
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// `mod` includes the fixture module and `use` imports standard-library names.
 /// Why:

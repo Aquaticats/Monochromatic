@@ -15,6 +15,8 @@
 //! // describe('monochromatic-browserslist', () => { /* spawnSync the built program */ });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the trait that gives the base64 codec its `encode` method.
 /// What:
 ///     `base64` is a library that writes bytes as letters and digits and back.

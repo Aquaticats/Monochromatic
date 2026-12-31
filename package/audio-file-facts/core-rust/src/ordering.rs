@@ -57,6 +57,17 @@ const OTHER_HEADING: &str = "Other tags";
 /// once,
 /// and drops the raw tags.
 pub(crate) fn finalize_facts(facts: &mut AudioFileFacts) {
+    // A cue-sheet lead-out marker is a boundary rather than a playable chapter.
+    facts.chapters.retain(|chapter| {
+        return chapter.start_secs.is_finite()
+            && chapter.start_secs >= 0.0
+            && facts.duration_secs.is_none_or(|duration| {
+                return duration - chapter.start_secs >= crate::chapter_facts::MIN_SOUND_LEFT_SECS;
+            });
+    });
+    facts
+        .chapters
+        .sort_by(|a, b| return a.start_secs.total_cmp(&b.start_secs));
     let gathered = gather_tags(&facts.tag_records);
     let mut file_rows = picture_rows(&facts.pictures);
     file_rows.extend(gathered.file_tags.rows_in_order(FILE_ORDER));

@@ -1,5 +1,7 @@
 //! Selected-directory search narrows the fixed project rather than creating an unrestricted second root.
 
+use monochromatic_empty_home as _;
+
 /// Disposable fixture directories,
 ///  in memory when the system has one.
 mod memory_fixture;

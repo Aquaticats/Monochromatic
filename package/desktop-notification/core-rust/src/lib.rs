@@ -25,6 +25,10 @@
 //! then the one of this system (`linux`,
 //! `macos` or `windows`).
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What is the same on every system.
 mod what_every_system_shares;
 

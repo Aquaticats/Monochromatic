@@ -11,6 +11,10 @@
 //! node e2e/zfs-step-21-guest.ts <step> [--name <guest>] [--log-dir <dir>] [--backend <kind>]
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the shared production runner and terminal reporter.
 /// What:
 ///  `SupervisorProgramRunner` starts bounded child process groups through the shared supervisor;

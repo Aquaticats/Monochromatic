@@ -38,13 +38,13 @@ fn embedded_text_is_the_notices_or_the_note_about_them() {
 }
 
 // What:     When the build embedded the release notices, they name the crates the release depends on.
-// Why:      A positive control on content: Slint, symphonia and twox-hash are compiled into every desktop binary.
+// Why:      A positive control on content: Slint, opus1 and twox-hash are compiled into every desktop binary.
 #[test]
 fn release_notices_name_known_crates() {
     if !NOTICES.contains("Rust crates under") {
         return;
     }
-    for name in ["\nslint ", "\nsymphonia ", "\ntwox-hash ", "\naes-gcm "] {
+    for name in ["\nslint ", "\nopus1 ", "\ntwox-hash ", "\naes-gcm "] {
         assert!(NOTICES.contains(name), "the notices do not name{name}");
     }
 }
@@ -200,6 +200,14 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
         );
     }
     for (from, to) in [
+        (
+            package.join("../../audio-file-facts/core-rust/NOTICE.md"),
+            fixture_repository.join("package/audio-file-facts/core-rust/NOTICE.md"),
+        ),
+        (
+            package.join("../../audio-file-facts/core-rust/LICENSES/MPL-2.0.txt"),
+            fixture_repository.join("package/audio-file-facts/core-rust/LICENSES/MPL-2.0.txt"),
+        ),
         (
             package.join("../../audio-decode/core-rust/NOTICE.md"),
             fixture_repository.join("package/audio-decode/core-rust/NOTICE.md"),
@@ -360,6 +368,12 @@ fn the_notices_script_finds_its_files_under_a_path_with_a_space() {
         "no fixture path is percent-encoded: {stderr}"
     );
     let generated = notice_result.expect("the notices are written");
+    assert!(generated.contains("src/tag_dictionary.rs"));
+    let mpl = std::fs::read_to_string(
+        package.join("../../audio-file-facts/core-rust/LICENSES/MPL-2.0.txt"),
+    )
+    .expect("MPL text");
+    assert!(generated.contains(mpl.trim()));
     assert!(generated.contains("libavformat/flacdec.c"));
     assert!(generated.contains("libavformat/oggdec.c"));
     for grant in grants {

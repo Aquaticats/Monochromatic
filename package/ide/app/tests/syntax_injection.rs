@@ -6,6 +6,8 @@
 //!  or not at all,
 //!  when its companion grammar is absent.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `mod syntax_support;` compiles the sibling file `syntax_support/mod.rs` into this
 ///       test program as a module named `syntax_support`.

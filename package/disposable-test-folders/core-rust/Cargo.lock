@@ -13,8 +13,13 @@ name = "monochromatic-disposable-test-folders"
 version = "0.1.0-alpha.1"
 dependencies = [
  "libc",
+ "monochromatic-empty-home",
  "tokio",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "pin-project-lite"

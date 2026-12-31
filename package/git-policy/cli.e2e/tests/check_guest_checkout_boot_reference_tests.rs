@@ -7,6 +7,8 @@
 //!  logs,
 //!  output and rejected inputs while no guest runs.
 
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_checkout_boot_support/check_guest_checkout_boot_fixture_support.rs"]
 mod check_guest_checkout_boot_fixture_support;
 #[path = "check_guest_checkout_boot_support/check_guest_checkout_boot_module_data_support.rs"]

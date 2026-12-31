@@ -4,6 +4,7 @@
 //! The tests request the same audible frames from each arm.
 
 use super::Case;
+use crate::previous_clock::ticks_from_frames;
 use std::io::Cursor;
 use symphonia::core::{
     codecs::audio::{
@@ -24,7 +25,6 @@ use symphonia::core::{
     },
 };
 use truepeak_core::TruePeakMeter;
-use truepeak_core::held_container::ticks_from_frames;
 
 /// What:
 ///     Open the real in-memory input with the same probe,
@@ -47,12 +47,12 @@ pub(super) struct Previous<'a> {
     /// Convert requested output frames to the container's tick units.
     time_base: Option<TimeBase>,
     /// Interleaving and measured encoder delay for this recording.
-    case: &'a Case,
+    case: &'a Case<'a>,
 }
 
 impl<'a> Previous<'a> {
     /// Start a new player with no cached handles or decoder state.
-    pub(super) fn open(case: &'a Case) -> Self {
+    pub(super) fn open(case: &'a Case<'a>) -> Self {
         let stream = MediaSourceStream::new(Box::new(Cursor::new(case.bytes)), Default::default());
         let source = symphonia::default::get_probe()
             .probe(&Hint::new(), stream, Default::default(), Default::default())

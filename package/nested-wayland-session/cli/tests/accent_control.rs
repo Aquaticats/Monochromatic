@@ -1,5 +1,7 @@
 //! The `accent-color` control verb against a real portal and a client that reads it like Slint.
 
+use monochromatic_empty_home as _;
+
 use std::sync::Arc;
 
 use nested_wayland_session::bus_test_client::{

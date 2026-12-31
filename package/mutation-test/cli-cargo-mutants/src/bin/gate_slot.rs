@@ -10,6 +10,10 @@
 //! // bin/gate-slot.ts: parse args with clap, run the command in a slot, exit with its status.
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the clap parser trait used to read the typed option fields.
 use clap::Parser;
 /// Import the option parser pieces shared with the library tests.

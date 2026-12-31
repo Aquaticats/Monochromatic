@@ -1,5 +1,7 @@
 //! The container test script builds its image through the shared image builder.
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// The text of the script that builds the image of the container tests and runs them.
 /// Why:

@@ -7,6 +7,8 @@
 //! describe('DashedLine', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// The line under test.
 ///
 /// In TS you'd write (pseudocode):

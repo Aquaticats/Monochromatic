@@ -106,10 +106,15 @@ fn original_rate_layout_video_and_first_chunk_survive_the_shared_route() {
                 panic!("unexpected fallback for {name}");
             };
             let claimed = match track.as_ref() {
+                Track::OggFlac(_) => name.ends_with(".oga"),
                 Track::OggVorbis(_) => name.ends_with(".ogg"),
+                Track::Elementary(_) => [".aac", ".mp1", ".mp2"]
+                    .iter()
+                    .any(|suffix| return name.ends_with(suffix)),
                 Track::Mp3(_) => name.ends_with(".mp3"),
                 Track::Matroska(_) => matches!(name, "first-sound.mkv" | "seek.mka"),
                 Track::Mp4(_) => name.ends_with(".mp4"),
+                Track::Caf(_) => name.ends_with(".caf"),
                 Track::Aiff(_) => name.ends_with(".aiff"),
                 Track::Wave(_) => name.ends_with(".wav"),
                 Track::Flac(_) => name.ends_with(".flac"),
@@ -197,4 +202,22 @@ fn unknown_mp4_codec_preserves_the_input_for_other_readers() {
     };
     assert_eq!(source.position(), 0);
     assert_eq!(source.into_inner(), &bytes);
+}
+
+/// A prefix can belong to a different format.
+/// A rejected candidate must not
+/// consume that prefix or the bytes preceding an embedded stream.
+#[test]
+fn tagged_and_padded_unknown_files_return_to_the_original_position() {
+    let outside = b"outer";
+    let tag = b"ID3\x04\x00\x00\x00\x00\x00\x00";
+    let data = [outside.as_slice(), tag, &[0; 16], b"other bytes"].concat();
+    let mut input = Cursor::new(&data);
+    input.set_position(outside.len() as u64);
+    let Opened::Other(returned) = Opened::open(input, Access::Complete).expect("read candidate")
+    else {
+        panic!("unrelated media")
+    };
+    assert_eq!(returned.position(), outside.len() as u64);
+    assert_eq!(*returned.into_inner(), data);
 }

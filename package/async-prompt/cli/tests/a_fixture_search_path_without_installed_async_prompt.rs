@@ -5,6 +5,8 @@
 //! Why:
 //! The missing-program tests must behave the same whether or not the machine has `async-prompt` installed.
 
+use monochromatic_empty_home as _;
+
 /// Import the bash hook fixture.
 /// What:
 /// `bash_hook_fixtures::BashHookScratch` makes disposable folders,

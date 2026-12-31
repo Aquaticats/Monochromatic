@@ -1,5 +1,7 @@
 //! Match rectangles come from the shaped rows used by selection and never change shaping.
 
+use monochromatic_empty_home as _;
+
 /// Canonical source,
 ///  the production matcher,
 ///  and the production geometry path.

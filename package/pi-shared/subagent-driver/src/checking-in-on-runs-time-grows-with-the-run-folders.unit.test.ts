@@ -69,6 +69,17 @@ using fixture = usingTempDirectorySync({ prefix: 'subagent-driver-growth-', },);
 const RUN_NAME = 'copy-route';
 
 /**
+ Times one timing walks the process table.
+
+ The measurement doubles its size until one timing takes a millisecond. One walk over 2,000 processes takes a tenth of
+ that, so the table grew to 64,000 processes, which no longer fit into the processor's cache: on a GitHub machine that
+ ran other tests beside it the same walk then measured 3.16 and 3.69 per doubling (run 52988567617), over the bound for a
+ walk that takes each process once. Walking a small table often reaches the millisecond without growing it: seven runs on
+ 2026-12-31 measured 1.86 to 2.07, and a walk that searches the whole table for each parent 3.77 and 4.61.
+ */
+const WALKS_IN_ONE_TIMING = 40;
+
+/**
  Prints what one shape measured, so a passing run shows how far the ratio
  stands from the bound.
 
@@ -237,10 +248,12 @@ await describe({
             return table;
           },
           run: (table,) => {
-            expect(processesUnder({
-              table,
-              rootPid: 0,
-            },),).toHaveLength(table.length,);
+            for (let walk = 0; walk < WALKS_IN_ONE_TIMING; walk += 1) {
+              expect(processesUnder({
+                table,
+                rootPid: 0,
+              },),).toHaveLength(table.length,);
+            }
           },
           size: 2_000,
           maxRatio: MAX_GROWTH_PER_DOUBLING,

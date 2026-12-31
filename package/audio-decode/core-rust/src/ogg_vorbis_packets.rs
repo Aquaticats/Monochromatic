@@ -6,6 +6,7 @@
 //! but audio starts on a fresh page.
 
 use crate::ogg::page::{
+    PACKET_LIMIT,
     Page,
     Pages,
     invalid,
@@ -15,12 +16,6 @@ use std::io::{
     self,
     Read,
 };
-
-/// The existing player accepted up to 16 MiB per partial Ogg packet
-/// (Symphonia's symphonia-format-ogg/src/logical.rs LogicalStream::MAX_PACKET_LEN).
-/// Retain that bound across continuation pages,
-/// including artwork and setup tables.
-const PACKET_LIMIT: usize = 16 * 1024 * 1024;
 
 /// What:
 /// Append one packet fragment after checking the cumulative size.
@@ -35,9 +30,7 @@ fn append(
 ) -> io::Result<()> {
     // Partial cannot exceed PACKET_LIMIT and a page is at most 65,307 bytes.
     if partial.len() + fragment.len() > PACKET_LIMIT {
-        return Err(invalid(
-            "Vorbis packet exceeds the player's Ogg packet limit",
-        ));
+        return Err(invalid("packet exceeds the player's Ogg packet limit"));
     }
     partial.extend_from_slice(fragment);
     return Ok(());
@@ -51,14 +44,12 @@ fn append(
 /// including a zero after a whole number of 255-byte segments.
 /// In TypeScript,
 /// `return splitSegments(page, unfinishedPacket)`.
-pub(super) fn assemble(
+pub(crate) fn assemble(
     page: &Page,
     partial: &mut Vec<u8>,
 ) -> io::Result<Vec<Vec<u8>>> {
     if !page.laces.is_empty() && page.continued == partial.is_empty() {
-        return Err(invalid(
-            "Ogg Vorbis packet continuation has no matching prefix",
-        ));
+        return Err(invalid("Ogg packet continuation has no matching prefix"));
     }
     let mut packets = Vec::with_capacity(page.laces.len());
     let mut start = 0;
@@ -79,7 +70,7 @@ pub(super) fn assemble(
     }
     append(partial, &page.body[start..])?;
     if page.last && !partial.is_empty() {
-        return Err(invalid("Final Ogg Vorbis page ends inside a packet"));
+        return Err(invalid("final Ogg page ends inside a packet"));
     }
     return Ok(packets);
 }

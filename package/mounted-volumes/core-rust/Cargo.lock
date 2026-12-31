@@ -9,10 +9,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8cccbe505377e09edd634cc071be482879f2a2c6e8503a71693da34dba924308"
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-mounted-volumes"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "monochromatic-empty-home",
  "monochromatic-waiting-in-tests",
  "windows-sys",
 ]

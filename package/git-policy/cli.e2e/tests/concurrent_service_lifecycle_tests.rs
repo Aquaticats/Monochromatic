@@ -12,6 +12,8 @@
 //! // service-fixture lifecycle cases against the captured reference
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the shared test support modules.
 /// What:
 ///  `concurrent_service_support` provides short roots,

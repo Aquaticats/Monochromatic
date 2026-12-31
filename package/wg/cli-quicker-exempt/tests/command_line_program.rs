@@ -21,6 +21,8 @@
 //! // describe('wg-quicker-exempt', () => { /* spawnSync('bwrap', [...seal, program, ...args]) */ });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the file system calls.
 /// What:
 ///     `std` is the library that ships with Rust,

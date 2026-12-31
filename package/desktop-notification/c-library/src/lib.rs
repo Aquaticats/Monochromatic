@@ -27,6 +27,10 @@
 //! export { desktopNotificationStart, desktopNotificationStartWithdrawing, desktopNotificationTake, desktopNotificationFreeText };
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Writes the outcome of a post as lines of text.
 mod answer_text;
 /// The functions in the form C uses,

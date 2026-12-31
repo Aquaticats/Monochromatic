@@ -13,6 +13,8 @@
 //! scriptOf({ scripts, opens, closes });
 //! ```
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_e2e::check_guest_forced_act_script_source::check_arm_script_source;
 use git_policy_cli_e2e::check_guest_forced_act_script_source::check_helper_paths;
 use git_policy_cli_e2e::check_guest_forced_act_script_source::declared_path_of;

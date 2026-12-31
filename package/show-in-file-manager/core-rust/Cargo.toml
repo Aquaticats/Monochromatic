@@ -36,6 +36,8 @@ zruntime = { workspace = true, default-features = false, features = ["runtime", 
 futures-util = { workspace = true, default-features = false }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # The hang limit and the returns-while-held check every test waits under (package/waiting-in-tests/core-rust).
 monochromatic-waiting-in-tests = { path = "../../waiting-in-tests/core-rust", version = "=0.1.0-alpha.1" }
 

@@ -44,6 +44,8 @@ globset = { workspace = true }
 yaml-rust2 = { workspace = true, default-features = false }
 
 [dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
 # Loads fixtures/vectors.json, the executable form of the contract in the README.
 serde_json = { workspace = true }
 

@@ -9,6 +9,10 @@
 //! process.exit(runCli(process.argv));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// Runs the command line and ends the program with its exit code.
 /// Why:

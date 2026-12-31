@@ -3,6 +3,8 @@
 //!  replies keep their tags,
 //!  and shutdown joins cleanly.
 
+use monochromatic_empty_home as _;
+
 /// Reload correspondence supplies real content revisions for retagged requests.
 use ide_app::document::Document;
 /// Diagnostics name the documented query bound.

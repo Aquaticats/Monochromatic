@@ -14,6 +14,10 @@
 //! export { DataSource } from './source';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  The engine-facing entry points `resolve_browserslistrc` and `render_browserslistrc`.
 /// Why:

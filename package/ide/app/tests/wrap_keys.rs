@@ -10,6 +10,8 @@
 //! rows that fit exactly,
 //! and a wrapped line at the end of the file are covered.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `#[path = "..."]` names the file a module is read from;
 ///  this crate's modules live under `tests/wrap_keys/`.

@@ -4,6 +4,10 @@
 //        roundtrip and differential targets need VALID dialect patterns to be
 //        meaningful, so the generator lives here and is imported by both.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 pub mod generators;
 
 /// Registers the boolean-face/attribution-face agreement unit tests (sidecar;

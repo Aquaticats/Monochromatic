@@ -20,6 +20,10 @@
 //! - `comparing_two_programs.rs`:
 //!   the whole comparison of a program with a control.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// The order in which arms take their turns,
 /// and the times the turns gave.
 pub mod taking_turns;

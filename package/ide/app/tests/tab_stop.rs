@@ -1,6 +1,8 @@
 //! Pixel tab-stop arithmetic and the one-byte tab projection,
 //!  independent of fonts.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  Import the production tab arithmetic and projection through the library's public interface.
 /// Why:

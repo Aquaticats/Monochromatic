@@ -12,6 +12,8 @@
 //! // Start a bounded child test with its own home/cache, then call the exported Scanner interface.
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import only the published library boundary,
 ///  not private scanner internals.
 use forbidden_strings::{

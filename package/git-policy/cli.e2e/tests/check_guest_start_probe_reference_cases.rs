@@ -1,5 +1,7 @@
 //! Compare the Rust start-probe driver and arms with the captured corpus.
 
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_start_probe_support/check_guest_start_probe_artifacts_support.rs"]
 mod artifacts;
 #[path = "check_guest_start_probe_support/check_guest_start_probe_capture_support.rs"]

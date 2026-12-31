@@ -7,6 +7,8 @@
 //! which lacks the argument list the worker is started with,
 //! so a person who adds the hook there got an error at every prompt.
 
+use monochromatic_empty_home as _;
+
 /// Import the type that starts a program.
 /// What:
 ///     `std::process::Command` collects a program name and its arguments,

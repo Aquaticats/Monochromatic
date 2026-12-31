@@ -8,6 +8,20 @@
 //! and lets a background measurement find the bytes of a file that is already held.
 //! Choosing and keeping the playing and next held file lives in `read_ahead_files.rs`.
 
+/// Import symphonia's interface for a stream of bytes.
+/// What:
+///     `MediaSource` is what symphonia demands of anything it decodes from:
+///     reading,
+/// seeking,
+/// and saying how long it is.
+/// Why:
+///     A held file has to be decodable like a file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { MediaSource } from "symphonia/io";
+/// ```
+use monochromatic_audio_decode::source::MediaSource;
 /// Import the shared held file.
 /// What:
 ///     The held file,
@@ -77,20 +91,6 @@ use std::sync::{
     Mutex,
     PoisonError,
 };
-/// Import symphonia's interface for a stream of bytes.
-/// What:
-///     `MediaSource` is what symphonia demands of anything it decodes from:
-///     reading,
-/// seeking,
-/// and saying how long it is.
-/// Why:
-///     A held file has to be decodable like a file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { MediaSource } from "symphonia/io";
-/// ```
-use symphonia::core::io::MediaSource;
 
 /// What:
 ///     `static` is one value for the whole program.

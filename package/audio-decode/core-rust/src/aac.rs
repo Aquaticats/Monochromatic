@@ -175,6 +175,7 @@ impl Decoder {
         trim_start: u64,
         trim_end: u64,
     ) -> io::Result<Vec<f32>> {
+        let history_only = !self.high_efficiency() && trim_start >= u64::from(self.packet_frames());
         let raw = match &mut self.raw {
             Some(decoder) => decoder,
             None => {
@@ -183,6 +184,18 @@ impl Decoder {
                 self.raw.insert(fresh)
             }
         };
+        if history_only {
+            raw.advance(packet).map_err(packet_error)?;
+            if raw.output_sample_rate() != self.layout.rate
+                || raw.channels() != usize::from(self.layout.channels)
+            {
+                return Err(io::Error::new(
+                    ErrorKind::InvalidData,
+                    "AAC packet changed the output layout",
+                ));
+            }
+            return Ok(Vec::new());
+        }
         let decoded = raw.decode(packet, None).map_err(packet_error)?;
         let width = usize::from(self.channels());
         let frames = self.packet_frames() as usize;
@@ -217,13 +230,20 @@ impl Decoder {
     }
 
     /// What:
-    /// Discard history and rebuild it at the first packet of the next seek.
+    /// Restart fixed-layout AAC-LC in place.
+    /// Other layouts restart on the first new packet.
     /// Why:
     /// A seek past the end should not allocate state or affect a later seek.
     /// In TypeScript,
-    /// `this.raw = undefined`.
+    /// `if (!this.raw?.rewindLc()) this.raw = undefined`.
     pub fn reset(&mut self) {
-        self.raw = None;
+        if !self
+            .raw
+            .as_mut()
+            .is_some_and(|decoder| return decoder.rewind_lc())
+        {
+            self.raw = None;
+        }
         self.output.clear();
     }
 }

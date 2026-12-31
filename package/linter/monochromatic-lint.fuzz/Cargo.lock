@@ -917,6 +917,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-jsonc-edit"
 version = "0.2.1"
 
@@ -953,6 +957,7 @@ version = "0.0.0"
 dependencies = [
  "jsonc-edit-fuzz",
  "libfuzzer-sys",
+ "monochromatic-empty-home",
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
  "ra_ap_hir",

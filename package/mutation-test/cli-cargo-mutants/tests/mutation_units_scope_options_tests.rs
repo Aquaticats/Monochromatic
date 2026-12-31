@@ -4,6 +4,8 @@
 //!  The captured corpus pins every shard and regex acceptance,
 //!  every rejection sentence and the coverage summary shape.
 
+use monochromatic_empty_home as _;
+
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
 #[path = "mutation_units_support/string_reader.rs"]

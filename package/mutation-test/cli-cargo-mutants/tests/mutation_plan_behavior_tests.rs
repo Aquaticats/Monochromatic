@@ -1,5 +1,7 @@
 //! Direct controls for mutation plan branches outside the captured fixture cases.
 
+use monochromatic_empty_home as _;
+
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_error::CampaignRecordError;
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_json_write::evidence_json;
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_record_passes::CampaignPasses;

@@ -13,9 +13,14 @@ name = "monochromatic-disk-stored-names"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "monochromatic-empty-home",
  "unicode-normalization",
  "windows-sys",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "tinyvec"

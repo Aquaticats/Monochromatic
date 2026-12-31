@@ -2,6 +2,8 @@
 //! Paths mirror real repository file shapes;
 //!  the selection evidence is recorded in `doc/planning/slint-ide-runtime-languages.md`.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `mod syntax_support;` compiles the sibling file `syntax_support/mod.rs` into this
 ///       test program as a module named `syntax_support`.

@@ -26,6 +26,10 @@ sha2 = { workspace = true }
 # One inline line, because the shared crate-release tool moves only an inline exact pin.
 forbidden-strings = { path = "../cli", features = ["fuzzing"], version = "=0.8.0" }
 
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+
 # Use independent workspace for fuzzers
 [workspace]
 members = ["."]

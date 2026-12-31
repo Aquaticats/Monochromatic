@@ -239,11 +239,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-trash-and-put-back"
 version = "0.1.0"
 dependencies = [
  "libc",
  "monochromatic-desktop-notification",
+ "monochromatic-empty-home",
  "objc2-foundation",
  "tracing",
  "trash",

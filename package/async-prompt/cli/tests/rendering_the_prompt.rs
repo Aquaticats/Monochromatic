@@ -18,6 +18,8 @@
 //! // tests/rendering-the-prompt.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod render_fixtures;
 
 /// Import the file functions.

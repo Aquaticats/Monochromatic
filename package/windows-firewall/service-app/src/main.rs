@@ -12,6 +12,10 @@
 //! // if (process.platform === "win32") runWindowsEntryPoint(); else console.error("Windows only");
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     `main` is the process entry point.
 ///     It returns `Result<(), Box<dyn std::error::Error>>` so a startup failure exits non-zero.

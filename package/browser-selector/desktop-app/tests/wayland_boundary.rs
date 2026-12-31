@@ -1,3 +1,5 @@
+use monochromatic_empty_home as _;
+
 // End-user boundary tests: drive the browser selector, and the picker server, inside this repo's
 // nested Wayland compositor (package/nested-wayland-session/cli), with a private session bus whose
 // settings portal answers the color-scheme read late and dark, and assert that the first shown frame

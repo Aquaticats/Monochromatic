@@ -5,6 +5,8 @@
 //!  wrapping,
 //!  and validity.
 
+use monochromatic_empty_home as _;
+
 /// Production matches feed the navigation helpers,
 ///  so both are exercised together.
 use ide_app::find::{

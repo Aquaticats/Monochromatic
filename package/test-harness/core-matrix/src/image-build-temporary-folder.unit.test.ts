@@ -2,7 +2,7 @@ import {
   describe,
   expect,
   it,
-} from '@monochromatic-dev/test-harness-core';
+} from '@monochromatic-dev/test-harness-core/ts';
 
 import { environmentOfAnImageBuild, } from '../dist/final/node/index.mjs';
 

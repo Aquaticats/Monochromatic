@@ -9,6 +9,8 @@
 //! // import './repository-fixture.ts' and compare with the captured corpus
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Load the shared support modules and test modules of this integration binary.
 /// What:
 ///     `concurrent_repository_fixture_support` owns the disposable command harness,

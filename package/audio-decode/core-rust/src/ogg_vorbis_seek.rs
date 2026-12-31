@@ -43,7 +43,10 @@ impl<R: Read + Seek> Playback<R> {
     pub(super) fn inspect_tail(&mut self) -> io::Result<()> {
         let end = self.pages.input.seek(SeekFrom::End(0))?;
         if self.last {
-            if self.next_byte != end {
+            if self.next_byte != end
+                && crate::prefix::trailing_start(&mut self.pages.input, self.next_byte, end)?
+                    != self.next_byte
+            {
                 return Err(io::Error::new(
                     io::ErrorKind::Unsupported,
                     "Data follows the last Ogg Vorbis page",
@@ -66,7 +69,7 @@ impl<R: Read + Seek> Playback<R> {
             }
             self.duration = Some(length);
         }
-        self.file_end = Some(end);
+        self.file_end = Some(if self.last { self.next_byte } else { end });
         return Ok(());
     }
 

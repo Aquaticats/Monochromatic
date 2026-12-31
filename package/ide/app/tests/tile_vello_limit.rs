@@ -20,6 +20,8 @@
 //!  needs a list size computed from the target.
 //! No window is opened.
 
+use monochromatic_empty_home as _;
+
 /// The rule and the texture side limit under test.
 use ide_app::shaped_text::{
     MAX_BINS,

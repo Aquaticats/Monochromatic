@@ -23,6 +23,10 @@ readme = "README.md"
 repository = "https://github.com/Aquaticats/Monochromatic.git"
 description = "Typed /dev/zfs requests for the Git wrapper's ZFS worktree route: the OpenZFS 2.4.4 command struct, checked names, an owned native nvlist codec and bounded replies, with no C library and no zfs program."
 
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }
 disallowed_methods = "deny"

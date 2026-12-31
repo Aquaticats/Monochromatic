@@ -9,6 +9,8 @@
 //! const statuses = await Promise.all([1, 2, 3, 4, 5].map((index) => runInSlot({ options, runCommand })));
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_slot_support/gate_slot_old_holder.rs"]
 mod gate_slot_old_holder;
 #[path = "gate_slot_support/gate_slot_pending_watch.rs"]

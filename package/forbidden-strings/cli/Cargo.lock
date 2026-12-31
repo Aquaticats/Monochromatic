@@ -344,6 +344,7 @@ dependencies = [
  "ignore",
  "libc",
  "memchr",
+ "monochromatic-empty-home",
  "rayon",
  "rustix",
  "tracing",
@@ -817,6 +818,10 @@ checksum = "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157"
 dependencies = [
  "libc",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "nonempty"

@@ -2,6 +2,8 @@
 //! write-quiet period,
 //!  so a safety-sweep read that meets a save in progress shows nothing of it.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  the quiet read,
 ///  its outcome,

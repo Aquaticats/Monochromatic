@@ -4,6 +4,8 @@
 //! Run through `pants --no-pantsd export-codegen //package/hidden-kwin-session/starting-a-program-in-a-test-rust:test.kwin`
 //! on a machine with `kwin_wayland`.
 
+use monochromatic_empty_home as _;
+
 /// The hidden KWin.
 /// What:
 ///     `HiddenKwin` of this crate.

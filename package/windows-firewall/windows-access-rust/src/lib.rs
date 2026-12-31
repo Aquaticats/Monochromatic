@@ -116,6 +116,10 @@
 //! export { bootId } from './boot_id_windows.ts';
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///     `mod app_path_value` declares the file `src/app_path_value.rs`,
 ///     which reads a program path out of one App Paths value.

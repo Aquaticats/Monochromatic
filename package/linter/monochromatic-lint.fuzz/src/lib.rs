@@ -8,6 +8,10 @@
 //! // Shared property assertions, called by both unit tests and fuzz targets.
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Counted Markdown/MDX rules and raw-source edit safety controls.
 pub mod markdown;
 

@@ -126,17 +126,11 @@ fn raw_id3_names_and_duplicates_share_one_row() {
         format_name: "FLAC".to_string(),
         ..AudioFileFacts::default()
     };
-    crate::tags::collect_tags(
-        &[symphonia::core::meta::Tag::new(
-            symphonia::core::meta::RawTag::new("TIT2", "Raw Song"),
-        )],
-        false,
-        &mut facts.tag_records,
-    );
+    crate::tags::add_text(&mut facts.tag_records, "TIT2", "Raw Song");
     facts.tag_records.push(crate::tags::TagRecord {
         raw_key: "TITLE".to_string(),
         raw_text: "Raw Song".to_string(),
-        standard: Some(symphonia::core::meta::StandardTag::TrackTitle(
+        standard: Some(crate::tag_values::StandardTag::TrackTitle(
             "Raw Song".to_string().into(),
         )),
         from_id3v1: false,

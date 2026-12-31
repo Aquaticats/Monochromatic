@@ -197,9 +197,14 @@ name = "monochromatic-desktop-notification-c-library"
 version = "0.1.0"
 dependencies = [
  "monochromatic-desktop-notification",
+ "monochromatic-empty-home",
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "objc2"

@@ -169,7 +169,7 @@ impl Sections {
         let mut sections = Self::default();
         let mut positions = BTreeMap::new();
         let mut cluster_end = None;
-        while let Some(child) = input.next(end)? {
+        while let Some(child) = input.next_segment_child(end)? {
             if child.id == CLUSTER {
                 cluster_end = child.end;
                 break;

@@ -8,6 +8,10 @@
 //! process.exit(runCli(parseArgs(process.argv)));
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the command-line parser trait.
 /// What:
 /// `Parser::parse` reads the process arguments into the `Cli` type.

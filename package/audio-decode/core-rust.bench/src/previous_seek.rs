@@ -4,6 +4,10 @@
 //! decoder reset
 //! and shared pre-roll and output trimming rules.
 
+use crate::previous_clock::{
+    frames_from_ticks,
+    ticks_from_frames,
+};
 use std::io::Cursor;
 use symphonia::core::{
     codecs::audio::{
@@ -24,16 +28,10 @@ use symphonia::core::{
         Timestamp,
     },
 };
-use truepeak_core::{
-    held_container::{
-        frames_from_ticks,
-        ticks_from_frames,
-    },
-    seek_to_the_place::{
-        SeeksByFrame,
-        drop_before_the_place,
-        seek_to_before_the_place,
-    },
+use truepeak_core::seek_to_the_place::{
+    SeeksByFrame,
+    drop_before_the_place,
+    seek_to_before_the_place,
 };
 
 /// Keep a single opened track for repeated jumps on the old player path.
@@ -83,7 +81,7 @@ impl Previous {
     /// outside the seek timer.
     pub(super) fn open(bytes: &'static [u8]) -> Self {
         let media = MediaSourceStream::new(Box::new(Cursor::new(bytes)), Default::default());
-        let reader = symphonia::default::get_probe()
+        let mut reader = symphonia::default::get_probe()
             .probe(&Hint::new(), media, Default::default(), Default::default())
             .expect("reference container");
         let track = reader
@@ -94,15 +92,34 @@ impl Previous {
             .as_ref()
             .and_then(|p| return p.audio())
             .expect("audio parameters");
-        let decoder = symphonia::default::get_codecs()
+        let mut decoder = symphonia::default::get_codecs()
             .make_audio_decoder(params, &AudioDecoderOptions::default())
             .expect("reference decoder");
-        let rate = params.sample_rate.expect("rate");
-        let width = params.channels.as_ref().expect("channels").count();
+        let id = track.id;
+        let start = track.start_ts.get();
+        let duration = track.duration;
         let clock = track.time_base;
-        let lowest = frames_from_ticks(clock, rate, track.start_ts.get());
-        let highest = track.duration.map(|duration| {
-            return lowest + frames_from_ticks(clock, rate, duration.get() as i64);
+        // The old reader leaves MOV MP3 channels unset. The previous player
+        // took its final layout from the first successfully decoded block.
+        let (rate, width) =
+            if let (Some(rate), Some(layout)) = (params.sample_rate, params.channels.as_ref()) {
+                (rate, layout.count())
+            } else {
+                loop {
+                    let packet = reader
+                        .next_packet()
+                        .expect("reference packet")
+                        .expect("first sound");
+                    if packet.track_id == id {
+                        let block = decoder.decode(&packet).expect("reference layout");
+                        let spec = block.spec();
+                        break (spec.rate(), spec.channels().count());
+                    }
+                }
+            };
+        let lowest = frames_from_ticks(clock, rate, start);
+        let highest = duration.map(|ticks| {
+            return lowest + frames_from_ticks(clock, rate, ticks.get() as i64);
         });
         return Self {
             clock,
@@ -110,7 +127,7 @@ impl Previous {
             highest,
             rate,
             width,
-            id: track.id,
+            id,
             reader,
             decoder,
         };

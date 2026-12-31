@@ -6,6 +6,8 @@
 //! Why:
 //! These are the core semantics the design states for how rules combine and act.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// What:

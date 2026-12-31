@@ -6,6 +6,8 @@
 //! The design says a prompt without a change starts no program,
 //! and a cd inside a project or outside of every project asks nothing.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::path::{

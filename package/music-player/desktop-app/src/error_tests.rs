@@ -20,17 +20,20 @@ fn the_io_variant_reports_the_wrapped_io_error_as_its_source() {
     assert_eq!(inner.kind(), std::io::ErrorKind::PermissionDenied);
 }
 
-/// A wrapped symphonia error is the source of the `Decode` variant.
+/// Input and decode failures remain distinguishable even though both carry an I/O error.
 #[test]
-fn the_decode_variant_reports_the_wrapped_symphonia_error_as_its_source() {
-    let error = PlayerError::from(symphonia::core::errors::Error::DecodeError("bad frame"));
-    let source = error.source().expect("the Decode variant has a source");
-    assert_eq!(source.to_string(), "malformed stream: bad frame");
-    assert!(
-        source
-            .downcast_ref::<symphonia::core::errors::Error>()
-            .is_some()
-    );
+fn the_decode_variant_preserves_the_decoder_failure() {
+    let error = PlayerError::Decode(std::io::Error::new(
+        std::io::ErrorKind::InvalidData,
+        "bad frame",
+    ));
+    let source = error.source().expect("decoder error");
+    let original = source
+        .downcast_ref::<std::io::Error>()
+        .expect("typed decoder failure");
+    assert_eq!(original.kind(), std::io::ErrorKind::InvalidData);
+    assert_eq!(source.to_string(), "bad frame");
+    assert_eq!(error.to_string(), "decode error: bad frame");
 }
 
 /// A wrapped opus error is the source of the `Opus` variant.

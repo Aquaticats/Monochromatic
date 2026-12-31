@@ -13,6 +13,8 @@
 //! describe('the built monitor without an environment', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Runs the built program with no inherited environment variables.
 fn run_without_environment(arguments: &[&str]) -> std::process::Output {
     return std::process::Command::new(env!("CARGO_BIN_EXE_monochromatic-system-monitor"))

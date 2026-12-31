@@ -494,6 +494,7 @@ dependencies = [
  "alacritty_terminal",
  "clap",
  "jiff",
+ "monochromatic-empty-home",
  "monochromatic-jsonc-edit",
  "monochromatic-putting-a-hook-into-every-shell",
  "monochromatic-reading-a-shells-screen",
@@ -514,6 +515,10 @@ dependencies = [
  "windows",
  "yaml-rust2",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-jsonc-edit"

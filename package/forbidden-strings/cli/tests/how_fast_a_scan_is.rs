@@ -24,6 +24,8 @@
 // So this file is empty elsewhere.
 #![cfg(all(target_os = "linux", target_arch = "x86_64"))]
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     The whole comparison of two programs:
 ///     the subject takes one turn in each round and the control two.

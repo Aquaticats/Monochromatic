@@ -1,5 +1,7 @@
 //! Real-wheel parsing covers boundaries before any synthetic input is emitted.
 
+use monochromatic_empty_home as _;
+
 /// The wire parser is the same interface the Unix control socket consumes.
 use nested_wayland_session::protocol::{
     Command,

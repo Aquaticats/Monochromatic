@@ -2,6 +2,8 @@
 //!  plain text,
 //!  or broken.
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `use helix_core::{...}` brings several names from the Helix core library into this file.
 ///       `Rope` is the application's text container;

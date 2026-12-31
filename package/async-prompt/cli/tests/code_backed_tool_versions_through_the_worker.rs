@@ -13,6 +13,8 @@
 //! write no result for a switched-off entry,
 //! and end every child its readers start when the shell closes the liveness pipe.
 
+use monochromatic_empty_home as _;
+
 mod code_backed_tool_version_worker_fixtures;
 mod worker_fixtures;
 

@@ -38,6 +38,8 @@ use std::io::{
 /// Independent predictor states for IMA and Microsoft ADPCM.
 #[path = "adpcm.rs"]
 mod adpcm;
+/// CAF shares the existing IMA predictor tables and sample arithmetic.
+pub(crate) use adpcm::quicktime;
 /// What:
 ///     The path attribute places this private module beside the reader's source file.
 /// Why:
@@ -202,6 +204,25 @@ impl<R: Read + Seek> WaveReader<R> {
         }
         let stored = u32::from(format.frame_bytes / format.channels) * u8::BITS;
         return stored - format.mask.trailing_zeros();
+    }
+
+    /// What:
+    /// Bit depth of a directly stored sample for the File details display.
+    /// Why:
+    /// An ADPCM code or G.711 index has no equivalent linear sample width.
+    /// In TypeScript,
+    /// `return compressed ? undefined : format.validBits`.
+    pub fn linear_bits(&self) -> Option<u32> {
+        return match self.header.format.encoding {
+            format::Encoding::Adpcm(_) | format::Encoding::ALaw | format::Encoding::MuLaw => None,
+            _ => Some(self.bits_per_sample()),
+        };
+    }
+
+    /// Whether the header specifies a fixed number of bytes per output frame.
+    /// Block-compressed data instead uses the file size and the audible duration.
+    pub fn has_fixed_frame_size(&self) -> bool {
+        return !matches!(self.header.format.encoding, format::Encoding::Adpcm(_));
     }
 
     /// True for IEEE floating point samples,

@@ -9,6 +9,8 @@
 //! `$${NAME}`,
 //! and the append separators must hold in the built program.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 use std::fs;

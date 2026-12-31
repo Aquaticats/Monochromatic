@@ -11,6 +11,8 @@
 //! spawnSync(process.execPath, ['e2e/zfs-step-21-guest.ts', ...argv], { env });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Declare the shared fixture support module from its file.
 /// What:
 ///  The sibling support source provides disposable case folders and inert links (sibling module folder unnecessary).

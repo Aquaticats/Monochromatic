@@ -31,3 +31,27 @@ mod alac_speed_tests;
 
 #[cfg(test)]
 mod adpcm_speed_tests;
+
+#[cfg(test)]
+mod aiff_speed_tests;
+
+#[cfg(test)]
+mod mp4_held_speed_tests;
+
+#[cfg(test)]
+mod elementary_speed_tests;
+
+#[cfg(test)]
+mod previous_clock;
+
+#[cfg(test)]
+mod prefix_speed_tests;
+
+#[cfg(test)]
+mod ogg_flac_speed_tests;
+
+#[cfg(test)]
+mod mp4_audio_speed_tests;
+
+#[cfg(test)]
+mod caf_speed_tests;

@@ -7,8 +7,8 @@ use crate::standard_tag_entry::{
     entry,
     plain,
 };
-/// Import the standard tag type from symphonia.
-use symphonia::core::meta::StandardTag;
+/// Share typed values with the tag readers.
+use crate::tag_values::StandardTag;
 /// Standard tags whose home is the recording part;
 /// others return `None`.
 pub(crate) fn standard_tag_in_recording(standard: &StandardTag) -> Option<StandardEntry> {

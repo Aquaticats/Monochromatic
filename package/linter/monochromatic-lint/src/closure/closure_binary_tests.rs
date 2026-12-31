@@ -16,6 +16,8 @@
 //! const { status, stdout, stderr } = spawnSync(binary, args, { cwd, env: { MONOCHROMATIC_LINT_CARGO: stub } });
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "closure_stub_support.rs"]
 mod closure_stub_support;
 

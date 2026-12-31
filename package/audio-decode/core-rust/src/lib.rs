@@ -63,6 +63,11 @@ pub mod opus_playback;
 // In TypeScript, `export * as playback from "./playback"`.
 pub mod playback;
 
+// What: Locate the actual stream after ID3 tags and zero padding.
+// Why: File details and playback need the same byte origin for tagged non-MPEG media.
+// In TypeScript, `export * as prefix from "./prefix"`.
+pub mod prefix;
+
 // What: Keep MP4 presentation timing independent of codec and storage.
 // Why: An edit can cut across more than one AAC or Opus access unit.
 // In TypeScript, `export * as mp4Clock from "./mp4_clock"`.
@@ -88,6 +93,11 @@ pub mod vorbis;
 // In TypeScript, `export * as mp3 from "./mp3"`.
 pub mod mp3;
 
+// What: Open unwrapped MPEG Layer I, Layer II and AAC audio.
+// Why: Direct media handles and ID3 prefixes often have no useful file extension.
+// In TypeScript, `export * as elementary from "./elementary"`.
+pub mod elementary;
+
 // What: Route both Ogg codecs from the first verified page.
 // Why: Re-reading it could stall a remote file and repeat the checksum.
 // In TypeScript, `export * as oggVorbis from "./ogg_vorbis"`.
@@ -95,3 +105,18 @@ pub mod ogg_vorbis;
 
 #[cfg(test)]
 mod playback_fixture_tests;
+
+// What: Accept files, memory buffers and forward-only providers from either player.
+// Why: A provider pipe cannot answer ordinary file length or rewind queries.
+// In TypeScript, `export * as source from "./source"`.
+pub mod source;
+
+// What: Decode FLAC packets in Ogg with the shared lossless decoder.
+// Why: Page boundaries and frame boundaries need not coincide.
+// In TypeScript, `export * as oggFlac from "./ogg_flac"`.
+pub mod ogg_flac;
+
+// What: Read Core Audio Format by signature on otherwise unnamed handles.
+// Why: A container can arrive under a misleading filename extension.
+// In TypeScript, `export * as caf from "./caf"`.
+pub mod caf;

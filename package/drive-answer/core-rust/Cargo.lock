@@ -13,8 +13,13 @@ name = "monochromatic-drive-answer"
 version = "0.1.0"
 dependencies = [
  "libc",
+ "monochromatic-empty-home",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "pin-project-lite"

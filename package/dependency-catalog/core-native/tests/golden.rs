@@ -15,6 +15,8 @@
 //! expect(result.affectedCrates).toEqual([]);
 //! ```
 
+use monochromatic_empty_home as _;
+
 mod support;
 
 /// Imports `monochromatic_dependency_catalog::{ManifestFile, SyncInput, SyncOutput, check, sync}`.

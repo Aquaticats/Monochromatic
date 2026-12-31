@@ -1,5 +1,9 @@
 //! Parse informational/usage requests before logging or starting Wayland.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Context retains application diagnostics without changing the public error type.
 use anyhow::{
     Context,

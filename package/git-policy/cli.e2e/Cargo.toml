@@ -30,6 +30,10 @@ tracing = { workspace = true }
 tempfile = { workspace = true }
 rustix = { workspace = true, features = ["process", "fs"] }
 
+[dev-dependencies]
+# Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
+monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }
+
 # The packages this one only uses, the wrapper's library among them, are built with no debug information, so a
 # backtrace frame in their compiled code names the function and no file or line. The panic message still says where it
 # was raised, and frames compiled as part of this package keep their lines. Copied into every program and test of this

@@ -72,10 +72,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+
+[[package]]
 name = "monochromatic-old-leftover-removal"
 version = "0.1.0-alpha.1"
 dependencies = [
  "jiff",
+ "monochromatic-empty-home",
  "rustix",
 ]
 

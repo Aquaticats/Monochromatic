@@ -14,6 +14,8 @@
 //! // describe('wfwc-popup', () => { /* spawnSync with `input`; read status, stdout, stderr */ });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the file system calls.
 /// What:
 ///     `std` is the library that ships with Rust,

@@ -75,7 +75,7 @@ fn play(
 
 /// Feed the same streaming meter on both paths,
 /// without collecting a song.
-fn peak(
+pub(super) fn peak(
     bytes: &'static [u8],
     access: Access,
     channels: usize,
@@ -149,6 +149,7 @@ struct Batch {
     previous: Previous,
     targets: [usize; 4],
     passes: usize,
+    first_passes: usize,
 }
 
 impl TakeATurn for Batch {
@@ -159,7 +160,11 @@ impl TakeATurn for Batch {
         let mut timings = Vec::new();
         for first in [true, false] {
             let started = Instant::now();
-            for _ in 0..self.passes {
+            for _ in 0..if first {
+                self.first_passes
+            } else {
+                self.passes
+            } {
                 if arm == SUBJECT {
                     black_box(play(black_box(self.source), first, self.access));
                 } else {
@@ -229,6 +234,27 @@ pub(super) fn check(
         assert_eq!(actual, previous.at(target));
     }
     eprintln!("{name}: {frames} frames, {channels} channels, every sample equal");
+    measure(name, source, access, expected.len(), failures);
+}
+
+/// Run identical interleaved control turns for every ISO audio description.
+/// Correctness checks remain specific to the codec's reference samples.
+pub(super) fn measure(
+    name: &str,
+    source: &'static [u8],
+    access: Access,
+    samples: usize,
+    failures: &mut Vec<String>,
+) {
+    let candidate = open(source, access);
+    let previous = Previous::open(source);
+    let channels = usize::from(candidate.channels());
+    let frames = samples / channels;
+    let targets = [frames * 3 / 4, frames / 3, frames - 1, frames / 2];
+    // The old PCM reader yields one packet per frame. Keep the same
+    // cold-start batch, but one pass already visits 14,400 PCM packets.
+    let first_passes = (2_000_000 / samples).clamp(1, 128);
+    let single_frame = previous_player::decode(source, true).len() == channels;
     let mut batch = Batch {
         source,
         access,
@@ -236,8 +262,8 @@ pub(super) fn check(
         candidate,
         previous,
         targets,
-        // Same output budget and upper bound as the player's other cold-open checks.
-        passes: (2_000_000 / expected.len()).clamp(1, 128),
+        passes: if single_frame { 1 } else { first_passes },
+        first_passes,
     };
     let mut turns = Turns::after_warm_up(&mut batch, ARMS, 1);
     turns.take_rounds(&mut batch, ARMS * ARMS);

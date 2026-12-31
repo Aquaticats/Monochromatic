@@ -2,6 +2,8 @@
 //!  the GPU's glyph runs,
 //!  and copying.
 
+use monochromatic_empty_home as _;
+
 /// Production source font assets and typography interfaces.
 use ide_app::{
     code_colors::CodeColors,

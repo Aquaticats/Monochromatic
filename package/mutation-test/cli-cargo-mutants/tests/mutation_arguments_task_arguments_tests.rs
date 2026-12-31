@@ -1,5 +1,7 @@
 //! Fixture controls for task arguments and their parser round trip.
 
+use monochromatic_empty_home as _;
+
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_campaign_options::{
     TimeoutRules,
     parse_timeout_and_examine,

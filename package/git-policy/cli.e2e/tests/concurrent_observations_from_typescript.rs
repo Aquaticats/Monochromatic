@@ -1,6 +1,8 @@
 //! Give the Rust checker exactly the facts observed by each running TypeScript scenario.
 //! Reading the report alone would miss reversed booleans and fields the report never prints.
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_e2e::commit_invariants_checker::check_invariants;
 use git_policy_cli_e2e::commit_invariants_observation::{
     RunObservation,

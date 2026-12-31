@@ -9,6 +9,8 @@
 //! // async-runtime-feature-lock.test.ts: call a crate with old-shaped Tokio whose rt feature adds once_cell
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 ///     Fixture builders and the tool runner shared by the integration tests.
 /// Why:

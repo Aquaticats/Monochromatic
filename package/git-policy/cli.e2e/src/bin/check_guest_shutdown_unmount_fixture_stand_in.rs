@@ -15,6 +15,10 @@
 //! // inert stand-in programs answering from a fixture's answers file and recording each call
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Include the shared stand-in answer reader and call recorder.
 ///
 /// In TS you'd write (pseudocode):

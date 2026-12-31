@@ -5,6 +5,8 @@
 //! An agent's program reads the start file once without a prompt,
 //! and it has to find the project's variables there.
 
+use monochromatic_empty_home as _;
+
 mod common;
 
 /// Import the file functions.

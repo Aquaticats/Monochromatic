@@ -13,6 +13,8 @@
 //! // with fixtures/workload-amend-and-switch
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Load the shared support modules for fixture replay.
 /// What:
 ///     `workload_amend_and_switch_support` owns fixture reading,

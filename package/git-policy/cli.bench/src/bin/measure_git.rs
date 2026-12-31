@@ -10,6 +10,10 @@
 //! const { values } = parseArgs({ options: { ... } }); ... assertPerfVerdict({ failures, violations });
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `Parser` turns command-line arguments into the validated command struct.
 /// Why:

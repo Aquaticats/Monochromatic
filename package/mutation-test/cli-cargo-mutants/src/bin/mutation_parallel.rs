@@ -14,6 +14,10 @@
 //! process.exitCode = await runLauncherMain({ main });
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the validated launcher environment map type.
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_launcher_options::Environment;
 /// Import the directory creation helper with Node-compatible failures.

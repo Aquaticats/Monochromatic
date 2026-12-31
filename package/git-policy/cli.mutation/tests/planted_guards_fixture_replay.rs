@@ -8,6 +8,8 @@
 //! Why:
 //!  The captured TypeScript behavior is the durable oracle for the port.
 
+use monochromatic_empty_home as _;
+
 /// Import fixture readers,
 /// materializers and artifact snapshots.
 ///

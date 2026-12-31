@@ -195,12 +195,11 @@ impl ReadAhead {
             path: path.to_path_buf(),
             file: file.clone(),
         });
-        let probe_path = path.to_path_buf();
         let probe_held = file.clone();
         if let Err(error) = std::thread::Builder::new()
             .name("next track picture probe".to_owned())
             .spawn(move || {
-                crate::decode::limit_picture_room_of_held(&probe_path, &probe_held);
+                crate::decode::limit_picture_room_of_held(&probe_held);
             })
         {
             tracing::warn!(error = %error, "could not start the next track's picture probe");

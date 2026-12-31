@@ -1,6 +1,7 @@
 {
   "name": "@monochromatic-dev/music-player-android-app",
   "private": true,
+  "type": "module",
   "pants": {
     "tasks": {
       "build:native": {

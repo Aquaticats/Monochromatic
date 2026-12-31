@@ -8,6 +8,8 @@
 //! A start file belongs to the person,
 //! and the hook's commands must never read one or offer a list at a prompt.
 
+use monochromatic_empty_home as _;
+
 /// Import the file functions.
 /// What:
 /// `fs` reads and writes the fixture's files and sets modes.
