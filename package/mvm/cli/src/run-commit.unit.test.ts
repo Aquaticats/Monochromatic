@@ -47,6 +47,7 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   acquireRunCommitLock,
   anonymousRemoteUrlOf,
+  GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
   GUEST_METRICS_VERSION,
   RUN_COMMIT_METRICS_PATH,
   RUN_RECORDS_DIR_ENV,
@@ -771,15 +772,29 @@ async function gcloudCliEnv({
   readonly sandbox: Sandbox;
   readonly state: string;
 },): Promise<Record<string, string>> {
+  /**
+   Folder the provider records and the sweep stamp live in.
+   */
+  const records = join(
+    sandbox.home,
+    'provider-records',
+  );
+  await mkdir(records, { recursive: true, },);
+  // A fresh sweep stamp keeps the detached once-in-ten-minutes gone-run sweep
+  // worker from starting beside these run-commit cases, which do not test it.
+  await writeFile(
+    join(
+      records,
+      GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
+    ),
+    '',
+  );
   return {
     ...gcloudEnv({ state, }),
     ...await gcloudHostKeyEnv({ sandbox, }),
     GIT_CONFIG_GLOBAL: '/dev/null',
     GIT_CONFIG_NOSYSTEM: '1',
-    MVM_PROVIDER_RECORDS_DIR: join(
-      sandbox.home,
-      'provider-records',
-    ),
+    MVM_PROVIDER_RECORDS_DIR: records,
     PATH: `${sandbox.bin}:${GIT_DIRECTORY}`,
   };
 }
