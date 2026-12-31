@@ -449,6 +449,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "folder-rail"
+version = "0.1.0"
+dependencies = [
+ "search-core",
+ "unicode-normalization",
+ "uniffi",
+]
+
+[[package]]
 name = "fs-err"
 version = "3.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -900,6 +909,7 @@ dependencies = [
 name = "musicplayer-native"
 version = "0.2.1-alpha.6"
 dependencies = [
+ "folder-rail",
  "jni",
  "libc",
  "monochromatic-audio-decode",

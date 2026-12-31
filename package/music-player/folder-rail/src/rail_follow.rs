@@ -19,6 +19,7 @@
 /// type RailLetterPlace = { topPx: number; bottomPx: number };
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct RailLetterPlace {
     /// Top edge of the cell in the rail content,
     /// hairlines and tabletop strip included.

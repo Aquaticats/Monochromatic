@@ -22,10 +22,9 @@
 // playback to a page, so the playback scope and the visible tab can never
 // drift.
 //
-// There are NO imports in this file: `Page` and `PageEntry` live in the same
-// package (`Page.kt`), and `Pair` / `Comparable` / `Character` are visible
-// without an import (the first two are Kotlin builtins, `Character` is
-// java.lang, auto-imported on the JVM).
+// `Page` and `PageEntry` live in the same package (`Page.kt`), and
+// `Pair` / `Comparable` / `Character` are visible without an import (the first
+// two are Kotlin builtins, `Character` is java.lang, auto-imported on the JVM).
 // ===========================================================================
 
 // What:     `package dev.monochromatic.musicplayer.core` declares the
@@ -166,9 +165,9 @@ private fun letterKey(name: String): Pair<Int, String> {
      */
     val first: Char? = name.firstOrNull()
     /** Plain base letter of the first character, so an accented initial shares its base letter's page (D28). */
-    val letter: Char? = first?.let { initial -> foldedLatinInitial(initial) }
+    val letter: Char? = first?.let { initial -> foldedLatinBase(initial) }
     // What:     `return if (letter != null) { ... } else { ... }` branches on the folded
-    //           `letter` computed above by `foldedLatinInitial`. In Kotlin `if/else` is an
+    //           `letter` computed above by `foldedLatinBase`. In Kotlin `if/else` is an
     //           EXPRESSION whose value is returned, and `letter != null` is the null check
     //           that splits the two arms.
     // Why:      A first character that folds to an English letter (either case) goes to its

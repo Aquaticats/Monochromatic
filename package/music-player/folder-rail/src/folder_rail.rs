@@ -86,12 +86,14 @@ const KANA_ROWS: [(&str, &str); 10] = [
 /// Why:
 ///       The declaration order is the section order,
 ///  and `id` prefixes each cell key.
+///  UniFFI exports it as the Kotlin enum `RailScript` when the `uniffi` feature is on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// type RailScript = "latin" | "jpn" | "cyrl" | "grek" | "hang" | "other";
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum RailScript {
     /// Latin letters,
     ///  bucketed by their uppercased first character.
@@ -387,64 +389,189 @@ fn cell_label_for(
 }
 
 /// What:
-/// `group_collation_key` is the collation key of a cell group's label.
+///      `pub(crate) struct RailCellIndices { key, label, name_indices }`.
+///  One rail cell whose folder names are positions in the caller's input list.
 /// Why:
-/// the cells of a section are sorted by this key,
-/// and a sort key is a function of the group alone.
+///       Android's generated bindings need the section and cell model without a second copy of every folder name;
+///  positions let the caller look its own names up after the one call that builds the rail.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const groupCollationKey = (group: [string, string[]]): string => collationKey(group[0]);
+/// type RailCellIndices = { key: string; label: string; nameIndices: number[] };
 /// ```
-fn group_collation_key(group: &(String, Vec<String>)) -> String {
-    return collation_key(&group.0);
+pub(crate) struct RailCellIndices {
+    /// Unique key made from the script id and the label.
+    pub key: String,
+    /// Glyph shown on the rail button.
+    pub label: String,
+    /// Positions of the names in the input list,
+    ///  in input order.
+    pub name_indices: Vec<u32>,
 }
 
 /// What:
-///      `fn rail_section(script: RailScript, names: Vec<String>) -> RailSection`.
-///  Groups one writing system's names into cells,
-///  then sorts the cells by collation key.
+///      `pub(crate) struct RailSectionIndices { script, label, cells }`.
+///  One writing-system section whose cells hold name positions instead of owned names.
 /// Why:
-///       Cells are built per section so each section sorts only its own labels.
-///  The sort is stable,
-///  so labels whose keys tie keep the order in which they first appeared,
-///  as the Kotlin `sortedWith` on the collator does.
+///       Both the desktop `rail_for` and the Android UniFFI surface read this one grouped rail;
+///  only the desktop caller materializes the owned names its records carry.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // group by label in first-seen order, then sort labels by collationKey (stable)
+/// type RailSectionIndices = { script: RailScript; label: string; cells: RailCellIndices[] };
 /// ```
-fn rail_section(
-    script: RailScript,
-    names: Vec<String>,
-) -> RailSection {
-    let mut positions: HashMap<String, usize> = HashMap::new();
-    let mut groups: Vec<(String, Vec<String>)> = Vec::new();
-    for name in names {
-        let label = cell_label_for(&name, script);
-        match positions.get(&label) {
-            Some(&position) => groups[position].1.push(name),
-            None => {
-                positions.insert(label.clone(), groups.len());
-                groups.push((label, vec![name]));
+pub(crate) struct RailSectionIndices {
+    /// Writing system this section represents.
+    pub script: RailScript,
+    /// Glyph shown as the section label.
+    pub label: String,
+    /// Cells of this section,
+    ///  sorted by collation key of their label.
+    pub cells: Vec<RailCellIndices>,
+}
+
+/// What:
+///      `fn script_order_index(script: RailScript) -> usize`.
+///  The position of one writing system in the fixed rail order.
+/// Why:
+///       One pass over the names files each name into an array slot for its script,
+///  and the slot number is that script's order among the sections.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const scriptOrderIndex = (script: RailScript) => ["latin", "jpn", "cyrl", "grek", "hang", "other"].indexOf(script);
+/// ```
+fn script_order_index(script: RailScript) -> usize {
+    return match script {
+        RailScript::Latin => 0,
+        RailScript::Japanese => 1,
+        RailScript::Cyrillic => 2,
+        RailScript::Greek => 3,
+        RailScript::Hangul => 4,
+        RailScript::Other => 5,
+    };
+}
+
+/// What:
+///      `pub(crate) fn rail_indices_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSectionIndices>`.
+///  Builds the folder rail with each cell's names kept as positions in `names`.
+/// Why:
+///       The rail is built once for both apps;
+///  returning positions lets Android keep the names it already holds instead of copying every one across the boundary.
+///  The sort is stable,
+///  so labels whose keys tie keep the order in which they first appeared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function railIndicesFor(names: string[]): RailSectionIndices[] { /* group by script and label, sort labels */ }
+/// ```
+pub(crate) fn rail_indices_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSectionIndices> {
+    // What:     `[Vec<u32>; 6]` is an array with one list of input positions per writing system.
+    // Why:      one pass over the names fills each script's list, instead of scanning every name for each script.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const byScript: number[][] = [[], [], [], [], [], []];
+    // ```
+    let mut by_script: [Vec<u32>; 6] = std::array::from_fn(|_| return Vec::new());
+    for (at, name) in names.iter().enumerate() {
+        // What:     `script_of(name.as_ref())` picks the writing system from the first character.
+        // Why:      each name belongs to exactly one section.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const script = scriptOf(name);
+        // ```
+        let script: RailScript = script_of(name.as_ref());
+        // What:     `u32::try_from(at).unwrap_or(u32::MAX)` converts the list position to the 32-bit
+        //           unsigned integer the Kotlin `UInt` list carries, saturating at its largest value.
+        // Why:      a rail is far smaller than four billion names, so the conversion never saturates.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // number already holds this position
+        // ```
+        let position: u32 = u32::try_from(at).unwrap_or(u32::MAX);
+        by_script[script_order_index(script)].push(position);
+    }
+    let mut sections: Vec<RailSectionIndices> = Vec::new();
+    for (slot, script) in ALL_SCRIPTS.iter().enumerate() {
+        if by_script[slot].is_empty() {
+            continue;
+        }
+        // What:     `positions` maps a cell label to its place in `labels`, `labels` holds first-seen labels,
+        //           and `indices` holds the input positions of each label's names.
+        // Why:      grouping in first-seen order and sorting labels afterwards keeps the crate's stable tie order.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const positions = new Map<string, number>();
+        // const labels: string[] = [];
+        // const indices: number[][] = [];
+        // ```
+        let mut positions: HashMap<String, usize> = HashMap::new();
+        let mut labels: Vec<String> = Vec::new();
+        let mut indices: Vec<Vec<u32>> = Vec::new();
+        for index in &by_script[slot] {
+            // What:     `usize::try_from(*index).unwrap_or(0)` reads the input list position back as the index
+            //           type a slice takes.
+            // Why:      the value was stored from a valid `usize` two steps above.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const name = names[index];
+            // ```
+            let at: usize = usize::try_from(*index).unwrap_or(0);
+            // What:     `cell_label_for(names[at].as_ref(), *script)` picks the cell label for this name.
+            // Why:      each writing system buckets names differently and this is the one place that decides it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const label = cellLabelFor(name, script);
+            // ```
+            let label: String = cell_label_for(names[at].as_ref(), *script);
+            match positions.get(&label) {
+                Some(&position) => indices[position].push(*index),
+                None => {
+                    positions.insert(label.clone(), labels.len());
+                    labels.push(label);
+                    indices.push(vec![*index]);
+                }
             }
         }
-    }
-    groups.sort_by_key(group_collation_key);
-    let mut cells: Vec<RailCell> = Vec::with_capacity(groups.len());
-    for (label, members) in groups {
-        let key = format!("{}{label}", script.id());
-        cells.push(RailCell {
-            key,
-            label,
-            names: members,
+        // What:     `order` is the list of cell positions sorted by the collation key of each label.
+        // Why:      the section's cells sort as Search ties do, and the stable sort keeps first-seen order for ties.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const order = [...labels.keys()].sort((a, b) => collationKey(labels[a]).localeCompare(collationKey(labels[b])));
+        // ```
+        let mut order: Vec<usize> = (0..labels.len()).collect();
+        order.sort_by_key(|at| return collation_key(&labels[*at]));
+        let mut cells: Vec<RailCellIndices> = Vec::with_capacity(order.len());
+        for position in order {
+            // What:     `std::mem::take(&mut labels[position])` moves the label's `String` out, leaving an empty
+            //           `String` in the vector, and `indices[position]` is moved the same way.
+            // Why:      each label and its positions are placed into one cell without cloning them.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const label = labels[position];
+            // ```
+            let label: String = std::mem::take(&mut labels[position]);
+            cells.push(RailCellIndices {
+                key: format!("{}{}", script.id(), label),
+                label,
+                name_indices: std::mem::take(&mut indices[position]),
+            });
+        }
+        sections.push(RailSectionIndices {
+            script: *script,
+            label: script.label().to_string(),
+            cells,
         });
     }
-    return RailSection {
-        script,
-        label: script.label().to_string(),
-        cells,
-    };
+    return sections;
 }
 
 /// What:
@@ -454,26 +581,49 @@ fn rail_section(
 ///  in the fixed rail order.
 /// Why:
 ///       The rail adapts to the library,
-///  so writing systems with no names get no section.
+///  so writing systems with no names get no section,
+///  and the desktop records carry their own names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function railFor(names: string[]): RailSection[] { /* see buckets.js */ }
 /// ```
 pub fn rail_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSection> {
-    let mut sections: Vec<RailSection> = Vec::new();
-    for script in ALL_SCRIPTS {
-        let mut members: Vec<String> = Vec::new();
-        for name in names {
-            let member = name.as_ref().to_string();
-            if script_of(&member) == script {
-                members.push(member);
+    let indexed: Vec<RailSectionIndices> = rail_indices_for(names);
+    let mut sections: Vec<RailSection> = Vec::with_capacity(indexed.len());
+    for section in indexed {
+        let mut cells: Vec<RailCell> = Vec::with_capacity(section.cells.len());
+        for cell in section.cells {
+            let mut cell_names: Vec<String> = Vec::with_capacity(cell.name_indices.len());
+            for index in cell.name_indices {
+                // What:     `usize::try_from(index).unwrap_or(0)` turns the stored position back into a list index.
+                // Why:      `rail_indices_for` stored it from a valid input position.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const at = index;
+                // ```
+                let at: usize = usize::try_from(index).unwrap_or(0);
+                // What:     `names[at].as_ref().to_string()` clones the name into an owned `String`.
+                // Why:      the desktop `RailCell` owns its names after the input list goes away.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // cellNames.push(names[at]);
+                // ```
+                cell_names.push(names[at].as_ref().to_string());
             }
+            cells.push(RailCell {
+                key: cell.key,
+                label: cell.label,
+                names: cell_names,
+            });
         }
-        if members.is_empty() {
-            continue;
-        }
-        sections.push(rail_section(script, members));
+        sections.push(RailSection {
+            script: section.script,
+            label: section.label,
+            cells,
+        });
     }
     return sections;
 }
