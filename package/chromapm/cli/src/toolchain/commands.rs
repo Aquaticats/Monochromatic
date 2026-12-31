@@ -36,12 +36,16 @@ pub use super::verb_grammar::build_command;
 mod the_allow_and_forbid_verbs;
 /// The `bin` verb.
 mod the_bin_verb;
+/// The `catalog-specifiers` verb.
+mod the_catalog_specifiers_verb;
 /// The `doctor` verb.
 mod the_doctor_verb;
 /// The `init` verb.
 mod the_init_verb;
 /// The `install` verb.
 mod the_install_verb;
+/// The `leaves-out` verb.
+mod the_leaves_out_verb;
 /// The `list` verb.
 mod the_list_verb;
 /// The `setup` verb,
@@ -64,12 +68,16 @@ use self::the_allow_and_forbid_verbs::{
 };
 /// Imports the `bin` verb.
 use self::the_bin_verb::bin_verb;
+/// Imports the `catalog-specifiers` verb.
+use self::the_catalog_specifiers_verb::catalog_specifiers_verb;
 /// Imports the `doctor` verb.
 use self::the_doctor_verb::doctor_verb;
 /// Imports the `init` verb.
 use self::the_init_verb::init_verb;
 /// Imports the `install` verb.
 use self::the_install_verb::install_verb;
+/// Imports the `leaves-out` verb.
+use self::the_leaves_out_verb::leaves_out_verb;
 /// Imports the `list` verb.
 use self::the_list_verb::list_verb;
 /// Imports the `setup` verb.
@@ -126,6 +134,12 @@ pub fn dispatch(
     }
     if name == "init" {
         return Some(init_verb(matches, &env));
+    }
+    if name == "catalog-specifiers" {
+        return Some(catalog_specifiers_verb(matches));
+    }
+    if name == "leaves-out" {
+        return Some(leaves_out_verb(matches));
     }
     let home: PathBuf = match home_dir(&env) {
         Ok(found) => found,

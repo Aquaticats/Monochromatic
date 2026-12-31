@@ -84,6 +84,7 @@ Options:
   --dry-run             run everything except the publish and the change to the default branch: the bump goes to the
                         branch ${releaseBranchNamespace}${rehearsalBranchMarker}<crate>-<to>, the publish run is a rehearsal that
                         also merges into a throwaway branch, and the branches it used are deleted when it passes
+  --build-and-test-only with --dry-run: start only the archive builds and crate tests, without the two Git wrapper checks
   --ref <branch>        with --dry-run: start the release workflow of this branch, and release a commit of it
   --repo <owner/name>   repository for gh (default: read from the working directory)
   --root <dir>          repository root, where gh runs (default: the checkout that holds this package)
@@ -180,6 +181,7 @@ Options:
   --wait-for-checks          wait for the long checks beside the release to end too
   --no-wait-for-checks       leave a rehearsal wait at the deciding jobs, without waiting for its long checks
   --dry-run                  treat the run as a rehearsal, whose publish run is on the dry-run branch
+  --build-and-test-only      with --dry-run: expect no Git wrapper checks, as the rehearsal started only builds and tests
   --root <dir>               repository root, where gh runs (default: the checkout that holds this package)
   --help                     print this text
 `;

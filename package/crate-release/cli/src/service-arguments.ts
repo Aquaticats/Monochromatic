@@ -56,6 +56,9 @@ function repoArguments(repo?: string): readonly string[] {
  @param dryRun - true to add the `dry-run` input, with which the workflow publishes nothing and changes no default
  branch; false leaves the input out, so the workflow's own default applies
 
+ @param buildAndTestOnly - true to add the `build-and-test-only` input, with which a rehearsal starts only the archive
+ builds and crate tests
+
  @param commit - full object name of the commit to release
 
  @param ref - branch whose workflow is started; absent to leave it to `gh`, which uses the default branch
@@ -75,6 +78,7 @@ export function buildReleaseDispatchArguments({
   to,
   note,
   dryRun,
+  buildAndTestOnly = false,
   commit,
   ref,
   repo,
@@ -84,6 +88,7 @@ export function buildReleaseDispatchArguments({
   readonly to: string;
   readonly note: string;
   readonly dryRun: boolean;
+  readonly buildAndTestOnly?: boolean;
   readonly commit: string;
   readonly ref?: string;
   readonly repo?: string;
@@ -102,6 +107,7 @@ export function buildReleaseDispatchArguments({
     `--raw-field=${releaseWorkflowInputs.commit}=${commit}`,
     `--raw-field=${releaseWorkflowInputs.note}=${note}`,
     ...(dryRun ? [`--raw-field=${releaseWorkflowInputs.dryRun}=true`] : []),
+    ...(buildAndTestOnly ? [`--raw-field=${releaseWorkflowInputs.buildAndTestOnly}=true`] : []),
     ...repoArguments(repo),
   ];
 }
@@ -274,6 +280,8 @@ export function buildReleaseAssetsArguments({
 
  @param repo - `owner/name` of the repository, when one was named
 
+ @param buildAndTestOnly - true when the rehearsal started only the archive builds and crate tests
+
  @returns the command a person can paste to wait for the run
 
  @example
@@ -287,12 +295,14 @@ export function buildAwaitCommandLine({
   runId,
   repo,
   dryRun,
+  buildAndTestOnly,
 }: {
   readonly crate: string;
   readonly version: string;
   readonly runId: string;
   readonly repo?: string;
   readonly dryRun?: boolean;
+  readonly buildAndTestOnly?: boolean;
 }): string {
   return [
     'crate-release-await',
@@ -303,6 +313,7 @@ export function buildAwaitCommandLine({
       repo,
     ]),
     ...(dryRun === true ? ['--dry-run'] : []),
+    ...(buildAndTestOnly === true ? ['--build-and-test-only'] : []),
     runId,
     version,
   ].join(' ');

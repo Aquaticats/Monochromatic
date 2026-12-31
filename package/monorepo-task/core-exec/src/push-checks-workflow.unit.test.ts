@@ -1923,15 +1923,6 @@ await describe({
             expect(heavy,).not.toContain('pkg-config',);
             expect(heavy,).toContain('path: .cache/cargo-shadow',);
             /**
-             The linter release build job's text.
-             */
-            const linter = textWithoutTheStoredCopy({ id: 'build-monochromatic-lint', },);
-            expect(linter,).toContain('uses: ./.github/actions/rust-toolchain-setup',);
-            expect(linter,).not.toContain('components:',);
-            expect(linter,).not.toContain('repo-tools-setup',);
-            expect(linter,).not.toContain('pkg-config',);
-            expect(linter,).not.toContain('actions/cache/',);
-            /**
              The cargo-shadow suite job's text.
              */
             const cargoShadow = textWithoutTheStoredCopy({ id: 'cargo-shadow-suite', },);

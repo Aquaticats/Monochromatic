@@ -329,6 +329,7 @@ export function formatRehearsalReport({
   waitCommand,
   waitedForChecks,
   expectsChecks = false,
+  buildAndTestOnly = false,
 }: {
   readonly workflow: string;
   readonly runId: string;
@@ -336,6 +337,7 @@ export function formatRehearsalReport({
   readonly waitCommand: string;
   readonly waitedForChecks: boolean;
   readonly expectsChecks?: boolean;
+  readonly buildAndTestOnly?: boolean;
 }): {
   readonly lines: readonly string[];
   readonly ok: boolean;
@@ -348,10 +350,11 @@ export function formatRehearsalReport({
   /**
    Whether the report names the two long checks.
    */
-  const showChecks = longChecksBelongToTheCrate({
-    outcome: outcome.value,
-    expectsChecks,
-  });
+  const showChecks = (!buildAndTestOnly)
+    && longChecksBelongToTheCrate({
+      outcome: outcome.value,
+      expectsChecks,
+    });
   /**
    The states of the two long checks, when this crate has them.
    */
@@ -456,6 +459,7 @@ export function printRehearsalReport({
   waitCommand,
   waitedForChecks,
   expectsReleaseChecks = false,
+  buildAndTestOnly = false,
   print,
 }: {
   readonly workflow: string;
@@ -464,6 +468,7 @@ export function printRehearsalReport({
   readonly waitCommand: string;
   readonly waitedForChecks: boolean;
   readonly expectsReleaseChecks?: boolean;
+  readonly buildAndTestOnly?: boolean;
   readonly print: (line: string) => void;
 }): number {
   /**
@@ -476,6 +481,7 @@ export function printRehearsalReport({
     waitCommand,
     waitedForChecks,
     expectsChecks: expectsReleaseChecks,
+    buildAndTestOnly,
   });
   for (const line of report.lines)
     print(line);

@@ -106,7 +106,7 @@ const SUCCEEDING_PROGRAM = `#!${process.execPath}\nprocess.exit(0,);\n`;
 const STAND_IN_NFT = `#!${process.execPath}
 import { existsSync, writeFileSync } from 'node:fs';
 const words = process.argv.slice(2);
-if (process.env.WG_TEST_NFT_MODE === 'hold-f' && words.includes('-f')) {
+if (process.env.WG_TEST_NFT_MODE === 'hold-rules' && words[0].startsWith('add table')) {
   writeFileSync(process.env.WG_TEST_NFT_WAITING_FILE, '1');
   const deadline = Date.now() + 60000;
   while ((!existsSync(process.env.WG_TEST_NFT_GO_FILE)) && (Date.now() < deadline))
@@ -233,7 +233,7 @@ async function upAndDownAtOnce(): Promise<{
   process.env[OPENSNITCH_DAEMON_CONFIG_ENVIRONMENT] = join(scratch, 'no-daemon.json',);
   process.env.WG_TEST_LINK_STATE = linkState;
   process.env.WG_TEST_IP_MODE = 'none';
-  process.env.WG_TEST_NFT_MODE = 'hold-f';
+  process.env.WG_TEST_NFT_MODE = 'hold-rules';
   process.env.WG_TEST_NFT_WAITING_FILE = nftWaiting;
   process.env.WG_TEST_NFT_GO_FILE = nftGo;
   await using restore = {
