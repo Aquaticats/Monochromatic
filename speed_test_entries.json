@@ -224,9 +224,6 @@
       "reason": "its cost is the caller's: the speed test of package/css/cli runs through it."
     }
   },
-  "package/fs-path/core-rust": {
-    "test-still-to-be-written": "its work is one linear pass over a path's bytes, and its speed test is still to be written."
-  },
   "package/fs-path/tool-folders": {
     "covered-by": {
       "package": "package/advisor/claude-code-mcp",
