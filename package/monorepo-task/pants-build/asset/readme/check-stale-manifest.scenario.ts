@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented workspace folder under the recorded home.
  */
 const WORKSPACE = 'Projects/sandbox-demo';
@@ -40,13 +35,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: `cat ${WORKSPACE}/pnpm-lock.yaml`,
+      text: `bat ${WORKSPACE}/pnpm-lock.yaml`,
     },
     {
       kind: 'waitFor',
@@ -55,14 +49,13 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the lockfile',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: `cat ${WORKSPACE}/sandbox-deps.json`,
+      text: `bat ${WORKSPACE}/sandbox-deps.json`,
     },
     {
       kind: 'waitFor',
@@ -71,8 +64,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the stale manifest',
       readingPauseMs: 300,
     },
@@ -87,14 +79,17 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the check',
       readingPauseMs: 500,
     },
     {
       kind: 'type',
       text: 'echo $?',
+      inShell: {
+        fish: 'echo $status',
+        pwsh: 'echo $LASTEXITCODE',
+      },
     },
     {
       kind: 'waitFor',
@@ -103,8 +98,7 @@ const scenario: Scenario = {
       readingPauseMs: 500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the exit status',
       readingPauseMs: 500,
     },

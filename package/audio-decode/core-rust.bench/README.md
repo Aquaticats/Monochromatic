@@ -53,7 +53,7 @@ A remaining disagreement fails.
 losses,
 overlap and disagreement.
 
-The [current results](player-comparisons-2026-12-31.csv) use the following columns.
+The [measurements after the clock repairs](player-after-clock-repairs-2026-12-31.csv) use the following columns.
 
 - `median_ratio` divides the new median by the pooled control median.
   Values below one are faster.
@@ -62,6 +62,42 @@ The [current results](player-comparisons-2026-12-31.csv) use the following colum
 - `control_min` and `control_max` compare the two old runs within each round.
   Round ranges use Nextest output rounded to hundredths of a millisecond.
   A single turn can be slower even when the medians pass.
+- `measured_source` identifies the code that ran.
+  The initial Pixel comparisons include unaffected operations from the first complete run.
+
+## Playback after the library repairs, 2026-12-31T13:31:34-05:00
+
+Codex implemented the changes under [D202 to D204](../../music-player/design/decisions.md).
+The owner said “No need to recheck.”
+The final Pixel repeat stopped at that point.
+No owner review of the changes is recorded.
+
+The [table](player-after-clock-repairs-2026-12-31.csv) uses the last complete run of each comparison group.
+All 1,415 recorded case medians met 1.00.
+The highest median was 0.997 for the `halves-aac.mka` peak scan on Tensor G1 CPU 0.
+In 80 cases at least one individual round exceeded 1.00.
+The maximum individual ratio was 4.312 and the maximum control median spread was 3.207.
+An individual operation can take longer even when its median passes.
+
+- Ryzen 9 7950X and Apple M1 each ran all 283 comparisons at `55ef59f9784`.
+  Their largest ratios were 0.927 and 0.921.
+- Pixel 6 ran 119 comparisons on CPU 4 and 101 on CPU 6 at that revision.
+  The other rows came from prior runs.
+  In particular CPU 0 ran the previous FLAC loop.
+  Its first and whole ratios for `loud-32-bit-mid-side.flac` were 0.598 and 0.662.
+  No timing for the final loop on that cluster is claimed.
+- At `a880b4a3ef4` the 32-bit FLAC on CPU 4 exceeded the previous decoder at 1.093 and 1.035.
+  Alternating that build and the paired Rice reader gave first sound ratios
+  of 1.120,
+  0.901,
+  1.095 and 0.892.
+  Whole-track ratios were 1.045,
+  0.872,
+  1.036 and 0.871.
+  The committed code measured 0.899 and 0.878 on CPU 4,
+  and 0.698 and 0.672 on CPU 6.
+- [The real-library pass](../core-rust/fixture-audit.md) measures successful decoding and sample positions.
+  [File details](../../audio-file-facts/core-rust/README.md) measures header reading and display rows separately.
 
 ## Complete player comparison, 2026-12-31T11:57:57-05:00
 

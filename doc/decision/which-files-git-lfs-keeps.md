@@ -22,8 +22,7 @@ These stay whole in Git:
 - the fonts a build puts inside a program or a page:
   those of the IDE,
   the system monitor,
-  the desktop music player,
-  the game and the word counter;
+  the desktop music player and the word counter;
 - the small recordings in `package/music-player/desktop-app/fixture/`,
   which tests compile in.
 

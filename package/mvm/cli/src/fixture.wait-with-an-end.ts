@@ -113,7 +113,7 @@ export function endAtTheLastResort({
 
  @example
  ```ts
- const result = await finishedInTime({ running: spawn(process.execPath, [CLI_PATH, 'list',],), });
+ const result = await finishedInTime({ running: spawn(MVM_UNDER_TEST.program, [...MVM_UNDER_TEST.words, 'list',],), });
  ```
  */
 export async function finishedInTime<const Result,>({

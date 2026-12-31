@@ -7,7 +7,6 @@
  */
 
 import { spawn, } from 'node:child_process';
-import { join, } from 'node:path';
 
 import {
   describe,
@@ -32,23 +31,13 @@ import { until, } from './fixture.gcloud-ended-run.ts';
 import {
   startIapTunnelServer,
 } from './fixture.iap-tunnel-server.ts';
+import { MVM_UNDER_TEST, } from '../../fixture.cli-harness.ts';
 
 /**
  Milliseconds that tell a bound a test passed from the 60 seconds that hold without one: half of those.
  A tighter limit would time the start of a process on a busy machine, which took 2,072 ms once in 50 runs.
  */
 const WELL_BEFORE_THE_DEFAULT_BOUND_MS = 30_000;
-
-const CLI_PATH = join(
-  import.meta.dirname,
-  '..',
-  '..',
-  '..',
-  'dist',
-  'final',
-  'node',
-  'cli.mjs',
-);
 
 await describe({
   name: 'mvm own IAP tunnel',
@@ -226,9 +215,9 @@ await describe({
           unknownInstanceTimes: 2,
         },);
         const started = spawn(
-          process.execPath,
+          MVM_UNDER_TEST.program,
           [
-            CLI_PATH,
+            ...MVM_UNDER_TEST.words,
             '--internal-iap-tunnel',
             'project-id-secret',
             'z',
@@ -274,9 +263,9 @@ await describe({
           unknownInstanceTimes: 1_000,
         },);
         const started = spawn(
-          process.execPath,
+          MVM_UNDER_TEST.program,
           [
-            CLI_PATH,
+            ...MVM_UNDER_TEST.words,
             '--internal-iap-tunnel',
             'project-id-secret',
             'z',
@@ -364,9 +353,9 @@ await describe({
           token: 'right-token',
         },);
         const child = spawn(
-          process.execPath,
+          MVM_UNDER_TEST.program,
           [
-            CLI_PATH,
+            ...MVM_UNDER_TEST.words,
             '--internal-iap-tunnel',
             'project-id-secret',
             'z',
@@ -410,9 +399,9 @@ await describe({
           token: GCLOUD_LOCAL_TEST_TOKEN,
         },);
         const child = spawn(
-          process.execPath,
+          MVM_UNDER_TEST.program,
           [
-            CLI_PATH,
+            ...MVM_UNDER_TEST.words,
             '--internal-iap-tunnel',
             'proj',
             'z',

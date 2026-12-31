@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -25,8 +20,7 @@ const scenario: Scenario = {
   rows: 16,
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -39,13 +33,16 @@ const scenario: Scenario = {
       label: 'missing calling session error',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the error',
     },
     {
       kind: 'type',
       text: 'echo "exit status: $?"',
+      inShell: {
+        fish: 'echo "exit status: $status"',
+        pwsh: 'echo "exit status: $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',
@@ -53,8 +50,7 @@ const scenario: Scenario = {
       label: 'exit status of the error',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the exit status',
       readingPauseMs: 1_500,
     },

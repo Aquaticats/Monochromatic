@@ -490,9 +490,12 @@ await describe({
             /**
              The digest of the real lock's rows.
              */
-            const digest = androidAppRustToolRowsDigestOf({ lockText, },);
-            expect(androidAppRustToolRowsDigestOf({ lockText: withChangedRow({ row: 'asciinema', },), },),).toBe(digest,);
-            expect(androidAppRustToolRowsDigestOf({ lockText: withChangedRow({ row: 'rust', },), },),).not.toBe(digest,);
+            const ndk = '30.0.1';
+            const digest = androidAppRustToolRowsDigestOf({ lockText, ndk, },);
+            expect(androidAppRustToolRowsDigestOf({ lockText: withChangedRow({ row: 'asciinema', },), ndk, },),).toBe(digest,);
+            expect(androidAppRustToolRowsDigestOf({ lockText: withChangedRow({ row: 'rust', },), ndk, },),).not.toBe(digest,);
+            // A library linked with one NDK must not come back on a machine with another.
+            expect(androidAppRustToolRowsDigestOf({ lockText, ndk: '31.0.1', },),).not.toBe(digest,);
           },
         },),
         it({
@@ -591,7 +594,7 @@ await describe({
             /**
              The digest of the real lock's rows.
              */
-            const digest = androidAppRustToolRowsDigestOf({ lockText, },);
+            const digest = androidAppRustToolRowsDigestOf({ lockText, ndk: '', },);
             expect(run.stdout,).toContain(`Android app Rust tool lock rows digest: ${digest}`,);
             expect(run.githubOutput,).toBe(`tool-rows=${digest}\n`,);
           },

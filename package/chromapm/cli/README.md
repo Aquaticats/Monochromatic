@@ -56,28 +56,104 @@ trusts that certificate and adds the exposure folder to `PATH`.
 Install the tools a lock names,
 link their programs and run one:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-still-light.svg">
-<img src="asset/readme/install-a-locked-tool-animated-light.svg" width="1024" height="376" alt="Terminal recording: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-zsh-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-bash-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-fish-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/install-a-locked-tool-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/install-a-locked-tool-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/install-a-locked-tool-in-pwsh-still-light.svg">
+<img src="asset/readme/install-a-locked-tool-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: chromapm shows an invented plan and lock, installs the locked tool from a local stand-in server, runs trimly, and chromapm list reports it in sync.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
 Keep a plan and its lock in agreement and update declaration fields without the network:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-still-light.svg">
-<img src="asset/readme/check-and-update-the-lock-animated-light.svg" width="1024" height="310" alt="Terminal recording: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-zsh-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-bash-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-fish-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/check-and-update-the-lock-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-and-update-the-lock-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-and-update-the-lock-in-pwsh-still-light.svg">
+<img src="asset/readme/check-and-update-the-lock-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: chromapm refuses a plan whose bins changed and names the offline command, rewrites the lock offline, and then verifies the digest.">
+</picture>
+</a>
+
+</details>
 
 A plan whose `bins` changed fails the frozen check,
 which names `chromapm install --lockfile-only --offline`;
@@ -85,14 +161,52 @@ that command rewrites the lock and keeps every resolved version.
 
 Check a downloaded file against the lock before running it:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-still-light.svg">
-<img src="asset/readme/verify-a-downloaded-archive-animated-light.svg" width="1024" height="266" alt="Terminal recording: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-zsh-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-bash-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-fish-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/chromapm/cli/asset/readme/verify-a-downloaded-archive-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/verify-a-downloaded-archive-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/verify-a-downloaded-archive-in-pwsh-still-light.svg">
+<img src="asset/readme/verify-a-downloaded-archive-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: chromapm store status hashes a downloaded stand-in file and reports that its SHA-256 matches the lock for trimly 1.4.0 on linux-x64.">
+</picture>
+</a>
+
+</details>
 
 ## Project and account configuration
 

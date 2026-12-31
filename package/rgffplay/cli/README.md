@@ -19,14 +19,52 @@ the songs under `~/Music` are tiny invented files.
 
 Give it the words of a song name:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/play-a-song.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/play-a-song-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/play-a-song-still-light.svg">
-<img src="asset/readme/play-a-song-animated-light.svg" width="1024" height="420" alt="Terminal recording: ls Music shows three invented songs, then rgffplay sweet devil matches Sweet Devil.mp3 and the ffplay stand-in prints the ffplay command line that would play it.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/play-a-song-in-zsh-still-light.svg">
+<img src="asset/readme/play-a-song-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: ls Music shows three invented songs, then rgffplay sweet devil matches Sweet Devil.mp3 and the ffplay stand-in prints the ffplay command line that would play it.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/play-a-song-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/play-a-song-in-bash-still-light.svg">
+<img src="asset/readme/play-a-song-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: ls Music shows three invented songs, then rgffplay sweet devil matches Sweet Devil.mp3 and the ffplay stand-in prints the ffplay command line that would play it.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/play-a-song-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/play-a-song-in-fish-still-light.svg">
+<img src="asset/readme/play-a-song-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: ls Music shows three invented songs, then rgffplay sweet devil matches Sweet Devil.mp3 and the ffplay stand-in prints the ffplay command line that would play it.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/play-a-song-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/play-a-song-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/play-a-song-in-pwsh-still-light.svg">
+<img src="asset/readme/play-a-song-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: ls Music shows three invented songs, then rgffplay sweet devil matches Sweet Devil.mp3 and the ffplay stand-in prints the ffplay command line that would play it.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -34,14 +72,52 @@ seek and copy the text.
 A name that matches more than one song is refused,
 and the matched paths are listed:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/ambiguous-name.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/ambiguous-name-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/ambiguous-name-still-light.svg">
-<img src="asset/readme/ambiguous-name-animated-light.svg" width="1024" height="508" alt="Terminal recording: ls Music shows three invented songs, and rgffplay sweet refuses the name with an Ambiguous match error listing Sweet Devil.mp3 and Sweet Angel.mp3, followed by a Node.js stack trace.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/ambiguous-name-in-zsh-still-light.svg">
+<img src="asset/readme/ambiguous-name-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: ls Music shows three invented songs, and rgffplay sweet refuses the name with an Ambiguous match error listing Sweet Devil.mp3 and Sweet Angel.mp3, followed by a Node.js stack trace.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/ambiguous-name-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/ambiguous-name-in-bash-still-light.svg">
+<img src="asset/readme/ambiguous-name-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: ls Music shows three invented songs, and rgffplay sweet refuses the name with an Ambiguous match error listing Sweet Devil.mp3 and Sweet Angel.mp3, followed by a Node.js stack trace.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/ambiguous-name-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/ambiguous-name-in-fish-still-light.svg">
+<img src="asset/readme/ambiguous-name-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: ls Music shows three invented songs, and rgffplay sweet refuses the name with an Ambiguous match error listing Sweet Devil.mp3 and Sweet Angel.mp3, followed by a Node.js stack trace.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/rgffplay/cli/asset/readme/ambiguous-name-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/ambiguous-name-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/ambiguous-name-in-pwsh-still-light.svg">
+<img src="asset/readme/ambiguous-name-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: ls Music shows three invented songs, and rgffplay sweet refuses the name with an Ambiguous match error listing Sweet Devil.mp3 and Sweet Angel.mp3, followed by a Node.js stack trace.">
+</picture>
+</a>
+
+</details>
 
 Known issue:
 the `[info]` log lines on standard output,

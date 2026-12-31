@@ -17,25 +17,101 @@ seek and copy the text.
 
 Resolve a `.browserslistrc` to the target browser list:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/resolve-a-config.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/resolve-a-config-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resolve-a-config-still-light.svg">
-<img src="asset/readme/resolve-a-config-animated-light.svg" width="1024" height="596" alt="Terminal recording: monochromatic-browserslist shows a .browserslistrc and the locked data versions, then resolves the config to its target browser list.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resolve-a-config-in-zsh-still-light.svg">
+<img src="asset/readme/resolve-a-config-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: monochromatic-browserslist shows a .browserslistrc and the locked data versions, then resolves the config to its target browser list.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/resolve-a-config-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resolve-a-config-in-bash-still-light.svg">
+<img src="asset/readme/resolve-a-config-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: monochromatic-browserslist shows a .browserslistrc and the locked data versions, then resolves the config to its target browser list.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/resolve-a-config-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resolve-a-config-in-fish-still-light.svg">
+<img src="asset/readme/resolve-a-config-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: monochromatic-browserslist shows a .browserslistrc and the locked data versions, then resolves the config to its target browser list.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/resolve-a-config-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/resolve-a-config-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/resolve-a-config-in-pwsh-still-light.svg">
+<img src="asset/readme/resolve-a-config-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: monochromatic-browserslist shows a .browserslistrc and the locked data versions, then resolves the config to its target browser list.">
+</picture>
+</a>
+
+</details>
 
 A query outside the seven supported lines is refused with an error naming the query and its line:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/refuse-an-unsupported-query.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/refuse-an-unsupported-query-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-an-unsupported-query-still-light.svg">
-<img src="asset/readme/refuse-an-unsupported-query-animated-light.svg" width="1024" height="244" alt="Terminal recording: monochromatic-browserslist shows an unsupported config with last 2 Chrome versions, then refuses it with a not implemented error naming the query and line.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-an-unsupported-query-in-zsh-still-light.svg">
+<img src="asset/readme/refuse-an-unsupported-query-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: monochromatic-browserslist shows an unsupported config with last 2 Chrome versions, then refuses it with a not implemented error naming the query and line.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/refuse-an-unsupported-query-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-an-unsupported-query-in-bash-still-light.svg">
+<img src="asset/readme/refuse-an-unsupported-query-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: monochromatic-browserslist shows an unsupported config with last 2 Chrome versions, then refuses it with a not implemented error naming the query and line.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/refuse-an-unsupported-query-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-an-unsupported-query-in-fish-still-light.svg">
+<img src="asset/readme/refuse-an-unsupported-query-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: monochromatic-browserslist shows an unsupported config with last 2 Chrome versions, then refuses it with a not implemented error naming the query and line.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/browserslist/core-rust/asset/readme/refuse-an-unsupported-query-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-an-unsupported-query-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-an-unsupported-query-in-pwsh-still-light.svg">
+<img src="asset/readme/refuse-an-unsupported-query-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: monochromatic-browserslist shows an unsupported config with last 2 Chrome versions, then refuses it with a not implemented error naming the query and line.">
+</picture>
+</a>
+
+</details>
 
 ## Why this crate exists
 

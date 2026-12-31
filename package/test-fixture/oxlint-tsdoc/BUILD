@@ -84,6 +84,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
+        "//package/oxlint-plugin/tsdoc:dist_final_node_after_build",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",

@@ -59,6 +59,9 @@ import {
 import {
   stagedCommandNames,
 } from './staged-command-names.ts';
+import {
+  stagePromptProgram,
+} from './staged-prompt-program.ts';
 
 /**
  Time a podman child gets to exit after SIGTERM before SIGKILL follows.
@@ -392,6 +395,11 @@ export async function stageInputs(request: EnvironmentRecordingRequest,): Promis
       binDirectory,
     },);
   }
+  await stagePromptProgram({
+    request,
+    stagedNames,
+    binDirectory,
+  },);
   /**
    Sample files resolved on the host and staged for the in-container run.
    */

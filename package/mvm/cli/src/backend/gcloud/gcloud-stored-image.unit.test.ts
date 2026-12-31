@@ -60,8 +60,8 @@ import {
 import {
   checkedSandboxEnvironment,
   createSandbox,
-  CLI_PATH,
   installFakeSystemdRun,
+  MVM_UNDER_TEST,
   runCli,
   systemdRunCalls,
   type Sandbox,
@@ -443,9 +443,9 @@ function runCliInBackground({
    Child process running the built mvm command.
    */
   const child = startProcess(
-    process.execPath,
+    MVM_UNDER_TEST.program,
     [
-      CLI_PATH,
+      ...MVM_UNDER_TEST.words,
       '--backend',
       'gcloud',
       ...args,

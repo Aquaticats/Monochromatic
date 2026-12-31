@@ -53,9 +53,9 @@ import {
   type GcloudProvisioningModel,
 } from '../../../dist/final/node/index.mjs';
 import {
-  CLI_PATH,
   cliEnvironment,
   createSandbox,
+  MVM_UNDER_TEST,
   runCli,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
@@ -1448,8 +1448,8 @@ await describe({
          Every byte the built mvm wrote on standard output.
          */
         const stdout = execFileSync(
-          process.execPath,
-          [CLI_PATH, ...GCLOUD_WORDS, 'exec', 'dev', '--', 'uname', '-a',],
+          MVM_UNDER_TEST.program,
+          [...MVM_UNDER_TEST.words, ...GCLOUD_WORDS, 'exec', 'dev', '--', 'uname', '-a',],
           {
             env: cliEnvironment({
               env: {

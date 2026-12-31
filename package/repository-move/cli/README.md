@@ -14,14 +14,52 @@ each scenario's shell start-up prepares its sample Git repository under `~/Proje
 
 Show the uncommitted work that a move would strand in the repository and its worktrees:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/list-dirty-worktrees.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/list-dirty-worktrees-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-dirty-worktrees-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-dirty-worktrees-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-dirty-worktrees-still-light.svg">
-<img src="asset/readme/list-dirty-worktrees-animated-light.svg" width="1024" height="420" alt="Terminal recording: repository-move-scan shows a changed and an untracked file in worktree a of an invented repository, then prints a table listing three worktrees with worktree a marked as having one changed and one untracked file.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-dirty-worktrees-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-dirty-worktrees-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-dirty-worktrees-in-zsh-still-light.svg">
+<img src="asset/readme/list-dirty-worktrees-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: repository-move-scan shows a changed and an untracked file in worktree a of an invented repository, then prints a table listing three worktrees with worktree a marked as having one changed and one untracked file.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/list-dirty-worktrees-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-dirty-worktrees-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-dirty-worktrees-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-dirty-worktrees-in-bash-still-light.svg">
+<img src="asset/readme/list-dirty-worktrees-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: repository-move-scan shows a changed and an untracked file in worktree a of an invented repository, then prints a table listing three worktrees with worktree a marked as having one changed and one untracked file.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/list-dirty-worktrees-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-dirty-worktrees-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-dirty-worktrees-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-dirty-worktrees-in-fish-still-light.svg">
+<img src="asset/readme/list-dirty-worktrees-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: repository-move-scan shows a changed and an untracked file in worktree a of an invented repository, then prints a table listing three worktrees with worktree a marked as having one changed and one untracked file.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/list-dirty-worktrees-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/list-dirty-worktrees-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/list-dirty-worktrees-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/list-dirty-worktrees-in-pwsh-still-light.svg">
+<img src="asset/readme/list-dirty-worktrees-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: repository-move-scan shows a changed and an untracked file in worktree a of an invented repository, then prints a table listing three worktrees with worktree a marked as having one changed and one untracked file.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -37,26 +75,102 @@ the recording shows the first six for the three worktrees.
 
 A stopped merge and a held `index.lock` are listed in `unfinished` and `indexLock`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/unfinished-merge-and-index-lock.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/unfinished-merge-and-index-lock-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unfinished-merge-and-index-lock-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unfinished-merge-and-index-lock-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unfinished-merge-and-index-lock-still-light.svg">
-<img src="asset/readme/unfinished-merge-and-index-lock-animated-light.svg" width="1024" height="486" alt="Terminal recording: repository-move-scan shows a merge conflict in app.js, the held index.lock and the MERGE_HEAD marker file, then prints a table listing the main checkout with its held index lock and worktree a with the unfinished MERGE_HEAD.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unfinished-merge-and-index-lock-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unfinished-merge-and-index-lock-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unfinished-merge-and-index-lock-in-zsh-still-light.svg">
+<img src="asset/readme/unfinished-merge-and-index-lock-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: repository-move-scan shows a merge conflict in app.js, the held index.lock and the MERGE_HEAD marker file, then prints a table listing the main checkout with its held index lock and worktree a with the unfinished MERGE_HEAD.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/unfinished-merge-and-index-lock-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unfinished-merge-and-index-lock-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unfinished-merge-and-index-lock-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unfinished-merge-and-index-lock-in-bash-still-light.svg">
+<img src="asset/readme/unfinished-merge-and-index-lock-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: repository-move-scan shows a merge conflict in app.js, the held index.lock and the MERGE_HEAD marker file, then prints a table listing the main checkout with its held index lock and worktree a with the unfinished MERGE_HEAD.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/unfinished-merge-and-index-lock-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unfinished-merge-and-index-lock-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unfinished-merge-and-index-lock-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unfinished-merge-and-index-lock-in-fish-still-light.svg">
+<img src="asset/readme/unfinished-merge-and-index-lock-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: repository-move-scan shows a merge conflict in app.js, the held index.lock and the MERGE_HEAD marker file, then prints a table listing the main checkout with its held index lock and worktree a with the unfinished MERGE_HEAD.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/unfinished-merge-and-index-lock-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/unfinished-merge-and-index-lock-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/unfinished-merge-and-index-lock-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/unfinished-merge-and-index-lock-in-pwsh-still-light.svg">
+<img src="asset/readme/unfinished-merge-and-index-lock-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: repository-move-scan shows a merge conflict in app.js, the held index.lock and the MERGE_HEAD marker file, then prints a table listing the main checkout with its held index lock and worktree a with the unfinished MERGE_HEAD.">
+</picture>
+</a>
+
+</details>
 
 Without `--run`,
 the copy tool prints every step and runs nothing:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/preview-copy-steps.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/preview-copy-steps-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-copy-steps-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-copy-steps-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-copy-steps-still-light.svg">
-<img src="asset/readme/preview-copy-steps-animated-light.svg" width="1024" height="552" alt="Terminal recording: repository-move-copy is given a small repository and empty move folders, prints the btrfs and systemd-run steps of a first pass, and ends with the line print mode: nothing was run.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-copy-steps-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-copy-steps-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-copy-steps-in-zsh-still-light.svg">
+<img src="asset/readme/preview-copy-steps-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: repository-move-copy is given a small repository and empty move folders, prints the btrfs and systemd-run steps of a first pass, and ends with the line print mode: nothing was run.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/preview-copy-steps-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-copy-steps-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-copy-steps-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-copy-steps-in-bash-still-light.svg">
+<img src="asset/readme/preview-copy-steps-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: repository-move-copy is given a small repository and empty move folders, prints the btrfs and systemd-run steps of a first pass, and ends with the line print mode: nothing was run.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/preview-copy-steps-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-copy-steps-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-copy-steps-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-copy-steps-in-fish-still-light.svg">
+<img src="asset/readme/preview-copy-steps-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: repository-move-copy is given a small repository and empty move folders, prints the btrfs and systemd-run steps of a first pass, and ends with the line print mode: nothing was run.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/repository-move/cli/asset/readme/preview-copy-steps-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/preview-copy-steps-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/preview-copy-steps-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/preview-copy-steps-in-pwsh-still-light.svg">
+<img src="asset/readme/preview-copy-steps-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: repository-move-copy is given a small repository and empty move folders, prints the btrfs and systemd-run steps of a first pass, and ends with the line print mode: nothing was run.">
+</picture>
+</a>
+
+</details>
 
 ## Tools
 

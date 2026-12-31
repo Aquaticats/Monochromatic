@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Line reported when `picomatch` can be tightened from its floor to the
  installed release, spelled after the comparison version mask.
  */
@@ -71,13 +66,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat pnpm-workspace.yaml',
+      text: 'bat pnpm-workspace.yaml',
     },
     {
       kind: 'waitFor',
@@ -86,14 +80,13 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the workspace catalog',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: 'cat node_modules/picomatch/package.json',
+      text: 'bat node_modules/picomatch/package.json',
     },
     {
       kind: 'waitFor',
@@ -102,14 +95,13 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the picomatch manifest',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: 'cat node_modules/yaml/package.json',
+      text: 'bat node_modules/yaml/package.json',
     },
     {
       kind: 'waitFor',
@@ -118,8 +110,7 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the yaml manifest',
       readingPauseMs: 300,
     },
@@ -133,14 +124,13 @@ const scenario: Scenario = {
       label: 'write confirmation',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the write',
       readingPauseMs: 1_500,
     },
     {
       kind: 'type',
-      text: 'cat pnpm-workspace.yaml',
+      text: 'bat pnpm-workspace.yaml',
     },
     {
       kind: 'waitFor',
@@ -148,8 +138,7 @@ const scenario: Scenario = {
       label: 'tightened workspace line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the file',
       readingPauseMs: 2_000,
     },
