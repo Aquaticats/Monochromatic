@@ -138,12 +138,12 @@ fn both_tools_round_trip_through_the_payload() {
     ];
     let checkout =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId::decode(
-            "131074:1763750400:123456789",
+            "131074:1763750400:1:2",
         )
         .expect("the checkout identity");
     let repository =
         crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId::decode(
-            "131074:1763750401:123456790",
+            "131074:1763750401:1:3",
         )
         .expect("the repository identity");
     let proofs: [RelinkProof; 2] = [
