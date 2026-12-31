@@ -212,6 +212,25 @@ mod records;
 /// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
 use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+
+/// What:
+///  Spells one signal number for an outcome record,
+///  falling back to `SIG<number>` for a number the shared table does not name.
+/// Why:
+///  The outcome's signal word always prints something for a signalled child.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const signalWordOf = (number: number) => signalName(number) ?? `SIG${number}`;
+/// ```
+fn signal_word_of(number: i32) -> String {
+    // What: `match` lifts the shared optional name to a printable word.
+    // Why:  An unknown number still prints as itself.
+    return match signal_name(number) {
+        Some(name) => String::from(name),
+        None => format!("SIG{number}"),
+    };
+}
 /// Re-export the outcome record callers read from one base-image command.
 pub use records::CommandOutcome;
 /// Re-export the command request record callers build to run one base-image command.
@@ -354,15 +373,9 @@ async fn run_captured_command(
     let result: Result<CommandOutcome, BaseImageCommandError> =
         match run_bounded_program_options(options).await {
             Ok(outcome) => {
-                // What: `match` names the signal, falling back to its number when the table has none.
+                // What: `map` names the signal, falling back to its number when the table has none.
                 // Why:  The outcome's signal word always prints something for a signalled child.
-                let signal_word: Option<String> = match outcome.signal {
-                    Some(number) => Some(match signal_name(number) {
-                        Some(name) => String::from(name),
-                        None => format!("SIG{number}"),
-                    }),
-                    None => None,
-                };
+                let signal_word: Option<String> = outcome.signal.map(signal_word_of);
                 let converted = CommandOutcome {
                     status: outcome.status,
                     signal: signal_word,

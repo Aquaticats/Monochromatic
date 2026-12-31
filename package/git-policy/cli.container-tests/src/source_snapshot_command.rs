@@ -51,18 +51,37 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
 use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
-/// Import ordered maps for an explicit child environment.
-use std::collections::BTreeMap;
+
 /// What:
-///  `Command` builds a process from an argument array without a shell.
+///  Spells one signal number for a refusal,
+///  falling back to `SIG<number>` for a number the shared table does not name.
 /// Why:
-///  The fixture arguments include shell metacharacters that must stay single arguments.
+///  The captured refusal sentence always names the signal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // spawn(command, args, { cwd, env });
+/// const signalWordOf = (number: number) => signalName(number) ?? `SIG${number}`;
 /// ```
-use std::process::Command;
+fn signal_word_of(number: i32) -> String {
+    // What: `match` lifts the shared optional name to a printable word.
+    // Why:  An unknown number still prints as itself.
+    return match signal_name(number) {
+        Some(name) => String::from(name),
+        None => format!("SIG{number}"),
+    };
+}
+/// Import ordered maps for an explicit child environment.
+use std::collections::BTreeMap;
+/// What:
+///  `ExitStatusExt` exposes the signal number when a signal ended a child.
+/// Why:
+///  The refusal sentence names a signal as Node does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // child.signalCode;
+/// ```
+use std::os::unix::process::ExitStatusExt;
 /// What:
 ///  `Path` is a borrowed filesystem path.
 /// Why:
@@ -74,6 +93,16 @@ use std::process::Command;
 /// ```
 use std::path::Path;
 /// What:
+///  `Command` builds a process from an argument array without a shell.
+/// Why:
+///  The fixture arguments include shell metacharacters that must stay single arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // spawn(command, args, { cwd, env });
+/// ```
+use std::process::Command;
+/// What:
 ///  `Stdio` selects the null input stream.
 /// Why:
 ///  A captured child never waits on the caller's terminal input.
@@ -83,16 +112,6 @@ use std::path::Path;
 /// // stdio: ['ignore', 'pipe', 'pipe'];
 /// ```
 use std::process::Stdio;
-/// What:
-///  `ExitStatusExt` exposes the signal number when a signal ended a child.
-/// Why:
-///  The refusal sentence names a signal as Node does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // child.signalCode;
-/// ```
-use std::os::unix::process::ExitStatusExt;
 
 /// What:
 ///  `CommandOutput` holds the captured streams and exit code of one step.
@@ -192,13 +211,7 @@ pub fn run_command_in_environment(
     // Report a nonzero status or signal with the captured standard error.
     if !output.status.success() {
         let status: Option<i32> = output.status.code();
-        let signal: Option<String> = match output.status.signal() {
-            Some(number) => Some(match signal_name(number) {
-                Some(name) => String::from(name),
-                None => format!("SIG{number}"),
-            }),
-            None => None,
-        };
+        let signal: Option<String> = output.status.signal().map(signal_word_of);
         return Err(SourceSnapshotError::CommandFailed {
             step,
             status,

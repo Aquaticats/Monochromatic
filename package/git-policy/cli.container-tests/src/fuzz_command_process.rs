@@ -34,20 +34,39 @@ use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it
 /// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
 use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+
+/// What:
+///  Spells one signal number for a captured exit record,
+///  falling back to `SIG<number>` for a number the shared table does not name.
+/// Why:
+///  Captured exit records store a signal name such as `SIGTERM`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const signalWordOf = (number: number) => signalName(number) ?? `SIG${number}`;
+/// ```
+fn signal_word_of(number: i32) -> String {
+    // What: `match` lifts the shared optional name to a printable word.
+    // Why:  An unknown number still prints as itself.
+    return match signal_name(number) {
+        Some(name) => String::from(name),
+        None => format!("SIG{number}"),
+    };
+}
+/// Import filesystem file creation for fuzzer log streams.
+use std::fs::File;
+/// Import Unix signal extraction for exit-state reporting.
+use std::os::unix::process::ExitStatusExt;
+/// Import borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import process construction and standard stream choices.
 use std::process::{
     Command,
     ExitStatus,
     Stdio,
-};
-/// Import Unix signal extraction for exit-state reporting.
-use std::os::unix::process::ExitStatusExt;
-/// Import filesystem file creation for fuzzer log streams.
-use std::fs::File;
-/// Import borrowed and owned path types.
-use std::path::{
-    Path,
-    PathBuf,
 };
 /// Import durations for command ceilings.
 use std::time::Duration;
@@ -180,13 +199,7 @@ fn deadline_milliseconds(deadline: Duration) -> u64 {
 /// ```
 fn outcome_parts(status: &ExitStatus) -> (Option<i32>, Option<String>) {
     let code: Option<i32> = status.code();
-    let signal: Option<String> = match status.signal() {
-        Some(number) => Some(match signal_name(number) {
-            Some(name) => String::from(name),
-            None => format!("SIG{number}"),
-        }),
-        None => None,
-    };
+    let signal: Option<String> = status.signal().map(signal_word_of);
     return (code, signal);
 }
 

@@ -75,6 +75,25 @@ use std::time::{
 };
 
 /// What:
+///  Spells one signal number for the observed record,
+///  falling back to `SIG<number>` for a number the shared table does not name.
+/// Why:
+///  The captured row compares the signal word against Node's.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const signalWordOf = (number: number) => signalName(number) ?? `SIG${number}`;
+/// ```
+fn signal_word_of(number: i32) -> String {
+    // What: `match` lifts the shared optional name to a printable word.
+    // Why:  An unknown number still prints as itself.
+    return match signal_name(number) {
+        Some(name) => String::from(name),
+        None => format!("SIG{number}"),
+    };
+}
+
+/// What:
 ///  `Observed` is everything one launcher fixture run left behind.
 ///  Option fields are present only for rows that observe them,
 ///  and owned strings and vectors copy the output before the fixture tree is removed.
@@ -452,15 +471,9 @@ pub fn run_fixture_case(
     }
     // What: Return the observed outcome before the fixture directory is removed.
     // Why: Every field owns its text or parsed JSON after cleanup.
-    // What: `match` reads the terminating signal number, if one ended the launcher.
+    // What: Reads the terminating signal number, if one ended the launcher.
     // Why:  The captured row compares the signal word against Node's.
-    let signal_word: Option<String> = match status.signal() {
-        Some(number) => Some(match signal_name(number) {
-            Some(name) => String::from(name),
-            None => format!("SIG{number}"),
-        }),
-        None => None,
-    };
+    let signal_word: Option<String> = status.signal().map(signal_word_of);
     return Observed {
         exit_code: status.code(),
         signal: signal_word,
