@@ -1,6 +1,6 @@
 /**
  Starts the writer of the shared GitHub runs list once for one wait when the list is absent or stale, and gives a started
- writer the grace before the list counts as stale again.
+ writer the grace before the list counts as stale again. A writer that still runs gets that grace again each time it ends.
 
  @module
  */
@@ -35,6 +35,11 @@ export type WriterStartState = {
    The command on one line, empty until the first ask built it.
    */
   commandLine: string;
+
+  /**
+   Whether this wait has said that the list is stale although its writer runs.
+   */
+  toldWriterRuns: boolean;
 };
 
 /**
@@ -60,6 +65,7 @@ export function writerStartStateOf(): WriterStartState {
     asked: false,
     graceUntil: 0,
     commandLine: '',
+    toldWriterRuns: false,
   };
 }
 
@@ -108,6 +114,58 @@ async function writerUnitStands({
    */
   const state = firstLine?.trim() ?? '';
   return STANDING_UNIT_STATES.has(state,);
+}
+
+/**
+ Gives a writer that still runs its grace once more when a stale list outlasted the last one.
+
+ GitHub refuses every ask for up to an hour once the account's asks are used up, and the writer goes on asking. A wait that
+ ended then would lose a run that is still going, so only a writer that is gone ends it before its deadline.
+
+ @param writer - the state the wait carries across its looks
+
+ @param staleReason - why the list counts as stale
+
+ @param deadline - when the wait must be over, as milliseconds since the epoch
+
+ @param staleAfterMilliseconds - how old a list may be before it counts as stale, which is also the grace
+
+ @returns whether the writer runs and the wait goes on
+
+ @example
+ ```ts
+ const goesOn = await graceOfRunningWriter({ writer, staleReason, deadline, staleAfterMilliseconds });
+ ```
+ */
+export async function graceOfRunningWriter({
+  writer,
+  staleReason,
+  deadline,
+  staleAfterMilliseconds,
+}: {
+  readonly writer: WriterStartState;
+  readonly staleReason: string;
+  readonly deadline: number;
+  readonly staleAfterMilliseconds: number;
+},): Promise<boolean> {
+  /**
+   Whether the writer's unit runs right now.
+   */
+  const runs = await writerUnitStands({
+    unit: GITHUB_RUNS_WRITER_UNIT_NAME,
+    timeoutMilliseconds: Math.max(
+      1,
+      deadline - Date.now(),
+    ),
+  },);
+  if (!runs) return false;
+  writer.graceUntil = Date.now() + staleAfterMilliseconds;
+  if (!writer.toldWriterRuns) {
+    writer.toldWriterRuns = true;
+    process.stderr
+      .write(`${staleReason}; its writer still runs and says why with journalctl --user --unit=${GITHUB_RUNS_WRITER_UNIT_NAME}; waiting on until the deadline\n`,);
+  }
+  return true;
 }
 
 /**
