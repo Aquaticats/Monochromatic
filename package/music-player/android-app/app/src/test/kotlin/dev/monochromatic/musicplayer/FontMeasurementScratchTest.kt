@@ -139,6 +139,11 @@ class FontMeasurementScratchTest {
         val jpPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = flex400; textSize = 48f }
         lines += "hasGlyph flex400 jp=${jpPaint.hasGlyph(jp.take(1))} ar=${jpPaint.hasGlyph(ar.take(1))} " +
             "latin=${jpPaint.hasGlyph("H")}"
-        throw AssertionError(lines.joinToString("\n"))
+        var root: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
+        while (root != null && !File(root, "pants.toml").isFile) {
+            root = root.parentFile
+        }
+        File(requireNotNull(root), "font-measurement.txt").writeText(lines.joinToString("\n"))
+        assertTrue(lines.isNotEmpty())
     }
 }
