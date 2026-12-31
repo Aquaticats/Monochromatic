@@ -15,15 +15,69 @@ import { runOnHostLines, } from './ssh-command-run-lines.ts';
 
 /**
  Short PowerShell the command line carries: it reads the real script as base64
- UTF-8 from standard input and runs it with the script's own exit status.
+ UTF-8 from standard input and runs it.
+
+ The line put behind the script ends it as PowerShell ends a script handed over
+ with `-EncodedCommand`: with 1 when its last command failed, with 0 when that
+ went well, and an `exit` of the script's own comes first. Asked outside the
+ script, `$?` says yes after a failed last command, and `$LASTEXITCODE` names
+ a program that failed on purpose in the middle. Windows PowerShell 5.1 ended
+ fourteen scripts the same both ways on 2026-12-31.
  */
 const STDIN_SCRIPT_BOOTSTRAP = [
   '# mvm-stdin-script',
   '$mvmScript = [System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd()))',
-  '& ([scriptblock]::Create($mvmScript))',
-  'if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }',
-  'exit 0',
+  "& ([scriptblock]::Create($mvmScript + [char]10 + 'exit [int](-not $?)'))",
 ].join('\n',);
+
+/**
+ What starts one PowerShell script on a Windows host: the words of the command
+ line and the text its standard input carries.
+
+ @param script - PowerShell script text
+
+ @param input - text the caller hands to the script, which keeps the script on the command line
+
+ @returns the words and the text for standard input
+
+ @example
+ ```ts
+ hostPowerShellCall({ script: "Write-Output 'ok'" }).words;
+ ```
+ */
+export function hostPowerShellCall({
+  input,
+  script,
+}: {
+  readonly input?: string;
+  readonly script: string;
+},): {
+  readonly stdinText: string;
+  readonly words: readonly string[]
+} {
+  /**
+   Script the command line carries, as base64 UTF-16LE, so no remote shell parses its quotes.
+   */
+  const encoded = Buffer.from(
+    input === undefined ? STDIN_SCRIPT_BOOTSTRAP : script,
+    'utf16le',
+  )
+    .toString('base64',);
+  return {
+    stdinText: input ?? Buffer.from(
+      script,
+      'utf8',
+    )
+      .toString('base64',),
+    words: [
+      'powershell',
+      '-NoProfile',
+      '-NonInteractive',
+      '-EncodedCommand',
+      encoded,
+    ],
+  };
+}
 
 /**
  Runs one PowerShell script on the host with its output captured.
@@ -59,37 +113,12 @@ export async function runHostPowerShell({
   readonly signal?: AbortSignal;
 },): Promise<HostCommandAnswer> {
   /**
-   Whether the script travels on standard input because the caller brings no input.
+   Words and standard input of the call.
    */
-  const usesStdinScript = input === undefined;
-  /**
-   Script as base64 UTF-16LE, so no remote shell parses its quotes.
-   */
-  const encoded = Buffer.from(
-    usesStdinScript ? STDIN_SCRIPT_BOOTSTRAP : script,
-    'utf16le',
-  )
-    .toString('base64',);
-  /**
-   Text standard input carries: base64 UTF-8 script or the caller's own input.
-   */
-  const stdinText = usesStdinScript
-    ? Buffer.from(
-      script,
-      'utf8',
-    )
-      .toString('base64',)
-    : input;
-  /**
-   Words that run PowerShell on the host.
-   */
-  const words = [
-    'powershell',
-    '-NoProfile',
-    '-NonInteractive',
-    '-EncodedCommand',
-    encoded,
-  ];
+  const { stdinText, words, } = hostPowerShellCall({
+    ...(input === undefined ? {} : { input, }),
+    script,
+  },);
   if (deadlineMs === undefined) {
     /**
      Lines the unbounded host call wrote on standard output.
@@ -100,7 +129,7 @@ export async function runHostPowerShell({
      */
     const answer = await runOnHostLines({
       alias,
-      ...(stdinText === undefined ? {} : { input: stdinText, }),
+      input: stdinText,
       onStdoutLine(line: string,): void {
         lines.push(line,);
       },
@@ -119,7 +148,7 @@ export async function runHostPowerShell({
   return await runOnHost({
     alias,
     deadlineMs,
-    ...(stdinText === undefined ? {} : { input: stdinText, }),
+    input: stdinText,
     ...(signal === undefined ? {} : { signal, }),
     words,
   },);
