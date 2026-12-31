@@ -68,7 +68,7 @@ Add `../../font/roboto-flex/**` to `workspace_invalidation_sources` in
 Unapproved and non-final;
 written by Claude on 2026-12-31.
 What is done:
-the font and its license moved here from `package/system-monitor/app/font/`,
+the font and its license stand here for every program,
 the system monitor includes the font from here,
 and its license notice and README name this path.
 What is checked:
