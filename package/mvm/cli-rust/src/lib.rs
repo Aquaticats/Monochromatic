@@ -10,6 +10,10 @@
 //! // index-parsers.ts: the commands and options optique reads.
 //! ```
 
+/// Gives this library's test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Declare the root command and every subcommand.
 /// What:
 ///     This module holds the `command()` builder the binary and the tests call.
