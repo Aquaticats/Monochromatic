@@ -31,6 +31,7 @@ fn check_packets(
 ) {
     let mut decoder = Decoder::open(config).expect("HE-AAC header");
     assert_eq!(decoder.rate(), rate);
+    assert_eq!(decoder.packet_frames() as usize, FRAMES);
     assert_eq!(usize::from(decoder.channels()), CHANNELS);
     let start = Instant::now();
     let beginning = decoder.decode(first, 0, 0).expect("beginning");
