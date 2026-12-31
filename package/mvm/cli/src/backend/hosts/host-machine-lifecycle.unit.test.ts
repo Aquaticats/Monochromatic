@@ -40,6 +40,7 @@ import {
   type HostNote,
 } from '../../../dist/final/node/index.mjs';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Fixtures
 
@@ -58,12 +59,7 @@ await mkdir(
   join(homedir(), 'temp', 'agent',),
   { recursive: true, },
 );
-const SHORT_RUNTIME = await mkdtemp(join(
-  homedir(),
-  'temp',
-  'agent',
-  'mh-',
-),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 
 /**
  Builds stand-in environment for one alias and host root.

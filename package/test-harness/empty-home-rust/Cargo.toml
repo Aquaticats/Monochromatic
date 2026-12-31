@@ -1,0 +1,41 @@
+[package]
+name = "monochromatic-empty-home"
+version = "0.1.0-alpha.1"
+authors = ["Aquaticat"]
+categories = ["development-tools::testing"]
+edition = "2024"
+homepage = "https://github.com/Aquaticats/Monochromatic/tree/main/package/test-harness/empty-home-rust"
+include = [
+  "src/**/*.rs",
+  "Cargo.toml",
+  "Cargo.lock",
+  "README.md",
+  "LICENSES/*.txt",
+]
+keywords = ["test-support", "home", "temporary-folder", "process-start"]
+license = "LGPL-3.0-or-later"
+# Test support for packages of this repository; it goes to no registry.
+publish = false
+readme = "README.md"
+repository = "https://github.com/Aquaticats/Monochromatic.git"
+description = "Gives a Rust test process an empty home and folder set before main, and removes it at exit."
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+[lib]
+name = "monochromatic_empty_home"
+path = "src/lib.rs"
+
+# Only the standard library.
+[dependencies]
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]

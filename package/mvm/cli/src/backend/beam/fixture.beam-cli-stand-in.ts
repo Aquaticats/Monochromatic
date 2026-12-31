@@ -15,9 +15,6 @@
  */
 
 import {
-  createHash,
-} from 'node:crypto';
-import {
   access,
   appendFile,
   mkdir,
@@ -35,15 +32,31 @@ import {
   resolve,
 } from 'node:path';
 import { promisify, } from 'node:util';
-import {
-  gunzip,
-  gzip,
-} from 'node:zlib';
 import { pauseStandIn, } from '../../fixture.stand-in-pause.ts';
-import { heldUntilReleased, } from '../../fixture.stand-in-hold.ts';
 import { LAST_RESORT_MS, } from '../../fixture.test-limits-values.ts';
-import { changeJsonStateFile, } from '../../fixture.json-state-file.ts';
-import { BEAM_STREAM_END_MARKER, } from '../../../dist/final/node/index.mjs';
+
+/**
+ Sentinel the streaming wrapper prints on standard error after its guest script
+ has ended, copied from
+ `package/mvm/cli/src/backend/beam/beam-client-end.ts` (line beside the
+ definition). Kept here rather than importing the built package entry, which
+ takes about 95 ms of CPU to load under bun on every stand-in call.
+ */
+const BEAM_STREAM_END_MARKER = '__MVM_BEAM_STREAM_END_5c2f0a__';
+
+/**
+ Waits in the stand-in until the case releases its holds, loading the hold
+ helper only when a hold is reached.
+
+ @param stateDirectory - stand-in's state folder
+ */
+async function heldUntilReleased(stateDirectory: string,): Promise<void> {
+  /**
+   Hold helper shared by the stand-ins.
+   */
+  const { heldUntilReleased: held, } = await import('../../fixture.stand-in-hold.ts');
+  await held(stateDirectory,);
+}
 
 //region State
 
@@ -457,6 +470,10 @@ async function changeWorld<Result>(
     Result
   ],
 ): Promise<Result> {
+  /**
+   Locked JSON state file helper, loaded only by invocations that change the world.
+   */
+  const { changeJsonStateFile, } = await import('../../fixture.json-state-file.ts');
   return await changeJsonStateFile({
     change,
     path: worldPath,
@@ -628,6 +645,10 @@ async function removeGuestFile({
  @returns decompressed bytes
  */
 async function gunzipBuffer(input: Buffer,): Promise<Buffer> {
+  /**
+   Gzip functions, loaded only by a compressed guest transfer.
+   */
+  const { gunzip, } = await import('node:zlib');
   return await promisify(gunzip,)(input,);
 }
 
@@ -639,6 +660,10 @@ async function gunzipBuffer(input: Buffer,): Promise<Buffer> {
  @returns gzip bytes
  */
 async function gzipBuffer(input: Buffer,): Promise<Buffer> {
+  /**
+   Gzip functions, loaded only by a compressed guest transfer.
+   */
+  const { gzip, } = await import('node:zlib');
   return await promisify(gzip,)(input,);
 }
 
@@ -2993,6 +3018,10 @@ async function imageBuild(args: readonly string[],): Promise<void> {
       .write(world.imageBuildAnswers,);
     return;
   }
+  /**
+   Hashing function, loaded only by an image build.
+   */
+  const { createHash, } = await import('node:crypto');
   /**
    The stand-in's image ID, another for every other text.
    */

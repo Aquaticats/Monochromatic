@@ -328,17 +328,6 @@ pub(crate) fn hold_still_below(root: Option<&Path>) {
     OPEN.lock().unwrap_or_else(PoisonError::into_inner).leaving = root.map(Path::to_path_buf);
 }
 
-/// Keep the count from changing while a test looks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function holdTheCount(): Lock
-/// ```
-#[cfg(all(test, target_os = "linux"))]
-pub(crate) fn hold_the_count() -> impl Sized {
-    return OPEN.lock().unwrap_or_else(PoisonError::into_inner);
-}
-
 /// How many files are open on the drive now.
 pub(crate) fn open_now() -> usize {
     return OPEN.lock().unwrap_or_else(PoisonError::into_inner).open;

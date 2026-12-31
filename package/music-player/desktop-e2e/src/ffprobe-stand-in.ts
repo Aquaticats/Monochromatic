@@ -1,357 +1,122 @@
 /**
- The stand-in `ffprobe`, the refused and ordinary tracks, and the process ids the scenario checks.
-
- The stand-in lives in the session's own bin directory, which `sessionEnvironment` puts first on the session's `PATH`,
- and it writes its process id into a file of the run's folder before it hangs forever. Symphonia refuses a Matroska
- file that names an unknown format, so File details asks the stand-in.
+ A runnable ffprobe stand-in that records calls in this run's private directory.
+ The same directory comes first on PATH in sessionEnvironment.
+ A control call proves we can detect a launch before the player opens any files.
 
  @packageDocumentation
  */
 
 import {
-  chmod,
   mkdir,
   readFile,
-  rm,
   writeFile,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
-
 import {
-  CheckFailureError,
-  expect,
-} from './errors.ts';
-import { pathExists, } from './files.ts';
-import { waveBytes, } from './library.ts';
-import { pollUntilDeadline, } from './poll.ts';
-import {
-  STATE_POLL_MS,
-  STATE_TIMEOUT_MS,
-} from './timing.ts';
+  delimiter,
+  join,
+} from 'node:path';
+
+import { stubScript, } from './clipboard.ts';
+import { runCommand, } from './command.ts';
+import { expect, } from './errors.ts';
 
 /**
- Name of the refused track. Its leading number and word sort it first and name it in the ring title.
+ The executable must be callable by name from the app's environment.
  */
-export const REFUSED_FILE_NAME = '01 refused.mka';
+const PROGRAM = 'ffprobe';
 
 /**
- Name of the ordinary track, below the refused one.
+ The runner's control is the only line permitted in the record.
  */
-export const ORDINARY_FILE_NAME = '02 ordinary.wav';
+const CONTROL = 'file-details-control';
 
 /**
- Name of the stand-in program in the session's bin directory.
+ Only the owner of this private run needs to execute the stand-in.
  */
-export const STAND_IN_PROGRAM = 'ffprobe';
+const OWNER_READ_WRITE_EXECUTE = 0o700;
 
 /**
- Environment variable holding the file the stand-in writes its process id into.
- */
-export const STAND_IN_PID_ENV = 'FFPROBE_STAND_IN_PID_FILE';
+ Checks the entire record. A missing file or an additional empty line also fails.
 
-/**
- Environment variable holding the file the exit-status wrapper writes the app's exit code into.
- */
-export const APP_EXIT_STATUS_ENV = 'FFPROBE_SESSION_EXIT_STATUS_FILE';
+ @param record - path written by the stand-in
 
-/**
- File the wrapper writes the app's exit code into, relative to the run's folder.
- */
-export const APP_EXIT_STATUS_FILE = 'ffprobe-app-exit-status';
-
-/**
- File the stand-in writes its process id into, relative to the run's folder.
- */
-export const STAND_IN_PID_FILE = 'ffprobe-stand-in-pid';
-
-/**
- File of the wrapper script that runs the app and records its exit code, relative to the run's folder.
- */
-export const APP_WRAPPER_FILE = 'ffprobe-app-wrapper.sh';
-
-/**
- How long the stand-in sleeps: a day, longer than any session. A passed check ends it with the app; a failed check
- ends it in cleanup.
- */
-const STAND_IN_SLEEP_SECONDS = '86400';
-
-/**
- Octal mode of the files the scenario runs: owner read, write and run, group and others read and run.
- */
-const SCRIPT_MODE = 0o755;
-
-/**
- The name of the format a Matroska file states in its first bytes.
- */
-const FORMAT_NAME = 'matroska';
-
-/**
- A format name of the same length that no reader of the player knows.
- */
-const UNKNOWN_FORMAT_NAME = 'nobodys.';
-
-/**
- Seconds of the ordinary tone.
- */
-const ORDINARY_SECONDS = 1;
-
-/**
- Hertz of the ordinary tone.
- */
-const ORDINARY_HERTZ = 440;
-
-/**
- Builds the two-track library the scenario opens: the refused Matroska copy that names an unknown format, and an
- ordinary WAV tone.
-
- @param appDir - directory of the desktop app, which holds its fixtures
-
- @param library - folder the two tracks are written into
-
- @throws CheckFailureError when the fixture does not name its format
+ @throws CheckFailureError when the control is absent or further calls appeared
 
  @example
  ```ts
- await buildFfprobeLibrary({ appDir: '/work/desktop-app', library: '/work/library', },);
+ await expectOnlyControl(record,);
  ```
  */
-export async function buildFfprobeLibrary(
-  {
-    appDir,
-    library,
-  }: {
-    readonly appDir: string;
-    readonly library: string;
-  },
-): Promise<void> {
-  await rm(
-    library,
-    {
-      recursive: true,
-      force: true,
-    },
+export async function expectOnlyControl(record: string,): Promise<void> {
+  /**
+   A call without arguments still appends a newline.
+   */
+  const calls = await readFile(
+    record,
+    'utf8',
+  );
+  expect({
+    condition: calls === `${CONTROL}\n`,
+    message: `Expected only the runner's control invocation in ${record}. Recorded ffprobe calls were ${JSON.stringify(calls,)}`,
+  },);
+}
+
+/**
+ Installs and exercises the stand-in before the app starts.
+ The record is never cleared during a session.
+
+ @param base - run directory containing the bin folder used by sessionEnvironment
+
+ @returns path of the verified call record
+
+ @throws CheckFailureError when PATH lookup or recording fails
+
+ @example
+ ```ts
+ const record = await installFfprobeStandIn(context.base,);
+ ```
+ */
+export async function installFfprobeStandIn(base: string,): Promise<string> {
+  /**
+   The same directory the runner uses for its file manager stub.
+   */
+  const binDir = join(
+    base,
+    'bin',
+  );
+  /**
+   This run has a fresh scratch directory.
+   */
+  const record = join(
+    base,
+    'ffprobe-calls',
   );
   await mkdir(
-    library,
+    binDir,
     { recursive: true, },
   );
-  /**
-   The invented Matroska fixture, whose format name is replaced so Symphonia refuses it.
-   */
-  const refused = await readFile(
+  await writeFile(
     join(
-      appDir,
-      'fixture',
-      'invented-matroska.mka',
+      binDir,
+      PROGRAM,
     ),
+    stubScript(record,),
+    { mode: OWNER_READ_WRITE_EXECUTE, },
   );
   /**
-   Where the format name starts.
+   Use the same name lookup a desktop process would use.
    */
-  const at = refused.indexOf(FORMAT_NAME,);
-  if (at === (-1))
-    throw new CheckFailureError('the invented Matroska fixture does not name its format',);
-  refused.write(
-    UNKNOWN_FORMAT_NAME,
-    at,
-  );
-  await Promise.all([
-    writeFile(
-      join(
-        library,
-        REFUSED_FILE_NAME,
-      ),
-      refused,
-    ),
-    writeFile(
-      join(
-        library,
-        ORDINARY_FILE_NAME,
-      ),
-      waveBytes({
-        seconds: ORDINARY_SECONDS,
-        hertz: ORDINARY_HERTZ,
-      },),
-    ),
-  ],);
-}
-
-/**
- Writes the stand-in `ffprobe` that records its process id and then sleeps forever.
-
- @param binDir - the session's own bin directory, which comes first on its `PATH`
-
- @example
- ```ts
- await writeFfprobeStandIn({ binDir: '/work/run/bin', },);
- ```
- */
-export async function writeFfprobeStandIn(
-  {
-    binDir,
-  }: {
-    readonly binDir: string;
-  },
-): Promise<void> {
-  /**
-   Path of the stand-in program.
-   */
-  const path = join(
-    binDir,
-    STAND_IN_PROGRAM,
-  );
-  await writeFile(
-    path,
-    `#!/bin/sh\nprintf '%s\\n' "$$" > "$${STAND_IN_PID_ENV}"\nexec sleep ${STAND_IN_SLEEP_SECONDS}\n`,
-  );
-  await chmod(
-    path,
-    SCRIPT_MODE,
-  );
-}
-
-/**
- Writes the wrapper placed before the app binary that records the app's exit code.
-
- @param path - where the wrapper script goes
-
- @example
- ```ts
- await writeExitStatusWrapper({ path: '/work/run/app-wrapper.sh', },);
- ```
- */
-export async function writeExitStatusWrapper(
-  {
-    path,
-  }: {
-    readonly path: string;
-  },
-): Promise<void> {
-  await writeFile(
-    path,
-    `#!/bin/sh\n"$@"\nstatus=$?\nprintf '%s\\n' "$status" > "$${APP_EXIT_STATUS_ENV}"\nexit "$status"\n`,
-  );
-  await chmod(
-    path,
-    SCRIPT_MODE,
-  );
-}
-
-/**
- Reads the stand-in's process id from its file, or the empty string when the file has not appeared yet or is empty.
-
- @param pidFile - file the stand-in writes its process id into
-
- @returns the process id as digits, or the empty string
-
- @example
- ```ts
- const pid = await standInPidFrom({ pidFile: '/work/run/ffprobe-stand-in-pid', },);
- ```
- */
-export async function standInPidFrom(
-  {
-    pidFile,
-  }: {
-    readonly pidFile: string;
-  },
-): Promise<string> {
-  if (!(await pathExists(pidFile,)))
-    return '';
-  /**
-   Text the stand-in wrote.
-   */
-  const text = (await readFile(
-    pidFile,
-    'utf8',
-  )).trim();
-  return allDigits(text,) ? text : '';
-}
-
-/**
- Tells whether a text is one or more ASCII digits.
-
- @param text - any text
-
- @returns whether every character is an ASCII digit and the text is not empty
-
- @example
- ```ts
- allDigits('4242'); // true
- allDigits('4242a'); // false
- ```
- */
-function allDigits(text: string,): boolean {
-  if (text === '')
-    return false;
-  for (const character of text) {
-    if ((character < '0') || (character > '9'))
-      return false;
-  }
-  return true;
-}
-
-/**
- Waits until the stand-in has written a process id and returns it.
-
- @param pidFile - file the stand-in writes its process id into
-
- @returns the process id as digits
-
- @throws CheckFailureError when the file holds no process id in time
-
- @example
- ```ts
- const pid = await waitForStandInPid({ pidFile: '/work/run/ffprobe-stand-in-pid', },);
- ```
- */
-export async function waitForStandInPid(
-  {
-    pidFile,
-  }: {
-    readonly pidFile: string;
-  },
-): Promise<string> {
-  /**
-   The process id once read.
-   */
-  let pid = '';
-  /**
-   Whether the file held a process id in time.
-   */
-  const seen = await pollUntilDeadline({
-    timeoutMs: STATE_TIMEOUT_MS,
-    intervalMs: STATE_POLL_MS,
-    check: async function pidWritten(): Promise<boolean> {
-      pid = await standInPidFrom({ pidFile, },);
-      return pid !== '';
-    },
+  const result = await runCommand({
+    command: PROGRAM,
+    args: [CONTROL,],
+    env: { PATH: `${binDir}${delimiter}${process.env
+      .PATH
+      ?? ''}`, },
   },);
   expect({
-    condition: seen,
-    message: `the stand-in ffprobe wrote no process id into ${pidFile}`,
+    condition: result.status === 0,
+    message: `The ffprobe control in ${binDir} failed with status ${String(result.status,)}. ${result.stderr}`,
   },);
-  return pid;
-}
-
-/**
- Tells whether a process is present in `/proc`.
-
- @param pid - process id as digits
-
- @returns whether `/proc/<pid>` exists
-
- @example
- ```ts
- await processIsAlive({ pid: '4242', },); // true
- ```
- */
-export async function processIsAlive(
-  {
-    pid,
-  }: {
-    readonly pid: string;
-  },
-): Promise<boolean> {
-  return await pathExists(`/proc/${pid}`,);
+  await expectOnlyControl(record,);
+  return record;
 }

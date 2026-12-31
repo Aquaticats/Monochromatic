@@ -20,15 +20,17 @@ uniffi = ["dep:uniffi"]
 uniffi = "pinned"
 
 [dependencies]
+# Reuse the WAVE reader that accepts files outside the existing container reader.
+monochromatic-audio-decode = { path = "../../audio-decode/core-rust", version = "=0.1.0" }
 # The demuxers, tag readers, and header parsers for every container and tag kind the players read.
 symphonia = { workspace = true, features = ["all"] }
-# Reads the JSON answers ffprobe gives for the desktop player's files Symphonia refuses.
-serde_json = { workspace = true }
 # UniFFI runtime for the Kotlin JNI surface when the `uniffi` feature is on; the JNI backend generates scaffolding.
 uniffi = { workspace = true, default-features = false, optional = true }
 
 # Lets the tests compare the speed of full row building against reading alone in turns.
 [dev-dependencies]
+# Compare previous File details rows against captured ffprobe output without invoking it.
+serde_json = { workspace = true }
 monochromatic-speed-comparison-in-turns = { path = "../../speed-comparison-in-turns/core-rust", version = "=0.1.0-alpha.1" }
 
 # Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).

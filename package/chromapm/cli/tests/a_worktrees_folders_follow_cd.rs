@@ -17,6 +17,8 @@
 //! for (const shell of ['bash', 'zsh', 'fish', 'pwsh']) expect(runShellInWorktree(shell)).toContain('@@TOOL:project');
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// The shared fixture and real-shell runner beside this test.
 /// Why:

@@ -17,6 +17,8 @@
 //! test('a busy refusal is tried again and the program starts', () => { ... });
 //! ```
 
+use monochromatic_empty_home as _;
+
 use std::path::{
     Path,
     PathBuf,

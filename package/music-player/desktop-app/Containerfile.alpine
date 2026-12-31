@@ -24,7 +24,6 @@ FROM ${ALPINE} AS build
 #                          recent stable, and Alpine 3.25 ships 1.100. Its default is a DYNAMIC musl link, which
 #                          is the only link that can open a window (see the decision doc).
 #   build-base             gcc, g++, make and musl-dev: cc for the C dependencies.
-#   cmake, samurai         opusic-sys compiles its bundled libopus 1.6.1 through CMake; samurai is Alpine's ninja.
 #   clang21-libclang       libclang for bindgen (pipewire's libspa-sys); bindgen only loads libclang and parses
 #                          the system headers, so clang-dev is not needed.
 #   linux-headers          bindgen parses PipeWire headers that include <linux/...>.
@@ -43,7 +42,7 @@ FROM ${ALPINE} AS build
 #                          Without both it shows UTC, as Alpine's own date command does.
 RUN apk add --no-cache \
       rust cargo rust-clippy \
-      build-base cmake samurai pkgconf linux-headers \
+      build-base pkgconf linux-headers \
       clang21-libclang \
       pipewire-dev alsa-lib-dev \
       fontconfig-dev freetype-dev \

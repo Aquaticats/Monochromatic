@@ -11,8 +11,8 @@ so the path it was handed has to become the names the disk stores first.
 Symbolic links stay as they were named:
 each part of the path is asked alone with `FSOPT_NOFOLLOW` on macOS,
 so a linked folder keeps the name the link has.
-Linux names are taken as given;
-the system stores exactly the path it was handed.
+On Linux a volume can resolve distinct Unicode spellings to the same file.
+The listing supplies the spelling the music player will see.
 
 ## Use
 
@@ -46,9 +46,10 @@ so the songs of one folder ask that folder's parts once and only each song's own
   Where two entries differ only in case (a case-sensitive volume),
   the exact name wins.
 - On Windows `FindFirstFileW` answers the stored name of one part at a time.
-- On Linux and other systems the path is returned unchanged:
-  that holds for the usual Linux file systems,
-  while a FAT,
-  exFAT,
-  NTFS or share volume mounted there may find a name in another case,
-  and file managers hand over the names they read.
+- On Linux a non-ASCII UTF-8 name takes the spelling in the directory listing
+  when one entry matches the requested device and inode.
+  This handles ZFS volumes with Unicode normalization enabled.
+  The original spelling stays if the lookup fails or several hard links share an inode.
+  ASCII and non-UTF-8 names stay unchanged.
+  ASCII case aliases on case-insensitive Linux mounts are outside this lookup.
+- Other systems keep the supplied path.

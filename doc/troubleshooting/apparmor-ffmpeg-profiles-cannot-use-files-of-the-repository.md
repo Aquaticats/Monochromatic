@@ -130,3 +130,37 @@ and `gh search prs` returned none.
 
 The readiness check was not run,
 since nothing is to be filed.
+
+## Music Player test file under Cargo's build folder, 2026-12-31T06:27:06-05:00
+
+The owner asked “apparmor?”
+after the Music Player drive tests could not start HE-AAC playback.
+Codex reproduced the read failure directly.
+The old desktop code discarded FFmpeg's error output,
+so the WAV parser at the other end reported `core (probe): no suitable format reader found`.
+That message did not identify the input failure.
+
+- Reading `package/music-player/desktop-app/fixture/tone.he-aac.m4a` with the player's FFmpeg arguments
+  produced 704,592 bytes on the WAV pipe.
+- Reading the identical file under `~/.cargo/build/` in the test process's `test-scratch` directory gave
+  `Error opening input files: Permission denied`.
+  `cmp` checked the inputs and the user could read the copy with mode `0644`.
+  Both runs used `/usr/bin/ffmpeg -nostdin -v error -xerror -protocol_whitelist file -f mov -ss 0.000000000`
+  followed by `-i INPUT -map 0:i:1 -vn -sn -dn -c:a pcm_f32le -f wav pipe:1`.
+
+The running FFmpeg process's `/proc/PID/attr/current` read `ffmpeg (enforce)`.
+The local profile allowed the repository and agent scratch directory,
+with no corresponding grant for the Cargo build path.
+This points to AppArmor.
+The audit event was inaccessible because `sudo --non-interactive` required authentication.
+An `aa_query_file_path` read query returned a denial even for the successful control,
+so it did not distinguish the cases.
+The precise denying rule remains unconfirmed.
+
+No security setting changed.
+[D202](../../package/music-player/design/decisions.md) already called for replacing the installed decoder.
+The [Rust HE-AAC path](../../package/audio-decode/core-rust/src/aac.rs) reads the player's selected packets.
+The [drive tests](../../package/music-player/desktop-app/src/controller_drive_leaving_tests.rs)
+passed in the same build directory,
+including ejection,
+resume and seeking with no FFmpeg child.

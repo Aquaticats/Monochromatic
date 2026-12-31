@@ -110,7 +110,7 @@ export async function pushFileToSandbox({
     taskName: sandboxTaskName(note.attempt,),
     winapp: context.winapp,
   },);
-  if (pushed.timedOut || (pushed.status !== 0)) {
+  if (pushed.status !== 0) {
     throw new Error(`copying ${hostPath} into Windows Sandbox ${name} on host ${context.alias} failed with status ${String(pushed.status,)}: ${pushed.stderr
       .trim()
       || pushed.stdout
@@ -189,7 +189,7 @@ export async function pullFileFromSandbox({
     taskName: sandboxTaskName(note.attempt,),
     winapp: context.winapp,
   },);
-  if (pulled.timedOut || (pulled.status !== 0)) {
+  if (pulled.status !== 0) {
     throw new Error(`copying ${guestPath} out of Windows Sandbox ${name} on host ${context.alias} failed with status ${String(pulled.status,)}: ${pulled.stderr
       .trim()
       || pulled.stdout

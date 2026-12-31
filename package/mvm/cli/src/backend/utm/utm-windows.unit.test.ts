@@ -52,6 +52,7 @@ import {
   writeHostFileWhole,
 } from '../../../dist/final/node/index.mjs';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Fixtures
 
@@ -94,12 +95,7 @@ await mkdir(
   join(homedir(), 'temp', 'agent',),
   { recursive: true, },
 );
-const SHORT_RUNTIME = await mkdtemp(join(
-  homedir(),
-  'temp',
-  'agent',
-  'ww-',
-),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 
 /**
  One test world: throwaway root, stand-in ssh state, Windows base bundle and a
@@ -374,9 +370,13 @@ await describe({
             name: 'win-1',
           },);
           expect(pushed,).toBe(String.raw`C:\mvm\pushed.txt`,);
+          /**
+           Line the guest reads: the file as base64, ended by a line break because the reader waits for that.
+           */
+          const pushedLine = `${Buffer.from('x',)
+            .toString('base64',)}\n`;
           expect(await readFile(join(world.state, 'guest-ssh-last-input.txt',), 'utf8'),)
-            .toBe(Buffer.from('x',)
-              .toString('base64',),);
+            .toBe(pushedLine,);
           const pulled = await utmBackend.pullFile({
             guestPath: String.raw`C:\mvm\from-guest.txt`,
             name: 'win-1',

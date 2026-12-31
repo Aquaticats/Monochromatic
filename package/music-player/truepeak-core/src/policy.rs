@@ -579,7 +579,7 @@ impl Policy {
     /// What:
     ///      `pub fn cache_identity(&self, decoder_stack_id: u64) -> CacheIdentity`.
     ///           Bundle the four-part identity a cache row must match.
-    ///  The platform supplies `decoder_stack_id` (its Symphonia and libopus behavior).
+    ///  The platform supplies `decoder_stack_id` (its Symphonia and Rust Opus behavior).
     /// Why:
     ///       A read is a hit only when all four parts match;
     ///  this assembles them.
@@ -652,7 +652,7 @@ pub struct CacheIdentity {
     ///      `pub decoder_stack_id: u64`.
     ///  Platform-supplied decoder behavior id.
     /// Why:
-    ///       Symphonia and libopus versions and their conversion behavior.
+    ///       Symphonia and Rust Opus versions and their conversion behavior.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

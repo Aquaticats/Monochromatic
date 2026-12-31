@@ -1,10 +1,13 @@
-//! Opus decode path.
-//!  symphonia 0.6 demuxes Ogg/Opus (parsing `OpusHead`,
-//! reporting the pre-skip in `Track::delay`,
-//!  and yielding raw Opus packets) but the symphonia meta-crate exposes no Opus decoder (the `symphonia-codec-opus`
-//! crate exists but is not wired into the `all` feature set),
-//!  so we feed those raw packets to libopus through the `opus` crate.
-//!  Output is always 48 kHz.
+//! Play Opus from the current container reader.
+//! The reader supplies packet times and trims.
+//! The shared Rust decoder owns the
+//! prediction history,
+//! including the inaudible samples that lead into each seek.
+
+// What: Use one Opus implementation in both players.
+// Why: Playback and peak measurement need the same unclipped samples.
+// In TypeScript, `import { opus } from "monochromatic-audio-decode"`.
+use monochromatic_audio_decode::opus;
 
 /// What:
 ///      `use symphonia::core::errors::Error;` imports symphonia's error enum.
@@ -19,7 +22,7 @@ use symphonia::core::errors::Error;
 
 /// What:
 ///      `use truepeak_core::pcm_conversion::opus_audible_samples;` imports the shared pre-skip
-///      and interleaved slice step both apps call after libopus decodes a packet.
+///      and interleaved slice step both apps call after the decoder decodes a packet.
 /// Why:
 ///       Keeping this conversion in hashed shared code makes both apps measure alike.
 ///
@@ -104,37 +107,8 @@ use truepeak_core::seek_to_the_place::{
     drop_before_the_place,
 };
 
-/// What:
-///      `const OPUS_RATE: u32 = 48_000;`.
-///  A named compile-time constant:
-///  the fixed output sample rate libopus always decodes to.
-///  `u32` matches `AudioSpec.rate`
-///           and the opus API;
-///  the `_` in `48_000` is a digit separator (purely cosmetic).
-/// Why:
-///       Opus is defined to output 48 kHz;
-///  naming it avoids a magic number.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const OPUS_RATE = 48_000;
-/// ```
-const OPUS_RATE: u32 = 48_000;
-
-/// What:
-///      `const MAX_FRAMES_PER_CHANNEL: usize = 5760;`.
-///  The largest number of samples per channel a single Opus packet can decode to (a 120 ms frame at 48 kHz =
-///           0.120 * 48000 = 5760).
-///  `usize` because it sizes a buffer (memory length),
-///           which is what `usize` is for.
-/// Why:
-///       We pre-allocate a scratch buffer big enough for any packet so `decode_float` never overflows it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const MAX_FRAMES_PER_CHANNEL = 5760;
-/// ```
-const MAX_FRAMES_PER_CHANNEL: usize = 5760;
+// The decoder and the packet time conversions share the RFC 7845 clock.
+use opus::RATE as OPUS_RATE;
 
 /// What:
 ///      `const STEREO: usize = 2;`.
@@ -167,12 +141,12 @@ const MONO: usize = 1;
 ///  The live Opus decode state.
 /// Why:
 ///       Bundles the demuxer,
-///  libopus decoder,
-///  and reusable scratch so the `Source` methods can advance them.
+///  Rust Opus decoder,
+///  so the `Source` methods can advance them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class OpusSource implements Source { format; decoder; trackId; channels; spec; scratch; preSkip; }
+/// class OpusSource implements Source { format; decoder; trackId; channels; spec; preSkip; }
 /// ```
 pub struct OpusSource {
     /// What:
@@ -192,7 +166,7 @@ pub struct OpusSource {
     format: Option<Box<dyn FormatReader>>,
     /// What:
     ///      `decoder: opus::Decoder`.
-    ///  The libopus decoder VALUE (owned by this struct,
+    ///  The Rust Opus decoder VALUE (owned by this struct,
     ///           not boxed:
     ///  it is a concrete type,
     ///  not a trait object).
@@ -220,7 +194,7 @@ pub struct OpusSource {
     ///  Channel count kept as `usize` (1 or 2) for buffer math
     ///           (frames * channels) without casts.
     /// Why:
-    ///       Slice the decoded output and size the scratch buffer.
+    ///       Slice the decoded output by frame.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -238,17 +212,6 @@ pub struct OpusSource {
     /// spec: AudioSpec;
     /// ```
     spec: AudioSpec,
-    /// What:
-    ///      `scratch: Vec<f32>`.
-    ///  A reusable owned f32 buffer libopus writes into each call (sized `MAX_FRAMES_PER_CHANNEL * channels`).
-    /// Why:
-    ///       Avoid allocating a fresh buffer per packet.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// scratch: Float32Array;
-    /// ```
-    scratch: Vec<f32>,
     /// What:
     ///      `pre_skip: usize`.
     ///  Remaining encoder-delay frames-per-channel to discard at the very start (Opus prepends silence/priming).
@@ -407,22 +370,11 @@ impl OpusSource {
                 continue;
             }
 
-            // What:     `let frames = self.decoder.decode_float(&packet.data, &mut self.scratch, false)?;`.
-            //           `packet.data` is the raw Opus bytes (`Box<[u8]>`; 0.6 made it a
-            //           public field, replacing the 0.5 `packet.buf()` getter); `&packet.data`
-            //           deref-coerces to the `&[u8]` libopus wants. `&mut self.scratch` lends
-            //           the output buffer mutably; `false` = "this is not
-            //           forward-error-correction recovery". Returns frames PER CHANNEL
-            //           (`usize`). `?` converts an `opus::Error` to `PlayerError`.
-            // Why:      Decode one packet into the scratch buffer.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const frames = decoder.decodeFloat(packet.data, scratch, false);
-            // ```
-            let frames = self
-                .decoder
-                .decode_float(&packet.data, &mut self.scratch, false)?;
+            // What: The shared decoder returns interleaved samples at the requested layout.
+            // Why: Trims are measured in frames, each containing one sample per channel.
+            // In TypeScript, `const frames = decoded.length / channels`.
+            let decoded = self.decoder.decode_borrowed(&packet.data)?;
+            let frames = decoded.len() / self.channels;
 
             // What:     `packet.trim_start` and `packet.trim_end` are the file's own
             //           start and end trims in the track's time base.
@@ -453,17 +405,17 @@ impl OpusSource {
             // What:     `let (samples, skipped) = opus_audible_samples(...)`. Call the shared
             //           step that drops the remaining pre-skip and the packet's trims and
             //           answers the audible slice and the frames skipped at the front;
-            //           `&self.scratch` lends the buffer read-only and `&mut self.pre_skip`
+            //           `decoded` lends the buffer read-only and `&mut self.pre_skip`
             //           lends the counter mutably.
             // Why:      Pre-skip and trim arithmetic affect the measured peak,
             //           so they live in hashed truepeak-core code shared by both apps.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const [samples, skipped] = opusAudibleSamples(scratch, frames, channels, preSkip, trimStartFrames, trimEndFrames);
+            // const [samples, skipped] = opusAudibleSamples(decoded, frames, channels, preSkip, trimStartFrames, trimEndFrames);
             // ```
             let (samples, skipped) = opus_audible_samples(
-                &self.scratch,
+                decoded,
                 frames,
                 self.channels,
                 &mut self.pre_skip,
@@ -529,7 +481,7 @@ impl OpusSource {
     /// What:
     ///      `pub fn new(format: Box<dyn FormatReader>, track: Track, track_id: u32) -> Result<Self, PlayerError>`.
     ///           Takes ownership of the demuxer and the owned `Track`;
-    ///  builds a libopus decoder.
+    ///  builds a Rust Opus decoder.
     ///  `Self` is `OpusSource`.
     /// Why:
     ///       Set up Opus decoding for this track,
@@ -560,7 +512,7 @@ impl OpusSource {
         // What:     `let channels = match &audio_params.channels { ... };`. Pattern-match
         //           the borrowed `&Option<Channels>` to a numeric count, erroring if
         //           absent. Matching on `&...` keeps `c` a `&Channels`.
-        // Why:      We must know the layout to configure libopus.
+        // Why:      We must know the layout to configure the decoder.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -592,8 +544,8 @@ impl OpusSource {
         };
 
         // What:     `let opus_channels = match channels { ... };`. Map the numeric count to
-        //           libopus's `Channels` enum, rejecting anything else.
-        // Why:      libopus's API takes the enum, not a number.
+        //           the decoder's `Channels` enum, rejecting anything else.
+        // Why:      The decoder's API takes the enum, not a number.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -635,16 +587,17 @@ impl OpusSource {
             }
         };
 
-        // What:     `let decoder = opus::Decoder::new(OPUS_RATE, opus_channels)?;`.
-        //           Constructs the libopus decoder at 48 kHz for the layout. `?` converts
-        //           an `opus::Error` to `PlayerError` and returns on fail.
-        // Why:      The decoder we feed packets to.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const decoder = new OpusDecoder(OPUS_RATE, opusChannels);
-        // ```
-        let decoder = opus::Decoder::new(OPUS_RATE, opus_channels)?;
+        // What: Fix the channel layout for the lifetime of the stream.
+        // Why: Mono packets in a stereo track must still produce stereo output.
+        // In TypeScript, `const decoder = opus.Decoder.forTrack(channels, header)`.
+        let header = audio_params.extra_data.as_deref().map(|data| {
+            if format.format_info().format == symphonia::core::formats::well_known::FORMAT_ID_ISOMP4
+            {
+                return opus::Header::PrefixedDOps(data);
+            }
+            return opus::Header::OpusHead(data);
+        });
+        let decoder = opus::Decoder::for_track(opus_channels, header)?;
 
         // What:     `let pre_skip = track.delay.unwrap_or(0) as usize;`. In 0.6 the pre-skip
         //           lives on `Track::delay` (`Option<u32>`; the Ogg mapper read it from
@@ -704,24 +657,13 @@ impl OpusSource {
             duration_secs,
         };
 
-        // What:     `let scratch = vec![0.0f32; MAX_FRAMES_PER_CHANNEL * channels];`. The
-        //           `vec![value; count]` macro builds a `Vec<f32>` of `count` copies of
-        //           `0.0f32` (the `f32` suffix fixes the float type).
-        // Why:      A buffer guaranteed large enough for one decoded Opus packet.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const scratch = new Float32Array(MAX_FRAMES_PER_CHANNEL * channels);
-        // ```
-        let scratch = vec![0.0f32; MAX_FRAMES_PER_CHANNEL * channels];
-
         // What:     `let mut source = OpusSource { ... };` builds the record first (each name is a field and a local),
         //           and `mut` lets the next lines change it. `None` is "no value yet".
         // Why:      One packet is decoded before the source is handed out.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const source = new OpusSource(format, decoder, trackId, channels, spec, scratch, preSkip);
+        // const source = new OpusSource(format, decoder, trackId, channels, spec, preSkip);
         // ```
         let time_base = track.time_base;
         let mut source = OpusSource {
@@ -730,7 +672,6 @@ impl OpusSource {
             track_id,
             channels,
             spec,
-            scratch,
             pre_skip,
             time_base,
             origin: None,
@@ -881,16 +822,9 @@ impl Source for OpusSource {
         // The chunk decoded by `new` belongs to the start of the track.
         self.pending = None;
 
-        // What:     `self.decoder.reset_state()?;`. Clears libopus's internal state so
-        //           post-seek output has no leftover from before. Returns `Result<()>`; `?`
-        //           converts/propagates an `opus::Error`.
-        // Why:      Avoid stale samples / artifacts after a seek.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.decoder.resetState();
-        // ```
-        self.decoder.reset_state()?;
+        // A seek to another packet breaks prediction continuity.
+        // In TypeScript, `this.decoder.reset()`.
+        self.decoder.reset();
 
         // What:     `self.pre_skip = 0;`. After seeking we are mid-stream, so there is no
         //           encoder priming left to discard.

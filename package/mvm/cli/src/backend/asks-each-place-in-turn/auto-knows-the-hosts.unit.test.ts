@@ -47,6 +47,7 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import { fixtureBeamPriceListRead, fixtureCloudRunPriceListRead, fixtureGcloudPriceListRead, } from '../price-lists/fixture.price-lists.ts';
 import { LAST_RESORT_MS, PLUGIN_END_MS, } from '../../fixture.test-limits.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Fixtures
 
@@ -1095,7 +1096,7 @@ await describe({
             '--',
           ],),
           [HOSTS_FILE_ENV]: join(dir, 'hosts.jsonc',),
-          XDG_RUNTIME_DIR: dir,
+          XDG_RUNTIME_DIR: runtimeFolderOfThisTestFile(),
         },)) {
           prior.set(key, process.env[key] ?? '',);
           process.env[key] = value;

@@ -2106,6 +2106,28 @@ reporting the merge commit on `origin/main` that brought it.
 Each step prints one line;
 the last line is `landed <commit>` or a line starting `not landed: ` beside a nonzero exit status.
 The quick checks and `--before-landing` keep their whole output under `<worktree>/.cache/land-a-branch-on-main/`.
+When the quick checks are red,
+`src/land-a-branch-running-the-checks.ts` runs the red checks again on `origin/main`
+in a disposable worktree under the main checkout's `.claude/worktrees/`,
+with `--base=<branch head>` so the diff names the branch's changed files,
+and removes that worktree afterwards.
+It compares each red check's output line by line,
+taking out the worktree's path,
+timestamps,
+durations,
+empty lines and log file names,
+and dropping the summary lines that only count findings.
+A branch output line that also stands in the output on `origin/main` is left to `main`;
+a line that stands only in the branch's output refuses the landing,
+so a new kind of check needs no new code and output that varies from run to run refuses by itself.
+When every branch output line stands on `origin/main`,
+the landing goes on and prints one line per finding as `left to main, not from this branch: <line>`.
+A finding only the branch has still refuses the landing,
+also when `origin/main` is red with another finding.
+On this computer on 2026-12-31,
+in a throwaway clone of this repository with one changed `README.md` whose bold heading made the repository linter check red,
+the second quick-checks run took 0.4 s,
+and the whole comparison including the disposable worktree took 13 s.
 Clippy,
 rustfmt and each crate's tests stay out of the command:
 a caller passes them with `--before-landing`.
@@ -5142,6 +5164,45 @@ gh workflow run push-checks.yml --ref <branch> --field checks=guard-inspections 
   --field cases='theme-repaint inspect.language-guards#fence-file'
 ```
 
+### The mvm unit tests under Node check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-31,
+no review by another vendor has read it.
+
+`mvm-cli-unit-tests-under-node` runs the unit tests of `package/mvm/cli` with every TypeScript stand-in forced under
+Node at night and in a manual run that names it,
+never for a push or a request.
+It runs in its own job of `push-checks.yml` on GitHub's own machines,
+which installs Bun and PowerShell so Bun is there for the forcing to override.
+The nightly checks that run at night share the numbered concurrency slots of
+`ci-push-checks-nightly-machines.ts`;
+this job takes slot 7.
+
+The environment variable `MVM_STAND_IN_RUNTIME` names the wished runtime in words,
+`node` or `bun`,
+and is read only in `package/mvm/cli/src/fixture.stand-in-runtime.ts`.
+Unset,
+the stand-ins still start under Bun when it is on `PATH` and under Node otherwise.
+The job runs `//package/mvm/cli:test.unit` with `MVM_STAND_IN_RUNTIME=node` and
+`MONOCHROMATIC_TEST_STAND_IN_RUNTIME_CHECK=1`.
+Each test file appends its chosen runtime to a record under the run's log folder,
+and `root-unit-test-discovery.ts` fails the check when no test file started,
+when no test file recorded a runtime,
+or when any recorded runtime is Bun,
+and a red test file is named by the discovery program.
+The plan selects the check when something it reads changed since its last green night,
+and a first night checks the whole tree.
+The marker is `ci-push-checks-mvm-cli-unit-tests-under-node-v1`.
+
+A manual run that names the check runs it whole:
+
+```sh
+# repository root
+gh workflow run push-checks.yml --ref <branch> --field checks=mvm-cli-unit-tests-under-node
+```
+
 ### The closure rule check
 
 Status:
@@ -6993,6 +7054,8 @@ and the id in the step's name is what tells their records apart:
   `guard-inspections`,
   the cases the check chooser selected,
   and the state token the record step carries.
+- `ci-push-checks-mvm-cli-unit-tests-under-node-v1`:
+  `mvm-cli-unit-tests-under-node`.
 
 ### A change of the root `BUILD`
 

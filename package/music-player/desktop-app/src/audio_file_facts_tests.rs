@@ -1,4 +1,4 @@
-//! Tests of reading File details facts through an installed or stand-in ffprobe.
+//! Check the File details dialog against the shared native reader.
 
 /// Import the reader under test.
 use super::read_from_file;
@@ -9,11 +9,6 @@ use monochromatic_audio_file_facts::{
     KnownByTheApp,
     ordered_groups,
 };
-/// Import the path type of the stand-in program,
-/// a shell script that only Unix systems start.
-#[cfg(unix)]
-use std::path::PathBuf;
-
 /// What the app knows for these reader tests.
 fn known() -> KnownByTheApp {
     return KnownByTheApp {
@@ -95,22 +90,96 @@ fn mended_invented_files_read_their_facts_from_symphonia() {
     }
 }
 
-/// A stand-in ffprobe that prints nonsense gives no facts.
-#[cfg(unix)]
+/// Unsupported content leaves the dialog with just the facts the app already knew.
 #[test]
-fn a_nonsense_ffprobe_stand_in_gives_no_facts() {
-    use std::os::unix::fs::PermissionsExt;
-    let folder = crate::test_scratch::scratch_root()
-        .join(format!("ffprobe-nonsense-{}", std::process::id()));
-    std::fs::create_dir_all(&folder).expect("the stand-in folder is made");
-    let program: PathBuf = folder.join("ffprobe");
-    std::fs::write(&program, "#!/bin/sh\nprintf 'not json at all'\nexit 0\n")
-        .expect("the stand-in is written");
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755))
-        .expect("the stand-in is executable");
-    let input: PathBuf = folder.join("invented.mka");
-    std::fs::write(&input, b"not read by the stand-in").expect("the input is written");
-    let facts = super::through_ffprobe::read_facts_with_program(&program, &input, Some("mka"));
-    assert!(facts.is_none(), "nonsense gives no facts");
-    let _ = std::fs::remove_dir_all(&folder);
+fn unreadable_audio_preserves_known_details_without_launching_a_metadata_tool() {
+    let tree =
+        crate::test_scratch::scratch_root().join(format!("unknown-details-{}", std::process::id()));
+    std::fs::create_dir_all(&tree).expect("fixture directory");
+    let input = tree.join("invented.mka");
+    std::fs::write(&input, b"unrecognized container").expect("create an unsupported file");
+    let facts = read_from_file(&input);
+    std::fs::remove_file(&input).expect("remove the fixture");
+    std::fs::remove_dir(&tree).expect("remove its directory");
+    assert!(facts.is_none());
+    assert!(
+        read_from_file(&input).is_none(),
+        "a missing file also has no audio details"
+    );
+    let rows = ordered_groups(facts.as_ref(), &known());
+    assert_eq!(
+        find_row(&rows, "Sound", "Format")
+            .expect("format row")
+            .value,
+        "Unknown"
+    );
+}
+
+/// What:
+/// Compare every row in File details with the shared reader's answer.
+/// Why:
+/// All playable examples must work on platforms without a metadata subprocess.
+/// In TypeScript,
+/// `for (const song of fixtures) compare(reader(song), dialog(song))`.
+#[test]
+fn playable_fixtures_get_the_same_file_details_from_the_shared_reader() {
+    let mut compared = Vec::new();
+    let mut missing = Vec::new();
+    let mut rejected = Vec::new();
+    for entry in std::fs::read_dir(crate::test_fixture::fixture_folder()).expect("fixtures") {
+        let path = entry.expect("fixture").path();
+        if !path.is_file() {
+            continue;
+        }
+        let name = path
+            .file_name()
+            .expect("name")
+            .to_string_lossy()
+            .into_owned();
+        let Ok(mut source) = crate::decode::open(&path) else {
+            rejected.push(name);
+            continue;
+        };
+        assert!(!source.next_chunk().expect("first sound").is_empty());
+        let spec = source.spec();
+        let Some(facts) = super::read_facts(
+            Box::new(std::fs::File::open(&path).expect("fixture")),
+            path.extension().and_then(std::ffi::OsStr::to_str),
+        ) else {
+            missing.push(name);
+            continue;
+        };
+        let native = ordered_groups(Some(&facts), &known());
+        let dialog = read_from_file(&path).expect("File details");
+        assert_eq!(native, ordered_groups(Some(&dialog), &known()), "{name}");
+        let layout = find_row(&native, "Sound", "Channels").expect("channel layout");
+        let sample_rate = find_row(&native, "Sound", "Sample rate").expect("sample rate");
+        let digits = sample_rate.value.replace(',', "");
+        if digits != format!("{} Hz", spec.rate) {
+            missing.push(format!("{name}: {} vs {} Hz", sample_rate.value, spec.rate));
+        }
+        if name == "integer-depth.wav" {
+            let title = find_row(&native, "", "Title").expect("RIFF title");
+            assert_eq!(title.value, "Integer depth");
+            let format = find_row(&native, "Sound", "Format").expect("format");
+            assert!(format.value.contains("64-bit"), "{}", format.value);
+        }
+        if layout.value.split_whitespace().next() != Some(spec.channels.to_string().as_str()) {
+            missing.push(format!(
+                "{name}: {} vs {} channels",
+                layout.value, spec.channels
+            ));
+        }
+        compared.push(name);
+    }
+    assert!(compared.iter().any(|name| return name == "tone.opus"));
+    assert!(
+        rejected
+            .iter()
+            .any(|name| return name == "picture-only.webm")
+    );
+    assert!(
+        missing.is_empty(),
+        "mismatches {missing:?}, played {compared:?}, rejected {rejected:?}"
+    );
 }

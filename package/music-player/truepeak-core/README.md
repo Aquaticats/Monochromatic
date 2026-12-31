@@ -682,21 +682,23 @@ gain math,
 policy constants,
 bones,
 the steps after a seek,
-and shared PCM conversion),
+shared PCM conversion),
+and the production Rust files in [audio-decode](../../audio-decode/core-rust/README.md),
 with comments and blank lines ignored and tests excluded,
 so a changed code line changes the identity and a changed comment does not.
 `decoder_stack_id` is computed by each app's `build.rs` through `decoder_lock_hash::decoder_stack_id_from_lock`,
-which hashes the `symphonia` and `opus` package versions,
+which hashes the Symphonia family,
+`monochromatic-audio-decode`,
+`aac-decoder`,
+`opus1` and `oxideav-opus` package versions,
 source lines (including git revisions),
 and checksums and ignores unrelated crates,
 so both apps derive the same decoder part from equal decoder versions,
 and every cached level is measured anew when either decoder changes (D196).
 Both apps also call the shared `pcm_conversion` step and `resolve_for_playback`,
 so their decoder-to-meter path and measurement choice stay identical and hashed.
-Desktop's optional FFmpeg HE-AAC fallback runs only where the native decoder returns Unsupported,
-a case Android has no level for,
-so it cannot make one track's level differ between the apps;
-its runtime executable version is not a build input.
+The shared Rust HE-AAC decoder now supplies both apps with the same floating-point samples,
+including stereo reconstructed from a mono core.
 The `policy_id` is derived from the policy parameters,
 so changing a constant cannot silently reuse a stale cache measurement.
 Measurements are stored under `measure/<identity>/`,

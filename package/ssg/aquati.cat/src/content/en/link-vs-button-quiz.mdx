@@ -37,7 +37,7 @@ one question (the shuffle toggle) accepts multiple answers and uses checkboxes i
   options={[
     {
       label: <>Link</>,
-      explanation: <>If you write this as <code>{`<a href="/logout">`}</code>, any other website can sign your users out without them knowing. They just put <code>{`<img src="/logout">`}</code> on their page; when your user visits, their browser loads that URL and the sign-out happens. This is called CSRF (Cross-Site Request Forgery): one site forging a request to another. Actions that change something on the server should never happen from a plain URL request (called a <code>GET</code> request).</>,
+      explanation: <>If you write this as <code>{`<a href="/logout">`}</code>, any other website can sign your users out without them knowing. They just put <code>{`<img src="https://yoursite.com/logout">`}</code> on their page; when your user visits, their browser loads that URL and the sign-out happens. This is called CSRF (Cross-Site Request Forgery): one site forging a request to another. Actions that change something on the server should never happen from a plain URL request (called a <code>GET</code> request).</>,
     },
     {
       label: <>Button</>,

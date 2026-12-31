@@ -72,11 +72,25 @@ const WINAPP_OPERATIONS: ReadonlySet<string> = new Set([
 const WINAPP_REFUSED_STATUS = 70;
 
 /**
+ Start time the stand-in gives a task process, so a reused process number is told apart.
+ */
+const STANDIN_TASK_START_TIME = '2026-12-25T00:00:00.0000000Z';
+
+/**
  Longest command line Windows accepts, in characters: a longer PowerShell
  encoded command broke the kept connection in the real run of 2026-12-25, so
  the stand-in refuses one the same way.
  */
-const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 32_767;
+const WINDOWS_COMMAND_LINE_MAX_CHARACTERS = 8_191;
+
+/**
+ A child process the stand-in task started, with its parent and start time.
+ */
+type StandInTaskChild = {
+  readonly parentPid: number;
+  readonly pid: number;
+  readonly startTime: string;
+};
 
 /**
  Signature a stand-in PNG begins with, the PNG format's own eight bytes.
@@ -346,7 +360,20 @@ type AliasWorld = {
     readonly state?: string
   }[];
   readonly startFails?: string;
+  readonly stopTaskFails?: boolean;
   readonly tasksLeftOnCutOff?: boolean;
+  readonly taskChildren?: readonly StandInTaskChild[];
+  readonly taskHostCallBroke?: boolean;
+  readonly taskHostCallBrokeKind?: string;
+  readonly taskNeverWritesIdentity?: boolean;
+  readonly taskNeverWritesStatus?: boolean;
+  readonly taskPid?: number;
+  readonly taskProcessDied?: boolean;
+  readonly taskProcessDiedPid?: number;
+  readonly taskRunsMs?: number;
+  readonly taskStartTime?: string;
+  readonly runningTaskStartTime?: string;
+  readonly refuseTaskFileRemoval?: boolean;
   readonly windowsIsoSource?: string;
   readonly windowsNativeStderr?: string;
   readonly hashDelayMs?: number;
@@ -518,6 +545,25 @@ async function readWorld({
           };
         },)
       : undefined;
+    /**
+     Child processes the task world starts.
+     */
+    const taskChildren = Array.isArray(parsed.taskChildren)
+      ? parsed.taskChildren
+        .filter(isJsonValue,)
+        .map(function taskChild(entry: Readonly<Record<string, unknown>>,): StandInTaskChild {
+          return {
+            parentPid: ((typeof entry.parentPid) === 'number') ? entry.parentPid : 0,
+            pid: ((typeof entry.pid) === 'number') ? entry.pid : 0,
+            startTime: textOf(entry.startTime,),
+          };
+        },)
+        .filter(function taskChildWhole(child,) {
+          return (child.parentPid > 0)
+            && (child.pid > 0)
+            && (child.startTime !== '');
+        },)
+      : undefined;
     return {
       ...(parsed.cutOffOnStart === true ? { cutOffOnStart: true, } : {}),
       ...((typeof parsed.deadAddressDelayMs) === 'number'
@@ -586,7 +632,20 @@ async function readWorld({
       ...(vms === undefined ? {} : { vms, }),
       ...(neighbors === undefined ? {} : { neighbors, }),
       ...((typeof parsed.startFails) === 'string' ? { startFails: parsed.startFails, } : {}),
+      ...(parsed.stopTaskFails === true ? { stopTaskFails: true, } : {}),
       ...(parsed.tasksLeftOnCutOff === true ? { tasksLeftOnCutOff: true, } : {}),
+      ...(taskChildren === undefined ? {} : { taskChildren, }),
+      ...(parsed.taskHostCallBroke === true ? { taskHostCallBroke: true, } : {}),
+      ...((typeof parsed.taskHostCallBrokeKind) === 'string' ? { taskHostCallBrokeKind: parsed.taskHostCallBrokeKind, } : {}),
+      ...(parsed.taskNeverWritesIdentity === true ? { taskNeverWritesIdentity: true, } : {}),
+      ...(parsed.taskNeverWritesStatus === true ? { taskNeverWritesStatus: true, } : {}),
+      ...((typeof parsed.taskPid) === 'number' ? { taskPid: parsed.taskPid, } : {}),
+      ...(parsed.taskProcessDied === true ? { taskProcessDied: true, } : {}),
+      ...((typeof parsed.taskProcessDiedPid) === 'number' ? { taskProcessDiedPid: parsed.taskProcessDiedPid, } : {}),
+      ...((typeof parsed.taskRunsMs) === 'number' ? { taskRunsMs: parsed.taskRunsMs, } : {}),
+      ...((typeof parsed.taskStartTime) === 'string' ? { taskStartTime: parsed.taskStartTime, } : {}),
+      ...((typeof parsed.runningTaskStartTime) === 'string' ? { runningTaskStartTime: parsed.runningTaskStartTime, } : {}),
+      ...(parsed.refuseTaskFileRemoval === true ? { refuseTaskFileRemoval: true, } : {}),
     };
   }
   catch (error: unknown) {
@@ -857,6 +916,13 @@ function quotedListAfter({
 }
 
 /**
+ Longest command line `cmd.exe` takes, which OpenSSH for Windows starts for each
+ command:
+ https://learn.microsoft.com/en-us/troubleshoot/windows-client/shell-experience/command-line-string-limitation
+ */
+const WINDOWS_COMMAND_LINE_LIMIT = 8_191;
+
+/**
  Reads this invocation's standard input as text, empty when none arrives.
 
  @returns standard input text
@@ -871,6 +937,25 @@ async function readAllStdin(): Promise<string> {
   }
   return Buffer.concat(pieces,)
     .toString('utf8',);
+}
+
+/**
+ One stream's bytes as base64.
+
+ @param stream - text or bytes to encode
+
+ @returns base64 text
+ */
+function base64Of(stream: string | Uint8Array,): string {
+  if ((typeof stream) === 'string') {
+    return Buffer.from(
+      stream,
+      'utf8',
+    )
+      .toString('base64',);
+  }
+  return Buffer.from(stream,)
+    .toString('base64',);
 }
 
 /**
@@ -1107,6 +1192,37 @@ async function recordTask({
 }
 
 /**
+ Records one sandbox event the tests read.
+
+ @param alias - SSH alias
+
+ @param event - event record
+ */
+async function recordSandboxEvent({
+  alias,
+  event,
+}: {
+  readonly alias: string;
+  readonly event: Record<string, unknown>;
+},): Promise<void> {
+  await mkdir(
+    join(
+      state,
+      alias,
+    ),
+    { recursive: true, },
+  );
+  await appendFile(
+    join(
+      state,
+      alias,
+      'sandbox-events.jsonl',
+    ),
+    `${JSON.stringify(event)}\n`,
+  );
+}
+
+/**
  Emulates one Windows Sandbox operation the host task asks for.
 
  @param script - script text holding the base64 request
@@ -1174,6 +1290,222 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
    Paths this call writes its streams and status to.
    */
   const paths = isJsonValue(payload.paths,) ? payload.paths : {};
+  /**
+   Identity file the task writes its process into, empty when it writes none.
+   */
+  const identityPath = textOf(paths.identityPath,);
+  /**
+   Attempt folder the request names.
+   */
+  const requestFolder = textOf(payload.folder,);
+  /**
+   Process number the task writes into its identity file.
+   */
+  const taskPid = world.taskPid ?? process.pid;
+  /**
+   Start time the task writes into its identity file.
+   */
+  const taskStartTime = world.taskStartTime ?? STANDIN_TASK_START_TIME;
+  /**
+   Whether the task's own process died before its status appeared.
+   */
+  const taskParentDied = (world.taskProcessDied === true)
+    && ((world.taskProcessDiedPid === undefined) || (world.taskProcessDiedPid === taskPid));
+  if ((identityPath !== '') && (world.taskNeverWritesIdentity !== true)) {
+    await mkdir(
+      requestFolder,
+      { recursive: true, },
+    );
+    await writeFile(
+      identityPath,
+      JSON.stringify({
+        pid: taskPid,
+        startTime: taskStartTime,
+      },),
+    );
+  }
+  /**
+   Task script path the host call writes before registering the task.
+   */
+  const scriptPath = textOf(payload.scriptPath,);
+  if (scriptPath !== '') {
+    await mkdir(
+      requestFolder,
+      { recursive: true, },
+    );
+    await writeFile(
+      scriptPath,
+      '',
+    );
+  }
+  /**
+   Wait bound the task script names, zero when it names none.
+   */
+  const boundMs = numberAfter({
+    marker: '$mvmDeadline = (Get-Date).AddMilliseconds(',
+    text: script,
+  },);
+  if (taskParentDied) {
+    if (!script.includes('$mvmTaskId',)) {
+      return {
+        status: 1,
+        stderr: 'the host wait has no end: it does not look for the dead task process\n',
+        stdout: '',
+      };
+    }
+    await mkdir(
+      requestFolder,
+      { recursive: true, },
+    );
+    await writeFile(
+      join(
+        requestFolder,
+        'task-alive',
+      ),
+      identityPath,
+    );
+    if (textOf(paths.stdoutPath,) !== '') {
+      await writeFile(
+        textOf(paths.stdoutPath,),
+        world.execStdout ?? '',
+      );
+    }
+    if (textOf(paths.stderrPath,) !== '') {
+      await writeFile(
+        textOf(paths.stderrPath,),
+        world.execStderr ?? '',
+      );
+    }
+    await recordSandboxEvent({
+      alias,
+      event: {
+        event: 'task-process-gone',
+        kind,
+        pid: taskPid,
+        startTime: taskStartTime,
+      },
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'TASK_TIMEOUT\n',
+    };
+  }
+  if (world.taskNeverWritesIdentity === true) {
+    if (!script.includes('$mvmStartDeadline',)) {
+      return {
+        status: 1,
+        stderr: 'the host wait has no end: the task wrote no identity file\n',
+        stdout: '',
+      };
+    }
+    await recordSandboxEvent({
+      alias,
+      event: {
+        event: 'task-no-identity',
+        kind,
+        pid: taskPid,
+        startTime: taskStartTime,
+      },
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'TASK_TIMEOUT\n',
+    };
+  }
+  if ((world.taskHostCallBroke === true)
+    && ((world.taskHostCallBrokeKind === undefined)
+      || (world.taskHostCallBrokeKind === kind))) {
+    if (kind !== 'start') {
+      await writeFile(
+        join(
+          requestFolder,
+          'task-alive',
+        ),
+        identityPath,
+      );
+    }
+    if (kind === 'start') {
+      await mkdir(
+        requestFolder,
+        { recursive: true, },
+      );
+      await writeFile(
+        join(
+          requestFolder,
+          'sandbox-id',
+        ),
+        sandboxId,
+      );
+      await recordTask({
+        taskName,
+        tasksFile,
+      },);
+    }
+    if (textOf(paths.stdoutPath,) !== '') {
+      await writeFile(
+        textOf(paths.stdoutPath,),
+        world.execStdout ?? '',
+      );
+    }
+    if (textOf(paths.stderrPath,) !== '') {
+      await writeFile(
+        textOf(paths.stderrPath,),
+        world.execStderr ?? '',
+      );
+    }
+    await recordSandboxEvent({
+      alias,
+      event: {
+        event: 'task-host-call-broke',
+        kind,
+        pid: taskPid,
+        startTime: taskStartTime,
+      },
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'HOST_CALL_BROKE\n',
+    };
+  }
+  if ((world.taskNeverWritesStatus === true)
+    || ((boundMs > 0) && ((world.taskRunsMs ?? 0) > boundMs))) {
+    await writeFile(
+      join(
+        requestFolder,
+        'task-alive',
+      ),
+      identityPath,
+    );
+    if (textOf(paths.stdoutPath,) !== '') {
+      await writeFile(
+        textOf(paths.stdoutPath,),
+        world.execStdout ?? '',
+      );
+    }
+    if (textOf(paths.stderrPath,) !== '') {
+      await writeFile(
+        textOf(paths.stderrPath,),
+        world.execStderr ?? '',
+      );
+    }
+    await recordSandboxEvent({
+      alias,
+      event: {
+        event: 'task-timeout',
+        kind,
+        pid: taskPid,
+        startTime: taskStartTime,
+      },
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'TASK_TIMEOUT\n',
+    };
+  }
   /**
    Writes the call's streams and status files.
 
@@ -1243,10 +1575,38 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         statusPath,
         String(status,),
       );
+    /**
+     Answer lines the host call prints for the finished task.
+     */
+    const answer = [
+      `MVM_SBX_STATUS ${String(status,)}`,
+      `MVM_SBX_STDOUT ${base64Of(stdout,)}`,
+      `MVM_SBX_STDERR ${base64Of(stderr,)}`,
+      '',
+    ]
+      .join('\n',);
+    await Promise.all(
+      [
+        statusPath,
+        stdoutPath,
+        stderrPath,
+        scriptPath,
+        ...(kind === 'start' ? [] : [identityPath,]),
+      ]
+        .filter(function present(path,) {
+          return path !== '';
+        },)
+        .map(async function remove(taskPath,) {
+          await rm(
+            taskPath,
+            { force: true, },
+          );
+        },),
+    );
     return {
       status: 0,
       stderr: '',
-      stdout: 'TASK_DONE\n',
+      stdout: answer,
     };
   }
   if (kind === 'list') {
@@ -1275,8 +1635,8 @@ async function runSandboxRequest({ script, }: { readonly script: string; },): Pr
         'maker.json',
       ),
       JSON.stringify({
-        pid: process.pid,
-        startTime: '2026-12-25T00:00:00.0000000Z',
+        pid: taskPid,
+        startTime: taskStartTime,
       },),
     );
     await writeFile(
@@ -2972,10 +3332,210 @@ async function runPowerShellScript({
   readonly stderr: string;
   readonly stdout: string;
 }> {
+  if (script.includes('# mvm-stand-in-exit ',)) {
+    return {
+      status: numberAfter({
+        marker: '# mvm-stand-in-exit ',
+        text: script,
+      },),
+      stderr: '',
+      stdout: '',
+    };
+  }
   // A sandbox request names itself, and it registers a scheduled task as a machine's deadline does:
   //  it is asked for before any look at what a script does.
   if (script.includes('# mvm-sandbox-request ',)) {
     return await runSandboxRequest({ script, });
+  }
+  if (script.includes('# mvm-sandbox-stop-task',)) {
+    /**
+     Alias this call reaches.
+     */
+    const alias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    /**
+     Identity file the task wrote.
+     */
+    const identityPath = quotedAfter({
+      marker: '$mvmTaskFile = ',
+      script,
+    },);
+    /**
+     Attempt folder holding the identity file.
+     */
+    const folder = identityPath.slice(
+      0,
+      Math.max(
+        identityPath.lastIndexOf('/',),
+        identityPath.lastIndexOf('\\',),
+      ),
+    );
+    /**
+     World of this alias.
+     */
+    const world = await readWorld({
+      alias,
+      root: state,
+    },);
+    /**
+     Process number the task wrote, defaulting to the stand-in process.
+     */
+    const taskPid = world.taskPid ?? process.pid;
+    /**
+     Start time the task wrote, defaulting to the stand-in start time.
+     */
+    const taskStartTime = world.taskStartTime ?? STANDIN_TASK_START_TIME;
+    /**
+     Process number read from the identity file, zero when absent.
+     */
+    let identityPid = 0;
+    /**
+     Start time read from the identity file, empty when absent.
+     */
+    let identityStartTime = '';
+    try {
+      /**
+       Parsed identity file value.
+       */
+      const parsed: unknown = JSON.parse(await readFile(
+        identityPath,
+        'utf8',
+      ),);
+      if (isJsonValue(parsed,)) {
+        identityPid = ((typeof parsed.pid) === 'number') ? parsed.pid : 0;
+        identityStartTime = textOf(parsed.startTime,);
+      }
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
+    /**
+     Whether the task's own process died before this stop ran.
+     */
+    const taskParentDied = (world.taskProcessDied === true)
+      && ((world.taskProcessDiedPid === undefined) || (world.taskProcessDiedPid === identityPid));
+    /**
+     Start time of a live process holding the task's number, empty when none.
+     */
+    const currentStartTime = taskParentDied ? '' : (world.runningTaskStartTime ?? identityStartTime);
+    /**
+     Whether the process holding the task's number is the task's own process.
+     */
+    const taskProcessMatches = (identityPid > 0)
+      && (identityStartTime !== '')
+      && (!taskParentDied)
+      && (currentStartTime === identityStartTime);
+    /**
+     Whether the stop script also looks for children of a process that is gone.
+     */
+    const handlesOrphans = script.includes('Win32_Process',) && script.includes('ParentProcessId',);
+    /**
+     Children the old task started after it began and before a reused number's process.
+     */
+    const oldChildren = (world.taskChildren ?? []).filter(function oldTaskChild(child,) {
+      if ((identityPid <= 0)
+        || (identityStartTime === '')
+        || (child.parentPid !== identityPid))
+        return false;
+      if (Date.parse(child.startTime,) <= Date.parse(identityStartTime,))
+        return false;
+      if ((!taskParentDied) && (currentStartTime !== identityStartTime)
+        && (Date.parse(child.startTime,) >= Date.parse(currentStartTime,)))
+        return false;
+      return true;
+    },);
+    /**
+     Process numbers this stop ends.
+     */
+    let killed: number[] = [];
+    if (world.stopTaskFails === true) {
+      await recordSandboxEvent({
+        alias,
+        event: {
+          event: 'task-stop',
+          failed: true,
+          kept: [
+            {
+              name: 'winapp.exe',
+              pid: 5_000,
+            },
+          ],
+          killed: [],
+          pid: (identityPid > 0) ? identityPid : taskPid,
+          script,
+          startTime: (identityStartTime !== '') ? identityStartTime : taskStartTime,
+        },
+      },);
+      return {
+        status: 1,
+        stderr: 'the task could not be stopped\n',
+        stdout: '',
+      };
+    }
+    if (taskProcessMatches) {
+      killed = [
+        identityPid,
+        identityPid + 1,
+        identityPid + 2,
+      ];
+    } else if (handlesOrphans) {
+      /**
+       Process numbers killed, each matching old child with its descendants.
+       */
+      const killNumbers = oldChildren.map(function childNumber(child,) {
+        return child.pid;
+      },);
+      for (const parentNumber of killNumbers) {
+        for (const child of world.taskChildren ?? []) {
+          if ((child.parentPid === parentNumber)
+            && (!killNumbers.includes(child.pid,)))
+            killNumbers.push(child.pid,);
+        }
+      }
+      killed = killNumbers;
+    }
+    /**
+     Whether an old child of the task still runs and holds its files.
+     */
+    const oldChildRemains = (!taskProcessMatches)
+      && oldChildren.some(function childSurvives(child,) {
+        return !killed.includes(child.pid,);
+      },);
+    if ((world.refuseTaskFileRemoval !== true) && (!oldChildRemains)) {
+      try {
+        await unlink(join(
+          folder,
+          'task-alive',
+        ),);
+      }
+      catch (error: unknown) {
+        if (!Error.isError(error,))
+          throw error;
+      }
+    }
+    await recordSandboxEvent({
+      alias,
+      event: {
+        event: 'task-stop',
+        kept: [
+          {
+            name: 'winapp.exe',
+            pid: 5_000,
+          },
+        ],
+        killed,
+        pid: (identityPid > 0) ? identityPid : taskPid,
+        script,
+        startTime: (identityStartTime !== '') ? identityStartTime : taskStartTime,
+      },
+    },);
+    return {
+      status: 0,
+      stderr: '',
+      stdout: 'TASK_STOPPED\n',
+    };
   }
   if (script.includes('# mvm-windows-guest-host')) {
     /**
@@ -5058,20 +5618,68 @@ async function runPowerShellScript({
      Temporary task name the request names.
      */
     const taskName = textOf(payload.taskName,);
+    /**
+     File holding the maker task's process number and start time.
+     */
+    const makerFile = join(
+      folder,
+      'maker.json',
+    );
+    /**
+     Process number read from the maker file.
+     */
+    let makerPid = 0;
+    /**
+     Start time read from the maker file.
+     */
+    let makerStartTime = '';
+    try {
+      /**
+       Parsed maker file value.
+       */
+      const parsed: unknown = JSON.parse(await readFile(
+        makerFile,
+        'utf8',
+      ),);
+      if (isJsonValue(parsed,)) {
+        makerPid = ((typeof parsed.pid) === 'number') ? parsed.pid : 0;
+        makerStartTime = textOf(parsed.startTime,);
+      }
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+    }
     await rm(
-      join(
-        folder,
-        'maker.json',
-      ),
+      makerFile,
       { force: true, },
     );
+    /**
+     Alias of the host whose maker stopped.
+     */
+    const makerAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    await recordSandboxEvent({
+      alias: makerAlias,
+      event: {
+        event: 'maker-stop',
+        kept: [
+          {
+            name: 'winapp.exe',
+            pid: 5_000,
+          },
+        ],
+        killed: ((makerPid > 0) && (makerStartTime !== '')) ? [makerPid,] : [],
+        pid: makerPid,
+        startTime: makerStartTime,
+      },
+    },);
     await removeTask({
       taskName,
       tasksFile: join(
         state,
-        process.env
-          .MVM_FAKE_HOST_ALIAS
-          ?? '',
+        makerAlias,
         'tasks.json',
       ),
     },);
@@ -5080,6 +5688,52 @@ async function runPowerShellScript({
       stderr: '',
       stdout: 'MAKER_GONE\n',
     };
+  }
+  if (script.includes('# mvm-sandbox-list-tasks ',)) {
+    /**
+     Request payload line.
+     */
+    const payload = linePayload({
+      marker: '# mvm-sandbox-list-tasks ',
+      script,
+    },);
+    /**
+     Attempt folder whose task identity files are listed.
+     */
+    const folder = textOf(payload.folder,);
+    try {
+      /**
+       Entry names of the attempt folder.
+       */
+      const entries = await readdir(folder,);
+      /**
+       Full paths of the task identity files.
+       */
+      const tasks = entries
+        .filter(function taskIdentity(name,) {
+          return name.startsWith('task-',) && name.endsWith('.json',);
+        },)
+        .map(function taskPath(name,) {
+          return join(
+            folder,
+            name,
+          );
+        },);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: (tasks.length === 0) ? '' : `${tasks.join('\n',)}\n`,
+      };
+    }
+    catch (error: unknown) {
+      if (!Error.isError(error,))
+        throw error;
+      return {
+        status: 0,
+        stderr: '',
+        stdout: '',
+      };
+    }
   }
   if (script.includes('# mvm-sandbox-remove-folder ',)) {
     /**
@@ -5093,6 +5747,25 @@ async function runPowerShellScript({
      Attempt folder the request names.
      */
     const folder = textOf(payload.folder,);
+    if (await pathStands(join(
+      folder,
+      'task-alive',
+    ),)) {
+      await recordSandboxEvent({
+        alias: process.env
+          .MVM_FAKE_HOST_ALIAS
+          ?? '',
+        event: {
+          event: 'remove-folder-refused',
+          folder,
+        },
+      },);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: 'FOLDER_LEFT\n',
+      };
+    }
     await rm(
       folder,
       {
@@ -5875,6 +6548,58 @@ async function runPowerShellScript({
       script,
     },);
     /**
+     Alias this call reaches.
+     */
+    const eventAlias = process.env
+      .MVM_FAKE_HOST_ALIAS
+      ?? '';
+    await recordSandboxEvent({
+      alias: eventAlias,
+      event: {
+        event: 'remove',
+        path,
+      },
+    },);
+    /**
+     Lock file a task left while it still runs.
+     */
+    const lock = join(
+      path.slice(
+        0,
+        Math.max(
+          path.lastIndexOf('/',),
+          path.lastIndexOf('\\',),
+        ),
+      ),
+      'task-alive',
+    );
+    /**
+     Base name of the removed path.
+     */
+    const name = path.slice(
+      Math.max(
+        path.lastIndexOf('/',),
+        path.lastIndexOf('\\',),
+      ) + 1,
+    );
+    if ((await pathStands(lock,))
+      && (name.startsWith('out-',)
+        || name.startsWith('err-',)
+        || name.startsWith('status-',))) {
+      await recordSandboxEvent({
+        alias: eventAlias,
+        event: {
+          event: 'remove-refused',
+          path,
+        },
+      },);
+      return {
+        status: 1,
+        stderr: 'the task still holds its files\n',
+        stdout: '',
+      };
+    }
+    /**
      Whether the script checks the path stands before it removes it.
      */
     const guarded = script.includes('if (Test-Path -LiteralPath ',);
@@ -6215,6 +6940,96 @@ async function printHostConfiguration(): Promise<number> {
 }
 
 /**
+ Names the kind of task file a path holds, by its base name alone.
+
+ @param path - file path
+
+ @returns task file kind, or base name for another file
+ */
+function taskFileRole(path: string,): string {
+  /**
+   Base name of the path.
+   */
+  const name = path.slice(
+    Math.max(
+      path.lastIndexOf('/',),
+      path.lastIndexOf('\\',),
+    ) + 1,
+  );
+  if (name.startsWith('task-',) && name.endsWith('.ps1',))
+    return 'task script';
+  if (name.startsWith('task-',) && name.endsWith('.json',))
+    return 'task identity';
+  if (name.startsWith('status-',))
+    return 'task status';
+  if (name.startsWith('err-',))
+    return 'task stderr';
+  if (name.startsWith('out-',))
+    return 'task stdout';
+  return name;
+}
+
+/**
+ Names what one host call's PowerShell script is for, for tests reading
+ `calls.jsonl`.
+
+ @param script - PowerShell script text the call carries, empty when it carries none
+
+ @returns short name of the call
+ */
+function hostCallPurpose(script: string,): string {
+  if (script === '')
+    return 'other';
+  if (script.includes('# mvm-sandbox-request ',)) {
+    /**
+     Request payload the script carries.
+     */
+    const payload = linePayload({
+      marker: '# mvm-sandbox-request ',
+      script,
+    },);
+    /**
+     Operation the request names.
+     */
+    const operation = isJsonValue(payload.operation,) ? payload.operation : {};
+    return `sandbox task ${textOf(operation.kind,)}`;
+  }
+  if (script.includes('# mvm-sandbox-stop-task',))
+    return 'stop sandbox task';
+  if (script.includes('# mvm-sandbox-list-tasks ',))
+    return 'list sandbox tasks';
+  if (script.includes('# mvm-sandbox-end-maker ',))
+    return 'end maker task';
+  if (script.includes('# mvm-sandbox-remove-folder ',))
+    return 'remove attempt folder';
+  if (script.includes('# mvm-sandbox-write-binary ',))
+    return 'write host binary';
+  if (script.includes('# mvm-sandbox-read-binary ',))
+    return 'read host binary';
+  if (script.includes("'F' + [char]9",))
+    return 'read host notes';
+  if (script.includes('WriteAllBytes',)) {
+    return `write ${taskFileRole(quotedAfter({
+      marker: 'WriteAllBytes(',
+      script,
+    },),)}`;
+  }
+  if (script.includes('ReadAllBytes',)) {
+    return `read ${taskFileRole(quotedAfter({
+      marker: 'ReadAllBytes(',
+      script,
+    },),)}`;
+  }
+  if (script.includes('Remove-Item',)) {
+    return `remove ${taskFileRole(quotedAfter({
+      marker: 'Remove-Item -LiteralPath ',
+      script,
+    },),)}`;
+  }
+  return 'other';
+}
+
+/**
  Runs one ssh invocation.
 
  @returns the exit status
@@ -6508,6 +7323,45 @@ async function main(): Promise<number> {
     && ((world.deadAddressDelayMs ?? 0) > 0)) {
     await delay((deadAddresses.length * (world.deadAddressDelayMs ?? 0)),);
   }
+  /**
+   Command line the shell of a Windows host is handed.
+   */
+  const hostCommandLine = parsed.remoteWords
+    .join(' ',);
+  if ((parsed.remoteWords[0] === 'powershell') && (hostCommandLine.length > WINDOWS_COMMAND_LINE_LIMIT)) {
+    process.stderr
+      .write('The command line is too long.\n',);
+    return 1;
+  }
+  /**
+   Index of the encoded script word in the remote command, or -1 when none.
+   */
+  const encodedAt = parsed.remoteWords
+    .indexOf('-EncodedCommand',);
+  /**
+   Encoded script word, empty when the call carries none.
+   */
+  const encodedWord = (encodedAt === (-1)) ? '' : (parsed.remoteWords[encodedAt + 1] ?? '');
+  /**
+   Script text before reading standard input.
+   */
+  const baseScript = (encodedWord === '')
+    ? ''
+    : Buffer.from(
+      encodedWord,
+      'base64',
+    )
+      .toString('utf16le',);
+  /**
+   Script text this call runs, read from standard input when the command carries the bootstrap that does.
+   */
+  const carriedScript = baseScript.includes('# mvm-stdin-script',)
+    ? Buffer.from(
+      (await readAllStdin()).trim(),
+      'base64',
+    )
+      .toString('utf8',)
+    : baseScript;
   await appendFile(
     join(
       state,
@@ -6520,6 +7374,7 @@ async function main(): Promise<number> {
       ...(parsed.hostName === '' ? {} : { hostName: parsed.hostName, }),
       kind: keptOnly ? 'kept' : 'direct',
       ...(parsed.controlMaster === 'auto' ? { opensConnection: true, } : {}),
+      purpose: hostCallPurpose(carriedScript,),
     },)}\n`,
   );
   /**
@@ -6841,33 +7696,25 @@ async function main(): Promise<number> {
     const commandLine = parsed.remoteWords
       .join(' ',);
     if (commandLine.length > WINDOWS_COMMAND_LINE_MAX_CHARACTERS) {
+      process.stderr
+        .write('The command line is too long.\r\n',);
+      return 1;
+    }
+    /**
+     What the script answered.
+     */
+    const result = await runPowerShellScript({
+      home,
+      script: carriedScript,
+    },);
+    if (result.stdout
+      .includes('HOST_CALL_BROKE',)) {
       await writeMessage({
         message: 'client_loop: send disconnect: Broken pipe',
         messagesFile: parsed.messagesFile,
       },);
       return 255;
     }
-    /**
-     Encoded script.
-     */
-    const encoded = parsed.remoteWords[parsed.remoteWords
-      .indexOf('-EncodedCommand',)
-      + 1] ?? '';
-    /**
-     Decoded script text.
-     */
-    const script = Buffer.from(
-      encoded,
-      'base64',
-    )
-      .toString('utf16le',);
-    /**
-     What the script answered.
-     */
-    const result = await runPowerShellScript({
-      home,
-      script,
-    },);
     process.stdout
       .write(result.stdout,);
     process.stderr

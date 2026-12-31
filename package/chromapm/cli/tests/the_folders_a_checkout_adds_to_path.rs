@@ -16,6 +16,8 @@
 //! for (const control of controls) expect(control.run(fixture).status).toBe(control.expected)
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Imports the file-system functions the fixture writes with and the controls read back through.
 use std::fs;
 /// Imports the two path types:

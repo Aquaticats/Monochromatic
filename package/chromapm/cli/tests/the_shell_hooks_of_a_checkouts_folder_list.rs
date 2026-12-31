@@ -16,6 +16,8 @@
 //! for (const shell of ['bash', 'zsh', 'fish', 'pwsh']) expect(runShell(fixture, shell, env, prelude, commands)).toContain(marker);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// the shared fixture and shell runner beside this test.
 /// Why:

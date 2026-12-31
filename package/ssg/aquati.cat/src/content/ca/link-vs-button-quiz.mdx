@@ -37,7 +37,7 @@ una pregunta (el commutador de reproducció aleatòria) accepta múltiples respo
   options={[
     {
       label: <>Enllaç</>,
-      explanation: <>Si ho escrius com <code>{`<a href="/logout">`}</code>, qualsevol altre lloc web pot tancar la sessió dels teus usuaris sense que ho sàpiguen. Només cal que posin <code>{`<img src="/logout">`}</code> a la seva pàgina; quan el teu usuari hi visiti, el navegador carregarà aquest URL i el tancament de sessió es produirà. Això s'anomena CSRF (Cross-Site Request Forgery): un lloc que falsifica una sol·licitud a un altre. Les accions que canvien alguna cosa al servidor no haurien de produir-se mai a partir d'una sol·licitud d'URL simple (una sol·licitud <code>GET</code>).</>,
+      explanation: <>Si ho escrius com <code>{`<a href="/logout">`}</code>, qualsevol altre lloc web pot tancar la sessió dels teus usuaris sense que ho sàpiguen. Només cal que posin <code>{`<img src="https://yoursite.com/logout">`}</code> a la seva pàgina; quan el teu usuari hi visiti, el navegador carregarà aquest URL i el tancament de sessió es produirà. Això s'anomena CSRF (Cross-Site Request Forgery): un lloc que falsifica una sol·licitud a un altre. Les accions que canvien alguna cosa al servidor no haurien de produir-se mai a partir d'una sol·licitud d'URL simple (una sol·licitud <code>GET</code>).</>,
     },
     {
       label: <>Botó</>,

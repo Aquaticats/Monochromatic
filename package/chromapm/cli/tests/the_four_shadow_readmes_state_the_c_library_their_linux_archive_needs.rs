@@ -59,6 +59,8 @@
 //! expect(findings).toEqual([])
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Imports the file-system module that reads a file's text and asks whether a path exists.
 use std::fs;
 /// Imports the owned path type,

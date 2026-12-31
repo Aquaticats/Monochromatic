@@ -4,6 +4,8 @@
 //! Nothing here reads or writes the real `~/.config`,
 //! `~/.local` or `~/.cargo`.
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::os::unix::fs::{
     PermissionsExt,

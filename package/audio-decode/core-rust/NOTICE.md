@@ -1,0 +1,55 @@
+# FFmpeg source notices
+
+Music Player's Rust audio library adapts the following sources from FFmpeg `n9.1`
+(commit `74e4393595cf2b5857f0da925c4e0dd74ea306e5`).
+The Rust translations started on 2026-12-31.
+Except for `oggdec.c`,
+the original FFmpeg files grant the GNU Lesser General Public License version 2.1 or later.
+The port uses the version 3 or later option.
+
+- `libavformat/matroskadec.c`,
+  copyright (c) 2003-2008 The FFmpeg Project.
+- `libavformat/matroska.c`,
+  copyright (c) 2003-2004 The FFmpeg project.
+- `libavformat/oggdec.c`,
+  copyright (C) 2005 Michael Ahlberg and Måns Rullgård,
+  Ogg bitstream support by Luca Barbato,
+  with the [original MIT permission notice](LICENSES/oggdec-MIT.txt).
+- `libavformat/oggparseopus.c`,
+  copyright (c) 2012 Nicolas George.
+- `libavformat/wavdec.c`,
+  copyright (c) 2001,
+  2002 Fabrice Bellard and (c) 2009 Daniel Verkamp.
+- `libavformat/riffdec.c`,
+  copyright (c) 2000 Fabrice Bellard.
+- `libavformat/pcm.c`,
+  copyright (c) 2003 Fabrice Bellard.
+- `libavcodec/pcm.c`,
+  copyright (c) 2001 Fabrice Bellard.
+- `libavformat/flacdec.c`,
+  copyright (c) 2001 Fabrice Bellard.
+- `libavcodec/flac.c`,
+  copyright (c) 2009 Justin Ruggles.
+- `libavcodec/flacdec.c` and `libavcodec/flacdata.c`,
+  copyright (c) 2003 Alex Beregszaszi.
+- `libavcodec/flacdsp_template.c`,
+  copyright (c) 2012 Mans Rullgard.
+
+The [LGPL](LICENSES/LGPL-3.0-or-later.txt) and [GPL](LICENSES/GPL-3.0-or-later.txt) texts accompany the port.
+There is no warranty,
+including any implied warranty of merchantability or fitness for a particular purpose.
+
+## Opus
+
+The packet decoder uses the Rust port `opus1`.
+The [BSD licence and original copyright notices](LICENSES/opus1-BSD-3-Clause.txt) accompany the library.
+The identification header and packet parser use `oxideav-opus`.
+Copyright (c) 2026 Karpelès Lab Inc.
+The [MIT licence and copyright notice](LICENSES/oxideav-opus-MIT.txt) accompany the library.
+The test suite uses the `opus` bindings to Xiph's C decoder as a reference.
+
+## High-efficiency AAC
+
+The HE-AAC packet decoder uses the standalone Rust implementation in `aac-decoder`.
+Copyright (c) 2026 StayBlue.
+The [MIT licence and copyright notice](LICENSES/aac-decoder-MIT.txt) accompany the library.

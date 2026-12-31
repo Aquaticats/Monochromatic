@@ -27,6 +27,8 @@
 //! fixture.run(fixture.root, ['install']);
 //! ```
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 
 use serde_json::Value;

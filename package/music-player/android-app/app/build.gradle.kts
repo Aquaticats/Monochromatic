@@ -323,9 +323,8 @@ val kotlinInputs: Provider<FileTree> = pathCrateDirectories.map { directories ->
 // `rustCompiler` holds the compiler banner plus the active toolchain name; `rustEnvironment` holds the environment
 // variables that change Cargo's output.
 // Why:
-// Both tasks are keyed by these values, so another compiler, toolchain name, flag or wrapper reruns them. The only C
-// compiler in Cargo.lock belongs to opusic-sys for the Android target, which these host tasks do not build, so CC
-// and CFLAGS are left out.
+// Both tasks are keyed by these values, so another compiler, toolchain name, flag or wrapper reruns them.
+// The Rust Opus decoder requires no C compiler flags.
 //
 // In TS you'd write (pseudocode):
 // ```ts

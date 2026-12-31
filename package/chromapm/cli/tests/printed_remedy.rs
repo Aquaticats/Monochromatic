@@ -1,6 +1,8 @@
 //! Execute the commands in user-facing messages with the same tool layout as an installation.
 //! Test both project and account scope and check that the printed command repairs the reported state.
 
+use monochromatic_empty_home as _;
+
 /// A changed lock must give a runnable remedy outside a checkout.
 #[path = "printed_remedy/the_warning_for_a_moved_global_lock_reaches_the_shadow.rs"]
 mod the_warning_for_a_moved_global_lock_reaches_the_shadow;

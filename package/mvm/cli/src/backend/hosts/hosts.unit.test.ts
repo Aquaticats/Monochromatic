@@ -8,7 +8,6 @@
 import { spawnSync, } from 'node:child_process';
 import {
   mkdir,
-  mkdtemp,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -44,6 +43,7 @@ import {
   runCli,
 } from '../../fixture.cli-harness.ts';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Fixtures
 
@@ -51,7 +51,7 @@ import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
  Stand-in ssh program path.
  */
 await mkdir(join(homedir(),'temp','agent'),{recursive:true,},);
-const SHORT_RUNTIME = await mkdtemp(join(homedir(),'temp','agent','mh-',),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 const SSH_STAND_IN = join(
   import.meta.dirname,
   'fixture.ssh-stand-in.ts',

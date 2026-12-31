@@ -37,8 +37,11 @@ fn the_decode_variant_reports_the_wrapped_symphonia_error_as_its_source() {
 /// The error comes from a decoder the library rejects.
 #[test]
 fn the_opus_variant_reports_the_wrapped_opus_error_as_its_source() {
-    let opus_error =
-        opus::Decoder::new(12345, opus::Channels::Mono).expect_err("12345 Hz is not an Opus rate");
+    // RFC 6716 section 3.1 requires a table-of-contents byte in every packet.
+    let opus_error = opus::Decoder::new(opus::Channels::Mono)
+        .expect("mono layout")
+        .decode(&[])
+        .expect_err("an empty packet has no framing byte");
     let message = opus_error.to_string();
     let error = PlayerError::from(opus_error);
     let source = error.source().expect("the Opus variant has a source");

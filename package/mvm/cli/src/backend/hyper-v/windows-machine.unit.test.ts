@@ -27,6 +27,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 //region Disposable home and runtime folder
 
@@ -45,12 +46,7 @@ const SCRATCH = await mkdtemp(join(
   'mvm-hyperv-win-machine-',
 ),);
 
-const SHORT_RUNTIME = await mkdtemp(join(
-  homedir(),
-  'temp',
-  'agent',
-  'mwm-',
-),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 
 const home = join(
   SCRATCH,
@@ -487,7 +483,7 @@ await describe({
         expect(host,).toContain('# mvm-windows-guest-host',);
         expect(host,).toContain(String.raw`Get-Content -LiteralPath 'C:\ProgramData\mvm\base\windows-credentials.json'`,);
         expect(host,).toContain('ConvertFrom-Json',);
-        expect(host,).toContain('[Console]::In.ReadToEnd()',);
+        expect(host,).toContain('[Console]::In.ReadLine()',);
         expect(host,).not.toContain('[Console]::Out.WriteLine($mvmPassword)',);
       },
       timeout: 60_000,
@@ -571,15 +567,21 @@ await describe({
       timeout: 60_000,
     },),
     it({
-      name: 'runs a cmd command and a PowerShell command as the other Windows backends do',
+      name: 'runs one word as a whole PowerShell line, also when it starts with cmd, and several words as a program with its arguments',
       fn: async () => {
         const ps = windowsMachineCommandBody({ words: ['Write-Output', 'hi there',], },);
         expect(ps,).toContain('$mvmCommandName = \'Write-Output\'',);
         expect(ps,).toContain('$mvmArguments = @(\'hi there\')',);
         expect(ps,).toContain('CommandType -eq \'Application\'',);
         expect(ps,).toContain('exit $LASTEXITCODE',);
-        const cmd = windowsMachineCommandBody({ words: ['cmd /c echo out & exit 7',], },);
-        expect(cmd,).toContain('& \'cmd.exe\' \'/c\'',);
+        /**
+         A line that goes on after its cmd command.
+         */
+        const line = 'cmd /c exit 5; Write-Output after; exit 3';
+        expect(windowsMachineCommandBody({ words: [line,], },).split('\n',),).toContain(line,);
+        const cmd = windowsMachineCommandBody({ words: ['cmd', '/c', 'echo out & exit 7',], },);
+        expect(cmd,).toContain('$mvmCommandName = \'cmd\'',);
+        expect(cmd,).toContain('\'echo out & exit 7\'',);
         expect(() => windowsMachineCommandBody({ words: [], },),).toThrow('mvm exec needs a command',);
       },
       timeout: 60_000,
@@ -1501,6 +1503,39 @@ second ü\nno final newline`;
         );
       },
       timeout: 180_000,
+    },),
+    it({
+      name: 'runs a script longer than the Windows command line over standard input and keeps its exit status',
+      fn: async () => {
+        /**
+         A comment long enough that the UTF-16LE base64 command line exceeds the
+         8,191 characters cmd.exe holds: 3,500 characters encode to 9,336.
+         */
+        const LONG_SCRIPT_COMMENT_CHARACTERS = 3_500;
+        const world = await worldOf({},);
+        await withEnv(
+          envOf({
+            root: world.root,
+            state: world.state,
+          },),
+          async () => {
+            /**
+             Long script whose own status is 7.
+             */
+            const longScript = [
+              '# mvm-stand-in-exit 7',
+              `# ${'x'.repeat(LONG_SCRIPT_COMMENT_CHARACTERS,)}`,
+            ].join('\n',);
+            const answer = await runHostPowerShell({
+              alias: 'x13-win',
+              deadlineMs: 5_000,
+              script: longScript,
+            },);
+            expect(answer.status,).toBe(7,);
+          },
+        );
+      },
+      timeout: 60_000,
     },),
   ],
 });
