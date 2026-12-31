@@ -44,6 +44,17 @@ fn a_virtual_backend_rechecks_the_machine_record() {
             .env_clear()
             .env("HOME", home)
             .env(stage, &records);
+        // What:
+        //  `MONOCHROMATIC_REAL_HOME` tells `monochromatic_empty_home` this child was handed its home on purpose.
+        // Why:
+        //  the child starts with a cleared environment,
+        //  so the harness would otherwise replace its stand-in home with an empty one.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // // process.env.MONOCHROMATIC_REAL_HOME = home;
+        // ```
+        child.env("MONOCHROMATIC_REAL_HOME", home);
         if use_override {
             child.env(PROVIDER_RECORDS_DIR_ENV, format!(" {} ", records.display()));
         }
