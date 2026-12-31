@@ -283,7 +283,10 @@ fn uncounted_stream_grows_a_short_window_and_stops_before_the_trailing_tag() {
     assert_eq!(source.duration_secs(), 0.0);
     assert_eq!(source.largest_packet_bytes(), 0);
     assert!(rest(&mut source) == rest(&mut open(Cursor::new(TONE))));
-    assert_eq!(source.duration_secs(), open(Cursor::new(TONE)).duration_secs());
+    assert_eq!(
+        source.duration_secs(),
+        open(Cursor::new(TONE)).duration_secs()
+    );
     source.seek_seconds(-1.0).expect("negative seek");
     assert!(!source.next_chunk().expect("replay").is_empty());
 }
@@ -293,46 +296,53 @@ fn uncounted_stream_grows_a_short_window_and_stops_before_the_trailing_tag() {
 /// recover the missing total without losing the first buffered audio block.
 #[test]
 fn missing_total_uses_the_short_last_frame_and_preserves_the_primed_cursor() {
-    use crate::playback::{Access,Opened};
-    let mut bytes=TONE.to_vec();
-    bytes[21]&=0xf0;
+    use crate::playback::{
+        Access,
+        Opened,
+    };
+    let mut bytes = TONE.to_vec();
+    bytes[21] &= 0xf0;
     bytes[22..26].fill(0);
     bytes.extend(b"TAG");
-    bytes.extend([0;125]);
-    let mut control=open(Cursor::new(TONE));
-    let seconds=control.duration_secs();
-    let first=control.next_chunk().expect("reference start");
-    for access in [Access::Complete,Access::Held] {
-        let Opened::Ready(mut source)=Opened::open(Cursor::new(&bytes),access).expect("probe") else {
+    bytes.extend([0; 125]);
+    let mut control = open(Cursor::new(TONE));
+    let seconds = control.duration_secs();
+    let first = control.next_chunk().expect("reference start");
+    for access in [Access::Complete, Access::Held] {
+        let Opened::Ready(mut source) = Opened::open(Cursor::new(&bytes), access).expect("probe")
+        else {
             panic!("missing total rejected");
         };
-        assert_eq!(source.duration_secs(),if access==Access::Held {0.0} else {seconds});
-        assert_eq!(source.next_chunk().expect("primed block"),first);
+        assert_eq!(
+            source.duration_secs(),
+            if access == Access::Held { 0.0 } else { seconds }
+        );
+        assert_eq!(source.next_chunk().expect("primed block"), first);
         while !source.next_chunk().expect("play through").is_empty() {}
-        assert_eq!(source.duration_secs(),seconds);
+        assert_eq!(source.duration_secs(), seconds);
         source.seek_seconds(0.0).expect("rewind");
-        assert_eq!(source.next_chunk().expect("first again"),first);
+        assert_eq!(source.next_chunk().expect("first again"), first);
     }
-    let mut partial=open(Partial {
-        inner:Cursor::new(&bytes),
-        piece:3,
-        blocked:(FIRST+LENGTH) as u64,
+    let mut partial = open(Partial {
+        inner: Cursor::new(&bytes),
+        piece: 3,
+        blocked: (FIRST + LENGTH) as u64,
     });
     partial.recover_duration().expect("unsupported end seek");
-    assert_eq!(partial.duration_secs(),0.0);
-    assert_eq!(partial.next_chunk().expect("still ready"),first);
+    assert_eq!(partial.duration_secs(), 0.0);
+    assert_eq!(partial.next_chunk().expect("still ready"), first);
 }
 
 #[test]
 fn a_corrupt_final_frame_cannot_establish_a_duration() {
-    let mut bytes=TONE.to_vec();
-    bytes[21]&=0xf0;
+    let mut bytes = TONE.to_vec();
+    bytes[21] &= 0xf0;
     bytes[22..26].fill(0);
-    *bytes.last_mut().expect("frame checksum")^=1;
-    let mut source=open(Cursor::new(bytes));
+    *bytes.last_mut().expect("frame checksum") ^= 1;
+    let mut source = open(Cursor::new(bytes));
     source.recover_duration().expect("tail inspected");
-    assert_eq!(source.duration_secs(),0.0);
-    while let Ok(samples)=source.next_chunk() {
-        assert!(!samples.is_empty(),"damaged frame looked like clean EOF");
+    assert_eq!(source.duration_secs(), 0.0);
+    while let Ok(samples) = source.next_chunk() {
+        assert!(!samples.is_empty(), "damaged frame looked like clean EOF");
     }
 }
