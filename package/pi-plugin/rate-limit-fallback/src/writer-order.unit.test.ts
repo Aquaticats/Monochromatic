@@ -17,6 +17,7 @@ import {
 import {
   NEURALWATT_DEEPSEEK_STANDARD_MODEL,
   OPENFERENCE_FREE_DEEPSEEK_MODEL,
+  OPENROUTER_EMBER_MODEL,
   VERCEL_AI_GATEWAY_EMBER_MODEL,
   WRITER_AND_REVIEWER_MODELS,
 } from '@monochromatic-dev/pi-shared-model-pool/ts';
@@ -84,6 +85,7 @@ const WRITER_LABELS: readonly string[] = [
     return labelOf(target,);
   },),
   labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
+  labelOf(OPENROUTER_EMBER_MODEL,),
 ];
 
 /**
@@ -95,6 +97,7 @@ const REVIEWER_LABELS: readonly string[] = [
     return labelOf(target,);
   },),
   labelOf(VERCEL_AI_GATEWAY_EMBER_MODEL,),
+  labelOf(OPENROUTER_EMBER_MODEL,),
 ];
 
 await describe({
