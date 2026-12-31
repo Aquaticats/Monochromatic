@@ -13,8 +13,6 @@
 
 /// Import serialization for fixture comparisons.
 use serde::Serialize;
-/// Import formatting for the refusal sentence.
-use std::fmt;
 /// Import paths for the list file reader.
 use std::path::Path;
 
@@ -108,51 +106,20 @@ pub enum UseSearch {
     Absent,
 }
 
-/// What the list or one line could not be read as.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class FolderRuleListError extends Error { public constructor(message: string, options?: ErrorOptions) }
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct FolderRuleListError {
-    /// The refusal sentence.
-    message: String,
-}
-
-/// Helpers on the allow-list refusal.
-impl FolderRuleListError {
-    /// Construct a refusal from its sentence.
-    pub fn new(message: String) -> Self {
-        return Self {
-            message,
-        };
-    }
-
-    /// The JavaScript error class name a reader sees.
-    pub fn name(&self) -> &'static str {
-        return "FolderRuleListError";
-    }
-
-    /// The refusal sentence.
-    pub fn message(&self) -> &str {
-        return self.message.as_str();
-    }
-}
-
-/// Render the refusal as its sentence.
-impl fmt::Display for FolderRuleListError {
-    /// Write the carried message.
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(&self.message);
-    }
-}
-
-/// Mark the refusal as a standard error.
-impl std::error::Error for FolderRuleListError {}
+crate::message_only_error!(
+    /// What:
+    ///  What the allow-list or one of its lines could not be read as,
+    ///  in the `FolderRuleListError` class the TypeScript throws.
+    /// Why:
+    ///  A reader refuses a list or line with the place and shape it expected.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// class FolderRuleListError extends Error { public constructor(message: string, options?: ErrorOptions) }
+    /// ```
+    FolderRuleListError,
+    "FolderRuleListError"
+);
 
 /// The list,
 /// line number and text a refusal names.

@@ -14,112 +14,22 @@
 
 /// Import JSON values for the parsed blocks.
 use serde_json::Value;
-/// Import formatting for the refusal display.
-use std::fmt;
 
-/// What:
-///  A configuration whose text is not an array of blocks.
-/// Why:
-///  Both an invalid text and a non-array value carry this class and sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class UnreadableConfigurationError extends Error {}
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct UnreadableConfigurationError {
-    /// The refusal sentence,
-    /// which names the configuration's fault and is printed as the whole answer.
-    message: String,
-}
-
-/// What:
-///  `impl UnreadableConfigurationError` holds the refusal's constructor and its two readers.
-/// Why:
-///  a configuration that is not an array of blocks and one that is not valid text
-///  report the same class name and a sentence,
-///  and fixtures compare both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class UnreadableConfigurationError { constructor(message: string) {} }
-/// ```
-impl UnreadableConfigurationError {
+crate::message_only_error!(
     /// What:
-    ///  Build the refusal from its sentence.
+    ///  A configuration whose text is not an array of blocks,
+    ///  under the `UnreadableConfigurationError` class name.
     /// Why:
-    ///  Every unreadable configuration reports the same prefix.
+    ///  Both an invalid text and a non-array value report the same class and sentence,
+    ///  and fixtures compare both.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// new UnreadableConfigurationError(message);
+    /// class UnreadableConfigurationError extends Error {}
     /// ```
-    pub fn new(message: impl Into<String>) -> Self {
-        return Self {
-            message: message.into(),
-        };
-    }
-
-    /// What:
-    ///  The TypeScript error class name.
-    /// Why:
-    ///  Captured rejections compare the class name.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name === 'UnreadableConfigurationError';
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "UnreadableConfigurationError";
-    }
-
-    /// What:
-    ///  The refusal sentence.
-    /// Why:
-    ///  Callers print it and fixtures compare its prefix.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.message;
-    /// ```
-    pub fn message(&self) -> &str {
-        return self.message.as_str();
-    }
-}
-
-/// What:
-///  `impl fmt::Display for UnreadableConfigurationError` prints the refusal as its stored sentence alone.
-/// Why:
-///  the printed answer must match the message the captured fixture compares.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(error.message);
-/// ```
-impl fmt::Display for UnreadableConfigurationError {
-    /// What:
-    ///  Write the refusal sentence.
-    /// Why:
-    ///  Display and the captured message are one text.
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(self.message.as_str());
-    }
-}
-
-/// What:
-///  `impl std::error::Error for UnreadableConfigurationError` makes the configuration refusal a standard error.
-///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
-/// Why:
-///  the configuration reader's `Result` values and the `?` operator expect a type that implements `Error`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class UnreadableConfigurationError extends Error {}
-/// ```
-impl std::error::Error for UnreadableConfigurationError {}
+    UnreadableConfigurationError,
+    "UnreadableConfigurationError"
+);
 
 /// Whether one character is whitespace the JSONC dialect sets text off with,
 /// which is a space,

@@ -27,18 +27,6 @@ use crate::release_smoke_running_a_command::{
     run_command,
 };
 /// What:
-///  Imports formatting and error traits for the builder's refusal type.
-///  The sibling `std::io::Error` cannot carry the formatted tar refusal sentence;
-///  `fmt` lets the custom error print it.
-/// Why:
-///  Tests compare the builder's thrown sentence on a tar refusal.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new Error(`the fixture's tar exited with status ${status}: ${answer}`);
-/// ```
-use std::fmt;
-/// What:
 ///  Imports filesystem operations for staging entries and removing a stale stage folder.
 ///  `PermissionsExt` is imported below for the executable mode;
 ///  `fs` covers plain file writes and directories.
@@ -182,105 +170,38 @@ pub struct StagedReleaseArchive {
     pub folder_name: String,
 }
 
-/// What:
-///  `ReleaseArchiveBuilderError` carries the refusal sentence when staging or tar fails.
-///  `String` owns the formatted message;
-///  the sibling `std::io::Error` cannot carry tar's status and answer sentence.
-/// Why:
-///  The TypeScript builder throws an Error whose message the fixture compares.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// throw new Error(message);
-/// ```
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct ReleaseArchiveBuilderError {
-    /// Complete user-facing refusal sentence.
-    message: String,
-}
+crate::message_only_error!(
+    /// What:
+    ///  `ReleaseArchiveBuilderError` carries the refusal sentence when staging or tar fails,
+    ///  in the built-in `Error` form the TypeScript builder throws.
+    /// Why:
+    ///  Staging failures and tar refusals share this type,
+    ///  where the sibling `std::io::Error` cannot carry tar's status and answer sentence,
+    ///  and the captured refusal fixture compares the sentence.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// throw new Error(message);
+    /// ```
+    ReleaseArchiveBuilderError,
+    "Error"
+);
 
 /// What:
-///  `impl ReleaseArchiveBuilderError` holds the builder error's constructor and its TypeScript class name.
+///  The builder error's own name reader for the captured refusal fixture.
 /// Why:
-///  staging failures and tar refusals share this type,
-///  and the captured fixture checks the class name it reports.
+///  The fixture calls `typescript_name` and records `errorName: "Error"`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class ReleaseArchiveBuilderError extends Error {}
+/// error.name
 /// ```
 impl ReleaseArchiveBuilderError {
-    /// What:
-    ///  `new` owns a refusal sentence for the builder to return.
-    /// Why:
-    ///  Both filesystem staging failures and tar refusals use one error type.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// new Error(message)
-    /// ```
-    pub fn new(message: impl Into<String>) -> Self {
-        return Self {
-            // `.into()` owns the caller's text in the error field.
-            message: message.into(),
-        };
-    }
-
-    /// What:
-    ///  `typescript_name` answers the error class name the TypeScript builder threw.
-    /// Why:
-    ///  The captured refusal fixture records `errorName: "Error"`.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name
-    /// ```
+    /// Answer the error class name the TypeScript builder threw.
     pub fn typescript_name(&self) -> &'static str {
-        // `Error` is the built-in class the TypeScript builder throws.
         return "Error";
     }
 }
-
-/// What:
-///  `impl fmt::Display for ReleaseArchiveBuilderError` prints the error as its stored refusal sentence alone.
-/// Why:
-///  a printed refusal must match the sentence the builder built,
-///  with no type name in front.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(error.message);
-/// ```
-impl fmt::Display for ReleaseArchiveBuilderError {
-    /// What:
-    ///  `fmt` writes the stored refusal sentence into the formatter unchanged.
-    /// Why:
-    ///  callers print the builder error with `{}` and expect its own words.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// formatter.write(error.message);
-    /// ```
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        // `write_str` prints the stored sentence unchanged.
-        return formatter.write_str(self.message.as_str());
-    }
-}
-
-/// What:
-///  `impl std::error::Error for ReleaseArchiveBuilderError` makes the builder error a standard error.
-///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
-/// Why:
-///  the builder's `Result` values and the `?` operator expect a type that implements `Error`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class ReleaseArchiveBuilderError extends Error {}
-/// ```
-impl std::error::Error for ReleaseArchiveBuilderError {}
 
 /// What:
 ///  `archive_folder_name` computes Node's `basename(archiveName, '.tar.gz')`.
