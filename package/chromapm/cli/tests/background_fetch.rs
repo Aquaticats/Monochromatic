@@ -8,6 +8,7 @@
 
 use monochromatic_empty_home as _;
 
+use std::cell::Cell;
 use std::fs;
 use std::io::{
     BufRead,
@@ -31,6 +32,7 @@ use std::sync::mpsc::{
     self,
     Receiver,
 };
+use std::thread::JoinHandle;
 use std::time::{
     Duration,
     Instant,
@@ -74,6 +76,8 @@ struct Fixture {
     archive: Vec<u8>,
     /// The local port named in the lock.
     port: u16,
+    /// How many background installs this fixture started.
+    background_runs: Cell<u32>,
 }
 
 impl Fixture {
@@ -85,6 +89,7 @@ impl Fixture {
             directory,
             archive: Vec::new(),
             port,
+            background_runs: Cell::new(0),
         };
         fs::create_dir_all(fixture.home()).expect("make home");
         fs::create_dir_all(fixture.work()).expect("make work");
@@ -239,6 +244,9 @@ impl Fixture {
         &self,
         arguments: &[&str],
     ) -> (Child, PathBuf, PathBuf) {
+        if arguments.contains(&"--background") {
+            self.background_runs.set(self.background_runs.get() + 1);
+        }
         let number = RUN_COUNTER.fetch_add(1, Ordering::SeqCst);
         let out = self.directory.path().join(format!("out-{number}"));
         let err = self.directory.path().join(format!("err-{number}"));
@@ -340,6 +348,29 @@ impl Fixture {
         panic!("no fetch record in {}", folder.display());
     }
 
+    /// Whether every record lock under the home is free.
+    fn fetch_locks_are_free(&self) -> bool {
+        let folder = self
+            .home()
+            .join(".local/share/monochromatic-dev/chromapm/fetches");
+        let Ok(entries) = fs::read_dir(&folder) else {
+            return true;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|part| return part.to_str()) != Some("lock") {
+                continue;
+            }
+            let Ok(file) = fs::OpenOptions::new().read(true).write(true).open(&path) else {
+                continue;
+            };
+            if file.try_lock().is_err() {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /// Polls the fetch record until it names a live worker process id.
     fn wait_for_worker_pid(&self) -> u32 {
         let started = Instant::now();
@@ -358,6 +389,90 @@ impl Fixture {
     }
 }
 
+impl Drop for Fixture {
+    /// Stops any worker a failed control left running.
+    fn drop(&mut self) {
+        if self.background_runs.get() == 0 {
+            return;
+        }
+        let folder = self
+            .home()
+            .join(".local/share/monochromatic-dev/chromapm/fetches");
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let mut killed: Vec<u32> = Vec::new();
+        loop {
+            let mut saw_record = false;
+            let mut all_terminal = true;
+            let mut worker_alive = false;
+            if let Ok(entries) = fs::read_dir(&folder) {
+                for entry in entries.flatten() {
+                    let path = entry.path();
+                    if path.extension().and_then(|part| return part.to_str()) != Some("json") {
+                        continue;
+                    }
+                    let Ok(text) = fs::read_to_string(&path) else {
+                        continue;
+                    };
+                    let Ok(record) = serde_json::from_str::<serde_json::Value>(&text) else {
+                        continue;
+                    };
+                    saw_record = true;
+                    if let Some(pid) = record.get("worker_pid").and_then(|value| return value.as_u64())
+                        && pid != 0
+                    {
+                        let pid = u32::try_from(pid).expect("pid fits");
+                        if !killed.contains(&pid) {
+                            let _ = kill_process(
+                                Pid::from_raw(pid as i32).expect("pid"),
+                                Signal::KILL,
+                            );
+                            killed.push(pid);
+                        }
+                        if std::path::Path::new(&format!("/proc/{pid}")).exists() {
+                            worker_alive = true;
+                        }
+                    }
+                    let terminal = record
+                        .get("tools")
+                        .and_then(|value| return value.as_array())
+                        .map(|tools| {
+                            return tools.iter().all(|tool| {
+                                return matches!(
+                                    tool.get("state").and_then(|value| return value.as_str()),
+                                    Some("done") | Some("failed")
+                                );
+                            });
+                        })
+                        .unwrap_or(false);
+                    if !terminal {
+                        all_terminal = false;
+                    }
+                }
+            }
+            if !saw_record && killed.is_empty() {
+                break;
+            }
+            if worker_alive {
+                if Instant::now() > deadline {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(20));
+                continue;
+            }
+            if !killed.is_empty() {
+                break;
+            }
+            if all_terminal && self.fetch_locks_are_free() {
+                break;
+            }
+            if Instant::now() > deadline {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+}
+
 /// A local TLS server whose response waits until the test sends it.
 struct TlsServer {
     /// The `openssl s_server` process.
@@ -366,6 +481,8 @@ struct TlsServer {
     stdin: ChildStdin,
     /// The request lines the server received.
     requests: Receiver<String>,
+    /// The thread reading the server's request lines.
+    reader: Option<JoinHandle<()>>,
     /// Whether the server was already stopped.
     stopped: bool,
 }
@@ -395,7 +512,7 @@ impl TlsServer {
         let stdin = child.stdin.take().expect("server stdin");
         let stdout: ChildStdout = child.stdout.take().expect("server stdout");
         let (sender, requests) = mpsc::channel();
-        std::thread::spawn(move || {
+        let reader = std::thread::spawn(move || {
             let reader = BufReader::new(stdout);
             for line in reader.lines() {
                 if let Ok(line) = line {
@@ -415,11 +532,11 @@ impl TlsServer {
             }
             std::thread::sleep(Duration::from_millis(20));
         }
-        std::thread::sleep(Duration::from_millis(50));
         return TlsServer {
             child,
             stdin,
             requests,
+            reader: Some(reader),
             stopped: false,
         };
     }
@@ -435,16 +552,14 @@ impl TlsServer {
             .unwrap_or_else(|error| panic!("no worker request: {error}"));
     }
 
-    /// Asserts that no further request arrives within `wait`.
-    fn no_more_requests(
-        &self,
-        wait: Duration,
-    ) {
-        match self.requests.recv_timeout(wait) {
-            Err(mpsc::RecvTimeoutError::Timeout) => {}
-            Err(mpsc::RecvTimeoutError::Disconnected) => {}
-            Ok(line) => panic!("a second worker requested {line}"),
+    /// Stops the server and returns every request line it read.
+    fn requests_after_stop(&mut self) -> Vec<String> {
+        self.stop();
+        let mut lines: Vec<String> = Vec::new();
+        while let Ok(line) = self.requests.try_recv() {
+            lines.push(line);
         }
+        return lines;
     }
 
     /// Sends a complete HTTP response with `body`.
@@ -467,6 +582,9 @@ impl TlsServer {
         if !self.stopped {
             let _ = self.child.kill();
             let _ = self.child.wait();
+            if let Some(reader) = self.reader.take() {
+                let _ = reader.join();
+            }
             self.stopped = true;
         }
     }
@@ -492,6 +610,21 @@ fn free_port() -> u16 {
 fn a_background_install_answers_before_the_download_and_the_worker_connects() {
     let port = free_port();
     let fixture = Fixture::new(port);
+    let refused = fixture.run(&["install", "--background"], Duration::from_secs(10));
+    assert_eq!(refused.code, Some(2), "{}{}", refused.stdout, refused.stderr);
+    assert_eq!(
+        refused.stderr.lines().count(),
+        1,
+        "one line: {}",
+        refused.stderr
+    );
+    assert!(
+        refused
+            .stderr
+            .contains("--background requires --frozen-lockfile"),
+        "{}",
+        refused.stderr
+    );
     let mut server = TlsServer::start(&fixture);
     let result = fixture.run(
         &["install", "--frozen-lockfile", "--background"],
@@ -627,8 +760,8 @@ fn two_installs_at_once_make_one_download() {
     );
     let request = server.request(Duration::from_secs(10));
     assert!(request.contains("GET /trimly-1.0.0.tar.gz"), "{request}");
-    server.no_more_requests(Duration::from_millis(700));
     server.respond(&fixture.archive);
     fixture.wait_for_status("done");
-    server.stop();
+    let leftovers = server.requests_after_stop();
+    assert!(leftovers.is_empty(), "a second worker requested {leftovers:?}");
 }
