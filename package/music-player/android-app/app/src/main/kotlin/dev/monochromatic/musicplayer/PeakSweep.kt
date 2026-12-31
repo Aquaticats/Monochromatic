@@ -570,7 +570,10 @@ private suspend fun measureOnAMountedVolume(
     /** The peak now cached for the track, or null when the decode left none. */
     val cached: MeasurePeakReading? = cachedPeakOf(context, meta)
     if (cached?.exact != true) {
-        Log.w(SWEEP_TAG, "true-peak measure left no exact peak for $uri; the file could not be decoded")
+        Log.w(
+            SWEEP_TAG,
+            "No exact peak was stored for $uri after measurement. The track or its cache may be unavailable.",
+        )
         return SweepOutcome.FAILED
     }
     // What:     `return SweepOutcome.MEASURED` exits with the "warmed" outcome. The native side
