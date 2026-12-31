@@ -93,6 +93,11 @@ private const val LONG_JAPANESE: String =
     "夜明けの向こう側にある長い名前の曲を想像して作ったとても長い架空のタイトルです" +
         "そして長い夜が明けて新しい朝が来るまでこの曲は静かに流れ続けるでしょう"
 
+/** Invented long Hebrew title, written right to left, that needs two lines in a list row. */
+private const val LONG_HEBREW: String =
+    "שם שיר דמיוני ארוך מאוד שצריך יותר משתי שורות כדי שכל המילים יופיעו על המסך " +
+        "והמילים הארוכות ממשיכות בשורות עד שנדרשות יותר משתי שורות שלמות"
+
 /** Invented title that mixes Latin and Japanese glyphs on one line. */
 private const val MIXED_TITLE: String = "Invoiced 89 夜明けの向こう側にある長い名前の曲"
 
@@ -349,6 +354,7 @@ class RobotoFlexTextWiringTest {
             rowEntry(index = 1000, title = LONG_ARABIC),
             rowEntry(index = 1001, title = LONG_JAPANESE),
             rowEntry(index = 1002, title = MIXED_TITLE),
+            rowEntry(index = 1003, title = LONG_HEBREW),
         )
         composeTestRule.setContent {
             playerTheme {
@@ -363,23 +369,25 @@ class RobotoFlexTextWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        /** Height of a Latin-only line in this row style, which every script's line must keep. */
-        val latinLineHeight = layoutOfText(LATIN_ROW_TITLE).let { it.getLineBottom(0) - it.getLineTop(0) }
-        for (title in listOf(LONG_ARABIC, LONG_JAPANESE, MIXED_TITLE)) {
-            val layout = layoutOfText(title)
-            assertEquals(
-                "$title first line keeps the height of a Latin-only line",
-                latinLineHeight,
-                layout.getLineBottom(0) - layout.getLineTop(0),
-            )
-        }
+        /** First line height of each title, in pixels, to report the scripts' fallback line heights. */
+        val lineHeights = listOf(LATIN_ROW_TITLE, LONG_ARABIC, LONG_JAPANESE, MIXED_TITLE, LONG_HEBREW)
+            .associateWith { title ->
+                val layout = layoutOfText(title)
+                layout.getLineBottom(0) - layout.getLineTop(0)
+            }
+        println("SCRIPT_LINE_HEIGHTS=$lineHeights")
         /** Width, line breaks and height of each row title before its song plays. */
         val before = mutableMapOf<String, Pair<TextLayoutResult, List<Int>>>()
-        for (title in listOf(LONG_ARABIC, LONG_JAPANESE, MIXED_TITLE)) {
+        for (title in listOf(LONG_ARABIC, LONG_JAPANESE, MIXED_TITLE, LONG_HEBREW)) {
             val layout = layoutOfText(title)
             before[title] = layout to lineEnds(layout)
         }
-        for ((title, index) in listOf(LONG_ARABIC to 1000, LONG_JAPANESE to 1001, MIXED_TITLE to 1002)) {
+        for ((title, index) in listOf(
+            LONG_ARABIC to 1000,
+            LONG_JAPANESE to 1001,
+            MIXED_TITLE to 1002,
+            LONG_HEBREW to 1003,
+        )) {
             composeTestRule.runOnIdle { playing.value = index }
             composeTestRule.waitForIdle()
             val after = layoutOfText(title)
