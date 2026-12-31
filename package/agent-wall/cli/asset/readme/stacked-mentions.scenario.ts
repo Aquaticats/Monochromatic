@@ -10,7 +10,6 @@ const scenario: Scenario = {
     {
       path: '.bashrc',
       content: [
-        "unset PROMPT_COMMAND",
         "bash -c 'sleep 120 & aw register claude fern --pid \"$!\" --wake file >/dev/null",
         "sleep 120 & aw register claude ash --pid \"$!\" --wake file >/dev/null",
         "sleep 120 & aw register pi moss --pid \"$!\" --wake file >/dev/null'",

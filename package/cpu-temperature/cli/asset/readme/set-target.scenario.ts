@@ -13,7 +13,7 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
 /**
  Command that prints the target with a trailing line break.
  */
-const CAT_TARGET = 'cat sample-run/set-max-cpu-temp/target; echo';
+const SHOW_TARGET = 'bat sample-run/set-max-cpu-temp/target; echo';
 
 /**
  Shell start-up that mounts the sample runtime folder over `/run` inside a
@@ -55,7 +55,10 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: CAT_TARGET,
+      text: SHOW_TARGET,
+      inShell: {
+        pwsh: `${SHOW_TARGET} ""`,
+      },
     },
     {
       kind: 'waitFor',
@@ -77,7 +80,10 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: CAT_TARGET,
+      text: SHOW_TARGET,
+      inShell: {
+        pwsh: `${SHOW_TARGET} ""`,
+      },
     },
     {
       kind: 'waitFor',
@@ -99,7 +105,10 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: CAT_TARGET,
+      text: SHOW_TARGET,
+      inShell: {
+        pwsh: `${SHOW_TARGET} ""`,
+      },
     },
     {
       kind: 'waitFor',

@@ -86,7 +86,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${NOTES_FILENAME}`,
+      text: `bat ${NOTES_FILENAME}`,
     },
     {
       kind: 'waitFor',
@@ -106,7 +106,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${NOTES_FILENAME}`,
+      text: `bat ${NOTES_FILENAME}`,
     },
     {
       kind: 'waitFor',

@@ -123,16 +123,7 @@ export {
 export {
   packageNameOf,
 } from './package-manifest-dependencies.ts';
-export {
-  isRecordedShellName,
-  RECORDED_SHELL_NAMES,
-  RECORDED_SHELLS,
-  recordedShellOf,
-  shellNameOfExecutable,
-  type RecordedShell,
-  type RecordedShellName,
-  type RecordedShellStartupFile,
-} from './recorded-shell.ts';
+export * from './recorded-shell.ts';
 export {
   CAPTURED_ENVIRONMENT_VARIABLES,
   ASCIINEMA_PROGRAM,
@@ -307,6 +298,4 @@ export {
   SCENARIO_KEYS,
   type ScenarioKey,
 } from './scenario-keys.ts';
-export {
-  describeScenarioStep,
-} from './scenario-step-description.ts';
+export * from './scenario-step-description.ts';

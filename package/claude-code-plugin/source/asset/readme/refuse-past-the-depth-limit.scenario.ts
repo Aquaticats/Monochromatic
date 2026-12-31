@@ -42,6 +42,9 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: 'bat ~/.claude/spawn-results/.by-pid/4242; echo',
+      inShell: {
+        pwsh: 'bat ~/.claude/spawn-results/.by-pid/4242; echo ""',
+      },
     },
     {
       kind: 'waitFor',

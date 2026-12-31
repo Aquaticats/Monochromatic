@@ -446,7 +446,6 @@ export async function buildReadmeImages({
       stem: cast.stem,
       altText,
       width: dimensions.width,
-      height: dimensions.height,
     },),
   };
 }

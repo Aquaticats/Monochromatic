@@ -59,7 +59,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${MODULE_FILE}`,
+      text: `bat ${MODULE_FILE}`,
     },
     {
       kind: 'waitFor',

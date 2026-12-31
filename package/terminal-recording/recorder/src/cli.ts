@@ -32,9 +32,8 @@ import {
   type RemakeCommand,
   type ReplayCommand,
 } from './cli-arguments.ts';
-import {
-  compareCasts,
-} from './compare.ts';
+import { runCompare, } from './cli-compare.ts';
+import { HELP_LINES, } from './cli-help-lines.ts';
 import {
   writeMissingContainerRequirementReport,
 } from './container-requirement-report.ts';
@@ -80,51 +79,6 @@ import {
 import {
   scenarioInShell,
 } from './scenario-in-shell.ts';
-
-/**
- Lines `--help` prints, including the phrase the sample scenario waits for.
- */
-const HELP_LINES: readonly string[] = [
-  'terminal-recorder',
-  '',
-  'Usage:',
-  '  terminal-recorder record <scenario.ts> --cli <built-cli> --name <command> [--alias <command>...] --out <asset/readme/name.cast> [--image <image>] [--staging-root <folder>]',
-  '  terminal-recorder remake <package-folder...> [--shell <name>] [--concurrency <count>]',
-  '  terminal-recorder replay [package-folder...] [--concurrency <count>] [--report <file>] [--update-issue]',
-  '  terminal-recorder compare <left.cast> <right.cast>',
-  '  terminal-recorder scan <cast...>',
-  '',
-  'Record a terminal scenario into an asciinema .cast file inside a throwaway',
-  'Podman container, scan it for private data, and compare replays with masks',
-  'over clocks, durations, versions and process numbers.',
-  '',
-  'Record options:',
-  '  --cli <built-cli>      built CLI entry staged as the recorded command',
-  '  --name <command>       command name the scenario types in the shell',
-  '  --alias <command>      another name staged for the same built CLI; repeatable',
-  '  --out <path>           output path in a package asset/readme/ folder',
-  '  --image <image>        recording image, default built from this checkout\'s inputs',
-  '  --staging-root <dir>   parent folder for the temporary staging folder',
-  '  --install-in-home      stage the built entry as an installed home package',
-  '  --stage-package-source also stage the package src and declared workspace dependencies (needs --install-in-home)',
-  '',
-  '  --shell <name>         shell to record in, for a scenario recorded in every shell',
-  '',
-  'Remake rebuilds each package program and records its scenarios again, each in',
-  'every shell it is recorded in, or only in the one --shell names.',
-  '',
-  'Replay rebuilds each package program, replays every scenario and reports',
-  'changed or unreplayable recordings; no package folder means all packages.',
-  '--concurrency <count> limits how many recordings replay at once; its default',
-  'is the number of processors Node reports.',
-  'With --update-issue it opens, updates or closes the weekly GitHub issue.',
-  '',
-  'Compare prints a match or the first differing line; exit 1 means changed.',
-  'Scan prints findings without the matched value; exit 1 means private data.',
-  '',
-  'The final scenario step must be waitForExit, so writing stops before the',
-  'program exits.',
-];
 
 /**
  Prints the help text.
@@ -253,46 +207,6 @@ async function runReplay(command: ReplayCommand,): Promise<number> {
     return 0;
   }
   return replayReportHasProblems(report,) ? 1 : 0;
-}
-
-/**
- Runs `compare`.
-
- @param command - parsed compare command
-
- @returns 0 on match, 1 on a difference
- */
-async function runCompare(
-  command: Extract<ParsedCommand, { command: 'compare' }>,
-): Promise<number> {
-  /**
-   Cast texts read for both sides of the comparison.
-   */
-  const [left, right,] = await Promise.all([
-    readFile(
-      command.leftPath,
-      'utf8',
-    ),
-    readFile(
-      command.rightPath,
-      'utf8',
-    ),
-  ],);
-  /**
-   Comparison result for the two casts.
-   */
-  const comparison = compareCasts({
-    left,
-    right,
-    leftName: command.leftPath,
-    rightName: command.rightPath,
-  },);
-  if (comparison.equal) {
-    console.log(`match: ${comparison.report}`,);
-    return 0;
-  }
-  console.error(`changed: ${comparison.report}`,);
-  return 1;
 }
 
 /**

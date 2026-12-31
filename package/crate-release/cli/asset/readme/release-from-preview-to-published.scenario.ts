@@ -42,12 +42,12 @@ function sampleBashrc(): string {
     'ln --symbolic --force -- "$HOME/stand-in/gh.ts" "$HOME/Projects/example/.cache/chromapm-bin/gh"',
     'ln --symbolic --force -- "$HOME/stand-in/curl.ts" "$HOME/Projects/example/.cache/chromapm-bin/curl"',
     'ln --symbolic --force -- "$HOME/stand-in/cargo.ts" "$HOME/Projects/example/.cache/chromapm-bin/cargo"',
-    'crate-release-dispatch() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" "$@"',
-    '}',
-    'crate-release-await() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-await.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" > "$HOME/.local/bin/crate-release-dispatch"`,
+    'chmod +x "$HOME/.local/bin/crate-release-dispatch"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-await.mjs" > "$HOME/.local/bin/crate-release-await"`,
+    'chmod +x "$HOME/.local/bin/crate-release-await"',
     'cd "$HOME"',
     '',
   ].join('\n',);
@@ -117,7 +117,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${INSTALLED_PACKAGE}/releasable-crates.json`,
+      text: `bat ${INSTALLED_PACKAGE}/releasable-crates.json`,
     },
     {
       kind: 'waitFor',

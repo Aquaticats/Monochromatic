@@ -43,9 +43,10 @@ function sampleRepositoryBashrc(): string {
     'git -C .claude/worktrees/a merge --quiet main >/dev/null 2>&1 || true',
     'git worktree add --quiet -b b .claude/worktrees/b',
     'touch .git/index.lock',
-    'repository-move-scan() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/repository-move-cli/dist/final/node/list-uncommitted-work.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/repository-move-cli/dist/final/node/list-uncommitted-work.mjs" > "$HOME/.local/bin/repository-move-scan"`,
+    'chmod +x "$HOME/.local/bin/repository-move-scan"',
     '',
   ].join('\n',);
 }

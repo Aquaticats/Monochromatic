@@ -6,10 +6,20 @@ import { ScenarioError, } from './errors.ts';
 import {
   isRecordedShellName,
   RECORDED_SHELL_NAMES,
-  type RecordedShellName,
 } from './recorded-shell.ts';
 import { ABSENT, } from './scenario-fields.ts';
 import { isUnknownRecord, } from './unknown-record.ts';
+
+/**
+ Text of a command for single shells, where it reads differently from the
+ common one.
+ */
+export type ShellTexts = {
+  readonly bash?: string;
+  readonly fish?: string;
+  readonly zsh?: string;
+  readonly pwsh?: string;
+};
 
 /**
  Checks the `inShell` field of a `type` step.
@@ -33,7 +43,7 @@ export function validateShellTexts({
 }: {
   readonly value: unknown;
   readonly where: string;
-},): Readonly<Partial<Record<RecordedShellName, string>>> | typeof ABSENT {
+},): ShellTexts | typeof ABSENT {
   if (value === undefined)
     return ABSENT;
   if (!isUnknownRecord(value,))
@@ -41,7 +51,7 @@ export function validateShellTexts({
   /**
    Checked text of each named shell.
    */
-  const texts: Partial<Record<RecordedShellName, string>> = {};
+  const texts: { -readonly [shell in keyof ShellTexts]: ShellTexts[shell] } = {};
   for (const [shell, text,] of Object.entries(value,)) {
     if (!isRecordedShellName(shell,)) {
       throw new ScenarioError(

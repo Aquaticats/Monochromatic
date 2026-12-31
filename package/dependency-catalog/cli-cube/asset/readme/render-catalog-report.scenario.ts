@@ -20,9 +20,10 @@ const INSTALLED_PACKAGE =
  because the recorder stages the package in the home without linking bins.
  */
 const BASHRC = [
-  'deps-cube() {',
-  `  node "$HOME/${INSTALLED_PACKAGE}/dist/readme-cli.mjs" "$@"`,
-  '}',
+  // A command file, and no function, so that every recorded shell finds it.
+  'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+  String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/${INSTALLED_PACKAGE}/dist/readme-cli.mjs" > "$HOME/.local/bin/deps-cube"`,
+  'chmod +x "$HOME/.local/bin/deps-cube"',
   '',
 ].join('\n',);
 

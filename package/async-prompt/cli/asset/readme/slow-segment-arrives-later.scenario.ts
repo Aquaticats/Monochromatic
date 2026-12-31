@@ -43,7 +43,7 @@ const PROMPT_CONFIGURATION = [
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
-  name: 'slow-segment-fills-in',
+  name: 'slow-segment-arrives-later',
   title: 'async-prompt shows the prompt at once and fills a slow segment later',
   columns: 80,
   rows: 8,

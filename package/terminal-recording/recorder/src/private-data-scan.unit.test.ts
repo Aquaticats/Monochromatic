@@ -88,6 +88,28 @@ await describe({
       name: scanCastText.name,
       children: [
         it({
+          name: 'finds a value that a color change or the end of an output event cuts in two',
+          fn: async () => {
+            const host = 'PLANTED-HOST-NAME-7';
+            const options = {
+              forbiddenValues: [{ label: 'host name', value: host, },],
+              allowedHomePaths: ['/home/recorder',],
+            };
+            const header = '{"version":3}';
+            const colored = [header, JSON.stringify([0, 'o', 'on PLANTED-\u001B[1mHOST-NAME-7\u001B[0m\r\n',],),].join('\n',);
+            const cut = [
+              header,
+              JSON.stringify([0, 'o', 'on PLANTED-HO',],),
+              JSON.stringify([0, 'o', 'ST-NAME-7\r\nnext',],),
+            ].join('\n',);
+            const apart = [header, JSON.stringify([0, 'o', 'PLANTED-HOST\r\n-NAME-7',],),].join('\n',);
+            const linesFound = [colored, cut, apart,].map((text,) =>
+              scanCastText({ text, options, },).map(({ kind, line, },) => `${kind} ${String(line,)}`)
+            );
+            expect(linesFound,).toStrictEqual([['forbidden-value 2',], ['forbidden-value 3',], [],],);
+          },
+        },),
+        it({
           name: 'finds planted host values, home paths and secrets without echoing them',
           fn: async () => {
             const token = plantedToken();

@@ -32,7 +32,7 @@ const RUNTIME_FOLDER_LINES = [
  `eval "exec $RECORDING_START"`.
  */
 const SCENARIO_SETUP_LINES = [
-  'if [[ -f "$HOME/.bashrc" && -z "${RECORDING_SETUP_DONE-}" ]]; then',
+  'if [[ -f "$HOME/.bashrc" && -z "$RECORDING_SETUP_DONE" ]]; then',
   '  export RECORDING_SETUP_DONE=1',
   '  source "$HOME/.bashrc"',
   'fi',

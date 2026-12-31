@@ -40,7 +40,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${WORKSPACE}/pnpm-lock.yaml`,
+      text: `bat ${WORKSPACE}/pnpm-lock.yaml`,
     },
     {
       kind: 'waitFor',
@@ -55,7 +55,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${WORKSPACE}/sandbox-deps.json`,
+      text: `bat ${WORKSPACE}/sandbox-deps.json`,
     },
     {
       kind: 'waitFor',
@@ -85,7 +85,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${WORKSPACE}/sandbox-deps.json`,
+      text: `bat ${WORKSPACE}/sandbox-deps.json`,
     },
     {
       kind: 'waitFor',

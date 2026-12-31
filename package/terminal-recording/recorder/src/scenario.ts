@@ -34,6 +34,7 @@ import {
   NO_SAMPLE_FILES,
   validateSampleFiles,
 } from './scenario-sample-files.ts';
+import type { ShellTexts, } from './scenario-shell-texts.ts';
 import {
   validateStep,
 } from './scenario-step.ts';
@@ -134,7 +135,7 @@ export type WaitForPromptStep = {
 export type TypeStep = {
   readonly kind: 'type';
   readonly text: string;
-  readonly inShell?: Readonly<Partial<Record<RecordedShellName, string>>>;
+  readonly inShell?: ShellTexts;
   readonly enter?: boolean;
   readonly label?: string;
   readonly characterIntervalMs?: number;

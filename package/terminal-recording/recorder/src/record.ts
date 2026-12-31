@@ -30,9 +30,7 @@ import {
 } from 'node:url';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
-import type { ContainerLimits, } from '@monochromatic-dev/container-limit-core/ts';
 
-import type { BashCommandPartsReader, } from './bash-command-coloring.ts';
 import {
   createBashCommandPartsReader,
 } from './bash-command-parts-program.ts';
@@ -44,7 +42,6 @@ import {
   createPodmanRecordingEnvironment,
   createStagingDirectory,
   INVENTED_IDENTITY,
-  type RecordingEnvironment,
 } from './environment.ts';
 import { finishedCastText, } from './finished-cast-text.ts';
 import {
@@ -52,7 +49,10 @@ import {
   type PrivateDataScanOptions,
   writeScannedCast,
 } from './private-data-scan.ts';
-import type { RecordedShellName, } from './recorded-shell.ts';
+import type {
+  RecordedCast,
+  RecordScenarioOptions,
+} from './record-options.ts';
 import {
   validateScenario,
   type Scenario,
@@ -61,6 +61,11 @@ import {
   scenarioInShell,
   shellsOfScenario,
 } from './scenario-in-shell.ts';
+
+export type {
+  RecordedCast,
+  RecordScenarioOptions,
+} from './record-options.ts';
 
 /**
  Depth of path segments naming an `asset/readme/<name>.cast` file.
@@ -71,38 +76,6 @@ const README_ASSET_DEPTH = 3;
  Minimum length of a host identifier worth scanning for.
  */
 const MINIMUM_HOST_VALUE_LENGTH = 4;
-
-/**
- Result of one successful recording.
- */
-export type RecordedCast = {
-  readonly castPath: string;
-  readonly imageReference: string;
-};
-
-/**
- Options for {@link recordScenarioToReadme}.
- */
-export type RecordScenarioOptions = {
-  readonly scenarioFilePath: string;
-  readonly cliExecutablePath: string;
-  readonly commandName: string;
-  readonly commandAliases?: readonly string[];
-  readonly outputPath: string;
-  readonly recorderBundlePath: string;
-  readonly image?: string;
-  readonly limits?: ContainerLimits;
-  readonly environment?: RecordingEnvironment;
-  readonly scanOptions?: PrivateDataScanOptions;
-  readonly stagingRoot?: string;
-  readonly installInHome?: boolean;
-  readonly stagePackageSource?: boolean;
-  readonly readBashCommandParts?: BashCommandPartsReader;
-  /**
-   Shell to record in, needed when the scenario names none.
-   */
-  readonly shell?: RecordedShellName;
-};
 
 /**
  Whether a loaded module namespace has a default export field.

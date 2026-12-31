@@ -6,15 +6,26 @@
  recording.
  */
 
-import { CliUsageError, } from './errors.ts';
 import {
-  isRecordedShellName,
-  RECORDED_SHELL_NAMES,
-  type RecordedShellName,
-} from './recorded-shell.ts';
+  parseContainer,
+  type ContainerCommand,
+} from './cli-container-arguments.ts';
+import {
+  shellNamed,
+  valueAfter,
+} from './cli-option-values.ts';
+import {
+  parseRemake,
+  type RemakeCommand,
+} from './cli-remake-arguments.ts';
+import { CliUsageError, } from './errors.ts';
+import type { RecordedShellName, } from './recorded-shell.ts';
 import {
   parseReplayConcurrencyText,
 } from './replay-concurrency.ts';
+
+export type { ContainerCommand, } from './cli-container-arguments.ts';
+export type { RemakeCommand, } from './cli-remake-arguments.ts';
 
 /**
  Count of arguments after `compare`, which is the subcommand and two cast files.
@@ -36,25 +47,6 @@ export type RecordCommand = {
   readonly installInHome: boolean;
   readonly stagePackageSource: boolean;
   readonly shell?: RecordedShellName;
-};
-
-/**
- Options of the `remake` subcommand.
- */
-export type RemakeCommand = {
-  readonly command: 'remake';
-  readonly packagePaths: readonly string[];
-  readonly shell?: RecordedShellName;
-  readonly concurrency?: number;
-};
-
-/**
- Options of the internal `run-in-container` subcommand.
- */
-export type ContainerCommand = {
-  readonly command: 'run-in-container';
-  readonly scenarioPath: string;
-  readonly castPath: string;
 };
 
 /**
@@ -86,105 +78,6 @@ export type ParsedCommand =
     | RemakeCommand
     | ReplayCommand
     | ContainerCommand;
-
-/**
- Reads a flag's value from the next argument.
-
- @param argv - command-line arguments
- 
- @param index - flag position
- 
- @param flag - flag name for the error
-
- @returns the value after the flag
- */
-function valueAfter({
-  argv,
-  index,
-  flag,
-}: {
-  readonly argv: readonly string[];
-  readonly index: number;
-  readonly flag: string;
-},): string {
-  /**
-   Value following the flag.
-   */
-  const value = argv[index + 1];
-  if (value === undefined)
-    throw new CliUsageError(`${flag} needs a value`,);
-  return value;
-}
-
-/**
- Reads the value of `--shell`.
-
- @param value - text after the flag
-
- @returns checked shell name
-
- @throws CliUsageError when the recorder has no such shell
- */
-function shellNamed(value: string,): RecordedShellName {
-  if (!isRecordedShellName(value,))
-    throw new CliUsageError(`--shell must be one of ${RECORDED_SHELL_NAMES.join(', ',)}, got ${value}`,);
-  return value;
-}
-
-/**
- Parses the `remake` subcommand arguments.
-
- @param argv - arguments after `remake`
-
- @returns checked remake command
-
- @throws CliUsageError when no package is named or an option is unknown
- */
-function parseRemake(argv: readonly string[],): RemakeCommand {
-  /**
-   Options collected while scanning the argument list.
-   */
-  const state: {
-    packagePaths: string[];
-    shell?: RecordedShellName;
-    concurrency?: number;
-  } = { packagePaths: [], };
-  for (let index = 0; index < argv.length; index += 1) {
-    /**
-     One argument being inspected.
-     */
-    const argument = argv[index] ?? '';
-    if (argument === '--shell') {
-      state.shell = shellNamed(valueAfter({
-        argv,
-        index,
-        flag: argument,
-      },),);
-      index += 1;
-    }
-    else if (argument === '--concurrency') {
-      state.concurrency = parseReplayConcurrencyText(valueAfter({
-        argv,
-        index,
-        flag: argument,
-      },),);
-      index += 1;
-    }
-    else if (argument.startsWith('-',))
-      throw new CliUsageError(`unknown remake option ${argument}`,);
-    else
-      state.packagePaths
-        .push(argument,);
-  }
-  if (state.packagePaths
-    .length
-    === 0)
-    throw new CliUsageError('remake needs at least one package folder',);
-  return {
-    command: 'remake',
-    ...state,
-  };
-}
 
 /**
  Parses the `record` subcommand arguments.
@@ -396,61 +289,6 @@ function parseReplay(argv: readonly string[],): ReplayCommand {
     updateIssue: state.updateIssue,
     ...state.reportPath === undefined ? {} : { reportPath: state.reportPath, },
     ...state.concurrency === undefined ? {} : { concurrency: state.concurrency, },
-  };
-}
-
-/**
- Parses the `run-in-container` subcommand arguments.
-
- @param argv - arguments after `run-in-container`
-
- @returns the internal container command
-
- @throws CliUsageError when an option is missing or unknown
- */
-function parseContainer(argv: readonly string[],): ContainerCommand {
-  /**
-   Options collected while scanning the argument list.
-   */
-  const state: {
-    scenarioPath?: string;
-    castPath?: string;
-  } = {};
-  for (let index = 0; index < argv.length; index += 1) {
-    /**
-     One argument being inspected.
-     */
-    const argument = argv[index];
-    if (argument === undefined)
-      continue;
-    if (argument === '--scenario') {
-      state.scenarioPath = valueAfter({
-        argv,
-        index,
-        flag: argument,
-      },);
-      index += 1;
-      continue;
-    }
-    if (argument === '--cast') {
-      state.castPath = valueAfter({
-        argv,
-        index,
-        flag: argument,
-      },);
-      index += 1;
-      continue;
-    }
-    throw new CliUsageError(`unknown run-in-container option ${argument}`,);
-  }
-  if (state.scenarioPath === undefined)
-    throw new CliUsageError('run-in-container needs --scenario <path>',);
-  if (state.castPath === undefined)
-    throw new CliUsageError('run-in-container needs --cast <path>',);
-  return {
-    command: 'run-in-container',
-    scenarioPath: state.scenarioPath,
-    castPath: state.castPath,
   };
 }
 

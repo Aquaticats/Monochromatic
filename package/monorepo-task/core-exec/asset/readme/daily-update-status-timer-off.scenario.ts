@@ -37,9 +37,10 @@ function bashrcText(): string {
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
     'git add chromapm.lock.json',
     "git commit --quiet --message 'first draft' -- chromapm.lock.json",
-    'task-daily-update-status() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-daily-update-status.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-daily-update-status.mjs" > "$HOME/.local/bin/task-daily-update-status"`,
+    'chmod +x "$HOME/.local/bin/task-daily-update-status"',
     '',
   ].join('\n',);
 }

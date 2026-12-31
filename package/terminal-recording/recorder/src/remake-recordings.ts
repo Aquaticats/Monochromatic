@@ -214,6 +214,9 @@ export async function remakeRecordings(
     for (const scenarioPath of scenarioPaths) {
       if (scenarioPath.includes('/asset/readme/videos/',))
         continue;
+      /**
+       Recordings of this scenario, one for each shell.
+       */
       // oxlint-disable-next-line eslint/no-await-in-loop -- loading a scenario is a short read, and the order of the results stays fixed.
       const recordings = await recordingsOfScenario({
         repositoryRoot: options.repositoryRoot,

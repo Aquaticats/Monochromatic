@@ -28,9 +28,10 @@ function sampleRepositoryBashrc(): string {
     "git commit --quiet --message 'first draft'",
     'mkdir --parents "$HOME/snapshots" "$HOME/drive/received" "$HOME/state"',
     'cd "$HOME"',
-    'repository-move-copy() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/repository-move-cli/dist/final/node/move-repository.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/repository-move-cli/dist/final/node/move-repository.mjs" > "$HOME/.local/bin/repository-move-copy"`,
+    'chmod +x "$HOME/.local/bin/repository-move-copy"',
     '',
   ].join('\n',);
 }

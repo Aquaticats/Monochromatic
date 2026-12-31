@@ -10,7 +10,6 @@ const scenario: Scenario = {
     {
       path: '.bashrc',
       content: [
-        "unset PROMPT_COMMAND",
         "chmod +x \"$HOME/bin/journalctl\"",
         "export PATH=\"$HOME/bin:$PATH\"",
         // Start the fictional service feed before the recording. Wait for the actual import,

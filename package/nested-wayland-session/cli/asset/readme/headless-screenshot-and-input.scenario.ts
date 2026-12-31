@@ -136,7 +136,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${SESSION_LOG}`,
+      text: `bat ${SESSION_LOG}`,
     },
     {
       kind: 'waitFor',

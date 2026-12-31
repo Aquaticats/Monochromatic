@@ -117,9 +117,10 @@ The recorder itself also refuses any platform other than Linux x64.
 
 A scenario is a committed `.ts` file whose default export holds `name`,
 `title`,
-optional `shell`,
-which is `bash` when absent,
-`fish` or `zsh`,
+optional `shell` for a scenario about one shell only
+(`bash`,
+`fish`,
+`zsh` or `pwsh`),
 optional `columns` and `rows` (default 100 by 30),
 optional pacing settings,
 sample files,
@@ -518,14 +519,34 @@ and the caption explains the invisible filesystem change.
 
 ## Record a scenario
 
-Build the CLI package first,
-then call the recorder with its built entry and the name the scenario types:
+Build the CLI package,
+`async-prompt` and `bash-command-colors` first,
+then call the recorder with the built entry,
+the name the scenario types,
+and the shell for a scenario that names none:
 
 ```sh
 # package/terminal-recording/recorder/README.md
-pants --no-pantsd export-codegen //package/terminal-recording/recorder:build
-node package/terminal-recording/recorder/dist/final/node/cli.mjs record package/terminal-recording/recorder/tests/fixtures/sample.scenario.ts --cli package/terminal-recording/recorder/dist/final/node/cli.mjs --name terminal-recorder --out /path/to/package/asset/readme/sample.cast
+pants --no-pantsd export-codegen //package/terminal-recording/recorder:build //package/terminal-recording/bash-command-colors:build //package/async-prompt/cli:build
+node package/terminal-recording/recorder/dist/final/node/cli.mjs record package/terminal-recording/recorder/tests/fixtures/sample.scenario.ts --shell zsh --cli package/terminal-recording/recorder/dist/final/node/cli.mjs --name terminal-recorder --out /path/to/package/asset/readme/sample-in-zsh.cast
 ```
+
+To record every scenario of a package again,
+in every shell,
+after its program is built from its [`recordings.json`](#replay-recordings-and-report-their-changes):
+
+```sh
+# package/terminal-recording/recorder/README.md
+node package/terminal-recording/recorder/dist/final/node/cli.mjs remake package/watch-restart/cli
+```
+
+`remake` takes one or more package folders,
+`--shell <name>` for one shell only,
+and `--concurrency <count>`.
+A recording that fails is named and leaves its old cast as it was,
+and the others go on.
+The pictures and the README then follow from
+[`readme-images --package`](../readme-images/README.md#use).
 
 A program that selects a mode by the name it was started under adds each
 other name with a repeated `--alias <command>` option,
@@ -555,15 +576,9 @@ Inside the container:
 - the user is `recorder`,
   the host name is `recording`,
   the home folder is `/home/recorder`,
-  and the prompt is `recorder@recording:~$ `.
-- the shell is the entry of the scenario's `shell` field,
-  and bash when the field is absent.
-  Bash runs `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
-  Its start-up sets the plain prompt,
-  creates the invented `XDG_RUNTIME_DIR`
-  (`/home/recorder/.run`) with owner-only permissions,
-  and sources the invented home's `.bashrc` when a scenario places one there,
-  as a person's own shell start-up would.
+  and every shell shows [`async-prompt`](../../async-prompt/cli/README.md).
+- the shell is one of those the scenario is recorded in,
+  see [Shells of a recording](#shells-of-a-recording).
 - `node-pty` types the scenario into asciinema,
   which records the shell without `--headless`.
 - asciinema captures only `RECORDING_IMAGE`,
@@ -589,32 +604,70 @@ and the tracker follows the common cursor movement,
 erase and title
 sequences a shell emits.
 
-### Shells a scenario can name
+### Shells of a recording
 
-A scenario's optional `shell` field names the shell asciinema records.
-Absent it means `bash`,
-and a bash scenario records the same command,
-start file and `SHELL` value as before the field existed.
+A scenario is recorded once in each of bash,
+fish,
+zsh and pwsh,
+and the cast of `<name>.scenario.ts` in zsh is `<name>-in-zsh.cast`.
+A scenario about one shell only names it in `shell`,
+and its cast is `<name>.cast`.
+
+- `{ kind: 'waitForPrompt' }` waits for the next prompt,
+  whichever shell is recorded.
+  The prompt has two rows,
+  and the recorder adds a row to `rows` for each of these steps.
+- A `type` step whose command reads differently in some shell
+  names it in `inShell`:
+
+  ```ts
+  // package/demo/asset/readme/demo.scenario.ts
+  {
+    kind: 'type',
+    text: 'echo $?',
+    inShell: {
+      fish: 'echo $status',
+      pwsh: 'echo $LASTEXITCODE',
+    },
+  }
+  ```
+
+- The scenario's `~/.bashrc` prepares it.
+  bash runs that file once before the recorded shell starts,
+  so what it exports reaches every shell,
+  while its aliases and functions stay in bash:
+  put a command file on `PATH` in place of a function.
+- A `~/.bashrc` that enters a namespace starts the recorded shell again there
+  with `eval "exec $RECORDING_START"`.
+- `bat` shows a file in color.
 
 Every shell is one entry in `src/recorded-shell.ts`:
 its name in `RECORDED_SHELL_NAMES`,
 its executable inside the recording image
 (also set as `SHELL` in the container and captured in the cast header),
 the complete asciinema `--command` string,
+the text its prompt ends with,
 and its start files,
 each with a relative path under `/recording/input` and its text.
-The start file sets the invented prompt,
-creates the invented `XDG_RUNTIME_DIR` when it is missing,
+`src/shell-start-files.ts` holds those texts.
+A start file loads `async-prompt`,
+sets the colors of typed commands,
 keeps shell history out of the throwaway home,
 and sources the scenario's own start file in the invented home
 (`~/.bashrc` for bash,
 `~/.config/fish/config.fish` for fish,
 `~/.zshrc` for zsh,
 `~/.config/powershell/Microsoft.PowerShell_profile.ps1` for pwsh).
-The recording image's `Containerfile` installs the shell,
-and a test scenario records in it.
+The recording image's `Containerfile` installs the shell.
+
+bash prints what is typed in one color.
+The recorder colors it in the finished cast,
+with the parts that
+[`bash-command-colors`](../bash-command-colors/README.md) finds in each command.
 
 `bash` records `/bin/bash --noprofile --rcfile /recording/input/recording-bashrc -i`.
+The other shells start through `/bin/bash /recording/input/recording-setup.bash`,
+which runs the scenario's `~/.bashrc` and then the command named here.
 `fish` records `/usr/bin/fish --no-config --private --interactive --features=no-query-term,no-mark-prompt --init-command 'source /recording/input/recording-fish'`.
 `--no-config` makes the staged start file the only configuration fish reads,
 `--private` stores no history,
@@ -629,7 +682,8 @@ so the new-user questions of `zsh-newuser-install` never ask;
 `--no-globalrcs` keeps the image's `/etc/zsh` start files out.
 The zsh start file turns `PROMPT_SP` off,
 so zsh's end-of-line mark does not clear the row at every prompt,
-and zsh has no suggestions or highlighting beyond a plain zsh.
+and loads `zsh-syntax-highlighting` after the module `zsh/zle`
+([why in that order](../../../doc/troubleshooting/zsh-syntax-highlighting-colors-nothing-when-loaded-from-a-start-file.md)).
 
 `pwsh` records `XDG_CONFIG_HOME=/recording/input/recording-pwsh /usr/local/bin/pwsh -NoLogo -Interactive`.
 `XDG_CONFIG_HOME` makes the staged profile
@@ -689,7 +743,7 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs compare package
 
 A match prints `match:` and exits 0;
 a difference prints `changed:` with the first differing header or session line and exits 1.
-The comparison reads the whole session's output text and the header fields,
+The comparison reads the text the session shows and the header fields,
 normalizes the wall-clock header `timestamp` to a fixed marker,
 and normalizes the image tag and digest in `env.RECORDING_IMAGE` to fixed markers,
 so a recording made with an older tag or a rebuilt image on a fresh machine does not count as a
@@ -725,6 +779,14 @@ It then applies these declared masks to both sides:
   the source excerpt and its caret line unmasked.
 
 A declared change outside those masks is reported.
+
+`compare` and `replay` compare what the terminal shows,
+as `asciinema convert` writes it to text,
+and not the raw output:
+`async-prompt` draws its late parts when they arrive,
+which is at another moment in every run.
+So both need the recording image,
+except for two casts whose raw output is already equal.
 `replay` passes the manifest's staged command file paths to this mask,
 so a moved position in the rebuilt command still matches,
 while a changed message,
@@ -798,8 +860,10 @@ node package/terminal-recording/recorder/dist/final/node/cli.mjs replay
 node package/terminal-recording/recorder/dist/final/node/cli.mjs replay package/watch-restart/cli
 ```
 
-The `replay` command builds each selected package's program once from current source,
-replays each scenario in the throwaway recording environment,
+`replay` needs the built `async-prompt` and `bash-command-colors`,
+as `record` does.
+It builds each selected package's program once from current source,
+replays each scenario in each of its shells in the throwaway recording environment,
 scans the replay cast,
 and compares it with the committed `.cast` using the declared masks,
 the every-scenario known-defect lines

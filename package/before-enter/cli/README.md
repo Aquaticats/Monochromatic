@@ -28,15 +28,16 @@ $ claude --dangerously-skip-permissions
 
 fish shows the new line first and the message below it.
 
-Most recordings use the bash hook loaded from `~/.bashrc`,
-the way [Install](#install) says;
-the fish recording uses the fish hook loaded from `~/.config/fish/config.fish`,
-the zsh recording uses the zsh hook loaded from `~/.zshrc`,
-and the PowerShell recording uses the PowerShell hook loaded from `$PROFILE`.
+Each recording is shown in zsh,
+and the section below it shows the same in Bash,
+fish and PowerShell.
+Every shell loads its own hook from its start file,
+the way [Install](#install) says.
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-A rule that rewrites `sort` to sort numbers numerically runs the rewritten line:
+A rule that rewrites `sort` to sort numbers numerically runs the rewritten line.
+fish shows the rewritten line first and the message below it:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line.cast">
 <picture>
@@ -44,40 +45,6 @@ A rule that rewrites `sort` to sort numbers numerically runs the rewritten line:
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-still-light.svg">
 <img src="asset/readme/rewrite-a-typed-line-animated-light.svg" width="824" height="486" alt="Terminal recording: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
-</picture>
-</a>
-
-The same rule in fish,
-where fish shows the rewritten line first and the message below it:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line-in-fish.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-fish-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-fish-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-fish-still-light.svg">
-<img src="asset/readme/rewrite-a-typed-line-in-fish-animated-light.svg" width="824" height="486" alt="Terminal recording in fish: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
-</picture>
-</a>
-
-The same rule in zsh:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line-in-zsh.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-zsh-still-light.svg">
-<img src="asset/readme/rewrite-a-typed-line-in-zsh-animated-light.svg" width="824" height="486" alt="Terminal recording in zsh: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
-</picture>
-</a>
-
-The same rule in PowerShell 7:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/rewrite-a-typed-line-in-pwsh.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-pwsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rewrite-a-typed-line-in-pwsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rewrite-a-typed-line-in-pwsh-still-light.svg">
-<img src="asset/readme/rewrite-a-typed-line-in-pwsh-animated-light.svg" width="824" height="486" alt="Terminal recording in PowerShell: before-enter reads a sort rule, rewrites the typed sort numbers.txt line to sort --numeric-sort numbers.txt, and the numbers come out as 2, 10 and 31.">
 </picture>
 </a>
 
@@ -194,7 +161,7 @@ To see what your rules do with a line without running it:
 echo 'claude --yolo' | before-enter explain --shell=fish
 ```
 
-The recording runs `explain` on `sort numbers.txt` in bash,
+The recording runs `explain` on `sort numbers.txt`,
 after showing the rule file it reads:
 
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/before-enter/cli/asset/readme/explain-a-line.cast">

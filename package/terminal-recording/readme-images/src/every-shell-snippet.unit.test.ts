@@ -38,7 +38,6 @@ function snippetOf(stem: string,): string {
     stem,
     altText: `shows "${stem}"`,
     width: 10,
-    height: 10,
   },);
 }
 

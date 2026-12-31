@@ -95,6 +95,9 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: 'bat sample-run/set-max-cpu-temp/target; echo',
+      inShell: {
+        pwsh: 'bat sample-run/set-max-cpu-temp/target; echo ""',
+      },
     },
     {
       kind: 'waitFor',
@@ -205,6 +208,9 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: 'bat sample-cpufreq/policy0/scaling_max_freq; echo',
+      inShell: {
+        pwsh: 'bat sample-cpufreq/policy0/scaling_max_freq; echo ""',
+      },
     },
     {
       kind: 'waitFor',

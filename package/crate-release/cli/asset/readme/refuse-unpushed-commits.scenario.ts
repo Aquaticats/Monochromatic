@@ -44,12 +44,12 @@ function sampleBashrc(): string {
     'chmod u+x "$HOME/stand-in/gh.ts" "$HOME/stand-in/curl.ts"',
     'ln --symbolic --force -- "$HOME/stand-in/gh.ts" "$HOME/Projects/example/.cache/chromapm-bin/gh"',
     'ln --symbolic --force -- "$HOME/stand-in/curl.ts" "$HOME/Projects/example/.cache/chromapm-bin/curl"',
-    'crate-release-dispatch() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" "$@"',
-    '}',
-    'crate-release-await() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-await.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" > "$HOME/.local/bin/crate-release-dispatch"`,
+    'chmod +x "$HOME/.local/bin/crate-release-dispatch"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-await.mjs" > "$HOME/.local/bin/crate-release-await"`,
+    'chmod +x "$HOME/.local/bin/crate-release-await"',
     'cd "$HOME"',
     '',
   ].join('\n',);
@@ -115,7 +115,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat node_modules/@monochromatic-dev/crate-release-cli/releasable-crates.json`,
+      text: `bat node_modules/@monochromatic-dev/crate-release-cli/releasable-crates.json`,
     },
     {
       kind: 'waitFor',
@@ -174,6 +174,10 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: 'exit',
+      inShell: {
+        // Plain `exit` ends PowerShell with 0 whatever the last command returned.
+        pwsh: 'exit $LASTEXITCODE',
+      },
     },
     {
       kind: 'waitForExit',

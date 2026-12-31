@@ -6,7 +6,6 @@ const scenario: Scenario = {
   title: 'Quiet posts and a newest-first inbox',
   columns: 74,
   rows: 13,
-  sampleFiles: [{ path: '.bashrc', content: 'unset PROMPT_COMMAND\n' }],
   steps: [
     { kind: 'waitForPrompt' },
     { kind: 'type', text: 'aw send "Build passed"' },

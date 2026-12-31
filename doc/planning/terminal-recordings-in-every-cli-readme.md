@@ -543,7 +543,7 @@ its readme can embed true video."
 
 **Written by Claude** on 2026-12-31,
 to carry out the owner's decision on every shell with `async-prompt`.
-Not built yet.
+Built in `package/terminal-recording/recorder` and `package/terminal-recording/readme-images`.
 
 - **Which shells**:
   a scenario without `shell` is recorded in bash,
@@ -556,8 +556,8 @@ Not built yet.
 - **Sample setup**:
   bash runs the scenario's `.bashrc` once and then starts the recorded shell in its place,
   so the folder and the variables carry over and no setup is written four times.
-  Aliases and functions do not carry over;
-  the scenarios that define some are looked at one by one.
+  Aliases and functions do not carry over,
+  so those scenarios now put a command file on `PATH`.
 - **The prompt**:
   `async-prompt` is built from the checkout and staged beside the recorded program,
   and each shell's start file loads it the way its README says.
@@ -568,6 +568,9 @@ Not built yet.
 - **Commands that differ**:
   a `type` step may give another text for a shell,
   such as `$status` in fish and `$LASTEXITCODE` in pwsh for `$?`.
+- **Leaving the shell**:
+  plain `exit` ends PowerShell with 0 whatever the last command returned,
+  so a scenario that expects a failure types `exit $LASTEXITCODE` there.
 - **Comparing replays**:
   when late parts arrive differs from run to run,
   and with it the raw output.

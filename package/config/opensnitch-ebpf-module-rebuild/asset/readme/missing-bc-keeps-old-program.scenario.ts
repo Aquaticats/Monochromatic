@@ -123,7 +123,7 @@ const scenario: Scenario = {
       text: 'echo status $?',
       inShell: {
         fish: 'echo status $status',
-        pwsh: 'echo status $LASTEXITCODE',
+        pwsh: 'echo "status $LASTEXITCODE"',
       },
     },
     {

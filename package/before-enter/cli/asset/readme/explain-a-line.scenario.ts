@@ -11,9 +11,27 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Line that loads the hook the way the README tells a person to.
+ Lines that load the hook the way the README tells a person to, in the start
+ file of each shell.
  */
-const HOME_BASHRC = 'eval "$(before-enter init bash)"\n';
+const START_FILES = [
+  {
+    path: '.bashrc',
+    content: 'eval "$(before-enter init bash)"\n',
+  },
+  {
+    path: '.zshrc',
+    content: 'eval "$(before-enter init zsh)"\n',
+  },
+  {
+    path: '.config/fish/config.fish',
+    content: 'before-enter init fish | source\n',
+  },
+  {
+    path: '.config/powershell/Microsoft.PowerShell_profile.ps1',
+    content: 'Invoke-Expression (& before-enter init pwsh | Out-String)\n',
+  },
+] as const;
 
 /**
  Rule file read from the invented home.
@@ -44,10 +62,7 @@ const scenario: Scenario = {
   columns: 80,
   rows: 20,
   sampleFiles: [
-    {
-      path: '.bashrc',
-      content: HOME_BASHRC,
-    },
+    ...START_FILES,
     {
       path: RULE_FILE,
       content: SORT_RULE,
@@ -60,7 +75,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${RULE_FILE}`,
+      text: `bat ${RULE_FILE}`,
     },
     {
       kind: 'waitForPrompt',
@@ -70,6 +85,11 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: 'echo sort numbers.txt | before-enter explain --shell=bash',
+      inShell: {
+        fish: 'echo sort numbers.txt | before-enter explain --shell=fish',
+        zsh: 'echo sort numbers.txt | before-enter explain --shell=zsh',
+        pwsh: 'echo "sort numbers.txt" | before-enter explain --shell=pwsh',
+      },
     },
     {
       kind: 'waitFor',

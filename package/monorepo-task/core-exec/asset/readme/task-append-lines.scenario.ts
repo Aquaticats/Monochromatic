@@ -16,9 +16,10 @@ import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/t
  */
 function bashrcText(): string {
   return [
-    'task-append() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-append.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/monorepo-task-core-exec/dist/readme-append.mjs" > "$HOME/.local/bin/task-append"`,
+    'chmod +x "$HOME/.local/bin/task-append"',
     '',
   ].join('\n',);
 }

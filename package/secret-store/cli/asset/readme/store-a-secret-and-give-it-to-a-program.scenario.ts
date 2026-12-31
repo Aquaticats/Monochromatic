@@ -1,10 +1,10 @@
 /**
- Records `secret` storing a made-up secret in fish and giving a program named
+ Records `secret` storing a made-up secret and giving a program named
  in the rules its real value while the shell keeps only a stand-in.
 
  The container installs the built program and its service as root before the
  recording begins, writes the rules and an invented password for the recorded
- user, and turns the fish hook on with `secret init --every-shell`.
+ user, and turns the hook of every shell on with `secret init --every-shell`.
 
  The recorder checks every field when it loads this file, see
  `package/terminal-recording/recorder/README.md`.
@@ -83,9 +83,8 @@ const SET_PASSWORD_COMMAND =
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
-  name: 'store-a-secret-and-give-it-to-a-program-in-fish',
+  name: 'store-a-secret-and-give-it-to-a-program',
   title: 'secret stores a secret, a program named in the rules gets its real value, and the shell keeps only a stand-in',
-  shell: 'fish',
   columns: 120,
   rows: 30,
   characterIntervalMs: 100,
@@ -128,7 +127,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${RULES_PATH}`,
+      text: `bat ${RULES_PATH}`,
     },
     {
       kind: 'waitFor',
@@ -196,7 +195,11 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `test "$${SECRET_NAME}" = ${SECRET_VALUE}; or echo "the shell does not have it"`,
+      text: `test "$${SECRET_NAME}" = ${SECRET_VALUE} || echo "the shell does not have it"`,
+      inShell: {
+        fish: `test "$${SECRET_NAME}" = ${SECRET_VALUE}; or echo "the shell does not have it"`,
+        pwsh: `if ($env:${SECRET_NAME} -ne "${SECRET_VALUE}") { echo "the shell does not have it" }`,
+      },
     },
     {
       kind: 'waitFor',

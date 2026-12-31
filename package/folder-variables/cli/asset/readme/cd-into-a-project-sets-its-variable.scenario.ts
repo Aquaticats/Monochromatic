@@ -1,5 +1,5 @@
 /**
- Records `folder-variables` in PowerShell 7: the account's allowed file and a
+ Records `folder-variables`: the account's allowed file and a
  project's file are shown, `cd` into the project sets `HCLOUD_LOCATION`, and
  `cd` out takes it away again.
 
@@ -12,9 +12,26 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Line that loads the hook from the PowerShell profile.
+ Lines that load the hook, in the start file of each shell.
  */
-const PWSH_PROFILE = 'if (Get-Command folder-variables -ErrorAction SilentlyContinue) { Invoke-Expression (folder-variables init pwsh | Out-String) }\n';
+const START_FILES = [
+  {
+    path: '.bashrc',
+    content: 'if command -v folder-variables >/dev/null 2>&1; then eval "$(folder-variables init bash)"; fi\n',
+  },
+  {
+    path: '.zshrc',
+    content: 'if command -v folder-variables >/dev/null 2>&1; then eval "$(folder-variables init zsh)"; fi\n',
+  },
+  {
+    path: '.config/fish/config.fish',
+    content: 'type -q folder-variables; and folder-variables init fish | source\n',
+  },
+  {
+    path: '.config/powershell/Microsoft.PowerShell_profile.ps1',
+    content: 'if (Get-Command folder-variables -ErrorAction SilentlyContinue) { Invoke-Expression (folder-variables init pwsh | Out-String) }\n',
+  },
+] as const;
 
 /**
  The account's allowed file in the invented home.
@@ -56,16 +73,12 @@ const PROJECT = [
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
-  name: 'cd-into-a-project-sets-its-variable-in-pwsh',
-  title: 'folder-variables sets HCLOUD_LOCATION after cd into a project in PowerShell and takes it away after cd out',
-  shell: 'pwsh',
+  name: 'cd-into-a-project-sets-its-variable',
+  title: 'folder-variables sets HCLOUD_LOCATION after cd into a project and takes it away after cd out',
   columns: 80,
   rows: 24,
   sampleFiles: [
-    {
-      path: '.config/powershell/Microsoft.PowerShell_profile.ps1',
-      content: PWSH_PROFILE,
-    },
+    ...START_FILES,
     {
       path: ALLOWED_FILE,
       content: ALLOWED,
@@ -82,7 +95,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `Get-Content ${ALLOWED_FILE}`,
+      text: `bat ${ALLOWED_FILE}`,
     },
     {
       kind: 'waitFor',
@@ -96,7 +109,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `Get-Content ${PROJECT_FILE}`,
+      text: `bat ${PROJECT_FILE}`,
     },
     {
       kind: 'waitFor',
@@ -118,7 +131,10 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'echo "<$env:HCLOUD_LOCATION>"',
+      text: 'echo "<$HCLOUD_LOCATION>"',
+      inShell: {
+        pwsh: 'echo "<$env:HCLOUD_LOCATION>"',
+      },
     },
     {
       kind: 'waitFor',
@@ -140,7 +156,10 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: 'echo "<$env:HCLOUD_LOCATION>"',
+      text: 'echo "<$HCLOUD_LOCATION>"',
+      inShell: {
+        pwsh: 'echo "<$env:HCLOUD_LOCATION>"',
+      },
     },
     {
       kind: 'waitFor',

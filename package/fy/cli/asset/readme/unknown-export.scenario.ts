@@ -54,7 +54,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${MODULE_FILE}`,
+      text: `bat ${MODULE_FILE}`,
     },
     {
       kind: 'waitFor',
@@ -81,6 +81,10 @@ const scenario: Scenario = {
     {
       kind: 'type',
       text: 'exit',
+      inShell: {
+        // Plain `exit` ends PowerShell with 0 whatever the last command returned.
+        pwsh: 'exit $LASTEXITCODE',
+      },
     },
     {
       kind: 'waitForExit',

@@ -2,6 +2,8 @@
  Tests for recording one scenario in every shell.
  */
 
+import { setTimeout as delay, } from 'node:timers/promises';
+
 import {
   describe,
   expect,
@@ -163,18 +165,26 @@ await describe({
             },
             onData(listener,) {
               dataListeners.add(listener,);
-              return { dispose: () => dataListeners.delete(listener,), };
+              return {
+                dispose(): void {
+                  dataListeners.delete(listener,);
+                },
+              };
             },
             onExit(listener,) {
               exitListeners.add(listener,);
-              return { dispose: () => exitListeners.delete(listener,), };
+              return {
+                dispose(): void {
+                  exitListeners.delete(listener,);
+                },
+              };
             },
           },
         },);
         emit(prompt,);
         // Before the answer arrived, only the first command may have been entered.
         await Promise.resolve();
-        await new Promise((resolve,) => setTimeout(resolve, 2,));
+        await delay(2,);
         expect(written,).toStrictEqual(['echo $?\r',],);
         await running;
         expect(written,).toStrictEqual(['echo $?\r', 'exit\r',],);

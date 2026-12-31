@@ -33,8 +33,7 @@ const scenario: Scenario = {
       timeoutMs: 5000,
     },
     {
-      kind: 'waitFor',
-      text: 'recorder@recording:~$ ',
+      kind: 'waitForPrompt',
       label: 'invented zsh prompt',
       timeoutMs: 5000,
     },
@@ -47,8 +46,7 @@ const scenario: Scenario = {
       text: 'inline zsh sample file',
     },
     {
-      kind: 'waitFor',
-      text: 'recorder@recording:~$ ',
+      kind: 'waitForPrompt',
       label: 'zsh prompt after the command ended',
       timeoutMs: 5000,
     },

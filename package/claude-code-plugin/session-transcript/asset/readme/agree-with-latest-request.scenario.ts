@@ -165,7 +165,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${SESSION_FILE}`,
+      text: `bat ${SESSION_FILE}`,
     },
     {
       kind: 'waitFor',
