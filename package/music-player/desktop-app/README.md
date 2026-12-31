@@ -277,6 +277,10 @@ a single watched Source Root and broad codec coverage.
    -3 dB,
    while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
+   Only one current-track measurement decodes at a time:
+   a worker whose song a skip left ends before opening the file when a newer song has started,
+   and one already decoding finishes and keeps its level for the next play,
+   while the background sweep measures the songs a listener skipped at idle.
    A gain that lands after the start moves the playing level through `LateGainChange` by at most 1 dB per second;
    already-buffered samples drain at their own level.
    A seek discards the buffered audio and continues the level from the last frame heard,

@@ -90,21 +90,68 @@ impl CurrentTrackMeasurements {
         }
     }
 
-    /// Wait until this measurement may go on.
+    /// Wait until this measurement may go on,
+    /// or end when this track is no longer the newest one.
     pub(crate) fn wait_for_turn(
         &self,
-        _generation: u64,
+        generation: u64,
     ) {
         let mut counts = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.counts);
         #[cfg(test)]
         {
             counts.entered += 1;
         }
+        loop {
+            // What:     Leave when a newer track started after this worker was spawned.
+            // Why:      The listener skipped this song, so it must start no decoder of its own.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (counts.newestGeneration !== generation) return;
+            // ```
+            if counts.newest_generation != generation {
+                #[cfg(test)]
+                {
+                    counts.left_before_measuring += 1;
+                }
+                return;
+            }
+            // What:     Leave when no other current-track measurement is decoding now.
+            // Why:      The place is free, so this worker goes on to measure.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (counts.running === 0) return;
+            // ```
+            if counts.running == 0 {
+                return;
+            }
+            // What:     Park until a track start or a finished measurement wakes this worker.
+            // Why:      A skip wakes it to end, and a finished decode wakes it to take the free place.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // counts = await wake.wait(counts);
+            // ```
+            #[cfg(test)]
+            {
+                counts.parked += 1;
+            }
+            counts = self
+                .wake
+                .wait(counts)
+                .unwrap_or_else(|poisoned| return poisoned.into_inner());
+            #[cfg(test)]
+            {
+                counts.parked -= 1;
+            }
+        }
     }
 
     /// Take a place to measure a track and hold it until the returned turn drops.
     pub(crate) fn start_measuring(&self) -> MeasurementTurn<'_> {
         let mut counts = crate::mutex_poison_recovery::lock_recovering_from_poison(&self.counts);
+        counts.running += 1;
         #[cfg(test)]
         {
             counts.active += 1;
@@ -116,7 +163,6 @@ impl CurrentTrackMeasurements {
                     .unwrap_or_else(|poisoned| return poisoned.into_inner());
             }
         }
-        counts.running += 1;
         return MeasurementTurn {
             measurements: self,
         };

@@ -480,6 +480,7 @@ impl Controller {
         // this.peakGeneration += 1; this.retirePendingPeak(); this.pendingPeak = null;
         // ```
         self.peak_generation = self.peak_generation.wrapping_add(1);
+        self.peak_measurements.begin(self.peak_generation);
         self.retire_pending_peak();
         self.pending_peak = None;
         self.pending_start_decision = None;

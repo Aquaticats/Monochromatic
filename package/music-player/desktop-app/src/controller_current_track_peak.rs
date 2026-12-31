@@ -60,6 +60,7 @@ impl Controller {
     ) {
         self.peak_generation = self.peak_generation.wrapping_add(1);
         let generation = self.peak_generation;
+        self.peak_measurements.begin(generation);
         self.retire_pending_peak();
         self.pending_start_decision = None;
         // What:     Read the saved gain from the lock-free table on the controller's own thread.
