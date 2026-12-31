@@ -8,7 +8,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Refusal = { reason: string; kind: 'unclean' | 'unsupported' | 'status-failed' };
+//! type Refusal = { reason: string; kind: 'unclean' | 'unsupported' | 'changed-attributes' | 'status-failed' };
 //! ```
 
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{
@@ -26,6 +26,9 @@ pub enum RefusalKind {
     /// A feature a copy of the files does not reproduce,
     /// or a state the checks cannot read.
     Unsupported,
+    /// A `.gitattributes` file is changed or untracked in the source,
+    /// whose rules could change how a restore writes other files.
+    ChangedAttributes,
     /// The stat data could not vouch for the files,
     /// and the Git run that settles it by content failed.
     StatusFailed,
@@ -40,7 +43,7 @@ pub enum RefusalKind {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Refusal = { reason: string; kind: 'unclean' | 'unsupported' | 'status-failed' };
+/// type Refusal = { reason: string; kind: 'unclean' | 'unsupported' | 'changed-attributes' | 'status-failed' };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Refusal {
@@ -57,6 +60,14 @@ impl Refusal {
         return Refusal {
             reason: reason.into(),
             kind: RefusalKind::Unsupported,
+        };
+    }
+
+    /// A refusal for a source whose `.gitattributes` file is among its uncommitted changes.
+    pub(crate) fn changed_attributes(reason: impl Into<String>) -> Refusal {
+        return Refusal {
+            reason: reason.into(),
+            kind: RefusalKind::ChangedAttributes,
         };
     }
 }

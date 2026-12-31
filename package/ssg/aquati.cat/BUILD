@@ -1,12 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-files(
-    name="build_outputs_without_dist_final_node",
-    sources=["dist/**", "!dist/final/node/**"],
-)
-
 # dist/final/node as the build left it, for the tasks that run in a sandbox and read it.
 # The process starts after the build has ended and copies it into its own sandbox, which Pants captures.
 # A `files` list in place of this is read while the build beside it rewrites what it lists.
@@ -4124,12 +4118,11 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_ssg_aquati.cat",
     ],
     workdir="/",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "../../../.browserslistrc",
@@ -4376,12 +4369,11 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_ssg_aquati.cat",
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "../../../.browserslistrc",
@@ -4628,12 +4620,11 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_lint_step_0",
-        ":build_outputs",
         "//:workspace_sources_package_ssg_aquati.cat",
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "../../../.browserslistrc",
@@ -4876,11 +4867,10 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_lint_step_1",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_ssg_aquati.cat",
         "//:external_inputs_package_ssg_aquati.cat",
     ],
@@ -4914,12 +4904,11 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_ssg_aquati.cat",
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "../../../.browserslistrc",
@@ -5690,12 +5679,11 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_ssg_aquati.cat",
     ],
     workdir=".",
     environment="workspace",
-    cache_scope="success",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
         "../../../.browserslistrc",
@@ -6236,7 +6224,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
@@ -6316,7 +6303,6 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build.js.node",
-        ":build_outputs_without_dist_final_node",
         ":dist_final_node_after_build",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
