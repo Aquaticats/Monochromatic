@@ -66,7 +66,11 @@ and how they are discharged:
   Oracle test:
   `fmul_window_matches_reference`.
 
-### `src/sbr/qmf.rs`
+### `src/sbr/qmf.rs`, `src/sbr/qmf/x86_64.rs` and `src/sbr/qmf/aarch64.rs`
+
+The safe dispatch and the `unsafe` call blocks stay in `src/sbr/qmf.rs`;
+the kernels they call live in `src/sbr/qmf/x86_64.rs` (SSE and AVX)
+and `src/sbr/qmf/aarch64.rs` (NEON).
 
 - `ana_fold_avx` is the analysis window,
   fold and pre-twiddle;
