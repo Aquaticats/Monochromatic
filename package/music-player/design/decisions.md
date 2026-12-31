@@ -7124,7 +7124,9 @@ What this means (**Written by Claude**):
   What Symphonia does not have at all,
   such as HE-AAC,
   is no fault and stays as it is.
-- Both apps and `package/audio-file-facts/core-rust` take Symphonia from the fork.
+- Both apps and `package/audio-file-facts/core-rust` originally took Symphonia from the fork.
+  D202 superseded these runtime dependencies on 2026-12-31.
+  The benchmark still uses the fork as the previous-player control.
 - A detour to FFmpeg (D190) or a workaround in the player goes when the fork reads the file right by itself.
   FFmpeg stays for what Symphonia does not have.
 - It ends the wait D190 names for FLAC with 32 bits:
@@ -7335,9 +7337,9 @@ Playback,
 seeking and both meter paths now consume MP4 packets inside the player,
 with the same decoder versions on desktop and Android.
 [The AAC comparison](../../audio-decode/core-rust/README.md) includes the explicit HE and HE v2 controls.
-The player uses the reconstructed output rate and requests 250 ms of seek history to rebuild synthesis state.
-It drops sound before the requested frame.
-Symphonia still supplies those packets.
+The initial implementation used the reconstructed output rate and 250 ms of seek history.
+It dropped sound before the requested frame.
+Symphonia supplied those packets until the move to the shared reader.
 
 The desktop reader previously asked an installed `ffprobe` only when the shared reader returned no facts.
 Codex compared the rows of every playable fixture with the shared reader.
@@ -7350,6 +7352,31 @@ duration,
 bit depth and data rate.
 This met the owner's condition for retiring `ffprobe` on the supported corpus.
 An unsupported file can lose information that only the external program could supply.
+
+#### Completing the shared playback path, 2026-12-31T11:51:21-05:00
+
+The owner delegated the implementation choices in D202.
+Codex implemented and tested this revision.
+No owner review of this revision is recorded.
+
+- Commit `1413e3df179` removed the last desktop fallback.
+  Both apps now use the [same Rust decoder](../../audio-decode/core-rust/README.md).
+  The [input audit](../../audio-decode/core-rust/fixture-audit.md) includes the scope and trim limits.
+- The production AAC implementation adapts `rusty_aac`.
+  The original `aac-decoder` remains a comparison in tests.
+  AAC-LC restores the previous transform when seeking.
+  The HE fixtures repeat the spectral band replication header every ten packets.
+  Commit `9d5e6b0f059` restores eleven packets where available,
+  one for overlap in addition to that interval.
+  Replay can also reuse observed noise positions for the same stream.
+  The interval is a measured property of the tested files.
+- D196 still requires fresh peak measurements after the decoder logic changes.
+  The shared [source identity](../truepeak-core/src/measuring_code.rs) covers local decoder edits.
+  The [package identity](../truepeak-core/src/decoder_lock_hash.rs) covers versions,
+  registry checksums and revisions.
+  Commit `ef423eb3ad9` removed the retired names from that calculation.
+- The [metadata notice](../../audio-file-facts/core-rust/NOTICE.md) identifies the adapted MPL files.
+  Their complete source accompanies the rest of the repository at the release tag.
 
 ### D203. Match or beat existing decoding speed (2026-12-31T07:00:22-05:00)
 

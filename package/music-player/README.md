@@ -993,11 +993,12 @@ and the old measurements return if its key opens later.
 It measures other tracks in a background sweep.
 For a selected track,
 the desktop normally samples long audio and scans short audio in full.
-If Symphonia cannot play HE-AAC in MP4,
-or refuses a listed Matroska or WebM file for an element no player needs,
-the desktop can use
-[an installed FFmpeg](desktop-app/README.md#play-an-he-aac-file-or-a-file-symphonia-refuses-without-good-reason).
-That decoder streams the track once to measure its peak and leaves the original file unchanged.
+Both apps decode and measure the audio in the player.
+The [shared decoder](../audio-decode/core-rust/README.md) handles HE-AAC,
+including stereo reconstructed from a mono core.
+There is no media program to install.
+When [File details](../audio-file-facts/core-rust/README.md) cannot read a field,
+it keeps what the app already knows and shows “Unknown” for missing information.
 Linux remembers accepted "Cannot play a file" notifications across restarts
 until the file changes or decodes successfully.
 The row still marks a failed file.

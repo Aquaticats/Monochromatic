@@ -213,8 +213,8 @@ below that ceiling.
    so that sound starts at the place asked for:
    ask the reader for a place 80 ms early (further back when it lands after the place or refuses),
    and drop the decoded frames before the place.
-   No reader is opened again for a retry or after its end,
-   because the fork's Symphonia seeks back in Matroska files and again after the end of every container the player reads.
+  The shared readers retain the open handle when seeking backwards,
+  including after the last packet.
   It is a measuring source,
   because long tracks are probed by seeking.
 - `decoder_lock_hash`,
@@ -687,8 +687,7 @@ and the production Rust files in [audio-decode](../../audio-decode/core-rust/REA
 with comments and blank lines ignored and tests excluded,
 so a changed code line changes the identity and a changed comment does not.
 `decoder_stack_id` is computed by each app's `build.rs` through `decoder_lock_hash::decoder_stack_id_from_lock`,
-which hashes the Symphonia family,
-`monochromatic-audio-decode`,
+which hashes the `monochromatic-audio-decode`,
 `rusty-aac-decoder`,
 `rusty-mp3-decoder`,
 `rusty_vorbis`,
@@ -696,7 +695,7 @@ which hashes the Symphonia family,
 source lines (including git revisions),
 and checksums and ignores unrelated crates,
 so both apps derive the same decoder part from equal decoder versions,
-and every cached level is measured anew when either decoder changes (D196).
+and every cached level is measured anew when a decoder changes (D196).
 Both apps also call the shared `pcm_conversion` step and `resolve_for_playback`,
 so their decoder-to-meter path and measurement choice stay identical and hashed.
 The shared Rust HE-AAC decoder now supplies both apps with the same floating-point samples,

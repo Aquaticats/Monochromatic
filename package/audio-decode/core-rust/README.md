@@ -22,12 +22,42 @@ duration,
 `next_chunk` and `seek_seconds`.
 Each chunk contains interleaved `f32` samples.
 An empty chunk marks the end.
-An unsupported file returns the original source for an in-process fallback.
+An unsupported file returns its input to the caller as `Opened::Other`.
 The host owns scheduling and sound output.
 Opening a file,
 seeking and decoding require no child process,
 service or installed media program.
 [The embedding check](../core-rust.bench/README.md) records the observed process behavior.
+
+For example,
+a host can consume a complete file one block at a time.
+
+```rust monochromatic-lint-skip-rustdoc
+// examples of the public API in src/playback.rs
+use monochromatic_audio_decode::playback::{Access, Opened};
+use std::io::{self, Read, Seek};
+
+fn play(
+    source: impl Read + Seek,
+    mut send: impl FnMut(u32, u16, &[f32]),
+) -> io::Result<()> {
+    let Opened::Ready(mut track) = Opened::open(source, Access::Complete)? else {
+        return Err(io::Error::other("No supported audio track"));
+    };
+    loop {
+        let samples = track.next_chunk()?;
+        if samples.is_empty() {
+            return Ok(());
+        }
+        send(track.rate(), track.channels(), &samples);
+    }
+}
+```
+
+Use `Access::Held` for a growing or partially available source.
+A short read may mean more bytes are needed.
+The host controls retry and cancellation.
+A non-seekable handle passed through `source::prepare` can only revisit its bounded replay window.
 
 ## What the players use
 
@@ -41,19 +71,35 @@ service or installed media program.
   The MP4 reader supplies big-endian gain bytes,
   while Ogg and Matroska use little-endian fields.
 - [Raw AAC and MPEG Layers I and II](src/elementary.rs) follow packet headers after optional ID3 tags.
-  The initial duration estimate and packet index are shared by playback and File details.
+  For ADTS,
+  File details samples up to 64 KiB of packet headers without creating an audio decoder.
+  Playback starts with a smaller duration estimate and refines it when it reaches the end.
 - [MP3](src/mp3.rs) reads Layer III frames and trims gapless delay and padding.
   A seek rebuilds the preceding compressed data and filter history before presenting samples.
   The ARM synthesis transform groups four sets of frequency coefficients.
   Its tests compare the result with the direct sum on identical samples.
   Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test.mp3` for the imported tests.
 - [Ogg Vorbis](src/ogg_vorbis.rs) handles page continuations and seeks with one predecessor packet.
-- [Apple Lossless](src/alac.rs) reconstructs each MP4 packet from its own predictor state.
-- [AAC-LC, HE-AAC and HE-AAC v2](src/aac.rs) consume raw packets and configuration from MP4 or Matroska.
+- [Ogg FLAC](src/ogg_flac.rs) uses the native lossless decoder after checking the stream mapping.
+- [Apple Lossless](src/alac.rs) reconstructs each packet from its own predictor state.
+- [Core Audio Format](src/caf.rs) supports PCM,
+  A-law,
+  mu-law,
+  IMA ADPCM,
+  FLAC,
+  ALAC and AAC.
+  File details reads the description and frame count without building a seek index.
+  A data chunk of unknown length requires a complete file for PCM and IMA playback.
+- [AAC-LC, HE-AAC and HE-AAC v2](src/aac.rs) consume packet data and configuration from the container.
   The output clock includes spectral band replication.
   Parametric stereo can turn a mono core into two output channels.
-  After a seek the MP4 reader supplies 250 ms of history for HE-AAC where available.
-  The decoder discards those samples before returning the requested sound.
+  AAC-LC seeks restore the preceding transform.
+  HE-AAC seeks use up to eleven preceding packets,
+  covering the ten-packet header interval in both test files and one block of filter history.
+  The decoder processes these packets without building discarded interleaved samples.
+  For MP4,
+  [per-stream state](src/aac_sbr_history.rs) restores the noise sequence at recently observed header positions.
+  Encoders with other header intervals can take longer to regain the same high-frequency content.
 - [AIFF and AIFF-C](src/aiff.rs) share PCM conversion and G.711 decoding with WAVE.
   The reader uses the file sample rate and skips any initial sound-data offset.
 - [WAVE](src/wave.rs) supports integer and floating-point PCM,
@@ -77,7 +123,9 @@ service or installed media program.
 ## Opening and seeking
 
 The [shared probe](src/playback.rs) matches the signature at the current byte offset.
-It leaves a forward-only input untouched and restores an unclaimed source for Symphonia.
+[The prefix reader](src/prefix.rs) walks zero padding,
+ID3v2 and APEv2 records while retaining the length bytes before an MP4 file type.
+The probe leaves a raw forward-only input untouched and restores an unclaimed source to its original offset.
 A cancelled read returns to the player.
 A partially available file opens without fetching its tail to estimate duration.
 
@@ -86,11 +134,19 @@ It verifies page checksums and sequence numbers,
 skips comments without buffering cover art,
 and computes a sample range for each packet including the initial delay and last-page trims.
 It preserves the starting position in a cropped stream.
+For [joined Ogg recordings](src/ogg_chain.rs),
+the player exposes the first logical recording.
+On complete files a detected join requires a sequential check of the remaining pages using bounded memory.
+The reader validates checksums and stream boundaries without decoding the other recordings.
+The [chain tests](src/ogg_chain_tests.rs) cover distinct and repeated stream serial numbers.
 [Matroska block parsing](src/matroska_block.rs) separates packets sharing one block,
 including Xiph,
 fixed and EBML lacing.
 The [Matroska and WebM reader](src/matroska.rs) selects the first supported audio track.
-[Packet decoding](src/matroska_codec.rs) supports AAC,
+[Packet decoding](src/matroska_codec.rs) supports PCM,
+ALAC,
+MPEG audio,
+AAC,
 FLAC,
 Vorbis and Opus.
 The reader handles Opus timing,
@@ -102,11 +158,12 @@ codec-state changes and non-unit track scales remain outside this reader.
 The [playback cursor](src/opus_playback.rs) decodes through pre-skip and retains the last packet for nearby seeks.
 Longer jumps request up to 80 ms of decoder history.
 For WebM and Matroska the bounded duration lookup can use a declared estimate until the end is known.
-Unsupported layouts return the original handle for Symphonia's general format probe.
+Unsupported layouts return the handle to the caller.
 
 ## MP4 playback
 
-[The reader](src/mp4.rs) handles seekable progressive MP4 and M4A files.
+[The reader](src/mp4.rs) handles progressive MP4 and M4A files.
+[Fragmented playback](src/mp4_fragments.rs) follows individual movie fragments and their packet clocks.
 A held reader follows the declared offsets without asking for the file length.
 If the movie header follows the audio,
 the handle must be able to supply that header before playback can start.
@@ -119,14 +176,16 @@ A failed read leaves the same packet pending.
 
 The [shared probe](src/playback.rs) decodes AAC-LC,
 HE-AAC,
-ALAC and Opus without an external codec factory.
-Fragments,
-multiple media boxes,
-encrypted tracks,
-external references and unsupported edits retain the fallback.
-The [playback layer](src/mp4_playback.rs) limits both the movie header and any one packet to 8 MiB.
-A one-hour stream copied from `tone-short-2.5.mp4` with FFmpeg had a 6,142,392-byte movie header.
-The next power of two covers that case.
+ALAC,
+Opus,
+FLAC,
+MPEG audio and supported QuickTime PCM layouts.
+Encrypted tracks,
+external references and unsupported edits are declined.
+The [playback layer](src/mp4_playback.rs) limits retained playback tables to 16 MiB and a packet to 8 MiB.
+Looping `tone-short-2.5.mp4` with FFmpeg stream copy gave a 6,142,392-byte movie header at one hour
+and 12,284,068 bytes at two hours.
+Artwork and padding can exceed the retained table size because the reader skips them.
 
 ### MP4 presentation clock
 
@@ -140,7 +199,8 @@ The [edit reader](src/mp4_edits.rs) handles 32-bit and 64-bit entries,
 leading empty edits,
 an open end and a continuous unit-rate audio segment.
 It checks iTunes gapless metadata against the entire track before using it.
-The module rejects discontinuous edits and does not index fragmented tracks.
+The module rejects discontinuous edits.
+The fragment reader uses its own packet index.
 
 [The comparison](../core-rust.bench/src/mp4_clock_tests.rs) checks the new reader's codec configuration,
 compressed bytes,
@@ -156,6 +216,11 @@ The previous HE implementation from `aac-decoder` 0.0.3 remains a test control.
 Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test.aac` for its tests.
 
 ## Verification
+
+The [coverage audit](fixture-audit.md) records input support and explains all differing sample counts.
+The [Matroska comparison](matroska-lengths.md) checks aligned samples,
+start and end trims,
+and packet lengths.
 
 Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test` for the library.
 The [player fixture test](src/playback_fixture_tests.rs) compares every output sample through EOF between a complete
@@ -263,5 +328,5 @@ including an initial packet that is entirely encoder delay.
 - The shared notice generator produced the original Ogg permission grant and the decoder credits for both products.
   The build does not constitute a published release.
 
-[The open work](../../../doc/handover/music-player-current-state-and-open-work.md)
-tracks the remaining Symphonia paths.
+The [full migration record](../../../doc/planning/music-player-without-symphonia.md)
+describes the subsequent removal of the registry and the final HE-AAC implementation.
