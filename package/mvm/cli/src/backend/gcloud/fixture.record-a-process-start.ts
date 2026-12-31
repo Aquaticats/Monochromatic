@@ -7,7 +7,7 @@
  */
 
 import childProcess from 'node:child_process';
-import { appendFile, } from 'node:fs/promises';
+import { appendFileSync, } from 'node:fs';
 import { syncBuiltinESMExports, } from 'node:module';
 
 /**
@@ -29,7 +29,8 @@ if (file !== '') {
       args: readonly string[] = [],
       options?: childProcess.SpawnOptions,
     ) {
-      void appendFile(
+      // Written before the child starts: the command may leave through `process.exit`, which drops a pending write.
+      appendFileSync(
         file,
         `${String(args)}\n`,
       );
