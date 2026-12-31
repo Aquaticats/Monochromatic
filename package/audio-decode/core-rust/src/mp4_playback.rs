@@ -5,9 +5,12 @@
 use crate::{
     aac,
     alac,
+    flac,
+    mp3,
     mp4::{
         Codec,
         Description,
+        Pcm,
         Reader,
     },
     opus,
@@ -36,6 +39,9 @@ enum Decoder {
     Opus(Box<opus::Decoder>),
     Aac(Box<aac::Decoder>),
     Alac(Box<alac::Decoder>),
+    Mp3(Box<mp3::PacketDecoder>),
+    Flac(flac::StreamInfo),
+    Pcm(Pcm),
 }
 
 fn opus_error(error: opus::Error) -> io::Error {
@@ -45,6 +51,9 @@ fn opus_error(error: opus::Error) -> io::Error {
 impl Decoder {
     fn open(info: &Description) -> io::Result<Self> {
         return Ok(match info.codec {
+            Codec::Pcm(layout) => Self::Pcm(layout),
+            Codec::Flac(stream) => Self::Flac(stream),
+            Codec::Mp3 => Self::Mp3(Box::new(mp3::PacketDecoder::new(info.rate, info.channels)?)),
             Codec::Opus => Self::Opus(Box::new(
                 opus::Decoder::from_stream(info.channels as u8, info.gain_q8)
                     .map_err(opus_error)?,
@@ -68,6 +77,9 @@ impl Decoder {
         bytes: &[u8],
     ) -> io::Result<Cow<'_, [f32]>> {
         return match self {
+            Self::Pcm(layout) => layout.decode(bytes).map(Cow::Owned),
+            Self::Flac(stream) => stream.decode_packet(bytes, 0, 0).map(Cow::Owned),
+            Self::Mp3(decoder) => decoder.decode(bytes, 0, 0).map(Cow::Owned),
             Self::Opus(decoder) => decoder
                 .decode_borrowed(bytes)
                 .map(Cow::Borrowed)
@@ -81,8 +93,9 @@ impl Decoder {
         match self {
             Self::Opus(decoder) => decoder.reset(),
             Self::Aac(decoder) => decoder.reset(),
+            Self::Mp3(decoder) => decoder.reset(),
             // ALAC stores all predictor coefficients and history in the packet.
-            Self::Alac(_) => {}
+            Self::Alac(_) | Self::Pcm(_) | Self::Flac(_) => {}
         }
     }
 }
@@ -92,6 +105,7 @@ pub struct Playback<R> {
     decoder: Decoder,
     first: Option<Vec<f32>>,
     wanted: u64,
+    grouped: bool,
 }
 
 /// FFmpeg n9.1 looping tone-short-2.5.mp4 with stream copy for two hours
@@ -140,6 +154,7 @@ impl<R: Read + Seek> Playback<R> {
             decoder,
             first: None,
             wanted: 0,
+            grouped: false,
         };
         let chunk = match stream.next_chunk() {
             Ok(chunk) if !chunk.is_empty() => chunk,
@@ -176,7 +191,8 @@ impl<R: Read + Seek> Playback<R> {
             return Ok(chunk);
         }
         let width = usize::from(self.reader.description().channels);
-        while let Some(packet) = self.reader.next_packet()? {
+        let pcm = matches!(self.decoder, Decoder::Pcm(_));
+        while let Some(packet) = self.reader.next_group(self.grouped)? {
             let number = packet.number;
             let samples = self.decoder.decode_packet(packet.bytes)?;
             if !samples.len().is_multiple_of(width) {
@@ -187,13 +203,18 @@ impl<R: Read + Seek> Playback<R> {
             }
             let decoded = u32::try_from(samples.len() / width)
                 .map_err(|_| return io::Error::new(ErrorKind::InvalidData, "MP4 block too long"))?;
-            let span = self.reader.clock().packet(number, decoded)?;
+            let span = if pcm {
+                self.reader.clock().pcm(number, decoded)?
+            } else {
+                self.reader.clock().packet(number, decoded)?
+            };
             let begin = (i128::from(self.wanted) - span.timestamp).max(i128::from(span.trim_start));
             let end = decoded - span.trim_end;
             if begin >= i128::from(end) {
                 continue;
             }
             self.wanted = 0;
+            self.grouped = true;
             let range = begin as usize * width..end as usize * width;
             // The AAC and ALAC decoders already interleaved these samples.
             // Transfer that allocation directly and trim in place if needed.
@@ -226,7 +247,7 @@ impl<R: Read + Seek> Playback<R> {
         // Match the player's 80 ms history. The HE-AAC tests require 250 ms
         // total to rebuild the synthesis and parametric stereo state.
         let history_ms = match info.codec {
-            Codec::Alac => 0,
+            Codec::Alac | Codec::Pcm(_) | Codec::Flac(_) => 0,
             Codec::HeAac => 80 + aac::EXTRA_SEEK_HISTORY_MS,
             _ => 80,
         };
@@ -240,6 +261,7 @@ impl<R: Read + Seek> Playback<R> {
         };
         self.reader.seek_to_frame(origin);
         self.first = None;
+        self.grouped = false;
         self.wanted = target;
         self.decoder.reset();
         return Ok(());
