@@ -212,6 +212,64 @@ No listed file was at stake there.
 Inferred:
 a build creating its `dist` folder changes a directory that Pants had listed.
 
+### Two reads of one file with a rebuild between them
+
+A listed file does not have to go missing.
+When a rebuild replaces it with other bytes while its lists are being read,
+one list can hold the old bytes and another the new ones,
+and the run ends with a third message
+(this checkout,
+2026-12-31T13:01:52-05:00,
+shortened):
+
+```text
+# pants --no-pantsd --print-stacktrace export-codegen //package/monorepo-task/core-exec:lint.types //package/monorepo-task/core-exec:test.unit //package/pi-shared/subagent-driver:lint.types
+native_engine.IntrinsicError: Can only merge Directories with no duplicates, but found 2 duplicate entries in package/repository-link/check/dist/final/node:
+`check.mjs`: 1.) file digest=72d57986… size=2938
+`check.mjs`: 2.) file digest=9f7a53a4… size=2938
+```
+
+The trace ends in `determine_source_files`,
+which merges what each list read
+([`source_files.py`][merge-lists]):
+
+```python
+# src/python/pants/core/util_rules/source_files.py (release_2.34.0, lines 68-71)
+    digests_to_merge = tuple(
+        hydrated_sources.snapshot.digest for hydrated_sources in all_hydrated_sources
+    )
+    result = await digest_to_snapshot(**implicitly(MergeDigests(digests_to_merge)))
+```
+
+That error is a rule's own,
+so it ends the run unless the watcher reported the change first.
+
+What was seen on 2026-12-31:
+
+- Two ordinary runs that each named several tasks ended this way,
+  on `package/repository-link/check` and on `package/env-local-json/core`.
+- With one stale `check.mjs` put in place before each run,
+  the command in this section passed twice and failed the third time.
+  The first digest was the stale file's and the second the rebuilt file's.
+- A throwaway project with two lists over three files that a build rewrote,
+  once or hundreds of times,
+  passed all 21 runs with a rewrite,
+  by retrying in 15 of them.
+  So the watcher usually wins,
+  and it lost in this larger checkout with a busy disk.
+  That the disk made the notice late is inferred.
+
+It takes built files that differ from what the build makes now:
+older sources,
+or an older build tool,
+which changes the hashed names a file imports.
+
+Name one task in each run.
+The same tasks passed that way,
+and the push checks already do it.
+Tradeoff:
+shared builds are checked again in every run.
+
 ### A task that writes a file it lists never ends
 
 The loop that prints the retry counts no attempts.
@@ -523,8 +581,10 @@ if (mode === 'clean') {
 
 ## What stays exposed
 
-A listed file that the build still makes is never missing.
-A file a rebuild no longer makes is,
+A listed file that the build still makes is never missing,
+though two lists can read different versions of it
+([two reads of one file](#two-reads-of-one-file-with-a-rebuild-between-them)).
+A file a rebuild no longer makes is missing,
 and with the builds as they are that takes a checkout whose built files are older than its sources:
 a chunk is named by a hash of its content,
 so a changed chunk gets another name and the old one is removed.
@@ -579,6 +639,8 @@ Searches of `pantsbuild/pants` issues and pull requests on 2026-12-24
 `Filesystem changed during run InvalidFieldException`,
 `file deleted between listing and hydration`,
 `workspace environment build output race files target`) found no report of this.
+A search on 2026-12-31 for `Can only merge Directories with no duplicates` found reports about other causes only,
+judged by their titles.
 
 1. Is it upstream's fault:
    not clearly.
@@ -616,6 +678,7 @@ listed before codegen runs and hydrated while it runs.
 [generate-file-targets]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/engine/internals/graph.py#L1909-L1920
 [resolve-source-paths]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/engine/internals/graph.py#L1518-L1525
 [determine-source-files]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/core/util_rules/source_files.py#L49-L62
+[merge-lists]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/core/util_rules/source_files.py#L68-L71
 [gen-all]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/engine/src/nodes/task.rs#L149-L182
 [hydrate-sources]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/python/pants/engine/internals/graph.py#L1475-L1486
 [one-file]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/engine/src/externs/target/source_fields.rs#L686-L689
