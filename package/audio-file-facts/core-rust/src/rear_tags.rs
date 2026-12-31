@@ -1,4 +1,5 @@
-//! ID3v1 and APEv2 footers.
+//! APEv2 fields before and after audio,
+//! plus ID3v1 footers.
 //! ID3v1 may follow an APE footer.
 //! Its fixed fields only fill missing display labels.
 
@@ -31,7 +32,9 @@ fn legacy(
     tags: &[u8],
     facts: &mut AudioFileFacts,
 ) {
-    let indexed = tags[125] == 0 && tags[126] != 0;
+    // Preserve explicit zero as the previous reader did for a padded
+    // ID3v1.1 comment. The separator distinguishes it from free text.
+    let indexed = tags[125] == 0;
     let comment_end = if indexed { 125 } else { 127 };
     for (key, bytes) in [
         ("TITLE", &tags[3..33]),
@@ -125,6 +128,27 @@ fn items(
             _ => {}
         }
     }
+}
+
+/// Validate the matching footer before reading a leading tag's fields.
+/// Leave the cursor exactly at the next record.
+pub(crate) fn leading(
+    input: &mut (impl Read + Seek),
+    start: u64,
+    facts: &mut AudioFileFacts,
+) -> io::Result<Option<u64>> {
+    let Some(tag) = monochromatic_audio_decode::prefix::read_ape_header(input, start)? else {
+        return Ok(None);
+    };
+    let Some(end) = start.checked_add(tag.bytes) else {
+        return Ok(None);
+    };
+    input.seek(SeekFrom::Start(start + APE_FOOTER as u64))?;
+    let mut data = vec![0; tag.payload_bytes as usize];
+    input.read_exact(&mut data)?;
+    items(&data, tag.items, facts);
+    input.seek(SeekFrom::Start(end))?;
+    return Ok(Some(end));
 }
 
 /// What:

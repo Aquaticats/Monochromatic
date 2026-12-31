@@ -1,8 +1,6 @@
 //! Read RIFF INFO and ID3 chunks without crossing the sample payload.
 //! The audio reader owns the WAVE format and clock.
 
-/// Prepare the same display rows as the general metadata reader.
-use crate::ordering::finalize_facts;
 /// Construct the rows from the playback header.
 use crate::public_types::AudioFileFacts;
 /// Import the tag record type and collector.
@@ -122,7 +120,7 @@ pub(crate) fn read(
     walk_wave_chunks(&mut source, origin, &mut fields).ok()?;
     source.seek(SeekFrom::Start(origin)).ok()?;
     let wave = WaveReader::open(source).ok()?;
-    let mut facts = AudioFileFacts {
+    let facts = AudioFileFacts {
         format_name: format_display_name("wave", None),
         bits_per_sample: wave.linear_bits(),
         float_bits: wave.is_float(),
@@ -134,7 +132,6 @@ pub(crate) fn read(
         duration_secs: Some(wave.frames() as f64 / f64::from(wave.rate())),
         ..fields
     };
-    finalize_facts(&mut facts);
     return Some(facts);
 }
 

@@ -395,3 +395,68 @@ fn find_row<'a>(
 fn row_text(row: &FactRow) -> &str {
     return row.value.as_str();
 }
+
+/// The size field of an APEv2 tag excludes the optional header.
+/// Its two records agree on the length,
+/// number of fields and presence of a header.
+fn paired_ape_tag() -> Vec<u8> {
+    let mut tag = ape_tag(&[("TITLE", "Front"), ("ARTIST", "Band")]);
+    let record_size = 32;
+    let footer = tag.len() - record_size;
+    let has_header = 1_u32 << 31;
+    let is_header = 1_u32 << 29;
+    tag[footer + 20..footer + 24].copy_from_slice(&has_header.to_le_bytes());
+    let mut header = tag[footer..].to_vec();
+    header[20..24].copy_from_slice(&(has_header | is_header).to_le_bytes());
+    header.extend(tag);
+    return header;
+}
+
+#[test]
+fn padding_keeps_leading_metadata_in_order_and_validates_both_ape_records() {
+    let id3 = id3v2_file(&[("TALB", "Release")]);
+    let file = [
+        vec![0; 31],
+        id3,
+        paired_ape_tag(),
+        vec![0; 9],
+        wav_file(&[]),
+    ]
+    .concat();
+    let facts = read_facts(Cursor::new(&file), None).expect("padded WAVE");
+    let result = ordered_groups(Some(&facts), &app_for_tests());
+    for (key, text) in [("Title", "Front"), ("Artist", "Band"), ("Album", "Release")] {
+        assert_eq!(find_row(&result, "", key).map(row_text), Some(text));
+    }
+    let mut invalid = paired_ape_tag();
+    invalid[16] ^= 1;
+    invalid.extend(wav_file(&[]));
+    assert!(read_facts(Cursor::new(invalid), None).is_none());
+}
+
+#[test]
+fn external_footers_also_belong_to_non_mpeg_audio() {
+    for (audio, album) in [
+        (flac_file(&[], false), "Vintage"),
+        (wav_file(&[]), "Vintage"),
+        (mkv_file(), "Vintage"),
+        // The in-file album takes priority over the ID3v1 fallback.
+        (mp4_file(), "Mp4 Album"),
+    ] {
+        let bytes = [
+            audio,
+            paired_ape_tag(),
+            id3v1_tag("Old", "", "Vintage", "1998", 2),
+        ]
+        .concat();
+        let facts = read_facts(Cursor::new(bytes), None).expect("audio with footers");
+        let groups = ordered_groups(Some(&facts), &app_for_tests());
+        assert_eq!(find_row(&groups, "", "Album").map(row_text), Some(album));
+        let title = find_row(&groups, "", "Title").map(row_text).expect("title");
+        assert!(
+            title.split("; ").any(|part| return part == "Front"),
+            "{title}"
+        );
+        assert!(!title.contains("Old"));
+    }
+}
