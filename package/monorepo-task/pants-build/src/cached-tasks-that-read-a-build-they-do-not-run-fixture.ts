@@ -96,7 +96,7 @@ function builtPathsNamedBy({
  @returns whether the file is missing
  */
 function isMissingFile(reason: unknown,): reason is Error {
-  return (reason instanceof Error) && ('code' in reason)
+  return (Error.isError(reason,)) && ('code' in reason)
     && (reason.code === 'ENOENT');
 }
 

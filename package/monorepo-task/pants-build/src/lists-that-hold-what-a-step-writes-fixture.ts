@@ -111,8 +111,8 @@ export function isHiddenFromPants({
 },): boolean {
   return path.split('/',)
     .slice(
-      0,
-      -1,
+    0,
+    -1,
     )
     .some(function isHidden(folder,) {
       return hidden.has(folder,);
@@ -122,6 +122,14 @@ export function isHiddenFromPants({
 //endregion Folders Pants does not see
 
 //region Lists that hold a written file
+
+/**
+ A glob some step writes, with that step.
+ */
+type WrittenByStep = {
+  readonly written: string;
+  readonly step: string;
+};
 
 /**
  Every list some task names that holds a file a build step writes where Pants can see it.
@@ -145,20 +153,25 @@ export function listsHoldingWhatAStepWrites({
   readonly hidden: ReadonlySet<string>;
 },): readonly string[] {
   /**
+   Written globs met so far.
+   */
+  const met = new Set<string>();
+  /**
    Each written glob Pants can see with the first step that writes it.
    */
-  const writers = new Map<string, string>();
+  const visible: WrittenByStep[] = [];
   for (const [step, globs,] of checkout.written) {
-    for (const glob of globs) {
-      if (writers.has(glob,) || isHiddenFromPants({
-        path: glob,
+    for (const written of globs) {
+      if (met.has(written,) || isHiddenFromPants({
+        path: written,
         hidden,
       },))
         continue;
-      writers.set(
-        glob,
+      met.add(written,);
+      visible.push({
+        written,
         step,
-      );
+      },);
     }
   }
   /**
@@ -174,17 +187,17 @@ export function listsHoldingWhatAStepWrites({
       return (target.kind === 'files') && named.has(target.address,);
     },)
     .flatMap(function findingsOf(list,) {
-      return [...writers.entries(),]
-        .filter(function isHeld([written,],) {
+      return visible
+        .filter(function isHeld({ written, }: WrittenByStep,) {
           return listHolds({
             list,
             written,
           },);
         },)
-        .map(function sentence([
+        .map(function sentence({
           written,
           step,
-        ],) {
+        }: WrittenByStep,) {
           return `the list ${list.address} holds ${written}, which ${step} writes`;
         },);
     },);

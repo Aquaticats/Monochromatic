@@ -1919,3 +1919,22 @@ adhoc_tool(
     timeout=900,
     log_output=True,
 )
+
+# Hands the built folder to a task that runs in a sandbox, after the build: Pants reads no built file of the checkout.
+adhoc_tool(
+    name="dist_final_node_after_build",
+    runnable="//:node",
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "const { cpSync } = await import('node:fs')\ncpSync('package/oxlint-plugin/stylistic/dist/final/node', '{chroot}/package/oxlint-plugin/stylistic/dist/final/node', { recursive: true })",
+    ],
+    execution_dependencies=[":build.js.node"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    output_directories=["package/oxlint-plugin/stylistic/dist/final/node"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
