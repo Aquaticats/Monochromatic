@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types and waits for.
  */
 const scenario: Scenario = {
@@ -43,44 +38,39 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat src/main.css',
+      text: 'bat src/main.css',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading src/main.css',
     },
     {
       kind: 'type',
-      text: 'cat src/base.css',
+      text: 'bat src/base.css',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading src/base.css',
     },
     {
       kind: 'type',
-      text: 'cat node_modules/tokens/package.json',
+      text: 'bat node_modules/tokens/package.json',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the package manifest',
     },
     {
       kind: 'type',
-      text: 'cat node_modules/tokens/src/index.css',
+      text: 'bat node_modules/tokens/src/index.css',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the package stylesheet',
     },
     {
@@ -92,21 +82,19 @@ const scenario: Scenario = {
       text: 'Build complete',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the build',
     },
     {
       kind: 'type',
-      text: 'cat dist/bundle.css',
+      text: 'bat dist/bundle.css',
     },
     {
       kind: 'waitFor',
       text: '@layer tokens {',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the bundle',
     },
     {

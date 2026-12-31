@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types, waits for and checks.
  */
 const scenario: Scenario = {
@@ -34,8 +29,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -47,8 +41,7 @@ const scenario: Scenario = {
       text: '192.0.2.256',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the mistyped address',
     },
     {
@@ -56,14 +49,17 @@ const scenario: Scenario = {
       text: 'wg-allowedips --allowed allowed.txt --disallowed disallowed.txt',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refused address',
       timeoutMs: 30_000,
     },
     {
       kind: 'type',
       text: 'exit',
+      inShell: {
+        // Plain `exit` ends PowerShell with 0 whatever the last command returned.
+        pwsh: 'exit $LASTEXITCODE',
+      },
     },
     {
       kind: 'waitForExit',

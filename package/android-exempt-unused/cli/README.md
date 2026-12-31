@@ -26,26 +26,102 @@ They set `ACCESSIBLE=1` so progress lines print as static text instead of animat
 
 Exempt and revert apps in one selection:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/exempt-and-revert.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/exempt-and-revert-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/exempt-and-revert-still-light.svg">
-<img src="asset/readme/exempt-and-revert-animated-light.svg" width="1024" height="684" alt="Terminal recording: android-exempt-unused lists four invented apps on one device, checks com.invented.maps, unchecks the pre-checked com.invented.notes, shows pending changes that exempt maps and revert notes, applies them, and adb shows maps exempted afterwards.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/exempt-and-revert-in-zsh-still-light.svg">
+<img src="asset/readme/exempt-and-revert-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: android-exempt-unused lists four invented apps on one device, checks com.invented.maps, unchecks the pre-checked com.invented.notes, shows pending changes that exempt maps and revert notes, applies them, and adb shows maps exempted afterwards.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/exempt-and-revert-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/exempt-and-revert-in-bash-still-light.svg">
+<img src="asset/readme/exempt-and-revert-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: android-exempt-unused lists four invented apps on one device, checks com.invented.maps, unchecks the pre-checked com.invented.notes, shows pending changes that exempt maps and revert notes, applies them, and adb shows maps exempted afterwards.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/exempt-and-revert-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/exempt-and-revert-in-fish-still-light.svg">
+<img src="asset/readme/exempt-and-revert-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: android-exempt-unused lists four invented apps on one device, checks com.invented.maps, unchecks the pre-checked com.invented.notes, shows pending changes that exempt maps and revert notes, applies them, and adb shows maps exempted afterwards.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/exempt-and-revert-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/exempt-and-revert-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/exempt-and-revert-in-pwsh-still-light.svg">
+<img src="asset/readme/exempt-and-revert-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: android-exempt-unused lists four invented apps on one device, checks com.invented.maps, unchecks the pre-checked com.invented.notes, shows pending changes that exempt maps and revert notes, applies them, and adb shows maps exempted afterwards.">
+</picture>
+</a>
+
+</details>
 
 When more than one device is connected,
 pick the device:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/choose-device.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/choose-device-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/choose-device-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/choose-device-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/choose-device-still-light.svg">
-<img src="asset/readme/choose-device-animated-light.svg" width="1024" height="530" alt="Terminal recording: android-exempt-unused shows two invented devices, asks which device to use, highlights and confirms emulator-5556, loads its two apps with one pre-checked as currently exempted, and reports no changes when the selection stays the same.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/choose-device-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/choose-device-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/choose-device-in-zsh-still-light.svg">
+<img src="asset/readme/choose-device-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: android-exempt-unused shows two invented devices, asks which device to use, highlights and confirms emulator-5556, loads its two apps with one pre-checked as currently exempted, and reports no changes when the selection stays the same.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/choose-device-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/choose-device-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/choose-device-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/choose-device-in-bash-still-light.svg">
+<img src="asset/readme/choose-device-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: android-exempt-unused shows two invented devices, asks which device to use, highlights and confirms emulator-5556, loads its two apps with one pre-checked as currently exempted, and reports no changes when the selection stays the same.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/choose-device-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/choose-device-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/choose-device-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/choose-device-in-fish-still-light.svg">
+<img src="asset/readme/choose-device-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: android-exempt-unused shows two invented devices, asks which device to use, highlights and confirms emulator-5556, loads its two apps with one pre-checked as currently exempted, and reports no changes when the selection stays the same.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/android-exempt-unused/cli/asset/readme/choose-device-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/choose-device-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/choose-device-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/choose-device-in-pwsh-still-light.svg">
+<img src="asset/readme/choose-device-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: android-exempt-unused shows two invented devices, asks which device to use, highlights and confirms emulator-5556, loads its two apps with one pre-checked as currently exempted, and reports no changes when the selection stays the same.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.

@@ -2131,13 +2131,26 @@ A look at the lists the same day found reasons that no longer held or never had:
 
 The owner then asked for the rule:
 "AI or humans love adding excuses and we should always remove them as we go as we see fit."
+Minutes after it stood here the owner took one word back:
+"that's actually a bit wrong.
+Sorry,
+I shouldn't have said "always".
+Sometimes they are really really justified and not really excuses,
+like to reduce waste."
 
-"As you see fit" leaves the judgement with whoever meets the excuse.
-Some reasons hold:
-a program that is Linux only by design,
-a test that spends money.
-Taking out an entry alone only moves the gap,
-so the rule asks for the work behind it (this half is **written by Claude**).
+So the reason decides,
+and whoever meets it judges it.
+Justified are,
+for example,
+a measurement of a million names that would run on every push and catch nothing new,
+a test that spends money,
+a program that is Linux only by design.
+An excuse is a reason that no longer holds,
+never held,
+or only says that nobody has done it yet.
+Taking out an entry alone moves the gap,
+so removing an excuse means doing what it put off
+(these examples and this sentence are **written by Claude**).
 
 #### Measure-vs-ask: why a probe is read for the job before it ranks an option (QPJ)
 

@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  What the recorder types, waits for and changes.
  */
 const scenario: Scenario = {
@@ -39,26 +34,23 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat example-crate/Cargo.toml',
+      text: 'bat example-crate/Cargo.toml',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the manifest',
     },
     {
       kind: 'type',
-      text: 'cat example-crate/src/lib.rs',
+      text: 'bat example-crate/src/lib.rs',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the crate source',
     },
     {
@@ -66,8 +58,7 @@ const scenario: Scenario = {
       text: 'head example-crate/Cargo.lock',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the lockfile',
     },
     {
@@ -80,8 +71,7 @@ const scenario: Scenario = {
       label: 'greeting result',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the greeting',
     },
     {
@@ -94,8 +84,7 @@ const scenario: Scenario = {
       label: 'addition result',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the addition',
     },
     {

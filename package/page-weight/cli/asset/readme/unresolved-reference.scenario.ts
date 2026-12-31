@@ -15,11 +15,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Built package entry staged in the invented home by the recorder manifest.
  */
 const PAGE_WEIGHT =
@@ -77,8 +72,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -100,14 +94,17 @@ const scenario: Scenario = {
       label: 'unresolved reference warning',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the report',
       readingPauseMs: 1_500,
     },
     {
       kind: 'type',
       text: 'echo "exit=$?"',
+      inShell: {
+        fish: 'echo "exit=$status"',
+        pwsh: 'echo "exit=$LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',
@@ -115,8 +112,7 @@ const scenario: Scenario = {
       label: 'exit status of the report command',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the exit status',
       readingPauseMs: 1_000,
     },

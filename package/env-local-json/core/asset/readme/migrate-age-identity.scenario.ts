@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented home folder.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Shell start-up that writes a fresh legacy mise age identity before the first
  prompt.
 
@@ -50,8 +45,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -64,8 +58,7 @@ const scenario: Scenario = {
       label: 'mode of the legacy age identity',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the legacy identity mode',
     },
     {
@@ -78,8 +71,7 @@ const scenario: Scenario = {
       label: 'copy message of the migration',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the migration',
     },
     {
@@ -92,8 +84,7 @@ const scenario: Scenario = {
       label: 'mode of both identity files',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the identity modes',
     },
     {
@@ -106,8 +97,7 @@ const scenario: Scenario = {
       label: 'message of a second migration',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the second migration',
       readingPauseMs: 1_500,
     },

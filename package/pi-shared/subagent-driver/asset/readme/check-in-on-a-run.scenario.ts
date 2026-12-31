@@ -13,11 +13,6 @@ import type {
 } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Startup of the invented home's `.bashrc`: exposes the labelled stand-ins and
  the command on `PATH`, and makes the running feed quiet for six minutes.
 
@@ -81,13 +76,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat pi-runs/copy-route-4/feed.jsonl',
+      text: 'bat pi-runs/copy-route-4/feed.jsonl',
     },
     {
       kind: 'waitFor',
@@ -95,8 +89,7 @@ const scenario: Scenario = {
       label: 'running run feed',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the feed',
       readingPauseMs: 500,
     },
@@ -115,8 +108,7 @@ const scenario: Scenario = {
       label: 'process list under the agent',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the check-in',
       readingPauseMs: 2_000,
     },

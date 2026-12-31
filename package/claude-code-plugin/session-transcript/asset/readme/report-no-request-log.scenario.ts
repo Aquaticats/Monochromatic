@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented session file without request log records in the recorded home folder.
  */
 const SESSION_FILE = 'session.jsonl';
@@ -73,13 +68,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: `cat ${SESSION_FILE}`,
+      text: `bat ${SESSION_FILE}`,
     },
     {
       kind: 'waitFor',
@@ -87,8 +81,7 @@ const scenario: Scenario = {
       label: 'shown invented session file',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the session file',
     },
     {
@@ -101,13 +94,16 @@ const scenario: Scenario = {
       label: 'status of a file with no request log',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the report',
     },
     {
       kind: 'type',
       text: 'echo "exit status: $?"',
+      inShell: {
+        fish: 'echo "exit status: $status"',
+        pwsh: 'echo "exit status: $LASTEXITCODE"',
+      },
     },
     {
       kind: 'waitFor',
@@ -115,8 +111,7 @@ const scenario: Scenario = {
       label: 'exit status of a file with no comparable request',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the exit status',
       readingPauseMs: 1_500,
     },

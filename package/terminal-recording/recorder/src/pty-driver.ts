@@ -29,6 +29,7 @@ import {
   waitForExit,
   waitForText,
 } from './pty-waits.ts';
+import { recordedShellOf, } from './recorded-shell.ts';
 import {
   DEFAULT_END_PAUSE_MS,
   DEFAULT_READING_PAUSE_MS,
@@ -114,6 +115,7 @@ export async function driveScenario({
   const state: DriverState = {
     buffer: '',
     searchFrom: 0,
+    promptFrom: 0,
   };
   /**
    Listeners called when the terminal emits output.
@@ -309,6 +311,8 @@ export async function driveScenario({
           }
         }
         if (enter) {
+          state.promptFrom = state.buffer
+            .length;
           writeWhileAlive({
             data: '\r',
             step,
@@ -318,6 +322,9 @@ export async function driveScenario({
         continue;
       }
       if (step.kind === 'key') {
+        if (step.key === 'Enter')
+          state.promptFrom = state.buffer
+            .length;
         writeWhileAlive({
           data: keyBytesOf(step.key,)
             .repeat(step.repeat ?? 1,),
@@ -337,7 +344,7 @@ export async function driveScenario({
         },);
         continue;
       }
-      if (step.kind === 'waitFor') {
+      if ((step.kind === 'waitFor') || (step.kind === 'waitForPrompt')) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- scenario steps run in order; each waits for the previous step's output.
         await waitForText({
           state,
@@ -345,6 +352,8 @@ export async function driveScenario({
           exitHandlers,
           scenario,
           step,
+          text: step.kind === 'waitFor' ? step.text : recordedShellOf(scenario.shell,)
+            .promptText,
           index,
           timeoutMs: step.timeoutMs ?? DEFAULT_STEP_TIMEOUT_MS,
         },);
