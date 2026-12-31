@@ -34,7 +34,10 @@ The option said:
 [`codeql.yml`](../../.github/workflows/codeql.yml) runs every Monday and by hand,
 and no longer on pull requests.
 It uses CodeQL's own default for who counts as an attacker:
-[what comes over the network](https://docs.github.com/en/code-security/reference/code-scanning/workflow-configuration-options#threat-models).
+[what comes over the network][threat-models].
+GitHub's page says that the wider setting only works for Java,
+Kotlin and C#.
+The trial shows that it changes the results for TypeScript and Rust as well.
 
 It does not read tests and what only tests use.
 Claude also left out paused and deprecated packages,
@@ -81,3 +84,5 @@ None was a security hole.
 - One GitHub issue that says how many findings are open,
   which Claude recommended because an issue stays until the work is done.
 - A note at the start of a session.
+
+[threat-models]: https://docs.github.com/en/code-security/how-tos/scan-code-for-vulnerabilities/configure-code-scanning/customizing-your-advanced-setup-for-code-scanning#extending-codeql-coverage-with-threat-models

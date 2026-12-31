@@ -154,25 +154,26 @@ jobs:
         # A branch's findings would stay at GitHub after the branch has gone.
         upload: ${{ github.ref == 'refs/heads/main' && 'always' || 'never' }}
 
+  # Every finding is sorted once, so an open one is new: doc/decision/codeql-runs-once-a-week-and-only-looks-for-real-attackers.md.
   open-findings:
     name: No finding is left open
     needs: [analyze, analyze-rust]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
+      contents: read
       security-events: read
+    env:
+      # This checkout asks for the files only after its fetch, and the action tries no such request again.
+      GIT_HTTP_LOW_SPEED_LIMIT: '0'
     steps:
-    # Every finding was sorted once, so an open one is new. The run stays red until each is repaired or dismissed. This log is
-    # public and the findings are not, so it only says how many there are.
+    - name: Checkout
+      uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      with:
+        persist-credentials: false
+        sparse-checkout: package/monorepo-task/core-exec/src
+
     - name: Count the open findings
-      shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-        FINDINGS: ${{ github.server_url }}/${{ github.repository }}/security/code-scanning?query=is%3Aopen+tool%3ACodeQL
-      run: |
-        count="$(gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?state=open&tool_name=CodeQL&ref=refs/heads/main&per_page=100" --jq '.[].number' | wc --lines)"
-        echo "Open CodeQL findings: $count"
-        if [ "$count" -gt 0 ]; then
-          echo "::error::$count CodeQL finding(s) are open. Repair or dismiss each one: $FINDINGS"
-          exit 1
-        fi
+      run: node package/monorepo-task/core-exec/src/fail-while-a-codeql-finding-is-open.ts
