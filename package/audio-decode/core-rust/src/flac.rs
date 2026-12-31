@@ -29,6 +29,9 @@ mod bits;
 /// and both FLAC checksums.
 #[path = "flac_header.rs"]
 mod header;
+/// Bounded handling of native packets that contain multiple physical FLAC frames.
+#[path = "flac_joined.rs"]
+pub mod joined;
 /// Decode the channel subframes at their encoded precision.
 #[path = "flac_prediction.rs"]
 mod prediction;
@@ -81,6 +84,11 @@ pub struct StreamInfo {
     /// Largest block the stream declares,
     /// in samples per channel.
     max_block: u16,
+    /// Fixed-length blocks use a block number.
+    /// Variable blocks carry a sample number.
+    fixed_blocks: bool,
+    /// A zero count means that the encoder did not know the final duration.
+    total: u64,
 }
 
 /// Resolve the stream once when the container supplies its codec configuration.
@@ -136,6 +144,15 @@ impl StreamInfo {
             channels,
             bits_per_sample,
             max_block,
+            fixed_blocks: min_block == max_block,
+            // The low nibble of the layout word and the next 32 bits form the sample count.
+            total: (u64::from(word & 15) << 32)
+                | u64::from(u32::from_be_bytes([
+                    metadata[14],
+                    metadata[15],
+                    metadata[16],
+                    metadata[17],
+                ])),
         });
     }
 
@@ -153,6 +170,17 @@ impl StreamInfo {
         trim_start: u64,
         trim_end: u64,
     ) -> io::Result<Vec<f32>> {
+        // Normal container packets must contain a single complete frame.
+        let header = self.checked_header(packet)?;
+        return decode_body(packet, header, trim_start, trim_end);
+    }
+
+    /// Validate the layout independently for every frame,
+    /// including those following a seek.
+    fn checked_header(
+        &self,
+        packet: &[u8],
+    ) -> io::Result<FrameHeader> {
         // Only the final block may be shorter than the stream minimum. The demuxer
         // may have supplied just that packet, so enforce the upper bound here.
         let header = frame_header(packet, self.bits_per_sample)?;
@@ -163,8 +191,7 @@ impl StreamInfo {
             // A changed layout requires reopening or a different decoder.
             return Err(bits::invalid("FLAC frame disagrees with its stream layout"));
         }
-        // Independent FLAC frames carry all prediction history inside the packet.
-        return decode_body(packet, header, trim_start, trim_end);
+        return Ok(header);
     }
 }
 
@@ -269,6 +296,22 @@ fn decode_body(
     trim_start: u64,
     trim_end: u64,
 ) -> io::Result<Vec<f32>> {
+    // The single-frame API rejects even a second valid frame.
+    let (samples, bytes) = decode_prefix(packet, header, trim_start, trim_end)?;
+    if bytes != packet.len() {
+        return Err(bits::invalid("FLAC packet has trailing data"));
+    }
+    return Ok(samples);
+}
+
+/// Read a single physical frame and report the exact byte after its checksum.
+/// Calculating the boundary from the subframes avoids scanning for sync inside compressed data.
+fn decode_prefix(
+    packet: &[u8],
+    header: FrameHeader,
+    trim_start: u64,
+    trim_end: u64,
+) -> io::Result<(Vec<f32>, usize)> {
     // Exclude both footer bytes from subframe reads, including on truncated input.
     let footer = packet.len().saturating_sub(size_of::<u16>());
     // `get` checks the full range before returning a borrowed slice.
@@ -276,11 +319,6 @@ fn decode_body(
         // A complete header alone leaves no frame checksum.
         return Err(bits::invalid("FLAC frame checksum is missing"));
     };
-    // The CRC of a frame including the correct footer is zero.
-    if header::crc16(packet) != 0 {
-        // Avoid allocating channel storage for corrupted packets.
-        return Err(bits::invalid("FLAC frame checksum mismatch"));
-    }
     // `usize` is the index type for slices. The header already limited this to 65535.
     let count = header.samples as usize;
     // Widen the channel count to match the slice length.
@@ -305,6 +343,13 @@ fn decode_body(
     }
     // The last subframe ends with zero padding to a byte boundary.
     bits.finish()?;
+    // Two bytes were excluded when constructing the reader. Subtracting unread bytes
+    // therefore includes the physical frame's own footer, even if more frames follow.
+    let frame_bytes = packet.len() - bits.unread_bytes();
+    if header::crc16(&packet[..frame_bytes]) != 0 {
+        // Never treat a zero aggregate remainder as proof of individual frame checksums.
+        return Err(bits::invalid("FLAC frame checksum mismatch"));
+    }
     if header.assignment >= header::LEFT_SIDE {
         // Restore the original stereo channels before converting to floating point.
         restore_stereo(&mut planes, header)?;
@@ -325,7 +370,7 @@ fn decode_body(
         }
     }
     // Hand the interleaved buffer to the caller.
-    return Ok(output);
+    return Ok((output, frame_bytes));
 }
 
 /// Compiled only for test builds,
