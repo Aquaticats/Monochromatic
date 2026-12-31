@@ -51,6 +51,8 @@ const CARGO_MANIFEST_NAME = 'Cargo.toml';
 
  @param isWanted - whether one path under `package/` is read
 
+ @param cwd - the checkout folder whose clean disk is read instead of the commit's blobs
+
  @returns each wanted file, with its text
 
  @example
@@ -62,10 +64,12 @@ export async function packageFilesOf({
   commit,
   runner,
   isWanted,
+  cwd = process.cwd(),
 }: {
   readonly commit: string;
   readonly runner: ProgramRunner;
   readonly isWanted: (path: string,) => boolean;
+  readonly cwd?: string;
 },): Promise<readonly ManifestFile[]> {
   /**
    Every wanted path the commit's tree holds under `package/`.
@@ -94,7 +98,10 @@ export async function packageFilesOf({
       commit,
       paths,
     },)
-    : await textsFromCheckout(paths,);
+    : await textsFromCheckout({
+      paths,
+      cwd,
+    },);
   /**
    The files, paired with the paths the tree listed.
    */
@@ -136,6 +143,8 @@ function isManifestPath(path: string,): boolean {
 
  @param runner - the program every read goes through
 
+ @param cwd - the checkout folder whose clean disk is read instead of the commit's blobs
+
  @returns each workspace and crate manifest, with its text
 
  @example
@@ -146,14 +155,17 @@ function isManifestPath(path: string,): boolean {
 export async function manifestsOf({
   commit,
   runner,
+  cwd,
 }: {
   readonly commit: string;
   readonly runner: ProgramRunner;
+  readonly cwd?: string;
 },): Promise<readonly ManifestFile[]> {
   return await packageFilesOf({
     commit,
     runner,
     isWanted: isManifestPath,
+    ...(cwd === undefined ? {} : { cwd, }),
   },);
 }
 
@@ -189,6 +201,8 @@ export function cargoFoldersOf(manifests: readonly ManifestFile[],): ReadonlySet
 
  @param paths - every path the commit's tree lists
 
+ @param cwd - the checkout folder that holds the files
+
  @returns each file's text by its path, and no entry for a file the disk no longer holds
 
  @example
@@ -196,7 +210,13 @@ export function cargoFoldersOf(manifests: readonly ManifestFile[],): ReadonlySet
  await textsFromCheckout(['package/logger/core/package.json']);
  ```
  */
-async function textsFromCheckout(paths: readonly string[],): Promise<ReadonlyMap<string, string>> {
+async function textsFromCheckout({
+  paths,
+  cwd,
+}: {
+  readonly paths: readonly string[];
+  readonly cwd: string;
+},): Promise<ReadonlyMap<string, string>> {
   /**
    Each file's text, by the path it was read from.
    */
@@ -208,7 +228,7 @@ async function textsFromCheckout(paths: readonly string[],): Promise<ReadonlyMap
         path,
         await readFile(
           join(
-            process.cwd(),
+            cwd,
             path,
           ),
           'utf8',

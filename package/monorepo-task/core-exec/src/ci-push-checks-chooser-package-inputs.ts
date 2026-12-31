@@ -137,6 +137,8 @@ export {
 
  @param namedPackages - the package folders a manual run names, as the workflow's input gives them, or an empty text
 
+ @param cwd - the checkout folder whose clean disk is read instead of the commit's blobs
+
  @returns the testable packages and crates, the browser suites, the file reader, the named checks and packages, the
    folders the Oxlint check lints, and a reader of the root `BUILD`'s changes for each check that reads it by content
 
@@ -151,12 +153,14 @@ export async function packageInputsOf({
   namedChecks,
   manifests,
   namedPackages = '',
+  cwd,
 }: {
   readonly commit: string;
   readonly runner: ProgramRunner;
   readonly namedChecks: string;
   readonly manifests: readonly ManifestFile[];
   readonly namedPackages?: string;
+  readonly cwd?: string;
 },): Promise<{
   readonly testablePackages: TestablePackages;
   readonly browserSuites: TestablePackages;
@@ -192,6 +196,7 @@ export async function packageInputsOf({
     isWanted: function isRead(path: string,): boolean {
       return isPackageTaskFile(path,) || isSuiteTestFile(path,);
     },
+    ...(cwd === undefined ? {} : { cwd, }),
   },)) {
     if (isSuiteTestFile(read.path,)) {
       testTexts.set(
@@ -314,10 +319,10 @@ export async function packageInputsOf({
   /**
    The readers of one file or many files at one commit, which the checks compare ranges by.
    */
-  const {
-    textAt,
-    textsAt,
-  } = commitTextReadersOf({ runner, },);
+  /**
+   The readers of one file and of many files at one commit.
+   */
+  const readers = commitTextReadersOf({ runner, },);
   /**
    The folder of each workspace package by name, which the programs a job runs import some by.
    */
@@ -396,8 +401,7 @@ export async function packageInputsOf({
       },
     },),
     testablePackages,
-    textAt,
-    textsAt,
+    ...readers,
     buildTextOf,
     fixedJobFilesReaders: fixedCheckJobFilesReadersOf(commitReading,),
     jobFilesReaders: jobFilesReadersOf({
@@ -417,7 +421,7 @@ export async function packageInputsOf({
       testable: testablePackages,
       folders: [...buildFiles.keys(),],
       ...commitReading,
-      textAt,
+      textAt: readers.textAt,
     },),
     namedChecks: listedFoldersOf({ packages: namedChecks, },),
     namedPackages: listedFoldersOf({ packages: namedPackages, },),

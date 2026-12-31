@@ -23,6 +23,7 @@ import {
 import { run, } from "./land-a-branch-running-a-program.ts";
 import type { QuickChecksRunner, } from './land-a-branch-red-findings-on-main.ts';
 import { runChecks, } from './land-a-branch-running-the-checks.ts';
+import { otherPackagesReachedLineOf, } from './packages-beyond-a-branch-change.ts';
 
 /**
  What lands one branch.
@@ -286,6 +287,15 @@ export async function landBranch({
     }
     else report('main moved with doc pages only; checks not run again',);
   }
+  /**
+   The line naming the other packages whose tests the branch reaches, or an empty string when it reaches none.
+   */
+  const reachedLine = await otherPackagesReachedLineOf({
+    worktree,
+    branch,
+    environment,
+  },);
+  if (reachedLine !== '') report(reachedLine,);
   //endregion
   //region 6. Merge into main and wait for origin/main
   /**

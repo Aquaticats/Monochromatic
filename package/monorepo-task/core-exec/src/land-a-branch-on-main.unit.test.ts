@@ -408,6 +408,30 @@ await describe({
       },
     },),
     it({
+      name: 'prints one line naming the other packages whose tests the branch reaches and the command that tests them',
+      fn: async () => {
+        await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-reach-',),);
+        const fixture = await layOutLanding({ path: folder.path, branch: 'feature', },);
+        await commitFile({ root: fixture.main, path: 'package/b/core/Cargo.toml', content: '[package]\nname = "b-crate"\n', message: 'b manifest', environment: fixture.environment, },);
+        await commitFile({
+          root: fixture.main,
+          path: 'package/b/core/BUILD',
+          content: 'adhoc_tool(\n    name="test",\n    runnable="//:cargo",\n    args=["nextest", "run"],\n    workspace_invalidation_sources=["../../a/core/src/lib.rs"],\n)\n',
+          message: 'b build',
+          environment: fixture.environment,
+        },);
+        await gitStep({ cwd: fixture.main, args: ['push', '--quiet', 'origin', 'main',], environment: fixture.environment, },);
+        await commitFile({ root: fixture.worktree, path: 'package/a/core/src/lib.rs', content: 'pub fn a() {}\n', message: 'a source', environment: fixture.environment, },);
+        const calls: string[] = [];
+        const result = await runLanding({ fixture, quickChecks: greenChecks({ calls, },), },);
+        expect(result.status,).toBe(0,);
+        expectLanded({ lines: result.lines, },);
+        expect(result.lines,).toContain(
+          'other packages reached: package/b/core (rust-tests); gh workflow run push-checks.yml --ref feature --field checks=\'rust-tests\' --field packages=\'package/b/core\'',
+        );
+      },
+    },),
+    it({
       name: 'takes Git answers from standard output when Git writes a notice to standard error',
       fn: async () => {
         await using folder = await mkdtempDisposable(join(scratchRoot(), 'land-a-branch-notice-',),);

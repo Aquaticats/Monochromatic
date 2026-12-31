@@ -8,6 +8,13 @@
  */
 
 export { runLandingCommand, } from './land-a-branch-on-main.ts';
+export {
+  otherPackagesReachedOf,
+} from './ci-push-checks-other-packages-reached.ts';
+export {
+  lineOfOtherPackages,
+  otherPackagesReachedLineOf,
+} from './packages-beyond-a-branch-change.ts';
 export type {
   QuickChecksOutcome,
   QuickChecksRunner,
