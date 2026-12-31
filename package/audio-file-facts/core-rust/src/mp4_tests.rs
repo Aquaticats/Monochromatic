@@ -402,10 +402,15 @@ fn the_range_reader_skips_large_padding_and_returns_io_errors() {
     };
     let result = read(&mut input, None).expect("read movie without padding");
     assert_eq!(result.duration_secs, Some(1.2));
+    // The reader skips both free space and the brand payload. The remaining
+    // budget pays for exactly the first header on the second probe.
+    assert_eq!(input.left, brand().len() - HEAD);
+    input.rewind().expect("position at ftyp for a second probe");
     assert_eq!(
         read(&mut input, None).expect_err("cancelled").kind(),
         ErrorKind::WouldBlock
     );
+    assert_eq!(input.left, 0);
     for bad in [
         b"".as_slice(),
         &bytes[..HEAD - 1],
