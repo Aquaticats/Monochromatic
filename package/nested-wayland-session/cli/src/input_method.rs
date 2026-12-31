@@ -240,9 +240,19 @@ pub fn start(
 ) -> Result<InputMethodSession> {
     match choice.launch {
         InputMethodLaunch::Fcitx5 => {
+            // What: The private XDG_RUNTIME_DIR is fcitx's own, so the nested socket is named by
+            //       its absolute path; libwayland-client accepts an absolute WAYLAND_DISPLAY.
+            // Why: A relative socket name resolves under fcitx's private runtime directory and
+            //      would not find the compositor's Wayland socket.
+            let runtime_directory = std::env::var_os("XDG_RUNTIME_DIR")
+                .map(std::path::PathBuf::from)
+                .context(
+                    "XDG_RUNTIME_DIR is not set; the fcitx Wayland display needs its socket path",
+                )?;
+            let display_path = runtime_directory.join(socket_name);
             let mut command = Command::new(&programs.fcitx);
             configure_private_environment(&mut command, &environment, Some(bus.address()));
-            command.env("WAYLAND_DISPLAY", socket_name);
+            command.env("WAYLAND_DISPLAY", &display_path);
             let fcitx = command.spawn().with_context(|| {
                 return format!(
                     "starting {} (the Fcitx 5 entry) failed",
