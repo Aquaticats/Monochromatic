@@ -212,7 +212,10 @@ export {
   type HostPlaces,
   type HostPlacesAnswer,
 } from './host-places.ts';
-export { defaultHostPlaces, } from './host-places-default.ts';
+export {
+  defaultHostPlaces,
+  hostPlacesOfChain,
+} from './host-places-default.ts';
 export { machineNameOfHost, } from './host-places-facts.ts';
 export {
   imageExclusions,
