@@ -19,12 +19,6 @@ Run `build-css` on an entry stylesheet and read the bundle it writes:
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 
-Known issue:
-the line that starts with `logger file sink:` is an internal notice.
-It appears at each successful build in a folder with no `node_modules` in it or above it,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 Imports from a package through its `exports` map keep their layer condition
 and expand mixins:
 

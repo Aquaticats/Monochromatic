@@ -26,12 +26,6 @@ from the allowed `10.0.0.0/8` and `2001:db8::/126`:
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
-**Known issue**:
-the line that starts with `logger file sink:` is an internal notice.
-It appears in a folder with no `node_modules` in it or above it,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 `head allowed.txt disallowed.txt` shows both files;
 `wg-allowedips` subtracts the disallowed `192.0.2.128/25` from the allowed `192.0.2.0/24`;
 because loopback is not covered,
@@ -45,9 +39,6 @@ it warns on standard error and still prints the value:
 <img src="asset/readme/uncovered-loopback-animated-light.svg" width="1124" height="332" alt="Terminal recording: head shows allowed.txt with 192.0.2.0/24 and disallowed.txt with 192.0.2.128/25, then wg-allowedips prints 192.0.2.0/25 and warns that 127.0.0.0/8 and ::1/128 are uncovered.">
 </picture>
 </a>
-
-The same `logger file sink:` notice appears in this recording
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
 `head allowed.txt` shows the mistyped address;
 it is refused before any DNS lookup:

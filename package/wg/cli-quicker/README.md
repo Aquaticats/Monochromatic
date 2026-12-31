@@ -30,10 +30,8 @@ and ends with the exact key to change that (`ExemptMark = 100`),
 so a person can read it and act on it.
 
 Known issues:
-the lines that start with `logger file sink:` are an internal notice
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-The `logger internal error: file sink batch append failed: EACCES` line
-and the indented lines after the logger lines are two more defects
+the `logger internal error: file sink batch append failed: EACCES` line
+and the indented lines after the logger lines
 ([issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184),
 [issue 7185](https://github.com/Aquaticats/Monochromatic/issues/7185)).
 
@@ -48,9 +46,8 @@ Take the tunnel down again:
 </picture>
 </a>
 
-The same logger notice and error lines appear on `up` and on `down`
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174),
-[issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184),
+The same error lines appear on `up` and on `down`
+([issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184),
 [issue 7185](https://github.com/Aquaticats/Monochromatic/issues/7185)).
 
 A mistyped interface name is refused before anything runs:
