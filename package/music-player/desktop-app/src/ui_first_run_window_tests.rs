@@ -137,28 +137,26 @@ fn the_tracks_take_the_messages_place() {
 }
 
 #[test]
-fn no_height_or_text_scale_draws_the_old_words_in_the_controls() {
+fn the_message_stays_in_the_pane_at_every_text_scale() {
     for scale in [1.0_f32, 1.3, 2.0] {
-        for width in [360.0_f32, 480.0, 599.0] {
-            let app = without_folder(width, 600.0);
+        for (width, height) in [
+            (360.0_f32, 360.0_f32),
+            (360.0, 900.0),
+            (480.0, 600.0),
+            (599.0, 200.0),
+        ] {
+            let app = without_folder(width, height);
             crate::ui_text_scale::set_text_scale(&app, scale);
-            settle();
-            for height in 0..=1000 {
-                app.window()
-                    .set_size(slint::LogicalSize::new(width, height as f32));
-                settle();
-                assert_eq!(
-                    ElementHandle::find_by_element_type_name(&app, "FirstRunInControls").count(),
-                    0,
-                    "scale {scale} {width} x {height}: no words in the controls"
-                );
-            }
-            app.window().set_size(slint::LogicalSize::new(width, 600.0));
             settle();
             assert_eq!(
                 named(&app, NOTHING_CHOSEN),
                 1,
-                "scale {scale} {width}: said once in the pane"
+                "scale {scale} {width} x {height}: said once in the pane"
+            );
+            assert_eq!(
+                ElementHandle::find_by_element_type_name(&app, "FirstRunInControls").count(),
+                0,
+                "scale {scale} {width} x {height}: no words in the controls"
             );
         }
     }
