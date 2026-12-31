@@ -111,7 +111,10 @@ fn second_packet_granule_can_crop_the_start_or_add_a_positive_offset() {
         source.seek_seconds(0.0).expect("crop-aware rewind");
         assert_eq!(drain(&mut source), expected[skip..]);
         let wanted = expected.len() - skip;
-        assert_eq!(source.duration_secs(), wanted as f64 / f64::from(source.rate()));
+        assert_eq!(
+            source.duration_secs(),
+            wanted as f64 / f64::from(source.rate())
+        );
     }
 }
 
@@ -154,10 +157,14 @@ fn late_seeks_retain_the_continued_packet_prefix_and_its_predecessor() {
     let mut seek = open(Cursor::new(&data), Access::Complete);
     for frame in [time - 2 * frames + 1, time * 3 / 4, time / 3] {
         let before = seek.pages.bytes_read;
-        seek.seek_seconds(frame as f64 / f64::from(seek.rate())).expect("jump");
+        seek.seek_seconds(frame as f64 / f64::from(seek.rate()))
+            .expect("jump");
         let chunk = seek.next_chunk().expect("after jump");
         assert!(!chunk.is_empty());
-        assert_eq!(chunk, expected[frame as usize..frame as usize + chunk.len()]);
+        assert_eq!(
+            chunk,
+            expected[frame as usize..frame as usize + chunk.len()]
+        );
         assert!(seek.pages.bytes_read - before < data.len() as u64 / 2);
     }
 }
@@ -177,7 +184,9 @@ fn a_bad_late_header_chain_or_page_returns_the_input_at_its_original_offset() {
     for bytes in [malformed, broken_crc, chained, missing.output] {
         let prefix = b"prefix";
         let mut input = Cursor::new([prefix.as_slice(), &bytes].concat());
-        input.seek(SeekFrom::Start(prefix.len() as u64)).expect("prefix");
+        input
+            .seek(SeekFrom::Start(prefix.len() as u64))
+            .expect("prefix");
         let Opened::Other(returned) = Opened::open(input, Access::Complete).expect("probe") else {
             panic!("unsupported Ogg input was claimed");
         };
