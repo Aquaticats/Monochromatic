@@ -2518,6 +2518,8 @@ jobs:
 # The Android app's Gradle build cache: the Rust codegen tasks and the other cacheable tasks store their outputs here,
 # named by Gradle's cache key, and the key is the family, the runner and a digest of the entry names the build leaves
 # (doc/decision/ci-caching.md, "Android app Gradle build cache"). The restore prefix takes the newest entry of this runner.
+# Each leg that keeps results has a family of its own, which the check chooser names (ANDROID_APP_GRADLE_FAMILIES in
+# ci-push-checks-android-app-shards.ts); one whose family is still empty starts from the unit tests' leg's.
       - name: Restore the Gradle build cache
         id: gradle-build-cache-restore
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-android-app-runs == 'true' }}
@@ -2525,8 +2527,9 @@ jobs:
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: music-player-gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-
+          key: ${{ matrix.gradleFamily }}-${{ runner.os }}-${{ runner.arch }}-
           restore-keys: |
+            ${{ matrix.gradleFamily }}-${{ runner.os }}-${{ runner.arch }}-
             music-player-gradle-build-v1-${{ runner.os }}-${{ runner.arch }}-
       - name: Set up node and Pants
         uses: ./.github/actions/pants-setup
@@ -2611,14 +2614,14 @@ jobs:
         # step, and the step that states the failure would be missing.
         timeout-minutes: 35
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-checks.ts
-# Only a run of main saves, and only the leg whose tasks fill the folder with both Rust codegen entries: the leg that
-# runs test.unit.app. The key step leaves the entries this build loaded or stored, and the save step runs only when the
-# folder differs from the restored entry.
+# Only a run of main saves, and each leg that keeps results saves its own family. The key step leaves the entries this
+# build loaded or stored, and the save step runs only when the folder differs from the restored entry.
       - name: Keep the Gradle build cache entries this build used and name its key
         id: gradle-build-cache-key
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.savesGradleBuildCache == true && needs.choose-checks.outputs.check-music-player-android-app-runs == 'true' && steps.music-player-android-app.outcome == 'success' }}
         continue-on-error: true
         env:
+          GRADLE_FAMILY: ${{ matrix.gradleFamily }}
           RESTORED_KEY: ${{ steps.gradle-build-cache-restore.outputs.cache-matched-key }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-android-app-gradle-build-cache.ts
       - name: Save the Gradle build cache

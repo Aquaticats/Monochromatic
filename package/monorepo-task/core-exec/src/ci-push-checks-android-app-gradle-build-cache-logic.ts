@@ -27,11 +27,6 @@ import {
 //region Names and paths
 
 /**
- The fixed first part of the cache key, which names the family in `doc/decision/ci-caching.md`.
- */
-export const GRADLE_BUILD_CACHE_KEY_FAMILY: string = 'music-player-gradle-build-v1';
-
-/**
  What the local cache folder is called below the Gradle user home's `caches` folder.
  */
 const GRADLE_BUILD_CACHE_FOLDER: string = 'build-cache-1';
@@ -196,6 +191,8 @@ export function gradleBuildCacheDigestOf({ fileNames, }: {
 /**
  The GitHub Actions cache key of the Android app's Gradle build cache for one runner and one set of entry files.
 
+ @param family - the first part of the key, which names the family in `doc/decision/ci-caching.md`
+
  @param os - the runner's operating system as `runner.os` writes it
 
  @param arch - the runner's architecture as `runner.arch` writes it
@@ -204,26 +201,28 @@ export function gradleBuildCacheDigestOf({ fileNames, }: {
 
  @returns the key: the family, the runner and the digest of the sorted names
 
- @throws {@link Error} When the runner's system or architecture is empty
+ @throws {@link Error} When the family or the runner's system or architecture is empty
 
  @example
  ```ts
- gradleBuildCacheKeyOf({ os: 'Linux', arch: 'X64', fileNames: ['a'] });
+ gradleBuildCacheKeyOf({ family: 'music-player-gradle-lint-v1', os: 'Linux', arch: 'X64', fileNames: ['a'] });
  ```
  */
 export function gradleBuildCacheKeyOf({
+  family,
   os,
   arch,
   fileNames,
 }: {
+  readonly family: string;
   readonly os: string;
   readonly arch: string;
   readonly fileNames: readonly string[];
 },): string {
-  if ((os === '') || (arch === '')) {
-    throw new Error('The runner system and architecture are both needed in the Gradle build cache key.',);
+  if ([family, os, arch,].includes('',)) {
+    throw new Error('The cache family, the runner system and the architecture are all needed in the Gradle build cache key.',);
   }
-  return `${GRADLE_BUILD_CACHE_KEY_FAMILY}-${os}-${arch}-${gradleBuildCacheDigestOf({ fileNames, },)}`;
+  return `${family}-${os}-${arch}-${gradleBuildCacheDigestOf({ fileNames, },)}`;
 }
 
 //endregion The cache key
