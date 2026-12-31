@@ -49,6 +49,12 @@ pub(super) enum Decoder {
         bits: u32,
     },
     Ima,
+    ALaw,
+    MuLaw,
+    Flac {
+        depth: u8,
+        rate: u32,
+    },
     Alac(Box<alac::Decoder>),
     Aac(Box<aac::Decoder>),
 }
@@ -97,6 +103,14 @@ impl Format {
                     && u64::from(format.bytes) * u64::from(pcm::PACKET_FRAMES)
                         <= crate::mp4_playback::PACKET_LIMIT as u64
             }
+            b"alaw" | b"ulaw" => {
+                format.frames == 1
+                    && format.bytes == width
+                    && matches!(format.bits, 0 | 8)
+                    && u64::from(width) * u64::from(pcm::PACKET_FRAMES)
+                        <= crate::mp4_playback::PACKET_LIMIT as u64
+            }
+            b"flac" => format.bytes == 0 && channels <= 8,
             b"ima4" => channels <= 2 && format.frames == 64 && format.bytes == 34 * width,
             b"alac" | b"aac " => format.frames != 0 && format.bytes == 0,
             _ => false,
@@ -116,28 +130,50 @@ impl Format {
         };
     }
 
-    /// Open the decoder with the validated descriptor and cookie exactly once.
-    pub fn open(
+    /// A format-only read needs no audio decoder,
+    /// transform history or packet sizes.
+    pub fn details(
         &self,
         cookie: &[u8],
+        first_frame: &[u8],
         total: u64,
-    ) -> io::Result<(Details, Decoder)> {
-        let (codec, precision, decoder) = match &self.tag {
-            b"lpcm" => (
-                "PCM",
-                Some(self.bits),
-                Decoder::Pcm {
-                    little: self.flags & 2 != 0,
-                    float: self.flags & 1 != 0,
-                    bits: self.bits,
-                },
-            ),
-            b"ima4" => ("IMA ADPCM", Some(4), Decoder::Ima),
-            b"alac" => {
-                let alac = alac::Decoder::open(cookie)?;
-                if alac.rate() != self.rate || alac.channels() != self.channels {
-                    return Err(invalid("CAF ALAC cookie disagrees with the stream"));
+    ) -> io::Result<Details> {
+        let (codec, precision) = match &self.tag {
+            b"lpcm" => ("PCM", Some(self.bits)),
+            b"alaw" => ("A-law", Some(8)),
+            b"ulaw" => ("µ-law", Some(8)),
+            b"ima4" => ("IMA ADPCM", Some(4)),
+            b"aac " => ("AAC", None),
+            b"flac" => {
+                // Apple's FLAC cookie starts with a version, dfLa, then a
+                // STREAMINFO block. FFmpeg can also omit the cookie entirely
+                // when the frame itself supplies an explicit bit depth.
+                let fallback = if cookie.is_empty() {
+                    0
+                } else {
+                    if cookie.len() < 50
+                        || cookie[0] != 0
+                        || &cookie[4..8] != b"dfLa"
+                        || cookie[8] != 0
+                        || word(cookie, 12) & 0x7fff_ffff != 34
+                    {
+                        return Err(invalid("invalid CAF FLAC configuration"));
+                    }
+                    let info = crate::flac::StreamInfo::read(&cookie[16..50])?;
+                    if info.sample_rate != self.rate || info.channels != self.channels {
+                        return Err(invalid("CAF FLAC STREAMINFO differs from its description"));
+                    }
+                    info.bits_per_sample
+                };
+                let header = crate::flac::frame_header(first_frame, fallback)?;
+                if u16::from(header.channels) != self.channels
+                    || !matches!(header.sample_rate, 0) && header.sample_rate != self.rate
+                {
+                    return Err(invalid("CAF FLAC frame has a different layout"));
                 }
+                ("FLAC", Some(u32::from(header.bits_per_sample)))
+            }
+            b"alac" => {
                 // The legacy cookie adds a 12-byte frma atom and an alac full atom.
                 let config = if cookie.get(4..8) == Some(b"frma") {
                     24
@@ -152,11 +188,45 @@ impl Format {
                 if word(cookie, config) != self.frames {
                     return Err(invalid("CAF ALAC frame length mismatch"));
                 }
-                (
-                    "ALAC",
-                    Some(u32::from(depth)),
-                    Decoder::Alac(Box::new(alac)),
-                )
+                ("ALAC", Some(u32::from(depth)))
+            }
+            _ => return Err(invalid("unsupported CAF codec")),
+        };
+        return Ok(Details {
+            codec,
+            rate: self.rate,
+            channels: self.channels,
+            bits_per_sample: precision,
+            is_float: self.tag == *b"lpcm" && self.flags & 1 != 0,
+            duration_secs: total as f64 / f64::from(self.rate),
+        });
+    }
+
+    /// Construct only the decoder selected for playback.
+    pub fn open(
+        &self,
+        cookie: &[u8],
+        details: &Details,
+    ) -> io::Result<Decoder> {
+        return match &self.tag {
+            b"lpcm" => Ok(Decoder::Pcm {
+                little: self.flags & 2 != 0,
+                float: self.flags & 1 != 0,
+                bits: self.bits,
+            }),
+            b"alaw" => Ok(Decoder::ALaw),
+            b"ulaw" => Ok(Decoder::MuLaw),
+            b"ima4" => Ok(Decoder::Ima),
+            b"flac" => Ok(Decoder::Flac {
+                depth: details.bits_per_sample.expect("checked FLAC depth") as u8,
+                rate: self.rate,
+            }),
+            b"alac" => {
+                let alac = alac::Decoder::open(cookie)?;
+                if alac.rate() != self.rate || alac.channels() != self.channels {
+                    return Err(invalid("CAF ALAC cookie disagrees with the stream"));
+                }
+                Ok(Decoder::Alac(Box::new(alac)))
             }
             b"aac " => {
                 let config = mp4::aac_descriptor(cookie)?
@@ -168,21 +238,10 @@ impl Format {
                 {
                     return Err(invalid("CAF AAC configuration disagrees with the stream"));
                 }
-                ("AAC", None, Decoder::Aac(Box::new(decoder)))
+                Ok(Decoder::Aac(Box::new(decoder)))
             }
-            _ => return Err(invalid("unsupported CAF codec")),
+            _ => Err(invalid("unsupported CAF codec")),
         };
-        return Ok((
-            Details {
-                codec,
-                rate: self.rate,
-                channels: self.channels,
-                bits_per_sample: precision,
-                is_float: self.tag == *b"lpcm" && self.flags & 1 != 0,
-                duration_secs: total as f64 / f64::from(self.rate),
-            },
-            decoder,
-        ));
     }
 }
 
@@ -194,6 +253,20 @@ impl Decoder {
         channels: u16,
     ) -> io::Result<Vec<f32>> {
         return match self {
+            Self::ALaw => Ok(pcm::alaw(data)),
+            Self::MuLaw => Ok(pcm::mulaw(data)),
+            Self::Flac {
+                depth,
+                rate,
+            } => {
+                let header = crate::flac::frame_header(data, *depth)?;
+                if u16::from(header.channels) != channels
+                    || (header.sample_rate != 0 && header.sample_rate != *rate)
+                {
+                    return Err(invalid("CAF FLAC format changed between packets"));
+                }
+                crate::flac::decode_frame(data, *depth)
+            }
             Self::Ima => wave::quicktime(data, channels),
             Self::Alac(decoder) => decoder.decode(data),
             Self::Aac(decoder) => decoder.decode(data, 0, 0),

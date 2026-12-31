@@ -63,7 +63,8 @@ fn declined(error: &io::Error) -> bool {
     );
 }
 
-/// Inspect the packet table without reading or decoding audio.
+/// Read the fixed packet counts without decoding or parsing the seek index.
+/// FLAC may require the first frame header.
 /// Leave the source at the original position.
 ///
 /// # Errors
@@ -71,10 +72,10 @@ fn declined(error: &io::Error) -> bool {
 /// Returns failures from accessing or restoring the file.
 pub fn details(input: &mut (impl Read + Seek)) -> io::Result<Option<Details>> {
     let start = input.stream_position()?;
-    let result = header::read(input, start, true);
+    let result = header::inspect(input, start);
     input.seek(SeekFrom::Start(start))?;
     return match result {
-        Ok(parsed) => Ok(Some(parsed.details)),
+        Ok(parsed) => Ok(Some(parsed)),
         Err(error) if declined(&error) => Ok(None),
         Err(error) => Err(error),
     };
@@ -161,7 +162,7 @@ impl<R: Read + Seek> Playback<R> {
         }
         while self.next < self.header.total {
             let start = self.next;
-            let (offset, length) = self.header.packet(start)?;
+            let (offset, length, frames) = self.header.packet(start)?;
             if self.retry {
                 self.input.seek(SeekFrom::Start(offset))?;
             }
@@ -170,9 +171,12 @@ impl<R: Read + Seek> Playback<R> {
             self.input.read_exact(&mut self.data)?;
             let channels = self.channels();
             let mut samples = self.header.decoder.decode(&self.data, channels)?;
-            let valid = self.header.block.min(self.header.total - start);
+            let valid = frames.min(self.header.total - start);
             let width = usize::from(channels);
-            if samples.len() / width < valid as usize {
+            if samples.len() / width < valid as usize
+                || (matches!(self.header.decoder, format::Decoder::Flac { .. })
+                    && samples.len() / width != frames as usize)
+            {
                 return Err(invalid("short CAF audio packet"));
             }
             self.next += valid;
@@ -211,11 +215,11 @@ impl<R: Read + Seek> Playback<R> {
             .min(self.header.total);
         let mut start = wanted;
         if wanted < self.header.total {
-            start -= start % self.header.block;
+            start = self.header.anchor(start);
             if matches!(self.header.decoder, format::Decoder::Aac(_)) {
                 start = start.saturating_sub(self.header.block);
             }
-            let (offset, _) = self.header.packet(start)?;
+            let (offset, _, _) = self.header.packet(start)?;
             self.retry = true;
             self.input.seek(SeekFrom::Start(offset))?;
         }
