@@ -31,44 +31,11 @@ use serde_json::{
     Value,
 };
 
-/// Import explicit-mode file opening for the append-only record.
-/// What:
-///  `OpenOptions` creates or appends the file and `OpenOptionsExt::mode` states its mode.
-/// Why:
-///  A fixture record is private to its test and never depends on the process umask.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// fs.openSync(path, 'a', 0o600);
-/// ```
-use std::fs::OpenOptions;
-/// Import the `Write` trait that gives a file handle its writing methods.
-///
-/// What:
-///     `Write` is the trait with a byte sink's writing methods;
-///     its sibling `BufWriter` would buffer the lines instead of writing each at once.
-/// Why:
-///     each recorded invocation is written to the record file as one whole line.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// fs.appendFileSync(recordPath, `${line}\n`);
-/// ```
-use std::io::Write;
-/// Import the trait that sets a file's mode when opening it.
-///
-/// What:
-///     `OpenOptionsExt` adds `mode` to the open options on Unix;
-///     its sibling `set_permissions` would set the mode only after the file exists.
-/// Why:
-///     the record file the stand-in appends is created owner-only the way the captures show.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// appendFileSync(recordPath, line, { mode: 0o600 });
-/// ```
-use std::os::unix::fs::OpenOptionsExt;
-
+/// Import the shared stand-in call recorder and invoked name reader.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::{
+    append_record_line_owner_only,
+    invoked_program_name,
+};
 /// Import path handling for the record path and the invoked program name.
 /// What:
 ///  `Path` borrows a filesystem path and extracts its final component.
@@ -103,14 +70,6 @@ use std::process::ExitCode;
 /// ```
 const RECORD_VARIABLE: &str = "GUEST_CHECK_HOME_RECORD";
 
-/// The mode of the append-only record file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const RECORD_MODE = 0o600;
-/// ```
-const RECORD_MODE: u32 = 0o600;
-
 /// The variable a check-home store control sets so the recipe step also writes the machine folders.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,48 +77,6 @@ const RECORD_MODE: u32 = 0o600;
 /// const WRITE_MACHINE_STORE_VARIABLE = 'GUEST_CHECK_HOME_WRITE_MACHINE_STORE';
 /// ```
 const WRITE_MACHINE_STORE_VARIABLE: &str = "GUEST_CHECK_HOME_WRITE_MACHINE_STORE";
-
-/// Answer the name this stand-in was invoked under.
-/// What:
-///  `program_name` reads the executable path from argv zero and takes its final component.
-/// Why:
-///  One binary serves every symlinked program name a guest driver searches for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// path.basename(process.argv[1] ?? '');
-/// ```
-fn program_name() -> String {
-    // Read the first argument word without changing the process arguments.
-    // Why: The symlink name is the runnable role the driver started.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const argv = std::env::args().collect();
-    // ```
-    let mut arguments = std::env::args();
-    // Take argv zero and leave its absence as empty text.
-    // Why: A missing argv zero names no program.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const first = args[0] ?? '';
-    // ```
-    let Some(first_word) = arguments.next() else {
-        return String::new();
-    };
-    // Ask the path type for the final component as text.
-    // Why: A symlink invoked through PATH reports the name the driver used.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return path.basename(first);
-    // ```
-    return match Path::new(first_word.as_str()).file_name() {
-        Some(name) => name.to_string_lossy().into_owned(),
-        None => String::new(),
-    };
-}
 
 /// Build one JSON value from every named field.
 /// What:
@@ -322,7 +239,7 @@ fn record_invocation() -> Result<(), String> {
     // ```ts
     // const program = basename(process.argv[1] ?? '');
     // ```
-    let invoked_name: String = program_name();
+    let invoked_name: String = invoked_program_name();
     // Let the store-writing control make the recipe step's machine folders.
     // Why: The check-home tests read where those folders landed.
     //
@@ -360,30 +277,10 @@ fn record_invocation() -> Result<(), String> {
     // ```ts
     // const line = JSON.stringify(record);
     // ```
-    let line: String = serde_json::to_string(&Value::Object(record))
-        .map_err(|serialize_error| return serialize_error.to_string())?;
-    // Open the record file for appending with its stated private mode.
-    // Why: The test owns this file and the mode never depends on the umask.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const handle = fs.openSync(recordPath, 'a', 0o600);
-    // ```
-    let mut record_file = OpenOptions::new()
-        .append(true)
-        .create(true)
-        .mode(RECORD_MODE)
-        .open(Path::new(record_path.as_os_str()))
-        .map_err(|open_error| return open_error.to_string())?;
-    // Append the record line with its newline.
-    // Why: Each invocation is one line the test parses on its own.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // fs.writeSync(handle, line + '\n');
-    // ```
-    writeln!(record_file, "{line}").map_err(|write_error| return write_error.to_string())?;
-    return Ok(());
+    return append_record_line_owner_only(
+        Path::new(record_path.as_os_str()),
+        &Value::Object(record),
+    );
 }
 
 /// Run the inert stand-in and end with its status.

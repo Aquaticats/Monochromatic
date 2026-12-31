@@ -12,20 +12,26 @@
 //! // standin.mjs: record JSON call, look up standin.json answer, exit
 //! ```
 
-/// Import the serde derive that writes each recorded call as JSON.
-///
+/// Import the shared stand-in call recorder,
+/// answer reader and stream writer.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::{
+    case_directory,
+    invoked_program_name,
+    record_program_call,
+    text_at,
+    write_stream,
+};
 /// What:
-///     `Serialize` derives the JSON writer for a record type;
-///     its sibling `Deserialize` reads JSON,
-///     which the stand-in does not need for its call records.
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
 /// Why:
-///     each recorded call is written to the call log as one JSON line.
+///  Stand-in configs index pushed,
+///  pulled and log files by their last component as Node spells it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// JSON.stringify(call);
+/// import { posix } from 'node:path'; posix.basename(path);
 /// ```
-use serde::Serialize;
+use monochromatic_fs_path::basename;
 /// Import the parsed JSON value the scripted answers are read into.
 ///
 /// What:
@@ -39,24 +45,8 @@ use serde::Serialize;
 /// JSON.parse(readFileSync(answersPath, 'utf8'));
 /// ```
 use serde_json::Value;
-/// Import the filesystem calls the stand-in makes for its state and answers.
-///
-/// What:
-///     `OpenOptions` opens the call log with create and append flags,
-///     `read_to_string` reads a whole text file,
-///     `set_permissions` sets permission bits,
-///     and `write` writes a whole new file;
-///     their sibling `fs::write` would overwrite the call log on every call.
-/// Why:
-///     the stand-in appends its call log,
-///     reads its answers and writes owner-only files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { appendFileSync, chmodSync, readFileSync, writeFileSync } from 'node:fs';
-/// ```
+/// Import the filesystem calls that read the config and write a copied file.
 use std::fs::{
-    OpenOptions,
     read_to_string,
     set_permissions,
     write,
@@ -117,44 +107,6 @@ use std::path::{
 /// ```
 use std::process::exit;
 
-/// What:
-/// One recorded program call in `standin-calls.jsonl`.
-/// Why:
-/// Tests compare exact program names and argument arrays in order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { program, args };
-/// ```
-#[derive(Serialize)]
-struct CallRecord<'args> {
-    /// The program name the invocation used.
-    program: &'args str,
-    /// The complete argument array after the program name.
-    args: &'args [String],
-}
-
-/// Read one optional string member from a JSON object.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// typeof value === 'object' && typeof value[key] === 'string' ? value[key] : undefined;
-/// ```
-fn text_at<'value>(
-    value: Option<&'value Value>,
-    key: &str,
-) -> Option<&'value str> {
-    // Borrow the named object member when it is a string.
-    // Why: Optional stand-in behaviors appear only when a string is present.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return value?.[key] ?? undefined;
-    // ```
-    let object: &Value = value?;
-    return object.get(key).and_then(Value::as_str);
-}
-
 /// Read one named status from a JSON status map.
 ///
 /// In TS you'd write (pseudocode):
@@ -177,29 +129,6 @@ fn status_by(
     return i32::try_from(code).ok();
 }
 
-/// Write one borrowed string to standard output or standard error.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.stdout.write(text);
-/// ```
-fn write_stream(
-    stream: &mut dyn Write,
-    text: Option<&str>,
-) {
-    // Write and flush an optional stream text.
-    // Why: A configured output must land before the process exits.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (text !== undefined) process.stdout.write(text);
-    // ```
-    if let Some(value) = text {
-        let _written = stream.write_all(value.as_bytes());
-        let _flushed = stream.flush();
-    }
-}
-
 /// Write one file with explicit mode `0644`.
 ///
 /// In TS you'd write (pseudocode):
@@ -219,64 +148,6 @@ fn write_file_with_mode(
     // ```
     let _written = write(path, content);
     let _mode = set_permissions(path, std::fs::Permissions::from_mode(0o644));
-}
-
-/// Append one call record to the case's calls file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// appendFileSync(join(caseDir, 'standin-calls.jsonl'), JSON.stringify({ program, args }) + '\n');
-/// ```
-fn record_call(
-    case_dir: &Path,
-    program: &str,
-    argument_words: &[String],
-) {
-    // Serialize the call and append one line to the shared calls log.
-    // Why: Tests read the ordered invocations after the driver returns.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // appendFileSync(callsPath, JSON.stringify({ program, args }) + '\n');
-    // ```
-    let record = CallRecord {
-        program,
-        args: argument_words,
-    };
-    let line: String = match serde_json::to_string(&record) {
-        Ok(serialized) => serialized,
-        Err(_unserializable) => return,
-    };
-    let calls_path: PathBuf = case_dir.join("standin-calls.jsonl");
-    let Ok(mut file) = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(calls_path.as_path())
-    else {
-        return;
-    };
-    let _written = file.write_all(format!("{line}\n").as_bytes());
-}
-
-/// The base name of one path text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// basename(path);
-/// ```
-fn base_name(text: &str) -> String {
-    // Take the final path component, or the whole text when none exists.
-    // Why: Stand-in configs index pushed, pulled and log files by base name.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return basename(text);
-    // ```
-    let path: &Path = Path::new(text);
-    return match path.file_name().and_then(|name| return name.to_str()) {
-        Some(name) => name.to_owned(),
-        None => text.to_owned(),
-    };
 }
 
 /// Find one word in an argument list.
@@ -400,7 +271,7 @@ fn run_mvm(
             .get(push_at.saturating_add(2))
             .map(String::as_str)
             .unwrap_or("");
-        let name: String = base_name(from);
+        let name: String = basename(from).to_owned();
         let status: i32 = status_by(config.get("pushStatusByFile"), name.as_str()).unwrap_or(0);
         write_stream(&mut std::io::stdout(), text_at(Some(config), "pushStdout"));
         write_stream(&mut std::io::stderr(), text_at(Some(config), "pushStderr"));
@@ -415,7 +286,7 @@ fn run_mvm(
             .get(pull_at.saturating_add(3))
             .map(String::as_str)
             .unwrap_or("");
-        let name: String = base_name(shared_file);
+        let name: String = basename(shared_file).to_owned();
         let status: i32 = status_by(config.get("pullStatusByFile"), name.as_str()).unwrap_or(0);
         if status == 0 {
             let content: &str =
@@ -430,7 +301,7 @@ fn run_mvm(
         let rest: &[String] = after_double_dash(args);
         if index_of(rest, "tail").is_some() {
             let shared_file: &str = rest.last().map(String::as_str).unwrap_or("");
-            let name: String = base_name(shared_file);
+            let name: String = basename(shared_file).to_owned();
             let line: &str =
                 text_at(config.get("lastLineByFile"), name.as_str()).unwrap_or("DONE=0\n");
             let status: i32 =
@@ -442,7 +313,7 @@ fn run_mvm(
         }
         if index_of(rest, "test").is_some() {
             let shared_file: &str = rest.last().map(String::as_str).unwrap_or("");
-            let name: String = base_name(shared_file);
+            let name: String = basename(shared_file).to_owned();
             exit(status_by(config.get("fileProbeStatusByFile"), name.as_str()).unwrap_or(0));
         }
         if index_of(rest, "install").is_some() {
@@ -461,7 +332,7 @@ fn run_mvm(
                 .get(sh_at.saturating_add(1))
                 .map(String::as_str)
                 .unwrap_or("");
-            let base: String = base_name(script_path);
+            let base: String = basename(script_path).to_owned();
             let log: String = base
                 .strip_suffix(".launch.sh")
                 .unwrap_or(base.as_str())
@@ -486,19 +357,9 @@ fn main() {
     // ```ts
     // const caseDir = process.env.CHECK_GUEST_REMOVAL_LINEAGE_STANDIN_DIR!;
     // ```
-    let case_dir: PathBuf = match std::env::var("CHECK_GUEST_REMOVAL_LINEAGE_STANDIN_DIR") {
-        Ok(text) => PathBuf::from(text),
-        Err(_missing) => {
-            eprintln!("standin: CHECK_GUEST_REMOVAL_LINEAGE_STANDIN_DIR is missing");
-            exit(2);
-        }
-    };
-    let all_arguments: Vec<String> = std::env::args().collect();
-    let program: String = all_arguments
-        .first()
-        .map(|word| return base_name(word))
-        .unwrap_or_else(|| return String::from("standin"));
-    let argument_words: Vec<String> = all_arguments.into_iter().skip(1).collect();
+    let case_dir: PathBuf = case_directory("CHECK_GUEST_REMOVAL_LINEAGE_STANDIN_DIR", "standin");
+    let program: String = invoked_program_name();
+    let argument_words: Vec<String> = std::env::args().skip(1).collect();
     // Read the JSON configuration, defaulting to an empty object when absent or malformed.
     // Why: A case with no configured behavior still answers zero.
     //
@@ -518,10 +379,12 @@ fn main() {
     // ```ts
     // appendFileSync(join(caseDir, 'standin-calls.jsonl'), JSON.stringify({ program, args }) + '\n');
     // ```
-    record_call(
+    record_program_call(
         case_dir.as_path(),
+        "standin-calls.jsonl",
         program.as_str(),
         argument_words.as_slice(),
+        None,
     );
     // Dispatch on the symlinked program name.
     // Why: One helper binary serves node, tar and mvm through separate symlinks.

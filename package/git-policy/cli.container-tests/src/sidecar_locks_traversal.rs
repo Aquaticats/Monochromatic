@@ -15,6 +15,17 @@
 
 /// Import the shared refusal type.
 use crate::sidecar_locks_types::SidecarLockError;
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  `pantsTaskCommandOf` falls back to the directory's last component as Node spells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path';
+/// posix.basename(directory);
+/// ```
+use monochromatic_fs_path::basename;
 /// Import the code-unit comparator used for sidecar path ordering.
 use monochromatic_javascript_text::javascript_order as compare_code_units;
 /// Import path component types for lexical resolution.
@@ -86,10 +97,7 @@ pub(crate) fn resolve_path(path: &Path) -> Result<PathBuf, SidecarLockError> {
 /// function basenameText(directory: string): string { return path.basename(directory); }
 /// ```
 pub(crate) fn basename_text(directory: &str) -> String {
-    let Some(name) = Path::new(directory).file_name() else {
-        return String::new();
-    };
-    return name.to_string_lossy().into_owned();
+    return basename(directory).to_owned();
 }
 
 /// What:

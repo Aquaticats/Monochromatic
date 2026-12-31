@@ -13,74 +13,29 @@
 //! const answer = answers[Math.min(index, answers.length - 1)] ?? { status: 0 };
 //! ```
 
-/// Import serde derives for the fixture records.
-/// What:
-///     `Serialize` writes call records and counters;
-/// `Deserialize` reads answers and counters.
-/// Why:
-///     The fixture JSON shapes are the stand-in's whole input and output.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.parse(readFileSync(answersPath, 'utf8'));
-/// ```
-use serde::{
-    Deserialize,
-    Serialize,
-};
-
-/// Import filesystem and stream helpers.
-/// What:
-///     `OpenOptions`,
-/// `read_to_string` and `write` record calls and counters;
-///     `Write` writes exact output bytes.
-/// Why:
-///     The stand-in records every invocation and replays each answer once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// fs.appendFileSync(...); process.stdout.write(...);
-/// ```
+/// Import the serde derive that reads the fixture answers.
+use serde::Deserialize;
+/// Import the sorted map that keeps the `mvm` answers in a fixed order.
 use std::collections::BTreeMap;
-/// Import the filesystem calls the stand-in makes for its state and answers.
-///
-/// What:
-///     `OpenOptions` opens a file with create and append flags,
-///     `create_dir_all` makes a folder and its parents,
-///     `read_to_string` reads a whole text file,
-///     and `write` writes a whole new file;
-///     their sibling `fs::write` would overwrite the call log on every call.
-/// Why:
-///     the stand-in appends its call log,
-///     reads its answers and writes its state files.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-/// ```
+
+/// Import the shared stand-in call recorder,
+/// counter and stream writer.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::{
+    OWNER_ONLY_MODE,
+    case_directory,
+    invoked_program_name,
+    next_call_index,
+    record_program_call,
+    write_stream,
+};
+/// Import the filesystem calls the stand-in makes for its answers and copied file.
 use std::fs::{
     OpenOptions,
     create_dir_all,
     read_to_string,
-    write,
 };
-/// Import the standard streams and the `Write` trait that gives them their writing methods.
-///
-/// What:
-///     `std::io` holds the standard output and error handles,
-///     and `Write` is the trait with a byte sink's writing methods;
-///     their sibling `print!` would panic on a closed standard output.
-/// Why:
-///     the stand-in writes the scripted standard output and error text of an answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.stdout.write(text);
-/// ```
-use std::io::{
-    self,
-    Write,
-};
+/// Import the byte writer the copied file uses.
+use std::io::Write;
 /// Import the trait that sets a file's mode when opening it.
 ///
 /// What:
@@ -170,43 +125,6 @@ struct StandInAnswers {
     tar: Vec<StandInAnswer>,
 }
 
-/// One recorded invocation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// { program, args }
-/// ```
-#[derive(Serialize)]
-struct CallRecord<'call> {
-    /// The program name the call ran as.
-    program: &'call str,
-    /// The complete argument array.
-    args: &'call [String],
-}
-
-/// Read the mandatory case folder variable.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const caseDir = process.env.CHECK_GUEST_SETTLING_CASE;
-/// ```
-fn case_directory() -> PathBuf {
-    // Require the case folder and fail loudly when it is absent.
-    // Why: A stand-in with no case folder has no answers or call log.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (!caseDir) { console.error(...); process.exit(2); }
-    // ```
-    return match std::env::var("CHECK_GUEST_SETTLING_CASE") {
-        Ok(value) => PathBuf::from(value),
-        Err(_) => {
-            eprintln!("check_guest_settling stand-in: CHECK_GUEST_SETTLING_CASE is missing");
-            exit(2);
-        }
-    };
-}
-
 /// Read the case's answers file.
 ///
 /// In TS you'd write (pseudocode):
@@ -235,75 +153,6 @@ fn read_answers(case_dir: &Path) -> StandInAnswers {
             exit(2);
         }
     };
-}
-
-/// Read and advance one call's counter.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const index = counters[key] ?? 0; counters[key] = index + 1; writeFileSync(countersPath, JSON.stringify(counters));
-/// ```
-fn next_index(
-    case_dir: &Path,
-    key: &str,
-) -> usize {
-    // Read the counters map, take this call's index and write the next one.
-    // Why: A queue's answers are consumed in call order and its last repeats.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let counters = {}; try { counters = JSON.parse(...); } catch {}
-    // const index = counters[key] ?? 0; counters[key] = index + 1; ...
-    // ```
-    let counters_path: PathBuf = case_dir.join("counters.json");
-    let mut counters: BTreeMap<String, usize> = match read_to_string(counters_path.as_path()) {
-        Ok(text) => {
-            serde_json::from_str::<BTreeMap<String, usize>>(text.as_str()).unwrap_or_default()
-        }
-        Err(_) => BTreeMap::new(),
-    };
-    let index: usize = counters.get(key).copied().unwrap_or(0);
-    counters.insert(key.to_owned(), index.saturating_add(1));
-    if let Ok(text) = serde_json::to_string(&counters) {
-        let _written = write(counters_path.as_path(), text);
-    }
-    return index;
-}
-
-/// Record one call in the case's JSONL call file.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// fs.appendFileSync(callsPath, JSON.stringify({ program, args }) + '\n');
-/// ```
-fn record_call(
-    case_dir: &Path,
-    program: &str,
-    argument_words: &[String],
-) {
-    // Append one call object and newline.
-    // Why: Tests compare the exact ordered invocation list.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // fs.appendFileSync(callsPath, JSON.stringify({ program, args }) + '\n');
-    // ```
-    let record: CallRecord<'_> = CallRecord {
-        program,
-        args: argument_words,
-    };
-    let text: String = match serde_json::to_string(&record) {
-        Ok(serialized) => serialized,
-        Err(_) => return,
-    };
-    if let Ok(mut file) = OpenOptions::new()
-        .create(true)
-        .append(true)
-        .mode(0o600)
-        .open(case_dir.join("calls.jsonl"))
-    {
-        let _written = file.write_all(format!("{text}\n").as_bytes());
-    }
 }
 
 /// Pick the queue that answers one program or `mvm` verb.
@@ -405,29 +254,6 @@ fn write_copied_file(
     }
 }
 
-/// Write one optional stream text and flush it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// process.stdout.write(text);
-/// ```
-fn write_stream<Writer: Write>(
-    writer: &mut Writer,
-    text: Option<&str>,
-) {
-    // Write the answer's text when present and flush the stream.
-    // Why: The captured stand-in answers may write either stream.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (typeof text === 'string') process.stdout.write(text);
-    // ```
-    if let Some(found) = text {
-        let _written = writer.write_all(found.as_bytes());
-        let _flushed = writer.flush();
-    }
-}
-
 /// Run one stand-in invocation and exit with its scripted status.
 ///
 /// In TS you'd write (pseudocode):
@@ -443,17 +269,10 @@ fn main() {
     // const program = path.basename(process.argv[1]);
     // const args = process.argv.slice(2);
     // ```
-    let argv: Vec<String> = std::env::args().collect();
-    let program: String = match argv
-        .first()
-        .and_then(|word| return Path::new(word).file_name())
-        .and_then(|name| return name.to_str())
-    {
-        Some(name) => name.to_owned(),
-        None => String::from("stand-in"),
-    };
-    let argument_words: Vec<String> = argv.into_iter().skip(1).collect();
-    let case_dir: PathBuf = case_directory();
+    let program: String = invoked_program_name();
+    let argument_words: Vec<String> = std::env::args().skip(1).collect();
+    let case_dir: PathBuf =
+        case_directory("CHECK_GUEST_SETTLING_CASE", "check_guest_settling stand-in");
     // Record this invocation before replaying the answer.
     // Why: Order and exact argument words are what the fixtures compare.
     //
@@ -461,10 +280,12 @@ fn main() {
     // ```ts
     // fs.appendFileSync(callsPath, JSON.stringify({ program, args }) + '\n');
     // ```
-    record_call(
+    record_program_call(
         case_dir.as_path(),
+        "calls.jsonl",
         program.as_str(),
         argument_words.as_slice(),
+        Some(OWNER_ONLY_MODE),
     );
     // Read the scripted answers and determine this call's queue key.
     // Why: `mvm` answers are keyed by verb; other programs have one queue.
@@ -487,7 +308,7 @@ fn main() {
         program.clone()
     };
     let answers: StandInAnswers = read_answers(case_dir.as_path());
-    let index: usize = next_index(case_dir.as_path(), key.as_str());
+    let index: usize = next_call_index(case_dir.as_path(), "counters.json", key.as_str());
     let queue: &[StandInAnswer] = queue_of(&answers, program.as_str(), verb);
     let answer: StandInAnswer = answer_of(queue, index);
     // Replay the answer's file write and two streams.
@@ -498,8 +319,8 @@ fn main() {
     // if (answer.write_last) ...; if (answer.stdout) ...; if (answer.stderr) ...;
     // ```
     write_copied_file(&answer, argument_words.as_slice());
-    write_stream(&mut io::stdout(), answer.stdout.as_deref());
-    write_stream(&mut io::stderr(), answer.stderr.as_deref());
+    write_stream(&mut std::io::stdout(), answer.stdout.as_deref());
+    write_stream(&mut std::io::stderr(), answer.stderr.as_deref());
     // Exit with the scripted status, zero when none was given.
     // Why: The driver judges every status as its command's answer.
     //

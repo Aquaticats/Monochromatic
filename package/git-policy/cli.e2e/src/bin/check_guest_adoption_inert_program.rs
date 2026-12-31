@@ -8,6 +8,16 @@
 //!  container service,
 //!  ZFS tool or network.
 
+/// What:
+///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
+/// Why:
+///  A stand-in invocation word is named by its last component as Node spells it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { posix } from 'node:path'; posix.basename(value);
+/// ```
+use monochromatic_fs_path::basename;
 /// Import the filesystem module and the file open options the stand-in writes its trace with.
 ///
 /// What:
@@ -67,14 +77,6 @@ use std::path::{
 /// process.exit(code);
 /// ```
 use std::process::exit;
-
-/// The file name of one invocation word.
-fn basename(value: &str) -> String {
-    return Path::new(value)
-        .file_name()
-        .map(|name| return name.to_string_lossy().into_owned())
-        .unwrap_or_else(|| return value.to_owned());
-}
 
 /// Append one JSON-encoded invocation line to the trace file.
 fn trace(
@@ -160,7 +162,7 @@ fn handle_mvm(args: &[String]) {
     if subcommand == "pull" {
         let source: String = args.get(at + 2).cloned().unwrap_or_default();
         let destination: String = args.get(at + 3).cloned().unwrap_or_default();
-        let base: String = basename(&source);
+        let base: String = basename(source.as_str()).to_owned();
         let status: i32 = control_status(&format!("{base}.status"), 0);
         if status != 0 {
             exit(status);
@@ -180,12 +182,12 @@ fn handle_mvm(args: &[String]) {
     };
     let last: String = after.last().cloned().unwrap_or_default();
     if last.ends_with(".launch.sh") {
-        let base: String = basename(&last);
+        let base: String = basename(last.as_str()).to_owned();
         let log: &str = base.strip_suffix(".launch.sh").unwrap_or(&base);
         exit(control_status(&format!("{log}.launcher-status"), 0));
     }
     if after.iter().any(|word| return word == "tail") {
-        let base: String = basename(&last);
+        let base: String = basename(last.as_str()).to_owned();
         if let Some(text) = control_text(&base) {
             println!("{}", last_line(&text));
             exit(0);
@@ -195,7 +197,7 @@ fn handle_mvm(args: &[String]) {
     if after.iter().any(|word| return word == "test")
         && after.iter().any(|word| return word == "-e")
     {
-        let base: String = basename(&last);
+        let base: String = basename(last.as_str()).to_owned();
         exit(control_status(&format!("{base}.test"), 1));
     }
     if after.iter().any(|word| return word == "--directory")
@@ -239,7 +241,8 @@ fn main() {
         args.first()
             .map(|value| return value.as_str())
             .unwrap_or(""),
-    );
+    )
+    .to_owned();
     let rest: &[String] = if args.is_empty() {
         &args[..]
     } else {

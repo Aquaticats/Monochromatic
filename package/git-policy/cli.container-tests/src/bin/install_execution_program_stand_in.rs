@@ -12,6 +12,8 @@
 //! // stand-in programs of stand-in-install-programs-for-tests.ts
 //! ```
 
+/// Import the shared stand-in call recorder.
+use git_policy_cli_container_tests::stand_in_program_calls_and_answers::append_record_line;
 /// Import the JSON serializer for recorded calls.
 ///
 /// In TS you'd write (pseudocode):
@@ -19,20 +21,6 @@
 /// // JSON.stringify(...)
 /// ```
 use serde::Serialize;
-/// Import file appending for the fixture call logs.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { appendFileSync } from 'node:fs';
-/// ```
-use std::fs::OpenOptions;
-/// Import `Write` for appending one JSON line to a call log.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // fs.appendFileSync(...)
-/// ```
-use std::io::Write;
 /// Import `Path` and `PathBuf` for fixture and lock paths.
 ///
 /// In TS you'd write (pseudocode):
@@ -130,27 +118,6 @@ fn fixture_directory() -> PathBuf {
 }
 
 /// What:
-///  `append_json_line` appends one serialized value line to a fixture call log.
-/// Why:
-///  The tests read the recorded calls as JSON lines.
-fn append_json_line<T: Serialize>(
-    path: &Path,
-    value: &T,
-) {
-    // `to_string` turns the typed record into one JSON line.
-    let line = serde_json::to_string(value).expect("the recorded call serializes");
-    // `options` opens the log for append and creates it when absent.
-    let mut options = OpenOptions::new();
-    options.create(true).append(true);
-    // `open` returns the log handle for writing.
-    let mut file = options
-        .open(path)
-        .expect("the call log opens for appending");
-    // `writeln!` appends the line and its newline.
-    writeln!(file, "{line}").expect("the call line is written");
-}
-
-/// What:
 ///  `record_call` appends one call with its directory to a named call log.
 /// Why:
 ///  The captured pants and git stand-ins record both arguments and working directory.
@@ -168,7 +135,8 @@ fn record_call(
         args: args.to_vec(),
         cwd,
     };
-    append_json_line(fixture_directory().join(log_name).as_path(), &call);
+    let path: PathBuf = fixture_directory().join(log_name);
+    append_record_line(path.as_path(), &call).expect("the call log opens for appending");
 }
 
 /// What:
@@ -179,7 +147,8 @@ fn record_argument_list(
     log_name: &str,
     args: &[String],
 ) {
-    append_json_line(fixture_directory().join(log_name).as_path(), &args.to_vec());
+    let path: PathBuf = fixture_directory().join(log_name);
+    append_record_line(path.as_path(), &args.to_vec()).expect("the call log opens for appending");
 }
 
 /// What:
