@@ -94,12 +94,13 @@ pub struct Playback<R> {
     wanted: u64,
 }
 
-/// The largest movie header in a one-hour stream copied from the 2.5 ms
-/// Opus fixture with FFmpeg was 6,142,392 bytes.
-/// Round up to a power of two.
-/// This also bounds one compressed packet.
-/// Larger headers use the fallback.
-const ALLOWANCE: usize = 6_142_392_usize.next_power_of_two();
+/// FFmpeg n9.1 looping tone-short-2.5.mp4 with stream copy for two hours
+/// produced a 12,284,068-byte movie.
+/// Round up for retained playback tables.
+/// Artwork and padding can exceed this allowance because the reader skips them.
+const METADATA_LIMIT: usize = 12_284_068_usize.next_power_of_two();
+/// Keep the previous per-packet limit derived from the one-hour copy.
+const PACKET_LIMIT: usize = 6_142_392_usize.next_power_of_two();
 
 fn fallback<R: Seek>(
     mut input: R,
@@ -125,11 +126,7 @@ impl<R: Read + Seek> Playback<R> {
         start: u64,
         tail_available: bool,
     ) -> io::Result<Opened<R>> {
-        let opened = if tail_available {
-            Reader::try_open(input, ALLOWANCE)
-        } else {
-            Reader::try_open_held(input, ALLOWANCE)
-        };
+        let opened = Reader::open(input, METADATA_LIMIT, PACKET_LIMIT, tail_available);
         let reader = match opened {
             Ok(reader) => reader,
             Err((source, error)) => return fallback(source, start, error),

@@ -23,6 +23,8 @@ mod boxes;
 mod description;
 #[path = "mp4_packet_locations.rs"]
 mod locations;
+#[path = "mp4_root.rs"]
+mod root;
 
 use boxes::{
     child,
@@ -171,7 +173,7 @@ impl<R: Read + Seek> Reader<R> {
         source: R,
         allowance: usize,
     ) -> Result<Self, (R, io::Error)> {
-        return Self::open(source, allowance, true);
+        return Self::open(source, allowance, allowance, true);
     }
 
     /// What:
@@ -194,20 +196,21 @@ impl<R: Read + Seek> Reader<R> {
         source: R,
         allowance: usize,
     ) -> Result<Self, (R, io::Error)> {
-        return Self::open(source, allowance, false);
+        return Self::open(source, allowance, allowance, false);
     }
 
-    fn open(
+    pub(crate) fn open(
         mut source: R,
-        allowance: usize,
+        metadata_limit: usize,
+        packet_limit: usize,
         tail_available: bool,
     ) -> Result<Self, (R, io::Error)> {
         let start = match source.stream_position() {
             Ok(value) => value,
             Err(error) => return Err((source, error)),
         };
-        let parsed = boxes::locate(&mut source, start, allowance, tail_available)
-            .and_then(|(movie, data)| return Track::parse(&movie, data, allowance));
+        let parsed = root::locate(&mut source, start, metadata_limit, tail_available)
+            .and_then(|(movie, data)| return Track::parse(&movie, data, packet_limit));
         let track = match parsed {
             Ok(value) => value,
             Err(error) => {

@@ -252,3 +252,44 @@ fn held_opens_at_the_head_and_reads_exactly_the_packet_requested() {
     assert_eq!(error.kind(), ErrorKind::WouldBlock);
     assert_eq!(original.0.position(), 0);
 }
+
+/// The test fixture's moov is last.
+/// Grow the nested cover art well beyond
+/// the allowance without moving a packet,
+/// and keep the original timing data.
+#[test]
+fn artwork_and_padding_do_not_consume_the_table_budget() {
+    let cover = include_bytes!("../../../music-player/desktop-app/fixture/tone-cover.m4a");
+    let allowance = cover.len();
+    let mut expanded = cover.to_vec();
+    let mut payload = 0;
+    for tag in [b"moov", b"udta", b"meta", b"ilst", b"covr", b"data"] {
+        let offset = expanded[payload..]
+            .windows(tag.len())
+            .position(|part| return part == tag)
+            .expect("cover ancestor")
+            + payload - size_of::<u32>();
+        let size = super::word(&expanded, offset).expect("size") + allowance as u32;
+        expanded[offset..offset + size_of::<u32>()].copy_from_slice(&size.to_be_bytes());
+        payload = offset + size_of::<[u32; 2]>();
+    }
+    expanded.splice(payload..payload, std::iter::repeat_n(0, allowance));
+    for held in [true, false] {
+        let bytes = Cell::new(0);
+        let file = Partial {
+            file: Cursor::new(&expanded),
+            interrupt_after: &Cell::new(None),
+            bytes: &bytes,
+        };
+        let mut actual = Reader::open(file, allowance, allowance, !held)
+            .unwrap_or_else(|(_, error)| panic!("{error}"));
+        assert!(bytes.get() < allowance);
+        let mut reference = Reader::try_open(Cursor::new(cover), allowance)
+            .unwrap_or_else(|(_, error)| panic!("{error}"));
+        assert_eq!(actual.clock().frames(), reference.clock().frames());
+        while let Some(packet) = reference.next_packet().expect("original") {
+            assert_eq!(actual.next_packet().expect("expanded").expect("packet").bytes, packet.bytes);
+        }
+        assert!(actual.next_packet().expect("complete").is_none());
+    }
+}
