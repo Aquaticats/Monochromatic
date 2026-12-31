@@ -22,6 +22,85 @@ Replacing that lookup or requiring every decoder to be Rust adds separate work.
 These are estimates of labour for feature parity at a fixed point.
 No end-to-end migration or subsequent maintenance rate has been measured.
 
+## Benefits of a player-specific FFmpeg port, 2026-12-31T05:50:06-05:00
+
+Codex assessed the expected gains over the current player.
+The owner asked about benefits and made no adoption decision.
+The comparison assumes shared,
+safe Rust code for the player's readers and decoders.
+It keeps the existing sound output and true-peak meter.
+
+### What a listener would gain
+
+- HE-AAC and HE-AAC v2 could play on Android and desktop without installing anything else.
+  [Desktop currently restarts FFmpeg on a seek][play-he].
+  The [decoder experiment](what-it-would-take-to-rewrite-ffmpeg-in-rust.md#what-worked)
+  matched frame counts and true peaks on the test tones.
+  That verifies the principle on those inputs only.
+- The [player's read-ahead system][read-ahead] could supply the same bytes to HE-AAC playback and peak measurement.
+  Today the external decoder opens its own file.
+  Sharing would extend prioritised reads after a seek and cancellation on a drive disconnect to those tracks.
+- File details could use the same track selection,
+  timing and tag interpretation as playback on both platforms.
+  To remove FFmpeg entirely,
+  the port must also cover the [optional desktop metadata lookup][facts-query].
+  Recovering tags even when audio decoding fails is a separate requirement.
+  Removing the fallback alone could lose useful information.
+
+### What the design would buy us
+
+- **One implementation to fix.**
+  The [code review][port-review] found identical Opus packet loops on both platforms.
+  Keep the common packet,
+  seek,
+  trim and error rules in one library and the platform file handles in the apps.
+  This removes duplication even if the underlying codec algorithms stay unchanged.
+- **More precise timing.**
+  Separate types for container ticks,
+  audio frames and audible positions
+  make accidental substitutions detectable at compile time.
+  Compare packet timestamps and trims with FFmpeg,
+  and sound after a seek with the same track decoded from the start.
+  [Real recordings][seek-faults] established why those checks matter.
+  Preserve the fork's fixes where literal FFmpeg behaviour differs from our requirements.
+- **Repeatable results.**
+  Ship the same decoder revision in both apps and include it in the
+  [identity used for cached levels][levels-id].
+  The external decoder currently depends on what each computer has installed.
+  Identical sample output across architectures still needs to be tested.
+- **A smaller native-code boundary.**
+  [Safe Rust][safe-language] prevents memory errors in the translated logic
+  assuming sound dependencies.
+  Symphonia is already Rust.
+  Limit memory and work on malformed files and test cancellation,
+  because an in-process decoder loses the isolation of the desktop child process.
+  Keeping C `libopus` leaves that boundary in place.
+
+### What would justify the cost
+
+Our fork already lets us ship fixes.
+Adding HE-AAC alone would deliver the most immediate format benefit.
+The case for replacing the whole stack depends on shared maintenance,
+portable behaviour and direct control over I/O.
+It also means tracking upstream fixes ourselves and respecting
+[FFmpeg's licence terms](https://ffmpeg.org/legal.html) for translated code.
+
+There is no measured speed,
+footprint,
+battery or sound quality improvement for this proposed port.
+In the [prior C comparison][open-cost] FFmpeg read 851,968 bytes before the first sound from the WAV fixture,
+against 1,184 for the existing path.
+Keep metadata scans off the path to the first sound and check bytes read as well as processor time.
+
+[play-he]: ../../package/music-player/desktop-app/README.md#play-an-he-aac-file
+[read-ahead]: ../../package/music-player/desktop-app/README.md#what-plays-is-read-ahead-into-memory
+[facts-query]: ../../package/music-player/desktop-app/src/audio_file_facts.rs#L49-L66
+[port-review]: ../audit/music-player-code-quality-compared-with-rust-ports-of-ffmpeg.md#warning-for-our-code
+[seek-faults]: ../audit/music-player-songs-of-a-real-library-decoded-like-ffmpeg-2026-12-28.md#two-faults-this-found
+[levels-id]: ../../package/music-player/truepeak-core/src/decoder_lock_hash.rs#L1-L26
+[safe-language]: https://doc.rust-lang.org/nomicon/meet-safe-and-unsafe.html#meet-safe-and-unsafe
+[open-cost]: the-player-with-ffmpeg-next-in-place-of-symphonia-size-and-speed.md#opening-a-file
+
 ## Existing Rust ports of FFmpeg, 2026-12-31T05:13:55-05:00
 
 The owner specified “Only count ffmpeg ports.”
