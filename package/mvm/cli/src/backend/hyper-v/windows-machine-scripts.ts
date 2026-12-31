@@ -57,7 +57,7 @@ export function windowsGuestHostScript({
     `$mvmCredentials = Get-Content -LiteralPath ${powerShellSingleQuoted(credentialsPath,)} -Raw | ConvertFrom-Json`,
     '$mvmPassword = [string]$mvmCredentials.password',
     'if ($mvmPassword -eq \'\') { throw \'the Windows base credentials file holds no password\' }',
-    '$mvmForwarded = [Console]::In.ReadToEnd()',
+    '$mvmForwarded = [Console]::In.ReadLine()',
     `$mvmInner = ${powerShellSingleQuoted(inner,)}`,
     '($mvmPassword + "`n" + $mvmForwarded) | & powershell.exe -NoProfile -NonInteractive -EncodedCommand $mvmInner',
     'if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }',
