@@ -140,32 +140,33 @@ mod frame_decoder;
 mod transform_state;
 
 /// What:
-///     Re-export `GranuleWork` and `Mp3Decode` at the decode module root,
-///     so paths that imported them from here before the split still resolve.
+///     Re-export `GranuleWork` at the decode module root,
+///     so paths that imported it from here before the split still resolve.
 /// Why:
-///     Other modules and the crate root import these names through `decode::`,
-///     and moving the definitions into their own file must not change those paths.
+///     `decode_frame_entropy` returns it,
+///     and moving its definition into `frame_decoder` must not change that public path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // export { GranuleWork, Mp3Decode } from './frame_decoder.ts';
+/// // export { GranuleWork } from './frame_decoder.ts';
 /// ```
-pub use frame_decoder::{
-    /// What:
-    ///     `GranuleWork` is one granule's owned side information and dequantized spectrum.
-    /// Why:
-    ///     The pipeline entry point returns it and callers outside this module name it through this re-export.
-    GranuleWork,
-    /// What:
-    ///     `Mp3Decode` is the streaming decoder that owns both stages' persistent state.
-    /// Why:
-    ///     The crate root re-exports it as the public [`crate::Mp3Decode`] type.
-    Mp3Decode,
-};
+pub use frame_decoder::GranuleWork;
+/// What:
+///     Re-export `Mp3Decode` at the decode module root,
+///     so paths that imported it from here before the split still resolve.
+/// Why:
+///     The crate root re-exports it as the public [`crate::Mp3Decode`] type,
+///     and the shared player uses that name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // export { Mp3Decode } from './frame_decoder.ts';
+/// ```
+pub use frame_decoder::Mp3Decode;
 /// What:
 ///     Re-export `TransformState` at the decode module root.
 /// Why:
-///     It was public here before the split and tests refer to it through this path.
+///     It was public here before the split and the tests refer to it through this path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -654,7 +654,8 @@ pub fn process(
                         // Why: if band 11 is not intensity-coded,
                         // band 12 cannot borrow its (meaningless) position and uses the default centre.
                         let prev_first = 3 * so[11] as usize + w;
-                        let prev_last = (prev_first + 3 * (so[12] - so[11]) as usize).min(GRANULE_LINES);
+                        let prev_last =
+                            (prev_first + 3 * (so[12] - so[11]) as usize).min(GRANULE_LINES);
                         let prev_nz = any_right_nonzero(r, (prev_first..prev_last).step_by(3));
                         // What: select band 11's position when band 11 is intensity-coded, or the default centre otherwise.
                         // Why: the top band has no field of its own in the bitstream.

@@ -236,6 +236,9 @@ impl Reservoir {
     /// Why:
     ///     A seek or a stream change starts a new reservoir,
     ///     so bytes from before the discontinuity must not satisfy a later back-pointer.
+    ///     No caller in this repository calls it;
+    ///     the shared player replaces the whole decoder with `Mp3Decode::new` on seek
+    ///     (`package/audio-decode/core-rust/src/mp3.rs`).
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

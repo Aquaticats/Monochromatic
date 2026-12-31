@@ -32,22 +32,22 @@
 //! // The three test cases below compare fast state methods with the direct per-channel functions.
 //! ```
 
-    use crate::frame::{
-        BlockType,
-        GRANULE_LINES,
-        GranuleSideInfo,
-        GranuleSpectrum,
-    };
-    use crate::header::FrameHeader;
-    use super::{
-        TransformState,
-        antialias,
-        entropy_stage::touched_lines,
-        imdct,
-        scalefactors,
-        stereo,
-        synthesis,
-    };
+use super::{
+    TransformState,
+    antialias,
+    entropy_stage::touched_lines,
+    imdct,
+    scalefactors,
+    stereo,
+    synthesis,
+};
+use crate::frame::{
+    BlockType,
+    GRANULE_LINES,
+    GranuleSideInfo,
+    GranuleSpectrum,
+};
+use crate::header::FrameHeader;
 
 /// Streams that change channel count leave the two synthesis rings at different heads;
 /// the PCM must be what rings rotated back to 0 after every granule give.
