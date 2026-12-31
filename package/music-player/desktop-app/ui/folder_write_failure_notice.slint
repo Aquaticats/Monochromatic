@@ -15,7 +15,8 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
     // Fired with the help page address when Learn more is pressed.
     callback learn-more(string);
 
-    min-height: max(Theme.touch-target, row.preferred-height);
+    min-height: Theme.touch-target;
+    height: max(Theme.touch-target, row.preferred-height);
     background: transparent;
 
     row := HorizontalLayout {

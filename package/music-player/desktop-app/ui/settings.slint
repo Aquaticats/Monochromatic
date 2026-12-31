@@ -961,6 +961,7 @@ export component SettingsPage inherits Rectangle {
                         // Group rounding for the state layers, or the pill when the row is selected.
                         property <length> radius-top: self.selected ? root.pill-radius : (index == 0 ? root.group-radius : root.joint-radius);
                         property <length> radius-bottom: self.selected ? root.pill-radius : (index == root.rows.length - 1 ? root.group-radius : root.joint-radius);
+                        min-height: root.row-height;
                         height: max(root.row-height, template-row-content.preferred-height);
                         changed keyboard-focused => {
                             if (self.keyboard-focused) {
@@ -1131,6 +1132,7 @@ row-title := Text {
                                 root.reveal(switch-group.y + self.y, self.height);
                             }
                         }
+                        min-height: root.volume-row-height;
                         height: max(root.volume-row-height, volume-content.preferred-height);
                         RowShape {
                             tint: Theme.on-surface;
@@ -1272,6 +1274,7 @@ row-title := Text {
                         changed keyboard-focused => {
                             if (self.keyboard-focused) { root.reveal(sizes-group.y + self.y, self.height); }
                         }
+                        min-height: root.row-height;
                         height: max(root.row-height, size-row-content.preferred-height);
 
                         // Selection pill and the hover and pressed layer over the row, with pill rounding when selected.
@@ -1406,6 +1409,7 @@ size-title := Text {
                                 root.reveal(memory-group.y + self.y, self.height);
                             }
                         }
+                        min-height: root.row-height;
                         height: max(root.row-height, memory-row-content.preferred-height);
 
                         // Selection pill and the hover and pressed layer over the row, with pill rounding when selected.
@@ -1547,6 +1551,7 @@ memory-title := Text {
                                 root.reveal(about-group.y + self.y, self.height);
                             }
                         }
+                        min-height: root.row-height;
                         height: max(root.row-height, permissions-row-content.preferred-height);
 
                         RowShape {
@@ -1659,6 +1664,7 @@ permissions-title := Text {
                                 root.reveal(about-group.y + self.y, self.height);
                             }
                         }
+                        min-height: root.row-height;
                         height: max(root.row-height, licenses-row-content.preferred-height);
 
                         // Hover and pressed layer over the row, in the group rounding.
