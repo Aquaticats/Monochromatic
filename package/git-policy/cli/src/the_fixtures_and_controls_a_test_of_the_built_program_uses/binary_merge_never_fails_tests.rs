@@ -38,7 +38,10 @@ use super::merge_isolation::{
     snapshot,
     stage_unrelated_work,
 };
-use crate::support::stub_manual_viewer;
+use crate::support::{
+    shorten_reference_lock_wait,
+    stub_manual_viewer,
+};
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
 use crate::support_native_git_command::direct;
@@ -1077,6 +1080,7 @@ fn a_merge_lands_after_an_earlier_held_commit_of_its_branch() {
 /// One round of the merge-behind-a-held-commit control.
 fn a_merge_lands_after_an_earlier_held_commit_of_its_branch_once(round: usize) {
     let fixture: Fixture = fixture(format!("merge-behind-held-commit-{round}").as_str());
+    shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
     std::fs::write(repo.join("f.txt"), b"base\n").expect("base file");
     git(&fixture, repo.as_path(), &["add", "--", "f.txt"]);
