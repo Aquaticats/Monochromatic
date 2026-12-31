@@ -30,15 +30,7 @@
 /// ```ts
 /// import { argument, command, flag, option } from '@optique/core/primitives';
 /// ```
-use clap::{
-    Arg,
-    ArgAction::{
-        Append,
-        Help,
-        SetTrue,
-    },
-    Command,
-};
+use clap::Command;
 
 /// Import the builders and shared options declared in `command_options.rs`.
 /// What:
@@ -53,12 +45,9 @@ use clap::{
 use crate::command_options::{
     all_option,
     by_option,
-    choice_option,
     flag_option,
     optional_argument,
     prefix_option,
-    repeated_argument,
-    required_argument,
     subcommand,
     value_option,
 };

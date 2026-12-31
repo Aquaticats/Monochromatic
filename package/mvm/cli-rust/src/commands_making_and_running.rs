@@ -30,12 +30,7 @@
 /// import { argument, command, flag, option } from '@optique/core/primitives';
 /// ```
 use clap::{
-    Arg,
-    ArgAction::{
-        Append,
-        Help,
-        SetTrue,
-    },
+    ArgAction::Append,
     Command,
 };
 
@@ -50,7 +45,6 @@ use clap::{
 /// import { fromOption, imageOption, ... } from './command_options.ts';
 /// ```
 use crate::command_options::{
-    choice_option,
     flag_option,
     from_option,
     image_option,
@@ -59,7 +53,6 @@ use crate::command_options::{
     needs_vm_option,
     network_option,
     no_run_report_option,
-    optional_argument,
     quota_wait_seconds_option,
     repeated_argument,
     required_argument,

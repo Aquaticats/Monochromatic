@@ -58,6 +58,24 @@ use clap::error::{
 /// ```
 use monochromatic_mvm::command_line::command;
 
+/// Tell whether a word is the `--` boundary.
+/// What:
+///     `fn is_double_dash(word: &String) -> bool` checks the word spelling.
+/// Why:
+///     The boundary ends global-flag stripping.
+fn is_double_dash(word: &String) -> bool {
+    return word == "--";
+}
+
+/// Tell whether a word is the `scan-a-branch` command.
+/// What:
+///     `fn is_scan_a_branch(word: &String) -> bool` checks the first kept word.
+/// Why:
+///     That command keeps its own `--backend` and `--host`.
+fn is_scan_a_branch(word: &String) -> bool {
+    return word == "scan-a-branch";
+}
+
 /// Remove the infrastructure flags today's program strips before its parser.
 /// What:
 ///     `--verbose` and the `--backend` and `--host` flags with their values are dropped before `--`.
@@ -78,7 +96,7 @@ fn strip_global_flags(raw: &[String]) -> Vec<String> {
     // ```ts
     // const boundary = raw.indexOf('--') === -1 ? raw.length : raw.indexOf('--');
     // ```
-    let boundary: usize = match raw.iter().position(|word| word == "--") {
+    let boundary: usize = match raw.iter().position(is_double_dash) {
         Some(index) => index,
         None => raw.len(),
     };
@@ -108,11 +126,7 @@ fn strip_global_flags(raw: &[String]) -> Vec<String> {
         }
         // What: the branch scan keeps its own `--backend` for its parser.
         // Why:  it owns that flag and reads it itself.
-        if kept
-            .first()
-            .map(|first| first == "scan-a-branch")
-            .unwrap_or(false)
-        {
+        if kept.first().map(is_scan_a_branch).unwrap_or(false) {
             kept.push(word.clone());
             index += 1;
             continue;
