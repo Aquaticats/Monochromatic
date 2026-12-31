@@ -541,7 +541,6 @@ adhoc_tool(
     args=[
         "nextest",
         "run",
-        "--release",
         "--manifest-path",
         "src/vendor/rusty-mp3-decoder/Cargo.toml",
         "--target-dir",

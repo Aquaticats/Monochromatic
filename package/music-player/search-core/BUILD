@@ -268,7 +268,7 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--release", "--all-features"],
+    args=["nextest", "run", "--all-features"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

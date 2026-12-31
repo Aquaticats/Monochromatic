@@ -36,6 +36,10 @@ import {
   rustFormatChecksOf,
 } from './package-test-kinds-rust-format.ts';
 import {
+  RUST_TESTS_FOR_RELEASE_EXCUSE_KIND,
+  rustTestsForReleaseOf,
+} from './package-test-kinds-rust-test-profile.ts';
+import {
   RUST_TESTS_NOT_RUN_EXCUSE_KIND,
   rustCratesWithoutRunTestsOf,
 } from './package-test-kinds-rust-tests-run.ts';
@@ -378,6 +382,30 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
     findings.push({
       problem: 'no-run-rust-tests',
       folder,
+    },);
+  }
+  /**
+   The tasks and programs that compile Rust tests for release.
+   */
+  const forRelease = await rustTestsForReleaseOf({
+    tree,
+    repository,
+  },);
+  for (const {
+    folder,
+    place,
+  } of forRelease) {
+    if (excusing({
+      folder,
+      kind: RUST_TESTS_FOR_RELEASE_EXCUSE_KIND,
+      covers: function isThatPlace(name,): boolean {
+        return name === place;
+      },
+    },)) continue;
+    findings.push({
+      problem: 'rust-tests-for-release',
+      folder,
+      place,
     },);
   }
   // These only keep an entry from reading as stale: the Rust lint job is what refuses a crate that fails for a system.

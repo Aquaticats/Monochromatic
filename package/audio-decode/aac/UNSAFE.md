@@ -129,7 +129,7 @@ They add no unsafe operations and remove none.
 
 ## Verification
 
-- `cargo nextest run --release` runs every oracle test on x86-64.
+- `cargo nextest run` runs every oracle test on x86-64.
 - `cargo clippy --all-targets --deny warnings` checks the x86-64 Linux build.
 - The `run_neon` and other AArch64 kernels compile under the
   `aarch64-linux-android` target check.

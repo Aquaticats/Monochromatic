@@ -294,7 +294,7 @@ adhoc_tool(
 # Check an affected nextest selection without rerunning unrelated controls.
 run_shell_command(
     name="test.filter",
-    command="exec cargo nextest run --release --locked \"$@\"",
+    command="exec cargo nextest run --locked \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
@@ -320,7 +320,7 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--release"],
+    args=["nextest", "run"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

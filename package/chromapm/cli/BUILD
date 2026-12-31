@@ -741,7 +741,7 @@ run_shell_command(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--release", "--features", "test-seams"],
+    args=["nextest", "run", "--features", "test-seams"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -1077,7 +1077,7 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="test.filter",
-    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XSwiYXBwZW5kV29yZHNUb0NvbW1hbmQiOnRydWV9 WyJjYXJnbyIsICJuZXh0ZXN0IiwgInJ1biIsICItLXJlbGVhc2UiLCAiLS1mZWF0dXJlcyIsICJ0ZXN0LXNlYW1zIl0= \"$@\"",
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XSwiYXBwZW5kV29yZHNUb0NvbW1hbmQiOnRydWV9 WyJjYXJnbyIsICJuZXh0ZXN0IiwgInJ1biIsICItLWZlYXR1cmVzIiwgInRlc3Qtc2VhbXMiXQ== \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )
