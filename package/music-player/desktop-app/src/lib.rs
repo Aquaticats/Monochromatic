@@ -1552,6 +1552,19 @@ pub mod folder_write_notification;
 /// ```
 pub mod windows_version_resource;
 
+/// What:
+/// `pub mod window_initial_size;` chooses a new window's content size from the screen's free area
+/// (`src/window_initial_size.rs`).
+/// Why:
+/// the preferred height of 600 logical units is taller than a small screen at 150 % scale,
+/// and the entry point fits the first window before it is shown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as windowInitialSize from "./window_initial_size";
+/// ```
+pub mod window_initial_size;
+
 /// Tests of how much of a file with moving pictures is held.
 #[cfg(test)]
 #[path = "picture_room_tests.rs"]
