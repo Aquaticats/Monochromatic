@@ -2721,13 +2721,13 @@ jobs:
 # a nested Wayland compositor with PipeWire and software rendering, which no other push-check job sets up. It starts
 # when the player or its keyboard runner changed.
     if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-e2e-runs == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     outputs:
       music-player-desktop-e2e-outcome: ${{ steps.music-player-desktop-e2e.outcome }}
     steps:
       - name: Take the stored copy of the repository
-        uses: actions/cache/restore@27d5ce7f107fe9357f9df03a40e8e0b5a5461e7c
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: .git
           key: stored-repository-v1-newest
@@ -2742,7 +2742,7 @@ jobs:
       - name: Install the pinned Rust toolchain
         uses: ./.github/actions/rust-toolchain-setup
       - name: Restore the cargo and target caches
-        uses: actions/cache/restore@27d5ce7f107fe9357f9df03a40e8e0b5a5461e7c
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: |
             ~/.cargo/registry/index

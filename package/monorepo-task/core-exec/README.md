@@ -5833,7 +5833,8 @@ and that a push runs it when the player changed.
 
 #### The job and its setup
 
-The job `music-player-desktop-e2e` runs on `ubuntu-latest` like the other Linux jobs.
+The job `music-player-desktop-e2e` runs on `ubuntu-24.04`,
+the runner the release job's setup and apt package names are proven on.
 It restores the release job's cargo and target cache,
 installs the pinned Rust toolchain,
 and runs `src/music-player-desktop-e2e-push-check.ts`,
