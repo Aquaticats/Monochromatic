@@ -37,12 +37,6 @@ and destroy it:
 </picture>
 </a>
 
-Known issue:
-the line that starts with `logger file sink:` in the create and destroy output is an internal notice.
-It appears when a command starts in a folder with no `node_modules` in it or above it,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
 The `mvm` progress lines carry timestamps and the backend's function tag,

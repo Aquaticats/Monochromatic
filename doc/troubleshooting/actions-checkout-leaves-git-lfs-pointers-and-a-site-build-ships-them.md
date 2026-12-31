@@ -85,11 +85,12 @@ with the pre-release `https://hawser.github.com/spec/v1` still read.
 
 The build job pulls the site's own LFS objects after the checkout
 (`.github/workflows/site-publish.yml`,
-step "Fetch the site's images from Git LFS"):
+step "Fetch the site's pictures,
+fonts and documents from Git LFS"):
 
 ```yaml
 # .github/workflows/site-publish.yml
-- name: Fetch the site's images from Git LFS
+- name: Fetch the site's pictures, fonts and documents from Git LFS
   run: |
     git lfs install --local
     git lfs pull --include="package/ssg/aquati.cat/**"

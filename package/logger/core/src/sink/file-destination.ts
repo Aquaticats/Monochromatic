@@ -15,33 +15,31 @@ import {
 } from './file-project.ts';
 import { userLogDirectory, } from './file-state.ts';
 
-//region Fallback is visible and cannot redirect a caller-selected destination.
+//region A failed project directory is reported, and nothing redirects a caller-selected destination.
 /**
- Probe user state before announcing that records will be written there.
+ Probe user state before records are written there.
 
  The directory is verified,
  not a log file,
  because the sink creates its file only on first record.
 
- @param reason - evidence explaining why project-local logging is unavailable
-
- @returns Verified fallback directory.
+ @returns Verified user state directory.
  */
-async function probeFallback(reason: string,): Promise<string> {
+async function probeUserState(): Promise<string> {
   /**
-   Fallback destination is resolved only after default project selection fails.
+   User state is resolved only when no project directory takes the records.
    */
   const directory = userLogDirectory();
   await probeLogDirectory(directory,);
-  reportLoggerFallback({
-    directory,
-    reason,
-  },);
   return directory;
 }
 
 /**
- Select a default project directory or visibly fall back to verified user state.
+ Select a default project directory or fall back to verified user state.
+
+ A program started outside every project keeps its records in user state without a word,
+ because that is their ordinary place then.
+ A project directory that cannot take records is reported with its reason.
 
  The returned directory receives the sink's day directories;
  the log file itself appears only with the first record.
@@ -64,7 +62,7 @@ export async function resolveDefaultLogDirectory(): Promise<string> {
     join,
   },);
   if (nodeModules === NO_NODE_MODULES_FOUND)
-    return await probeFallback('No ancestor node_modules directory was found',);
+    return await probeUserState();
   /**
    Existing default project location remains first choice.
    */
@@ -77,7 +75,15 @@ export async function resolveDefaultLogDirectory(): Promise<string> {
     return projectDirectory;
   }
   catch (error: unknown) {
-    return await probeFallback(`Project directory ${JSON.stringify(projectDirectory,)}: ${caughtValueText(error,)}`,);
+    /**
+     Verified place the records go to in the failed project directory's stead.
+     */
+    const directory = await probeUserState();
+    reportLoggerFallback({
+      directory,
+      reason: `Project directory ${JSON.stringify(projectDirectory,)}: ${caughtValueText(error,)}`,
+    },);
+    return directory;
   }
 }
 //endregion

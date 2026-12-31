@@ -231,6 +231,28 @@ fn rice_partitions_skip_warmup_only_in_the_first_partition() {
     assert_eq!(decoded, [10, 11, 9, 12].map(|n| return n as f32 / 128.0));
 }
 
+/// A predictor can consume the entire first partition in older encodings.
+/// Its Rice parameter is still present.
+/// The second partition contains two zero residuals.
+#[test]
+fn a_warmup_only_first_partition_still_consumes_its_parameter() {
+    // Fixed order two predicts a unit ramp from the two seed values.
+    let mut fields = vec![(8, 10 << 1), (8, 1), (8, 2), (2, 0), (4, 1)];
+    for parameter in [&[(4, 0)][..], &[(4, 15), (5, 3)][..]] {
+        let header = fields.len();
+        fields.extend_from_slice(parameter);
+        // Escape to zero bits per residual for the second partition.
+        fields.extend_from_slice(&[(4, 15), (5, 0)]);
+        let packet = frame(0, 4, &fields);
+        let actual = decode_frame(&packet, 8).expect("warm-up exactly fits the first partition");
+        assert_eq!(
+            actual,
+            [1, 2, 3, 4].map(|value| return value as f32 / 128.0)
+        );
+        fields.truncate(header);
+    }
+}
+
 /// One signed LPC coefficient with a shift and a Rice2 zero-width escape.
 #[test]
 fn linear_prediction_rounds_negative_values_and_handles_zero_residuals() {
@@ -337,7 +359,7 @@ fn malformed_subframes_are_rejected_before_using_their_values() {
             &[(8, 10 << 1), (16, 0), (2, 0), (4, 1)],
         ),
         (
-            "first partition has no residual after warmup",
+            "the whole block consists only of warmup",
             &[(8, 10 << 1), (16, 0), (2, 0), (4, 0), (4, 0)],
         ),
         (

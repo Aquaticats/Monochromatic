@@ -1,8 +1,8 @@
 /**
- Refuses to build from Git LFS pointer files where the site's images should be.
+ Refuses to build from Git LFS pointer files where the site's pictures, fonts and documents should be.
 
- `.gitattributes` stores every raster image in Git LFS, so a checkout that never downloaded the LFS objects
- holds a short text file, the pointer, at each image's path. The build copies whatever sits at that path into
+ `.gitattributes` stores raster images, fonts and PDFs in Git LFS, so a checkout that never downloaded the LFS objects
+ holds a short text file, the pointer, at each such file's path. The build copies whatever sits at that path into
  `dist/`, and a visitor's browser then receives the pointer's text as the picture. The publish of 2026-12-04
  served every image of the site that way:
  `https://aquati.cat/portfolio-website-homepage.2ea16bb0a7.avif` answered 131 bytes beginning
@@ -196,12 +196,12 @@ export async function refuseGitLfsPointerFiles(
       },),
       'A pointer is the short text Git keeps in place of a file stored in Git LFS (the patterns are in '
         + '.gitattributes at the repository root). A checkout that did not download the LFS objects leaves one at '
-        + 'each such path, and the site would serve that text where the picture should be.',
+        + 'each such path, and the site would serve that text where the picture, font or document should be.',
       'Download the objects into this checkout, then build again:',
       `  ${GIT_LFS_PULL_FOR_THE_SITE}`,
       'If git answers that "lfs" is not a git command, install Git LFS (https://git-lfs.com) and run '
         + '"git lfs install" first.',
-      'In the site-publish workflow, the build job\'s "Fetch the site\'s images from Git LFS" step runs that '
+      'In the site-publish workflow, the build job\'s "Fetch the site\'s pictures, fonts and documents from Git LFS" step runs that '
         + 'command; this error there means the step did not run or did not reach these paths.',
     ]
       .join('\n',),
