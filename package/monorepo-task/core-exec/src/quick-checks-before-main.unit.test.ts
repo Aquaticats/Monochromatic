@@ -205,7 +205,7 @@ await describe({
               manifestAndTest.some((check,) => check.name.includes('loads the test harness first',),),
             ).toBe(true,);
             expect(
-              docOnly.some((check,) => check.name.includes('load the test harness first',),),
+              docOnly.some((check,) => check.name.includes('loads the test harness first',),),
             ).toBe(false,);
           },
         },),
