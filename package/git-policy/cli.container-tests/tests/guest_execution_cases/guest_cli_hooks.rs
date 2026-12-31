@@ -411,7 +411,9 @@ fn run_guest_script_with_words_uses_the_words_and_reads_the_log() {
         .as_array()
         .expect("call arguments are a list");
     assert!(
-        call_words.iter().any(|word| word.as_str() == Some("exec")),
+        call_words
+            .iter()
+            .any(|word| return word.as_str() == Some("exec")),
         "the script runs through mvm exec"
     );
 }

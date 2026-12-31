@@ -25,12 +25,14 @@ use git_policy_cli_container_tests::guest_execution_guest_cli_completion::comple
 /// import { ensureTheGuestSharedFolder } from './mvm-guest-shared-folder.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::ensure_guest_shared_folder;
-/// Import the two shared host command operations.
+/// Import the shared snapshot push and recipe step operations.
 /// What:
-///     `host(runner, logFolder, program, args, log, timeout)` runs one logged host command;
+///     `push_worktree_snapshot_with_shared_folder` runs the snapshot folder,
+///     the copy,
+///     the host commands and the shared-folder step;
 ///     `recipe(runner, facts, step, extraWords, backend)` runs one ZFS guest recipe step.
 /// Why:
-///     `build_doctor_snapshot` logs its `tar` and `mvm push` host commands through the first,
+///     `build_doctor_snapshot` delegates to the first,
 ///     and `run_recipe_step` runs a recipe step through the second.
 ///
 /// In TS you'd write (pseudocode):

@@ -390,7 +390,7 @@ fn push_with_shared_folder_prepares_the_folder_between_tar_and_push() {
     assert!(
         !tar_words
             .iter()
-            .any(|word| word.as_str() == Some("--exclude=node_modules")),
+            .any(|word| return word.as_str() == Some("--exclude=node_modules")),
         "the shared tar words carry no doctor-only exclusion"
     );
     assert_eq!(list[1]["program"].as_str(), Some("mvm"));
@@ -400,7 +400,7 @@ fn push_with_shared_folder_prepares_the_folder_between_tar_and_push() {
     assert!(
         folder_words
             .iter()
-            .any(|word| word.as_str() == Some("exec")),
+            .any(|word| return word.as_str() == Some("exec")),
         "the shared folder is made before the push"
     );
     assert_eq!(list[2]["program"].as_str(), Some("mvm"));
@@ -408,7 +408,9 @@ fn push_with_shared_folder_prepares_the_folder_between_tar_and_push() {
         .as_array()
         .expect("push arguments are a list");
     assert!(
-        push_words.iter().any(|word| word.as_str() == Some("push")),
+        push_words
+            .iter()
+            .any(|word| return word.as_str() == Some("push")),
         "the archive is pushed last"
     );
 }
