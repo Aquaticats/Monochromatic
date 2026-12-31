@@ -14,12 +14,12 @@ fn arm_factored_and_direct_synthesis_agree_within_one_signed_sample_step() {
     assert!(super::super::super::isa::use_simd());
     let mut seed = 44_100_u32;
     let mut granule = || -> [f32; GRANULE_LINES] {
-        std::array::from_fn(|_| {
+        return std::array::from_fn(|_| {
             seed ^= seed << 13;
             seed ^= seed >> 17;
             seed ^= seed << 5;
-            seed as f32 / u32::MAX as f32 - 0.5
-        })
+            return seed as f32 / u32::MAX as f32 - 0.5;
+        });
     };
     let mut direct = [[0.0; 1024]; 3];
     let mut fast = [[0.0; 1024]; 3];

@@ -62,23 +62,24 @@ fn matrixing4_matches_scalar() {
         st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
         let x = (st >> 8) as f32 / (1u32 << 23) as f32 - 1.0;
         if i % 13 == 0 {
-            -0.0
+            return -0.0;
         } else {
-            x * 10f32.powi((i % 9) as i32 - 4)
+            return x * 10f32.powi((i % 9) as i32 - 4);
         }
     });
     for seed in 0..64 {
         let time = if seed == 0 {
             smooth
         } else {
-            std::array::from_fn(|i| hostile(seed, i))
+            std::array::from_fn(|i| return hostile(seed, i))
         };
         for v in 0..=SUBBAND_LINES - 4 {
             let mut g = [[0f32; 32]; 4];
             // SAFETY: this arch's SIMD is a compile-time baseline; `v + 4 <= 18`.
             unsafe { matrixing4(&time, v, &mut g) };
             for (j, gj) in g.iter().enumerate() {
-                let s: [f32; SUBBANDS] = std::array::from_fn(|k| time[k * SUBBAND_LINES + v + j]);
+                let s: [f32; SUBBANDS] =
+                    std::array::from_fn(|k| return time[k * SUBBAND_LINES + v + j]);
                 let want = matrixing_fast(&s);
                 let mut got = [f32::NAN; 64];
                 // SAFETY: this arch's SIMD is a compile-time baseline.
@@ -110,12 +111,12 @@ fn matrixing4_matches_scalar() {
 ))]
 fn matrixing1_matches_scalar() {
     for seed in 0..64 {
-        let time: [f32; GRANULE_LINES] = std::array::from_fn(|i| hostile(seed, i));
+        let time: [f32; GRANULE_LINES] = std::array::from_fn(|i| return hostile(seed, i));
         for v in 0..SUBBAND_LINES {
             let mut g = [f32::NAN; 32];
             // SAFETY: this arch's SIMD is a compile-time baseline; `v < 18`.
             unsafe { matrixing1(&time, v, &mut g) };
-            let s: [f32; SUBBANDS] = std::array::from_fn(|k| time[k * SUBBAND_LINES + v]);
+            let s: [f32; SUBBANDS] = std::array::from_fn(|k| return time[k * SUBBAND_LINES + v]);
             let want = matrixing_fast(&s);
             let got = expand_g(&g);
             for i in 0..64 {
@@ -138,7 +139,7 @@ fn matrixing1_matches_scalar() {
 ))]
 fn matrixing_starts_from_positive_zero() {
     let ct = half_dct_t();
-    for m in 0..32 {
+    for (m, _) in ct[0].iter().enumerate() {
         let mut time = [0f32; GRANULE_LINES];
         for k in 0..16 {
             let z = negative_zero_times(ct[k][m]);
@@ -153,7 +154,7 @@ fn matrixing_starts_from_positive_zero() {
             }
         }
         for v in 0..SUBBAND_LINES {
-            let s: [f32; SUBBANDS] = std::array::from_fn(|k| time[k * SUBBAND_LINES + v]);
+            let s: [f32; SUBBANDS] = std::array::from_fn(|k| return time[k * SUBBAND_LINES + v]);
             let want = matrixing_fast(&s);
             let mut g = [f32::NAN; 32];
             // SAFETY: this arch's SIMD is a compile-time baseline; `v < 18`.
@@ -166,9 +167,9 @@ fn matrixing_starts_from_positive_zero() {
                 let mut g4 = [[f32::NAN; 32]; 4];
                 // SAFETY: as above; `v + 4 <= 18`.
                 unsafe { matrixing4(&time, v, &mut g4) };
-                let got = expand_g(&g4[0]);
+                let got4 = expand_g(&g4[0]);
                 for i in 0..64 {
-                    assert!(same(want[i], got[i]), "matrixing4 G[{m}] pass {v} V[{i}]");
+                    assert!(same(want[i], got4[i]), "matrixing4 G[{m}] pass {v} V[{i}]");
                 }
             }
         }
@@ -257,7 +258,7 @@ fn window_starts_from_positive_zero() {
 ))]
 fn expand_g_batched_matches_scalar() {
     for seed in 0..256 {
-        let mut g: [f32; 32] = std::array::from_fn(|i| hostile(seed, i));
+        let mut g: [f32; 32] = std::array::from_fn(|i| return hostile(seed, i));
         g[(seed as usize) % 32] = f32::from_bits(0x7fc0_1234 | ((seed & 1) << 31));
         let mut got = [f32::NAN; 64];
         // SAFETY: this arch's SIMD is a compile-time baseline.
@@ -280,7 +281,7 @@ fn expand_g_batched_matches_scalar() {
 fn window_simd_matches_scalar_hostile() {
     let d = &SYNTH_D;
     for seed in 0..32 {
-        let fifo: [f32; 1024] = std::array::from_fn(|i| hostile(seed, i));
+        let fifo: [f32; 1024] = std::array::from_fn(|i| return hostile(seed, i));
         for head in (0..1024).step_by(64) {
             let mut a = [0f32; 32];
             let mut b = [0f32; 32];
@@ -310,7 +311,8 @@ fn polyphase_batched_matches_scalar() {
         let (mut fa, mut fb) = ([0f32; 1024], [0f32; 1024]);
         let mut head = (seed as usize * 64) & 1023;
         for gr in 0..4 {
-            let time: [f32; GRANULE_LINES] = std::array::from_fn(|i| hostile(seed * 7 + gr, i));
+            let time: [f32; GRANULE_LINES] =
+                std::array::from_fn(|i| return hostile(seed * 7 + gr, i));
             let (mut a, mut b) = ([0f32; GRANULE_LINES], [0f32; GRANULE_LINES]);
             polyphase_impl(&time, &mut fa, head, as_uninit(&mut a), false);
             // SAFETY: this arch's SIMD is a compile-time baseline; `head` is a multiple of 64.
@@ -344,7 +346,9 @@ fn polyphase_stereo_batched_matches_scalar() {
         let mut head = (seed as usize * 64) & 1023;
         for gr in 0..4 {
             let t: [[f32; GRANULE_LINES]; 2] = std::array::from_fn(|c| {
-                std::array::from_fn(|i| hostile(seed * 11 + gr * 2 + c as u32, i))
+                return std::array::from_fn(|i| {
+                    return hostile(seed * 11 + gr * 2 + c as u32, i);
+                });
             });
             let mut got = [0f32; 2 * GRANULE_LINES];
             let [g0, g1] = &mut fa;
