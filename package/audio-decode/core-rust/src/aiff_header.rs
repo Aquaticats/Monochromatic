@@ -57,9 +57,9 @@ pub(super) fn read(
     if &id != b"FORM" || size < 4 {
         return Err(invalid("missing AIFF FORM"));
     }
-    let limit = origin
-        .checked_add(HEADER_BYTES + size)
-        .ok_or_else(|| return invalid("AIFF FORM offset overflow"))?;
+    let Some(limit) = origin.checked_add(HEADER_BYTES + size) else {
+        return Err(invalid("AIFF FORM offset overflow"));
+    };
     let mut kind = [0; 4];
     source.read_exact(&mut kind)?;
     let compressed = match &kind {

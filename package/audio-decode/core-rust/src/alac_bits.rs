@@ -29,10 +29,9 @@ pub(super) struct Bits<'a> {
 
 impl<'a> Bits<'a> {
     pub(super) fn new(data: &'a [u8]) -> io::Result<Self> {
-        let end = data
-            .len()
-            .checked_mul(u8::BITS as usize)
-            .ok_or_else(|| return invalid("ALAC packet length overflows bit positions"))?;
+        let Some(end) = data.len().checked_mul(u8::BITS as usize) else {
+            return Err(invalid("ALAC packet length overflows bit positions"));
+        };
         return Ok(Self {
             data,
             at: 0,
@@ -73,9 +72,9 @@ impl<'a> Bits<'a> {
         samples: &mut [i32],
     ) -> io::Result<()> {
         // Decoding the following residuals guarantees the extra lookahead byte.
-        let bytes = self.data[self.at / u8::BITS as usize..]
-            .get(..=samples.len())
-            .ok_or_else(|| return invalid("Truncated ALAC low bytes"))?;
+        let Some(bytes) = self.data[self.at / u8::BITS as usize..].get(..=samples.len()) else {
+            return Err(invalid("Truncated ALAC low bytes"));
+        };
         let shift = u8::BITS - (self.at % u8::BITS as usize) as u32;
         for (sample, &pair) in samples.iter_mut().zip(bytes.array_windows::<2>()) {
             let byte = (u16::from_be_bytes(pair) >> shift) as u8;

@@ -97,11 +97,9 @@ impl Decoder {
             match tag {
                 MONO | PAIR | LOW_FREQUENCY => {
                     let width = if tag == PAIR { 2 } else { 1 };
-                    let destinations = self
-                        .config
-                        .layout
-                        .get(coded..coded + width)
-                        .ok_or_else(|| return invalid("ALAC packet has too many channels"))?;
+                    let Some(destinations) = self.config.layout.get(coded..coded + width) else {
+                        return Err(invalid("ALAC packet has too many channels"));
+                    };
                     self.element(&mut bits, destinations, &mut output)?;
                     coded += width;
                 }

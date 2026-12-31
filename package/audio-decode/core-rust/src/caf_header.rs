@@ -100,10 +100,17 @@ impl Header {
         if self.block != 0 {
             return (frame / self.block) as usize;
         }
-        return self
-            .offsets
-            .partition_point(|&(_, sample)| return sample <= frame)
-            .saturating_sub(1);
+        let mut low = 0;
+        let mut high = self.offsets.len();
+        while low < high {
+            let middle = low + (high - low) / 2;
+            if self.offsets[middle].1 <= frame {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        return low.saturating_sub(1);
     }
 
     /// First frame of the packet that includes the target.
@@ -129,11 +136,10 @@ impl Header {
             let bytes = self.fixed * frames / self.block;
             return Ok((self.start + offset, bytes as usize, frames));
         }
-        let Some(&[(at, first), (end, last)]) = self
-            .offsets
-            .get(self.index(frame)..)
-            .and_then(|tail| return tail.first_chunk::<2>())
-        else {
+        let Some(tail) = self.offsets.get(self.index(frame)..) else {
+            return Err(invalid("CAF packet table ended before the audio"));
+        };
+        let Some(&[(at, first), (end, last)]) = tail.first_chunk::<2>() else {
             return Err(invalid("CAF packet table ended before the audio"));
         };
         return Ok((self.start + at, (end - at) as usize, last - first));
@@ -191,9 +197,9 @@ fn variable(
     if offset != length {
         return Err(invalid("CAF packet lengths disagree with the data chunk"));
     }
-    let end = delay
-        .checked_add(valid)
-        .ok_or_else(|| return invalid("CAF sample count overflow"))?;
+    let Some(end) = delay.checked_add(valid) else {
+        return Err(invalid("CAF sample count overflow"));
+    };
     if valid == 0 || end > coded || remainder > coded - end || coded - end >= last {
         return Err(invalid(
             "CAF packet durations disagree with the audio length",
@@ -233,28 +239,33 @@ fn scan<R: Read + Seek>(
     }
     let format = Format::read(prefix.last_chunk().expect("CAF descriptor"))?;
     let mut valid = None;
-    let mut cursor = origin
-        .checked_add(52)
-        .ok_or_else(|| return invalid("CAF description position overflow"))?;
+    let Some(mut cursor) = origin.checked_add(52) else {
+        return Err(invalid("CAF description position overflow"));
+    };
     let mut cookie = None;
     let mut table = None;
     let mut audio = None;
     let (start, length) = loop {
         let (tag, raw_size) = section(input)?;
-        let body = cursor
-            .checked_add(12)
-            .ok_or_else(|| return invalid("CAF chunk position overflow"))?;
+        let Some(body) = cursor.checked_add(12) else {
+            return Err(invalid("CAF chunk position overflow"));
+        };
         let len = if raw_size == -1 && tag == *b"data" && complete {
             let end = input.seek(SeekFrom::End(0))?;
             input.seek(SeekFrom::Start(body))?;
-            end.checked_sub(body)
-                .ok_or_else(|| return invalid("CAF audio beyond EOF"))?
+            let Some(length) = end.checked_sub(body) else {
+                return Err(invalid("CAF audio beyond EOF"));
+            };
+            length
         } else {
-            u64::try_from(raw_size).map_err(|_| return invalid("negative CAF chunk size"))?
+            match u64::try_from(raw_size) {
+                Ok(length) => length,
+                Err(_) => return Err(invalid("negative CAF chunk size")),
+            }
         };
-        let end = body
-            .checked_add(len)
-            .ok_or_else(|| return invalid("CAF chunk end overflow"))?;
+        let Some(end) = body.checked_add(len) else {
+            return Err(invalid("CAF chunk end overflow"));
+        };
         match &tag {
             b"desc" => return Err(invalid("duplicate CAF description")),
             b"data" => {
@@ -333,9 +344,10 @@ fn fixed_frames(
     if !length.is_multiple_of(bytes) {
         return Err(invalid("partial CAF sample block"));
     }
-    return (length / bytes)
-        .checked_mul(u64::from(format.frames))
-        .ok_or_else(|| return invalid("CAF duration overflow"));
+    return match (length / bytes).checked_mul(u64::from(format.frames)) {
+        Some(frames) => Ok(frames),
+        None => Err(invalid("CAF duration overflow")),
+    };
 }
 
 /// File details can still report a valid description when a later seek

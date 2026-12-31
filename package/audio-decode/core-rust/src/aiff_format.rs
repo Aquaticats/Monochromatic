@@ -44,7 +44,10 @@ fn sample_rate(
     let fractional = u64::BITS - 1 - u32::from(power);
     let half = 1_u128 << (fractional - 1);
     let rounded = (u128::from(significand) + half) >> fractional;
-    return u32::try_from(rounded).map_err(|_| return invalid("AIFF sample rate exceeds u32"));
+    return match u32::try_from(rounded) {
+        Ok(rate) => Ok(rate),
+        Err(_) => Err(invalid("AIFF sample rate exceeds u32")),
+    };
 }
 
 /// Compressed G.711 storage has a fixed width even if COMM describes the original PCM.
@@ -121,9 +124,10 @@ impl Format {
             return Err(invalid("short AIFF COMM"));
         };
         let tag = if aifc {
-            *extra
-                .first_chunk::<4>()
-                .ok_or_else(|| return invalid("short AIFF-C compression tag"))?
+            let Some(tag) = extra.first_chunk::<4>() else {
+                return Err(invalid("short AIFF-C compression tag"));
+            };
+            *tag
         } else {
             *b"NONE"
         };
@@ -220,31 +224,52 @@ impl Format {
     ) -> io::Result<Vec<f32>> {
         let mask = self.mask;
         let result = match self.encoding {
-            Encoding::Signed8 => pcm::integers(bytes, mask, |sample| {
-                return i64::from(i8::from_be_bytes(sample));
-            }),
+            Encoding::Signed8 => pcm::integers(bytes, mask, signed8),
             Encoding::Signed16 => pcm::signed16(bytes, mask, i16::from_be_bytes),
-            Encoding::Signed24 => pcm::integers(bytes, mask, |[high, middle, low]| {
-                let aligned = i32::from_be_bytes([high, middle, low, 0]);
-                return i64::from(aligned >> u8::BITS);
-            }),
-            Encoding::Signed32 => pcm::integers(bytes, mask, |sample| {
-                return i64::from(i32::from_be_bytes(sample));
-            }),
+            Encoding::Signed24 => pcm::integers(bytes, mask, signed24_big),
+            Encoding::Signed32 => pcm::integers(bytes, mask, signed32_big),
             Encoding::Little16 => pcm::signed16(bytes, mask, i16::from_le_bytes),
-            Encoding::Little32 => pcm::integers(bytes, mask, |sample| {
-                return i64::from(i32::from_le_bytes(sample));
-            }),
-            Encoding::Unsigned8 => pcm::integers(bytes, mask, |[sample]| {
-                return i64::from(sample) + i64::from(i8::MIN);
-            }),
+            Encoding::Little32 => pcm::integers(bytes, mask, signed32_little),
+            Encoding::Unsigned8 => pcm::integers(bytes, mask, unsigned8),
             Encoding::Float32 => return pcm::floats(bytes, f32::from_be_bytes),
             Encoding::Float64 => {
-                return pcm::floats(bytes, |sample| return f64::from_be_bytes(sample) as f32);
+                return pcm::floats(bytes, float64_big);
             }
             Encoding::ALaw => pcm::alaw(bytes),
             Encoding::MuLaw => pcm::mulaw(bytes),
         };
         return Ok(result);
     }
+}
+
+/// Read one stored signed byte at the sixteen-bit scale's fraction.
+fn signed8(sample: [u8; 1]) -> i64 {
+    return i64::from(i8::from_be_bytes(sample));
+}
+
+/// Read one three-byte big-endian integer,
+/// sign-extended by its high byte.
+fn signed24_big([high, middle, low]: [u8; 3]) -> i64 {
+    let aligned = i32::from_be_bytes([high, middle, low, 0]);
+    return i64::from(aligned >> u8::BITS);
+}
+
+/// Read one four-byte big-endian integer.
+fn signed32_big(sample: [u8; 4]) -> i64 {
+    return i64::from(i32::from_be_bytes(sample));
+}
+
+/// Read one four-byte little-endian integer.
+fn signed32_little(sample: [u8; 4]) -> i64 {
+    return i64::from(i32::from_le_bytes(sample));
+}
+
+/// Move the unsigned byte's midpoint to signed silence at zero.
+fn unsigned8([sample]: [u8; 1]) -> i64 {
+    return i64::from(sample) + i64::from(i8::MIN);
+}
+
+/// Narrow one double-precision sample to the player's single precision.
+fn float64_big(sample: [u8; 8]) -> f32 {
+    return f64::from_be_bytes(sample) as f32;
 }

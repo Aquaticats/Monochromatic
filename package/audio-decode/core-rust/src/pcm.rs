@@ -48,12 +48,11 @@ pub(crate) fn integers<const N: usize>(
     // The format and data checks guarantee that every frame and sample is complete.
     let (samples, _) = bytes.as_chunks::<N>();
     // Each array is copied by value so its bytes can go straight to the integer constructor.
-    return samples
-        .iter()
-        .map(|&sample| {
-            return (unpack(sample) & mask) as f32 / magnitude;
-        })
-        .collect();
+    let mut decoded = Vec::with_capacity(samples.len());
+    for &sample in samples {
+        decoded.push((unpack(sample) & mask) as f32 / magnitude);
+    }
+    return decoded;
 }
 
 /// What:
@@ -96,13 +95,12 @@ pub(crate) fn signed16(
     // 16 bits lets LLVM vectorize the contiguous loop on AVX2 and NEON.
     let precision = mask as i16;
     let (words, _) = bytes.as_chunks::<{ size_of::<i16>() }>();
-    return words
-        .iter()
-        .map(|&word| {
-            let signed = unpack(word) & precision;
-            return f32::from(signed) * (1.0 / -f32::from(i16::MIN));
-        })
-        .collect();
+    let mut decoded = Vec::with_capacity(words.len());
+    for &word in words {
+        let signed = unpack(word) & precision;
+        decoded.push(f32::from(signed) * (1.0 / -f32::from(i16::MIN)));
+    }
+    return decoded;
 }
 
 /// Preserve the previous player's packet boundaries for AIFF and WAVE G.711.
@@ -159,17 +157,19 @@ const fn law_table(mu: bool) -> [f32; CODES] {
 /// Expand G.711 A-law without changing the channel order.
 pub(crate) fn alaw(bytes: &[u8]) -> Vec<f32> {
     const TABLE: [f32; CODES] = law_table(false);
-    return bytes
-        .iter()
-        .map(|&byte| return TABLE[usize::from(byte)])
-        .collect();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    for &byte in bytes {
+        decoded.push(TABLE[usize::from(byte)]);
+    }
+    return decoded;
 }
 
 /// Expand G.711 mu-law without changing the channel order.
 pub(crate) fn mulaw(bytes: &[u8]) -> Vec<f32> {
     const TABLE: [f32; CODES] = law_table(true);
-    return bytes
-        .iter()
-        .map(|&byte| return TABLE[usize::from(byte)])
-        .collect();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    for &byte in bytes {
+        decoded.push(TABLE[usize::from(byte)]);
+    }
+    return decoded;
 }

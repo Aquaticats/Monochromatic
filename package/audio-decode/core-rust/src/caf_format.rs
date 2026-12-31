@@ -75,8 +75,10 @@ impl Format {
     /// Validate channel count and integer sample clock before using them as divisors.
     pub fn read(data: &[u8; 32]) -> io::Result<Self> {
         let rate = f64::from_be_bytes(*data.first_chunk().expect("sample rate"));
-        let channels = u16::try_from(word(data, 24))
-            .map_err(|_| return invalid("CAF channel count overflow"))?;
+        let channels = match u16::try_from(word(data, 24)) {
+            Ok(channels) => channels,
+            Err(_) => return Err(invalid("CAF channel count overflow")),
+        };
         if rate <= 0.0 || rate != f64::from(rate as u32) || channels == 0 {
             return Err(invalid("invalid CAF audio clock or channel count"));
         }
@@ -182,9 +184,9 @@ impl Format {
                 } else {
                     0
                 };
-                let depth = *cookie
-                    .get(config + 5)
-                    .ok_or_else(|| return invalid("missing CAF ALAC depth"))?;
+                let Some(&depth) = cookie.get(config + 5) else {
+                    return Err(invalid("missing CAF ALAC depth"));
+                };
                 if word(cookie, config) != self.frames {
                     return Err(invalid("CAF ALAC frame length mismatch"));
                 }
@@ -229,8 +231,9 @@ impl Format {
                 Ok(Decoder::Alac(Box::new(alac)))
             }
             b"aac " => {
-                let config = mp4::aac_descriptor(cookie)?
-                    .ok_or_else(|| return invalid("missing CAF AAC configuration"))?;
+                let Some(config) = mp4::aac_descriptor(cookie)? else {
+                    return Err(invalid("missing CAF AAC configuration"));
+                };
                 let decoder = aac::Decoder::open(config)?;
                 if decoder.rate() != self.rate
                     || decoder.channels() != self.channels
@@ -277,24 +280,48 @@ impl Decoder {
             } => match (*float, *bits, *little) {
                 (false, 16, false) => Ok(pcm::signed16(data, -1, i16::from_be_bytes)),
                 (false, 16, true) => Ok(pcm::signed16(data, -1, i16::from_le_bytes)),
-                (false, 24, false) => Ok(pcm::integers(data, -1, |[a, b, c]| {
-                    return i64::from(i32::from_be_bytes([a, b, c, 0]) >> 8);
-                })),
-                (false, 24, true) => Ok(pcm::integers(data, -1, |[a, b, c]| {
-                    return i64::from(i32::from_le_bytes([0, a, b, c]) >> 8);
-                })),
-                (false, 32, false) => Ok(pcm::integers(data, -1, |b| {
-                    return i64::from(i32::from_be_bytes(b));
-                })),
-                (false, 32, true) => Ok(pcm::integers(data, -1, |b| {
-                    return i64::from(i32::from_le_bytes(b));
-                })),
+                (false, 24, false) => Ok(pcm::integers(data, -1, signed24_big)),
+                (false, 24, true) => Ok(pcm::integers(data, -1, signed24_little)),
+                (false, 32, false) => Ok(pcm::integers(data, -1, signed32_big)),
+                (false, 32, true) => Ok(pcm::integers(data, -1, signed32_little)),
                 (true, 32, false) => pcm::floats(data, f32::from_be_bytes),
                 (true, 32, true) => pcm::floats(data, f32::from_le_bytes),
-                (true, 64, false) => pcm::floats(data, |b| return f64::from_be_bytes(b) as f32),
-                (true, 64, true) => pcm::floats(data, |b| return f64::from_le_bytes(b) as f32),
+                (true, 64, false) => pcm::floats(data, float64_big),
+                (true, 64, true) => pcm::floats(data, float64_little),
                 _ => Err(invalid("invalid CAF sample representation")),
             },
         };
     }
+}
+
+/// Read one three-byte big-endian integer,
+/// sign-extended by its high byte.
+fn signed24_big([a, b, c]: [u8; 3]) -> i64 {
+    return i64::from(i32::from_be_bytes([a, b, c, 0]) >> 8);
+}
+
+/// Read one three-byte little-endian integer,
+/// sign-extended by its high byte.
+fn signed24_little([a, b, c]: [u8; 3]) -> i64 {
+    return i64::from(i32::from_le_bytes([0, a, b, c]) >> 8);
+}
+
+/// Read one four-byte big-endian integer.
+fn signed32_big(word: [u8; 4]) -> i64 {
+    return i64::from(i32::from_be_bytes(word));
+}
+
+/// Read one four-byte little-endian integer.
+fn signed32_little(word: [u8; 4]) -> i64 {
+    return i64::from(i32::from_le_bytes(word));
+}
+
+/// Narrow one big-endian double-precision sample to the player's single precision.
+fn float64_big(word: [u8; 8]) -> f32 {
+    return f64::from_be_bytes(word) as f32;
+}
+
+/// Narrow one little-endian double-precision sample to the player's single precision.
+fn float64_little(word: [u8; 8]) -> f32 {
+    return f64::from_le_bytes(word) as f32;
 }
