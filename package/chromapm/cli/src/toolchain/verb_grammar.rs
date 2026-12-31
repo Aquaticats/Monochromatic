@@ -7,6 +7,7 @@ use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
 use super::verb_grammar_of_questions_other_programs_ask::{
     cache_folders_command,
     catalog_specifiers_command,
+    forget_command,
     leaves_out_command,
 };
 /// The parser,
@@ -390,28 +391,6 @@ fn forbid_command() -> Command {
     return Command::new("forbid")
         .about("Take back the allowance recorded for this checkout's folders list on this computer")
         .arg(global_flag());
-}
-
-/// What:
-/// The `forget` verb:
-/// drops a folder from the record of folders chromapm installed for.
-/// Why:
-/// The wrapper calls it when it removes a worktree,
-/// so the record needs no evidence of a folder a person has just taken away.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function forgetCommand(): Command { return new Command('forget').about('...').argument('<folder>') }
-/// ```
-fn forget_command() -> Command {
-    return Command::new("forget")
-        .about("Drop a folder from the record of folders chromapm installed for")
-        .arg(
-            Arg::new("folder")
-                .required(true)
-                .value_name("FOLDER")
-                .help("The folder to forget in the record"),
-        );
 }
 
 /// The `setup` verb:

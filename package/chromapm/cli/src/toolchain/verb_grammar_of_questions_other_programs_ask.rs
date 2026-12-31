@@ -1,9 +1,11 @@
 //! What:
 //! The verbs that answer a question another program asks,
-//! such as the Git wrapper before it copies a checkout or commits a manifest.
+//! such as the Git wrapper before it copies a checkout or commits a manifest,
+//! and `forget`,
+//! with which the same program says that a folder is gone.
 //! Why:
 //! They print for a program and not for a person,
-//! they read only and open no connection,
+//! they open no connection and only `forget` writes,
 //! and the grammar of the verbs a person types stays in `verb_grammar.rs` within its line limit.
 
 /// The parser and its arguments.
@@ -102,5 +104,27 @@ pub(super) fn cache_folders_command() -> Command {
                 .value_name("FOLDER")
                 .value_parser(clap::value_parser!(std::path::PathBuf))
                 .help("The folder whose pnpm workspace and relative paths are read (default: the current folder)"),
+        );
+}
+
+/// What:
+/// The `forget` verb:
+/// drops a folder from the record of folders chromapm installed for.
+/// Why:
+/// The wrapper calls it when it removes a worktree,
+/// so the record needs no evidence of a folder a person has just taken away.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function forgetCommand(): Command { return new Command('forget').about('...').argument('<folder>') }
+/// ```
+pub(super) fn forget_command() -> Command {
+    return Command::new("forget")
+        .about("Drop a folder from the record of folders chromapm installed for")
+        .arg(
+            Arg::new("folder")
+                .required(true)
+                .value_name("FOLDER")
+                .help("The folder to forget in the record"),
         );
 }
