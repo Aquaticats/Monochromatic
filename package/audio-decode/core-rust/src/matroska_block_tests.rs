@@ -5,8 +5,10 @@ use super::{
     parse_block,
     read_vint,
 };
+use std::hint::black_box;
 use std::io::ErrorKind;
 use std::ptr;
+use std::time::Instant;
 
 /// One-byte track number with the width marker and the low bit set.
 const TRACK_ONE: u8 = 0x81;
@@ -207,4 +209,49 @@ fn ebml_rejects_truncation_negative_lengths_oversized_lengths_and_short_bodies()
     rejects(&huge);
     // The explicit frame needs two bytes, only one is available.
     rejects(&[TRACK_ONE, 0, 0, EBML, TWO_FRAMES, 0x82, b'a']);
+}
+
+/// What:
+/// Exercise the two variable-length examples in RFC 9559 tables 36 and 38.
+/// Why:
+/// Both must yield the very same frame bytes.
+/// Measure the cost of reading
+/// many such blocks without counting fixture generation or imposing a machine-specific limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const start = performance.now();
+/// for (const block of blocks) parseBlock(block);
+/// console.log(performance.now() - start);
+/// ```
+#[test]
+fn measure_xiph_and_ebml_splitting_the_same_rfc_frames() {
+    // Each table gives a count of two plus one implicit frame.
+    let mut xiph = vec![TRACK_ONE, 0, 0, XIPH, 2, 0xff, 0xff, 0xff, 0x23, 0xff, 0xf5];
+    let mut ebml = vec![TRACK_ONE, 0, 0, EBML, 2, 0x43, 0x20, 0x5e, 0xd3];
+    // The example specifies the lengths. Distinct byte values expose an off-by-one split.
+    let expected: [&[u8]; 3] = [&[b'a'; 800], &[b'b'; 500], &[b'c'; 1000]];
+    for frame in expected {
+        xiph.extend_from_slice(frame);
+        ebml.extend_from_slice(frame);
+    }
+    for packet in [&xiph, &ebml] {
+        let parsed = parse_block(packet).expect("complete RFC example");
+        assert_eq!(parsed.frames, expected);
+    }
+    // A block per comparison pair makes both header encodings contribute equally.
+    const PAIRS: usize = 10_000;
+    let mut frames = 0;
+    let start = Instant::now();
+    for _ in 0..PAIRS {
+        for packet in [&xiph, &ebml] {
+            // black_box keeps the optimizer from precomputing the answer.
+            let parsed = parse_block(black_box(packet)).expect("complete RFC example");
+            frames += black_box(parsed.frames).len();
+        }
+    }
+    let elapsed = start.elapsed();
+    let blocks = PAIRS * 2;
+    assert_eq!(frames, blocks * expected.len());
+    eprintln!("Matroska Xiph/EBML: {blocks} blocks ({frames} frames) in {elapsed:?}");
 }

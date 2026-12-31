@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LGPL-3.0-or-later
 //! Split a Matroska or WebM Block into frames while borrowing all encoded bytes.
 //! Lacing means packing several consecutive frames together.
 //! The caller resolves the track,
@@ -13,16 +14,13 @@
 //! Changes on 2026-12-31 include checked slicing,
 //! borrowed output and rejection
 //! of single-frame lacing as required by RFC 9559 section 10.3.
-//! SPDX-License-Identifier:
-//! LGPL-2.1-or-later
+//! The original source grants LGPL-2.1-or-later.
 
 /// Import standard input errors.
 /// What:
 /// `io::Result` carries either a valid value or an `io::Error`.
 /// Why:
-/// The caller can propagate a bad packet like a failed read,
-/// while
-/// distinguishing corrupt data from a disconnected drive.
+/// The caller can distinguish corrupt data from a disconnected drive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
