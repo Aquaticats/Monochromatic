@@ -394,6 +394,106 @@ fn pnpm_store_follows_pnpm_on_every_platform() {
     );
 }
 
+/// pnpm reads its global configuration file from the macOS preferences folder.
+#[test]
+fn pnpm_reads_the_macos_global_config_file() {
+    let fixture: tempfile::TempDir = crate::test_scratch::scratch();
+    let folder: PathBuf = fixture.path().join("work");
+    let home: PathBuf = fixture.path().join("home");
+    std::fs::create_dir_all(folder.as_path()).expect("work");
+    std::fs::write(fixture.path().join("pnpm-workspace.yaml"), "")
+        .expect("isolate the fixture from a workspace above it");
+    let preferences: PathBuf = home.join("Library").join("Preferences").join("pnpm");
+    std::fs::create_dir_all(preferences.as_path()).expect("macos config folder");
+    std::fs::write(
+        preferences.join("config.yaml"),
+        "storeDir: /macos-config-store\n",
+    )
+    .expect("write macos config");
+    let home_text: String = home.to_string_lossy().into_owned();
+    let variable = from_pairs(&[("HOME", home_text.as_str())]);
+    let folders: Vec<CacheFolder> =
+        cache_folders(&variable, Platform::MacOs, Some(folder.as_path()));
+    assert_eq!(
+        folders
+            .iter()
+            .find(|entry| return entry.owner == "pnpm")
+            .map(|entry| return entry.path.clone()),
+        Some(PathBuf::from("/macos-config-store"))
+    );
+}
+
+/// pnpm puts the default store on the project's own file system.
+#[test]
+fn pnpm_store_moves_to_the_projects_own_volume() {
+    use std::os::unix::fs::MetadataExt;
+
+    let fixture: tempfile::TempDir = crate::test_scratch::scratch();
+    let home: PathBuf = fixture.path().join("home");
+    std::fs::create_dir_all(home.as_path()).expect("home");
+    std::fs::write(fixture.path().join("pnpm-workspace.yaml"), "")
+        .expect("isolate the fixture from a workspace above it");
+    let shared: &std::path::Path = std::path::Path::new("/dev/shm");
+    let shared_device: u64 = std::fs::metadata(shared)
+        .expect("/dev/shm exists for this control")
+        .dev();
+    let fixture_device: u64 = std::fs::metadata(fixture.path())
+        .expect("fixture metadata")
+        .dev();
+    assert_ne!(
+        shared_device, fixture_device,
+        "/dev/shm must be a file system of its own for this control"
+    );
+    assert_ne!(
+        std::fs::metadata("/").expect("root").dev(),
+        shared_device,
+        "/dev/shm must not share the root file system for this control"
+    );
+    let project_root: tempfile::TempDir =
+        tempfile::tempdir_in(shared).expect("/dev/shm scratch folder");
+    let project: PathBuf = project_root.path().join("work");
+    std::fs::create_dir_all(project.as_path()).expect("project");
+    assert_eq!(
+        std::fs::metadata(project.as_path())
+            .expect("project metadata")
+            .dev(),
+        shared_device
+    );
+    let home_text: String = home.to_string_lossy().into_owned();
+    let variable = from_pairs(&[("HOME", home_text.as_str())]);
+    let folders: Vec<CacheFolder> =
+        cache_folders(&variable, Platform::Unix, Some(project.as_path()));
+    assert_eq!(
+        folders
+            .iter()
+            .find(|entry| return entry.owner == "pnpm")
+            .map(|entry| return entry.path.clone()),
+        Some(shared.join(".pnpm-store"))
+    );
+}
+
+/// A project on its own mount point keeps the default store beside node_modules.
+#[test]
+fn a_project_that_is_its_own_mount_point_keeps_its_store_beside_it() {
+    let home_default: PathBuf = PathBuf::from("/home/.local/share/pnpm/store");
+    let pkg_root: &std::path::Path = std::path::Path::new("/mnt/project");
+    let store: PathBuf = super::pnpm::store_for_devices(
+        home_default,
+        pkg_root,
+        2,
+        Some(1),
+        &[
+            (PathBuf::from("/"), 1),
+            (PathBuf::from("/mnt"), 1),
+            (PathBuf::from("/mnt/project"), 2),
+        ],
+    );
+    assert_eq!(
+        store,
+        PathBuf::from("/mnt/project/node_modules/.pnpm-store")
+    );
+}
+
 /// A path holding a space,
 /// a line break and a byte that is no UTF-8 stays one line.
 #[test]

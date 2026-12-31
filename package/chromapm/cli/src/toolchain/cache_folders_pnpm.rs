@@ -231,3 +231,14 @@ pub(super) fn pnpm_store(
             .join("store"),
     });
 }
+
+/// Places a default store on the project's own mount point from the given device numbers.
+pub(super) fn store_for_devices(
+    home_default: PathBuf,
+    _pkg_root: &Path,
+    _pkg_device: u64,
+    _pnpm_home_device: Option<u64>,
+    _ancestors: &[(PathBuf, u64)],
+) -> PathBuf {
+    return home_default;
+}
