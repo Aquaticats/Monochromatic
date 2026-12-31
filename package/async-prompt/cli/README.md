@@ -422,7 +422,7 @@ so `render` draws them without starting a child process:
   the working folder,
   with your home folder shown as `~` and the last three path components kept.
   Cyan bold;
-  a red `🔒` is added when the folder is not writable.
+  a yellow `🔒` is added when the folder is not writable.
 - `git-branch`:
   the branch name from `HEAD`,
   or a detached head's seven-character short object id.
@@ -478,23 +478,23 @@ but can be added to a line in your configuration:
   over SSH,
   or when `LOGNAME` differs from `USER`.
   Yellow bold,
-  red bold for root,
+  purple bold for root,
   followed by ` in `.
 - `host` or `hostname`:
   the host name only over SSH,
   cut at its first `.`.
-  Green dimmed bold `🌐 host` followed by ` in `.
+  Green bold `🌐 host` followed by ` in `.
 - `container`:
   a container marker when Starship detects one from `/proc/vz`,
   `/run/host/container-manager`,
   `/dev/incus/sock`,
   `/run/.containerenv`,
   `/run/systemd/container` or `/.dockerenv`.
-  Red bold dimmed `⬢ [name]`.
+  Blue bold `⬢ [name]`.
 - `netns`:
   a network namespace marker when Starship detects one and no container marker won,
   by matching the current network namespace in `/proc/self/ns/net` against `/var/run/netns` entries.
-  Blue bold dimmed `🛜 [name]`.
+  Blue bold `🛜 [name]`.
 - `jobs`:
   the shell's background job count,
   hidden at zero,
@@ -524,7 +524,8 @@ The worker runs these slow segments in one process group and writes each result 
   A type change draws no mark,
   as in Starship,
   and a clean tree level with its upstream draws nothing.
-  Red bold in `[...]`.
+  Yellow bold in `[...]`,
+  and red bold when `=` says that files are in conflict.
   Git can start its submodule children and a configured file-system monitor's hook;
   they end with the worker.
   A child that exits nonzero or is ended early writes no fresh result.
@@ -615,7 +616,10 @@ The `clock` shows the time alone,
 with no `at ` before it,
 and a duration shows the number alone,
 with no `took ` before it.
-Each segment keeps its Starship style.
+Each segment keeps its Starship style,
+except for two looks that carry a meaning here:
+[dim always means a value that is not fresh](../../../doc/decision/async-prompt-dims-only-a-value-that-is-not-fresh.md),
+and [red always means that something is wrong](../../../doc/decision/async-prompt-prints-red-only-when-something-is-wrong.md).
 Colours and boldness are written as ANSI SGR sequences,
 marked as zero-width for bash's readline and zsh's prompt.
 

@@ -108,6 +108,41 @@ without installing it.
   and
   "bg in dark mode should always be oled black."
   See "Colors".
+- **Every recording in every shell,
+  with our prompt**.
+  The owner on 2026-12-31,
+  looking at the comparison page:
+  "We must re-record for all shells.
+  And all with our async-prompt,
+  and present them all on gh.
+  The ones presented directly are zsh."
+  The shells are bash,
+  zsh,
+  fish and pwsh,
+  the four that [every tool of ours works in](../decision/every-tool-of-ours-works-in-fish-bash-zsh-and-pwsh-and-installs-its-own-hook.md).
+  A README shows the zsh recording directly.
+- **Bash is colored after the fact**.
+  Asked by the owner whether bash can do better,
+  Claude proposed [ble.sh](https://github.com/akinomyoga/ble.sh),
+  a line editor for bash that colors what is typed.
+  The owner on 2026-12-31:
+  "I changed my mind.
+  Do not make bash 'do better'.
+  Try to color after the fact."
+  So bash is recorded as it is,
+  and the typed commands get their colors in the finished recording.
+  A trial on `commit-named-files` colored each of its typed commands,
+  with `tree-sitter-bash`,
+  the grammar `before-enter` already reads bash with.
+  The recorder is to call a small Rust program of this repository for it,
+  because the Rust crates `tree-sitter` and `tree-sitter-bash` are in use here already,
+  while their npm packages would be new dependencies.
+  Unlike zsh and fish it does not underline a file that exists,
+  because the finished recording does not say which files did.
+  **Written by Claude**:
+  the other shells stand in a collapsed section under it,
+  and `bat` takes the place of `cat`,
+  as the comparison page showed.
 - Order of work:
   a pilot of `watch-restart` (simple),
   `async-prompt` (key presses) and `wg-quicker` (network rights,
@@ -495,8 +530,8 @@ its readme can embed true video."
   [the comparison page](terminal-recordings-with-color-compared.html).
   Zsh and fish color commands,
   options,
-  strings and existing files as they are typed;
-  bash cannot.
+  strings and existing files as they are typed.
+  Bash does not.
   Fish refuses 28 typed lines in 23 of the recordings,
   most of them for `$?`,
   which zsh reads as bash does.
@@ -507,10 +542,6 @@ its readme can embed true video."
 
 ## Open questions
 
-- Which shell the recordings use,
-  and whether `bat` takes the place of `cat`,
-  as "Colors" describes.
-  No recording has been made again yet.
 - What the owner thinks of each finished group,
   which reaches the next group.
 

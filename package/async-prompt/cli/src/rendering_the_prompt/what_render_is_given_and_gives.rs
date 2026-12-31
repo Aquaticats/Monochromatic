@@ -147,7 +147,7 @@ pub struct PromptRenderInput {
     /// or `None` without one.
     pub home_folder: Option<PathBuf>,
     /// Whether the process runs as root,
-    /// which colours the user segment red instead of yellow.
+    /// which colours the user segment purple instead of yellow.
     pub user_is_root: bool,
     /// The prepared configuration with its lines and segment settings.
     pub configuration: Configuration,

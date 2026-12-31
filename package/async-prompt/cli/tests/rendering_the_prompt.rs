@@ -338,8 +338,8 @@ fn a_fresh_result_replaces_the_dimmed_last_value() {
     assert_eq!(old_answer.rows.len(), 1, "one line yields one row");
     let old_row: &str = &old_answer.rows[0];
     assert!(
-        old_row.contains("\u{1b}[1;2;31m"),
-        "old value must keep its bold red style and add dim: {old_row:?}"
+        old_row.contains("\u{1b}[1;2;35m"),
+        "old value must keep its bold purple style and add dim: {old_row:?}"
     );
     assert!(
         visible_text_of_row(PromptShell::Fish, old_row).contains("v1.0.0"),
@@ -354,11 +354,11 @@ fn a_fresh_result_replaces_the_dimmed_last_value() {
     assert_eq!(fresh_answer.rows.len(), 1, "one line yields one row");
     let fresh_row: &str = &fresh_answer.rows[0];
     assert!(
-        fresh_row.contains("\u{1b}[1;31m"),
-        "fresh value must use the undimmed bold red style: {fresh_row:?}"
+        fresh_row.contains("\u{1b}[1;35m"),
+        "fresh value must use the undimmed bold purple style: {fresh_row:?}"
     );
     assert!(
-        !fresh_row.contains("\u{1b}[1;2;31m"),
+        !fresh_row.contains("\u{1b}[1;2;35m"),
         "fresh value must not stay dimmed: {fresh_row:?}"
     );
     let fresh_visible: String = visible_text_of_row(PromptShell::Fish, fresh_row);
@@ -644,6 +644,208 @@ fn hostile_text_stays_inert_in_every_shell_encoding() {
         .insert(String::from("custom"), String::from("NEW"));
     let custom_fresh = render_the_prompt(&custom_input);
     assert_eq!(custom_fresh.rows, vec![String::from("NEW")]);
+}
+
+/// The terminal's parameter for dim text.
+const DIM: &str = "2";
+
+/// The terminal's parameter for red text.
+const RED: &str = "31";
+
+/// Every segment whose value can arrive late,
+/// and one that a person configured.
+const LATE_SEGMENTS: [&str; 16] = [
+    "git-status",
+    "gcloud",
+    "bun",
+    "nodejs",
+    "rust",
+    "zig",
+    "python",
+    "kotlin",
+    "c",
+    "java",
+    "gradle",
+    "deno",
+    "terraform",
+    "typst",
+    "package",
+    "custom",
+];
+
+/// Whether a row turns on one look of the terminal anywhere,
+/// such as `DIM` or `RED`.
+fn row_has_look(
+    row: &str,
+    look: &str,
+) -> bool {
+    // `split("\u{1b}[")` cuts the row at each opening of an escape sequence, and `skip(1)` leaves out the text before the first.
+    return row.split("\u{1b}[").skip(1).any(|piece| {
+        // `split_once('m')` takes the parameters of a colour sequence; another sequence has none to look at.
+        let Some((parameters, _text)) = piece.split_once('m') else {
+            return false;
+        };
+        return parameters
+            .split(';')
+            // A number behind `38` or `48` belongs to a colour, such as the `2` in `38;2;0;147;167`.
+            .take_while(|parameter| return *parameter != "38" && *parameter != "48")
+            .any(|parameter| return parameter == look);
+    });
+}
+
+/// Dim says that a value is not fresh,
+/// and nothing else.
+///
+/// The owner on 2026-12-31:
+/// "Drop dimming from everything except 'value not fresh' in async-prompt",
+/// "Can't have
+/// collision like that."
+/// Starship dims some segments for their look alone,
+/// so a style copied from it would bring the
+/// collision back.
+#[test]
+fn only_a_value_that_is_not_fresh_is_dim() {
+    // `scratch` owns this test's disposable configuration folder.
+    let scratch: RenderScratch = RenderScratch::new("dim-means-not-fresh");
+    // `folder` is the stand-in working folder every render shows.
+    let folder: PathBuf = scratch.dir("work");
+    for name in LATE_SEGMENTS {
+        // `config` draws only this slow segment.
+        let config = configuration_from(
+            &scratch,
+            &format!(r#"{{"lines": [{{"start": ["{name}"]}}]}}"#),
+        );
+        // `input` starts with only the kept last value.
+        let mut input: PromptRenderInput =
+            prompt_input(config, folder.clone(), PromptShell::Fish, 80);
+        input
+            .last_values
+            .insert(String::from(name), String::from("1.0.0"));
+        let old_rows: Vec<String> = render_the_prompt(&input).rows;
+        assert!(
+            old_rows.iter().any(|row| return row_has_look(row, DIM)),
+            "the kept last value of {name} must be dim: {old_rows:?}"
+        );
+        input
+            .results
+            .insert(String::from(name), String::from("1.0.0"));
+        let fresh_rows: Vec<String> = render_the_prompt(&input).rows;
+        assert!(
+            !fresh_rows.iter().any(|row| return row_has_look(row, DIM)),
+            "the fresh value of {name} must not be dim: {fresh_rows:?}"
+        );
+    }
+    // `known_config` draws every segment whose value is known at once, which is therefore always fresh.
+    let known_config = configuration_from(
+        &scratch,
+        r#"{"lines": [{"start": ["folder", "git-branch", "user", "host", "container", "netns", "jobs", "duration", "shell", "character"], "end": ["clock"]}]}"#,
+    );
+    for marker in [
+        ContainerOrNetworkNamespaceMarker::Container(String::from("podman")),
+        ContainerOrNetworkNamespaceMarker::NetworkNamespace(String::from("vpn")),
+    ] {
+        let mut input: PromptRenderInput =
+            prompt_input(known_config.clone(), folder.clone(), PromptShell::Fish, 200);
+        input.known_at_once.git_branch = Some(BranchFromHead::OnBranch(String::from("main")));
+        input.known_at_once.user_and_host.user = Some(String::from("someone"));
+        input.known_at_once.user_and_host.host = Some(String::from("elsewhere"));
+        input.known_at_once.container_or_network_namespace = Some(marker.clone());
+        input.background_jobs = 2;
+        input.now_ms = 1_700_000_000_000;
+        input.command_started_at_ms = Some(input.now_ms - 5_000);
+        let rows: Vec<String> = render_the_prompt(&input).rows;
+        // The rows hold what is being checked: a segment that was not drawn proves nothing.
+        let visible: String = rows
+            .iter()
+            .map(|row| return visible_text_of_row(PromptShell::Fish, row))
+            .collect();
+        for shown in ["main", "someone", "elsewhere"] {
+            assert!(
+                visible.contains(shown),
+                "{shown} must be drawn: {visible:?}"
+            );
+        }
+        assert!(
+            visible.contains("[podman]") || visible.contains("[vpn]"),
+            "{marker:?} must be drawn: {visible:?}"
+        );
+        assert!(
+            !rows.iter().any(|row| return row_has_look(row, DIM)),
+            "a value known at once is fresh and must not be dim: {rows:?}"
+        );
+    }
+}
+
+/// Red says that something is wrong,
+/// and nothing else.
+///
+/// The owner on 2026-12-31:
+/// "drop plain red from everything except where indicating something is wrong in
+/// async-prompt".
+/// Starship paints many segments red for their look alone.
+#[test]
+fn only_something_wrong_is_red() {
+    // `scratch` owns this test's disposable configuration folder.
+    let scratch: RenderScratch = RenderScratch::new("red-means-wrong");
+    // `is_red` draws one prompt and answers whether anything in it is red.
+    let is_red = |input: &PromptRenderInput| -> bool {
+        return render_the_prompt(input)
+            .rows
+            .iter()
+            .any(|row| return row_has_look(row, RED));
+    };
+    // `folder` is the stand-in working folder most renders show.
+    let folder: PathBuf = scratch.dir("work");
+    for name in LATE_SEGMENTS {
+        // `config` draws only this slow segment.
+        let config = configuration_from(
+            &scratch,
+            &format!(r#"{{"lines": [{{"start": ["{name}"]}}]}}"#),
+        );
+        let mut input: PromptRenderInput =
+            prompt_input(config, folder.clone(), PromptShell::Fish, 80);
+        // Staged, changed and untracked files are ordinary work.
+        let value: &str = if name == "git-status" { "!+?" } else { "1.0.0" };
+        input
+            .last_values
+            .insert(String::from(name), String::from(value));
+        assert!(!is_red(&input), "the kept value of {name} must not be red");
+        input
+            .results
+            .insert(String::from(name), String::from(value));
+        assert!(!is_red(&input), "the fresh value of {name} must not be red");
+        if name == "git-status" {
+            input.results.insert(String::from(name), String::from("=?"));
+            assert!(is_red(&input), "files in conflict must be red");
+        }
+    }
+    // `known_config` draws every segment whose value is known at once.
+    let known_config = configuration_from(
+        &scratch,
+        r#"{"lines": [{"start": ["folder", "git-branch", "user", "host", "container", "netns", "jobs", "duration", "shell", "character"], "end": ["clock"]}]}"#,
+    );
+    for marker in [
+        ContainerOrNetworkNamespaceMarker::Container(String::from("podman")),
+        ContainerOrNetworkNamespaceMarker::NetworkNamespace(String::from("vpn")),
+    ] {
+        // `/` cannot be written by an ordinary user, so its folder segment carries the lock.
+        for shown_folder in [folder.clone(), PathBuf::from("/")] {
+            let mut input: PromptRenderInput =
+                prompt_input(known_config.clone(), shown_folder, PromptShell::Fish, 200);
+            input.known_at_once.git_branch = Some(BranchFromHead::OnBranch(String::from("main")));
+            input.known_at_once.user_and_host.user = Some(String::from("root"));
+            input.known_at_once.user_and_host.host = Some(String::from("elsewhere"));
+            input.known_at_once.container_or_network_namespace = Some(marker.clone());
+            input.user_is_root = true;
+            input.background_jobs = 2;
+            input.now_ms = 1_700_000_000_000;
+            input.command_started_at_ms = Some(input.now_ms - 5_000);
+            input.exit_status = 0;
+            assert!(!is_red(&input), "nothing is wrong, so nothing may be red");
+            input.exit_status = 1;
+            assert!(is_red(&input), "a command that failed must be red");
+        }
+    }
 }
 
 /// The owner's observed row draws its segments with single spaces and the clock at the right edge.
