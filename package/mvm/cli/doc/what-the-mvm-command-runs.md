@@ -1,6 +1,6 @@
 # What the `mvm` command runs
 
-Use `mvm` for both virtual machines and [branch scans](../README.md#scanning-a-branch-before-it-is-pushed).
+Use `mvm` for both virtual machines and [branch scans](scanning-a-branch-before-it-is-pushed.md).
 Call `mvm scan-a-branch` with the same options the standalone command took.
 The checkout runs the local TypeScript source.
 A private registry install runs the compiled program.

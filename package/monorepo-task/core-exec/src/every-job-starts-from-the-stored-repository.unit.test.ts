@@ -592,6 +592,10 @@ await describe({
           return (step.uses ?? '').startsWith('actions/cache/save@',);
         },);
         expect(named,).toBeGreaterThan(steps.findIndex(isCheckout,),);
+        // A copy that stands on a branch makes the checkout of every job print each file it does not find yet.
+        expect(steps.find(isCheckout,)
+          ?.with
+          ?.ref,).toBe(`\${{ github.sha }}`,);
         expect(saved,).toBeGreaterThan(named,);
         expect(steps[saved]?.with?.path,).toBe(REPOSITORY_FOLDER,);
         expect(String(steps[saved]?.with?.key,)

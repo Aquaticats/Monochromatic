@@ -40,10 +40,13 @@ jobs:
     # The trial of 2026-12-31 took under a minute.
     timeout-minutes: 10
     steps:
-      # A fresh download, never a copy of the copy, so each stored copy is one pack.
+      # A fresh download, never a copy of the copy, so each stored copy is one pack. Named by its commit, the checkout stands on
+      # no branch. From a copy that stood on main, the checkout of every job first left that branch, in a folder still without
+      # files, and printed one line for each of the 61,000 files it missed (run 53003165743).
       - name: Check out this commit
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 1
           persist-credentials: false
       # A fetch tells GitHub only about commits that a name points to. Without this name every job got all files again: 46 to

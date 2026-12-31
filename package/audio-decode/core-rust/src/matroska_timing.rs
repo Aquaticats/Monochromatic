@@ -6,6 +6,10 @@
 //! LGPL 2.1 or later.
 //! RFC 9559 sections 10.3.5 and 11 define contiguous laces and the block clock.
 
+/// Resolve the start of a block before assigning positions to its individual packets.
+#[path = "matroska_anchor.rs"]
+mod anchor;
+
 /// A timestamp overflow is an input error,
 /// just like a malformed element.
 use std::io;
@@ -120,6 +124,10 @@ pub(super) struct Clock {
     /// remember the previous window.
     /// Zero denotes the primer.
     window: Option<u32>,
+    /// Only a separate opening Vorbis packet can imply undeclared lead time.
+    probe_primer: bool,
+    /// Distinguish repeated or closely spaced Vorbis timestamps from backward jumps.
+    last_tick: i128,
     /// Duration of one timestamp unit in nanoseconds.
     scale: u64,
     /// Initial delay subtracted from every block timestamp.
@@ -155,6 +163,8 @@ impl Clock {
             rate,
             exact_step,
             quantum: codec.quantum(),
+            probe_primer: false,
+            last_tick: 0,
             window: matches!(codec, Codec::Vorbis(_)).then_some(0),
             scale,
             delay,
@@ -185,52 +195,10 @@ impl Clock {
         return self.audible;
     }
 
-    /// Resolve a block's signed timestamp,
-    /// preserving genuine gaps between clusters.
-    fn anchor(
-        &mut self,
-        ticks: i128,
-    ) -> io::Result<i128> {
-        let (mut measured, tick) = if self.exact_step != 0 {
-            // ticks is the sum of an unsigned 64-bit and a signed 16-bit value.
-            (
-                ticks * i128::from(self.exact_step),
-                u128::from(self.exact_step),
-            )
-        } else {
-            (
-                position(ticks, self.scale, self.rate)?,
-                (u128::from(self.scale) * u128::from(self.rate)).div_ceil(NANOS),
-            )
-        };
-        if let Some(start) = self.origin.take()
-            && self.quantum != 0
-        {
-            // Opus packets contain multiples of 2.5 ms. AAC and fixed FLAC have a known block length.
-            // Restore the sample grid only when a single tick can explain the rounding
-            // and that tick is small enough to identify one unique grid point.
-            let quantum = i128::from(self.quantum);
-            let delta = measured - i128::from(start);
-            let rounded = (delta + quantum / 2).div_euclid(quantum) * quantum;
-            if tick < quantum as u128 / 2 && delta.abs_diff(rounded) <= tick {
-                measured = i128::from(start) + rounded;
-            }
-        }
-        if let Some(predicted) = self.expected {
-            // Neighboring rounded timestamps can disagree by one whole tick.
-            // Keep the exact decoded clock in that case, avoiding cumulative rounding drift.
-            if predicted.abs_diff(measured) <= tick {
-                return Ok(predicted);
-            }
-            if measured < predicted {
-                return Err(invalid("Matroska audio block timestamps overlap"));
-            }
-        }
-        let start = measured - i128::from(self.delay) + i128::from(self.skip);
-        self.audible = u64::try_from(start.max(0)).map_err(|_| {
-            return invalid("Matroska timestamp exceeds the frame counter");
-        })?;
-        return Ok(measured);
+    /// An implicit Vorbis primer changes presentation times without removing PCM.
+    /// The seek index needs the same offset as the initial playback clock.
+    pub(super) fn presentation_delay(&self) -> u32 {
+        return self.delay;
     }
 
     /// Apply the encoder delay once,
@@ -242,7 +210,13 @@ impl Clock {
         padding_ns: i64,
         packets: &mut [Packet],
     ) -> io::Result<()> {
-        let mut raw = self.anchor(i128::from(cluster) + i128::from(relative))?;
+        let ticks = i128::from(cluster) + i128::from(relative);
+        let mut raw = self.anchor(ticks)?;
+        if let Some(previous) = self.window {
+            self.probe_primer =
+                previous == 0 && self.origin.is_none() && self.delay == 0 && packets.len() == 1;
+            self.last_tick = ticks;
+        }
         for packet in packets.iter_mut() {
             // The first Vorbis packet primes the overlap without producing samples.
             // Account for its declared delay once. Later windows meet at their centers.
