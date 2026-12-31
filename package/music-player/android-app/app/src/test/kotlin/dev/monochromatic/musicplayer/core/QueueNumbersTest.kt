@@ -3,6 +3,7 @@
 
 package dev.monochromatic.musicplayer.core
 
+import androidx.compose.runtime.snapshots.Snapshot
 import dev.monochromatic.musicplayer.FakeAudioEngine
 import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.Track
@@ -41,6 +42,7 @@ class QueueNumbersTest {
         val held: Long = liveHeapBytes()
         assertEquals(TRACKS, controller!!.uiState.queueSize)
         controller = null
+        Snapshot.sendApplyNotifications()
         /** Bytes a track that went away with the controller. */
         return (held - liveHeapBytes()) / TRACKS
     }

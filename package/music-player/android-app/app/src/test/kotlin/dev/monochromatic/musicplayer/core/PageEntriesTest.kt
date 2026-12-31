@@ -157,7 +157,7 @@ class PageEntriesTest {
         names.reads = 0
         controller.playIndex(1)
         assertEquals(1, controller.uiState.currentIndex)
-        assertTrue("only the shown page's identity read a name, not every entry: ${names.reads}", names.reads <= 2)
+        assertTrue("only the shown page's identity and preview read names, not every entry: ${names.reads}", names.reads <= 4)
     }
 
     /**
