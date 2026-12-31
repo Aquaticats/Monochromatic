@@ -53,6 +53,8 @@ then writes (write mode) or diffs (check mode) what comes back.
   keeping `features`,
   `optional` and `default-features`.
 - Writes `version = "=<target package.version>"` on internal path dependencies.
+  A path inside the declaring crate's own folder that names no crate of the repository stays as it is written:
+  that crate carries somebody else's.
   A path that resolves to the declaring crate itself is reported as a sync issue instead of being version-stamped,
   because Cargo rejects the cycle.
 - Generates each crate's `[workspace.dependencies]` table,

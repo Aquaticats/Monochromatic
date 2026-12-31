@@ -374,3 +374,19 @@ fn leaves_a_matching_path_version_alone() {
     );
     assert!(output.drift().is_empty());
 }
+
+/// A crate that carries another one in its own folder keeps the path and the version it wrote.
+#[test]
+fn leaves_a_crate_carried_in_the_own_folder_alone() {
+    let output: SyncOutput = run_ok(
+        &["[catalog]"],
+        &[krate(
+            "package/sound/decoder",
+            &[
+                "[dependencies]",
+                "aac = { path = \"src/vendor/aac\", version = \"=0.0.3\" }",
+            ],
+        )],
+    );
+    assert!(output.drift().is_empty());
+}
