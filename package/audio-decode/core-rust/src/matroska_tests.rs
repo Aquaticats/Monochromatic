@@ -163,3 +163,13 @@ fn child_sizes_cannot_escape_their_parent_even_when_the_file_continues() {
     };
     assert_eq!(error.kind(), ErrorKind::InvalidData);
 }
+
+/// Reader ownership,
+/// duration probes and exact seeking across clusters and packet laces.
+#[path = "matroska_seek_tests.rs"]
+mod seeking;
+
+/// Cue offsets,
+/// unsupported track features and duration bounds.
+#[path = "matroska_cue_tests.rs"]
+mod cue_tests;
