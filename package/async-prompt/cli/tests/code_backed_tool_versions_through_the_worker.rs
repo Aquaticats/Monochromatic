@@ -18,6 +18,21 @@ use monochromatic_empty_home as _;
 mod code_backed_tool_version_worker_fixtures;
 mod worker_fixtures;
 
+/// Import the hang limit every test of this repository waits under.
+/// What:
+/// `monochromatic_waiting_in_tests` is this repository's own library for tests that wait.
+/// `A_HANG` is how long a test waits for something that has to come before it says that it never came.
+/// Why:
+/// The waits here are for real shells and processes,
+/// and on a busy computer PowerShell alone took longer than the ten seconds these tests once gave it.
+/// A test that passes never waits longer than it has to.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { A_HANG } from '../../../waiting-in-tests/core-rust/src/lib.ts';
+/// ```
+use monochromatic_waiting_in_tests::A_HANG;
+
 /// Import the sorted results map.
 /// What:
 /// `BTreeMap` owns its keys and keeps them sorted;
@@ -155,7 +170,7 @@ const CHILD_STARTING_SEGMENTS: [&str; 5] = ["rust", "python", "c", "java", "pack
 /// The deadline every wait in these tests uses.
 /// Why:
 /// No wait may hang forever when a worker or result never arrives.
-const WAIT_LIMIT: Duration = Duration::from_secs(10);
+const WAIT_LIMIT: Duration = A_HANG;
 
 /// The pause an off test gives a wrongly started segment to write its result.
 /// Why:
