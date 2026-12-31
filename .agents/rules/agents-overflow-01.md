@@ -770,6 +770,13 @@ HFM:
 Everything we build has automatic tests of how fast it is,
 beside the tests that it works.
 
+SPB:
+A test that measures a program's speed runs on every optimized build handed out:
+a release,
+or a build from `main` for the owner.
+Tests of growth run in the ordinary suite.
+[Why](doc/decision/speed-tests-run-on-every-build-that-is-handed-out.md).
+
 FBW:
 When code sometimes waits on purpose,
 such as before trying again,
@@ -985,12 +992,3 @@ quirk or workaround diagnosed in an external tool,
 gets its own `doc/troubleshooting/<topic>.md` that turn,
 through the `troubleshooting-doc` skill;
 others link there.
-
-DL4:
-Delete a doc only when its work landed and each durable fact in it (root causes,
-workarounds,
-tradeoffs) has a new home other than Git history;
-read it first.
-
-DL5:
-Reference source files by repo-relative path.
