@@ -213,7 +213,6 @@ pub fn table_for_factor(factor: f32) -> [f32; 9] {
     }
     let key: i32 = key_of(factor);
     let mut lower: Option<usize> = None;
-    let mut higher: Option<usize> = None;
     for (index, (scale, table)) in TABLES.iter().enumerate() {
         let table_key: i32 = key_of(*scale);
         if table_key == key {
@@ -221,16 +220,20 @@ pub fn table_for_factor(factor: f32) -> [f32; 9] {
         }
         if table_key < key {
             lower = Some(index);
-        } else if higher.is_none() {
-            higher = Some(index);
         }
     }
     let Some(start_index) = lower else {
         return SP_SIZES.map(|size: f32| return size * factor);
     };
-    let Some(end_index) = higher else {
-        return SP_SIZES.map(|size: f32| return size * factor);
-    };
+    // What:     `end_index` is the row after `start_index`.
+    // Why:      a key of 200 percent already returned its row above,
+    //           so `start_index` is never the last row and has a next row to interpolate toward.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const endIndex = startIndex + 1;
+    // ```
+    let end_index: usize = start_index + 1;
     let start_scale: f32 = scale_from_key(key_of(TABLES[start_index].0));
     let start_table: [f32; 9] = TABLES[start_index].1;
     let end_scale: f32 = scale_from_key(key_of(TABLES[end_index].0));
