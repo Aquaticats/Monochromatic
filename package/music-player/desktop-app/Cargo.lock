@@ -3,6 +3,12 @@
 version = 4
 
 [[package]]
+name = "aac-decoder"
+version = "0.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "311852a19f207db3aed8f3f582a16b722ef4e32267964d026b7accd49ab3c195"
+
+[[package]]
 name = "ab_glyph"
 version = "0.2.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3217,6 +3223,7 @@ dependencies = [
 name = "monochromatic-audio-decode"
 version = "0.1.0"
 dependencies = [
+ "aac-decoder",
  "oxideav-opus",
 ]
 
