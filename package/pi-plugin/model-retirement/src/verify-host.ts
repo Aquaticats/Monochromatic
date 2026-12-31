@@ -17,13 +17,16 @@
 
 import { fileURLToPath, } from 'node:url';
 import {
+  disposableHostEnvironment,
+  piCliPath,
+  removeDisposableHome,
+  runDisposableHost,
+} from '@monochromatic-dev/pi-shared-extension-verification/ts';
+import {
   createDisposableHome,
   modelsJsonFixture,
   OVERRIDDEN_CONTEXT_WINDOW,
-  piCliPath,
   readSnapshots,
-  removeDisposableHome,
-  runDisposableHost,
 } from './disposable-host.ts';
 import { chooseHostTargets, } from './host-verification-targets.ts';
 import {
@@ -140,16 +143,10 @@ async function verifyInDisposableHost(): Promise<string[]> {
       extension,
     ],
     cwd: host.root,
-    env: {
-      PATH: process.env
-        .PATH
-        ?? '',
-      HOME: host.home,
-      PI_CODING_AGENT_DIR: host.agentDir,
-      PI_OFFLINE: '1',
-      PI_TELEMETRY: '0',
-      PI_SKIP_VERSION_CHECK: '1',
-    },
+    env: disposableHostEnvironment({
+      home: host.home,
+      agentDir: host.agentDir,
+    },),
   },);
   /**
    Snapshots the probe reported.

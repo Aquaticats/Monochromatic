@@ -1513,6 +1513,10 @@
       }
     },
     "package/cloudflare-worker/rand": {
+      "@monochromatic-dev/config-r2-bucket-worker-support": {
+        "kind": "workspace",
+        "path": "package/config/r2-bucket-worker-support"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -5765,6 +5769,10 @@
         "kind": "store",
         "version": "1.12.0(@smithy/signature-v4@5.8.0)(ws@8.23.4)(zod@4.6.7)"
       },
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
         "path": "package/config/rolldown"
@@ -6228,6 +6236,10 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/fs-path-tool-folders": {
+        "kind": "workspace",
+        "path": "package/fs-path/tool-folders"
       },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",

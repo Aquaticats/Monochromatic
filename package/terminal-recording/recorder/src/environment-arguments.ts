@@ -41,17 +41,6 @@ export {
 } from './invented-recording-identity.ts';
 
 /**
- Default image the recorder runs inside.
-
- The image is built by `pants --no-pantsd export-codegen
- //package/terminal-recording/recorder:image.build` from this package's
- `Containerfile`, based on the CachyOS image
- `doc/decision/container-base-distro.md` names.
- */
-export const DEFAULT_RECORDING_IMAGE =
-  'localhost/monochromatic/terminal-recording:latest';
-
-/**
  Default container bounds.
 
  Bounded per repository rule HXR. The sample recording's cast events totalled

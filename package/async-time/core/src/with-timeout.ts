@@ -66,6 +66,12 @@ export async function withTimeout<T,>({
   );
 
   /**
+   The clear function of the clock that set the timer. A test may put a fake clock in place while the race runs, and a fake
+   clock refuses a timer it did not set.
+   */
+  const clearOfSameClock = globalThis.clearTimeout;
+
+  /**
    Clears the pending setTimeout when the race resolves before the timeout fires.
    
    Without this, the timer would still call `reject` after `Promise.race` has
@@ -73,7 +79,7 @@ export async function withTimeout<T,>({
    */
   using _cleanup = {
     [Symbol.dispose](): void {
-      clearTimeout(timer,);
+      clearOfSameClock(timer,);
     },
   };
 
