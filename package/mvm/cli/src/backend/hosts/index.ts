@@ -22,6 +22,16 @@ export {
   type HostOs,
 } from './config.ts';
 export {
+  answeringAddressOfName,
+  hostKeyLookupName,
+  hostReach,
+  lookupHostAddresses,
+  NO_HOST_ADDRESS_ANSWERED,
+  type HostAddressAttempt,
+  type HostAddressPlan,
+  type HostReach,
+} from './host-address-that-answers.ts';
+export {
   HOST_CONNECTION_IDLE_ENV,
   HOST_CONNECTION_PROBE_ENV,
   HOST_COMMAND_TIMEOUT_ENV,
@@ -51,6 +61,8 @@ export {
 export {
   HostConnectionBrokeError,
   HostNoAnswerError,
+} from './host-command-errors.ts';
+export {
   runOnHost,
   type HostCommandAnswer,
 } from './ssh-command-run.ts';

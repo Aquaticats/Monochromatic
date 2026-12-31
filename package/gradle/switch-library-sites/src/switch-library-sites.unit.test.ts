@@ -331,8 +331,9 @@ const staged = await Promise.all(
     },),
 );
 
+// Each Gradle has sites, a home and a daemon of its own, so the two take no turns. The builds of one Gradle do.
 await describe({
   name: '',
-  concurrency: 1,
+  concurrency: staged.length,
   children: staged.map(casesOf,),
 },);

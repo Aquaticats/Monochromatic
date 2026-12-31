@@ -1,19 +1,20 @@
-//! Single-atom operand wrapping and byte-cursor helpers for the dialect porter.
+//! Single-atom operand wrapping for the dialect porter.
 //!
 //! The dialect's `|` and `&` take single-atom operands,
-//!  so multi-atom branches are wrapped in `(?:...)` at every nesting level;
-//!  the escape-,
-//!  class-,
-//!  and depth-aware cursor helpers live beside the wrapping they serve.
+//!  so multi-atom branches are wrapped in `(?:...)` at every nesting level.
 //!  Split out of the `dialectport` bin to satisfy the max-lines budget.
 
 /// Imports the character-class span,
 ///  group-span,
-///  and whole-character helpers shared with the porter.
+///  whole-character,
+///  group-prefix,
+///  and top-level-split helpers shared with the porter.
 use crate::port::{
     class_end,
+    group_inner_start,
     matching_close,
     next_char,
+    split_top_level,
 };
 
 /// Returns the index just past one atom and its optional single quantifier.
@@ -190,70 +191,4 @@ pub(crate) fn wrap_operand(body: &str) -> String {
         return expr;
     }
     return format!("(?:{expr})");
-}
-
-/// Returns the index where a group's inner content starts after its prefix.
-///
-/// What:
-///  skips `(?:` when present,
-///  else just the `(`.
-///  Why:
-///  only the content is rewrapped;
-/// the prefix is copied as-is.
-fn group_inner_start(
-    b: &[u8],
-    open: usize,
-) -> usize {
-    if open + 2 < b.len() && b[open + 1] == b'?' && b[open + 2] == b':' {
-        return open + 3;
-    }
-    return open + 1;
-}
-
-/// Splits `s` on a delimiter byte that sits at paren depth zero,
-///  outside classes.
-///
-/// What:
-///  an escape-,
-///  class-,
-///  and depth-aware split.
-///  Why:
-///  `&` operands and `|` branches must be separated only at the current level.
-pub(crate) fn split_top_level(
-    s: &str,
-    delim: u8,
-) -> Vec<String> {
-    let b = s.as_bytes();
-    let mut parts = Vec::new();
-    let mut start = 0;
-    let mut depth = 0i32;
-    let mut in_class = false;
-    let mut i = 0;
-    while i < b.len() {
-        let c = b[i];
-        if c == b'\\' {
-            i += 2;
-            continue;
-        }
-        if in_class {
-            if c == b']' {
-                in_class = false;
-            }
-            i += 1;
-            continue;
-        }
-        match c {
-            b'[' => in_class = true,
-            b'(' => depth += 1,
-            b')' => depth -= 1,
-            _ if c == delim && depth == 0 => {
-                parts.push(s[start..i].to_string());
-                start = i + 1;
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-    parts.push(s[start..].to_string());
-    return parts;
 }

@@ -35,7 +35,7 @@ and the work to time.
 ## What one measurement does
 
 - The first size is doubled,
-  at most six times,
+  at most nine times,
   until the quickest of three runs takes 250 microseconds.
   Work that never does fails the test,
   so an input the function gives up on early cannot pass.
