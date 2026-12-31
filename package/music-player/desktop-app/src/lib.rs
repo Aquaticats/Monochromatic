@@ -1258,6 +1258,9 @@ pub(crate) mod looking_for_the_saved_drive;
 /// The controller methods for a folder that goes away while the player runs.
 pub(crate) mod controller_folder_gone;
 
+/// What the player does when the system refuses to watch the open folder.
+pub(crate) mod controller_watch_refused;
+
 /// The thread that looks that the open folder is still there.
 pub(crate) mod folder_presence;
 

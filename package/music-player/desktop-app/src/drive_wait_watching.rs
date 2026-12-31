@@ -212,6 +212,7 @@ pub(crate) fn what_a_command_ends(command: &Command) -> CommandEnds {
         | Command::Rescan
         | Command::SourceChanged(_)
         | Command::WindowLostFront
+        | Command::WindowCameFront
         | Command::SweepReport(_)
         | Command::RetryKeystoreUnlock
         | Command::WatchFileDetails(_) => CommandEnds::Nothing,
