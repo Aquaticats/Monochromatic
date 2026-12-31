@@ -38,10 +38,24 @@ fn quicktime_and_mp4_preserve_pcm_and_seek_exactly_like_their_inputs() {
             assert_eq!(stream.channels(),reference.channels(),"{}",case.name);
             assert_eq!(stream.rate(),reference.rate(),"{}",case.name);
             assert_eq!(stream.duration_secs(),frames as f64/f64::from(stream.rate()),"{}",case.name);
-            assert_eq!(drain(&mut stream),expected,"{}",case.name);
+            assert!(drain(&mut stream)==expected,"{} sequential",case.name);
             for at in [frames/4,frames*3/4,frames-1,frames,0] {
-                stream.seek_seconds(at as f64 / f64::from(stream.rate())).expect("seek");
-                assert_eq!(drain(&mut stream),expected[at*width..],"{} seek to {at}",case.name);
+                let seconds=at as f64 / f64::from(stream.rate());
+                stream.seek_seconds(seconds).expect("seek");
+                let heard=drain(&mut stream);
+                let suffix=&expected[at*width..];
+                assert_eq!(heard.len(),suffix.len(),"{} length at {at}",case.name);
+                // AAC perceptual noise has a history. Compare against the exact
+                // same reset and seek in the original M4A as well as the player's
+                // existing 0.001 maximum error from uninterrupted playback.
+                if case.name=="MOV AAC" {
+                    reference.seek_seconds(seconds).expect("seek original");
+                    assert!(heard==drain(&mut reference),"{} seek to {at}",case.name);
+                    let worst=heard.iter().zip(suffix).map(|(a,b)|return (a-b).abs()).fold(0.0_f32,f32::max);
+                    assert!(worst<=0.001,"{} at {at} changed a sample by {worst}",case.name);
+                } else {
+                    assert!(heard==suffix,"{} seek to {at}",case.name);
+                }
             }
         }
     }
