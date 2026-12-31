@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T08:10:32-05:00
+## Writing handover at 2026-12-31T08:18:47-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -40,6 +40,9 @@ The author set these limits.
 The author’s main reason for giving people the benefit of the doubt is practical.
 
 > having mercy (word used broadly) is the principle that would cause the least amount of grief.
+
+The author rejected Codex’s suggested paragraph about mercy for the essay.
+Keep the principle in the coaching and the [research notes](#mercy-and-checks-and-balances).
 
 Start with what made a choice reasonable to the person facing it.
 Ask what they knew, what mattered to them and which alternatives they had.
@@ -111,12 +114,6 @@ The author calls this “picking the least-worse poison”.
 When every available option hurts,
 even the best decision can leave someone suffering.
 Keep migration hypothetical and leave questions of legal entitlement outside this outline.
-
-Codex suggests making the turn to [mercy](#how-to-write-about-people) here.
-Suppose the person really did make a mistake.
-They still deserve sympathy.
-How we respond is a choice too.
-Which response would cause the least grief for everyone affected?
 
 ## Distinctions to preserve when cutting
 
@@ -243,6 +240,34 @@ Keep “ASI is not magic” tied to that last question.
 
 ## Material outside the proposed outline
 
+### Mercy and checks and balances
+
+The author connects mercy with checks and balances and pointed to `AGENTS.md`.
+Codex reads the rules as applying the same scrutiny to a decision and to the person reviewing it.
+
+- [`RSN`](../../../AGENTS.md?plain=1#L295-L304) asks what made a choice sensible at the time.
+  The [rationale](../../../doc/philosophy/agents.md?plain=1#L1898-L1934) applies this even to a real mistake.
+  Finding a mistaken belief gives someone a chance to correct it.
+- [`HLD` and `WGH`](../../../AGENTS.md?plain=1#L316-L328) require a reason to hold up work
+  and independent judgment about a reviewer’s findings.
+  The [December 28 example](../../../doc/philosophy/agents.md?plain=1#L1853-L1872) concerns duplicate checks.
+- [`FIS`](../../../AGENTS.md?plain=1#L2060-L2063) limits the consequences of a fault to the work it can affect.
+  The [example](../../../doc/philosophy/agents.md?plain=1#L11-L28) lets independent work continue.
+
+The author asked for precedents for the idea behind “mercy”.
+Codex found related arguments with different scopes.
+
+- [John Stuart Mill][mill] considers mistakes whose consequences fall on the person making them.
+  In chapter IV of **On Liberty** he argues for helping that person avoid further harm.
+- [Steven Shorrock][local] calls the principle behind `RSN` **local rationality** in section five.
+  Reconstruct what someone saw at the time, including their goals and constraints.
+- Karl Popper connects [reducing suffering](https://iep.utm.edu/popp-pol/#SH2c) as a public priority
+  with a question about [institutional checks](https://iep.utm.edu/popp-pol/#SH2a).
+  How much damage can a ruler do before somebody can stop them?
+- The FAA [needs reports to identify hazards](https://asrs.arc.nasa.gov/overview/immunity.html#a1).
+  Its [policy](https://asrs.arc.nasa.gov/overview/immunity.html#a12) allows a finding of a violation
+  while waiving certain penalties for qualifying reports of inadvertent violations.
+
 ### The author’s experience
 
 The author gave permission to share this account on December 31, 2026.
@@ -323,6 +348,30 @@ challenge or change before the decision took effect.
 The author’s objection to “for some reason” changed the coaching and led to checking the TTC budget.
 The person directing the AI and the person affected by its recommendations can also be different people.
 Whose objection can change the outcome?
+
+### The computer said
+
+The author points out that having a computer answer a question can make a problem appear solved.
+The author suggested Jev in hiring.
+Codex suggests returning to the library comparison here if the essay needs a concrete ending.
+An auditor can try both versions of a résumé.
+An applicant who receives a rejection sees only one outcome.
+
+In a [November 3, 2026 preprint](https://arxiv.org/abs/2611.04510),
+Ul Haq and colleagues found that Jev gave [highly consistent scores](https://arxiv.org/html/2611.04510#S4.SS1)
+across seven runs on 572 English résumés.
+They [varied the name](https://arxiv.org/html/2611.04510#A1.SS1) while keeping qualifications fixed.
+For Jev 1.13.0, [Table 2](https://arxiv.org/html/2611.04510#S4.T2) compares average scores
+against résumés with names the researchers associated with white applicants.
+On a [100-point scale](https://arxiv.org/html/2611.04510#S3.SS4),
+résumés with names associated with Asian applicants scored 0.11 points lower,
+those with names associated with Black applicants 0.24 higher
+and those with names associated with Hispanic applicants 0.18 higher.
+The authors describe [small effects](https://arxiv.org/html/2611.04510#S4.SS2).
+The authors [flag the small set of names](https://arxiv.org/html/2611.04510#Sx1).
+Names can convey several things at once.
+The study measured screening scores and simulated shortlists.
+It did not observe employers’ hiring decisions.
 
 ### How many agents one person can supervise
 
@@ -441,6 +490,8 @@ When the essay is ready,
 check the disclosure against the final text and give the author the public link.
 
 [security]: ../../../SECURITY.md#security-status
+[mill]: https://www.gutenberg.org/files/34901/34901-h/34901-h.htm#Page_148
+[local]: https://humanisticsystems.com/2019/03/30/system-safety-seven-friends-of-explanation/
 [choosing]: ../../../.agents/skills/choosing-technology/SKILL.md#required-deliverables
 [job]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L12-L38
 [job-tests]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L4549-L4566
