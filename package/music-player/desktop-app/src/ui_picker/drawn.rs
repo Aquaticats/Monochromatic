@@ -33,8 +33,13 @@ use super::data::PickerData;
 /// The lines of the list.
 use super::flow::{
     Flow,
-    NAME_HEIGHT,
     Rows,
+    SECTION_GAP,
+};
+/// The rule that picks where the rail scrolls to show the letters in view.
+use folder_rail::{
+    RailLetterPlace,
+    rail_offset_showing_letters,
 };
 
 /// The empty space under the last line of names.
@@ -73,15 +78,22 @@ fn rows_of(data: &PickerData) -> Rows<'_> {
 fn lines(
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
 ) -> (Arc<PickerData>, Arc<Flow>) {
     let mut drawn = drawn_cell().borrow_mut();
     if let Some(held) = &drawn.flow
         && held.line_width == line_width
         && held.heading_height == heading_height
+        && held.name_height == name_height
     {
         return (Arc::clone(&drawn.data), Arc::clone(held));
     }
-    let made: Arc<Flow> = Arc::new(Flow::new(rows_of(&drawn.data), line_width, heading_height));
+    let made: Arc<Flow> = Arc::new(Flow::new(
+        rows_of(&drawn.data),
+        line_width,
+        heading_height,
+        name_height,
+    ));
     drawn.flow = Some(Arc::clone(&made));
     return (Arc::clone(&drawn.data), made);
 }
@@ -99,22 +111,144 @@ pub(crate) fn hold(
     return (old_data, old_flow);
 }
 
-/// The width and heading height the pane last asked at,
+/// The width,
+/// heading height and name height the pane last asked at,
 /// for breaking the next list's lines ahead.
-pub(crate) fn last_asked() -> Option<(f32, f32)> {
+pub(crate) fn last_asked() -> Option<(f32, f32, f32)> {
     let drawn = drawn_cell().borrow();
     let flow: &Arc<Flow> = drawn.flow.as_ref()?;
-    return Some((flow.line_width, flow.heading_height));
+    return Some((flow.line_width, flow.heading_height, flow.name_height));
 }
 
 /// Height of the whole content.
 fn content_height(
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
 ) -> f32 {
-    let (_data, flow) = lines(line_width, heading_height);
+    let (_data, flow) = lines(line_width, heading_height, name_height);
     return flow.height() + BOTTOM_INSET;
+}
+
+/// The letters whose heading or names overlap the visible part of the names list.
+/// What:
+/// `visible_letters` returns the first and last rail cell indices in view,
+/// or `None` when no cell touches the stretch from `scroll` to `scroll + view`.
+/// Why:
+/// the rail rule needs the ends of the letters a person can see,
+/// and the cell rows are already ordered so one walk over the cells answers them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function visibleLetters(data, flow, scroll, view): [number, number] | null
+/// ```
+fn visible_letters(
+    data: &PickerData,
+    flow: &Flow,
+    scroll: f32,
+    view: f32,
+) -> Option<(usize, usize)> {
+    let view_top: f32 = scroll;
+    let view_bottom: f32 = scroll + view;
+    let mut first: Option<usize> = None;
+    let mut last: Option<usize> = None;
+    for (index, cell) in data.cells.iter().enumerate() {
+        let Some(heading_row) = data.heading_row(&cell.key) else {
+            continue;
+        };
+        // What:
+        // `next_heading` is the row of the next cell's heading, or the row count after the last cell.
+        // Why:
+        // the row before it is this cell's last name row, whose bottom is the cell's drawn bottom.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const nextHeading = data.cells[index + 1] ? data.headingRow(data.cells[index + 1].key) : data.rows.length;
+        // ```
+        let next_heading: usize = data
+            .cells
+            .get(index + 1)
+            .and_then(|next| return data.heading_row(&next.key))
+            .unwrap_or(data.rows.len());
+        // What:
+        // `last_row` is the last row of this cell, or its heading when it has no name row after it.
+        // Why:
+        // its bottom is the bottom of the last thing the names list draws for this letter.
+        let last_row: usize = next_heading.saturating_sub(1).max(heading_row);
+        // What:
+        // `top` is the heading label's top, below the gap above a later cell and its 8 px top padding.
+        // Why:
+        // the 16 px section gap and 8 px heading padding are not part of the letter's heading that a person sees.
+        let gap: f32 = if heading_row > 0 { SECTION_GAP } else { 0.0 };
+        let top: f32 = flow.row_top(heading_row) + gap + 8.0;
+        // What:
+        // `bottom` is the bottom of the cell's last name target.
+        // Why:
+        // a name is in view while any part of its 48 px target overlaps the names viewport.
+        let bottom: f32 = flow.row_top(last_row) + flow.name_height;
+        if bottom > view_top && top < view_bottom {
+            if first.is_none() {
+                first = Some(index);
+            }
+            last = Some(index);
+        }
+    }
+    return first.zip(last);
+}
+
+/// New offset of the rail that shows the letters in view whole,
+/// from the rail's drawn positions.
+/// What:
+/// `rail_offset` asks the list for the letter ends in view,
+/// builds each rail cell's drawn bounds from the cell height the pane draws,
+/// and hands them to the shared follow rule.
+/// Why:
+/// the pane stays free of the rule itself,
+/// and the rule sees the same positions and sizes on every screen that calls it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function railOffset(scroll, view, lineWidth, headingHeight, nameHeight, railOffset, railHeight, cellHeight): number
+/// ```
+fn rail_offset(
+    scroll: f32,
+    view: f32,
+    line_width: f32,
+    heading_height: f32,
+    name_height: f32,
+    _generation: i32,
+    rail_offset: f32,
+    rail_height: f32,
+    cell_height: f32,
+) -> f32 {
+    let (data, flow) = lines(line_width, heading_height, name_height);
+    let visible: Option<(usize, usize)> = visible_letters(&data, &flow, scroll, view);
+    let (first, last): (i32, i32) = match visible {
+        Some((first_at, last_at)) => (
+            i32::try_from(first_at).unwrap_or(i32::MAX),
+            i32::try_from(last_at).unwrap_or(i32::MAX),
+        ),
+        None => (-1, -1),
+    };
+    // What:
+    // `places` holds the drawn top and bottom of every rail cell, in rail order and whole pixels.
+    // Why:
+    // the rule takes each cell's drawn place, so it never assumes an even pitch.
+    let cell_px: i32 = cell_height.round() as i32;
+    let mut places: Vec<RailLetterPlace> = Vec::with_capacity(data.cells.len());
+    for at in 0..data.cells.len() {
+        let top_px: i32 = i32::try_from(at)
+            .unwrap_or(i32::MAX)
+            .saturating_mul(cell_px);
+        places.push(RailLetterPlace {
+            top_px,
+            bottom_px: top_px.saturating_add(cell_px),
+        });
+    }
+    let offset_px: i32 = rail_offset.round() as i32;
+    let height_px: i32 = rail_height.round() as i32;
+    return rail_offset_showing_letters(first, last, &places, offset_px, height_px) as f32;
 }
 
 /// The rows the pane has to build:
@@ -126,8 +260,8 @@ fn built_rows(
     view: f32,
 ) -> std::ops::Range<usize> {
     return flow.rows_between(
-        scroll - NAME_HEIGHT,
-        scroll + view + NAME_HEIGHT,
+        scroll - flow.name_height,
+        scroll + view + flow.name_height,
         data.rows.len(),
     );
 }
@@ -138,9 +272,10 @@ fn built_count(
     view: f32,
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
 ) -> i32 {
-    let (data, flow) = lines(line_width, heading_height);
+    let (data, flow) = lines(line_width, heading_height, name_height);
     return i32::try_from(built_rows(&data, &flow, scroll, view).len()).unwrap_or(i32::MAX);
 }
 
@@ -151,9 +286,10 @@ fn built(
     view: f32,
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
 ) -> FolderName {
-    let (data, flow) = lines(line_width, heading_height);
+    let (data, flow) = lines(line_width, heading_height, name_height);
     let row: usize =
         built_rows(&data, &flow, scroll, view).start + usize::try_from(slot).unwrap_or(0);
     let Some(name) = data.rows.get(row) else {
@@ -199,9 +335,10 @@ fn name_top(
     name: SharedString,
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
 ) -> f32 {
-    let (data, flow) = lines(line_width, heading_height);
+    let (data, flow) = lines(line_width, heading_height, name_height);
     let Some(row) = row_of_name(&data, &name) else {
         return -1.0;
     };
@@ -214,9 +351,10 @@ fn heading_top(
     key: SharedString,
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
 ) -> f32 {
-    let (data, flow) = lines(line_width, heading_height);
+    let (data, flow) = lines(line_width, heading_height, name_height);
     let Some(row) = data.heading_row(&key) else {
         return -1.0;
     };
@@ -241,6 +379,7 @@ pub(crate) fn announce(app: &AppWindow) {
         layout.on_name_top(name_top);
         layout.on_heading_top(heading_top);
         layout.on_name_count(name_count);
+        layout.on_rail_offset(rail_offset);
         layout.set_wired(true);
     }
     layout.set_generation(layout.get_generation().wrapping_add(1));

@@ -1,8 +1,9 @@
 // The player's theme (A3, D108): the system accent is the only thing taken from the platform, and every role is derived
-// from it in OKLCH by `core/ThemeRoles.kt`, the code the desktop's Rust theme is ported from. This file reads the root,
-// maps the derived roles onto Material 3's color slots (so stock components follow the same palette), and carries the
-// roles that have no Material slot (the Search match fill and the selected-fill hover and pressed layers) through a
-// composition local. Platform dynamic color (`dynamicLightColorScheme`, `dynamicDarkColorScheme`) is not used.
+// from it in OKLCH by the shared `package/music-player/theme-roles` crate through its UniFFI bindings. This file reads
+// the root, maps the derived roles onto Material 3's color slots (so stock components follow the same palette), and
+// carries the roles that have no Material slot (the Search match fill and the selected-fill hover and pressed layers)
+// through a composition local. Platform dynamic color (`dynamicLightColorScheme`, `dynamicDarkColorScheme`) is not
+// used.
 
 // What:     `package dev.monochromatic.musicplayer` places the theme beside the activity and the pages that read it.
 // Why:      The theme needs Compose and Android types, which the pure `core` package must not import.
@@ -13,8 +14,9 @@
 // ```
 package dev.monochromatic.musicplayer
 
-// What:     Imports bring in Android's context and log, Compose's theme types, and the pure derivation.
-// Why:      The root comes from an Android resource, the scheme from Compose's `ColorScheme`, the roles from `core`.
+// What:     Imports bring in Android's context and log, Compose's theme types, and the shared theme-role records.
+// Why:      The root comes from an Android resource, the scheme from Compose's `ColorScheme`, the roles from the
+//           generated `theme` package.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -40,11 +42,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import dev.monochromatic.musicplayer.core.BASELINE_ROOT
-import dev.monochromatic.musicplayer.core.RoleSet
-import dev.monochromatic.musicplayer.core.Srgb8
-import dev.monochromatic.musicplayer.core.ThemePalette
-import dev.monochromatic.musicplayer.core.deriveRoles
+import dev.monochromatic.musicplayer.theme.RoleSet
+import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.ThemePalette
+import dev.monochromatic.musicplayer.theme.deriveRoles as sharedDeriveRoles
+import dev.monochromatic.musicplayer.theme.fromRgbInt
+import dev.monochromatic.musicplayer.theme.toArgb
+import dev.monochromatic.musicplayer.theme.toHex
 
 // What:     The private constants `THEME_TAG`, `ON_ERROR_DARK` and `ON_ERROR_LIGHT` name the log tag and the fixed
 //           on-error colors.
@@ -64,27 +68,97 @@ private val ON_ERROR_DARK: Color = Color(0xFF690005)
 /** Semantic light-scheme color of text on the error fill, fixed under every accent. */
 private val ON_ERROR_LIGHT: Color = Color(0xFFFFFFFF)
 
-// What:     `internal val LocalThemeRoles` carries the roles of the scheme in use.
-// Why:      The Search match fill and the selected-fill layers have no Material 3 slot, so pages read them here; the
-//           default is the baseline light scheme so previews and tests without a theme still draw.
+/** Converts a derived role to a Compose color. */
+internal fun Srgb8.toComposeColor(): Color = Color(toArgb())
+
+// What:     `FALLBACK_BASELINE_PALETTE` is the baseline palette snapshot used when the native theme library cannot
+//           load.
+// Why:      the shared crate is now the only derivation; if its library is absent, the app must still open with its
+//           baseline light and dark colors instead of failing before the first frame.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const LocalThemeRoles = createContext<RoleSet>(deriveRoles(null).light);
+// const FALLBACK_BASELINE_PALETTE = { dark: roleSet(...), light: roleSet(...) };
+// ```
+/** Baseline palette used only when the shared native theme bindings cannot load. */
+internal val FALLBACK_BASELINE_PALETTE: ThemePalette = ThemePalette(
+    dark = RoleSet(
+        canvas = Srgb8.fromRgbInt(0x000000),
+        deck = Srgb8.fromRgbInt(0x151518),
+        currentRow = Srgb8.fromRgbInt(0x121318),
+        surfaceHigh = Srgb8.fromRgbInt(0x1E1F25),
+        onSurface = Srgb8.fromRgbInt(0xE4E5F0),
+        onSurfaceVariant = Srgb8.fromRgbInt(0xC5C6D0),
+        outline = Srgb8.fromRgbInt(0x8E9099),
+        outlineVariant = Srgb8.fromRgbInt(0x44464F),
+        primary = Srgb8.fromRgbInt(0xBAC5EE),
+        onPrimary = Srgb8.fromRgbInt(0x1F2D52),
+        secondaryContainer = Srgb8.fromRgbInt(0x353B4D),
+        secondaryContainerHovered = Srgb8.fromRgbInt(0x414759),
+        secondaryContainerPressed = Srgb8.fromRgbInt(0x474D60),
+        onSecondaryContainer = Srgb8.fromRgbInt(0xDDE2F9),
+        matchFill = Srgb8.fromRgbInt(0x2B3045),
+        error = Srgb8.fromRgbInt(0xFFB4AB),
+        errorContainer = Srgb8.fromRgbInt(0x8C1D18),
+        onErrorContainer = Srgb8.fromRgbInt(0xF9DEDC),
+    ),
+    light = RoleSet(
+        canvas = Srgb8.fromRgbInt(0xFFFFFF),
+        deck = Srgb8.fromRgbInt(0xF4F3FA),
+        currentRow = Srgb8.fromRgbInt(0xF4F3FA),
+        surfaceHigh = Srgb8.fromRgbInt(0xE8E7EE),
+        onSurface = Srgb8.fromRgbInt(0x30323B),
+        onSurfaceVariant = Srgb8.fromRgbInt(0x585A65),
+        outline = Srgb8.fromRgbInt(0x757780),
+        outlineVariant = Srgb8.fromRgbInt(0xC5C6D0),
+        primary = Srgb8.fromRgbInt(0x455481),
+        onPrimary = Srgb8.fromRgbInt(0xFFFFFF),
+        secondaryContainer = Srgb8.fromRgbInt(0xDDE2F9),
+        secondaryContainerHovered = Srgb8.fromRgbInt(0xCBD0E7),
+        secondaryContainerPressed = Srgb8.fromRgbInt(0xC2C7DE),
+        onSecondaryContainer = Srgb8.fromRgbInt(0x161B2C),
+        matchFill = Srgb8.fromRgbInt(0xC9D2E9),
+        error = Srgb8.fromRgbInt(0xBA1A1A),
+        errorContainer = Srgb8.fromRgbInt(0xF9DEDC),
+        onErrorContainer = Srgb8.fromRgbInt(0x410E0B),
+    ),
+)
+
+// What:     `ThemeRolesSource` is the one place the theme asks for the shared roles.
+// Why:      the wiring test replaces the call to simulate a native library that does not load, and resets it after.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ThemeRolesSource = {
+//   deriveRoles: sharedDeriveRoles,
+//   resetForTests() { this.deriveRoles = sharedDeriveRoles; }
+// };
+// ```
+/** Source of the derived role palette; tests may replace its function to simulate a missing native library. */
+internal object ThemeRolesSource {
+    /** Derives both schemes from [root], or from the baseline when [root] is null. */
+    var deriveRoles: (Srgb8?) -> ThemePalette = { root -> sharedDeriveRoles(root) }
+
+    /** Puts the shared implementation back after a test replaces it. */
+    fun resetForTests() {
+        deriveRoles = { root -> sharedDeriveRoles(root) }
+    }
+}
+
+// What:     `internal val LocalThemeRoles` carries the roles of the scheme in use.
+// Why:      The Search match fill and the selected-fill layers have no Material 3 slot, so pages read them here; the
+//           default is the baseline light palette so previews and tests without a theme still draw without a native
+//           library load.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalThemeRoles = createContext<RoleSet>(FALLBACK_BASELINE_PALETTE.light);
 // ```
 /** The derived roles of the scheme in use, for the roles that Material 3 has no slot for. */
 internal val LocalThemeRoles: ProvidableCompositionLocal<RoleSet> =
-    staticCompositionLocalOf { deriveRoles(null).light }
+    staticCompositionLocalOf { FALLBACK_BASELINE_PALETTE.light }
 
-// What:     `internal fun Srgb8.toComposeColor()` turns a derived role into a Compose color.
-// Why:      The theme and the pages read roles as Compose colors; one conversion keeps the channels exact.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// const toComposeColor = (role) => color(role.red, role.green, role.blue);
-// ```
-/** Converts a derived role to a Compose color. */
-internal fun Srgb8.toComposeColor(): Color = Color(toArgb())
+// Byte packing for the shared record lives in the generated package beside the record; see `theme/ThemeSrgb.kt`.
 
 // What:     `@RequiresApi(S) private fun accentFromPlatform(context)` reads the middle tone of the system accent.
 // Why:      D108 takes `android.R.color.system_accent1_500` as the root: it is the platform's own accent palette
@@ -224,11 +298,21 @@ internal fun playerTheme(content: @Composable () -> Unit) {
     val configuration = LocalConfiguration.current
     /** The root color, or null for the baseline. */
     val root: Srgb8? = remember(context, configuration) { systemAccentRoot(context) }
-    /** Both schemes derived from the root. */
+    /** Both schemes derived from the root, or the baseline snapshot when the native library cannot load. */
     val palette: ThemePalette = remember(root) {
-        Log.i(THEME_TAG, "deriving the theme from root=${(root ?: BASELINE_ROOT).toHex()} " +
+        Log.i(THEME_TAG, "deriving the theme from root=${root?.toHex() ?: "baseline"} " +
             "source=${if (root == null) "baseline" else "system_accent1_500"} api=${Build.VERSION.SDK_INT}")
-        deriveRoles(root)
+        try {
+            ThemeRolesSource.deriveRoles(root)
+        } catch (expectedFailure: LinkageError) {
+            Log.e(
+                THEME_TAG,
+                "shared theme roles unavailable; using the baseline palette " +
+                    "root=${root?.toHex() ?: "baseline"}",
+                expectedFailure,
+            )
+            FALLBACK_BASELINE_PALETTE
+        }
     }
     /** Material slots of the appearance in use. */
     val scheme: ColorScheme = remember(palette, dark) { playerColorScheme(palette, dark) }

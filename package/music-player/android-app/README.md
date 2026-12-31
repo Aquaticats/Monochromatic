@@ -156,8 +156,11 @@ The folder picker requests the same ICU4X sort keys in one batch per group.
 Ties keep the rail's first-seen order and the folder index's code point order.
 
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
-The [loader setting](../search-core/uniffi.toml) selects the application loader for every build.
-[The R8 rules](app/proguard-rules.pro) keep the generated runtime and search bindings in release APKs.
+The [search loader setting](../search-core/uniffi.toml) and [theme loader setting](../theme-roles/uniffi.toml)
+select the application loader for every build.
+[The R8 rules](app/proguard-rules.pro) keep the generated runtime,
+search,
+file-facts and theme bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
 Gradle keys them by the checkout-relative files of every local crate `cargo metadata` names,
 `.cargo/config.toml`,
@@ -818,10 +821,14 @@ pants --no-pantsd run //package/music-player/android-app:test.instrumented.devic
   a crate it is built from or its toolchain changed,
   and once a day
   ([what the check does](../../monorepo-task/core-exec/README.md#the-android-app-check)).
-  They run no test on a device.
+  The host checks run no test on a device;
+  the separate `music-player-android-device-tests` check boots a disposable headless emulator
+  and runs `test:instrumented` and `test:instrumented:device`
+  ([what the check does](../../monorepo-task/core-exec/README.md#the-android-device-tests-check)).
 - `test:instrumented:build` builds the app and instrumented-test APKs without running them.
 - `test:instrumented` rebuilds the native libraries and runs the full instrumented suite on a connected device
   through `bin/instrumented-runner.ts`.
+  The push check runs it on an emulator of the app's target API.
   Set `ANDROID_SERIAL` when more than one device is attached.
   The runner installs both APKs with `adb install -r` (keeping app data and grants),
   generates disposable synthetic 440 Hz ten-second `.flac`,
@@ -1240,6 +1247,12 @@ the first play of such a song can go over the `-1 dBTP` ceiling.
 A native lookup or measurement that cannot run answers `UNMEASURED_START_GAIN` too.
 
 `RustEngine.load` reads the table once and starts the lookup while the descriptor opens.
+At most three gain lookups decode at once.
+So the playing song is measured beside two that a skip left,
+and after three quick skips it waits for the first of them to end:
+a lookup whose song a skip left ends before opening the file when a newer song has started and no place was free,
+and one already decoding finishes and keeps its level for the next play,
+while the background sweep measures the songs a listener skipped at idle.
 `RustEngine.finishLoad` reads the table once more just before the native load when that first read found nothing,
 without a lock and without waiting,
 so a table filled during the open still supplies the starting gain with `source=table`.
@@ -1517,17 +1530,19 @@ D108).
 On API 31 and later the root is the middle tone of the system accent palette,
 `android.R.color.system_accent1_500`,
 and below that it is the Fold baseline `#4E5E8B`.
-Every role is then derived from the root in OKLCH by
-[`core/ThemeRoles.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ThemeRoles.kt),
-using the one OKLCH implementation in
-[`core/OklchColor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/OklchColor.kt).
-Both are ports of the shared [`theme-roles`](../theme-roles/README.md) crate's `src/oklch.rs` and `src/lib.rs`,
-and `app/src/test/resources/theme-roles-vector.txt` (written by the Rust code,
-with its source hashes in the header) proves that the same root gives the same sRGB roles in Kotlin and Rust.
-[`PlayerTheme.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerTheme.kt) maps the roles onto every
-Material 3 slot,
+Every role is then derived from the root in OKLCH by the shared [`theme-roles`](../theme-roles/README.md) crate,
+called from Kotlin through its UniFFI-generated `dev.monochromatic.musicplayer.theme` bindings
+on the same JNI backend and application loader Search uses.
+[`PlayerTheme.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerTheme.kt) keeps the system-accent reader,
+the Material 3 slot mapping,
+the day/night switch and the baseline palette used when the native library does not load.
+If the native theme bindings cannot load,
+the app still opens with that baseline palette.
+It maps the roles onto every Material 3 slot,
 so the platform's `dynamicLightColorScheme` and `dynamicDarkColorScheme` are not used,
 and carries the roles Material has no slot for (the Search match fill) in `LocalThemeRoles`.
+`app/src/test/resources/theme-roles-vector.txt` (written by the Rust code,
+with its source hashes in the header) is checked by the shared crate's `theme_roles_fixture_tests.rs`.
 Dark keeps a pure-black canvas under every root (D41) and light keeps a white canvas (D34).
 Every other gray,
 the dark deck included,
@@ -2037,7 +2052,7 @@ row menu and feedback timers.
 ### A second crate through UniFFI
 
 The existing generator serves every UniFFI crate in the Android Rust crate,
-and File details' facts surface is one such crate.
+so File details' facts surface and the theme colors' role surface follow this pattern.
 The crate enables `uniffi` behind its own feature in its `Cargo.toml`,
 with the pinned `uniffi` workspace dependency and `uniffi::setup_scaffolding!()` behind the same feature.
 It owns a `uniffi.toml` whose `[bindings.kotlin]` sets `package_name` for its generated package,
@@ -2231,8 +2246,9 @@ The D117 focus ring around the `Undo` and dismiss controls takes `inversePrimary
 The ring is drawn just inside the controls' edge,
 as the list rows draw theirs (`FocusRingPlacement.INSIDE`),
 because each control fills the 48 dp pill and a ring outside it would land on the list.
-`FeedbackOverlayModelTest` reads the three colours and the ring pair in both appearances,
-`ThemeRolesTest` holds the pill's text and action pairs to AA at rest and under both layers,
+`FeedbackOverlayModelTest` reads the three colours and the ring pair in both appearances.
+The shared `theme-roles` crate's contrast tests hold the pill's text and action pairs to AA at rest
+and under both layers,
 and `FocusRingContrastTest` holds both rings to 3 to 1 on the pill.
 
 Unapproved and non-final:

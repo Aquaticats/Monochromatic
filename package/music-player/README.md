@@ -648,6 +648,9 @@ and `#` comes last.
 Directories below a folder appear as subfolder headers with their track counts in that folder's track list.
 Subfolder headers and the folder rail's cells use the same Unicode root order as Search ties,
 which ignores case and accents.
+A folder whose name begins with an accented Latin letter stands under the plain letter (D216).
+The rail keeps every letter whose folder names are in view whole,
+moving by the shortest distance (D206).
 A folder's own tracks come first,
 then each subfolder header and its tracks.
 Playback follows the queue's walk order.
@@ -1403,6 +1406,12 @@ typing help,
 parsed-template cache and measure text.
 The [row templates library](row-templates/README.md) explains its public surface.
 
+### The shared folder rail
+
+Run `pants --no-pantsd export-codegen //package/music-player/folder-rail:test` to check the folder rail sections,
+accented-letter folding and letter-follow rule.
+The [folder rail library](folder-rail/README.md) explains its public surface.
+
 ## Architecture
 
 ### Desktop application
@@ -1488,8 +1497,8 @@ UniFFI bindings and root-order data.
 
 [`theme-roles`](theme-roles) holds the theme color roles and OKLCH color math the desktop app derives its colors from.
 The desktop app depends on it by path,
-and Android's Kotlin port is checked against the same shared fixture,
-which the crate's tests also check.
+and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings.
+The shared fixture is checked by the crate's tests.
 See the [theme roles library](theme-roles/README.md) for its public surface.
 
 ### Shared row templates
@@ -1503,6 +1512,15 @@ The desktop app depends on it by path,
 and Android calls it through JNI in its Rust crate;
 its Kotlin template copy is gone.
 See the [row templates library](row-templates/README.md) for its public surface.
+
+### Shared folder rail
+
+[`folder-rail`](folder-rail) holds the folder rail's writing-system sections,
+cells,
+accented-Latin folding and letter-follow rule.
+The desktop app depends on it by path;
+Android's wiring and the deletion of its Kotlin copies are the next step.
+See the [folder rail library](folder-rail/README.md) for its public surface.
 
 ## Design record
 

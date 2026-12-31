@@ -1601,6 +1601,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
+name = "folder-rail"
+version = "0.1.0"
+dependencies = [
+ "search-core",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "foldhash"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3304,6 +3312,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-hidden-kwin-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
 name = "monochromatic-media-controls"
 version = "0.1.0"
 dependencies = [
@@ -3444,6 +3461,7 @@ dependencies = [
  "clap",
  "cpal",
  "directories",
+ "folder-rail",
  "futures-util",
  "i-slint-backend-testing",
  "i-slint-backend-winit",
@@ -3462,6 +3480,7 @@ dependencies = [
  "monochromatic-drive-unmount-notice",
  "monochromatic-file-read-ahead",
  "monochromatic-fs-id",
+ "monochromatic-hidden-kwin-session-starting-a-program-in-a-test",
  "monochromatic-media-controls",
  "monochromatic-mounted-volumes",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
@@ -3496,6 +3515,7 @@ dependencies = [
  "windows 0.101.0",
  "windows-core 0.101.0",
  "winresource",
+ "x11rb",
  "zbus 6.10.0",
 ]
 

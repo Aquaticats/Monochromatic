@@ -36,13 +36,13 @@ use i_slint_backend_testing::{
 };
 use music_player::row_activation::AUTO_PLAY_ON_SELECT_TITLE;
 use music_player::settings_layout::{
-    HEADER_HEIGHT,
     ICON_DIAMETER,
     ICON_X_FROM_EDGE,
     ROW_GAP,
-    ROW_HEIGHT,
     SIDE_MARGIN,
     TITLE_X_FROM_EDGE,
+    header_height,
+    row_height,
 };
 use row_templates::template_model::TemplateKind;
 use slint::platform::{
@@ -391,7 +391,8 @@ fn the_switch_row_follows_the_stock_sizes_in_the_single_form() {
     let app = open_settings_at(443.0);
     let (x, y, width, height) = box_of(&playback_element(&app, "SettingsPage::switch-row"));
     // The header, the Templates heading, two rows with the gap between them, then the Playback heading.
-    let expected_top = HEADER_HEIGHT + HEADING_HEIGHT + 2.0 * ROW_HEIGHT + ROW_GAP + HEADING_HEIGHT;
+    let expected_top =
+        header_height(1.0) + HEADING_HEIGHT + 2.0 * row_height(1.0) + ROW_GAP + HEADING_HEIGHT;
     assert_eq!(
         (x, width),
         (SIDE_MARGIN, 443.0 - 2.0 * SIDE_MARGIN),
@@ -401,7 +402,7 @@ fn the_switch_row_follows_the_stock_sizes_in_the_single_form() {
         y, expected_top,
         "under its own heading, 16 px below the last template row"
     );
-    assert_eq!(height, ROW_HEIGHT, "the 72 px row");
+    assert_eq!(height, row_height(1.0), "the 72 px row");
     let (icon_x, icon_y, icon_width, icon_height) =
         box_of(&playback_element(&app, "SettingsSwitchRow::switch-icon"));
     assert_eq!(
@@ -412,7 +413,7 @@ fn the_switch_row_follows_the_stock_sizes_in_the_single_form() {
     assert_eq!(icon_x, ICON_X_FROM_EDGE, "32 px from the window edge");
     assert_eq!(
         icon_y,
-        y + (ROW_HEIGHT - ICON_DIAMETER) / 2.0,
+        y + (row_height(1.0) - ICON_DIAMETER) / 2.0,
         "centered in the row"
     );
     let (title_x, _title_y, _title_width, _title_height) =
@@ -435,7 +436,7 @@ fn the_switch_row_follows_the_stock_sizes_in_the_single_form() {
     );
     assert_eq!(
         track_y,
-        y + (ROW_HEIGHT - 32.0) / 2.0,
+        y + (row_height(1.0) - 32.0) / 2.0,
         "centered in the row"
     );
 }
@@ -686,7 +687,7 @@ fn a_narrow_list_pane_puts_the_switch_under_the_text_and_a_wide_one_after_it() {
         let app = open_settings_at(width);
         let row = box_of(&playback_element(&app, "SettingsPage::switch-row"));
         assert!(
-            row.3 >= ROW_HEIGHT,
+            row.3 >= row_height(1.0),
             "never shorter than 72 px at {width}, found {}",
             row.3
         );
@@ -722,7 +723,8 @@ fn a_narrow_list_pane_puts_the_switch_under_the_text_and_a_wide_one_after_it() {
                 "the text ends before the switch at {width}"
             );
             assert_eq!(
-                row.3, ROW_HEIGHT,
+                row.3,
+                row_height(1.0),
                 "one line each keeps the 72 px row at {width}"
             );
         }

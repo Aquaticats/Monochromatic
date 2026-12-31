@@ -1210,6 +1210,9 @@ which strengthens true peak;
 which creates a trailing true-peak column.
 
 ### D36. Current track uses a soft neutral container and bold title
+D219 adds the bar on the row's left edge on Android,
+and D218 says how the title turns bold.
+
 Do not prefix tracks with interface-generated numbers.
 Remove the play icon and its reserved leading slot from every row so titles retain the full list width.
 Mark the current row with `surfaceContainerLow` plus a bold title,
@@ -3772,6 +3775,9 @@ This record cites no owner acceptance of the build.
 
 ### D123. On Android the analysis-failure message is a system notification, never an in-app message (2026-10-14)
 
+D219 ended one part of this:
+a song that cannot be played says so in its row on Android too.
+
 The human decided that only the report of files whose true-peak analysis failed (D113) leaves the app's own message
 overlay (D83) on Android;
 the desktop app makes the same move under D122 on its own branch.
@@ -3925,6 +3931,8 @@ neither the always visible draggable bar for the pointer nor the fading bar for 
   while the track list keeps its own bar in the wide layout.
 
 ### D126. The Search page is restyled on Android within the earlier decisions (2026-10-14)
+
+How the playing song is marked among the results now stands in D219.
 
 The human accepted option 1 of `doc/planning/android-search-page-refresh.md` ("Restyle within decisions") after the
 proposal compared the Search page with the stock Search screen of Android Settings,
@@ -6259,6 +6267,14 @@ How the rest is read (**Written by Claude**):
 - A song can be moved to the trash from there only where Undo can put it back:
   yes for ordinary files on several drives,
   no for songs the Flatpak or Android was only lent.
+  A lent song is a single file that lies directly below its own document in the Flatpak.
+  A folder chosen in the system's dialog lies there too,
+  but it stays an ordinary folder with "Move to trash" in its menu (**Written by Claude**,
+  2026-12-31).
+  Where the system does not say where that folder really is,
+  as on Ubuntu 24.04,
+  the player says so and leaves the song alone
+  ([7355](https://github.com/Aquaticats/Monochromatic/issues/7355)).
 - A player that already runs takes the songs,
   and no second one starts.
 - Songs from different drives have no folder in common that anybody means,
@@ -7728,3 +7744,261 @@ Slint has the element since 1.18.0.
 A wrapping flexbox in a scroll area,
 which looped on 1.17,
 draws on 1.19.1.
+
+### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
+
+Asked whether Android should get the page where the desktop sets the sizes of four kinds of text,
+on top of the system's own size,
+the owner answered:
+"1,
+and change the units to sp."
+The first option was "Both apps get it".
+
+- The four sizes are sp in both apps:
+  a size a person sets still grows and shrinks with the system's text size.
+  The page names the unit so;
+  `px` goes from its words.
+- This replaces the line of D145 that Android has no such setting.
+  That line was the implementer's reading and not an answer of the owner.
+- The page is not written a second time in Kotlin:
+  Android gets it with the Settings screens that are generated from the desktop's files (D211).
+  This half is **written by Claude**.
+
+Rejected:
+the page on the desktop only,
+and in neither app.
+
+### D216. A folder whose name begins with an accented Latin letter stands under the plain letter (2026-12-31T13:58:20-05:00)
+
+The desktop gave `Ö` and `É` letters of their own in the strip beside the folder names,
+Android put them under `O` and `E`.
+The owner chose "Under the plain letter" for both.
+Letters of other scripts are not touched by this.
+
+Rejected:
+a letter of its own,
+which is right for languages such as Swedish and makes the strip longer.
+
+### D217. How the other differences between the two apps are settled (2026-12-31T13:58:20-05:00)
+
+Three records list what the two apps do differently without a reason in the device
+([lists](../../../doc/audit/music-player-what-the-lists-of-the-two-apps-do-differently-2026-12-31.md),
+[controls and frame](../../../doc/audit/music-player-what-the-controls-and-the-frame-of-the-two-apps-do-differently-2026-12-31.md),
+[Settings](../../../doc/audit/music-player-what-the-settings-of-the-two-apps-do-differently-2026-12-31.md)).
+Where one app can do more,
+both get it (D213).
+What follows is **written by Claude**,
+open to a veto;
+each is built when its screen moves,
+and not twice.
+
+- What a screen reader is told is the richer of the two:
+  headings,
+  lists with their count,
+  a message when Search finds nothing,
+  a mistake in a template.
+- Every keyboard way of one app works in the other:
+  arrow keys in the results of Search (D106 asks for it),
+  the strip of letters,
+  double Shift,
+  `Ctrl+O` in a wide window.
+- The song menu opens at the pointer for a mouse,
+  and at the row for a finger or the keyboard.
+- Left and Right on the seek bar move by five seconds,
+  Page Up and Page Down by a tenth of the song.
+  On the volume they move by five percent,
+  Page Up and Page Down by ten.
+- A message stays as long as its text takes to read (the desktop's rule),
+  and longer when the system asks for longer (Android's).
+- The memory for track levels has a page of its own in both apps,
+  as the owner chose for Text size (D146).
+- `Reset to default` in the template editor stands in the header,
+  in room that is always kept free.
+- A song that takes long to open shows the small circle in its row.
+- File details of a file that cannot be read keep their rows and say "Unknown" (D188).
+- The label "Open folder" becomes "Open" and then the picture alone where the room ends,
+  so both words of D139 stay in use.
+
+### D218. Both apps draw with Roboto Flex, and bold in a title is its grade, set in Slint itself (2026-12-31T14:43:26-05:00)
+
+A name may take two lines (D207),
+and bold letters are wider,
+so a word could jump to the next line when a song starts.
+The plan reserved the height of the bold name;
+the owner saw that this does not keep the line break:
+"Otherwise,
+I don't see how you can allow 2 rows but no wrapping changes."
+
+The owner's words in this order:
+
+- "Bold text in song titles:
+  Use Inter's font settings to avoid growing."
+- "letter-spacing might not be the best way?"
+- "If Inter proves to be lacking,
+  switch everything to Roboto Flex,
+  which is already used in our system monitor."
+- On a font file made for this,
+  in which weight stands for grade:
+  "I have to say that's the wrong way to go about it.
+  What are people saying?"
+- "No need to artificially match Inter."
+- On adding the setting to Slint in a copy of our own:
+  "1,
+  but start from Slint main."
+- On offering it to Slint as a pull request after it runs here:
+  yes.
+
+Measured on 2026-12-31 with the font files we ship:
+no setting of Inter 4.001 gives bold the width of regular (at optical size 24 a title still comes out between 1.2% narrower and 2.2% wider).
+In Roboto Flex 3.200 the axis `GRAD` changes no glyph's width,
+up to its highest value of 150,
+where it reads as bold.
+
+- Text that turns bold and back (the playing song,
+  the chosen folder,
+  a chosen row in Settings) keeps weight 400 and sets `GRAD` 150.
+  Text that is always bold keeps a real weight.
+  This half is **written by Claude**.
+- Roboto Flex stays as it was drawn:
+  no letter heights changed to look like Inter.
+- Android sets the axis with what Compose has for it,
+  and brings the font along;
+  until now it drew with the phone's own font,
+  which nobody had decided.
+- The desktop gets a property `font-variations` in our copy of Slint,
+  which starts from Slint's main branch.
+  Slint's maintainer wants such settings
+  ([slint-ui/slint#11960](https://github.com/slint-ui/slint/pull/11960)).
+  When Slint has its own,
+  our copy goes.
+- D143's "Inter" for the template editor becomes Roboto Flex;
+  that it has no monospace face stays.
+
+Rejected:
+letter spacing,
+a changed font file,
+waiting for Slint.
+
+### D219. What the review of 2026-12-31 settled in small things (2026-12-31T14:47:50-05:00)
+
+The owner handed over the review page with "Do this.
+You pick your order,
+raise anything you think is sus with me as you go."
+The page names what was wrong.
+How each point is solved is **written by Claude** and open to a veto.
+All of it is built and tested.
+
+Lists:
+
+- **The playing song** carries the same mark in both apps,
+  in the song list and in Search:
+  a 4 px bar in the main color on the left edge of its row,
+  the soft fill (D36) and a bold title.
+  In Search the bar stays inside the row's round corners.
+- **A song that cannot be played** says "Can't be played" in its second line on Android,
+  as on the desktop (D122),
+  and TalkBack reads it with the row.
+  It goes when the song opens,
+  when a new measurement succeeds or when another list comes.
+- **A click on a folder name that is in view** does not move the folder list,
+  and the keyboard goes on from the clicked folder.
+- **A subfolder heading** has 16 px above its name and 4 px below its second line.
+
+Search:
+
+- **A word begins** after every character that is no letter,
+  no digit and no mark:
+  `roll` finds `Rock&Roll`.
+  An apostrophe belongs to the word before it only when a letter,
+  a digit or a mark stands right before it.
+  So `till` finds `'Till I Collapse`,
+  and `t` does not find `Don't`.
+  Chinese,
+  Japanese and Korean names stay as D197 has them.
+- **The search icon** has the color of the gear beside it.
+
+Playback:
+
+- **The line under the title** counts the song in its own folder (D6),
+  also while another folder is on screen.
+- **The seek bar** follows Material 3's slider at its end:
+  the unfilled part and its dot are drawn only while there is more than half the bar's height left.
+- **Skipping quickly** measures at most three songs at once.
+  After three quick skips the playing song waits for one of them to finish.
+- **A call to an Android engine that was released** answers as if no song were playing.
+
+Messages and screen readers:
+
+- **A folder the system refuses to watch** gives a lasting system notification (D148):
+  "New songs may not appear right away".
+  It goes when watching works again or another folder is opened.
+  Until then the player looks through the folder again when its window comes to the front,
+  at most once a minute.
+- **Each text is said once.**
+  A text inside a row,
+  a button or a group has no name of its own when that row,
+  button or group already says it.
+- **Tips and selected text** use the player's own colors.
+
+What stands behind both apps:
+
+- The theme's colors and the way a row's second line is filled are each one Rust crate
+  (`theme-roles`,
+  `row-templates`).
+
+### D220. Freya is tried beside Slint for the desktop window (2026-12-31T15:10:00-05:00)
+
+The owner asked "What'd you think of https://github.com/freya-rs/freya ?",
+and on the first answer:
+"No,
+what?
+1.
+We've already decided to use compose for Android.
+2.
+Author is planning rtl.
+3.
+You have to give it the row heights?
+Are you sure?
+I read through it and it seems to support some sort of flexbox.
+4.
+One person:
+So am I.
+5.
+The generator:
+It's not like we ever feared of writing things again."
+
+So Android,
+a missing feature the author plans,
+the number of authors and the work of writing the window again do not count against it.
+
+Then,
+between trying it with the generator waiting,
+staying with Slint,
+and switching now:
+"Try it beside Slint and start the generator based on Slint anyway."
+
+- "IME support needs to be measured as well.
+  With newest fcitx with newest launch method.
+  If our nested wayland session can't do it,
+  make it."
+  And:
+  "You might also want fcitx pinyin."
+- The trial is thrown away.
+  It is judged by what a person has in the end:
+  start,
+  memory,
+  scrolling,
+  screen reader,
+  names in every script,
+  a computer without a graphics card,
+  Windows and the Mac.
+- The review of 2026-12-31 and the generator (D211) go on with Slint.
+
+Measured on 2026-12-31 with 0.6.0-alpha.6 from its main branch:
+rows size themselves by their content,
+also with a wrapped name.
+The list that builds only the rows in view needs a height per row for its scroll range,
+which a row can report itself.
+With heights of their own it adds them up from the first row,
+so a small scroll at the end of a million rows took 6.4 ms against 0.07 ms with one height for all.
+A title in Roboto Flex's grade 150 broke at the same words as the regular one.

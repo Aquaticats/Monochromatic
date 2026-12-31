@@ -150,6 +150,11 @@ const NAMESPACE_CACHE_TAG_OF_JOB = new Map<string, string>([
  */
 const RUNNER_OF_CHECK = new Map<string, string>([
   ['fs-id-macos', 'macos-latest',],
+  // The keyboard suite's Ubuntu packages (libpipewire-0.3-0t64, libasound2t64) and its release job's runner are
+  // Ubuntu 24.04's, not ubuntu-latest's Ubuntu 26.04.
+  ['music-player-desktop-e2e', 'ubuntu-24.04',],
+  // The sound tests run in the same job and read the same Ubuntu 24.04 packages.
+  ['music-player-desktop-sound', 'ubuntu-24.04',],
 ]);
 
 /**

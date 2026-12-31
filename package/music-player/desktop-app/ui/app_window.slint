@@ -7,6 +7,7 @@
 import "fonts/InterVariable.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
+import { TextSize } from "text_size.slint";
 import { TransportDeck } from "deck.slint";
 import { DeckAsAButton } from "deck_as_a_button.slint";
 import { DeckStatus } from "round_button_face.slint";
@@ -33,9 +34,12 @@ export component AppWindow inherits Window {
     // Window title mirrors the playing track's cleaned title (the one the deck shows, without folder, extension or
     // shared prefix) while audio plays, and reverts to "Music Player" when paused or idle.
     title: root.playing && root.deck-title != "" ? root.deck-title : "Music Player";
+    // Preferred window content size at open. The Rust startup fit reads these so the numbers live here once.
+    out property <length> opening-width: 480px;
+    out property <length> opening-height: 600px;
     min-width: 360px;
-    preferred-width: 480px;
-    preferred-height: 600px;
+    preferred-width: root.opening-width;
+    preferred-height: root.opening-height;
     background: Theme.canvas;
 
     // Theme root tracking (ui_theme): the Rust side derives every role from the accent and writes them into Theme,
@@ -66,15 +70,8 @@ export component AppWindow inherits Window {
     // to a whole pixel, and the editor pane takes the rest. The app is not told of a crease on a desktop yet (D210), so no band is cleared between them.
     property <length> settings-list-width: root.unfolded ? Math.round(root.width / 1px * 0.3636) * 1px : root.width;
 
-    // OS font tracking (ui_font_scale): base size is set from Rust, the resolved OS size is reported back.
-    in property <length> base-font-size;
-    default-font-size: root.base-font-size;
+    // The bundled family every text without one of its own draws in.
     default-font-family: "Inter Variable";
-    out property <length> os-font-size: 1rem;
-    callback probe-os-font(length);
-    changed os-font-size => {
-        root.probe-os-font(root.os-font-size);
-    }
 
     // Engine-facing playback state (pushed from Update messages).
     in property <string> track-name: "";
@@ -146,13 +143,15 @@ export component AppWindow inherits Window {
 
     // The round button that stands for the deck in a short window (D162). A window is short when the deck, at its own
     // measured height, would leave less than two track rows in view above it: in the narrow form under the top row, in
-    // the wide form under the header of the folder list it stands below. Two rows of a title and its line are 144 px.
-    property <length> two-track-rows: 144px;
+    // the wide form under the header of the folder list it stands below. Two rows of a title and its line are 144 px at
+    // 100 percent and grow with their text.
+    property <length> two-track-rows: 2 * (12px + TextSize.line-height(TextSize.track-title) + 2px + max(16px, Theme.body-small * 1.33) + 18px);
     // How much more room than that a short window has to gain before the deck comes back, so a window resized to and
     // fro at the limit does not change form each time.
     property <length> short-slack: 8px;
-    // The top row and the headers are this high; neither the deck nor the card the button opens covers them.
-    property <length> top-row-height: 56px;
+    // The top row and the headers: as high as their text makes them, at least the 48 px target with its 4 px room above
+    // and below. Neither the deck nor the card the button opens covers them.
+    property <length> top-row-height: max(folded-header.height, unfolded-folders-header.height, unfolded-track-header.height);
     property <length> room-above-deck: root.height - root.top-row-height - (root.unfolded ? side-deck.full-height : deck.full-height);
     property <bool> was-short;
     out property <bool> deck-short: root.height > 0px
@@ -213,8 +212,12 @@ export component AppWindow inherits Window {
     // Where the message of a player without tracks stands (D150). This is the one place that decides it: in the list's
     // place, or, when a narrow window leaves less than the message's height between the header and the playback
     // controls, in the controls' empty title lines.
+    // The message goes to the controls only when the room between the header and the deck is shorter than
+    // two track rows, the point where the round button already stands for the deck (D162); a taller message
+    // scrolls in its own place.
     out property <bool> first-run-in-controls: !root.unfolded && root.first-run-state != 0 && !root.deck-short
-        && root.height - cover-top.preferred-height - deck.full-height < first-run-measure.needed-height;
+        && root.height - folded-header.height - deck.full-height
+            < min(first-run-measure.needed-height, root.two-track-rows);
 
     // True while there is no sound output; the line under the track title and the controls' description say so (D150).
     in property <bool> sound-output-missing: false;
@@ -552,7 +555,7 @@ export component AppWindow inherits Window {
     changed picker-open => {
         // Closing the names from the folder button leaves the keyboard on the button itself; every other open or close
         // keeps the key scope as before.
-        if (root.picker_open || !cover-top.trigger-focused) {
+        if (root.picker_open || !folded-header.trigger-focused) {
             key-scope.focus();
         }
         // The overlay of the folded layout fades in each time the picker opens (see page-enter).
@@ -612,7 +615,7 @@ export component AppWindow inherits Window {
     // Settings fades its right pane in over the bare canvas, so no player control shows through or takes a stray click.
     VerticalLayout {
         visible: !root.unfolded && root.route < 2;
-        cover-top := CoverTopRow {
+        folded-header := CoverTopRow {
             folder-title: root.folded-title;
             picker-open: root.picker-open;
             show-search: root.library-available;
@@ -640,6 +643,7 @@ export component AppWindow inherits Window {
             ring-place: root.folder-ring-place;
             ring-tick: root.folder-ring-tick;
             active: !root.unfolded;
+            reduced-motion: root.reduced-motion;
             wants-focus: root.focus-request == 1;
             focus-tick: root.focus-tick;
             select-folder(name) => { root.select-folder(name); }
@@ -726,7 +730,7 @@ export component AppWindow inherits Window {
     // selected folder changed.
     Rectangle {
         visible: root.unfolded && root.route < 2;
-        UnfoldedFoldersHeader {
+        unfolded-folders-header := UnfoldedFoldersHeader {
             x: 0px;
             y: 0px;
             width: root.width / 2;
@@ -746,6 +750,7 @@ export component AppWindow inherits Window {
             ring-place: root.folder-ring-place;
             ring-tick: root.folder-ring-tick;
             active: root.unfolded;
+            reduced-motion: root.reduced-motion;
             wants-focus: root.focus-request == 1;
             focus-tick: root.focus-tick;
             select-folder(name) => { root.select-folder(name); }
@@ -753,7 +758,7 @@ export component AppWindow inherits Window {
             page-rows(n) => { root.folder-page-rows = n; }
             focused => { root.list-focused(1); }
         }
-        UnfoldedTrackHeader {
+        unfolded-track-header := UnfoldedTrackHeader {
             x: root.width / 2;
             y: 0px;
             width: root.width / 2;
@@ -832,7 +837,7 @@ export component AppWindow inherits Window {
         width: root.width;
         visible: root.route == 0;
         show-search: root.library-available;
-        search-x: root.unfolded ? root.width - 112px : cover-top.search-x;
+        search-x: root.unfolded ? root.width - 112px : folded-header.search-x;
         search => { root.open-search(); }
         settings => { root.open-settings(); }
     }

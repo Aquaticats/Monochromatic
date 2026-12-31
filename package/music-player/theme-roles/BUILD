@@ -7,7 +7,7 @@ files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
 adhoc_tool(
     name="build",
     runnable="//:cargo",
-    args=["build", "--release"],
+    args=["build", "--release", "--all-features"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -48,7 +48,7 @@ adhoc_tool(
 adhoc_tool(
     name="build.debug",
     runnable="//:cargo",
-    args=["build"],
+    args=["build", "--all-features"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -130,7 +130,7 @@ adhoc_tool(
 adhoc_tool(
     name="lint",
     runnable="//:cargo",
-    args=["check"],
+    args=["check", "--all-features"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -174,6 +174,7 @@ adhoc_tool(
     args=[
         "clippy",
         "--release",
+        "--all-features",
         "--all-targets",
         "--",
         "-D",
@@ -224,6 +225,7 @@ adhoc_tool(
         "--fix",
         "--allow-dirty",
         "--allow-staged",
+        "--all-features",
         "--all-targets",
     ],
     execution_dependencies=[":sources", "//:gitignore"],
@@ -241,7 +243,7 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--release"],
+    args=["nextest", "run", "--release", "--all-features"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -283,7 +285,7 @@ adhoc_tool(
 adhoc_tool(
     name="test.debug",
     runnable="//:cargo",
-    args=["nextest", "run"],
+    args=["nextest", "run", "--all-features"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",

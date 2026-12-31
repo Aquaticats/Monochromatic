@@ -277,8 +277,9 @@ a single watched Source Root and broad codec coverage.
    -3 dB,
    while a dedicated worker asks the cache
    and measures the file only when the cache has nothing (`src/peak_swap.rs`).
-   At most three such measurements decode at a time,
-   the playing song's and two that a skip left:
+   At most three such measurements decode at a time.
+   So the playing song is measured beside two that a skip left,
+   and after three quick skips it waits for the first of them to end:
    a worker whose song a skip left ends before opening the file when a newer song has started and no place was free,
    and one already decoding finishes and keeps its level for the next play,
    while the background sweep measures the songs a listener skipped at idle.
@@ -523,8 +524,8 @@ and `music-player` takes any number of songs and folders there.
   The list keeps no walk,
   watcher,
   library file or place in the songs' folders.
-- A path below `$XDG_RUNTIME_DIR/doc/`,
-  which a Flatpak's document portal lends,
+- A song the document portal lent,
+  one directly below its own document's folder under `$XDG_RUNTIME_DIR/doc/`,
   makes the whole opening that same list named "Opened songs",
   even beside a folder or a song below `~/Music`,
   because the portal's own mount is not a folder anyone chose (Written by Claude).
@@ -533,6 +534,10 @@ and `music-player` takes any number of songs and folders there.
   File details and Copy filename only:
   no trash and no "Show in file manager",
   because nothing may be written beside it and its folder cannot be shown.
+  A folder chosen in the file dialog is a document directory,
+  not a lent song:
+  its own name and its songs lie deeper in the mount,
+  and they stay an ordinary folder with its own menu.
 - The header,
   the deck's folder line and the system media controls name the list "Opened songs".
 - A rescan and a change told by the drive ask each remembered song once whether it is there,
@@ -773,6 +778,13 @@ the player copies into that same trash itself
 ([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)),
 also from another drive:
 such a track takes room on the home drive until the trash is emptied.
+On a system whose document portal does not tell a sandbox where a chosen folder lies
+(xdg-desktop-portal 1.18.4 of Ubuntu 24.04),
+neither way can move such a track to the trash:
+the player says so before it asks the trash portal,
+and tells the person to move the song in the file manager,
+or to put it in `~/Music` and open that folder in the player
+([why](../../../doc/troubleshooting/xdg-desktop-portal-trash-refuses-files-of-document-portal-folders.md)).
 
 A second start inside the Flatpak was tried on a rented Ubuntu 24.04 machine with `Xvfb` and `SLINT_BACKEND=software`
 ([the record](../../../doc/audit/music-player-desktop-second-start-inside-the-flatpak-2026-12-26.md)).
@@ -1595,6 +1607,10 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the window markup is in `app_window.slint` (see the `ui/*.slint` files it imports).
    The folder picker lists the folders and the letter pages of loose files,
    with a rail that jumps by letter or writing system (D28).
+   The rail's sections,
+   cells,
+   accented-letter folding and letter-follow rule live in the shared
+   [`folder-rail`](../folder-rail/README.md) crate.
    Wide windows show the picker and the transport deck in the left pane and the selected folder's
   rows in the right pane,
    each its own scroll container;
@@ -2157,8 +2173,11 @@ the hover and pressed layers,
 the 40 px icon circle and the selected row's pill.
 The circle and symbol use fixed colors by category,
 shared with Android.
-`src/settings_layout.rs` holds the layout numbers as pure functions,
+`src/settings_layout.rs` holds the 100 percent layout numbers as pure functions,
 and the window tests compare the real layout with them.
+Rows,
+the header and the pages use layouts and line heights that grow with the system text size (D205),
+so a larger scale makes room instead of cutting or overlapping a line.
 
 The template parser,
 evaluator,
@@ -2180,7 +2199,7 @@ A field the example track has no value for reads "None for this track" (D137);
 The window decides the form with the same 600 px switch as the player.
 Below 600 px Settings is one full-width page with no maximum column width and no centering:
 a 16 px side margin,
-rows 72 px tall with a 40 px circular icon at x = 32 px from the window edge and the title at x = 84 px,
+rows at least 72 px tall (growing with their text) with a 40 px circular icon at x = 32 px from the window edge and the title at x = 84 px,
 2 px between rows and 16 px above the group heading,
 and the header with Back.
 A tap on a row opens that template's editor page,
@@ -2315,13 +2334,13 @@ and its spoken description still names each text and its size.
 The page has one row for each of the four texts:
 
 - the pane titles,
-  the title of the left pane and of the right pane (default 20 px);
+  the title of the left pane and of the right pane (default 20 sp);
 - the group heading letter,
-  which heads a group of folder names in the picker (default 20 px);
+  which heads a group of folder names in the picker (default 20 sp);
 - the folder names,
-  in the picker (default 14 px);
+  in the picker (default 14 sp);
 - the track titles,
-  in the track list (default 14 px).
+  in the track list (default 14 sp).
 
 Each row is the shared `NumberStepper` component in `ui/number_stepper.slint`,
 which knows nothing about text sizes and takes its label,
@@ -2332,10 +2351,12 @@ limits,
 fixed cell width,
 step and button descriptions from its caller,
 so the memory setting (D144) can reuse it.
+Its buttons and number cell keep a 48 px minimum height and grow when a line of the number is taller than 48 px at a larger system text scale.
 It has a 48 by 48 px minus button,
-a 60 by 48 px number cell showing the value and its `px` unit centred together with even space on both sides,
+a 60 by 48 px number cell showing the value and its `sp` unit centred together with even space on both sides,
 and a 48 by 48 px plus button,
-in a fixed 156 px row width so no digits or value changes move anything and the four rows line up.
+in a fixed 156 px row width at 100 percent so no digits or value changes move anything and the four rows line up;
+at a larger system text scale the cell grows only when the scaled number and unit outgrow it.
 The caller gives the cell width for what it shows:
 six digits with `MB` needs a wider cell,
 and the number and unit centre in that width in the same way.
@@ -2350,7 +2371,7 @@ The Reset text sizes row sits under the four sizes and puts them all back to the
 at the defaults it is faded,
 says so in its line,
 and does nothing.
-At 10 px the minus button and at 32 px the plus button are outlined with a 1 px glyph in a faded color and do nothing,
+At 10 sp the minus button and at 32 sp the plus button are outlined with a 1 px glyph in a faded color and do nothing,
 so the range end shows by fill,
 weight and color together.
 
@@ -2362,15 +2383,15 @@ Only digits are accepted;
 letters and a pasted text containing anything but digits are refused,
 and an empty field keeps the old number.
 Enter or leaving the field applies the typed number,
-an out-of-range number becomes the nearest allowed size (10 to 32 px),
+an out-of-range number becomes the nearest allowed size (10 to 32 sp),
 and Escape restores the old number.
-The buttons step the applied value by 1 px,
+The buttons step the applied value by 1 sp,
 and clicking one while a draft is being typed applies the draft first and then steps it.
 Both buttons and typed numbers apply through the same path:
 the size changes at once in the page,
 in the list row beside it and in the live window,
 and is saved to the session file.
-Left and Right on a focused number step it by 1 px without starting to type.
+Left and Right on a focused number step it by 1 sp without starting to type.
 While the number field is being typed it sits in the text-field focus zone (7),
 so the player's bare-key shortcuts do not fire and Escape reaches the field first.
 
@@ -2383,7 +2404,7 @@ A screen reader hears "Smaller Track titles" and "Larger Track titles" on the bu
 and on the number,
 whose role is a spinbox,
 a name and value such as "Track titles,
-14 pixels" with the value "14 pixels" and the 10 to 32 limits.
+14 sp" with the value "14 sp" and the 10 to 32 limits.
 The stepper's step for assistive technology and each button's spoken description are properties its caller sets,
 so the memory setting can pass a step and wording such as "Larger,
 to 128 megabytes".
@@ -2422,8 +2443,11 @@ never re-wraps the names.
 
 A larger size makes room instead of overlapping:
 a track title line grows from 24 px with the size (1.3 times the size from 19 px up),
-the row keeps its 72 px pitch with a second line and its 48 px pitch without one,
-and the group heading row grows from 38 px with the letter.
+the row grows with its title line,
+its 12 px top padding and its 2 px gap and caption line,
+keeping 48 px as the least target without a second line and 72 px as the least with one,
+the group heading row grows from 38 px with the letter,
+and the folder name row grows from its 48 px touch target with the name line at 1.5 times its scaled size.
 A title wider than the pane still ends in an ellipsis.
 Android is not part of this setting:
 it follows the system font size.
@@ -2461,7 +2485,7 @@ The page has one row,
 **Memory for track levels**,
 with the shared `NumberStepper` component:
 minus,
-a number with the `MB` unit in a fixed 96 px cell,
+a number with the `MB` unit in a 96 px cell at 100 percent that grows when the scaled text outgrows it,
 and plus.
 It limits the memory that keeps saved track levels,
 the peak cache's records and the table of gains.
@@ -2568,9 +2592,9 @@ D111 (Search while the scan runs) and D112 (the in-memory index).
 `ui/search.slint` draws the page (D126 restyled it to match the Android Search page;
 the specification is in `design/decisions.md`).
 The header is the canvas color,
-72 px high,
+72 px high at least and taller when the query line plus 24 px is taller,
 with a 1 px `outline-variant` divider under it.
-A result row is 72 px high.
+A result row is 72 px high at least and grows with its title and parent lines at 1.5 times their scaled sizes.
 A result that is not the playing track is flat on the canvas.
 The playing track carries the song list's mark (D36,
 D115):
@@ -2629,7 +2653,7 @@ path,
 folder before track,
 position).
 `search_index_rank.rs` computes collation keys only for candidates the integer tier and length keys cannot separate.
-The collation key is ICU4X's root-order primary key from `folder_rail::collation_key`,
+The collation key is ICU4X's root-order primary key from the Search core's `folder_rail::collation_key`,
 shared with the folder rail and folder index,
 with case and accents ignored.
 A query of two characters or more scans on four threads when its candidate work reaches 32,768 members,
@@ -2741,8 +2765,7 @@ and debug builds repeat a 100,000-track base so the suite stays short.
 10,000,
 100,000 and 1,000,000 tracks.
 `ui_window_thread_cost_tests.rs` counts what the window's thread asks of the allocator for a new list and for Settings,
-which must not grow with the library,
-and holds an ignored measurement of the times.
+which must not grow with the library.
 `search_service_scale_tests.rs` times queries and a library replacement during a large feed.
 `scale_tests.rs` times the window stages at the same four sizes.
 The timing tests print the median with the minimum and maximum of five runs in release builds.
@@ -2773,7 +2796,8 @@ A difference of at most one frame is fine whatever the ratio says,
 and the control's two arms may differ by at most one frame before a run says nothing;
 the printed line says which bound decided.
 It is ignored in an ordinary run because consistent times need a machine that does nothing else;
-`music-player-release.yml` runs it in its `turns` job on GitHub's runners.
+`music-player-release.yml`'s `speed` job calls `.github/workflows/music-player-speed.yml`,
+whose `turns` job runs it on GitHub's runners.
 The test makes a few thousand short WAV songs in its own throwaway folder,
 starts every turn in a fresh `HOME` under one headless nested compositor with the software renderer,
 and reads only what both versions have:
@@ -3140,7 +3164,8 @@ Holding modifiers for 300 ms shows a small badge (the key letter) on each contro
 holding more modifiers narrows the badges to the chords of exactly that set;
 releasing hides them.
 The badges take no pointer input and move no content;
-they are drawn from `Theme` roles.
+they are drawn from `Theme` roles,
+and a badge grows with its key line at a larger system text size.
 
 ### Known limits
 
@@ -3179,6 +3204,18 @@ Nothing appears on the desktop unless the command gets `--visible` (or `E2E_VISI
 Run it alone.
 The runner itself is the `package/music-player/desktop-e2e` package (see its `README.md`);
 the task only builds the release binary and calls that package's command from this directory.
+
+### Hidden-KWin window test
+
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:test.wayland` builds the debug binary
+and runs the ignored `a_new_window_fits_the_screen` test in a hidden KWin session.
+The compositor's screen runs once at 100 % and once at 150 %,
+with `SLINT_SCALE_FACTOR` unset,
+and the test checks that the window's visible size fits the compositor's free area at 150 %
+and stays its preferred 480 by 600 on the roomy screen.
+The test needs `kwin_wayland`,
+`dbus-daemon` and `fc-cache`,
+and is left out of an ordinary `nextest` run.
 
 ## Environment overrides
 
@@ -3245,6 +3282,13 @@ which follows Android's non-linear font scale from one factor (`src/text_scale.r
 At 100 percent the table is the identity,
 so no pixel changes.
 No other file types a font size in (D161).
+The header bars,
+the Open folder pill,
+the message cards,
+the key hint badges,
+the round button that stands for the deck and the rows of the playback controls grow with their text,
+so no line is cut and none overlaps another at 100,
+130 or 200 percent.
 The template editor's template field,
 help signature and field insert column take the window's own font,
 Inter Variable,
@@ -3278,13 +3322,15 @@ Rejected alternatives:
 
 A window is short when the transport deck,
 at its own measured height,
-would leave less than two track rows (144 px) in view under the 56 px top row or header.
+would leave less than two track rows (144 px at 100 percent) in view under the top row or header,
+which is 56 px at 100 percent and grows with its text at a larger system text size.
 The rule is the same in the narrow and the wide form,
 where the deck stands under the folders.
 A short window that grows comes back to the deck only with 8 px to spare,
 so resizing to and fro at the limit does not change its form each time.
 
-In a short window a round button of 56 px stands where the deck was,
+In a short window a round button of 56 px at 100 percent stands where the deck was,
+growing with the letters it shows at a larger system text size,
 16 px from the foot and the right edge of its list:
 the track list in the narrow form,
 the folder list in the wide one.
@@ -3317,7 +3363,8 @@ and that it opens the controls.
 
 The list under the button gets scroll room so its last row comes clear of it,
 and messages stand above the button.
-The open deck is at most as high as the window less the 56 px of the top row or header,
+The open deck is at most as high as the window less the top row or header,
+56 px at 100 percent and taller when its text is,
 which stay in view,
 so a press there closes it too;
 a deck taller than that scrolls inside,
@@ -3616,9 +3663,16 @@ Each attempt runs on a thread of its own,
 so one that hangs holds nothing;
 no second attempt starts while it hangs.
 
-`src/engine_real_sound_tests.rs` (ignored by default) plays through a real sound server
-for a script to restart meanwhile;
-run it only against a server of its own.
+`src/engine_real_sound_tests.rs` (ignored by default) plays through a private PipeWire server that it starts and
+stops itself while the track plays;
+it never uses the sound server of a person's session.
+The ignored tests of `src/output_pipewire_private_server_tests.rs` and of `src/output_pipewire_tests.rs`
+(`an_output_that_was_lost_opens_no_further_stream`) each start such a server too,
+in a folder under `TMPDIR` short enough for a socket's name.
+Run them with
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:test:sound`
+on a machine with PipeWire's programs installed;
+the `music-player-desktop-sound` push check runs the same task on every change to the player.
 
 ### When the folder goes away
 
@@ -3938,7 +3992,7 @@ Each cell shows its label and its value right below it,
 both aligned to the start.
 Cells stand in equal-width columns with a 16 px gap,
 filled left to right then downwards,
-with one to five columns chosen from the drawn width of `Encoder settings`.
+with one to five columns chosen from the drawn width of `Encoder settings` at the system text scale.
 Every group starts a new row,
 a value too wide for its cell takes a full-width row,
 long comments and lyrics span the full width,
@@ -4019,9 +4073,11 @@ and `src/ui_overlay_placement_tests.rs` measures both gaps and those boxes aroun
 #### A message is never cut off
 
 A message's card grows with its text.
-One or two lines take the same 48 px card,
+At 100 percent one or two lines take the same 48 px card,
 and every further line makes the card higher by one line,
 upwards from where it sits.
+At a larger system text size the message's least height is two and a half lines of its font,
+so the card and the Undo button grow with it instead of cutting a line.
 The text,
 the warning glyph and the controls stand at the middle of the card's height.
 In a short window the round button stands for the deck and a message stands above it.
@@ -4335,7 +4391,7 @@ never the session bus.
 
 `ui/folder_write_failure_notice.slint` holds only `FolderWriteNoticeSettingsLine`:
 the one Settings line with the same title and link and no warning sign,
-with its Learn more action at least 48 by 48.
+with its Learn more action at least 48 by 48 and growing with its label at a larger system text scale.
 The in-window notice card and its two placements are gone.
 `src/ui_folder_write_notice.rs` wires the Settings line's Learn more action to the opener
 the notification's action uses:

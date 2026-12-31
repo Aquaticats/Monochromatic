@@ -2,14 +2,12 @@
 //! the `RoleSet` fields and the role target tables of both schemes.
 //!
 //! What:
-//!  `define_role_set!` declares every role once,
-//!  as the field name plus the name the shared Android fixture spells it with,
-//!  and expands both the `RoleSet` struct and the test-only field walk from that one list;
+//!  `RoleSet` is declared literally and the test-only `role_fields` walk lists its fixture names;
 //!  the `SchemeSpec` tables below then give each role its baseline targets.
 //! Why:
-//!  Rust cannot enumerate a struct's fields,
-//!  so a second hand-written list would silently skip a role added later;
-//!  one invocation keeps the declaration and the fixture guard in step.
+//!  the UniFFI derive and its source parser need a literal struct declaration,
+//!  so `RoleSet` cannot come out of a macro expansion;
+//!  `role_fields` destructures every field without rest so a new field fails to compile until it gets a fixture name.
 //!  The tables live beside the roles they describe,
 //!  apart from the derivation that consumes them,
 //!  so neither file carries the whole role declaration and its math.
@@ -21,103 +19,111 @@ use crate::oklch::Srgb8;
 use super::RoleSpec;
 
 /// What:
-///      `define_role_set!` declares `RoleSet` once:
-///      the struct's fields and the fixture guard's role list both expand from its single token list.
+///      `pub struct RoleSet { ... }`:
+/// every color role of one scheme as finished sRGB.
 /// Why:
-///       Rust cannot enumerate a struct's fields,
-///       so a second,
-///       hand-written list of them silently skips any role added later;
-///       generating both from one invocation makes the Android theme-vector test compare every role the struct has,
-///       and fail until the shared fixture carries it.
-///       Each entry's right-hand side is the role's Kotlin `ThemeRoles` field name,
-///       which is how the shared fixture spells it.
+///       Each app receives one of these per scheme;
+///       names match both apps' role fields and the shared fixture's field names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RoleSet = { canvas: Srgb8; deck: Srgb8; /* ... one field per role ... */ };
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct RoleSet {
+    /// Page background.
+    pub canvas: Srgb8,
+    /// Playback deck background.
+    pub deck: Srgb8,
+    /// Background of the playing row.
+    pub current_row: Srgb8,
+    /// Menus and search header surface.
+    pub surface_high: Srgb8,
+    /// Primary text and icons.
+    pub on_surface: Srgb8,
+    /// Secondary text and icons.
+    pub on_surface_variant: Srgb8,
+    /// Borders and strong dividers.
+    pub outline: Srgb8,
+    /// Hairline dividers.
+    pub outline_variant: Srgb8,
+    /// Accent fill and accent text.
+    pub primary: Srgb8,
+    /// Content on the accent fill.
+    pub on_primary: Srgb8,
+    /// Selected segment and rail cell fill.
+    pub secondary_container: Srgb8,
+    /// Selected fill under the hover layer.
+    pub secondary_container_hovered: Srgb8,
+    /// Selected fill under the pressed layer.
+    pub secondary_container_pressed: Srgb8,
+    /// Content on the selected fill.
+    pub on_secondary_container: Srgb8,
+    /// Search match highlight (D59),
+    /// opaque.
+    pub match_fill: Srgb8,
+    /// Error text and icons.
+    pub error: Srgb8,
+    /// Error card fill.
+    pub error_container: Srgb8,
+    /// Content on the error card.
+    pub on_error_container: Srgb8,
+}
+
+/// What:
+///      `role_fields(set)` lists every role of one scheme with the name the shared fixture gives it.
+/// Why:
+///       the fixture test compares one token per role;
+///       the `let RoleSet { ... } = set;` destructuring without `..` fails to compile when a field is added,
+///       so a new role cannot go uncompared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const ROLE_FIELDS = [['canvas', 'canvas'], /* ... */] as const;
-/// type RoleSet = Record<(typeof ROLE_FIELDS)[number][0], Srgb8>;
 /// ```
-macro_rules! define_role_set {
-    (
-        $(
-            $(#[$field_doc:meta])*
-            $field:ident => $fixture_name:literal,
-        )*
-    ) => {
-        /// What:
-        ///      `pub struct RoleSet { ... }`:
-        /// every color role of one scheme as finished sRGB.
-        /// Why:
-        ///       Each app receives one of these per scheme;
-        ///       names match both apps' role fields and the shared fixture's field names.
-        ///
-        /// In TS you'd write (pseudocode):
-        /// ```ts
-        /// type RoleSet = { canvas: Srgb8; deck: Srgb8; /* ... one field per role ... */ };
-        /// ```
-        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-        pub struct RoleSet {
-            $(
-                $(#[$field_doc])*
-                pub $field: Srgb8,
-            )*
-        }
-
-        /// What:
-        ///      `role_fields(set)` lists every role of one scheme with the name the shared fixture gives it.
-        /// Why:
-        ///       the fixture test compares one token per role;
-        ///       expanding this list from the same declaration that builds the struct
-        ///       means a new role cannot go uncompared.
-        #[cfg(test)]
-        pub(crate) fn role_fields(set: &RoleSet) -> Vec<(&'static str, Srgb8)> {
-            return vec![
-                $(
-                    ($fixture_name, set.$field),
-                )*
-            ];
-        }
-    };
-}
-
-define_role_set! {
-    /// Page background.
-    canvas => "canvas",
-    /// Playback deck background.
-    deck => "deck",
-    /// Background of the playing row.
-    current_row => "currentRow",
-    /// Menus and search header surface.
-    surface_high => "surfaceHigh",
-    /// Primary text and icons.
-    on_surface => "onSurface",
-    /// Secondary text and icons.
-    on_surface_variant => "onSurfaceVariant",
-    /// Borders and strong dividers.
-    outline => "outline",
-    /// Hairline dividers.
-    outline_variant => "outlineVariant",
-    /// Accent fill and accent text.
-    primary => "primary",
-    /// Content on the accent fill.
-    on_primary => "onPrimary",
-    /// Selected segment and rail cell fill.
-    secondary_container => "secondaryContainer",
-    /// Selected fill under the hover layer.
-    secondary_container_hovered => "secondaryContainerHovered",
-    /// Selected fill under the pressed layer.
-    secondary_container_pressed => "secondaryContainerPressed",
-    /// Content on the selected fill.
-    on_secondary_container => "onSecondaryContainer",
-    /// Search match highlight (D59),
-    /// opaque.
-    match_fill => "matchFill",
-    /// Error text and icons.
-    error => "error",
-    /// Error card fill.
-    error_container => "errorContainer",
-    /// Content on the error card.
-    on_error_container => "onErrorContainer",
+#[cfg(test)]
+pub(crate) fn role_fields(set: &RoleSet) -> Vec<(&'static str, Srgb8)> {
+    let RoleSet {
+        canvas,
+        deck,
+        current_row,
+        surface_high,
+        on_surface,
+        on_surface_variant,
+        outline,
+        outline_variant,
+        primary,
+        on_primary,
+        secondary_container,
+        secondary_container_hovered,
+        secondary_container_pressed,
+        on_secondary_container,
+        match_fill,
+        error,
+        error_container,
+        on_error_container,
+    } = set;
+    return vec![
+        ("canvas", *canvas),
+        ("deck", *deck),
+        ("currentRow", *current_row),
+        ("surfaceHigh", *surface_high),
+        ("onSurface", *on_surface),
+        ("onSurfaceVariant", *on_surface_variant),
+        ("outline", *outline),
+        ("outlineVariant", *outline_variant),
+        ("primary", *primary),
+        ("onPrimary", *on_primary),
+        ("secondaryContainer", *secondary_container),
+        ("secondaryContainerHovered", *secondary_container_hovered),
+        ("secondaryContainerPressed", *secondary_container_pressed),
+        ("onSecondaryContainer", *on_secondary_container),
+        ("matchFill", *match_fill),
+        ("error", *error),
+        ("errorContainer", *error_container),
+        ("onErrorContainer", *on_error_container),
+    ];
 }
 
 /// What:

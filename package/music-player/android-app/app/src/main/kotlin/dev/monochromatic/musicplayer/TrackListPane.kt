@@ -89,6 +89,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
@@ -1059,14 +1060,17 @@ private fun trackRow(
                 Text(
                     text = row.title,
                     color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = titleWeight,
+                    style = listNameStyle(weight = titleWeight),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (row.supportingLine != null) {
                     Text(
                         text = row.supportingLine,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -1125,6 +1129,8 @@ private fun subfolderHeader(name: String, trackCount: Int) {
                 text = name,
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = countText,

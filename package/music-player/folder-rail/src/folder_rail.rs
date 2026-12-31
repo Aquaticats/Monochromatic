@@ -1,12 +1,14 @@
 //! Rail model for the folder picker:
-//!  one section per writing system present in the library.
+//!  one section per writing system present in the library (D28).
 //!
-//! Ported from `core/FolderRail.kt`.
-//!  The JavaScript rail is `design/candidates/buckets.js`,
-//!  and its `scriptOf` helper is in `design/candidates/artists.js`.
-//!  Only writing systems present in the library get a section.
-//!  Every cell is keyed by the first character of a folder name,
-//!  with no sub-letter segmentation.
+//! What:
+//!  `rail_for` files folder names into the rail's sections and cells,
+//!  and `script_of` decides the writing system of one name.
+//! Why:
+//!  the desktop and Android apps used to keep this model twice;
+//!  one crate gives both the same answers,
+//!  with accented Latin leading letters under their plain letter (D216)
+//!  and no sub-letter segmentation (D3 and D17).
 
 /// Hash map used to group rail entries by key.
 use std::collections::HashMap;
@@ -22,6 +24,18 @@ use std::collections::HashMap;
 /// import { collationKey } from "search_core/folder_rail";
 /// ```
 use search_core::folder_rail::collation_key;
+
+/// What:
+///      `use crate::latin_initial::folded_latin_initial;` brings the accented-Latin folding rule.
+/// Why:
+///      a leading accented Latin letter shares its plain letter's cell (D216),
+///  and the rail and loose-track letter pages call one folding function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { foldedLatinInitial } from "./latin_initial";
+/// ```
+use crate::latin_initial::folded_latin_initial;
 
 /// What:
 ///      `const KANJI_LABEL: &str = "漢";`.
@@ -233,14 +247,15 @@ pub fn script_of(name: &str) -> RailScript {
 ///      `fn script_of_char(first: char) -> RailScript`.
 ///  The range table that `script_of` uses.
 /// Why:
-///       The ranges mirror the JS `scriptOf` and the Kotlin `isLatin` and `isJapanese` helpers.
+///       The ranges mirror the JS `scriptOf` and the Kotlin `isLatin` and `isJapanese` helpers,
+///  and accented Latin letters above that range fold to a plain base too (D216).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isLatin = (c: string) => /[A-Za-zÀ-ɏ]/.test(c);
+/// const isLatin = (c: string) => /[A-Za-zÀ-ɏ]/.test(c) || foldedLatinInitial(c) !== null;
 /// ```
 fn script_of_char(first: char) -> RailScript {
-    if first.is_ascii_alphabetic() || ('À'..='ɏ').contains(&first) {
+    if ('À'..='ɏ').contains(&first) || folded_latin_initial(first).is_some() {
         return RailScript::Latin;
     }
     if ('぀'..='ヿ').contains(&first)
@@ -304,6 +319,46 @@ fn uppercase_first(name: &str) -> String {
 }
 
 /// What:
+///      `fn latin_cell_label(name: &str) -> String`.
+///  Chooses the Latin cell label of one name,
+///  folding an accented leading letter to its plain base before uppercasing.
+/// Why:
+///       A folder named `Émilie Simon` stands under `E` (D216),
+///  while `Øystein` keeps `Ø` because that letter has no plain base.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function latinCellLabel(name: string): string {
+///   const first = name[0];
+///   return (foldedLatinInitial(first) ?? first).toUpperCase();
+/// }
+/// ```
+fn latin_cell_label(name: &str) -> String {
+    // What:     `let Some(first) = name.chars().next() else { ... };` binds the first character,
+    //           or stops the program when there is none.
+    // Why:      a name filed under the Latin script always has a first character.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const first = name[0];
+    // if (first === undefined) throw new Error("a name in a letter script always has a first character");
+    // ```
+    let Some(first) = name.chars().next() else {
+        unreachable!("a name in a letter script always has a first character");
+    };
+    // What:     `folded_latin_initial(first).unwrap_or(first)` keeps the folded base,
+    //           or the original character when it has none.
+    // Why:      `Ø`, `Æ` and `ß` are distinct letters and stay as they are.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const base = foldedLatinInitial(first) ?? first;
+    // ```
+    let base: char = folded_latin_initial(first).unwrap_or(first);
+    return base.to_uppercase().collect();
+}
+
+/// What:
 ///      `fn cell_label_for(name: &str, script: RailScript) -> String`.
 ///  Chooses the cell label for one name.
 /// Why:
@@ -315,6 +370,7 @@ fn uppercase_first(name: &str) -> String {
 /// function cellLabelFor(name: string, script: string): string {
 ///   if (script === "jpn") return kanaRowLabelFor(name) ?? "漢";
 ///   if (script === "other") return "#";
+///   if (script === "latin") return latinCellLabel(name);
 ///   return name[0].toUpperCase();
 /// }
 /// ```
@@ -323,9 +379,8 @@ fn cell_label_for(
     script: RailScript,
 ) -> String {
     return match script {
-        RailScript::Latin | RailScript::Cyrillic | RailScript::Greek | RailScript::Hangul => {
-            uppercase_first(name)
-        }
+        RailScript::Latin => latin_cell_label(name),
+        RailScript::Cyrillic | RailScript::Greek | RailScript::Hangul => uppercase_first(name),
         RailScript::Japanese => kana_row_label_for(name).unwrap_or(KANJI_LABEL).to_string(),
         RailScript::Other => script.label().to_string(),
     };

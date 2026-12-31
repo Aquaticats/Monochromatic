@@ -21,6 +21,8 @@ use music_player::text_scale::{
 };
 /// Imports the component handle that reaches the window's globals.
 use slint::ComponentHandle;
+/// Imports the trait that ties the generated text scale global to every component of this crate.
+use slint::Global;
 /// Imports the model wrapper that carries the table into the window.
 use slint::ModelRc;
 /// Imports the growable list model behind that wrapper.
@@ -88,7 +90,57 @@ pub(crate) fn set_text_scale(
     app: &AppWindow,
     text_scale: f32,
 ) {
+    let previous_factor: f32 = factor();
+    // What:
+    // `top_row` is the index of the track list row that sits at the top of the view before the scale changes,
+    // or None when no rows are shown or the view sits at the top.
+    // Why:
+    // the row heights grow with the scale, so keeping the same pixel scroll offset would bring another row to
+    // the top; remembering the row and scrolling to its new top keeps what the listener was looking at.
+    let rows: Vec<crate::ui_screen_rows::ListRow> = crate::ui_screen::read_state(|state| {
+        return state.shown_rows.clone();
+    });
+    let top_row: Option<usize> = if previous_factor != text_scale && !rows.is_empty() {
+        let offset: f32 = -app.global::<crate::TrackLayout>().get_scroll_y();
+        let old_tops: Vec<f32> = crate::ui_screen_scroll::row_tops_px(&rows);
+        Some(crate::ui_screen_scroll::row_at_px(
+            &old_tops,
+            offset.max(0.0),
+        ))
+    } else {
+        None
+    };
     FACTOR.set(text_scale);
+    set_text_scale_on(app, text_scale);
+    if let Some(index) = top_row {
+        let new_offset: f32 = crate::ui_screen_scroll::row_offset_px(&rows, index);
+        crate::ui_lists::publish_track_layout(app, &rows);
+        app.set_scroll_offset(new_offset);
+        app.set_scroll_tick(app.get_scroll_tick() + 1);
+    }
+}
+
+/// What:
+/// `set_text_scale_on` stores `text_scale` and writes its table into the `Sp` global of `app`.
+/// Why:
+/// a window test of a standalone component window (the tip and badge window,
+/// the deck window)
+/// follows the same table as the app window without building the whole app.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function setTextScaleOn<C>(app: C, scale: number): void {
+///   if (app instanceof AppWindow) FACTOR = scale;
+///   app.sp.to = tableForFactor(scale);
+/// }
+/// ```
+pub(crate) fn set_text_scale_on<C>(
+    app: &C,
+    text_scale: f32,
+) where
+    C: ComponentHandle,
+    for<'a> Sp<'a>: Global<'a, C>,
+{
     let table: [f32; 9] = table_for_factor(text_scale);
     let values: Vec<f32> = table.to_vec();
     app.global::<Sp>()

@@ -186,7 +186,7 @@ fn name_shown(path: &Path) -> String {
 /// ```ts
 /// function moveSentence(name: string, failure: MoveFailure): string;
 /// ```
-fn move_sentence(
+pub(crate) fn move_sentence(
     system: System,
     name: &str,
     failure: &MoveFailure,
@@ -203,6 +203,9 @@ fn move_sentence(
         MoveFailure::TrashFull => {
             format!("{name} could not be moved to the {trash}: there is no room left for it.")
         }
+        MoveFailure::ChosenFolder => format!(
+            "{name} could not be moved to the {trash}: this system does not tell the player where the folder you chose is. Move the song in the file manager, or keep your songs in the Music folder and open that."
+        ),
         MoveFailure::Other(_) => format!("{name} could not be moved to the {trash}."),
     };
 }

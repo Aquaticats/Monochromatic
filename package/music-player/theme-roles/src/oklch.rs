@@ -70,6 +70,7 @@ pub const CHROMA_SEARCH_STEPS: u32 = 32;
 /// type Srgb8 = { red: number; green: number; blue: number };
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct Srgb8 {
     /// Red channel,
     /// 0 to 255.

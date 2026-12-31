@@ -60,13 +60,13 @@ export component FirstRunWords inherits VerticalLayout {
     spacing: 12px;
     alignment: start;
 
-    EvenHeadline {
+    headline := EvenHeadline {
         headline: root.title;
         room: root.place-width - 2 * root.inset;
         color: Theme.on-surface;
         font-size: Theme.title-large;
     }
-    Text {
+    body-line := Text {
         text: root.body;
         color: Theme.on-surface-variant;
         font-size: Theme.body-large;
@@ -139,7 +139,7 @@ export component FirstRunPane inherits Rectangle {
                         padding-left: 24px;
                         padding-right: 24px;
                         alignment: center;
-                        Text {
+                        primary-label-text := Text {
                             text: root.primary-label;
                             color: Theme.on-primary;
                             font-size: Theme.label-large;
@@ -198,7 +198,7 @@ export component FirstRunInControls inherits FirstRunAnnouncement {
             max-height: 2.5 * Theme.body-medium;
             overflow: elide;
         }
-        Text {
+        body-line := Text {
             text: root.body;
             color: Theme.on-surface-variant;
             font-size: Theme.body-small;

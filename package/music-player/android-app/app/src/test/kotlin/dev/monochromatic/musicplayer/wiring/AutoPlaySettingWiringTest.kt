@@ -53,7 +53,7 @@ import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.focusRingTheme
 import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
 import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.core.deriveRoles
+import dev.monochromatic.musicplayer.theme.deriveRoles
 import dev.monochromatic.musicplayer.playerColorScheme
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme

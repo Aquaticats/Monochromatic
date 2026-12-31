@@ -8,11 +8,14 @@ role derivation and contrast fit in `package/music-player/desktop-app`.
 This crate is now the single owner of that behavior.
 The desktop app depends on it by path.
 The crate knows neither Slint nor Android;
-a later change exports it through UniFFI for Kotlin.
+its optional `uniffi` feature exports the records,
+`derive_roles` and `contrast_ratio` to Kotlin through UniFFI's JNI backend,
+while the desktop build compiles no UniFFI code.
+Android calls the same crate through the generated bindings.
 
 Status:
 unapproved and non-final.
-The crate holds the desktop's theme color code moved out of the desktop app;
+The crate holds the theme color code shared by both apps;
 checks and measurements live in the round's report.
 
 ## Public surface
@@ -44,13 +47,17 @@ checks and measurements live in the round's report.
   `PRESSED_ALPHA` and `TEXT_LAYER_ALPHAS`:
   the root facts,
   contrast targets and state-layer strengths the derivation uses.
+- `uniffi_ffi` (feature `uniffi`):
+  `derive_roles` and `contrast_ratio`,
+  exporting `RoleSet`,
+  `ThemePalette` and `Srgb8` as UniFFI records for Android.
 
 ## Shared fixture
 
 `src/theme_roles_fixture_tests.rs` compares every line of
-`package/music-player/android-app/app/src/test/resources/theme-roles-vector.txt`,
-which the Android unit tests also check,
-so the Rust derivation and the Kotlin port stay equal for the same roots.
+`package/music-player/android-app/app/src/test/resources/theme-roles-vector.txt` against the derivation,
+and the Android app calls this same crate through UniFFI,
+so there is no Kotlin port to drift.
 
 ## Tasks
 

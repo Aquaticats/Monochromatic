@@ -48,6 +48,11 @@ monochromatic-audio-file-facts = { path = "../../../audio-file-facts/core-rust",
 # behind the template JNI entries (src/template_jni.rs), shared with the desktop player.
 row-templates = { path = "../../row-templates", version = "=0.1.0" }
 
+# Shared theme color roles: the OKLCH derivation behind its `uniffi` feature, so the generated JNI
+# scaffolding exports deriveRoles to Kotlin. Compiled for host and Android because the host build
+# feeds the Robolectric tests.
+theme-roles = { path = "../../theme-roles", features = ["uniffi"], version = "=0.1.0" }
+
 # Shared Search core: the in-memory index, matcher and results behind its `uniffi` feature,
 # so the generated JNI scaffolding exports SharedSearchIndex to Kotlin. Compiled for host and
 # Android because the host build feeds the Robolectric tests.
@@ -105,7 +110,8 @@ monochromatic-audio-decode = { path = "../../../audio-decode/core-rust", version
 ringbuf = { workspace = true }
 
 # UniFFI's Kotlin JNI generator: build.rs calls it to write the JNI scaffolding into OUT_DIR
-# from this crate's UniFFI-exporting dependencies (search-core behind its `uniffi` feature).
+# from this crate's UniFFI-exporting dependencies (search-core, theme-roles and audio-file-facts
+# behind their `uniffi` features).
 [build-dependencies]
 uniffi-bindgen-kotlin-jni = { workspace = true }
 

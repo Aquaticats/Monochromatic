@@ -1,10 +1,10 @@
 # Desktop theme roles derived by theme-roles/src/lib.rs.
-# oklch.rs sha256 c90298c99da959de19af054a37f4954bbb07affcad28e00554906e5c6fd3f16d
-# lib.rs sha256 503e548d0e798457f122faa47293180623a200d2399a7d3124bd326d0cf2ba9d
-# theme_roles_declaration.rs sha256 000a374e2f088666c338234d839b88c436b9ac083815f642a29707dbf9731b29
+# oklch.rs sha256 01b2cf68d04d63cc99f64232fbf5f7b401a38bbdf0f47c3cc931614b800629b7
+# lib.rs sha256 1474fc9054b593fe752a6bf1a45e52e1e95f1ff5cad758c30a4e01574214c76b
+# theme_roles_declaration.rs sha256 ee2b052230930609e02427b925decc51342d3dd54ea90e41dee2de956cbb3dbd
 # theme_roles_derivation.rs sha256 a024a5765afa2aeb98710511a9da2d0640d94e8fb9d856d9328d51de6f8c93d7
 # theme_roles_contrast_fit.rs sha256 857fcac4fcc38a046d55167f47af3374360258b1cdf48ccf43b5a678260510b3
-# Line format: <root name> <root RRGGBB> <scheme> <role>=<RRGGBB> ... (role names are the Kotlin ThemeRoles fields)
+# Line format: <root name> <root RRGGBB> <scheme> <role>=<RRGGBB> ... (role names are the shared RoleSet fields)
 baseline 4E5E8B dark canvas=000000 deck=151518 currentRow=121318 surfaceHigh=1E1F25 onSurface=E4E5F0 onSurfaceVariant=C5C6D0 outline=8E9099 outlineVariant=44464F primary=BAC5EE onPrimary=1F2D52 secondaryContainer=353B4D secondaryContainerHovered=414759 secondaryContainerPressed=474D60 onSecondaryContainer=DDE2F9 matchFill=2B3045 error=FFB4AB errorContainer=8C1D18 onErrorContainer=F9DEDC
 baseline 4E5E8B light canvas=FFFFFF deck=F4F3FA currentRow=F4F3FA surfaceHigh=E8E7EE onSurface=30323B onSurfaceVariant=585A65 outline=757780 outlineVariant=C5C6D0 primary=455481 onPrimary=FFFFFF secondaryContainer=DDE2F9 secondaryContainerHovered=CBD0E7 secondaryContainerPressed=C2C7DE onSecondaryContainer=161B2C matchFill=C9D2E9 error=BA1A1A errorContainer=F9DEDC onErrorContainer=410E0B
 periwinkle 6060C0 dark canvas=000000 deck=151518 currentRow=131318 surfaceHigh=1F1F25 onSurface=E6E4EF onSurfaceVariant=C7C5CF outline=908F99 outlineVariant=46454F primary=C0BFFF onPrimary=251E70 secondaryContainer=37375C secondaryContainerHovered=434368 secondaryContainerPressed=49496E onSecondaryContainer=E1DFFF matchFill=2F2D4E error=FFB4AB errorContainer=8C1D18 onErrorContainer=F9DEDC

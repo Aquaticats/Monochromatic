@@ -25,8 +25,8 @@ import {
 
 import {
   checkedSandboxEnvironment,
-  CLI_PATH,
   createSandbox,
+  MVM_UNDER_TEST,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import {
@@ -355,9 +355,9 @@ await describe({
          Worker run in its own process so the case can interrupt it.
          */
         const child: ChildProcess = startProcess(
-          process.execPath,
+          MVM_UNDER_TEST.program,
           [
-            CLI_PATH,
+            ...MVM_UNDER_TEST.words,
             '--internal-aws-bake',
             JSON.stringify({
               region: 'us-east-1',

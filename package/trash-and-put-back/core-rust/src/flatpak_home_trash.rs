@@ -115,6 +115,45 @@ use crate::flatpak_put_back;
 /// ```
 pub(crate) const HOST_PATH_ATTRIBUTE: &std::ffi::CStr = c"user.document-portal.host-path";
 
+/// Whether `path` lies below the folder where the document portal lends a folder chosen in the desktop's dialog.
+/// What:
+///     The portal shows what it lends at `/run/flatpak/doc` inside a Flatpak,
+///     and in `doc` below the person's runtime folder.
+///     `runtime: Option<&Path>` is that runtime folder,
+///     only looked at,
+///     or none when the system names none.
+/// Why:
+///     Only a file of such a folder can be missing the note with its host path that the second way needs.
+///     The runtime folder comes from the caller,
+///     so a test can hand over a folder of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const liesBelowDocumentPortal = (path: string, runtime?: string): boolean =>
+///   path.startsWith('/run/flatpak/doc/') || (runtime !== undefined && path.startsWith(join(runtime, 'doc') + '/'));
+/// ```
+pub(crate) fn lies_below_document_portal(
+    path: &Path,
+    runtime: Option<&Path>,
+) -> bool {
+    // What:     `strip_prefix` answers the part of `path` below a folder, or an error when it is not in there.
+    //           `is_ok_and` asks one more question about that part. `|below| ...` is a function without a name,
+    //           and `as_os_str()` is the part as text, empty for the folder itself.
+    // Why:      It compares whole names, so `doc-other` is not `doc`, and the lending folder itself holds no song.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const isBelow = (folder: string): boolean => path.startsWith(folder + '/');
+    // ```
+    let is_below = |folder: &Path| -> bool {
+        return path
+            .strip_prefix(folder)
+            .is_ok_and(|below| return !below.as_os_str().is_empty());
+    };
+    return is_below(Path::new("/run/flatpak/doc"))
+        || runtime.is_some_and(|folder| return is_below(&folder.join("doc")));
+}
+
 /// Where the file at `path` really is,
 /// when it lies below the document portal;
 /// none elsewhere.

@@ -432,6 +432,11 @@ mod ui_picker_behaviour_tests;
 #[path = "ui_trash_undo_tests.rs"]
 mod ui_trash_undo_tests;
 
+/// What a person sees on the folder picker's letter rail while the folder names scroll (D206).
+#[cfg(test)]
+#[path = "ui_picker_rail_follow_tests.rs"]
+mod ui_picker_rail_follow_tests;
+
 /// The Flatpak's change of zbus fits the zbus this app is built with.
 #[cfg(all(test, target_os = "linux"))]
 #[path = "flatpak_patch_of_zbus_tests.rs"]
@@ -441,3 +446,28 @@ mod flatpak_patch_of_zbus_tests;
 #[cfg(test)]
 #[path = "ui_text_scale_tests.rs"]
 mod ui_text_scale_tests;
+
+/// Window tests that no text is cut or overlaps another at 100,
+/// 130 and 200 percent.
+#[cfg(test)]
+#[path = "ui_text_fit_window_tests.rs"]
+mod ui_text_fit_window_tests;
+
+/// Window tests that the song list,
+/// the folder picker and Search hold every drawn line at 100,
+/// 130 and 200
+/// percent text scale.
+#[cfg(test)]
+#[path = "ui_text_growth_window_tests.rs"]
+mod ui_text_growth_window_tests;
+
+/// A walker over the drawn texts that refuses a cut or overlapping one.
+#[cfg(test)]
+#[path = "ui_text_fit.rs"]
+pub(crate) mod ui_text_fit;
+
+/// Window tests that Settings and each of its pages keep their texts whole at 100,
+/// 130 and 200 percent.
+#[cfg(test)]
+#[path = "ui_text_fit_settings_window_tests.rs"]
+mod ui_text_fit_settings_window_tests;
