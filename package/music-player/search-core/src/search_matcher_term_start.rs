@@ -5,31 +5,31 @@
 //! and the tier distinction between a word start and a CJK run.
 
 /// What:
-///      `const WORD_SEPARATORS: [char; 7]`.
-///  The characters after which a new word begins inside a normalized name.
-/// Why:
-///       A term may start a name or start a word after one of these,
-///  but never in the middle of a word.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const WORD_SEPARATORS = new Set([" ", "-", "_", ".", "(", "[", "/"]);
-/// ```
-pub(crate) const WORD_SEPARATORS: [char; 7] = [' ', '-', '_', '.', '(', '[', '/'];
-
-/// What:
 ///      `pub(crate) fn is_word_separator(character: char) -> bool`.
-///  Tests whether a character is one of the seven word separators.
+///  Tests whether a character separates words inside a normalized name.
 /// Why:
 ///       The matcher,
 ///  the index key extraction and the query bucket rule must agree on which characters separate words.
+///  Every character that is no letter,
+///  no digit and no mark separates words,
+///  except the straight and curly apostrophes so `t` does not match inside `Don't`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isWordSeparator = (c: string) => WORD_SEPARATORS.has(c);
+/// const isWordSeparator = (c: string) =>
+///   c !== "'" && c !== "’" && !/[\p{L}\p{N}\p{M}]/u.test(c);
 /// ```
 pub(crate) fn is_word_separator(character: char) -> bool {
-    return WORD_SEPARATORS.contains(&character);
+    // Keep the straight and curly apostrophes inside a word, so Don't stays whole.
+    if character == '\'' || character == '\u{2019}' {
+        return false;
+    }
+    // A letter or digit continues the current word.
+    if character.is_alphanumeric() {
+        return false;
+    }
+    // A combining mark belongs to the letter before it, so it separates nothing.
+    return !unicode_normalization::char::is_combining_mark(character);
 }
 
 /// What:
@@ -182,36 +182,6 @@ fn is_cjk_character(character: char) -> bool {
 }
 
 /// What:
-///      `fn is_cjk_punctuation(character: char) -> bool`.
-///  Tests whether a character is CJK punctuation such as `「`,
-///  `」`,
-///  `【`,
-///  `】`,
-///  `・`,
-///  or `、`.
-/// Why:
-///       D197 lets a letter or digit begin after such punctuation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isCjkPunctuation = (c: string) => /[\u3001-\u3003\u3008-\u301F\u3030\u30A0\u30FB...]/u.test(c);
-/// ```
-fn is_cjk_punctuation(character: char) -> bool {
-    return matches!(
-        character,
-        '\u{3001}'..='\u{3003}'
-            | '\u{3008}'..='\u{301F}'
-            | '\u{3030}'
-            | '\u{30A0}'
-            | '\u{30FB}'
-            | '\u{FF01}'..='\u{FF0F}'
-            | '\u{FF1A}'..='\u{FF20}'
-            | '\u{FF3B}'..='\u{FF40}'
-            | '\u{FF5B}'..='\u{FF65}'
-    );
-}
-
-/// What:
 ///      `fn is_mid_syllable_continuation(before: Option<char>, at: char) -> bool`.
 ///  Tests whether `at` is a vowel after a leading jamo or a trailing jamo after a vowel jamo.
 /// Why:
@@ -250,9 +220,9 @@ fn is_mid_syllable_continuation(
 ///  the index keys and the tier search,
 ///  so the index and the oracle can never disagree.
 ///  A term begins at the start of a name,
-///  after one of the seven separators,
+///  after any word separator,
 ///  at a CJK character not in the middle of a Hangul syllable,
-///  or at a letter or digit after a CJK character or CJK punctuation.
+///  or at a letter or digit after a CJK character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -260,7 +230,7 @@ fn is_mid_syllable_continuation(
 ///   if (before === undefined || isWordSeparator(before)) return true;
 ///   if (isMidSyllableContinuation(before, at)) return false;
 ///   if (isCjkCharacter(at)) return true;
-///   return (isCjkCharacter(before) || isCjkPunctuation(before)) && /[\p{L}\p{N}]/u.test(at);
+///   return isCjkCharacter(before) && /[\p{L}\p{N}]/u.test(at);
 /// };
 /// ```
 pub(crate) fn may_term_begin(
@@ -279,8 +249,7 @@ pub(crate) fn may_term_begin(
     if is_cjk_character(at) {
         return true;
     }
-    return (is_cjk_character(before_character) || is_cjk_punctuation(before_character))
-        && at.is_alphanumeric();
+    return is_cjk_character(before_character) && at.is_alphanumeric();
 }
 
 /// What:
