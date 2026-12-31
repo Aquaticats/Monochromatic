@@ -234,6 +234,7 @@ impl<R: Read + Seek> FlacPlayback<R> {
             return Ok(first);
         }
         let mut lower = first;
+        let mut lower_verified = false;
         // A seek table entry is a hint. Check both its exact address and its sample number.
         if let Some(point) = self.info.seek_point(&mut self.input, target)?
             && point.offset < u64::MAX
@@ -242,11 +243,12 @@ impl<R: Read + Seek> FlacPlayback<R> {
                     .find(&mut self.input, self.info, point.offset, point.offset + 1)?
             && found.sample == point.sample
         {
-            lower = found;
             // An indexed anchor is already near the target when it covers that sample.
-            if lower.sample == target {
-                return Ok(lower);
+            if found.sample == target {
+                return Ok(found);
             }
+            lower = found;
+            lower_verified = true;
         }
         // Some readers can seek to known absolute positions but cannot report a length.
         let mut upper = match self.input.seek(SeekFrom::End(0)) {
@@ -260,6 +262,7 @@ impl<R: Read + Seek> FlacPlayback<R> {
             match self.window.find(&mut self.input, self.info, trial, upper)? {
                 Some(found) if found.sample > lower.sample && found.sample <= target => {
                     lower = found;
+                    lower_verified = true;
                     if lower.sample == target {
                         break;
                     }
@@ -267,6 +270,15 @@ impl<R: Read + Seek> FlacPlayback<R> {
                 // No suitable boundary in this half. Keep the prior lower bound.
                 _ => upper = trial,
             }
+        }
+        // Only an unverified first-frame boundary needs one header check after the search.
+        if !lower_verified
+            && let Some(found) =
+                self.window
+                    .find(&mut self.input, self.info, lower.offset, lower.offset + 1)?
+            && found.sample == lower.sample
+        {
+            lower = found;
         }
         return Ok(lower);
     }
