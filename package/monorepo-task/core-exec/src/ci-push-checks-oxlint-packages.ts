@@ -3,9 +3,9 @@
  decide which packages get their Oxlint wrapper run once each.
 
  The check runs in the quick job after the dependencies are prepared, because the Oxlint wrapper reads the pnpm install.
- It maps every changed TypeScript file to the package folder that holds it, builds each folder's JavaScript output when it
- declares a build task, runs the package's Oxlint wrapper once for each folder that declares an Oxlint task, and judges
- each run from its exit status and Oxlint's own summary line.
+ It maps every changed TypeScript file to the package folder that holds it, builds the JavaScript output the lint of those
+ folders reads, runs the package's Oxlint wrapper once for each folder that declares an Oxlint task, several at once, and
+ judges each run from its exit status and Oxlint's own summary line.
 
  Every package that is red at the end of a run is named in the failure list and carried in the state token the record
  step takes, so the next push looks at it again even when it changed nothing.
@@ -25,6 +25,12 @@ import {
   type OxlintTaskLookup,
   type OxlintTaskRunner,
 } from './ci-push-checks-oxlint-program.ts';
+import {
+  buildForTheLint,
+  buildNothingTogether,
+  type OxlintDependencyLookup,
+  type OxlintJointBuilder,
+} from './ci-push-checks-oxlint-builds.ts';
 import {
   NOTHING_FOUND,
   present,
@@ -48,6 +54,7 @@ import {
   say,
   sayOnStandardError,
 } from './github-actions-step-support.ts';
+import { runInBoundedPool, } from './run-in-a-bounded-pool.ts';
 
 export {
   OxlintSelectionError,
@@ -199,67 +206,6 @@ async function prepareNothing(): Promise<void> {
 }
 
 /**
- The folders whose builds a package's lint needs before it runs, dependencies first and the package last.
-
- A package whose own lint imports no built output and no dependency's built output gets an empty plan, so no build runs
- for it.
-
- @param folder - repository-relative package folder
-
- @param cwd - the checkout root
-
- @param hasBuild - whether a folder's own lint imports its built output or generated source
-
- @param dependencyFoldersOf - workspace folders whose built output the package imports
-
- @returns the folders to build, in order
-
- @example
- ```ts
- const layout = await buildFoldersOf({ folder: 'package/a/b', cwd, hasBuild, dependencyFoldersOf });
- ```
- */
-async function buildFoldersOf({
-  folder,
-  cwd,
-  hasBuild,
-  dependencyFoldersOf,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly hasBuild: OxlintTaskLookup;
-  readonly dependencyFoldersOf: (request: {
-    readonly folder: string;
-    readonly cwd: string;
-  }) => Promise<readonly string[]>;
-},): Promise<readonly string[]> {
-  /**
-   Whether the changed package's own lint imports built output or generated source.
-   */
-  const ownNeedsBuild = await hasBuild({
-    folder,
-    cwd,
-  },);
-  /**
-   Workspace dependencies whose built output the package's lint imports.
-   */
-  const dependencyFolders = await dependencyFoldersOf({
-    folder,
-    cwd,
-  },);
-  /**
-   Every folder to build, dependencies before the package.
-   */
-  const layout = [
-    ...dependencyFolders.filter(function notSelf(candidate,) {
-      return candidate !== folder;
-    },),
-    ...(ownNeedsBuild ? [folder,] : []),
-  ];
-  return [...new Set(layout,),];
-}
-
-/**
  Runs the Oxlint wrapper once for each changed package that declares an Oxlint task and judges every run.
 
  @param since - the check chooser's own range value for this check
@@ -275,6 +221,10 @@ async function buildFoldersOf({
  @param hasBuild - whether a package folder's lint needs its own build output
 
  @param runBuild - what runs one package's build task
+
+ @param buildTogether - what builds several packages in one call, before those it left are built by themselves
+
+ @param atOnce - how many packages are linted at once
 
  @param dependencyFoldersOf - the workspace packages whose built output a package's lint imports
 
@@ -305,6 +255,8 @@ export async function oxlintChangedPackages({
   hasTask = hasOxlintTask,
   hasBuild = hasBuildTask,
   runBuild = runBuildTask,
+  buildTogether = buildNothingTogether,
+  atOnce = 1,
   dependencyFoldersOf = buildDependencyFolders,
   print = say,
   printError = sayOnStandardError,
@@ -323,10 +275,9 @@ export async function oxlintChangedPackages({
   readonly hasTask?: OxlintTaskLookup;
   readonly hasBuild?: OxlintTaskLookup;
   readonly runBuild?: OxlintTaskRunner;
-  readonly dependencyFoldersOf?: (request: {
-    readonly folder: string;
-    readonly cwd: string;
-  }) => Promise<readonly string[]>;
+  readonly buildTogether?: OxlintJointBuilder;
+  readonly atOnce?: number;
+  readonly dependencyFoldersOf?: OxlintDependencyLookup;
   readonly print?: OxlintCheckPrinter;
   readonly printError?: OxlintCheckPrinter;
   readonly prepare?: OxlintPrepare;
@@ -410,28 +361,30 @@ export async function oxlintChangedPackages({
     readonly reason: string
   }[] = [];
   /**
-   Build results already seen in this run, so a package built as a dependency is not built again for its own lint.
-   */
-  const builtAnswers = new Map<string, OxlintProgramAnswer>();
-  /**
    The root's own files, read once when the root's folder is selected.
    */
   const rootFiles = lintedPackages.includes(OXLINT_ROOT_FOLDER,) ? await rootLintFilesOf({
     cwd,
     run: runGit,
   },) : [];
-  // One package's task runs at a time: the builds and stores it reads are shared by the checkout.
-  /* oxlint-disable eslint/no-await-in-loop -- each package task shares the checkout's pnpm store and build outputs, so the runs are ordered. */
-  for (const folder of lintedPackages) {
-    /**
-     The folders to build before this package's lint, dependencies first and the package last when it needs one.
-     */
-    const buildLayout = folder === OXLINT_ROOT_FOLDER ? [] : await buildFoldersOf({
-      folder,
-      cwd,
-      hasBuild,
-      dependencyFoldersOf,
-    },);
+  /**
+   What was built for the lint. Every build is over before the first package is linted, so no lint reads a half-written one.
+   */
+  const builds = await buildForTheLint({
+    packages: lintedPackages,
+    cwd,
+    atOnce,
+    hasBuild,
+    dependencyFoldersOf,
+    buildTogether,
+    runBuild,
+  },);
+  /**
+   Lints one package and says what became of it, in lines no other package's come between.
+
+   @param folder - the package
+   */
+  async function lintOnePackage(folder: string,): Promise<void> {
     /**
      Why this package cannot be linted on this runner, when a needed build cannot run there.
      */
@@ -440,21 +393,14 @@ export async function oxlintChangedPackages({
      Whether a build this package needs cannot run on this runner, or failed.
      */
     let unavailable = false;
-    for (const buildFolder of buildLayout) {
+    for (const buildFolder of builds.layouts
+      .get(folder,) ?? []) {
       /**
-       What building this folder left, reused when an earlier package needed the same build.
+       What building this folder left.
        */
-      let built = builtAnswers.get(buildFolder,);
-      if (built === undefined) {
-        built = await runBuild({
-          folder: buildFolder,
-          cwd,
-        },);
-        builtAnswers.set(
-          buildFolder,
-          built,
-        );
-      }
+      const built = builds.answers
+        .get(buildFolder,);
+      if (built === undefined) throw new Error(`${buildFolder} was not built before the lint of ${folder}`,);
       if (built.unavailable !== undefined) {
         unavailable = true;
         unavailableReason = buildFolder === folder
@@ -487,12 +433,12 @@ export async function oxlintChangedPackages({
         },);
         printError(`::error::${folder} was not looked at: its build cannot run on this CI runner (${unavailableReason}); that is neither a pass nor a finding of the package`,);
       }
-      continue;
+      return;
     }
     if ((folder === OXLINT_ROOT_FOLDER) && (rootFiles.length === 0)) {
       failedPackages.push(folder,);
       printError(`::error::${rootFolderLabelOf(folder,)} found no source file to lint, so the check fails instead of linting the whole tree`,);
-      continue;
+      return;
     }
     /**
      What running this package's task left.
@@ -514,7 +460,7 @@ export async function oxlintChangedPackages({
       if (folder === OXLINT_ROOT_FOLDER) {
         for (const file of rootFiles) print(`Passed ${file}: 0 warnings and 0 errors`,);
       } else print(`Passed ${folder}: 0 warnings and 0 errors`,);
-      continue;
+      return;
     }
     failedPackages.push(folder,);
     /**
@@ -532,7 +478,11 @@ export async function oxlintChangedPackages({
       print(withoutTrailingNewline({ text: answer.stdout, },),);
     }
   }
-  /* oxlint-enable eslint/no-await-in-loop */
+  await runInBoundedPool({
+    items: lintedPackages,
+    atOnce,
+    run: lintOnePackage,
+  },);
   /**
    The packages that are red after this run: every selected package that failed, could not build, or was not looked at,
    and no package that passed or was left out as known red. The record carries this list so the next push looks at them

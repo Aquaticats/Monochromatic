@@ -54,7 +54,11 @@ if (process.cwd().endsWith('${HANGING_PACKAGE}')) {
   const holder = spawn(process.execPath, ['--eval', 'setInterval(() => {}, 1000)'], { stdio: 'inherit', detached: true });
   console.log('${HOLDER_MARK}' + holder.pid);
   setInterval(() => {}, 1000);
-} else console.log('Found 0 warnings and 0 errors.');
+} else {
+  console.error('first line');
+  console.log('Found 0 warnings and 0 errors.');
+  console.error('second line');
+}
 `;
 
 /**
@@ -151,13 +155,22 @@ await describe({
             .split(HOLDER_MARK,)[1],);
           // That one is gone as well.
           expect(await waitUntilProcessIsGone(holder,),).toBe(true,);
+          /**
+           What it wrote to standard error, as often as it was passed on.
+           */
+          const errorTexts: string[] = [];
           expect(await runOxlintTask({
             folder: ENDING_PACKAGE,
             cwd: folder.path,
+            passOnErrors: function keep(text,) {
+              errorTexts.push(text,);
+            },
           },),).toStrictEqual({
             status: 0,
             stdout: 'Found 0 warnings and 0 errors.\n',
           },);
+          // In one piece, so that the lines of a package linted at the same time never come between.
+          expect(errorTexts,).toStrictEqual(['first line\nsecond line\n',],);
           return;
         }
         throw new Error('the linter started nothing under any limit',);
