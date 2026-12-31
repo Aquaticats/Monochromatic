@@ -316,9 +316,11 @@ pub fn create_environment(
         cache,
         runtime,
     };
-    if let Err(message) =
-        write_global_config(&environment).and_then(|()| write_profile(&environment, choice.profile))
-    {
+    if let Err(message) = write_global_config(&environment) {
+        let _ = std::fs::remove_dir_all(&environment.root);
+        return Err(message);
+    }
+    if let Err(message) = write_profile(&environment, choice.profile) {
         let _ = std::fs::remove_dir_all(&environment.root);
         return Err(message);
     }

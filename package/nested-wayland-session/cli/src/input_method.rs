@@ -154,14 +154,7 @@ fn environment_assignments(environment: &InputMethodEnvironment) -> Vec<(&'stati
 /// const quote = (s: string) => /^[A-Za-z0-9_=@%+.,:/-]+$/.test(s) ? s : '"' + s.replace(/[\\"]/g, '\\$&') + '"';
 /// ```
 fn quote_service_argument(argument: &str) -> String {
-    let plain = !argument.is_empty()
-        && argument.chars().all(|character| {
-            character.is_ascii_alphanumeric()
-                || matches!(
-                    character,
-                    '_' | '=' | '@' | '%' | '+' | '.' | ',' | ':' | '/' | '-'
-                )
-        });
+    let plain = !argument.is_empty() && argument.chars().all(is_plain_service_character);
     if plain {
         return argument.to_string();
     }
@@ -175,6 +168,28 @@ fn quote_service_argument(argument: &str) -> String {
     }
     quoted.push('"');
     return quoted;
+}
+
+/// Tell whether a character may stand bare in a service `Exec=` word.
+///
+/// What:
+///      `fn is_plain_service_character(character: char) -> bool`.
+///  True for letters,
+///      digits and the punctuation named here.
+/// Why:
+///       Quoting is reserved for words that need it,
+///      such as paths with spaces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isPlainServiceCharacter = (c: string) => /[A-Za-z0-9_=@%+.,:\/-]/.test(c);
+/// ```
+fn is_plain_service_character(character: char) -> bool {
+    return character.is_ascii_alphanumeric()
+        || matches!(
+            character,
+            '_' | '=' | '@' | '%' | '+' | '.' | ',' | ':' | '/' | '-'
+        );
 }
 
 /// Apply the private environment and remove host display and IM variables.
@@ -333,10 +348,10 @@ fn stop_child(child: &mut Option<Child>) {
         return;
     };
     let exited = process.try_wait();
-    if matches!(exited, Ok(None)) {
-        if let Err(error) = process.kill() {
-            tracing::warn!(%error, "failed to stop input method helper");
-        }
+    if matches!(exited, Ok(None))
+        && let Err(error) = process.kill()
+    {
+        tracing::warn!(%error, "failed to stop input method helper");
     }
     if let Err(error) = process.wait() {
         tracing::warn!(%error, "failed to reap input method helper");

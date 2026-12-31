@@ -427,7 +427,10 @@ impl InputMethodHandler for Compositor {
         &mut self,
         surface: PopupSurface,
     ) {
-        if let Some(parent) = surface.get_parent().map(|parent| parent.surface.clone()) {
+        let parent_surface = surface
+            .get_parent()
+            .map(|parent| return parent.surface.clone());
+        if let Some(parent) = parent_surface {
             let _ = smithay::desktop::PopupManager::dismiss_popup(
                 &parent,
                 &smithay::desktop::PopupKind::InputMethod(surface.clone()),
@@ -437,7 +440,7 @@ impl InputMethodHandler for Compositor {
             .ime
             .popup
             .as_ref()
-            .is_some_and(|current| *current == surface);
+            .is_some_and(|current| return *current == surface);
         if is_current {
             self.ime.popup = None;
         }
@@ -460,10 +463,7 @@ impl InputMethodHandler for Compositor {
             if let Some(toplevel) = window.toplevel()
                 && toplevel.wl_surface() == parent
             {
-                return self
-                    .space
-                    .element_geometry(window)
-                    .unwrap_or_else(Rectangle::default);
+                return self.space.element_geometry(window).unwrap_or_default();
             }
         }
         return Rectangle::default();
