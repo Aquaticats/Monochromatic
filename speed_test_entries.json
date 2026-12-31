@@ -476,6 +476,9 @@
       "reason": "its cost is the caller's: the speed test of package/test-harness/core runs through it."
     }
   },
+  "package/test-harness/empty-home-rust": {
+    "test-still-to-be-written": "its cost is the start of a test process, which the crates that take it in own; its speed test is still to be written."
+  },
   "package/throws/core": {
     "nothing-takes-time": "it throws the Error instance it is given and never returns, so nothing in it grows with an input."
   },
