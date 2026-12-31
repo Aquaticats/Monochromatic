@@ -592,15 +592,25 @@ pub(crate) async fn listen(
     let mut changes = MessageStream::for_match_rule(rule, connection, None).await?;
     let mut answers = Answers::default();
     let gnome_value: Option<OwnedVariant> = read_one(connection, GNOME_NAMESPACE, GNOME_KEY).await;
-    answers.gnome = match gnome_value {
-        Some(value) => factor_from_gnome(&value),
-        None => None,
-    };
+    // What:     `Option::as_ref` lends the variant without taking it,
+    //           and `and_then` runs the GNOME parser only when present.
+    // Why:      A missing GNOME answer stays None for the source line and counts as 100% in the product.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // answers.gnome = gnomeValue === undefined ? undefined : factorFromGnome(gnomeValue);
+    // ```
+    answers.gnome = gnome_value.as_ref().and_then(factor_from_gnome);
     let kde_value: Option<OwnedVariant> = read_one(connection, KDE_NAMESPACE, KDE_KEY).await;
-    answers.kde = match kde_value {
-        Some(value) => Some(factor_from_kde_general_font(&value)),
-        None => None,
-    };
+    // What:     `Option::as_ref` lends the variant,
+    //           and `map` runs the KDE font parser only when present.
+    // Why:      A missing KDE setting stays None for the source line and counts as 100% in the product.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // answers.kde = kdeValue === undefined ? undefined : factorFromKdeGeneralFont(kdeValue);
+    // ```
+    answers.kde = kde_value.as_ref().map(factor_from_kde_general_font);
     let mut told: Option<f32> = None;
     tell_if_changed(&tell, &mut told, &answers);
     // What:     `while let Some(change) = changes.next().await` loops over each message until the stream ends.
