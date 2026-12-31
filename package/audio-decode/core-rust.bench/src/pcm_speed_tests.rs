@@ -107,29 +107,25 @@ enum Kind {
 /// so only conversion work differs.
 fn fixture(kind: Kind) -> (Vec<u8>, Vec<f32>) {
     let mut bytes = Vec::new();
-    let mut copy_source = Vec::with_capacity(BLOCK_SAMPLES);
+    let mut copy_source = Vec::new();
     match kind {
         Kind::Signed16 => {
             for value in i16::MIN..=i16::MAX {
                 bytes.extend_from_slice(&value.to_le_bytes());
-                copy_source.push(0.0);
             }
+            copy_source = vec![0.0; BLOCK_SAMPLES];
         }
         Kind::Signed24 => {
             for index in 0..BLOCK_SAMPLES * size_of::<[u8; 3]>() {
                 bytes.push(index as u8);
             }
-            for _ in 0..BLOCK_SAMPLES {
-                copy_source.push(0.0);
-            }
+            copy_source = vec![0.0; BLOCK_SAMPLES];
         }
         Kind::Signed32 => {
             for index in 0..BLOCK_SAMPLES * size_of::<i32>() {
                 bytes.push(index as u8);
             }
-            for _ in 0..BLOCK_SAMPLES {
-                copy_source.push(0.0);
-            }
+            copy_source = vec![0.0; BLOCK_SAMPLES];
         }
         Kind::Float32 => {
             for index in 0..BLOCK_SAMPLES {
@@ -142,9 +138,7 @@ fn fixture(kind: Kind) -> (Vec<u8>, Vec<f32>) {
             for index in 0..BLOCK_SAMPLES {
                 bytes.push(index as u8);
             }
-            for _ in 0..BLOCK_SAMPLES {
-                copy_source.push(0.0);
-            }
+            copy_source = vec![0.0; BLOCK_SAMPLES];
         }
     }
     return (bytes, copy_source);
