@@ -223,6 +223,7 @@ use theme_roles_declaration::{
 /// type ThemePalette = { dark: RoleSet; light: RoleSet };
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ThemePalette {
     /// Roles of the dark scheme.
     pub dark: RoleSet,
@@ -477,3 +478,29 @@ mod tests;
 #[cfg(test)]
 #[path = "theme_roles_fixture_tests.rs"]
 mod fixture_tests;
+
+/// What:
+///      `#[cfg(feature = "uniffi")] mod uniffi_ffi;` declares the UniFFI surface module.
+/// Why:
+///       the Android app binds to the shared derivation through UniFFI's JNI backend,
+///       while the desktop app keeps calling the Rust functions directly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // The generated binding module exports the shared function.
+/// ```
+#[cfg(feature = "uniffi")]
+pub mod uniffi_ffi;
+
+// What:
+//      `#[cfg(feature = "uniffi")] uniffi::setup_scaffolding!();` declares this crate's UniFFI namespace.
+// Why:
+//       the JNI backend reads the namespace and generated scaffolding from the crate's exported metadata;
+//       the macro is behind the feature so the desktop builds no UniFFI code.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // No direct equivalent: the binding generator reads the module's exported metadata instead.
+// ```
+#[cfg(feature = "uniffi")]
+uniffi::setup_scaffolding!();

@@ -801,9 +801,9 @@ HSPLdev/monochromatic/musicplayer/core/FirstVisibleTrackKt$reportVisibleTrackWin
 HSPLdev/monochromatic/musicplayer/core/PaneClearance;-><init>(FF)V
 HSPLdev/monochromatic/musicplayer/core/SearchService;->timedPush(Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
 HSPLdev/monochromatic/musicplayer/core/TemplateEditorState;-><init>(Ldev/monochromatic/musicplayer/core/TemplateKind;Ljava/util/Map;Ljava/util/Map;IIZLjava/util/List;ZLjava/lang/String;)V
-HSPLdev/monochromatic/musicplayer/core/ThemeRolesKt;->deriveRoles(Ldev/monochromatic/musicplayer/core/Srgb8;)Ldev/monochromatic/musicplayer/core/ThemePalette;
 HSPLdev/monochromatic/musicplayer/search/SharedSearchIndex;-><init>(J)V
 HSPLdev/monochromatic/musicplayer/search/SharedSearchIndex;-><init>(JLkotlin/jvm/internal/DefaultConstructorMarker;)V
+HSPLdev/monochromatic/musicplayer/theme/UniffiKt;->deriveRoles(Ldev/monochromatic/musicplayer/theme/Srgb8;)Ldev/monochromatic/musicplayer/theme/ThemePalette;
 HSPLkotlin/Result$Failure;-><init>(Ljava/lang/Throwable;)V
 HSPLkotlin/SynchronizedLazyImpl;->getValue()Ljava/lang/Object;
 HSPLkotlin/UnsafeLazyImpl;->getValue()Ljava/lang/Object;

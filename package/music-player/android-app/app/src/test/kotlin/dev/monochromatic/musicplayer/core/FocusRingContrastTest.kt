@@ -7,6 +7,21 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+// What:     Imports from the generated theme package bring in the shared crate's role types and contrast check.
+// Why:      The ring contrast is measured against the same roles and ratios the shared crate derives.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { RoleSet, Srgb8, ThemePalette, contrastRatio, deriveRoles } from "dev.monochromatic.musicplayer.theme";
+// ```
+import dev.monochromatic.musicplayer.theme.RoleSet
+import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.ThemePalette
+import dev.monochromatic.musicplayer.theme.contrastRatio
+import dev.monochromatic.musicplayer.theme.deriveRoles
+import dev.monochromatic.musicplayer.theme.fromRgbInt
+import dev.monochromatic.musicplayer.theme.toHex
+
 // What:     Imports from JUnit bring in the assertions and the test annotation.
 // Why:      Each ring contrast must reach the 3 to 1 minimum for user interface parts.
 //
@@ -38,19 +53,21 @@ private const val RING_MINIMUM_RATIO: Double = 3.0
 // ```
 /** Checks that the primary role, which the focus ring uses, reaches 3 to 1 on every surface. */
 class FocusRingContrastTest {
-    /** Accent roots: the baseline, six hues at medium lightness and chroma, and the grays and extremes. */
+    /** Roots of the shared fixture, plus the null root that stands for the baseline. */
     private fun roots(): List<Srgb8?> {
-        /** Roots collected for the sweep, starting with the null root that stands for the baseline. */
-        val roots = mutableListOf<Srgb8?>(null, BASELINE_ROOT)
-        for (hue in 0 until FULL_CIRCLE step HUE_STEP) {
-            roots += oklchToSrgb8(Oklch(0.55, 0.15, hue.toDouble()))
-            roots += oklchToSrgb8(Oklch(0.80, 0.10, hue.toDouble()))
-            roots += oklchToSrgb8(Oklch(0.30, 0.10, hue.toDouble()))
-        }
-        for (value in listOf(0xFF0000, 0xFFFF00, 0x00FF00, 0x0000FF, 0x000000, 0xFFFFFF, 0x808080)) {
-            roots += Srgb8.fromRgbInt(value)
-        }
-        return roots
+        /** Stream of the committed shared vector. */
+        val stream = javaClass.classLoader!!.getResourceAsStream(VECTOR_RESOURCE)
+            ?: error("The shared vector $VECTOR_RESOURCE is missing from the test resources.")
+        /** Distinct fixture roots in file order. */
+        val values = LinkedHashSet<Int>()
+        stream.bufferedReader().lineSequence()
+            .filter { line -> line.isNotBlank() && !line.startsWith("#") }
+            .forEach { line ->
+                val parts: List<String> = line.split(" ")
+                values.add(parts[ROOT_PART_INDEX].toInt(HEX_RADIX))
+            }
+        assertTrue("the fixture has too few roots: ${values.size}", values.size >= MINIMUM_ROOTS)
+        return listOf<Srgb8?>(null) + values.map { value -> Srgb8.fromRgbInt(value) }
     }
 
     /** A surface a focused control or row can sit on, with the name and the two roles its focus ring draws. */
@@ -135,12 +152,18 @@ class FocusRingContrastTest {
         }
     }
 
-    /** Degrees in a full turn of the hue circle. */
+    /** Fixture and indexing constants. */
     private companion object {
-        /** Full turn in degrees. */
-        const val FULL_CIRCLE: Int = 360
+        /** Resource path of the shared theme vector. */
+        const val VECTOR_RESOURCE: String = "theme-roles-vector.txt"
 
-        /** Hue spacing of the sweep in degrees. */
-        const val HUE_STEP: Int = 45
+        /** Position of the root color in a vector line. */
+        const val ROOT_PART_INDEX: Int = 1
+
+        /** Radix of the hexadecimal root colors. */
+        const val HEX_RADIX: Int = 16
+
+        /** Fewest distinct roots the fixture must carry. */
+        const val MINIMUM_ROOTS: Int = 52
     }
 }

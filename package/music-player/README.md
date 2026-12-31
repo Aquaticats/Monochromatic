@@ -1488,8 +1488,8 @@ UniFFI bindings and root-order data.
 
 [`theme-roles`](theme-roles) holds the theme color roles and OKLCH color math the desktop app derives its colors from.
 The desktop app depends on it by path,
-and Android's Kotlin port is checked against the same shared fixture,
-which the crate's tests also check.
+and Android calls it through UniFFI's JNI backend and the generated Kotlin bindings.
+The shared fixture is checked by the crate's tests.
 See the [theme roles library](theme-roles/README.md) for its public surface.
 
 ### Shared row templates

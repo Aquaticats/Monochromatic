@@ -913,6 +913,7 @@ dependencies = [
  "ringbuf",
  "search-core",
  "sound-output-recovery",
+ "theme-roles",
  "tracing",
  "tracing-subscriber",
  "truepeak-core",
@@ -1546,6 +1547,14 @@ checksum = "6ecfad6c3abc80a577f2b91c1e412ee57e7a060d430b553c1b0c940974ebcd49"
 dependencies = [
  "smawk",
  "unicode-width",
+]
+
+[[package]]
+name = "theme-roles"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+ "uniffi",
 ]
 
 [[package]]
