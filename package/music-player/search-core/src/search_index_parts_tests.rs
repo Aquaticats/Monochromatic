@@ -222,14 +222,15 @@ fn parts_search_finds_words_after_signs_and_apostrophes_opening_words() {
     };
     let mut sorted_actual: Vec<&str> = result_names;
     sorted_actual.sort_unstable();
+    let mut sorted_expected: Vec<&str> = vec![
+        "'Till I Collapse",
+        "‘Till I Collapse",
+        "’Till I Collapse",
+        "ʼTill I Collapse",
+    ];
+    sorted_expected.sort_unstable();
     assert_eq!(
-        sorted_actual,
-        vec![
-            "'Till I Collapse",
-            "‘Till I Collapse",
-            "’Till I Collapse",
-            "ʼTill I Collapse",
-        ],
+        sorted_actual, sorted_expected,
         "an apostrophe after a letter keeps Don't whole while opening Till"
     );
     for (query, expected) in [
