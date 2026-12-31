@@ -43,11 +43,23 @@ or no change.
 - GitHub can move all builds to a new NDK without a commit here.
   A build that breaks that way shows it in the first check after GitHub's change.
 - An old release cannot be rebuilt from the repository alone.
-  Its job's log names the NDK.
+  Its library says which NDK made it:
+  `llvm-readelf --notes libmusicplayer_native.so` shows the release and build number in `.note.android.ident`,
+  also when the job's log is gone.
 - The player compiles no C or C++,
   so only the NDK's linker and system libraries reach it.
   This was checked on 2026-12-31:
   no crate of the app for `aarch64-linux-android` uses `cc`.
+
+## What release 30 made of the player
+
+Run 53021638102 built both libraries from nothing with 30.0.16248370 on 2026-12-31.
+
+- Every loaded segment of the `arm64-v8a` and the `x86_64` library is aligned to 16 KB (`0x4000`),
+  the linker's default as before.
+- The NDK supports Android from API 21 on.
+  The app needs 26,
+  so no phone is lost.
 
 ## How it works
 
