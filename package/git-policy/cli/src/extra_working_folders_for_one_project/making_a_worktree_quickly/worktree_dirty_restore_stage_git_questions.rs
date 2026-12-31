@@ -99,22 +99,57 @@ pub(super) fn arguments_in_stage(
 /// What:
 ///  The request one stage read runs.
 /// Why:
-///  Both faces run the same request,
+///  Every face runs the same request,
 ///  whose index is named in the request itself and the environment,
 ///  so the in-process readers and the started Git agree on the private index.
-fn request_for(
+fn request_for_arguments(
     target: &Target,
     work_tree: &Path,
-    arguments: &[&str],
+    arguments: &[OsString],
 ) -> GitRequest {
     return GitRequest {
         cwd: work_tree.to_path_buf(),
-        arguments: arguments.iter().copied().map(OsString::from).collect(),
+        arguments: arguments.to_vec(),
         without_prefix: true,
         index: target.index.clone(),
         environment: checkout_environment(target.admin.as_path(), work_tree),
         ..GitRequest::default()
     };
+}
+
+/// What:
+///  The request one stage read runs,
+///  its words borrowed as text.
+/// Why:
+///  The common face keeps its call sites short,
+///  while a path may be any bytes and needs an owned argument.
+fn request_for(
+    target: &Target,
+    work_tree: &Path,
+    arguments: &[&str],
+) -> GitRequest {
+    let owned: Vec<OsString> = arguments.iter().copied().map(OsString::from).collect();
+    return request_for_arguments(target, work_tree, owned.as_slice());
+}
+
+/// What:
+///  The code and output of one stage Git start,
+///  or the reason it could not start,
+///  with its words already shown.
+/// Why:
+///  Every face words a failed start the same way,
+///  and the face holding owned arguments shows their bytes without a second rule.
+fn answer_of_shown(
+    shown: &str,
+    outcome: std::io::Result<GitOutput>,
+) -> Result<(Option<i32>, Vec<u8>), String> {
+    let output: GitOutput = match outcome {
+        Ok(finished) => finished,
+        Err(error) => {
+            return Err(format!("`git {shown}` could not start ({error})"));
+        }
+    };
+    return Ok((output.code, output.stdout));
 }
 
 /// What:
@@ -126,16 +161,23 @@ fn answer_of(
     arguments: &[&str],
     outcome: std::io::Result<GitOutput>,
 ) -> Result<(Option<i32>, Vec<u8>), String> {
-    let output: GitOutput = match outcome {
-        Ok(finished) => finished,
-        Err(error) => {
-            return Err(format!(
-                "`git {}` could not start ({error})",
-                arguments.join(" ")
-            ));
+    return answer_of_shown(arguments.join(" ").as_str(), outcome);
+}
+
+/// What:
+///  The words of owned stage arguments as display text.
+/// Why:
+///  A refusal names the command it could not start,
+///  and a path that is not text is shown lossily the way diagnostics show it.
+fn shown_arguments(arguments: &[OsString]) -> String {
+    let mut shown: String = String::new();
+    for word in arguments {
+        if !shown.is_empty() {
+            shown.push(' ');
         }
-    };
-    return Ok((output.code, output.stdout));
+        shown.push_str(word.to_string_lossy().as_ref());
+    }
+    return shown;
 }
 
 /// What:
@@ -156,6 +198,30 @@ pub(crate) fn ask(
 ) -> Result<(Option<i32>, Vec<u8>), String> {
     let request: GitRequest = request_for(target, work_tree, arguments);
     return answer_of(arguments, run_git(context, &request));
+}
+
+/// What:
+///  `ask` with owned arguments,
+///  so a path may hold any bytes.
+/// Why:
+///  The proof asks Git for the filtered bytes of a path the index names,
+///  and a path is bytes and not text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const { code, stdout } = await runIn(stage, admin, ['cat-file', '--filters', `--path=${path}`, object]);
+/// ```
+pub(crate) fn ask_with_arguments(
+    context: &GitContext,
+    target: &Target,
+    work_tree: &Path,
+    arguments: &[OsString],
+) -> Result<(Option<i32>, Vec<u8>), String> {
+    let request: GitRequest = request_for_arguments(target, work_tree, arguments);
+    return answer_of_shown(
+        shown_arguments(arguments).as_str(),
+        run_git(context, &request),
+    );
 }
 
 /// What:
