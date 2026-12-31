@@ -272,10 +272,15 @@ pub(crate) fn scratch_directory_from(
     // const homeFolder = home;
     // if (!homeFolder) return undefined;
     // ```
-    let home_folder: &Path = match home {
-        Some(value) => Path::new(value),
-        None => return None,
-    };
+    // What: `home?` takes the folder out of the option, or returns `None` from this function when it is absent.
+    // Why: Clippy asks for `?` instead of a match returning `None`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const homeFolder = home!
+    // if (!homeFolder) return undefined;
+    // ```
+    let home_folder: &Path = Path::new(home?);
     // What: The fallback `.cache` folder in the home directory.
     // Why: Linux and macOS keep their cache there when no absolute XDG variable is set.
     //
