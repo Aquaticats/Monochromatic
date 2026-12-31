@@ -82,8 +82,8 @@ object AnalysisFailures {
             return
         }
         // What:     `uris.filterTo(HashSet()) { ... }` walks [uris] once and keeps the addresses that carry a mark.
-        // Why:      a sweep can name a million songs and only a few carry a mark, so the long list is walked once and not
-        //           once for each mark; it happens before the lock, which the main thread also takes.
+        // Why:      a sweep can name a million songs and only a few carry a mark, so the long list is walked once
+        //           and not once for each mark; it happens before the lock, which the main thread also takes.
         //
         // In TS you'd write (pseudocode):
         // ```ts
