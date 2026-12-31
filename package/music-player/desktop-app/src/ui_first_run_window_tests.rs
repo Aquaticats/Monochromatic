@@ -73,20 +73,15 @@ fn the_message_starts_on_the_first_track_titles_left_edge_and_middle_at_every_ti
 }
 
 #[test]
-fn the_message_stands_above_the_controls_or_in_their_title_lines_never_both() {
-    for (width, height, in_controls) in [
-        (900.0, 600.0, false),
-        (900.0, 360.0, false),
-        (480.0, 600.0, false),
+fn the_message_stands_once_in_the_list_at_every_window_shape() {
+    for (width, height) in [
+        (900.0, 600.0),
+        (900.0, 360.0),
+        (480.0, 600.0),
         // Short (D162): the deck is the round button, so the words stay in the pane.
-        (360.0, 360.0, false),
+        (360.0, 360.0),
     ] {
         let app = without_folder(width, height);
-        assert_eq!(
-            app.get_first_run_in_controls(),
-            in_controls,
-            "{width} x {height}"
-        );
         assert_eq!(
             named(&app, NOTHING_CHOSEN),
             1,
@@ -94,8 +89,8 @@ fn the_message_stands_above_the_controls_or_in_their_title_lines_never_both() {
         );
         assert_eq!(
             named(&app, "Open a folder"),
-            usize::from(!in_controls),
-            "{width} x {height}: the button only above the controls"
+            1,
+            "{width} x {height}: the button is there"
         );
         assert_eq!(
             named(&app, "Settings"),
@@ -113,8 +108,6 @@ fn a_short_window_keeps_the_words_in_the_pane_and_clear_of_the_button() {
         app.window()
             .set_size(slint::LogicalSize::new(360.0, height as f32));
         settle();
-        // The deck's title lines took the words in a low window before the button stood for the deck there (D162).
-        assert!(!app.get_first_run_in_controls(), "{height}");
         short.push(app.get_deck_short());
     }
     short.dedup();
@@ -140,8 +133,33 @@ fn the_drawn_headline_is_not_read_a_second_time() {
 fn the_tracks_take_the_messages_place() {
     let app = without_folder(360.0, 360.0);
     load_library(&app);
-    assert!(!app.get_first_run_in_controls());
     assert_eq!(named(&app, NOTHING_CHOSEN), 0);
+}
+
+#[test]
+fn the_message_stays_in_the_pane_at_every_text_scale() {
+    for scale in [1.0_f32, 1.3, 2.0] {
+        for (width, height) in [
+            (360.0_f32, 360.0_f32),
+            (360.0, 900.0),
+            (480.0, 600.0),
+            (599.0, 200.0),
+        ] {
+            let app = without_folder(width, height);
+            crate::ui_text_scale::set_text_scale(&app, scale);
+            settle();
+            assert_eq!(
+                named(&app, NOTHING_CHOSEN),
+                1,
+                "scale {scale} {width} x {height}: said once in the pane"
+            );
+            assert_eq!(
+                ElementHandle::find_by_element_type_name(&app, "FirstRunInControls").count(),
+                0,
+                "scale {scale} {width} x {height}: no words in the controls"
+            );
+        }
+    }
 }
 
 #[test]
