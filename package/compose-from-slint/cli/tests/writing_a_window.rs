@@ -251,14 +251,14 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     assert!(text.contains("val openStop = PlayerStopState()"));
     // Properties are one `Prop` type, read as `.value` and bound with `bind`.
     assert!(text.contains("mLabel.opacity.bind { 0f }"));
-    assert!(text.contains("mLabel.fontSize.bind { Theme.labelLarge.value }"));
+    assert!(text.contains("mLabel.fontSize.bind { labelSize.value }"));
     assert!(text.contains("pill.height.bind {"));
     assert!(text.contains("pill.borderRadius.bind { (pill.height.value / 2f) }"));
     assert!(text.contains("pill.y.bind { ((assignedHeight - pill.height.value) / 2f) }"));
     assert!(!text.contains("pill.height = {"));
     // Written layout and visibility become the support calls.
     assert!(text.contains("SlintHorizontalLayout(state.pillRow)"));
-    assert!(text.contains("Cell(visible = state.openLabel.visible.value)"));
+    assert!(text.contains("Cell(source = state.openLabel, visible = state.openLabel.visible.value"));
     // Role, name and action come from FocusStop, which PlayerStop inherits, not from the use site.
     assert!(text.contains("accessibleRole.bind { AccessibleRole.Button }"));
     assert!(text.contains("accessibleLabel.bind { spokenName.value }"));

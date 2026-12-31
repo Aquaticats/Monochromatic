@@ -20,10 +20,10 @@ component StateLayer inherits Rectangle {
 }
 
 component FolderOpenGlyph inherits Rectangle {
-    in property <color> color: Theme.on-secondary-container;
+    in property <color> glyph-color: Theme.on-secondary-container;
     width: 18px;
     height: 18px;
-    background: root.color;
+    background: root.glyph-color;
 }
 
 // A focusable element: it is a button to a screen reader and its default accessible action fires activated.
@@ -89,7 +89,7 @@ export component OpenPill inherits Rectangle {
             cross-axis-alignment: center;
             open-glyph := FolderOpenGlyph {
                 layout-order: root.bench-rtl && !root.icon-only ? 1 : 0;
-                color: root.on-secondary;
+                glyph-color: root.on-secondary;
             }
             open-label := Text {
                 layout-order: root.bench-rtl && !root.icon-only ? 0 : 1;
