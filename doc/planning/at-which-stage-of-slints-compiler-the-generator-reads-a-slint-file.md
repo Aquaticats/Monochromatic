@@ -145,6 +145,12 @@ Read from the pass list in `passes.rs` and a scan of the 34 files in `package/mu
   The early document keeps the element,
   its children and bindings.
   The generator maps it to a Compose popup at the authored position.
+- `lower_tooltips`:
+  23 `Tooltip` children are written inside `TouchArea`s and controls,
+  with `text` or a custom `Tip` child.
+  The early document keeps the `Tooltip` element and its child;
+  the generator maps it to a Compose hover or long-press tooltip near the pointer,
+  using the authored `Tip` component.
 - `lower_text_input_interface`:
   three `TextInput` elements (`search.slint:220`,
   `number_stepper.slint:378`,
@@ -789,3 +795,261 @@ the page recommends the custom support layout for both boxes and flexboxes.
 - Overflow:
   a 100 wide box with two cells each min 80 under stretch lays them 80 wide and draws past 100;
   the test asserts no clamp to 100.
+
+### Flexbox: `FlexboxLayout`
+
+The player files now hold four flexboxes:
+`memory_page.slint:62`,
+`text_size_page.slint:53`,
+`settings.slint:157` and
+`settings.slint:193`.
+They are wrapping rows whose children have `min-width`,
+a `horizontal-stretch: 1` label and a fixed-width stepper or switch.
+They are the first real screens to depend on Slint's flexbox rules,
+so those rules must be written before the generator emits them.
+
+The recommendation is Compose's stable `FlexBox` (Compose 1.13.1),
+emitted with explicit configuration and per-child `Modifier.flex` values.
+Its direct API writes `direction`,
+`wrap`,
+`justifyContent`,
+`alignItems`,
+`alignContent`,
+`rowGap`,
+`columnGap`,
+`maxItemsInEachLine` and per-child
+`Modifier.flex { alignSelf; order; grow; shrink; basis }`.
+Its defaults differ from Slint's:
+`wrap` defaults to `NoWrap` (Slint's default is `Wrap`),
+`alignContent` defaults to `Start` (Slint's default is `Stretch`),
+`shrink` defaults to 0 (Slint's flex-shrink is 1),
+and it has no `justifyContent: stretch` value (Slint's `alignment: stretch` is the container's
+per-item grow rule,
+written as per-child `grow`).
+The generator writes all of those explicitly,
+so Compose `FlexBox` matched every measured case below except RTL:
+the generator must set `LocalLayoutDirection` to `Ltr` underneath and mirror itself from the device's
+reading direction.
+A thin wrapper is still required for Slint's column wrap overflow re-solve and for any cross-axis cap or
+percentage rule a test finds different;
+if such a case cannot be expressed through the public config,
+the fallback is one support composable `SlintFlexboxLayout` written fresh from the rules below,
+not `FlowRow`.
+`FlowRow` fails measured case 3 (line stretching) and cannot express Slint's per-item grow or shrink.
+Compared with an own solver,
+Compose `FlexBox` gives more readable Kotlin and less support code,
+and the measured cases show its CSS flex rules agree with Slint when the defaults are made explicit.
+This keeps the flexbox close to D214's goal of Compose layouts,
+though D214 names `FlowRow`,
+not `FlexBox`;
+the owner should accept that wording change.
+
+#### Flexbox rules
+
+1.  Defaults and axes.
+    `flex-direction` defaults to `row`;
+    `flex-wrap` defaults to `wrap` (unlike CSS);
+    `alignment` defaults to `start`;
+    `cross-axis-alignment` defaults to `auto`,
+    which resolves to `stretch`;
+    `cross-axis-line-alignment` defaults to `stretch`.
+    `spacing` applies to both gaps;
+    `spacing-horizontal` defaults to `spacing` and is the column gap (between items in a row direction,
+    and between columns in a column direction);
+    `spacing-vertical` defaults to `spacing` and is the row gap.
+    Padding is applied on its four physical sides and subtracted from the content box.
+    Row directions (`row`,
+    `row-reverse`) have horizontal main axis;
+    column directions (`column`,
+    `column-reverse`) have vertical main axis.
+2.  Container content box and percentage basis.
+    Percent constraints resolve against the content box of the container,
+    before spacing:
+    width percent against `width - padding-left - padding-right`,
+    height percent against `height - padding-top - padding-bottom`.
+    When the container axis is unbounded (`width <= 0` for an unknown width,
+    or `Coord::MAX` in the info path),
+    a percentage on that axis is ignored and only the absolute constraint applies.
+3.  Item translation into taffy-like flex terms.
+    Every item's main-axis basis is its preferred size clamped between its effective min and max.
+    Effective min and max fold percent constraints against the finite content box when known.
+    For a column flex whose items need a measure callback (height-for-width text),
+    the flex basis is `auto` so the item is measured at the width taffy assigns,
+    not at its preferred width.
+    Every item has `flex-shrink: 1` under the wrapping solve,
+    so items shrink in proportion to their basis,
+    not their stretch,
+    and a lone item on a line shrinks to its min whatever its stretch.
+    `flex-grow` is 0 unless the container `alignment` is `stretch`;
+    then it is the item's main-axis stretch,
+    or 1 for every item when every item in the container has stretch 0.
+    That all-zero test is container-wide,
+    not per line;
+    a line whose items all have stretch 0 beside a line with a stretchy item will not grow,
+    and a max-capped item's unclaimed space stays free.
+    An item's cross max is capped by the container's content box on the cross axis
+    (row:
+    content height,
+    column:
+    content width).
+    A stretching item gets `auto` cross size so it fills its flex line;
+    a non-stretching item gets its preferred bounded cross size.
+4.  Line breaking.
+    Lines break by hypothetical main sizes:
+    the preferred bounded size clamped by effective min and max,
+    not raw preferred widths.
+    Under `wrap`,
+    items fill a line until the next item would exceed the content main size plus spacing,
+    then start a new line.
+    `wrap-reverse` flips line order and line alignment only,
+    not item order.
+5.  Main-axis alignment and spacing.
+    `alignment` maps to CSS `justify-content`:
+    `start` to flex-start,
+    `center` to center,
+    `end` to flex-end,
+    `space-between`,
+    `space-around`,
+    `space-evenly` to their CSS values,
+    `stretch` to flex-start growth (growth is handled by item `flex-grow`,
+    not by spacing).
+    The spacing between items on a line is the main-axis gap;
+    the gap between lines is the cross gap.
+6.  Cross-axis alignment.
+    `align-items` is `stretch` for container `auto` or `stretch`,
+    and start/center/end for the others;
+    `cross-axis-self-alignment: auto` uses the container's setting,
+    while a concrete self-alignment overrides it.
+    `align-content` (`cross-axis-line-alignment`) distributes flex lines:
+    `stretch` grows lines to fill the container cross size,
+    `start`,
+    `center`,
+    `end`,
+    `space-between`,
+    `space-around` and `space-evenly` place lines accordingly.
+7.  Flexbox's own layout info as a cell of another layout.
+    On the main axis,
+    wrapping flexbox `min` is the widest single item's min plus padding and main gaps ignored,
+    not the sum;
+    `preferred` is a roughly square arrangement:
+    take the target `sqrt(sum((itemPreferred + spacing)^2))` in `f64`,
+    accumulate item preferred plus spacing until reaching the target,
+    then add padding;
+    `max` is always unbounded for every flexbox.
+    Under `no-wrap`,
+    `min` sums item mins plus spacing plus padding and `preferred` sums item preferred plus spacing plus padding.
+    Stretch is the sum of item stretches.
+    Empty flexbox reports `min = preferred = max = padding-sum`.
+    Cross-axis info runs the flex algorithm twice,
+    once with items at min and once at preferred,
+    with the main-axis constraint set to the real container size when known,
+    otherwise the same square heuristic when wrapping or unbounded when no-wrap.
+    For a column wrapping flex whose cross size is settled by a literal height,
+    the horizontal info counts columns that fit that height (`layoutinfo-h-at-own-height`);
+    when the height is assigned by a parent,
+    percentage or expression,
+    it reports a single column's width.
+8.  Column overflow re-solve.
+    A wrapping column flex whose solved columns overflow the width it was given
+    is solved a second time without wrapping:
+    if it has fewer than two cells or its unwrapped main size fits its height,
+    shrink stays 1;
+    otherwise shrink is 0 so the content overflows downward instead of being compressed.
+    `wrap-reverse` column flex is left alone.
+9.  Hidden,
+    absent and ordered cells.
+    A hidden cell remains a flex item and keeps its gap;
+    an `if` cell whose condition is false is absent and consumes no gap.
+    `layout-order` sorts visual order ascending,
+    stable for equal values,
+    without changing declaration order for focus or screen readers;
+    geometry is written back to declaration slots before placement.
+10. Text inside a flex item.
+    A wrapped text's height is measured at the width the flex algorithm assigns it,
+    through the item's `infoV(width)` function.
+    A row flex with `cross-axis-alignment: stretch` stretches the text's line box to the line height,
+    while the text itself wraps at the solved item width.
+
+#### Flexbox numeric tests
+
+The disagreement cases from `disagree.slint`,
+drawn by Slint's software renderer at 400x600:
+
+- Stretch with minimum:
+  a 200x100 column,
+  red `min-height: 40px` and `vertical-stretch: 1`,
+  blue fixed 20,
+  Slint draws red y=0 h=80 and blue y=80 h=20.
+  Compose `FlexBox` with `direction(Column)`,
+  `alignItems(Stretch)`,
+  `fillMaxWidth()` on both and `grow(1f)` on red
+  drew the same red 200x80 and blue y=80 h=20.
+- Hidden cell:
+  three 20x20 boxes with gap 10 and the middle `visible: false`,
+  Slint draws red x=0 and blue x=60.
+  Compose `FlexBox` with a 20x20 placeholder also draws blue x=60;
+  without the placeholder Compose draws blue at x=30.
+- Wrapping line with different heights:
+  a 200x120 row,
+  wrap,
+  gap 8,
+  `alignment: start`,
+  items 80x30,
+  80x50,
+  50x20,
+  Slint's default line stretch grows the two lines by the free 42 split between them,
+  so the first line is 71 tall and the third item starts at y=79 relative to the container
+  (Slint measured green at y=259 with container y=180).
+  Compose `FlowRow` keeps lines at their tallest item and starts green at y=58.
+  Compose `FlexBox` with `wrap(Wrap)`,
+  `alignContent(Start)` starts green at y=58;
+  with `alignContent(Stretch)` and `rowGap`/`columnGap` set to 8,
+  it measured green at y=379 with container y=300,
+  which is y=79 relative to the container,
+  matching Slint's 79.
+- Right to left:
+  three 20 wide boxes in a 200 wide row with gap 10 under Compose `LayoutDirection.Rtl`
+  gave x=180,
+  150,
+  120 in Compose `FlexBox`;
+  Slint 1.19.1 draws the same file left to right at x=0,
+  30, 60.
+  Wins for reading direction must come from the device capability and layout mirroring rules below,
+  never from Compose's automatic mirroring.
+- Shrink:
+  two 150 wide items in a 200 wide row with `flex-wrap: no-wrap` have a deficit of 100.
+  Slint's flex-shrink is 1 for both with basis 150,
+  so CSS shrink reduces each by 50 to width 100,
+  100 (not by stretch);
+  Compose `FlexBox` with its default shrink 0 measured both at 150 wide,
+  so the generator must write `shrink(1f)` on each item.
+  A lone item 150 wide with min 120 in a 100 wide line shrinks to its min 120 and overflows 20,
+  whatever its stretch.
+- All-zero stretch fallback:
+  two 60 wide items with stretch 0 in a 200 wide row with a container whose every stretch is 0
+  grow by 40 each to 100,
+  100 under `alignment: stretch`.
+  Compose `FlexBox` with `grow(1f)` on both measured 100,
+  100;
+  with no grow (the container had `alignment: start`) it measured 60, 60.
+  A mixed container with one stretchy line and one all-zero line must leave the all-zero line ungrown,
+  which is the container-wide rule the generator computes when writing each child's `grow`.
+- Wrap line break uses hypothetical size:
+  a 100 wide container with item preferred 120 and max 80 and another item max 100:
+  the first item's hypothetical size is 80,
+  so both fit on one line (80 + 20),
+  not two lines from raw preferred 120.
+- Cross cap and percent:
+  a 200x50 row with a child `height: 100%` gives 50,
+  not 100;
+  an unbounded flex ignores its percent and uses the absolute constraint.
+- Column wrap overflow:
+  a 100 wide by 100 tall wrapping column with three items 60x50 does not widen past 100:
+  its columns overflow and the solver re-solves without wrapping;
+  two lines at height 50 become one column with height 150 overflow.
+- `layout-order`:
+  three 20 wide items with orders 2,
+  0,
+  1 draw at x=40,
+  0,
+  20 but TalkBack stays in declaration order.
