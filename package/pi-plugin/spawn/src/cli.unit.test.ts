@@ -132,9 +132,12 @@ function writeFakeTerminalExec(binDir: string,): string {
     fakeTerminalPath,
     [
       '#!/usr/bin/env node',
-      "import { writeFileSync } from 'node:fs';",
+      "import { renameSync, writeFileSync } from 'node:fs';",
+      // The reader takes the record as soon as it exists, so it gets its name only once it is whole.
+      `const recordPath = process.env.${FAKE_TERMINAL_RECORD_PATH_ENV};`,
+      "const unfinishedPath = recordPath + '.unfinished';",
       'writeFileSync(',
-      `  process.env.${FAKE_TERMINAL_RECORD_PATH_ENV},`,
+      '  unfinishedPath,',
       '  JSON.stringify({',
       '    argv: process.argv.slice(2),',
       '    cwd: process.cwd(),',
@@ -143,6 +146,7 @@ function writeFakeTerminalExec(binDir: string,): string {
       `    spawnId: process.env.PI_SPAWN_ID ?? '${FAKE_TERMINAL_SPAWN_ID_ABSENT}',`,
       '  }),',
       ');',
+      'renameSync(unfinishedPath, recordPath);',
       '',
     ].join('\n',),
   );

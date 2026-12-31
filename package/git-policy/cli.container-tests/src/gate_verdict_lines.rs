@@ -4,6 +4,7 @@
 //! failed or stopped test tags,
 //! error lines and the gate's own exit-status line are the lines that answer what happened in a gate.
 
+/// Import the trim of the start as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript_start as trim_start_js;
 
 /// Import `HashSet` to keep each interesting line once in linear time.

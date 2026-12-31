@@ -12,6 +12,10 @@ import {
 import { clamp, } from './format.ts';
 import { isMeasured, } from './measure.ts';
 import { objectsDirSize, } from './objects-size.ts';
+import {
+  gitRevList,
+  NO_REV_LIST,
+} from './rev-list.ts';
 import { spawnResult, } from './spawn.ts';
 
 /**
@@ -43,30 +47,34 @@ const MIN_BIAS_FACTOR = 0.25;
  
  @param clonePath - bare shallow clone directory
  
- @returns commit count, or 0 when the command fails
+ @returns commit count, or {@link NO_REV_LIST} when git failed or printed nothing
+ 
+ @example
+ ```ts
+ const count = await countCommits({ clonePath: shallow.clonePath });
+ ```
  */
-async function countCommits({ clonePath, }: { readonly clonePath: string; },): Promise<number> {
+export async function countCommits(
+  { clonePath, }: { readonly clonePath: string; },
+): Promise<number | typeof NO_REV_LIST> {
   /**
-   Captured `rev-list --count HEAD` output and exit code.
+   Captured `rev-list --count HEAD` listing, or {@link NO_REV_LIST} when git gave
+   no usable answer.
    */
-  const {
-    stdout,
-    exitCode,
-  } = await spawnResult({
-    command: 'git',
+  const stdout = await gitRevList({
+    clonePath,
     args: [
-      '-C',
-      clonePath,
-      'rev-list',
       '--count',
       'HEAD',
     ],
   },);
+  if (stdout === NO_REV_LIST)
+    return NO_REV_LIST;
   /**
-   Parsed commit count; 0 on any parse or command failure.
+   Parsed commit count; an unparseable listing leaves the count unknown.
    */
   const count = Math.trunc(Number(stdout,),);
-  return (exitCode === 0) && Number.isFinite(count,) ? count : 0;
+  return Number.isFinite(count,) ? count : NO_REV_LIST;
 }
 
 /**
@@ -179,10 +187,19 @@ export async function probeDeepen(
     return NO_DEEPEN;
   }
   /**
+   Baseline commit count; an unknown count has no marginal to measure against,
+   so the probe yields nothing rather than anchoring on a fabricated zero.
+   */
+  const baseCommits = await countCommits({ clonePath, },);
+  if (baseCommits === NO_REV_LIST) {
+    rl.debug('deepen baseline commit count not known',);
+    return NO_DEEPEN;
+  }
+  /**
    Side-effecting cursor over the deepen walk: latest commit count and bytes.
    */
   const state = {
-    commits: await countCommits({ clonePath, },),
+    commits: baseCommits,
     bytes: baseBytes,
   };
   /**
@@ -212,9 +229,14 @@ export async function probeDeepen(
       ],
     },);
     /**
-     Commit count after this deepen step.
+     Commit count after this deepen step; an unknown count stops the walk with
+     the steps already measured rather than treating it as zero.
      */
     const commits = await countCommits({ clonePath, },);
+    if (commits === NO_REV_LIST) {
+      rl.debug('deepen commit count not known after a deepen step',);
+      break;
+    }
     /**
      Object-store bytes after this deepen step.
      */

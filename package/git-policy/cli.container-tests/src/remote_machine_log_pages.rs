@@ -15,6 +15,7 @@ use crate::rented_options_javascript_text::{
 };
 /// Import the memory peak record the parsed samples yield.
 use crate::rented_options_timeline::MemoryPeak;
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// The marker printed after a log page so mvm's trailing newline strip keeps a page end.

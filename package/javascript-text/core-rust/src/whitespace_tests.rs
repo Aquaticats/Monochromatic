@@ -3,6 +3,10 @@
 //! Why:
 //!  They pin the exact set and the U+0085 and U+FEFF answers a real Node run gave.
 
+/// Import the test for a character JavaScript trims,
+/// and the trim of both ends as JavaScript does it,
+/// and the trim of the end as JavaScript does it,
+/// and the trim of the start as JavaScript does it.
 use crate::whitespace::{
     is_javascript_whitespace,
     trim_javascript,

@@ -12,6 +12,7 @@
 //! // import { compileRefusalLine, describeCompileProblem, type SidecarCompileProblem } from './native-sidecar-compile-check.ts';
 //! ```
 
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trimmed_line;
 
 /// Import the shared Pants task command builder.

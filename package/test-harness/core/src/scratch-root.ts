@@ -54,6 +54,10 @@ const SCRATCH_ROOT_VARIABLE = 'MONOCHROMATIC_TEST_SCRATCH';
 /**
  Picks where this run's fixtures live, without creating it.
 
+ It does not ask `@monochromatic-dev/fs-path-tool-folders`, although that package holds this rule for our
+ tools: many tests load this source file in a sandbox that holds only the files their target lists, and a
+ package this file loads would be missing there.
+
  @returns The override from `MONOCHROMATIC_TEST_SCRATCH` when set, else
    `monochromatic-dev/test-scratch` under `XDG_CACHE_HOME`, else under
    `.cache` in the home directory

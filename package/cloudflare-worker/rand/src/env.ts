@@ -20,16 +20,6 @@
  */
 export type WorkerEnv = unknown;
 
-/**
- Structural view of the execution context wrangler passes as the third handler
- argument; only `waitUntil` is needed, to keep the log flush alive after the
- response is returned.
- */
-export type ExecutionContextLike = {
-  /**
-   Extend the request lifetime until `promise` settles.
-   */
-  readonly waitUntil: (promise: Promise<unknown>,) => void;
-};
+export type { ExecutionContextLike, } from '@monochromatic-dev/config-r2-bucket-worker-support/ts';
 
 //endregion Types

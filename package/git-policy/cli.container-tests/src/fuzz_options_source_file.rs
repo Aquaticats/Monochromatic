@@ -10,6 +10,7 @@
 //! // import { sourceFileOfModule } from './source-file-of-module.ts';
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
 use monochromatic_javascript_text::javascript_order;
 
 /// What:

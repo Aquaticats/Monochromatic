@@ -1250,6 +1250,7 @@ files(
     sources=[
         "package/async-time/core/**",
         "package/caught-value/core/**",
+        "package/config/r2-bucket-worker-support/**",
         "package/config/rolldown/**",
         "package/config/typescript/**",
         "package/const/core/**",
@@ -2766,6 +2767,7 @@ files(
         "package/forbidden-strings/cli/**",
         "package/forbidden-strings/core/**",
         "package/fs-path/core/**",
+        "package/fs-path/tool-folders-rust/**",
         "package/jsonc-edit/core-rust/**",
         "package/linter/monochromatic-lint/**",
         "package/logger/core/**",
@@ -2804,6 +2806,7 @@ files(
         "package/forbidden-strings/cli/**",
         "package/forbidden-strings/core/**",
         "package/fs-path/core/**",
+        "package/fs-path/tool-folders-rust/**",
         "package/git-policy/cli/**",
         "package/jsonc-edit/core-rust/**",
         "package/linter/monochromatic-lint/**",
@@ -3174,6 +3177,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/fs-path/core/**",
+        "package/fs-path/tool-folders-rust/**",
         "package/jsonc-edit/core-rust/**",
         "package/logger/core/**",
         "package/mutation-test/cli-cargo-mutants/**",
@@ -3202,6 +3206,7 @@ files(
         "package/const/core/**",
         "package/container-limit/core/**",
         "package/fs-path/core/**",
+        "package/fs-path/tool-folders-rust/**",
         "package/jsonc-edit/core-rust.fuzz/**",
         "package/jsonc-edit/core-rust/**",
         "package/linter/monochromatic-lint/**",
@@ -6666,6 +6671,7 @@ files(
         "package/forbidden-strings/cli/BUILD",
         "package/forbidden-strings/core/BUILD",
         "package/fs-id/core-rust/Cargo.toml",
+        "package/fs-path/tool-folders-rust/Cargo.toml",
         "package/fs-id/core/bin/*",
         "package/fs-id/core/package.json",
         "package/fs-id/core/src/errors.ts",
@@ -7018,6 +7024,14 @@ files(
         ".github/actions/repo-tools-setup/**",
         ".github/actions/pants-setup/**",
         ".github/workflows/site-publish.yml",
+    ],
+)
+
+files(
+    name="external_inputs_package_terminal-recording_recorder",
+    sources=[
+        "package/test-harness/core-matrix/src/bin/cachyos-image.ts",
+        "package/test-harness/core-matrix/src/bin/container-image-build-if-inputs-changed.ts",
     ],
 )
 
@@ -7533,6 +7547,7 @@ adhoc_tool(
         "//package/fs-id/core:build",
         "//package/fs-id/core-rust:build",
         "//package/fs-path/core:build",
+        "//package/fs-path/tool-folders-rust:build",
         "//package/function-arity/core:build",
         "//package/fuzz/coverage-gate:build",
         "//package/fy/cli:build",
@@ -8191,6 +8206,7 @@ adhoc_tool(
         "//package/fs-id/c-library:test",
         "//package/fs-id/cli:test",
         "//package/fs-id/core-rust:test",
+        "//package/fs-path/tool-folders-rust:test",
         "//package/fy/cli-rust:test",
         "//package/git-policy/cli.fuzz:test",
         "//package/hidden-kwin-session/starting-a-program-in-a-test-rust:test",
@@ -8761,6 +8777,7 @@ adhoc_tool(
         "//package/fs-id/core:lint",
         "//package/fs-path/core:lint",
         "//package/fs-path/tool-folders:lint",
+        "//package/fs-path/tool-folders-rust:lint",
         "//package/function-arity/core:lint",
         "//package/fuzz/coverage-gate:lint",
         "//package/fy/cli-rust:lint",

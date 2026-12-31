@@ -2,7 +2,6 @@
 //!  The one turn of each worktree that the service's two slow lanes share:
 //!  a prewarm of one worktree and its relink,
 //!  trash,
-//!  snapshot ahead,
 //!  landed sweep or subvolume delete never run beside each other,
 //!  while different worktrees run beside each other.
 //! Why:

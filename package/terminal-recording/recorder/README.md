@@ -40,6 +40,11 @@ pants --no-pantsd export-codegen //package/terminal-recording/recorder:image.bui
 The image starts from the CachyOS image
 [`doc/decision/container-base-distro.md`](../../../doc/decision/container-base-distro.md) names,
 with the host CPU level passed through `CACHYOS_IMAGE`.
+Its tag is the SHA-256 digest of this checkout's `Containerfile` text and build arguments,
+so each checkout builds and uses its own image and another checkout cannot replace it.
+The recorder computes the same reference from its checkout's inputs;
+when that image is missing,
+its error names the `image.build` command that builds it.
 It carries the exact approved versions:
 
 - Node.js 26.15.1 from the official release tarball,
@@ -569,8 +574,9 @@ Inside the container:
   and `writeFile` captions are written to the recorded shell's terminal device,
   not as input to the foreground program.
 
-The cast header's `env.RECORDING_IMAGE` records the image name and its digest-qualified id,
-for example `localhost/monochromatic/terminal-recording:latest@sha256:...`.
+The cast header's `env.RECORDING_IMAGE` records the image name,
+its content-derived tag and its digest-qualified id,
+for example `localhost/monochromatic/terminal-recording:<tag>@sha256:...`.
 The cast header's `env.SHELL` and `command` name the chosen shell and its command.
 
 The recording pseudo-terminal has no terminal emulator behind it.
@@ -685,8 +691,8 @@ A match prints `match:` and exits 0;
 a difference prints `changed:` with the first differing header or session line and exits 1.
 The comparison reads the whole session's output text and the header fields,
 normalizes the wall-clock header `timestamp` to a fixed marker,
-and normalizes the image digest in `env.RECORDING_IMAGE` to a fixed marker,
-so a rebuild of the recording image on a fresh machine does not count as a
+and normalizes the image tag and digest in `env.RECORDING_IMAGE` to fixed markers,
+so a recording made with an older tag or a rebuilt image on a fresh machine does not count as a
 change while a changed image name still does.
 It then applies these declared masks to both sides:
 
@@ -734,7 +740,7 @@ the declared line orders,
 known-defect line presence,
 and still-reporting cases,
 the header timestamp,
-the rebuilt image digest,
+the rebuilt image tag and digest,
 a changed image name,
 a changed terminal size,
 a changed title and a changed exit status.
@@ -954,7 +960,7 @@ the private-data scan with planted values,
 the cast path rule,
 the environment argument boundary,
 the comparison masks and the header timestamp,
-the rebuilt image digest,
+the rebuilt image tag and digest,
 manifest validation,
 a matching replay,
 a changed first line,

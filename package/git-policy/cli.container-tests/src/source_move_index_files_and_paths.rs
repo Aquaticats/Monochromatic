@@ -11,16 +11,7 @@
 //! // import { dirname, join, relative } from 'node:path';
 //! ```
 
-/// Import the shared JavaScript UTF-16 order.
-/// What:
-///  `javascript_order` compares two strings by UTF-16 code units.
-/// Why:
-///  The source-move index lists its target names in JavaScript's sort order.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { javascriptOrder } from 'monochromatic-javascript-text';
-/// ```
+/// Import the order in which JavaScript sorts strings.
 use monochromatic_javascript_text::javascript_order as compare_utf16;
 
 /// Import the shared Node POSIX path rule.

@@ -12,6 +12,8 @@
 //! const moved = await moveAside({ commonDir, record, movedName }); // undefined when the record vanished
 //! ```
 
+/// Import the order in which JavaScript sorts strings,
+/// for a sort over names.
 use monochromatic_javascript_text::by_javascript_order as by_js_order;
 
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;

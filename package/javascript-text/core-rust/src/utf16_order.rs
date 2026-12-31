@@ -12,6 +12,7 @@
 //! left < right ? -1 : left > right ? 1 : 0; values.toSorted();
 //! ```
 
+/// Import the answer of a comparison.
 use std::cmp::Ordering;
 
 /// What:

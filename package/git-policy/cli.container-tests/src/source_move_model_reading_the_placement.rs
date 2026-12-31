@@ -13,6 +13,7 @@
 //! // import { readLayout, readPlacement, readPlacementWith, refuseRowsThatPlaceNothing } from './native-source-folder-move-reading-the-placement.ts';
 //! ```
 
+/// Import the test for a character JavaScript trims.
 use monochromatic_javascript_text::is_javascript_whitespace as is_js_whitespace;
 
 /// Import the boundary traits and layout record.

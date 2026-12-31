@@ -12,6 +12,7 @@
 //! // import { firstErrorLine, metadataArguments, recordedManifestDirectories } from './native-lock-check.ts';
 //! ```
 
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as javascript_trim;
 
 /// What:

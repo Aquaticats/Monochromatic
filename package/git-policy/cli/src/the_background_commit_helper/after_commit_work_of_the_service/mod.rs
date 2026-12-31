@@ -104,8 +104,7 @@
 //!   the worktree work a landed commit leaves:
 //!   trash,
 //!   Cargo build directories,
-//!   a removal's subvolume,
-//!   and a snapshot ahead.
+//!   and a removal's subvolume.
 //! - `the_memory_one_round_keeps.rs`:
 //!   the bytes one repository's drain holds at its peak,
 //!   and the measurement those bytes are rounded up from.
@@ -114,9 +113,6 @@
 //! - `service_work_drain_waves_of_one_kind.rs`:
 //!   the bodies a wave of one kind asks of its handler,
 //!   and the line one answer that is done writes.
-//! - `service_work_drains_a_snapshot_ahead.rs`:
-//!   the drain of the snapshots the commit service makes ahead of the next add,
-//!   as one step of a round.
 //! - `service_work_drain_deletes_subvolumes.rs`:
 //!   the drain's step that deletes the subvolumes a removal handed over
 //!   and runs the landed sweeps.
@@ -216,8 +212,7 @@ mod service_work_maintenance;
 /// The worktree work a landed commit leaves:
 /// trash,
 /// Cargo build directories,
-/// a removal's subvolume,
-/// and a snapshot ahead.
+/// and a removal's subvolume.
 pub mod service_work_worktree_upkeep;
 
 /// The service's run of one landed sweep a merge handed over,
@@ -316,10 +311,6 @@ pub mod service_work_push_environment;
 /// How one item whose kind answers with words is settled,
 /// with the line the person reads for it.
 pub mod service_work_settling_with_words;
-
-/// The drain of the snapshots the commit service makes ahead of the next add,
-/// as one step of a round.
-pub mod service_work_drains_a_snapshot_ahead;
 
 /// How one storage step of a drain runs as a job of the blocking pool,
 /// and the words a step that got no place is refused with.

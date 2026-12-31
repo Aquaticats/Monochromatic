@@ -10,6 +10,10 @@ use crate::json_string::javascript_json_string;
 use crate::math::javascript_min;
 use crate::number::parse_javascript_number;
 use crate::utf16_order::javascript_order;
+/// Import the test for a character JavaScript trims,
+/// and the trim of both ends as JavaScript does it,
+/// and the trim of the end as JavaScript does it,
+/// and the trim of the start as JavaScript does it.
 use crate::whitespace::{
     is_javascript_whitespace,
     trim_javascript,

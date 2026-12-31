@@ -136,6 +136,7 @@ use crate::release_smoke_paths::resolve_path;
 /// String(value);
 /// ```
 use crate::rented_options_javascript_text::javascript_number_to_string;
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import path types for the log folder.
 ///

@@ -12,6 +12,7 @@
 //! // process.stderr.write(JSON.stringify({ schemaVersion: 1, sequence: 0, type: 'engine-failure', ... }) + '\n');
 //! ```
 
+/// Import the quoting of a string as `JSON.stringify` does it.
 use monochromatic_javascript_text::javascript_json_string as json_string;
 
 /// The JSON string escaping a hint's text takes,

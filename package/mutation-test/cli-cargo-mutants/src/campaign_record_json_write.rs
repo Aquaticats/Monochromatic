@@ -18,6 +18,7 @@
 /// // JSON.stringify(value)
 /// ```
 use crate::campaign_record_json::JsValue;
+/// Import the writer of a string as `JSON.stringify` quotes it.
 use monochromatic_javascript_text::push_javascript_json_string as push_js_string;
 
 /// What:

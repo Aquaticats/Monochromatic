@@ -15,6 +15,7 @@
 //! const output = await nanoSpawn(gitPath, args, { cwd, env });
 //! ```
 
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript;
 use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query::{
     query_window,

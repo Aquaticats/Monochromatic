@@ -240,6 +240,7 @@ use crate::workload_amend_and_switch_repository_options::BRANCH_SWITCH_PATH;
 /// const runner = { run: (command) => process.start(command).then((r) => r.outcome) };
 /// ```
 use crate::workload_amend_and_switch_runner::WorkloadRepositoryRunner;
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the duration type for the marker wait bound.
 /// What:

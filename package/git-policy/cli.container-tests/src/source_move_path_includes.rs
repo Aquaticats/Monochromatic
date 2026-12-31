@@ -12,6 +12,7 @@
 //! // import { includeRewritesOf, bracedUseRewritesOf, superRewritesOf, changedLines } from './native-source-folder-move-includes-and-path-attributes.ts';
 //! ```
 
+/// Import the test for a character JavaScript trims.
 use monochromatic_javascript_text::is_javascript_whitespace as is_js_whitespace;
 
 /// Import the byte starts-with scanner.

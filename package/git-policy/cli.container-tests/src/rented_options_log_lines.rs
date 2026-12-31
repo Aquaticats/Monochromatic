@@ -25,6 +25,7 @@ use crate::rented_options_javascript_text::{
     is_ascii_digits,
     parse_digit_run_as_number,
 };
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:

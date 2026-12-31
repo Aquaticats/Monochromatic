@@ -36,17 +36,9 @@ use crate::the_process_tree_the_device_and_inode_of_an_open_file_and_the_sockets
     descendants_of,
     member_read,
 };
-
-/// The name of `signal` as the person knows it,
+/// The shared name of a signal number,
 /// for a line that says which signal was not sent.
-#[cfg(unix)]
-fn signal_name(signal: libc::c_int) -> &'static str {
-    return match signal {
-        libc::SIGTERM => "SIGTERM",
-        libc::SIGKILL => "SIGKILL",
-        _ => "a signal",
-    };
-}
+use crate::naming_a_signal_from_its_number::signal_name::signal_name;
 
 /// What:
 ///  The pin of a step's root,
@@ -143,7 +135,7 @@ pub(crate) fn send_to_the_root(
         tracing::warn!(tag = "childWatch", message = format!(
                 "the step {raw} was not sent {}: nothing proved which process its number named, so no number was signalled. The \
                  step is still waited for; check with `ps` whether it runs and what it waits for.",
-                signal_name(signal)
+                signal_name(signal).unwrap_or("a signal")
             )
             .as_str(),
         );
@@ -163,7 +155,7 @@ pub(crate) fn send_to_the_root(
     tracing::warn!(tag = "childWatch", message = format!(
             "the step {raw} was not sent {}: this platform gives no descriptor to name a process with, so no number is signalled. \
              Check with `ps` whether it runs and what it waits for.",
-            signal_name(signal)
+            signal_name(signal).unwrap_or("a signal")
         )
         .as_str(),
     );

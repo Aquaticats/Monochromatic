@@ -197,14 +197,6 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is asking for a snapshot of the main checkout",
     ),
     (
-        "snapshotAheadProof",
-        "it is asking for a snapshot of the main checkout",
-    ),
-    (
-        "snapshotAheadWait",
-        "it is waiting for the commit service to finish a snapshot it already started",
-    ),
-    (
         "takeSnapshot",
         "it is taking the snapshot of the main checkout",
     ),

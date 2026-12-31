@@ -7,7 +7,9 @@
 //!  a claim that ran out is queued again,
 //!  and a person may remove the worktree and put their own directory at that path meanwhile.
 //!  The tools rewrite link layouts in place,
-//!  so the directory is proved to be a registration of this repository before any of them starts,
+//!  so the directory is proved to be a registration of this repository,
+//!  or the repository's main checkout whose directory and `.git` directory are the identities the record names,
+//!  before any of them starts,
 //!  and the answer names what was left exactly as it is.
 //!  One record names one directory,
 //!  so that directory is held open:
@@ -31,9 +33,18 @@ use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_wh
     is_absent,
     registration_of_pointer,
 };
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::{
+    ObjectId,
+    identity_of,
+};
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::linux_file_and_disk_calls::reading_where_a_worktree_and_its_registration_point::worktree_registration_record::{
     RegistrationRefusal,
     read_record,
+};
+use crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::{
+    RelinkEntry,
+    RelinkProof,
 };
 use std::path::{
     Path,
@@ -42,20 +53,27 @@ use std::path::{
 
 /// What:
 ///  Why this record is not acted on now:
-/// it is no longer the directory that was proved to be the record's worktree,
-/// or that directory is no longer this repository's registration at that path.
+///  it is no longer the directory that was proved to be the record's worktree,
+///  or that directory is no longer this repository's registration at that path,
+///  or no longer the main checkout whose directory and repository identities the record names.
 /// Why:
 ///   The tools rewrite link layouts in place,
-/// so a directory this repository no longer registers there is left exactly as it is,
+/// so a directory this repository no longer registers there,
+/// or whose `.git` folder is not the repository the record names,
+/// is left exactly as it is,
 /// and one that could not be read now may be readable a moment later.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const refusal = (held, item, entry) => held.stillAt(entry.root) ? registrationOfPointer(item.gitDir, entry.root, held.pointer()).error : 'the directory was replaced';
+/// const refusal = (held, item, entry) => {
+///   if (!held.stillAt(entry.root)) return 'the directory was replaced';
+///   if (entry.proof.kind === 'main-checkout') return held.provenAsMainCheckoutOf(item.gitDir, entry.root, entry.proof.checkout, entry.proof.repository).error;
+///   return registrationOfPointer(item.gitDir, entry.root, held.pointer()).error;
+/// };
 /// ```
 pub(super) fn refusal_of_a_replaced_or_unregistered_worktree(
     item: &WorkItem,
-    entry: &crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_record::RelinkEntry,
+    entry: &RelinkEntry,
     held: &HeldWorktree,
 ) -> Option<Verdict> {
     if !held.still_at(entry.root.as_path()) {
@@ -64,23 +82,39 @@ pub(super) fn refusal_of_a_replaced_or_unregistered_worktree(
             entry.root.display()
         )));
     }
-    // The pointer is read through the descriptor the run holds, while the words name the path the record carries:
-    //  `/proc/self/fd/<descriptor>` is nothing the person typed or could look for.
-    let pointer: Vec<u8> = match read_record(
-        held.inside(".git").as_path(),
-        &entry.root.join(".git"),
-        "the worktree's pointer",
-    ) {
-        Ok(bytes) => bytes,
-        Err(refusal) => return Some(verdict_for_a_refusal(refusal)),
-    };
-    return match registration_of_pointer(
-        item.git_dir.as_path(),
-        entry.root.as_path(),
-        pointer.as_slice(),
-    ) {
-        Ok(_registration) => None,
-        Err(refusal) => Some(verdict_for_a_refusal(refusal)),
+    return match entry.proof {
+        RelinkProof::LinkedWorktree => {
+            // The pointer is read through the descriptor the run holds, while the words name the path the record carries:
+            //  `/proc/self/fd/<descriptor>` is nothing the person typed or could look for.
+            let pointer: Vec<u8> = match read_record(
+                held.inside(".git").as_path(),
+                &entry.root.join(".git"),
+                "the worktree's pointer",
+            ) {
+                Ok(bytes) => bytes,
+                Err(refusal) => return Some(verdict_for_a_refusal(refusal)),
+            };
+            match registration_of_pointer(
+                item.git_dir.as_path(),
+                entry.root.as_path(),
+                pointer.as_slice(),
+            ) {
+                Ok(_registration) => None,
+                Err(refusal) => Some(verdict_for_a_refusal(refusal)),
+            }
+        }
+        RelinkProof::MainCheckout {
+            checkout,
+            repository,
+        } => match held.proven_as_main_checkout_of(
+            item.git_dir.as_path(),
+            entry.root.as_path(),
+            checkout,
+            repository,
+        ) {
+            Ok(()) => None,
+            Err(refusal) => Some(verdict_for_a_refusal(refusal)),
+        },
     };
 }
 
@@ -132,7 +166,7 @@ pub(super) struct HeldWorktree {
     /// which keeps naming the directory it was opened on.
     directory: std::fs::File,
     /// The identity the directory had when it was opened.
-    identity: crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId,
+    identity: ObjectId,
     /// The canonical path the descriptor was opened on,
     /// which is what the tools run in and what their root variable names.
     named: PathBuf,
@@ -231,6 +265,126 @@ impl HeldWorktree {
     fn descriptor(&self) -> PathBuf {
         use std::os::unix::io::AsRawFd as _;
         return PathBuf::from(format!("/proc/self/fd/{}", self.directory.as_raw_fd()));
+    }
+
+    /// What:
+    ///  Prove the held directory is still the main checkout whose repository identities the record names.
+    /// Why:
+    ///   The record outlives the merge that wrote it,
+    ///  so a replacement directory at the checkout's path,
+    ///  or a `.git` that is gone or another directory,
+    ///  must be refused before any tool starts;
+    ///  comparing the held directory and its `.git` folder with the identities the merge recorded catches a replacement
+    ///  even when it happened before this service opened the record,
+    ///  and the repository path is read again so a record whose repository moved is refused too.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const same = held.identity === checkout && identityOf(openAt(held.dir, '.git')) === repository && realpath(item.gitDir) === join(held.named, '.git') && identityOf(openRoot(realpath(item.gitDir))) === repository;
+    /// ```
+    pub(super) fn proven_as_main_checkout_of(
+        &self,
+        repository: &Path,
+        root: &Path,
+        checkout_identity: ObjectId,
+        repository_identity: ObjectId,
+    ) -> Result<(), RegistrationRefusal> {
+        if self.identity != checkout_identity {
+            return Err(RegistrationRefusal::NotThisRepository(format!(
+                "{} is no longer the directory the relink record named",
+                root.display()
+            )));
+        }
+        let git_directory: std::fs::File = match crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_directory_at(
+            &self.directory,
+            std::ffi::OsStr::new(".git"),
+        ) {
+            Ok(opened) => opened,
+            Err(error)
+                if is_absent(&error) || error.kind() == std::io::ErrorKind::InvalidInput =>
+            {
+                return Err(RegistrationRefusal::NotThisRepository(format!(
+                    "{} is no main checkout of {} ({error})",
+                    root.display(),
+                    repository.display()
+                )));
+            }
+            Err(error) => {
+                return Err(RegistrationRefusal::Undecided(format!(
+                    "the .git directory of {} cannot be opened ({error})",
+                    root.display()
+                )));
+            }
+        };
+        let held_git_identity: ObjectId = match identity_of(&git_directory) {
+            Ok(identity) => identity,
+            Err(error) => {
+                return Err(RegistrationRefusal::Undecided(format!(
+                    "the .git directory of {} cannot be examined ({error})",
+                    root.display()
+                )));
+            }
+        };
+        if held_git_identity != repository_identity {
+            return Err(RegistrationRefusal::NotThisRepository(format!(
+                "the .git directory of {} is not the repository the relink record named",
+                root.display()
+            )));
+        }
+        let named_repository: PathBuf = match std::fs::canonicalize(repository) {
+            Ok(resolved) => resolved,
+            Err(error) if is_absent(&error) => {
+                return Err(RegistrationRefusal::NotThisRepository(format!(
+                    "the repository {} of the relink record does not exist ({error})",
+                    repository.display()
+                )));
+            }
+            Err(error) => {
+                return Err(RegistrationRefusal::Undecided(format!(
+                    "the repository {} of the relink record cannot be resolved ({error})",
+                    repository.display()
+                )));
+            }
+        };
+        let expected_repository: PathBuf = self.named.join(".git");
+        if named_repository.as_path() != expected_repository.as_path() {
+            return Err(RegistrationRefusal::NotThisRepository(format!(
+                "{} is not the main checkout of the repository {} the relink record named",
+                root.display(),
+                named_repository.display()
+            )));
+        }
+        let opened_repository: std::fs::File = match open_root(named_repository.as_path()) {
+            Ok(opened) => opened,
+            Err(error) if is_absent(&error) || error.kind() == std::io::ErrorKind::InvalidInput => {
+                return Err(RegistrationRefusal::NotThisRepository(format!(
+                    "the repository {} of the relink record is no directory ({error})",
+                    named_repository.display()
+                )));
+            }
+            Err(error) => {
+                return Err(RegistrationRefusal::Undecided(format!(
+                    "the repository {} of the relink record cannot be opened ({error})",
+                    named_repository.display()
+                )));
+            }
+        };
+        let current_repository_identity: ObjectId = match identity_of(&opened_repository) {
+            Ok(identity) => identity,
+            Err(error) => {
+                return Err(RegistrationRefusal::Undecided(format!(
+                    "the repository {} of the relink record cannot be examined ({error})",
+                    named_repository.display()
+                )));
+            }
+        };
+        if current_repository_identity != repository_identity {
+            return Err(RegistrationRefusal::NotThisRepository(format!(
+                "the repository {} of the relink record is no longer the directory it named",
+                named_repository.display()
+            )));
+        }
+        return Ok(());
     }
 
     /// What:

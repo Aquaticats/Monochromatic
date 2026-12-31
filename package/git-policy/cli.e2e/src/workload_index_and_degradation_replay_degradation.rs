@@ -207,6 +207,7 @@ use crate::seeded_random_number_text::javascript_number_to_string;
 /// import { synthesizeText } from './content-fixture';
 /// ```
 use crate::trace_replay_content::synthesize_text;
+/// Import the trim of both ends as JavaScript does it.
 use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import the ordered environment and duration types.
 /// What:

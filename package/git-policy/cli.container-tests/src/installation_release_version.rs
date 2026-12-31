@@ -12,6 +12,7 @@
 //! // import { wrapperToolName, rootModesFirstRelease, compareReleases, ... } from './native-install-steps-the-release-version.ts';
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
 use monochromatic_javascript_text::javascript_order as compare_utf16_text;
 
 /// Import the shared refusal type the captured TypeScript throws for a malformed release.

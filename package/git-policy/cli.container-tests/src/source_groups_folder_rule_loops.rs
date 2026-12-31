@@ -11,6 +11,7 @@
 //! // import { loopsOf, loopLinesOf } from './native-folder-rule-tree.ts';
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
 use monochromatic_javascript_text::javascript_order as compare_code_units;
 
 /// Import the use line record.

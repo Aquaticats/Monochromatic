@@ -27,7 +27,8 @@ use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_revie
 use std::path::PathBuf;
 
 /// The kinds of work the service runs itself:
-/// the push and every slow kind.
+/// the push and every slow kind,
+/// with the retired `snapshot-ahead` kind still claimed so an old record ends as upkeep.
 pub const SERVICE_KINDS: &[WorkKind] = &[
     WorkKind::Push,
     WorkKind::Maintenance,
@@ -59,12 +60,10 @@ pub const PUSH_KINDS: &[WorkKind] = &[WorkKind::Push];
 /// the relink of a new worktree's copied package state,
 /// the delete of a removed worktree's subvolume,
 /// the emptying of a trash,
-/// the snapshot made ahead of an add,
+/// the retired snapshot ahead of an add that an earlier release queued,
 /// and the shadow review.
 /// Why:
 ///   No command waits for these steps to end:
-/// a person's add that wrote a snapshot ahead looks for one and makes its own when none is ready in time
-/// (`extra_working_folders_for_one_project/the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over/worktree_snapshot_ahead.rs`),
 /// and the whole of `2026-11-10` shows that a step of these kinds that ran for minutes held every push of
 /// `refs/heads/main` of the round it ran in
 /// (`doc/planning/git-policy-cli-push-jams-2026-11-10.md`).
