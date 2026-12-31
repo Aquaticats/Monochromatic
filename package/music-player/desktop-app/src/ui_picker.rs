@@ -107,8 +107,9 @@ struct Order {
     names: Arc<Vec<String>>,
     /// Measures the names.
     widths: widths::NameWidths,
-    /// The width and heading height to break the lines at ahead of the pane asking.
-    lines_at: Option<(f32, f32)>,
+    /// The width,
+    /// heading height and name height to break the lines at ahead of the pane asking.
+    lines_at: Option<(f32, f32, f32)>,
 }
 
 /// A finished build.
@@ -138,12 +139,12 @@ fn make(mut order: Order) -> Made {
     };
     let data = PickerData::build(&pages, &mut order.widths);
     let mut lines: Option<Arc<flow::Flow>> = None;
-    if let Some((line_width, heading_height)) = order.lines_at {
+    if let Some((line_width, heading_height, name_height)) = order.lines_at {
         let rows = flow::Rows {
             widths: &data.widths,
             rows: &data.rows,
         };
-        lines = Some(Arc::new(flow::Flow::new(rows, line_width, heading_height)));
+        lines = Some(Arc::new(flow::Flow::new(rows, line_width, heading_height, name_height)));
     }
     tracing::debug!(
         rows = data.rows.len(),
@@ -247,8 +248,11 @@ fn build(
         install(app, make(order), wanted);
         return;
     }
+    let name_height: f32 = (f32::from_bits(wanted.size) * 1.5).max(48.0);
     let ahead = Order {
-        lines_at: drawn::last_asked(),
+        lines_at: drawn::last_asked().map(|(line_width, heading_height, _name_height)| {
+            return (line_width, heading_height, name_height);
+        }),
         ..order
     };
     let (send, receive) = channel::<Made>();
@@ -324,11 +328,12 @@ pub(crate) fn time_the_build(
     let state = read_screen();
     let saved: f32 = f32::from(state.text_sizes.get(TextElement::FolderName));
     let scaled: f32 = crate::ui_text_scale::scaled_px_at_factor(saved);
+    let name_height: f32 = (scaled * 1.5).max(48.0);
     let order = Order {
         pages: Some(Arc::clone(&state.page_index)),
         names: Arc::clone(&state.names),
         widths: widths::NameWidths::new(scaled),
-        lines_at: Some((line_width, 38.0)),
+        lines_at: Some((line_width, 38.0, name_height)),
     };
     drop(state);
     let started = std::time::Instant::now();
@@ -341,7 +346,7 @@ pub(crate) fn time_the_build(
             rows: &data.rows,
         };
         let pass = std::time::Instant::now();
-        let lines = std::hint::black_box(flow::Flow::new(rows, *width, 38.0));
+        let lines = std::hint::black_box(flow::Flow::new(rows, *width, 38.0, name_height));
         passes.push(pass.elapsed());
         drop(lines);
     }

@@ -33,7 +33,6 @@ use super::data::PickerData;
 /// The lines of the list.
 use super::flow::{
     Flow,
-    NAME_HEIGHT,
     Rows,
 };
 
@@ -73,15 +72,17 @@ fn rows_of(data: &PickerData) -> Rows<'_> {
 fn lines(
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
 ) -> (Arc<PickerData>, Arc<Flow>) {
     let mut drawn = drawn_cell().borrow_mut();
     if let Some(held) = &drawn.flow
         && held.line_width == line_width
         && held.heading_height == heading_height
+        && held.name_height == name_height
     {
         return (Arc::clone(&drawn.data), Arc::clone(held));
     }
-    let made: Arc<Flow> = Arc::new(Flow::new(rows_of(&drawn.data), line_width, heading_height));
+    let made: Arc<Flow> = Arc::new(Flow::new(rows_of(&drawn.data), line_width, heading_height, name_height));
     drawn.flow = Some(Arc::clone(&made));
     return (Arc::clone(&drawn.data), made);
 }
@@ -99,21 +100,23 @@ pub(crate) fn hold(
     return (old_data, old_flow);
 }
 
-/// The width and heading height the pane last asked at,
+/// The width,
+/// heading height and name height the pane last asked at,
 /// for breaking the next list's lines ahead.
-pub(crate) fn last_asked() -> Option<(f32, f32)> {
+pub(crate) fn last_asked() -> Option<(f32, f32, f32)> {
     let drawn = drawn_cell().borrow();
     let flow: &Arc<Flow> = drawn.flow.as_ref()?;
-    return Some((flow.line_width, flow.heading_height));
+    return Some((flow.line_width, flow.heading_height, flow.name_height));
 }
 
 /// Height of the whole content.
 fn content_height(
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
 ) -> f32 {
-    let (_data, flow) = lines(line_width, heading_height);
+    let (_data, flow) = lines(line_width, heading_height, name_height);
     return flow.height() + BOTTOM_INSET;
 }
 
@@ -126,8 +129,8 @@ fn built_rows(
     view: f32,
 ) -> std::ops::Range<usize> {
     return flow.rows_between(
-        scroll - NAME_HEIGHT,
-        scroll + view + NAME_HEIGHT,
+        scroll - flow.name_height,
+        scroll + view + flow.name_height,
         data.rows.len(),
     );
 }
@@ -138,9 +141,10 @@ fn built_count(
     view: f32,
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
 ) -> i32 {
-    let (data, flow) = lines(line_width, heading_height);
+    let (data, flow) = lines(line_width, heading_height, name_height);
     return i32::try_from(built_rows(&data, &flow, scroll, view).len()).unwrap_or(i32::MAX);
 }
 
@@ -151,9 +155,10 @@ fn built(
     view: f32,
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
 ) -> FolderName {
-    let (data, flow) = lines(line_width, heading_height);
+    let (data, flow) = lines(line_width, heading_height, name_height);
     let row: usize =
         built_rows(&data, &flow, scroll, view).start + usize::try_from(slot).unwrap_or(0);
     let Some(name) = data.rows.get(row) else {
@@ -199,9 +204,10 @@ fn name_top(
     name: SharedString,
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
 ) -> f32 {
-    let (data, flow) = lines(line_width, heading_height);
+    let (data, flow) = lines(line_width, heading_height, name_height);
     let Some(row) = row_of_name(&data, &name) else {
         return -1.0;
     };
@@ -214,9 +220,10 @@ fn heading_top(
     key: SharedString,
     line_width: f32,
     heading_height: f32,
+    name_height: f32,
     _generation: i32,
 ) -> f32 {
-    let (data, flow) = lines(line_width, heading_height);
+    let (data, flow) = lines(line_width, heading_height, name_height);
     let Some(row) = data.heading_row(&key) else {
         return -1.0;
     };
