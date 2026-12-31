@@ -633,7 +633,7 @@ await describe({
           },
         },),
         it({
-          name: 'refuses an IPv6 rule list with a rule it does not understand, naming what it met and changing nothing',
+          name: 'leaves an IPv6 rule list with a rule it does not understand alone, naming what it met',
           fn: async function refusesPolicy() {
             const firewall = firewallOf({
               device: 'wlan0',
@@ -661,6 +661,37 @@ await describe({
             expect(refused[0],).toContain('from 2001:db8::/64 lookup 17',);
             expect(editedAnything(firewall.commands,),).toBe(false,);
             expect(firewall.policyRules(),).toEqual(before,);
+          },
+        },),
+        it({
+          name: 'repairs IVPN\'s chains also when the IPv6 rule list holds a rule it does not understand',
+          fn: async function repairsBesideStranger() {
+            const firewall = firewallOf({
+              device: '1',
+              blocked: false,
+              ipv4Blocked: false,
+            },);
+            const before = [
+              LOCAL_RULE,
+              '32760:\tfrom 2001:db8::/64 lookup 17',
+              MARK_RULE,
+              MAIN_RULE,
+            ];
+            firewall.setPolicyRules(before,);
+            await runPass({
+              machine: firewall.machine,
+              checkOnly: false,
+            },);
+            expect(firewall.chainText(NAT_CHAIN,),).toEqual([
+              masqueradeRule({ device: 'wlan0', },).join(' ',),
+            ],);
+            expect(firewall.policyRules(),).toEqual(before,);
+            const warned = linesAt({
+              lines: firewall.lines,
+              level: 'warn',
+            },);
+            expect(warned,).toHaveLength(1,);
+            expect(warned[0],).toContain('from 2001:db8::/64 lookup 17',);
           },
         },),
         it({

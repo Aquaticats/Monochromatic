@@ -308,5 +308,6 @@ and that rule stands in front of IVPN's mark rule,
 this package removes its own rule and leaves IVPN's in place;
 if IVPN's rule stands behind this package's rule,
 this package leaves both.
-The pass refuses a policy rule list holding a line it does not understand,
-with one journal line naming what it met.
+A policy rule list holding a line this package does not understand is left as it is,
+with one journal line naming what it met;
+IVPN's chains are repaired all the same.

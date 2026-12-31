@@ -131,8 +131,9 @@ it removes its own rule instead.
  A rule list holding a line outside the kernel's local,
  main and default rules,
  IVPN's mark rule,
- WireGuard's IPv6 rule and a main-table suppression rule is refused,
+ WireGuard's IPv6 rule and a main-table suppression rule is left as it is,
  and its journal line names the rule it met.
+ IVPN's chains are repaired all the same.
 - Any IPv4 rule.
  It reads the IPv4 chains only as the client's own statement of what the same build meant.
 - A chain it does not recognise.
@@ -453,7 +454,10 @@ and switching the split tunnel off takes the rule back while leaving another wri
  the default route and the IPv6 policy rule list.
 - `src/policy-rules.ts`:
   what the IPv6 policy rule list says about IVPN's mark rule and this package's suppression rule,
- or the refusal that ends a pass.
+ or the sentence that leaves those rules alone.
+- `src/policy-rule-step.ts`:
+  the add,
+  move or delete of this package's policy rule.
 - `src/assess.ts`:
   what IVPN's chains say,
  or the refusal that ends a pass.

@@ -123,7 +123,6 @@ export const SUPPRESSION_RULE = 'from all lookup main suppress_prefixlength 0';
  */
 export const OUR_RULE_PROTOCOL = '202';
 
-
 /**
  The match IVPN's script uses for the split tunnel's cgroup (`splittun.sh:28`), the word that introduces a
  match module, and the flag carrying the classid. The classid itself is never assumed: it is read from the

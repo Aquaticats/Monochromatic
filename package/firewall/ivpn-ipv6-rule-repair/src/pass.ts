@@ -35,10 +35,10 @@ import {
   MILLISECONDS_PER_SECOND,
 } from './limit.ts';
 import * as policyRules from './policy-rules.ts';
+import { policyStep, } from './policy-rule-step.ts';
 import {
   type Edit,
   nextStep,
-  policyStep,
   type Planned,
   type Step,
 } from './step.ts';
@@ -326,17 +326,10 @@ export async function runRound({
    */
   const snapshot: Snapshot = await readSnapshot({ machine, },);
   /**
-   What the IPv6 policy rule list says, or the refusal that ends the pass.
+   What the IPv6 policy rule list says, or the sentence that leaves those rules alone. A rule this package does
+   not know stops only the policy rule step: the chains keep the VPN's protection and are repaired all the same.
    */
   const policy = policyRules.assessPolicyRules({ lines: snapshot.rules, },);
-  if ((typeof policy) === 'string') {
-    writeLine({
-      machine,
-      level: LEVEL_WARN,
-      text: policy,
-    },);
-    return EXIT_OK;
-  }
   /**
    What IVPN's chains say about themselves.
    */
@@ -367,7 +360,7 @@ export async function runRound({
    The policy rule step this round would take.
    */
   const policyStepAt = policyStep({
-    ...policy,
+    policy,
     splitTunnelOn: assessment.kind === 'known',
   },);
   /**
@@ -375,6 +368,13 @@ export async function runRound({
    */
   const step = chainStep.kind === 'edit' ? chainStep : policyStepAt.kind === 'edit' ? policyStepAt : chainStep;
   if (step.kind === 'done') {
+    if ((typeof policy) === 'string') {
+      writeLine({
+        machine,
+        level: LEVEL_WARN,
+        text: policy,
+      },);
+    }
     writeLine({
       machine,
       level: carried.repairs

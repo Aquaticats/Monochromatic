@@ -1,5 +1,5 @@
 // What the IPv6 policy rule list says about IVPN's mark rule and the one main-table suppression rule this
-// package owns, and the refusal that ends a pass when the list holds a rule this package does not know.
+// package owns, and the refusal that leaves these rules alone when the list holds one this package does not know.
 
 import * as found from './found.ts';
 import * as limit from './limit.ts';
@@ -14,16 +14,33 @@ export type PolicyState = Readonly<{
 }>;
 
 /**
- The policy rules this package understands. Any other line refuses the pass, naming the line it met.
+ The policy rules this package understands. Any other line leaves the policy rules as they are, naming the line met.
  */
-const KNOWN_POLICY_RULES = new Set(`from all lookup local|from all lookup main|from all lookup default|${limit.IVPN_MARK_RULE}|not from all fwmark 0xca6c lookup 51820`.split('|',),);
+const KNOWN_POLICY_RULES: ReadonlySet<string> = new Set([
+  'from all lookup local',
+  'from all lookup main',
+  'from all lookup default',
+  limit.IVPN_MARK_RULE,
+  `not from all fwmark ${limit.SPLITTUN_MARK} lookup 51820`,
+],);
+
+/**
+ The sentence that leaves the policy rules alone.
+
+ @param line - the rule this package does not know
+
+ @returns the sentence, naming the rule
+ */
+function unknownRule(line: string,): string {
+  return `refused: ip -6 rule show holds "${line}" where this package knows only the kernel's local, main and default rules, IVPN's mark rule, WireGuard's rule and a main-table suppression rule; the IPv6 policy rules were left as they are.`;
+}
 
 /**
  Reads the IPv6 policy rule list.
 
  @param lines - the lines `ip -6 rule show` printed
 
- @returns what the list says, or the refusal sentence that ends the pass
+ @returns what the list says, or the sentence that leaves the policy rules alone
 
  @example
  ```ts
@@ -63,7 +80,7 @@ export function assessPolicyRules({ lines, }: Readonly<{ lines: readonly string[
     const priority = Number(priorityText,);
     if ((colon <= 0) || (priorityText === '')
       || (!Number.isInteger(priority,))
-      || (priority < 0)) return `refused: ip -6 rule show holds "${line}" where this package knows only the kernel's local, main and default rules, IVPN's mark rule, WireGuard's rule and a main-table suppression rule; nothing was changed.`;
+      || (priority < 0)) return unknownRule(line,);
     /**
      The rule's words, after its preference and colon.
      */
@@ -97,7 +114,7 @@ export function assessPolicyRules({ lines, }: Readonly<{ lines: readonly string[
         continue;
       }
     }
-    return `refused: ip -6 rule show holds "${line}" where this package knows only the kernel's local, main and default rules, IVPN's mark rule, WireGuard's rule and a main-table suppression rule; nothing was changed.`;
+    return unknownRule(line,);
   }
   /**
    IVPN's mark rule, when the list held one.
