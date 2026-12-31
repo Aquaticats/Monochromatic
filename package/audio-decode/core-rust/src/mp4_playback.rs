@@ -53,7 +53,9 @@ impl Decoder {
         return Ok(match info.codec {
             Codec::Pcm(layout) => Self::Pcm(layout),
             Codec::Flac(stream) => Self::Flac(stream),
-            Codec::MpegAudio => Self::MpegAudio(Box::new(mp3::PacketDecoder::new(info.rate, info.channels)?)),
+            Codec::MpegAudio => {
+                Self::MpegAudio(Box::new(mp3::PacketDecoder::new(info.rate, info.channels)?))
+            }
             Codec::Opus => Self::Opus(Box::new(
                 opus::Decoder::from_stream(info.channels as u8, info.gain_q8)
                     .map_err(opus_error)?,

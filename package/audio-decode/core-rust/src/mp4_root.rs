@@ -84,7 +84,7 @@ pub fn header<R: Read + Seek>(
 /// At a complete top-level box boundary the remaining bytes may be a tag.
 /// Ask the shared tag reader only after the ordinary box parser rejects them.
 /// Nested boxes and required media payloads retain their strict bounds.
-pub(super) fn next_box<R: Read + Seek>(
+pub fn next_box<R: Read + Seek>(
     input: &mut R,
     at: u64,
     limit: &mut u64,

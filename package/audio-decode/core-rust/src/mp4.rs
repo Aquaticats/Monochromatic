@@ -44,6 +44,7 @@ pub use locations::{
 pub use root::{
     Header,
     header,
+    next_box as top_level_box,
 };
 pub use sound::Pcm;
 use track::rate;
