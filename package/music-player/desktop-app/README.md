@@ -3305,6 +3305,35 @@ the small ones too.
 The player keeps Slint's preference at "no preference" ([`src/system_motion.rs`](src/system_motion.rs)),
 so lists also glide after a flick on Windows as they do on Linux and macOS.
 
+## System text size
+
+[`src/system_text_scale.rs`](src/system_text_scale.rs) answers the system's text size as one factor
+and tells the caller of its next change.
+On Linux [`src/system_text_scale_from_the_linux_portal.rs`](src/system_text_scale_from_the_linux_portal.rs)
+reads the desktop settings portal and always multiplies both settings:
+
+- GNOME's `org.gnome.desktop.interface` `text-scaling-factor`.
+- KDE's General font size (`org.kde.kdeglobals.General` `font`),
+  divided by its default of 10 pt.
+  The owner chose this on 2026-12-31:
+  "Count KDE's font size" and
+  "Font 10 = 100%,
+  12 = 120%,
+  15 = 150%.
+  The player grows like the other KDE apps."
+
+Both are read because KDE answers GNOME's key with 1,
+and the two factors multiply.
+A missing setting,
+no portal,
+or a KDE font size that is missing,
+zero or nonsense counts as 100%.
+Every factor stays inside the 0.25 to 5 font scale Android's SettingsProvider accepts,
+so a decimal,
+zero or huge KDE font size never reaches Google's table out of bounds.
+Windows and macOS stay at 100% for now.
+Each answer logs its `factor` and the setting it came from.
+
 ## How the heading fits
 
 The folder and title share the width between the clock edges.
