@@ -156,22 +156,26 @@ const projectLicenses: NoticeSection = {
 const extraNotices: NoticeSection[] = [];
 
 /**
- The Rust decoder is a private workspace crate, so cargo-about omits the FFmpeg
- source notices and the Ogg reader's original permission grant.
+ Local FFmpeg and AAC sources need explicit attribution.
+ Cargo-about groups matching BSD texts and can omit the Opus authors.
  */
 const decoderDirectory = join(repository, 'package', 'audio-decode', 'core-rust',);
 /**
  Source and licence evidence shared by both products.
  */
-const [decoderSources, oggPermission,] = await Promise.all([
+const [decoderSources, oggPermission, aacPermission, opusPermission,] = await Promise.all([
   readTextFile({ path: join(decoderDirectory, 'NOTICE.md',), },),
   readTextFile({ path: join(decoderDirectory, 'LICENSES', 'oggdec-MIT.txt',), },),
+  readTextFile({ path: join(decoderDirectory, 'LICENSES', 'aac-decoder-MIT.txt',), },),
+  readTextFile({ path: join(decoderDirectory, 'LICENSES', 'opus1-BSD-3-Clause.txt',), },),
 ],);
 extraNotices.push({
   heading: 'Audio decoding',
   entries: [
     { text: decoderSources, },
     { heading: 'Ogg bitstream support', text: oggPermission, },
+    { heading: 'AAC decoder and synthesis filter bank', text: aacPermission, },
+    { heading: 'Opus decoder and original authors', text: opusPermission, },
   ],
 },);
 if (options.product === 'desktop') {

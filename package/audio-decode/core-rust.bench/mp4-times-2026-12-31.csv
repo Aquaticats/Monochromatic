@@ -1,0 +1,185 @@
+device,fixture,task,phase,rounds,median_ratio,control_spread,paired_min,paired_max,control_min,control_max
+Ryzen 9 7950X,tone-opus.mp4,packets,first,9,0.114,1.001,0.106,0.121,0.988,1.071
+Ryzen 9 7950X,tone-opus.mp4,decoded,first,9,0.812,1.011,0.761,0.865,0.872,1.072
+Ryzen 9 7950X,tone-opus.mp4,packets,whole,9,0.132,1.002,0.131,0.142,0.980,1.020
+Ryzen 9 7950X,tone-opus.mp4,decoded,whole,9,0.803,1.018,0.685,0.878,0.860,1.269
+Ryzen 9 7950X,tone-short-2.5.mp4,packets,first,9,0.147,1.002,0.138,0.154,0.979,1.022
+Ryzen 9 7950X,tone-short-2.5.mp4,decoded,first,9,0.663,1.001,0.653,0.681,0.986,1.014
+Ryzen 9 7950X,tone-short-2.5.mp4,packets,whole,9,0.191,1.005,0.174,0.209,0.969,1.482
+Ryzen 9 7950X,tone-short-2.5.mp4,decoded,whole,9,0.904,1.005,0.873,0.911,0.961,1.087
+Ryzen 9 7950X,tone.aac.m4a,packets,first,9,0.119,1.007,0.120,0.150,0.978,1.033
+Ryzen 9 7950X,tone.aac.m4a,decoded,first,9,0.966,1.007,0.597,0.992,0.436,1.146
+Ryzen 9 7950X,tone.aac.m4a,packets,whole,9,0.144,1.011,0.135,0.210,0.932,1.208
+Ryzen 9 7950X,tone.aac.m4a,decoded,whole,9,0.929,1.018,0.880,0.990,0.931,1.152
+Ryzen 9 7950X,tone-cover.m4a,packets,first,9,0.130,1.024,0.108,0.141,0.817,1.011
+Ryzen 9 7950X,tone-cover.m4a,decoded,first,9,0.968,1.009,0.923,1.030,0.893,1.063
+Ryzen 9 7950X,tone-cover.m4a,packets,whole,9,0.139,1.045,0.118,0.179,0.843,1.361
+Ryzen 9 7950X,tone-cover.m4a,decoded,whole,9,0.946,1.042,0.911,1.148,0.967,1.135
+Ryzen 9 7950X,seek.aac.m4a,packets,first,9,0.132,1.024,0.124,0.371,0.936,1.135
+Ryzen 9 7950X,seek.aac.m4a,decoded,first,9,0.987,1.005,0.962,1.058,0.956,1.036
+Ryzen 9 7950X,seek.aac.m4a,packets,whole,9,0.163,1.007,0.163,0.167,0.992,1.017
+Ryzen 9 7950X,seek.aac.m4a,decoded,whole,9,0.955,1.007,0.884,1.107,0.942,1.103
+Ryzen 9 7950X,tone.alac.m4a,packets,first,9,0.103,1.002,0.097,0.113,0.927,1.045
+Ryzen 9 7950X,tone.alac.m4a,decoded,first,9,0.918,1.000,0.779,1.020,0.880,1.038
+Ryzen 9 7950X,tone.alac.m4a,packets,whole,9,0.115,1.005,0.108,0.121,0.951,1.041
+Ryzen 9 7950X,tone.alac.m4a,decoded,whole,9,0.979,1.004,0.823,0.992,0.814,1.040
+Ryzen 9 7950X,seek.alac.m4a,packets,first,9,0.100,1.000,0.099,0.100,0.991,1.018
+Ryzen 9 7950X,seek.alac.m4a,decoded,first,9,0.952,1.016,0.873,1.053,0.806,1.053
+Ryzen 9 7950X,seek.alac.m4a,packets,whole,9,0.192,1.001,0.187,0.199,1.000,1.000
+Ryzen 9 7950X,seek.alac.m4a,decoded,whole,9,0.989,1.003,0.969,1.020,0.957,1.033
+Ryzen 9 7950X,tone.he-aac.m4a,packets,first,9,0.126,1.001,0.118,0.141,0.968,1.011
+Ryzen 9 7950X,tone.he-aac.m4a,decoded,first,9,0.532,1.021,0.477,0.560,0.959,1.203
+Ryzen 9 7950X,tone.he-aac.m4a,packets,whole,9,0.171,1.003,0.164,0.181,0.986,1.015
+Ryzen 9 7950X,tone.he-aac.m4a,decoded,whole,9,0.544,1.004,0.533,0.557,0.989,1.024
+Ryzen 9 7950X,ticks.he-aac-v2.m4a,packets,first,9,0.131,1.007,0.132,0.145,1.000,1.024
+Ryzen 9 7950X,ticks.he-aac-v2.m4a,decoded,first,9,0.480,1.001,0.459,0.616,0.815,1.034
+Ryzen 9 7950X,ticks.he-aac-v2.m4a,packets,whole,9,0.178,1.057,0.145,0.410,0.762,1.023
+Ryzen 9 7950X,ticks.he-aac-v2.m4a,decoded,whole,9,0.525,1.001,0.499,0.539,0.982,1.029
+Apple M1,tone-opus.mp4,packets,first,9,0.168,1.067,0.162,0.174,0.925,1.062
+Apple M1,tone-opus.mp4,decoded,first,9,0.741,1.001,0.734,0.747,0.936,1.003
+Apple M1,tone-opus.mp4,packets,whole,9,0.159,1.005,0.158,0.167,1.000,1.018
+Apple M1,tone-opus.mp4,decoded,whole,9,0.641,1.002,0.638,0.643,0.991,1.004
+Apple M1,tone-short-2.5.mp4,packets,first,9,0.217,1.001,0.217,0.225,0.957,1.011
+Apple M1,tone-short-2.5.mp4,decoded,first,9,0.660,1.002,0.655,0.665,0.988,1.000
+Apple M1,tone-short-2.5.mp4,packets,whole,9,0.184,1.001,0.183,0.184,1.000,1.007
+Apple M1,tone-short-2.5.mp4,decoded,whole,9,0.712,1.000,0.709,0.713,0.992,1.001
+Apple M1,tone.aac.m4a,packets,first,9,0.154,1.000,0.154,0.161,0.989,1.021
+Apple M1,tone.aac.m4a,decoded,first,9,0.973,1.000,0.972,0.975,0.997,1.002
+Apple M1,tone.aac.m4a,packets,whole,9,0.176,1.001,0.172,0.180,0.992,1.008
+Apple M1,tone.aac.m4a,decoded,whole,9,0.979,1.001,0.907,0.981,0.989,1.002
+Apple M1,tone-cover.m4a,packets,first,9,0.163,1.000,0.166,0.169,1.000,1.011
+Apple M1,tone-cover.m4a,decoded,first,9,0.974,1.000,0.973,0.975,0.997,1.003
+Apple M1,tone-cover.m4a,packets,whole,9,0.175,1.001,0.171,0.180,0.992,1.008
+Apple M1,tone-cover.m4a,decoded,whole,9,0.979,1.000,0.967,0.980,0.981,1.002
+Apple M1,seek.aac.m4a,packets,first,9,0.194,1.001,0.195,0.198,0.988,1.000
+Apple M1,seek.aac.m4a,decoded,first,9,0.975,1.000,0.972,0.976,0.998,1.002
+Apple M1,seek.aac.m4a,packets,whole,9,0.193,1.002,0.191,0.194,0.979,1.007
+Apple M1,seek.aac.m4a,decoded,whole,9,0.984,1.001,0.982,1.003,0.998,1.002
+Apple M1,tone.alac.m4a,packets,first,9,0.164,1.003,0.167,0.169,0.988,1.012
+Apple M1,tone.alac.m4a,decoded,first,9,0.968,1.001,0.966,0.970,0.999,1.003
+Apple M1,tone.alac.m4a,packets,whole,9,0.189,1.001,0.189,0.191,0.989,1.011
+Apple M1,tone.alac.m4a,decoded,whole,9,0.988,1.001,0.981,0.989,0.988,1.002
+Apple M1,seek.alac.m4a,packets,first,9,0.149,1.002,0.147,0.148,0.991,1.000
+Apple M1,seek.alac.m4a,decoded,first,9,0.951,1.000,0.950,0.954,0.998,1.003
+Apple M1,seek.alac.m4a,packets,whole,9,0.214,1.001,0.211,0.219,0.991,1.009
+Apple M1,seek.alac.m4a,decoded,whole,9,0.987,1.001,0.982,0.988,0.999,1.009
+Apple M1,tone.he-aac.m4a,packets,first,9,0.192,1.000,0.192,0.194,0.989,1.011
+Apple M1,tone.he-aac.m4a,decoded,first,9,0.579,1.000,0.578,0.580,0.994,1.001
+Apple M1,tone.he-aac.m4a,packets,whole,9,0.185,1.000,0.183,0.184,0.994,1.006
+Apple M1,tone.he-aac.m4a,decoded,whole,9,0.587,1.000,0.586,0.588,0.998,1.002
+Apple M1,ticks.he-aac-v2.m4a,packets,first,9,0.206,1.002,0.206,0.210,0.988,1.037
+Apple M1,ticks.he-aac-v2.m4a,decoded,first,9,0.523,1.000,0.521,0.530,0.994,1.001
+Apple M1,ticks.he-aac-v2.m4a,packets,whole,9,0.183,1.003,0.184,0.186,0.982,1.006
+Apple M1,ticks.he-aac-v2.m4a,decoded,whole,9,0.572,1.000,0.571,0.573,0.998,1.002
+Pixel 6 core 6,tone-opus.mp4,packets,first,9,0.177,1.004,0.172,0.182,0.974,1.088
+Pixel 6 core 6,tone-opus.mp4,decoded,first,9,0.346,1.008,0.337,0.348,0.976,1.024
+Pixel 6 core 6,tone-opus.mp4,packets,whole,9,0.151,1.007,0.146,0.156,0.966,1.013
+Pixel 6 core 6,tone-opus.mp4,decoded,whole,9,0.651,1.003,0.634,0.658,0.975,1.010
+Pixel 6 core 6,tone-short-2.5.mp4,packets,first,9,0.194,1.000,0.187,0.203,0.968,1.015
+Pixel 6 core 6,tone-short-2.5.mp4,decoded,first,9,0.211,1.002,0.205,0.215,0.980,1.018
+Pixel 6 core 6,tone-short-2.5.mp4,packets,whole,9,0.146,1.011,0.140,0.157,0.982,1.012
+Pixel 6 core 6,tone-short-2.5.mp4,decoded,whole,9,0.653,1.005,0.633,0.671,0.985,1.020
+Pixel 6 core 6,tone.aac.m4a,packets,first,9,0.160,1.051,0.089,0.179,0.590,1.052
+Pixel 6 core 6,tone.aac.m4a,decoded,first,9,0.921,1.001,0.912,0.927,0.993,1.005
+Pixel 6 core 6,tone.aac.m4a,packets,whole,9,0.166,1.004,0.156,0.178,0.971,1.025
+Pixel 6 core 6,tone.aac.m4a,decoded,whole,9,0.867,1.015,0.829,0.907,0.932,1.042
+Pixel 6 core 6,tone-cover.m4a,packets,first,9,0.163,1.005,0.152,0.168,0.969,1.023
+Pixel 6 core 6,tone-cover.m4a,decoded,first,9,0.916,1.016,0.900,0.946,0.972,1.002
+Pixel 6 core 6,tone-cover.m4a,packets,whole,9,0.164,1.002,0.151,0.172,0.976,1.016
+Pixel 6 core 6,tone-cover.m4a,decoded,whole,9,0.839,1.008,0.837,0.867,0.986,1.018
+Pixel 6 core 6,seek.aac.m4a,packets,first,9,0.190,1.005,0.182,0.194,0.966,1.008
+Pixel 6 core 6,seek.aac.m4a,decoded,first,9,0.914,1.002,0.903,0.950,0.974,1.026
+Pixel 6 core 6,seek.aac.m4a,packets,whole,9,0.182,1.002,0.174,0.198,0.982,1.013
+Pixel 6 core 6,seek.aac.m4a,decoded,whole,9,0.866,1.000,0.855,0.884,0.974,1.018
+Pixel 6 core 6,tone.alac.m4a,packets,first,9,0.164,1.003,0.156,0.182,0.972,1.014
+Pixel 6 core 6,tone.alac.m4a,decoded,first,9,0.929,1.002,0.921,0.945,0.979,1.016
+Pixel 6 core 6,tone.alac.m4a,packets,whole,9,0.195,1.008,0.182,0.212,0.975,1.035
+Pixel 6 core 6,tone.alac.m4a,decoded,whole,9,0.911,1.005,0.894,0.926,0.983,1.000
+Pixel 6 core 6,seek.alac.m4a,packets,first,9,0.205,1.013,0.193,0.223,0.982,1.088
+Pixel 6 core 6,seek.alac.m4a,decoded,first,9,0.934,1.001,0.899,1.018,0.920,1.099
+Pixel 6 core 6,seek.alac.m4a,packets,whole,9,0.282,1.010,0.275,0.289,0.980,1.020
+Pixel 6 core 6,seek.alac.m4a,decoded,whole,9,0.933,1.003,0.886,0.935,0.953,1.039
+Pixel 6 core 6,tone.he-aac.m4a,packets,first,9,0.177,1.011,0.169,0.192,0.983,1.026
+Pixel 6 core 6,tone.he-aac.m4a,decoded,first,9,0.629,1.001,0.627,0.646,0.962,1.044
+Pixel 6 core 6,tone.he-aac.m4a,packets,whole,9,0.164,1.004,0.158,0.172,0.957,1.017
+Pixel 6 core 6,tone.he-aac.m4a,decoded,whole,9,0.650,1.005,0.644,0.656,0.988,1.020
+Pixel 6 core 6,ticks.he-aac-v2.m4a,packets,first,9,0.201,1.000,0.193,0.221,0.973,1.028
+Pixel 6 core 6,ticks.he-aac-v2.m4a,decoded,first,9,0.574,1.015,0.572,0.580,0.975,1.034
+Pixel 6 core 6,ticks.he-aac-v2.m4a,packets,whole,9,0.164,1.007,0.161,0.173,0.980,1.023
+Pixel 6 core 6,ticks.he-aac-v2.m4a,decoded,whole,9,0.633,1.001,0.627,0.634,0.995,1.008
+Pixel 6 core 4,tone-opus.mp4,packets,first,9,0.160,1.002,0.153,0.169,0.948,1.015
+Pixel 6 core 4,tone-opus.mp4,decoded,first,9,0.331,1.006,0.324,0.335,0.973,1.005
+Pixel 6 core 4,tone-opus.mp4,packets,whole,9,0.145,1.008,0.138,0.152,0.976,1.009
+Pixel 6 core 4,tone-opus.mp4,decoded,whole,9,0.675,1.006,0.655,0.688,0.982,1.009
+Pixel 6 core 4,tone-short-2.5.mp4,packets,first,9,0.190,1.005,0.175,0.199,0.983,1.010
+Pixel 6 core 4,tone-short-2.5.mp4,decoded,first,9,0.205,1.000,0.194,0.208,0.987,1.020
+Pixel 6 core 4,tone-short-2.5.mp4,packets,whole,9,0.148,1.005,0.144,0.152,0.988,1.030
+Pixel 6 core 4,tone-short-2.5.mp4,decoded,whole,9,0.648,1.004,0.641,0.649,0.979,1.028
+Pixel 6 core 4,tone.aac.m4a,packets,first,9,0.160,1.015,0.096,0.162,0.925,1.060
+Pixel 6 core 4,tone.aac.m4a,decoded,first,9,0.921,1.001,0.915,0.968,0.997,1.001
+Pixel 6 core 4,tone.aac.m4a,packets,whole,9,0.157,1.002,0.146,0.161,0.982,1.012
+Pixel 6 core 4,tone.aac.m4a,decoded,whole,9,0.865,1.012,0.859,0.886,0.965,1.038
+Pixel 6 core 4,tone-cover.m4a,packets,first,9,0.148,1.002,0.140,0.151,0.979,1.015
+Pixel 6 core 4,tone-cover.m4a,decoded,first,9,0.919,1.000,0.899,0.920,0.957,1.003
+Pixel 6 core 4,tone-cover.m4a,packets,whole,9,0.151,1.002,0.142,0.159,0.984,1.021
+Pixel 6 core 4,tone-cover.m4a,decoded,whole,9,0.880,1.001,0.854,0.901,0.967,1.063
+Pixel 6 core 4,seek.aac.m4a,packets,first,9,0.173,1.005,0.169,0.186,0.977,1.011
+Pixel 6 core 4,seek.aac.m4a,decoded,first,9,0.930,1.004,0.907,0.939,0.987,1.051
+Pixel 6 core 4,seek.aac.m4a,packets,whole,9,0.169,1.001,0.153,0.173,0.988,1.233
+Pixel 6 core 4,seek.aac.m4a,decoded,whole,9,0.876,1.003,0.810,0.888,0.969,1.050
+Pixel 6 core 4,tone.alac.m4a,packets,first,9,0.147,1.007,0.142,0.158,0.984,1.014
+Pixel 6 core 4,tone.alac.m4a,decoded,first,9,0.930,1.004,0.906,0.937,0.985,1.062
+Pixel 6 core 4,tone.alac.m4a,packets,whole,9,0.177,1.004,0.168,0.191,0.971,1.024
+Pixel 6 core 4,tone.alac.m4a,decoded,whole,9,0.901,1.009,0.879,0.913,0.925,1.007
+Pixel 6 core 4,seek.alac.m4a,packets,first,9,0.177,1.005,0.171,0.182,0.986,1.012
+Pixel 6 core 4,seek.alac.m4a,decoded,first,9,0.926,1.006,0.904,0.936,0.974,1.007
+Pixel 6 core 4,seek.alac.m4a,packets,whole,9,0.255,1.003,0.251,0.262,0.991,1.005
+Pixel 6 core 4,seek.alac.m4a,decoded,whole,9,0.913,1.003,0.899,0.964,0.972,1.013
+Pixel 6 core 4,tone.he-aac.m4a,packets,first,9,0.164,1.001,0.159,0.173,0.979,1.012
+Pixel 6 core 4,tone.he-aac.m4a,decoded,first,9,0.679,1.005,0.673,0.690,0.989,1.013
+Pixel 6 core 4,tone.he-aac.m4a,packets,whole,9,0.154,1.001,0.152,0.158,0.989,1.006
+Pixel 6 core 4,tone.he-aac.m4a,decoded,whole,9,0.693,1.002,0.690,0.698,0.992,1.010
+Pixel 6 core 4,ticks.he-aac-v2.m4a,packets,first,9,0.187,1.005,0.179,0.192,0.974,1.016
+Pixel 6 core 4,ticks.he-aac-v2.m4a,decoded,first,9,0.633,1.002,0.628,0.636,0.997,1.012
+Pixel 6 core 4,ticks.he-aac-v2.m4a,packets,whole,9,0.158,1.000,0.150,0.162,0.988,1.006
+Pixel 6 core 4,ticks.he-aac-v2.m4a,decoded,whole,9,0.672,1.000,0.669,0.674,0.986,1.008
+Pixel 6 core 0,tone-opus.mp4,packets,first,9,0.183,1.002,0.161,0.187,0.985,1.036
+Pixel 6 core 0,tone-opus.mp4,decoded,first,9,0.338,1.013,0.310,0.357,0.947,1.025
+Pixel 6 core 0,tone-opus.mp4,packets,whole,9,0.170,1.013,0.163,0.188,0.957,1.022
+Pixel 6 core 0,tone-opus.mp4,decoded,whole,9,0.715,1.008,0.695,0.741,0.964,1.021
+Pixel 6 core 0,tone-short-2.5.mp4,packets,first,9,0.180,1.002,0.160,0.199,0.919,1.040
+Pixel 6 core 0,tone-short-2.5.mp4,decoded,first,9,0.229,1.012,0.201,0.252,0.964,1.047
+Pixel 6 core 0,tone-short-2.5.mp4,packets,whole,9,0.152,1.015,0.149,0.200,0.947,1.054
+Pixel 6 core 0,tone-short-2.5.mp4,decoded,whole,9,0.687,1.023,0.678,0.708,0.962,1.036
+Pixel 6 core 0,tone.aac.m4a,packets,first,9,0.172,1.013,0.157,0.188,0.960,1.030
+Pixel 6 core 0,tone.aac.m4a,decoded,first,9,0.942,1.005,0.924,1.036,0.970,1.040
+Pixel 6 core 0,tone.aac.m4a,packets,whole,9,0.197,1.010,0.170,0.220,0.965,1.151
+Pixel 6 core 0,tone.aac.m4a,decoded,whole,9,0.916,1.007,0.897,0.926,0.953,1.034
+Pixel 6 core 0,tone-cover.m4a,packets,first,9,0.175,1.001,0.156,0.189,0.953,1.033
+Pixel 6 core 0,tone-cover.m4a,decoded,first,9,0.934,1.005,0.914,0.943,0.984,1.027
+Pixel 6 core 0,tone-cover.m4a,packets,whole,9,0.167,1.066,0.140,0.194,0.914,1.197
+Pixel 6 core 0,tone-cover.m4a,decoded,whole,9,0.910,1.006,0.891,0.934,0.937,1.026
+Pixel 6 core 0,seek.aac.m4a,packets,first,9,0.185,1.019,0.172,0.209,0.945,1.113
+Pixel 6 core 0,seek.aac.m4a,decoded,first,9,0.958,1.006,0.941,0.994,0.967,1.009
+Pixel 6 core 0,seek.aac.m4a,packets,whole,9,0.200,1.010,0.179,0.207,0.972,1.057
+Pixel 6 core 0,seek.aac.m4a,decoded,whole,9,0.906,1.005,0.887,0.927,0.980,1.096
+Pixel 6 core 0,tone.alac.m4a,packets,first,9,0.165,1.006,0.148,0.178,0.965,1.069
+Pixel 6 core 0,tone.alac.m4a,decoded,first,9,0.838,1.016,0.817,0.875,0.894,1.028
+Pixel 6 core 0,tone.alac.m4a,packets,whole,9,0.201,1.012,0.178,0.214,0.910,1.077
+Pixel 6 core 0,tone.alac.m4a,decoded,whole,9,0.875,1.008,0.850,0.904,0.974,1.101
+Pixel 6 core 0,seek.alac.m4a,packets,first,9,0.213,1.013,0.178,0.229,0.942,1.024
+Pixel 6 core 0,seek.alac.m4a,decoded,first,9,0.892,1.008,0.886,0.898,0.988,1.028
+Pixel 6 core 0,seek.alac.m4a,packets,whole,9,0.306,1.004,0.285,0.322,0.971,1.051
+Pixel 6 core 0,seek.alac.m4a,decoded,whole,9,0.936,1.001,0.923,0.959,0.964,1.020
+Pixel 6 core 0,tone.he-aac.m4a,packets,first,9,0.163,1.013,0.144,0.173,0.947,1.043
+Pixel 6 core 0,tone.he-aac.m4a,decoded,first,9,0.600,1.005,0.595,0.610,0.971,1.031
+Pixel 6 core 0,tone.he-aac.m4a,packets,whole,9,0.173,1.005,0.163,0.189,0.974,1.020
+Pixel 6 core 0,tone.he-aac.m4a,decoded,whole,9,0.612,1.001,0.608,0.619,0.995,1.009
+Pixel 6 core 0,ticks.he-aac-v2.m4a,packets,first,9,0.203,1.008,0.181,0.229,0.961,1.010
+Pixel 6 core 0,ticks.he-aac-v2.m4a,decoded,first,9,0.567,1.005,0.560,0.582,0.994,1.019
+Pixel 6 core 0,ticks.he-aac-v2.m4a,packets,whole,9,0.187,1.002,0.174,0.198,0.948,1.024
+Pixel 6 core 0,ticks.he-aac-v2.m4a,decoded,whole,9,0.600,1.000,0.590,0.606,0.989,1.017
+Ryzen 9 7950X FFmpeg,tone.he-aac.m4a,FFmpeg,first,9,0.008,1.004,0.007,0.012,0.934,1.027
+Ryzen 9 7950X FFmpeg,tone.he-aac.m4a,FFmpeg,whole,9,0.240,1.004,0.229,0.250,0.935,1.039
+Ryzen 9 7950X FFmpeg,ticks.he-aac-v2.m4a,FFmpeg,first,9,0.007,1.009,0.006,0.008,0.861,1.038
+Ryzen 9 7950X FFmpeg,ticks.he-aac-v2.m4a,FFmpeg,whole,9,0.264,1.006,0.218,0.298,0.856,1.044

@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T08:10:32-05:00
+## Writing handover at 2026-12-31T08:21:21-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -41,6 +41,9 @@ The author’s main reason for giving people the benefit of the doubt is practic
 
 > having mercy (word used broadly) is the principle that would cause the least amount of grief.
 
+The author rejected Codex’s suggested paragraph about mercy for the essay.
+Keep the principle in the coaching and the [research notes](#mercy-and-checks-and-balances).
+
 Start with what made a choice reasonable to the person facing it.
 Ask what they knew, what mattered to them and which alternatives they had.
 Where the record runs out, leave their private thoughts open.
@@ -68,12 +71,14 @@ Codex recommends about 1,600 words.
 - 350 on the author’s definition of pre-solved problems.
   Grant that scaling works.
   Ask what justifies putting a delivery date on the benefits.
-- 250 on Amodei’s medical forecast and access to treatments that already exist.
-  Include his own distinction between scientific progress and the prospects for wider access.
+- 250 on [when Amodei starts counting](#check-what-the-prediction-promises).
+  Start with his warning about the limits of intelligence.
+  Compare the two forecasts and distinguish scientific progress from access to treatment.
   What has to happen between a successful trial and a patient getting treatment?
-- 500 on the choice Todd proposes.
-  Grant his ASI timeline and explain why waiting might help more people.
-  Compare when help would reach the same person under each plan.
+- 500 on [the choice Todd proposes](#what-happens-to-people-while-donors-wait).
+  Grant the arrival date and make both cases it supports.
+  Weigh saving one child now against saving two later.
+  Explain what the first child stands to lose even if the forecast comes true.
   Use Táíwò’s question to ask who would act on the advice.
 - 200 to return to the author at the keyboard.
   What can the author check, change and take responsibility for today?
@@ -111,12 +116,6 @@ The author calls this “picking the least-worse poison”.
 When every available option hurts,
 even the best decision can leave someone suffering.
 Keep migration hypothetical and leave questions of legal entitlement outside this outline.
-
-Codex suggests making the turn to [mercy](#how-to-write-about-people) here.
-Suppose the person really did make a mistake.
-They still deserve sympathy.
-How we respond is a choice too.
-Which response would cause the least grief for everyone affected?
 
 ## Distinctions to preserve when cutting
 
@@ -178,12 +177,23 @@ The author has made no final choice of wording.
   from the time it takes to demonstrate that a proposed treatment works and obtain approval.
   Codex suggests granting the predicted ASI arrival date for the sake of argument
   and asking when the first person actually benefits.
-- **Medicine.** In [Machines of Loving Grace][essay],
-  Dario Amodei sketches a possible future after powerful AI arrives.
-  He distinguishes eliminating most cancer from improving treatment for conditions such as diabetes.
-  In [Anthropic’s November 2026 investor presentation at 40:37][video],
+- **Common ground.** The author asked to quote [Amodei’s own qualification][dust] first.
+  “Intelligence may be very powerful, but it isn’t magic fairy dust.”
+  He names physical limits on building hardware and running experiments.
+  The author’s “ASI is not magic” expresses agreement.
+  The question is how long those constraints take to overcome.
+- **When the clock starts.** In October 2024,
+  [Machines of Loving Grace][clock] starts the five to ten years when “powerful AI” arrives.
+  Amodei allowed for arrival as early as 2026 or much later.
+  He distinguishes [eliminating most cancer][essay] from improving treatment for conditions such as diabetes.
+  In [the November 2026 investor presentation at 40:37][video],
   he predicts that cancer, Alzheimer’s, heart disease and mental illness will be “relics of the past”
-  in what he estimates will be less than a decade.
+  in “less than a decade”.
+  The [transcript at 40:37][pitch] opens that remark with “if today we look at”.
+  Does the decade now run from the presentation or from the arrival of powerful AI?
+  If it runs from the presentation, what grounds his confidence about the time left for both steps?
+  The dates can fit together.
+  The investor remark leaves the assumed arrival date open.
   Codex could not verify a specific prediction about the common cold.
   Keep it as the author’s example.
 - **Access to treatment.** The author points out that patients can struggle to get treatments that already exist.
@@ -209,39 +219,100 @@ The author has made no final choice of wording.
 
 ## What happens to people while donors wait?
 
+The author corrected Codex’s account of Benjamin Todd and rejected following only one child.
+That comparison left out the people who stand to benefit from waiting.
+
+### What Todd argues
+
+[80,000 Hours identifies Todd as its president and cofounder][todd].
+On [December 17, 2026][nets] he addressed donors who already expect ASI by 2028.
+He proposed investing the money for two years and asking ASI how best to tackle global poverty.
+He did not propose donating it to an AI lab.
+
+The author supplied [Todd’s December 23 clarification][later].
+Codex checked the post and its replies.
+
+- **The case for waiting.** Todd imagines GiveWell with 100,000 more capable researchers.
+  If they find opportunities two to three times as cost-effective,
+  he argues that waiting two years is probably worthwhile.
+  He also envisages cheaper manufacturing and distribution.
+  The proposed gain comes from a jump in what aid can achieve per dollar.
+  He offers setting money aside in a donor-advised fund as a baseline and recommends a mix of efforts.
+- **The case for acting now.** Todd grants that if survivors of the transition can expect abundance,
+  keeping as many people alive as possible until then is a coherent priority.
+  The author draws out the implication for nets.
+  Belief in that future can strengthen the case for funding them in time to protect people before it arrives.
+  Todd also asks how fast nets can reach people and whether cash transfers work faster for immediate relief.
+  Immediate relief and survival through the transition are different goals.
+- **His own priority.** Todd ends by arguing that slowing AI development would do the most for the developing world
+  because people there also face the risk of being killed by AI.
+  Keep that judgment distinct from the advice conditional on a donor’s beliefs.
+
+### One life now against two later
+
 The author asks “how individual humans disappear in the numbers”.
-Codex suggests starting with a donor who wants the money to do as much good as possible.
-If better information in two years would let the same donation protect more people,
-there is a reason to wait.
-There is also a reason to start now if a campaign needs funding today to reach people next year.
-Follow one child through both timelines.
-When would protection reach that child under each plan?
-Keep the example hypothetical unless there is a source for an individual’s story.
+The author’s harder hypothetical translates a gain in cost-effectiveness into lives saved for the sake of argument.
+Todd’s claim concerns global poverty more broadly.
 
-The author supplied a screenshot of [Olúfẹ́mi O. Táíwò’s thread][taiwo] quoting Benjamin Todd.
-The author asks “what about people who are here now” and “do you truly believe ASI would do better than malaria nets,
-and with what.”
-Keep “ASI is not magic” tied to that last question.
+Codex suggests first making the outcomes certain and the budget fixed.
+If the aim is to save the most lives and each counts equally,
+saving two later wins.
+The child who dies in the interval still counts in full.
+That child would also have shared in the promised abundance.
+The donor can reconsider in two years.
+The opportunity to protect that child expires sooner.
+The same consideration applies to each later child if spending now would leave them without help.
 
-- [80,000 Hours identifies Todd as its president and cofounder][todd].
-  Attribute the argument to Todd.
-  On [December 17, 2026][nets] he addressed donors who already expect ASI by 2028.
-  He proposed investing the money for two years and asking ASI how best to spend it on global poverty.
-  The post never calls nets “a terrible investment” or asks donors to fund ASI development.
-- In [his December 23 clarification][later] Todd proposed earmarking the money for charity.
-  He argued that better research and cheaper project delivery could make each dollar go further.
-  He acknowledged the case for saving lives before ASI arrives and pointed out that net distribution takes time too.
-- Táíwò asks who would act on advice that threatens the interests of those who control the technology.
-  Codex suggests separating the date an answer arrives from the date a person benefits.
-  Compare what the same donation achieves on each timeline,
-  including what happens if the forecast fails.
-- [Cochrane’s review][trials] found lower child mortality with insecticide-treated nets than with no nets.
-  [GiveWell’s August 2026 grant][drc] funds nets in the Democratic Republic of the Congo from 2027 to 2029.
-  The [planning cycle][plan] matters because early funding lets organizers schedule campaigns.
-  GiveWell’s expected impact is a forecast.
-  Neither source establishes which use of the next donation will save the most lives.
+Then return to the actual decision.
+If this donor waits, which campaigns will lack funding?
+If this donor gives now, which later opportunities will other donors leave unfunded?
+How likely is the gain once research, funding and delivery time all count?
+The [question in Olúfẹ́mi O. Táíwò’s thread][taiwo] matters here.
+Who would act on the advice?
+Leave the final moral judgment to the author.
+
+### What funding now buys
+
+[Cochrane’s review][trials] found lower child mortality with insecticide-treated nets than with no nets.
+In [August 2026, GiveWell announced][drc] a $276 million grant to the Against Malaria Foundation,
+co-funded with Coefficient Giving.
+It supports 92 million nets in the Democratic Republic of the Congo from 2027 through 2029.
+GiveWell estimates that 46 million would otherwise go undistributed and projects roughly 67,000 deaths averted.
+The author’s division, checked by Codex, gives about **$4,100 per projected death averted**.
+That is an average for this grant.
+It cannot establish what the next $4,100 would buy.
+Committing money at the start of the [planning cycle][plan] helps organizers schedule campaigns.
+Funding now and receiving protection now are separate events.
 
 ## Material outside the proposed outline
+
+### Mercy and checks and balances
+
+The author connects mercy with checks and balances and pointed to `AGENTS.md`.
+Codex reads the rules as applying the same scrutiny to a decision and to the person reviewing it.
+
+- [`RSN`](../../../AGENTS.md?plain=1#L295-L304) asks what made a choice sensible at the time.
+  The [rationale](../../../doc/philosophy/agents.md?plain=1#L1898-L1934) applies this even to a real mistake.
+  Finding a mistaken belief gives someone a chance to correct it.
+- [`HLD` and `WGH`](../../../AGENTS.md?plain=1#L316-L328) require a reason to hold up work
+  and independent judgment about a reviewer’s findings.
+  The [December 28 example](../../../doc/philosophy/agents.md?plain=1#L1853-L1872) concerns duplicate checks.
+- [`FIS`](../../../AGENTS.md?plain=1#L2060-L2063) limits the consequences of a fault to the work it can affect.
+  The [example](../../../doc/philosophy/agents.md?plain=1#L11-L28) lets independent work continue.
+
+The author asked for precedents for the idea behind “mercy”.
+Codex found related arguments with different scopes.
+
+- [John Stuart Mill][mill] considers mistakes whose consequences fall on the person making them.
+  In chapter IV of **On Liberty** he argues for helping that person avoid further harm.
+- [Steven Shorrock][local] calls the principle behind `RSN` **local rationality** in section five.
+  Reconstruct what someone saw at the time, including their goals and constraints.
+- Karl Popper connects [reducing suffering](https://iep.utm.edu/popp-pol/#SH2c) as a public priority
+  with a question about [institutional checks](https://iep.utm.edu/popp-pol/#SH2a).
+  How much damage can a ruler do before somebody can stop them?
+- The FAA [needs reports to identify hazards](https://asrs.arc.nasa.gov/overview/immunity.html#a1).
+  Its [policy](https://asrs.arc.nasa.gov/overview/immunity.html#a12) allows a finding of a violation
+  while waiving certain penalties for qualifying reports of inadvertent violations.
 
 ### The author’s experience
 
@@ -323,6 +394,30 @@ challenge or change before the decision took effect.
 The author’s objection to “for some reason” changed the coaching and led to checking the TTC budget.
 The person directing the AI and the person affected by its recommendations can also be different people.
 Whose objection can change the outcome?
+
+### The computer said
+
+The author points out that having a computer answer a question can make a problem appear solved.
+The author suggested Jev in hiring.
+Codex suggests returning to the library comparison here if the essay needs a concrete ending.
+An auditor can try both versions of a résumé.
+An applicant who receives a rejection sees only one outcome.
+
+In a [November 3, 2026 preprint](https://arxiv.org/abs/2611.04510),
+Ul Haq and colleagues found that Jev gave [highly consistent scores](https://arxiv.org/html/2611.04510#S4.SS1)
+across seven runs on 572 English résumés.
+They [varied the name](https://arxiv.org/html/2611.04510#A1.SS1) while keeping qualifications fixed.
+For Jev 1.13.0, [Table 2](https://arxiv.org/html/2611.04510#S4.T2) compares average scores
+against résumés with names the researchers associated with white applicants.
+On a [100-point scale](https://arxiv.org/html/2611.04510#S3.SS4),
+résumés with names associated with Asian applicants scored 0.11 points lower,
+those with names associated with Black applicants 0.24 higher
+and those with names associated with Hispanic applicants 0.18 higher.
+The authors describe [small effects](https://arxiv.org/html/2611.04510#S4.SS2).
+The authors [flag the small set of names](https://arxiv.org/html/2611.04510#Sx1).
+Names can convey several things at once.
+The study measured screening scores and simulated shortlists.
+It did not observe employers’ hiring decisions.
 
 ### How many agents one person can supervise
 
@@ -441,6 +536,8 @@ When the essay is ready,
 check the disclosure against the final text and give the author the public link.
 
 [security]: ../../../SECURITY.md#security-status
+[mill]: https://www.gutenberg.org/files/34901/34901-h/34901-h.htm#Page_148
+[local]: https://humanisticsystems.com/2019/03/30/system-safety-seven-friends-of-explanation/
 [choosing]: ../../../.agents/skills/choosing-technology/SKILL.md#required-deliverables
 [job]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L12-L38
 [job-tests]: ../../../doc/audit/tech-who-makes-the-windows-job-object-for-async-vet-2026-12-20.md?plain=1#L4549-L4566
@@ -453,6 +550,9 @@ check the disclosure against the final text and give the author the public link.
 [s1]: https://arxiv.org/abs/2501.19393#:~:text=from%2050%25
 [pace]: https://www.anthropic.com/research/acceleration-in-ai-capabilities#:~:text=AI%20geniuses
 [essay]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=Elimination%20of%20most%20cancer
+[dust]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=it%20isn%E2%80%99t%20magic%20fairy%20dust
+[clock]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=the%205-10%20year%20clock%20starts%20counting
+[pitch]: https://www.usetranscribe.io/yt/9BHDFF_3T9w/anthropic-ipo-dario
 [equity]: https://darioamodei.com/essay/machines-of-loving-grace#:~:text=I%20am%20not%20as%20confident
 [rx]: https://www150.statcan.gc.ca/n1/daily-quotidien/221102/dq221102a-eng.htm#:~:text=17%25%20of%20people%20without
 [power]: https://darioamodei.com/post/policy-on-the-ai-exponential#:~:text=If%20these%20scaling%20laws

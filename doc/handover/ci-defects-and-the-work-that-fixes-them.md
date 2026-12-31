@@ -223,16 +223,12 @@ On 2026-12-27 the package test kinds check judged 285 packages and found none mi
 
 ## Security
 
-- CodeQL reads `package/git-policy/cli` every night since 2026-12-27T15:40-05:00,
-  in 59 minutes on a machine of GitHub (run 52160610096).
-  What had filled the machine were the links in the crate's `uses/` folders,
-  which its extractor follows without end
-  ([how](../troubleshooting/rust-analyzer-vfs-walk-follows-uses-symlinks.md)).
-  The first night on `main` raises about 77 alerts,
-  all of them read on 2026-12-27.
+- CodeQL runs once a week and only looks for real attackers
+  ([decision](../decision/codeql-runs-once-a-week-and-only-looks-for-real-attackers.md)).
   Next:
-  close the ones that name what the program is for,
-  so that a new one stands out.
+  the session that works on waste sorts what its first such run leaves open.
+  Why the links in the wrapper's `uses/` folders are taken out before the scan:
+  [the extractor follows them without end](../troubleshooting/rust-analyzer-vfs-walk-follows-uses-symlinks.md).
 
 ## Releases that no test ran against
 
