@@ -166,25 +166,6 @@ pub fn host_owed_index_records_section(viewpoint: &CheckoutViewpoint<'_>) -> Str
 }
 
 /// What:
-///  The doctor's lines naming a running commit service of this repository whose home is not this command's,
-///  read from the process table of the running system.
-/// Why:
-///  A service a test with a throwaway home started outlives the test,
-///  and the report names its process number so a person can end it.
-///  A control passes its own section,
-///  so its exact output does not depend on the host.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function hostAnotherHomeServiceSection(viewpoint: CheckoutViewpoint): string {
-///   return anotherHomeServiceLines(viewpoint.home, viewpoint.gitDir, viewpoint.commonDir);
-/// }
-/// ```
-pub(crate) fn host_another_home_service_section(viewpoint: &CheckoutViewpoint<'_>) -> String {
-    return crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor_service_with_another_home::lines_for(viewpoint);
-}
-
-/// What:
 ///  The doctor's lines about failed work records:
 ///  one line for each kind with how many failed lately and the most frequent reason.
 /// Why:

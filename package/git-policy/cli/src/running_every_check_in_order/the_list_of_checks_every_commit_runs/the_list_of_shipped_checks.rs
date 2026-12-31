@@ -210,6 +210,13 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     /// Why:
     ///  A lifecycle that installs no probe still lets a force push run with one notice.
     pub(crate) push_probe: Option<PushProbe>,
+    /// What:
+    ///  The real-home check's answer once this command asked it.
+    /// Why:
+    ///  The wrapped lifecycle checks it early,
+    ///  before a commit service starts,
+    ///  and every later pass reads the same answer without touching the filesystem again.
+    pub(crate) real_home_outcome: Option<PolicyOutcome>,
 }
 
 /// What:
@@ -258,6 +265,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
         start_directory: start.clone(),
         push_destination: None,
         push_probe: None,
+        real_home_outcome: None,
     };
 }
 
@@ -440,11 +448,18 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                 );
             }
             PolicyId::RealHome => {
-                return check_real_home(
+                // What: The answer this command already asked for, when it did.
+                // Why:  The early gate runs before the commit service and the normal pass runs later.
+                if let Some(known) = &self.real_home_outcome {
+                    return known.clone();
+                }
+                let outcome: PolicyOutcome = check_real_home(
                     &mut self.facts,
                     self.environment.as_slice(),
                     &mut self.notices,
                 );
+                self.real_home_outcome = Some(outcome.clone());
+                return outcome;
             }
         }
     }

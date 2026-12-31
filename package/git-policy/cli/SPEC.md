@@ -24055,33 +24055,34 @@ whichever applies (issue 7298).
 
 `real-home` refuses,
 at `pre-forward` and before any notice or commit path that could start the commit service,
-a command in a repository whose wrapper state lives under this account's home when this command's environment leads to
-another home
+a command whose `HOME` is another folder than this account's home
+when the account's home has served the repository
+and the command's own home has not
 (`src/running_every_check_in_order/the_built_in_policies/policy_real_home.rs`).
 It runs without being listed and accepts no options.
 The account's home is the password database's home of this account,
-and the repository's wrapper state is its worktree
-instance's journal,
-worktree note or socket under that home.
-The command's environment leads to another home when `HOME`,
+and a home has served the repository when its worktree instance's journal folder,
+worktree note or socket under that home,
+for this worktree or its main worktree,
+stands there.
+When the command's own `HOME` holds that journal folder,
+the command has nothing to refuse and the policy reads nothing more.
 `XDG_STATE_HOME`,
 `XDG_CACHE_HOME`,
-`XDG_DATA_HOME` or `XDG_RUNTIME_DIR` names another folder than the account's;
-the account's standard session runtime folder (`/run/user/<uid>`) and its fallback folder (`.run` under its home) are
-this account's.
-A repository with no wrapper state under the account's home passes,
-as does a command outside a repository or with the account's own folders.
+`XDG_DATA_HOME` and `XDG_RUNTIME_DIR` alone never refuse.
+A repository the account's home has not served passes,
+as does a command outside a repository or with the account's own home.
 The finding code is `other-home`,
-and its message names each variable that differs with the folder it names and the account's folder,
+and its message names `HOME`,
+its value and the account's home,
 the harm,
-two ways out (a throwaway repository,
+two ways out in separate sentences (a repository of the test's own,
 or the real Git by its path),
+that tests of this repository get the real Git by themselves once the branch holds `main` of 2026-12-31 13:41 or later,
 and `--no-enforce-real-home`.
 `--no-enforce-real-home` directly after the subcommand or before it lets one command through.
 A commit refused this way is refused before its transaction makes the commit or starts its service.
-`doctor` also names each running commit service of this repository whose `HOME` is another one than this command's,
-with its process number,
-and changes nothing.
+The policy is evaluated once per command.
 
 ## Whole-sequence fixing
 

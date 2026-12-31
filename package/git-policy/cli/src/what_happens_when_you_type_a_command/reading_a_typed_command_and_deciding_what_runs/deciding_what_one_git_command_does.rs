@@ -43,7 +43,6 @@ use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_dec
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_owed_index_records_section;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_failed_work_section;
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_worktree_place_section;
-use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_a_cli_git_command_does_the_host_sections::host_another_home_service_section;
 /// The plan of an invocation that is not a management command,
 use crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does_a_forwarded_command_is_planned::plan_with_real_git;
 use crate::asking_the_commit_service_to_save_a_commit::choosing_which_git_each_start_runs::real_git::ResolutionInputs;
@@ -228,7 +227,6 @@ pub(crate) fn plan_invocation_with_sections(
             owed_index_records: sections.owed_index_records,
             failed_work: sections.failed_work,
             worktree_place: sections.worktree_place,
-            another_home_service: sections.another_home_service,
         };
         // `&list[a..]` borrows from index `a` on; `&list[..a]` borrows up to it.
         let answer: Action = plan_management_with_sections(
@@ -313,7 +311,6 @@ pub fn plan_invocation(
         owed_index_records: &host_owed_index_records_section,
         failed_work: &host_failed_work_section,
         worktree_place: &host_worktree_place_section,
-        another_home_service: &host_another_home_service_section,
     };
     return plan_invocation_with_sections(arguments, environment, inputs, &sections);
 }

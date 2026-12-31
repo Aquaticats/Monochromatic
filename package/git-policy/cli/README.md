@@ -322,8 +322,7 @@ run the real Git unchanged.
   a tag or a dry run passes.
   The rule does not look at deletions.
   `shallow-fetch` refuses a `git fetch` or `git pull` that would make a repository with linked worktrees shallow.
-  `real-home` refuses a command in a repository whose wrapper state lives under this account's home when the command's
-  environment leads to another home.
+  `real-home` refuses a command in a repository the account's home has served when `HOME` is another folder.
 - Closing words in commit and merge messages.
   A commit or merge message in which one of GitHub's closing keywords
   (`close`,
@@ -3830,11 +3829,6 @@ and a finding with the file,
 the scope
 and the command that turns it off when it is on.
 It never changes the exit status and never writes configuration.
-
-The doctor also names each running commit service of this repository whose `HOME` is another one than this command's,
-with its process number on standard error,
-and says that `kill <pid>` ends it.
-It changes nothing and never changes the exit status.
 
 The doctor also names the records of owed index updates the repository's own Git directory holds,
 one line each on standard error.
@@ -8816,8 +8810,9 @@ and a configuration that does not name a policy behaves exactly as it did before
    default `error`,
    no options,
    and on without being listed.
-  Refuses at `pre-forward` a command in a repository whose wrapper state lives under this account's home
-  when this command's `HOME` or `XDG_*` folder leads to another home,
+  Refuses at `pre-forward` a command whose `HOME` is another folder than the account's
+  when the account's home has served the repository
+  and the command's own home has not,
   before anything of the command asks the commit service.
   `--no-enforce-real-home` directly after the subcommand (or before it) lets one command through.
   See [`The real-home policy`](SPEC.md#the-real-home-policy) in `SPEC.md` for the exact rule and its edge cases.

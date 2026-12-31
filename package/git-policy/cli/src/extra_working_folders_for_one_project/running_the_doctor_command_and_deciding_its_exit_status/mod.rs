@@ -26,9 +26,6 @@
 //!   the report itself:
 //!   the traditional hooks a repository holds,
 //!   and the exit status its findings give.
-//! - `doctor_service_with_another_home.rs`:
-//!   the lines naming a running commit service of this repository
-//!   whose home differs from this command's.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -52,6 +49,3 @@ mod what_a_short_report_counts;
 /// the traditional hooks a repository holds,
 /// which are unsupported.
 pub mod doctor;
-
-/// The lines naming a running commit service of this repository the command's own home did not start.
-pub(crate) mod doctor_service_with_another_home;
