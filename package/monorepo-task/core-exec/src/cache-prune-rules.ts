@@ -49,6 +49,9 @@ export const FAMILIES: readonly RegExp[] = [
   // operating system and architecture are the family, and the digest GitHub's `hashFiles` makes of its source, lock
   // files and build follows.
   /^(?<family>nested-compositor-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}$/u,
+  // The closure rule's tools, restored and saved by push-checks.yml: the operating system and architecture are the
+  // family, and the digest of the tool lock rows and the one `hashFiles` makes of the rule's source follow it.
+  /^(?<family>closure-rule-tools-v1-[A-Za-z0-9]+-[A-Za-z0-9]+)-[0-9a-f]{64}-[0-9a-f]{64}$/u,
   // The Git Ubuntu packages the Rust tests check's prepare-runner keeps, restored and saved by push-checks.yml: the
   // family, then the Git release, the Ubuntu release and the runner image's package digest follow it.
   /^(?<family>git-apt-packages-v1)-[0-9]+\.[0-9]+\.[0-9]+-[a-z]+-[0-9a-f]{64}$/u,
