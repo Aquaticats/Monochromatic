@@ -8,20 +8,6 @@
 //! arms and their tests read one declaration per value captured from `e2e/start-probe-arms/probe-fixture.ts`.
 
 /// What:
-///  `trim_javascript` removes leading and trailing whitespace exactly as JavaScript's `String.prototype.trim` does,
-///  including the line-break and no-break-space characters JS counts.
-///  Its sibling in the same crate is `trim_javascript_end`,
-///  which trims only the end of a string.
-/// Why:
-///  the build-log tail reader below uses it to tell whether a line is the `DONE=` status line,
-///  ignoring leading whitespace the way the TypeScript reader's trim did.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { trimJavascript } from '@monochromatic-dev/git-policy-cli';
-/// ```
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
-/// What:
 ///  `DoneStatus` is the ending a detached guest script reported,
 ///  either `Ended` with the digits after its first valid `DONE=` line or `WithoutStatus` when no such line is present.
 ///  Its sibling function `done_status_of` reads that status from a log's text.
@@ -36,6 +22,20 @@ use git_policy_cli_container_tests::guest_script_script_text::{
     DoneStatus,
     done_status_of,
 };
+/// What:
+///  `trim_javascript` removes leading and trailing whitespace exactly as JavaScript's `String.prototype.trim` does,
+///  including the line-break and no-break-space characters JS counts.
+///  Its sibling in the same crate is `trim_javascript_end`,
+///  which trims only the end of a string.
+/// Why:
+///  the build-log tail reader below uses it to tell whether a line is the `DONE=` status line,
+///  ignoring leading whitespace the way the TypeScript reader's trim did.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { trimJavascript } from '@monochromatic-dev/git-policy-cli';
+/// ```
+use monochromatic_javascript_text::trim_javascript;
 /// What:
 ///  `Path` is a borrowed filesystem path slice,
 ///  `PathBuf` is an owned growable path,

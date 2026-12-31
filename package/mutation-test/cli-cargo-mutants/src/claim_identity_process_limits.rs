@@ -12,6 +12,13 @@
 //! import { nearestPidsLimit, ownPidsLimit, casesWithin, casesWithinRun, processLimitMessage, mentionsProcessLimit } from './process-limits.ts';
 //! ```
 
+/// Import the larger of two numbers as `Math.max` answers it,
+/// and the smaller of two numbers as `Math.min` answers it.
+use monochromatic_javascript_text::{
+    javascript_max as js_max,
+    javascript_min as js_min,
+};
+
 /// Import JavaScript number and limit interpretations.
 use crate::claim_identity_number_text::{
     parse_js_number,
@@ -298,50 +305,6 @@ pub fn own_pids_limit(
     cgroup_root: &str,
 ) -> Vec<PidsLimit> {
     return own_pids_limit_with(&SYSTEM_PROC_FILES, proc_root, cgroup_root);
-}
-
-/// What:
-///  JavaScript `Math.min` including its NaN rule.
-/// Why:
-///  Rust's `f64::min` returns the other operand on NaN while JavaScript returns NaN.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Math.min(wanted, fitting);
-/// ```
-fn js_min(
-    left: f64,
-    right: f64,
-) -> f64 {
-    if left.is_nan() || right.is_nan() {
-        return f64::NAN;
-    }
-    if left < right {
-        return left;
-    }
-    return right;
-}
-
-/// What:
-///  JavaScript `Math.max` including its NaN rule.
-/// Why:
-///  Rust's `f64::max` differs from JavaScript for NaN.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// Math.max(1, Math.min(wanted, fitting));
-/// ```
-fn js_max(
-    left: f64,
-    right: f64,
-) -> f64 {
-    if left.is_nan() || right.is_nan() {
-        return f64::NAN;
-    }
-    if left > right {
-        return left;
-    }
-    return right;
 }
 
 /// What:

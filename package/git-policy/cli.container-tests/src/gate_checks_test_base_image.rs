@@ -74,7 +74,7 @@ use crate::gate_checks_test_base_layers::{
     run_command_checked,
 };
 /// Import JavaScript trimming for command answers.
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 
 /// The CachyOS image a pull left on the host.
 ///

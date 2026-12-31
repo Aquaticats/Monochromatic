@@ -547,7 +547,7 @@ pub fn stderr_tail(stderr: &str) -> String {
     // ```ts
     // const lines = stderr.trim().split('\n');
     // ```
-    let trimmed: &str = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript(stderr);
+    let trimmed: &str = monochromatic_javascript_text::trim_javascript(stderr);
     let lines: Vec<&str> = trimmed.split('\n').collect();
     let start: usize = lines.len().saturating_sub(2);
     return lines[start..].join(" | ");

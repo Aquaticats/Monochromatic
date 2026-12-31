@@ -127,7 +127,7 @@ use crate::image_retention_image_names::{
 /// ```ts
 /// text.trim();
 /// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// Read the local image store through the bounded Podman command runner.
 ///

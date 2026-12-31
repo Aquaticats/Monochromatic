@@ -11,6 +11,13 @@
 //! // import { dirname, lastSegment, withoutLevel } from './native-source-folder-move-the-path-of-each-move.ts';
 //! ```
 
+/// What:
+///  Compare two strings by UTF-16 code units,
+///  as JavaScript's sort does.
+/// Why:
+///  The allow-list readers and writers sort names the way the TypeScript does.
+pub use monochromatic_javascript_text::javascript_order as compare_code_units;
+
 /// Import the ordered map for target paths.
 use crate::source_move_allow_collections::OrderedStringMap;
 /// Import the placement record for target listing.
@@ -131,20 +138,6 @@ pub fn targets_of(placements: &[AllowFilePlacement]) -> Vec<String> {
     }
     values.sort_by(|left, right| return compare_code_units(left, right));
     return values;
-}
-
-/// Compare two strings by UTF-16 code units,
-/// as JavaScript's sort does.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// left < right ? -1 : left > right ? 1 : 0;
-/// ```
-pub fn compare_code_units(
-    left: &str,
-    right: &str,
-) -> std::cmp::Ordering {
-    return left.encode_utf16().cmp(right.encode_utf16());
 }
 
 /// Sort strings by code unit,

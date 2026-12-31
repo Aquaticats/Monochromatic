@@ -13,8 +13,6 @@
 //! // import { blockCommentEndOf, commentHeldAt, isTheCommentsMargin } from './the-crate-split-rounds-left-comments-of-a-text.ts';
 //! ```
 
-/// Import JavaScript trimming for the margin's own line check.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the shared literal and comment piece walk and its piece types.
 use crate::source_placement_code_regions::{
     NonCodeKind,
@@ -26,6 +24,8 @@ use crate::split_rust_path_tokens_characters::{
     GLOB,
     LINE_END,
 };
+/// Import JavaScript trimming for the margin's own line check.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// The kind of comment one place of a text stands in.
 ///

@@ -11,8 +11,9 @@
 //! // import { filesOfTargetFolder, testOnlyNamesOf } from './native-source-folder-move-the-files-a-target-folder-holds.ts';
 //! ```
 
-/// Import JavaScript's whitespace trimming for Rust source lines.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+/// Import the test for a character JavaScript trims.
+use monochromatic_javascript_text::is_javascript_whitespace as is_whitespace;
+
 /// Import the boundary traits for the test predicate and file reads.
 use crate::source_move_model_boundaries::ReadsTextOrNothing;
 /// What:
@@ -80,6 +81,8 @@ use crate::source_placement::FilePlacement;
 use crate::source_placement_reading_where_a_file_stands::dirname_of;
 /// Import the line splitter matching JavaScript's `split('\n')`.
 use crate::source_placement_text_lines::lines_of;
+/// Import JavaScript's whitespace trimming for Rust source lines.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import sorted maps and sets for texts and names.
 use std::collections::BTreeMap;
 /// What:
@@ -424,34 +427,6 @@ fn module_declaration_name(line: &str) -> Option<String> {
         }
     }
     return Some(name.to_string());
-}
-
-/// Whether one character is ECMAScript whitespace.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// /\s/u.test(character);
-/// ```
-fn is_whitespace(character: char) -> bool {
-    return matches!(
-        character,
-        '\u{0009}'
-            | '\u{000A}'
-            | '\u{000B}'
-            | '\u{000C}'
-            | '\u{000D}'
-            | '\u{0020}'
-            | '\u{00A0}'
-            | '\u{1680}'
-            | '\u{2000}'
-            ..='\u{200A}'
-                | '\u{2028}'
-                | '\u{2029}'
-                | '\u{202F}'
-                | '\u{205F}'
-                | '\u{3000}'
-                | '\u{FEFF}'
-    );
 }
 
 /// What:

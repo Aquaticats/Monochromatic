@@ -20,7 +20,7 @@ use crate::release_smoke_running_a_command::CommandOutcome;
 /// Import the injectable program runner trait the listing command runs through.
 use crate::remote_machine_program_runner::RemoteMachineProgramRunner;
 /// Import the JavaScript-compatible trimmer that tells an empty standard error from a written one.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// A listing whose command failed,
 /// so which machines stand is unknown.

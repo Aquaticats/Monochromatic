@@ -130,7 +130,7 @@ fn by_mark_name(
     left: &str,
     right: &str,
 ) -> std::cmp::Ordering {
-    return crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_repository_path::js_order(left, right);
+    return monochromatic_javascript_text::javascript_order(left, right);
 }
 
 /// What:

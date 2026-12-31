@@ -54,20 +54,6 @@ use crate::gate_verdict_error::NativeGateError;
 /// lastLines(`${answered.stderr}\n${answered.stdout}`).join(' | ');
 /// ```
 use crate::guest_script_step_ending::last_lines;
-/// Import JavaScript-compatible trimming for the commit text.
-///
-/// What:
-///     `javascript_trimmed` removes ECMAScript whitespace,
-///     including U+FEFF.
-///     Its sibling `str::trim` leaves a byte order mark in place.
-/// Why:
-///     Git may write surrounding whitespace that the TypeScript `.trim()` removes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const commit = answered.stdout.trim();
-/// ```
-use crate::installation_javascript_text::javascript_trimmed;
 /// Import lexical path resolution that does not require the path to exist.
 ///
 /// What:
@@ -129,6 +115,20 @@ use crate::scope_accounting_program_exit::{
     StartScopeClientInput,
     start_scope_client,
 };
+/// Import JavaScript-compatible trimming for the commit text.
+///
+/// What:
+///     `javascript_trimmed` removes ECMAScript whitespace,
+///     including U+FEFF.
+///     Its sibling `str::trim` leaves a byte order mark in place.
+/// Why:
+///     Git may write surrounding whitespace that the TypeScript `.trim()` removes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const commit = answered.stdout.trim();
+/// ```
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import the ordered environment map passed to the child.
 ///
 /// What:

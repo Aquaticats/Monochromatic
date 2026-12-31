@@ -24,7 +24,7 @@ use crate::installation_gate_error::InstallationGateError;
 /// ```ts
 /// // line.trim() !== ''
 /// ```
-use crate::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import `Serialize` and `Deserialize` for typed fixture records of one step and timing summary.
 ///
 /// In TS you'd write (pseudocode):

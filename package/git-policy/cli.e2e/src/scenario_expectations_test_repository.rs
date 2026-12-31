@@ -76,7 +76,7 @@ use crate::concurrent_repository_model::{
 /// ```ts
 /// output.trim()
 /// ```
-use crate::seeded_random_number_text::trim_javascript_whitespace;
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// Import ordered maps,
 /// filesystem calls,

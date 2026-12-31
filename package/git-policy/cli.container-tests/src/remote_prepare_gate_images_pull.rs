@@ -142,8 +142,7 @@ fn resolve_cachyos_image(
     };
     let outcome: GateCommandOutcome = run_verification_command_or_throw(runner, &request)?;
     let image: String =
-        crate::rented_options_javascript_text::trim_javascript_whitespace(outcome.stdout.as_str())
-            .to_owned();
+        monochromatic_javascript_text::trim_javascript(outcome.stdout.as_str()).to_owned();
     if image.is_empty() {
         return Err(NativeVerificationError::new(
             "The CachyOS image resolver printed no image.",
@@ -184,8 +183,7 @@ pub fn local_image_ids(
     if outcome.status != 0 {
         return Vec::new();
     }
-    let trimmed: &str =
-        crate::rented_options_javascript_text::trim_javascript_whitespace(outcome.stdout.as_str());
+    let trimmed: &str = monochromatic_javascript_text::trim_javascript(outcome.stdout.as_str());
     let id: String = match trimmed.strip_prefix(DIGEST_PREFIX) {
         Some(rest) => rest.to_owned(),
         None => trimmed.to_owned(),

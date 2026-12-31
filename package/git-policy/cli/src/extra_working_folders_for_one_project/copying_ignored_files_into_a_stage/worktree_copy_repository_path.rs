@@ -15,6 +15,9 @@
 //! // worktree-copy/repository-path.ts: the byte-level path rules of the copy.
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
+use monochromatic_javascript_text::javascript_order;
+
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
     os_from_path_bytes,
@@ -203,42 +206,6 @@ pub fn filesystem_path(
 }
 
 /// What:
-///  Sorts strings the way JavaScript's default `toSorted` does:
-/// by UTF-16 code units.
-/// Why:
-///   Manifest and journal order must match the incumbent's,
-/// which differs from byte order only for supplementary-plane characters.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// [...values].toSorted()
-/// ```
-pub fn js_order(
-    left: &str,
-    right: &str,
-) -> Ordering {
-    return left.encode_utf16().cmp(right.encode_utf16());
-}
-
-/// What:
-///  Order two names the way JavaScript's default sort does,
-/// for a sort of owned names.
-/// Why:
-///   `sort_by` hands its function references to the items,
-/// and a generic function over `AsRef<str>` takes them without a closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// names.sort()
-/// ```
-pub fn by_js_order<Name: AsRef<str>>(
-    left: &Name,
-    right: &Name,
-) -> std::cmp::Ordering {
-    return js_order(left.as_ref(), right.as_ref());
-}
-
-/// What:
 ///  Orders two repository paths:
 /// first by the UTF-16 code units of their text,
 /// as JavaScript sorts names,
@@ -276,7 +243,7 @@ pub fn repository_path_order(
     left: &[u8],
     right: &[u8],
 ) -> Ordering {
-    let shown: Ordering = js_order(
+    let shown: Ordering = javascript_order(
         String::from_utf8_lossy(left).as_ref(),
         String::from_utf8_lossy(right).as_ref(),
     );

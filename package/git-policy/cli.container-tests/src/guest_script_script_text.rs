@@ -18,6 +18,8 @@
 
 /// Import the backend words record whose root and action words are placed into the generated script files.
 use crate::guest_script_backend_words::GuestScriptBackendWords;
+/// Import the marker the step file writes on its last line once the script ended.
+use crate::guest_script_time_bounds::ENDED_MARK;
 /// Import the margin the guest command line subtracts from the step's whole seconds so the guest times out before the host does.
 use crate::guest_script_time_bounds::GUEST_TIMEOUT_MARGIN_SECONDS;
 /// Import the conversion factor that turns the timeout milliseconds into the whole seconds the guest shell's `timeout` takes.
@@ -28,10 +30,8 @@ use crate::guest_script_time_bounds::STEP_START_NEVER_RECORDED_STATUS;
 use crate::guest_script_time_bounds::STEP_START_RECORD_POLL_SECONDS;
 /// Import how long the launcher waits for the step-start record before refusing.
 use crate::guest_script_time_bounds::STEP_START_RECORD_WAIT_SECONDS;
-/// Import the marker the step file writes on its last line once the script ended.
-use crate::guest_script_time_bounds::ENDED_MARK;
 /// Import the JavaScript-compatible trimmer so generated script text drops whitespace the way `trim()` does.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+use monochromatic_javascript_text::trim_javascript;
 
 /// Which of a detached script's two files carries the guest-name check.
 ///

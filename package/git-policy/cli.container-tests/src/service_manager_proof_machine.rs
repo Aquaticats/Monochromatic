@@ -22,10 +22,7 @@
 /// ```ts
 /// String(units); text.trim();
 /// ```
-use crate::rented_options_javascript_text::{
-    javascript_number_to_string,
-    trim_javascript_whitespace,
-};
+use crate::rented_options_javascript_text::javascript_number_to_string;
 /// What:
 ///  `CONTAINER_RUNTIME_DIRECTORY` and `CONTAINER_USER` name the account and its runtime folder inside the container,
 ///  `MANAGER_LOG_PATH` is the log file the fixture's user manager writes,
@@ -94,6 +91,8 @@ use crate::service_manager_proof_machine_types::{
     Machine,
     container_name_of,
 };
+/// Import the trim of both ends as JavaScript does it.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// What:
 ///  `DiskWeightOptions` carries the environment and root options the shared disk-weight argument reads.
 ///  Its sibling passing the environment as one map here would skip how a rootless run computes the weight.

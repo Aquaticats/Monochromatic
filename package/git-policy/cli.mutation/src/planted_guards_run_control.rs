@@ -160,7 +160,7 @@ use git_policy_cli_container_tests::fuzz_controls_plant::{
 /// ```ts
 /// created.stdout.trim();
 /// ```
-use git_policy_cli_container_tests::installation_javascript_text::javascript_trimmed;
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
 /// Import borrowed filesystem paths.
 ///
 /// What:

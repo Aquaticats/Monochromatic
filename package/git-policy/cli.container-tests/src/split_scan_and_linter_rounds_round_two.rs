@@ -19,8 +19,6 @@ use crate::base_image_command_process::{
 };
 /// Import the JavaScript UTF-16 slice helper for the refusal bound.
 use crate::module_index_text_units::js_slice;
-/// Import the ECMAScript trimming rule for the first stderr line.
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the shared reading context,
 /// source record,
 /// folder existence check and reading shapes.
@@ -51,6 +49,8 @@ use crate::split_syntax_in_code_lines::{
     first_few,
     name_in_tree,
 };
+/// Import the ECMAScript trimming rule for the first stderr line.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import borrowed and owned paths for the configuration and handed folders.
 use std::path::{
     Path,

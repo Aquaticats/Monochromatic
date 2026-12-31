@@ -34,16 +34,6 @@ use crate::container_options_systemd_run::{
 /// ```
 use crate::mutation_arguments_error::CargoMutantsToolingError;
 /// What:
-///  `javascript_json_string` quotes file and name text in duplicate-name refusals.
-/// Why:
-///  The captured refusal embeds `JSON.stringify` of both files and the shared name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// JSON.stringify(holder);
-/// ```
-use crate::mutation_arguments_json_text::javascript_json_string;
-/// What:
 ///  `LauncherOptions` is the validated options record read by the planner.
 /// Why:
 ///  The planner reads every file,
@@ -114,6 +104,16 @@ use crate::mutation_plan_unit_environment::{
     UnitEnvironmentInput,
     build_unit_environment,
 };
+/// What:
+///  `javascript_json_string` quotes file and name text in duplicate-name refusals.
+/// Why:
+///  The captured refusal embeds `JSON.stringify` of both files and the shared name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// JSON.stringify(holder);
+/// ```
+use monochromatic_javascript_text::javascript_json_string;
 /// What:
 ///  `Serialize` lets tests compare unit plans with the captured JSON shape.
 /// Why:

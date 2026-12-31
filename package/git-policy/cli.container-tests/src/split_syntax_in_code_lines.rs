@@ -30,20 +30,6 @@
 /// basename(path);
 /// ```
 use crate::guest_script_host_paths::basename_posix;
-/// Import the shared ECMAScript trimming rule.
-/// What:
-///     `trim_javascript_whitespace` removes ECMAScript WhiteSpace and LineTerminator code points from both ends.
-///     The sibling `str::trim` uses Rust's Unicode whitespace,
-/// which keeps U+FEFF and trims U+0085 differently.
-/// Why:
-///     The captured helpers call JavaScript `String.prototype.trim` and `trimStart`,
-///     so entry lines and re-export indents must use the ECMAScript set.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.trim();
-/// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the existing path-based Node POSIX `relative` helper.
 /// What:
 ///     `relative_path` normalizes two paths lexically and joins parent steps with `/`.
@@ -87,6 +73,20 @@ pub use crate::source_placement_text_lines::{
     lines_of,
     words_of,
 };
+/// Import the shared ECMAScript trimming rule.
+/// What:
+///     `trim_javascript_whitespace` removes ECMAScript WhiteSpace and LineTerminator code points from both ends.
+///     The sibling `str::trim` uses Rust's Unicode whitespace,
+/// which keeps U+FEFF and trims U+0085 differently.
+/// Why:
+///     The captured helpers call JavaScript `String.prototype.trim` and `trimStart`,
+///     so entry lines and re-export indents must use the ECMAScript set.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.trim();
+/// ```
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 /// Import filesystem path types for borrowed path input.
 /// What:
 ///     `Path` is a borrowed filesystem path view and `PathBuf` is its owned sibling.
@@ -149,41 +149,6 @@ pub(crate) fn is_name_unit(unit: u16) -> bool {
     // isNameCharacterByte(unit);
     // ```
     return is_name_byte(unit as u8);
-}
-
-/// Strip leading ECMAScript whitespace and keep the trailing whitespace.
-///
-/// What:
-///     borrows the input after its first non-JavaScript-whitespace character,
-///     or empty text when every character is whitespace.
-/// Why:
-///     The captured `trimStart` calls keep trailing spaces while the shared helper trims both ends.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function trimStartJavaScript(text: string): string { return text.trimStart(); }
-/// ```
-pub(crate) fn trim_start_javascript(text: &str) -> &str {
-    // What: `trimmed` borrows the both-ends-trimmed slice through the shared ECMAScript trim.
-    // Why:  finding that slice in the original gives the first non-whitespace byte offset.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const trimmed = trimJavaScriptWhitespace(text);
-    // ```
-    let trimmed: &str = trim_javascript_whitespace(text);
-    if trimmed.is_empty() {
-        return "";
-    }
-    // What: `start` is the byte offset of the first non-whitespace character.
-    // Why:  leading whitespace cannot match the trimmed slice's first character, so the first occurrence is that start.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const start = text.indexOf(trimmed);
-    // ```
-    let start: usize = text.find(trimmed).unwrap_or_default();
-    return &text[start..];
 }
 
 /// Whether the character at one UTF-16 position of a line may stand in a name.

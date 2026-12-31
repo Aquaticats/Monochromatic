@@ -1251,17 +1251,6 @@ pub mod mutation_units_failure;
 pub mod mutation_units_command;
 
 /// What:
-///  JavaScript-compatible trimming of program output.
-/// Why:
-///  Captured diagnostics trim the same whitespace set as String.prototype.trim.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// text.trim()
-/// ```
-pub mod mutation_units_text;
-
-/// What:
 ///  Start-line and wait-hint formatters for launched units.
 /// Why:
 ///  The launcher prints these exact lines for successful and refused units.

@@ -493,9 +493,8 @@ fn read_base_image_id(
             // ```ts
             // const printed = outcome.stdout.trim();
             // ```
-            let printed: &str = crate::rented_options_javascript_text::trim_javascript_whitespace(
-                outcome.stdout.as_str(),
-            );
+            let printed: &str =
+                monochromatic_javascript_text::trim_javascript(outcome.stdout.as_str());
             // What: returns the ID digits without the client prefix.
             // Why:  Records keep the digits alone.
             //

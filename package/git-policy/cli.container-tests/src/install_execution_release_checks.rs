@@ -28,13 +28,6 @@ use crate::install_execution_command::{
 /// // runGateCommandOrThrow({ program: gitProgram, args: ['--version'], workingDirectory: repository })
 /// ```
 use crate::install_execution_git_query::git_version_command_with;
-/// Import the end trim helper for the printed answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // .trimEnd()
-/// ```
-use crate::install_execution_text::javascript_trim_end;
 /// Import the refusal type for a release mismatch.
 ///
 /// In TS you'd write (pseudocode):
@@ -49,13 +42,6 @@ use crate::installation_gate_error::InstallationGateError;
 /// import { gitProgram } from './native-gate-paths.ts';
 /// ```
 use crate::installation_git_common_directory::GIT_PROGRAM;
-/// Import JavaScript-compatible trimming for the printed answer and refusal detail.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // .trim() and .trimEnd()
-/// ```
-use crate::installation_javascript_text::javascript_trimmed;
 /// Import the release metadata and version-line builders.
 ///
 /// In TS you'd write (pseudocode):
@@ -69,6 +55,20 @@ use crate::installation_release_version::{
     root_modes_version_line,
     wrapper_version_line,
 };
+/// Import JavaScript-compatible trimming for the printed answer and refusal detail.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // .trim() and .trimEnd()
+/// ```
+use monochromatic_javascript_text::trim_javascript as javascript_trimmed;
+/// Import the end trim helper for the printed answer.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // .trimEnd()
+/// ```
+use monochromatic_javascript_text::trim_javascript_end as javascript_trim_end;
 
 /// What:
 ///  `wrapper_command_name` strips the captured `cargo:` tool prefix from the wrapper tool id.

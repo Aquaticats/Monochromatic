@@ -128,60 +128,8 @@ pub fn resolve_path(value: &Path) -> Result<PathBuf, crate::measure_git_error::M
 /// function numberValue(text: string): number { return Number(text); }
 /// ```
 pub fn parse_js_number(text: &str) -> f64 {
-    // What: `trimmed` removes surrounding whitespace before decimal parsing.
-    // Why:  JavaScript Number ignores leading and trailing spaces.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const trimmed = text.trim();
-    // ```
-    let trimmed: &str = text.trim();
-    if trimmed.is_empty() {
-        // What: `0.0` is the Number value of an empty or space-only string.
-        // Why:  `Number('')` is 0 rather than an error.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return 0;
-        // ```
-        return 0.0;
-    }
-    // What: Handle the two hexadecimal prefixes Number accepts for unsigned integers.
-    // Why:  `Number('0x10')` returns 16 like decimal text.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const hex = /^0[xX][0-9a-fA-F]+$/.test(trimmed);
-    // ```
-    let hex_text: Option<&str> = trimmed.strip_prefix("0x").or_else(|| {
-        return trimmed.strip_prefix("0X");
-    });
-    if let Some(digits) = hex_text {
-        // What: Parse the unsigned hexadecimal digits as a 128-bit count.
-        // Why:  `u128` matches the integer family the reference accepts before checking the range.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return parseInt(digits, 16);
-        // ```
-        return match u128::from_str_radix(digits, 16) {
-            Ok(value) => value as f64,
-            Err(_invalid) => f64::NAN,
-        };
-    }
-    // What: Parse decimal, Infinity and NaN text through Rust's floating-point parser.
-    // Why:  the recognized forms carry the values JavaScript's Number returns.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return Number(trimmed);
-    // ```
-    return match trimmed.parse::<f64>() {
-        Ok(value) => value,
-        Err(_invalid) => f64::NAN,
-    };
+    return monochromatic_javascript_text::parse_javascript_number(text);
 }
-
 /// What:
 ///  Format a finite number the way JavaScript `String(number)` writes an integer option or random value.
 /// Why:

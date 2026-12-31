@@ -24,8 +24,9 @@ use crate::rented_options_javascript_text::{
     epoch_milliseconds_of,
     is_ascii_digits,
     parse_digit_run_as_number,
-    trim_javascript_whitespace,
 };
+/// Import the trim of both ends as JavaScript does it.
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// What:
 ///  `TimedLine` is one stamped gate log line with its machine clock and its text.

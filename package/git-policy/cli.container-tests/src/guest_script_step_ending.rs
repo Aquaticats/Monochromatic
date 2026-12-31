@@ -19,7 +19,7 @@ use crate::guest_script_host_paths::join_posix;
 /// Import the guest driver refusal type that a failed or overdue step answers.
 use crate::guest_script_refusal::GuestScriptRefusal;
 /// Import the JavaScript-compatible trimmer so quoted output lines match what `trim()` left.
-use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::text_operations_like_javascript::trim_javascript;
+use monochromatic_javascript_text::trim_javascript;
 /// Import `OpenOptions` to open the kept failed-step log file for writing.
 use std::fs::OpenOptions;
 /// Import the standard I/O module whose error type a failed log write returns.

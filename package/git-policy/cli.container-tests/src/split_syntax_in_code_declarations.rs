@@ -30,18 +30,6 @@ use crate::module_index_text_units::{
     slice_from_unit,
     utf16_len,
 };
-/// Import the shared ECMAScript trimming rule.
-/// What:
-///     `trim_javascript_whitespace` removes the ECMAScript whitespace set from both ends.
-///     The sibling `str::trim` differs on U+FEFF and U+0085.
-/// Why:
-///     The captured `signatureFrom` ends with `trim()` on the slice.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// signature.trim();
-/// ```
-use crate::rented_options_javascript_text::trim_javascript_whitespace;
 /// Import the line splitter,
 /// word scanner and name-unit predicate shared with the syntax scans.
 /// What:
@@ -60,6 +48,18 @@ use crate::split_syntax_in_code_lines::{
     lines_of,
     words_of,
 };
+/// Import the shared ECMAScript trimming rule.
+/// What:
+///     `trim_javascript_whitespace` removes the ECMAScript whitespace set from both ends.
+///     The sibling `str::trim` differs on U+FEFF and U+0085.
+/// Why:
+///     The captured `signatureFrom` ends with `trim()` on the slice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// signature.trim();
+/// ```
+use monochromatic_javascript_text::trim_javascript as trim_javascript_whitespace;
 
 /// Keywords that open an item declaration.
 ///

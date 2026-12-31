@@ -10,6 +10,9 @@
 //! // import { sourceFileOfModule } from './source-file-of-module.ts';
 //! ```
 
+/// Import the order in which JavaScript sorts strings.
+use monochromatic_javascript_text::javascript_order;
+
 /// What:
 ///  `path_text` renders a relative path with forward slashes.
 /// Why:
@@ -342,16 +345,8 @@ fn javascript_text_order(
     left: &str,
     right: &str,
 ) -> Ordering {
-    // What: Compare the UTF-16 encodings one code unit at a time.
-    // Why:  JavaScript string order is by UTF-16 code units, not UTF-8 bytes.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return left < right ? -1 : left > right ? 1 : 0;
-    // ```
-    return left.encode_utf16().cmp(right.encode_utf16());
+    return javascript_order(left, right);
 }
-
 /// What:
 ///  `source_files_of` reads every `.rs` file of a crate's source folder.
 /// Why:
