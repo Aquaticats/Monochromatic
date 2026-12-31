@@ -413,6 +413,7 @@ pub fn measuring_code_id_of_dirs(
 /// ```ts
 /// function measuringCodeId(root: string, decoderSrc: string): bigint { ... }
 /// ```
+#[cfg(test)]
 pub fn measuring_code_id(
     root: &Path,
     decoder_src: &Path,
