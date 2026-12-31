@@ -6,7 +6,7 @@
   "bin": {
     "ccsr": "./bundle/node/index.mjs"
   },
-  "version": "0.0.210",
+  "version": "0.0.211",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
