@@ -3671,7 +3671,8 @@ in a folder under `TMPDIR` short enough for a socket's name.
 Run them with
 `pants --no-pantsd export-codegen //package/music-player/desktop-app:test:sound`
 on a machine with PipeWire's programs installed;
-the `music-player-desktop-sound` push check runs the same task on every change to the player.
+the `music-player-desktop-sound` push check runs the same task once a night when something it reads changed since its
+last green night.
 
 ### When the folder goes away
 

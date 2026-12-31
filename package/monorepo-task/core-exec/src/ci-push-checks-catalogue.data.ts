@@ -1158,6 +1158,9 @@ const ANDROID_DEVICE_TESTS_SHARED_INPUTS: readonly string[] = [
  The Android music player's checks: its host checks in one job, and its instrumented tests on an emulator in another,
  because the emulator takes a rented machine minute for itself.
 
+ The host checks start on a push or a request; the device tests run only at night and in a manual run that names them, when
+ something they read changed since their last green night. The daily run writes and reads their record.
+
  The dependency graph adds the crates the app's native library is built from. Beside them it reads the desktop player's
  manifest, whose version the app's Gradle build takes, and detekt's rules.
  */
@@ -1195,6 +1198,7 @@ const ANDROID_APP_CHECKS: readonly PushCheck[] = [
     ],
     wholeTree: false,
     alwaysRun: false,
+    nightly: true,
     sharedInputs: ANDROID_DEVICE_TESTS_SHARED_INPUTS,
   },
 ];
@@ -1320,6 +1324,9 @@ const MUSIC_PLAYER_DESKTOP_SOUND_SHARED_INPUTS: readonly string[] = [
  The desktop player's keyboard end-to-end and sound-output checks, in one job: both install the same desktop player
  packages and build the same program, while the keyboard suite runs in a nested compositor with software rendering and
  the sound tests start their own private sound servers.
+
+ They run only at night and in a manual run that names them, never for a push or a request. A night starts one only when
+ something it reads changed since its last green night; a red night writes no record, so the next night runs it again.
  */
 const MUSIC_PLAYER_DESKTOP_E2E_CHECKS: readonly PushCheck[] = [
   {
@@ -1332,6 +1339,7 @@ const MUSIC_PLAYER_DESKTOP_E2E_CHECKS: readonly PushCheck[] = [
     reads: MUSIC_PLAYER_DESKTOP_E2E_READS,
     wholeTree: false,
     alwaysRun: false,
+    nightly: true,
     task: '//package/music-player/desktop-app:test:e2e',
     sharedInputs: MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS,
   },
@@ -1345,6 +1353,7 @@ const MUSIC_PLAYER_DESKTOP_E2E_CHECKS: readonly PushCheck[] = [
     reads: MUSIC_PLAYER_DESKTOP_E2E_READS,
     wholeTree: false,
     alwaysRun: false,
+    nightly: true,
     task: '//package/music-player/desktop-app:test:sound',
     sharedInputs: MUSIC_PLAYER_DESKTOP_SOUND_SHARED_INPUTS,
   },

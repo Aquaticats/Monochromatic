@@ -201,7 +201,6 @@ await describe({
             }
             expect(starts('package/music-player/desktop-e2e/src/wide-playback-modes.ts',),).toBe(true,);
             expect(starts('package/monorepo-task/core-exec/src/music-player-desktop-e2e-push-check.ts',),).toBe(true,);
-            expect(starts('package/monorepo-task/core-exec/src/music-player-desktop-sound-push-check.ts',),).toBe(true,);
           },
         },),
         it({

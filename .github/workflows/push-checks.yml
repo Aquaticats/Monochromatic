@@ -113,7 +113,7 @@ env:
 # numbered slots are in package/monorepo-task/core-exec/src/ci-push-checks-nightly-machines.ts; the desktop player's
 # Windows job called from music-player-tests-on-windows-and-mac.yml holds one machine outside the slots, so a run that
 # starts it shares 11 slots. The check chooser itself holds no slot; fixed single-job slots and counted matrix slots
-# both start at 0, with the long single jobs on slots 8 to 10 and short single jobs on 0 to 7, and a Namespace leg takes
+# both start at 0, with the long single jobs on slots 6 to 10 and short single jobs on 0 to 5, and a Namespace leg takes
 # no slot.
 jobs:
   choose-checks:
@@ -2684,6 +2684,8 @@ jobs:
 # KVM, a system image and a boot, and the tests use the app's real APK, native library and media fixtures. The job
 # installs the emulator and system image into the locked SDK, creates a disposable AVD, boots it without a window and
 # runs the two instrumented tasks; its last step hides nothing: a suite that did not run or failed turns the job red.
+# It runs only at night and in a manual run that names it, when something it reads changed since its last green night; a
+# red night writes no record, so the next night runs it again.
     if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-android-device-tests-runs == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -2820,8 +2822,9 @@ jobs:
     needs: choose-checks
 # The desktop player's keyboard end-to-end suite builds the program with its own Pants task and runs the whole suite in
 # a nested Wayland compositor with PipeWire and software rendering, which no other push-check job sets up. The sound
-# tests share this job's installed packages and toolchain and start their own private sound servers. The job starts when
-# the player, its keyboard runner or a sound test changed.
+# tests share this job's installed packages and toolchain and start their own private sound servers. The job starts at
+# night and in a manual run that names either check, when something they read changed since their last green night;
+# neither starts on a push or a request, and a red night writes no record so the next night runs it again.
     if: ${{ !cancelled() && (needs.choose-checks.outputs.check-music-player-desktop-e2e-runs == 'true' || needs.choose-checks.outputs.check-music-player-desktop-sound-runs == 'true') }}
     runs-on: ubuntu-24.04
 # The job took 15 min 49 s green in run 53025827152 (8 min 07 s release build, 6 min 08 s suite, 1 min 29 s setup) and
