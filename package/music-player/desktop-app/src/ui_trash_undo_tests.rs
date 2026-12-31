@@ -210,7 +210,8 @@ impl Player {
         });
         let engine = Rc::new(engine);
         let app = AppWindow::new().expect("the window builds on the testing backend");
-        app.window().set_size(slint::LogicalSize::new(1_000.0, 800.0));
+        app.window()
+            .set_size(slint::LogicalSize::new(1_000.0, 800.0));
         app.global::<crate::Theme>().set_scheme_override(1);
         crate::ui_wire::wire(&app, &engine);
         app.show().expect("the window shows");
@@ -236,10 +237,7 @@ impl Player {
         &self,
         command: Command,
     ) {
-        self.engine
-            .as_ref()
-            .expect("the engine runs")
-            .send(command);
+        self.engine.as_ref().expect("the engine runs").send(command);
     }
 
     /// Deliver one trash answer,
@@ -398,14 +396,12 @@ fn undo_chooses_the_trashed_playing_song_again_paused_at_its_second() {
         player.app.get_position_text().as_str(),
         crate::format_time(STOPPED_AT)
     );
-    let selected_rows: Vec<ElementHandle> = ElementHandle::find_by_element_id(
-        &player.app,
-        "TrackListPane::row-touch",
-    )
-    .filter(|row| {
-        return row.size().width > 0.0 && row.accessible_item_selected() == Some(true);
-    })
-    .collect();
+    let selected_rows: Vec<ElementHandle> =
+        ElementHandle::find_by_element_id(&player.app, "TrackListPane::row-touch")
+            .filter(|row| {
+                return row.size().width > 0.0 && row.accessible_item_selected() == Some(true);
+            })
+            .collect();
     assert_eq!(
         selected_rows.len(),
         1,

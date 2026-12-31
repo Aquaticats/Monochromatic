@@ -775,8 +775,14 @@ fn undo_chooses_the_chosen_song_again_at_its_stopped_second_paused() {
     });
     rig.controller.handle_command(named(chosen.clone(), true));
     assert_eq!(rig.controller.queue.current_path(), Some(&chosen));
-    assert!(!rig.controller.audio.is_playing(), "Undo stops the other song");
-    assert!(rig.controller.source.is_some(), "the restored song is loaded");
+    assert!(
+        !rig.controller.audio.is_playing(),
+        "Undo stops the other song"
+    );
+    assert!(
+        rig.controller.source.is_some(),
+        "the restored song is loaded"
+    );
     assert!((rig.controller.place_to_save() - 0.5).abs() < 0.05);
     rig.controller.handle_command(Command::Play);
     assert!(rig.controller.audio.is_playing());
