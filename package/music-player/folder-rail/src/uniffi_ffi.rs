@@ -35,6 +35,19 @@ use crate::folder_rail::RailScript;
 use crate::folder_rail::rail_indices_for as crate_rail_indices_for;
 
 /// What:
+/// `use crate::folder_rail::rail_indices_for_initials as crate_rail_indices_for_initials;` brings the compact
+/// initial-character rail builder.
+/// Why:
+/// Kotlin sends one string of leading characters,
+/// so the rail call copies no folder names and needs one boundary call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { railIndicesForInitials as crateRailIndicesForInitials } from "./folder_rail";
+/// ```
+use crate::folder_rail::rail_indices_for_initials as crate_rail_indices_for_initials;
+
+/// What:
 /// `use crate::latin_initial::folded_latin_initial as fold_latin_initial;` brings the folding rule under a
 /// name that leaves this module's exported `folded_latin_initial` free for the text-taking wrapper.
 /// Why:
@@ -101,27 +114,21 @@ pub struct RailSectionIndices {
 }
 
 /// What:
-/// `pub fn rail_indices_for(names: Vec<String>) -> Vec<RailSectionIndices>` builds the rail for Kotlin in one call.
+/// `fn shared_records(indexed: Vec<crate::folder_rail::RailSectionIndices>) -> Vec<RailSectionIndices>` copies the
+/// crate's internal rail records into the UniFFI record types.
 /// Why:
-/// Android builds its folder rail from a list that can be long,
-/// so one call computes every section and cell and returns only positions for the names it already holds.
+/// both exported builders return the same FFI shape,
+/// so one mapping keeps their keys,
+/// labels and name positions in step.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function railIndicesFor(names: string[]): RailSectionIndices[] {
-///   return railIndicesForImpl(names).map(/* copy key, label and indices */);
-/// }
+/// const sharedRecords = (indexed) => indexed.map((section) => ({
+///   script: section.script, label: section.label,
+///   cells: section.cells.map((cell) => ({ key: cell.key, label: cell.label, nameIndices: cell.nameIndices })),
+/// }));
 /// ```
-#[uniffi::export]
-pub fn rail_indices_for(names: Vec<String>) -> Vec<RailSectionIndices> {
-    // What:     `indexed` is the crate's rail with each cell naming its members by input position.
-    // Why:      one implementation builds the sections, cells, labels and their order for both apps.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const indexed = railIndicesForImpl(names);
-    // ```
-    let indexed = crate_rail_indices_for(&names);
+fn shared_records(indexed: Vec<crate::folder_rail::RailSectionIndices>) -> Vec<RailSectionIndices> {
     // What:     `sections` is the vector of UniFFI records filled from `indexed` in section order.
     // Why:      the FFI records have public fields UniFFI can export, while the crate's internal records map directly.
     //
@@ -147,7 +154,7 @@ pub fn rail_indices_for(names: Vec<String>) -> Vec<RailSectionIndices> {
             });
         }
         // What:     `sections.push(...)` adds this section's record at the end of the section list.
-        // Why:      `rail_indices_for` built the sections in the fixed rail order.
+        // Why:      the crate's rail built the sections in the fixed rail order.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -167,6 +174,57 @@ pub fn rail_indices_for(names: Vec<String>) -> Vec<RailSectionIndices> {
     // return sections;
     // ```
     return sections;
+}
+
+/// What:
+/// `pub fn rail_indices_for(names: Vec<String>) -> Vec<RailSectionIndices>` builds the rail for Kotlin from names.
+/// Why:
+/// Android builds its folder rail from a list that can be long,
+/// so one call computes every section and cell and returns only positions for the names it already holds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function railIndicesFor(names: string[]): RailSectionIndices[] {
+///   return railIndicesForImpl(names).map(/* copy key, label and indices */);
+/// }
+/// ```
+#[uniffi::export]
+pub fn rail_indices_for(names: Vec<String>) -> Vec<RailSectionIndices> {
+    // What:     `shared_records(crate_rail_indices_for(&names))` builds the crate rail and returns the FFI records.
+    // Why:      one implementation builds the sections, cells, labels and their order for both apps.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return sharedRecords(railIndicesForImpl(names));
+    // ```
+    return shared_records(crate_rail_indices_for(&names));
+}
+
+/// What:
+/// `pub fn rail_indices_for_initials(initials: String) -> Vec<RailSectionIndices>` builds the rail from one leading
+/// character per folder name in one string.
+/// Why:
+/// Kotlin builds a 10,000-folder rail inside a frame budget,
+/// so the long list crosses as one packed string of leading characters and carries only positions back;
+/// the crate still decides each script and cell label.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function railIndicesForInitials(initials: string): RailSectionIndices[] {
+///   return sharedRecords(railIndicesForInitialsImpl(initials));
+/// }
+/// ```
+#[uniffi::export]
+pub fn rail_indices_for_initials(initials: String) -> Vec<RailSectionIndices> {
+    // What:     `shared_records(crate_rail_indices_for_initials(&initials))` builds the crate rail from packed
+    //           leading characters and returns the FFI records.
+    // Why:      one boundary call and one small string copy serve a whole folder list.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return sharedRecords(railIndicesForInitialsImpl(initials));
+    // ```
+    return shared_records(crate_rail_indices_for_initials(&initials));
 }
 
 /// What:

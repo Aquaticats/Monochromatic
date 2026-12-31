@@ -40,14 +40,16 @@ import dev.monochromatic.musicplayer.rail.RailSectionIndices
 // ```
 import dev.monochromatic.musicplayer.rail.foldedLatinInitial as sharedFoldedLatinInitial
 
-// What:     `import dev.monochromatic.musicplayer.rail.railIndicesFor` brings the one-call rail builder.
-// Why:      A long folder list crosses the boundary once and returns cells whose names are input positions.
+// What:     `import dev.monochromatic.musicplayer.rail.railIndicesForInitials` brings the one-call rail builder that
+//           takes one leading character per folder name packed into a string.
+// Why:      A long folder list crosses the boundary once without copying every name, and the crate still picks each
+//           script and cell label.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { railIndicesFor } from "dev.monochromatic.musicplayer.rail";
+// import { railIndicesForInitials } from "dev.monochromatic.musicplayer.rail";
 // ```
-import dev.monochromatic.musicplayer.rail.railIndicesFor
+import dev.monochromatic.musicplayer.rail.railIndicesForInitials
 
 // What:     `typealias RailScript` names the generated enum in the core package.
 // Why:      Existing core callers keep importing `RailScript` while the enum itself stays owned by the crate.
@@ -98,8 +100,9 @@ data class RailSection(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const railFor = (names: string[]): RailSection[] =>
-//   railIndicesFor(names).map((section) => ({
+// const railFor = (names: string[]): RailSection[] => {
+//   const initials = names.map((name) => name === "" ? "\0" : [...name][0]).join("");
+//   return railIndicesForInitials(initials).map((section) => ({
 //     script: section.script,
 //     label: section.label,
 //     cells: section.cells.map((cell) => ({
@@ -108,11 +111,23 @@ data class RailSection(
 //       names: cell.nameIndices.map((position) => names[position]),
 //     })),
 //   }));
+// };
 // ```
 /** Builds the folder picker rail for a list of folder names, one section per writing system present. */
 fun railFor(names: List<String>): List<RailSection> {
+    /** One leading Unicode scalar per folder name, packed in input order for the one boundary call. */
+    val initials = StringBuilder(names.size)
+    for (name in names) {
+        if (name.isEmpty()) {
+            initials.append('\u0000')
+        } else {
+            /** Code point of the name's first character, one or two UTF-16 units wide. */
+            val first: Int = name.codePointAt(0)
+            initials.append(name, 0, Character.charCount(first))
+        }
+    }
     /** Generated sections whose cells name their members by positions in [names]. */
-    val sections: List<RailSectionIndices> = railIndicesFor(names)
+    val sections: List<RailSectionIndices> = railIndicesForInitials(initials.toString())
     return sections.map { section ->
         /** Generated cells of this section, in rail order. */
         val cells: List<RailCellIndices> = section.cells

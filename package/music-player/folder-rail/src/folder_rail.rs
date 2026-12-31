@@ -279,18 +279,17 @@ fn script_of_char(first: char) -> RailScript {
 }
 
 /// What:
-///      `fn kana_row_label_for(name: &str) -> Option<&'static str>`.
-///  The kana row whose characters include the name's first character,
+///      `fn kana_row_label_for(first: char) -> Option<&'static str>`.
+///  The kana row whose characters include the first character,
 ///  or `None`.
 /// Why:
 ///       `None` lets the caller fall back to the kanji cell.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const kanaRowLabelFor = (name: string) => KANA_ROWS.find(([, chars]) => chars.includes(name[0]))?.[0];
+/// const kanaRowLabelFor = (first: string) => KANA_ROWS.find(([, chars]) => chars.includes(first))?.[0];
 /// ```
-fn kana_row_label_for(name: &str) -> Option<&'static str> {
-    let first = name.chars().next()?;
+fn kana_row_label_for(first: char) -> Option<&'static str> {
     for row in &KANA_ROWS {
         if row.1.contains(first) {
             return Some(row.0);
@@ -300,7 +299,7 @@ fn kana_row_label_for(name: &str) -> Option<&'static str> {
 }
 
 /// What:
-///      `fn uppercase_first(name: &str) -> String`.
+///      `fn uppercase_first(first: char) -> String`.
 ///  The first character,
 ///  uppercased with Unicode rules,
 ///  so `ß` becomes `SS`.
@@ -311,17 +310,14 @@ fn kana_row_label_for(name: &str) -> Option<&'static str> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const upper = (name: string) => name[0].toUpperCase();
+/// const upper = (first: string) => first.toUpperCase();
 /// ```
-fn uppercase_first(name: &str) -> String {
-    return match name.chars().next() {
-        Some(first) => first.to_uppercase().collect(),
-        None => unreachable!("a name in a letter script always has a first character"),
-    };
+fn uppercase_first(first: char) -> String {
+    return first.to_uppercase().collect();
 }
 
 /// What:
-///      `fn latin_cell_label(name: &str) -> String`.
+///      `fn latin_cell_label(first: char) -> String`.
 ///  Chooses the Latin cell label of one name,
 ///  folding an accented leading letter to its plain base before uppercasing.
 /// Why:
@@ -330,24 +326,11 @@ fn uppercase_first(name: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function latinCellLabel(name: string): string {
-///   const first = name[0];
+/// function latinCellLabel(first: string): string {
 ///   return (foldedLatinInitial(first) ?? first).toUpperCase();
 /// }
 /// ```
-fn latin_cell_label(name: &str) -> String {
-    // What:     `let Some(first) = name.chars().next() else { ... };` binds the first character,
-    //           or stops the program when there is none.
-    // Why:      a name filed under the Latin script always has a first character.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const first = name[0];
-    // if (first === undefined) throw new Error("a name in a letter script always has a first character");
-    // ```
-    let Some(first) = name.chars().next() else {
-        unreachable!("a name in a letter script always has a first character");
-    };
+fn latin_cell_label(first: char) -> String {
     // What:     `folded_latin_initial(first).unwrap_or(first)` keeps the folded base,
     //           or the original character when it has none.
     // Why:      `Ø`, `Æ` and `ß` are distinct letters and stay as they are.
@@ -361,29 +344,29 @@ fn latin_cell_label(name: &str) -> String {
 }
 
 /// What:
-///      `fn cell_label_for(name: &str, script: RailScript) -> String`.
-///  Chooses the cell label for one name.
+///      `fn cell_label_for(first: char, script: RailScript) -> String`.
+///  Chooses the cell label for one name from its first character.
 /// Why:
 ///       Each writing system buckets names differently,
 ///  and this is the only place that decides it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function cellLabelFor(name: string, script: string): string {
-///   if (script === "jpn") return kanaRowLabelFor(name) ?? "漢";
+/// function cellLabelFor(first: string, script: string): string {
+///   if (script === "jpn") return kanaRowLabelFor(first) ?? "漢";
 ///   if (script === "other") return "#";
-///   if (script === "latin") return latinCellLabel(name);
-///   return name[0].toUpperCase();
+///   if (script === "latin") return latinCellLabel(first);
+///   return first.toUpperCase();
 /// }
 /// ```
 fn cell_label_for(
-    name: &str,
+    first: char,
     script: RailScript,
 ) -> String {
     return match script {
-        RailScript::Latin => latin_cell_label(name),
-        RailScript::Cyrillic | RailScript::Greek | RailScript::Hangul => uppercase_first(name),
-        RailScript::Japanese => kana_row_label_for(name).unwrap_or(KANJI_LABEL).to_string(),
+        RailScript::Latin => latin_cell_label(first),
+        RailScript::Cyrillic | RailScript::Greek | RailScript::Hangul => uppercase_first(first),
+        RailScript::Japanese => kana_row_label_for(first).unwrap_or(KANJI_LABEL).to_string(),
         RailScript::Other => script.label().to_string(),
     };
 }
@@ -453,36 +436,60 @@ fn script_order_index(script: RailScript) -> usize {
 }
 
 /// What:
-///      `pub(crate) fn rail_indices_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSectionIndices>`.
-///  Builds the folder rail with each cell's names kept as positions in `names`.
+///      `pub(crate) fn rail_indices_for_initials(initials: &str) -> Vec<RailSectionIndices>`.
+///  Builds the folder rail from one leading Unicode scalar per folder name.
 /// Why:
-///       The rail is built once for both apps;
-///  returning positions lets Android keep the names it already holds instead of copying every one across the boundary.
+///       Android can send every folder's first character in one string,
+///  so the rail crosses the boundary once without copying all the folder names;
+///  the crate still decides every script and cell label from those leading characters.
 ///  The sort is stable,
 ///  so labels whose keys tie keep the order in which they first appeared.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function railIndicesFor(names: string[]): RailSectionIndices[] { /* group by script and label, sort labels */ }
+/// function railIndicesForInitials(initials: string): RailSectionIndices[] { /* group chars by script and label */ }
 /// ```
-pub(crate) fn rail_indices_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSectionIndices> {
-    // What:     `[Vec<u32>; 6]` is an array with one list of input positions per writing system.
-    // Why:      one pass over the names fills each script's list, instead of scanning every name for each script.
+pub(crate) fn rail_indices_for_initials(initials: &str) -> Vec<RailSectionIndices> {
+    // What:     `initials.chars()` yields one leading character for each folder name in input order.
+    // Why:      each character occupies one position, so cell members stay positions in the caller's list.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const byScript: number[][] = [[], [], [], [], [], []];
+    // const characters = [...initials];
     // ```
-    let mut by_script: [Vec<u32>; 6] = std::array::from_fn(|_| return Vec::new());
-    for (at, name) in names.iter().enumerate() {
-        // What:     `script_of(name.as_ref())` picks the writing system from the first character.
+    return rail_indices_from_initials(initials.chars());
+}
+
+/// What:
+///      `fn rail_indices_from_initials<I: Iterator<Item = char>>(initials: I) -> Vec<RailSectionIndices>`.
+///  Groups one leading character per folder name into the rail's sections and cells.
+/// Why:
+///       Desktop name slices and Android's packed initials share one grouping,
+///  and a position in the iteration is that folder's position in the caller's list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function railIndicesFromInitials(initials: Iterable<string>): RailSectionIndices[] { /* group */ }
+/// ```
+fn rail_indices_from_initials<I: Iterator<Item = char>>(initials: I) -> Vec<RailSectionIndices> {
+    // What:     `[Vec<(u32, char)>; 6]` is an array with one list of input positions and their leading characters
+    //           per writing system.
+    // Why:      one pass over the initials fills each script's list, instead of scanning every name for each script.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const byScript: [number, string][][] = [[], [], [], [], [], []];
+    // ```
+    let mut by_script: [Vec<(u32, char)>; 6] = std::array::from_fn(|_| return Vec::new());
+    for (at, first) in initials.enumerate() {
+        // What:     `script_of_char(first)` picks the writing system from this leading character.
         // Why:      each name belongs to exactly one section.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const script = scriptOf(name);
+        // const script = scriptOf(first);
         // ```
-        let script: RailScript = script_of(name.as_ref());
+        let script: RailScript = script_of_char(first);
         // What:     `u32::try_from(at).unwrap_or(u32::MAX)` converts the list position to the 32-bit
         //           unsigned integer the Kotlin `UInt` list carries, saturating at its largest value.
         // Why:      a rail is far smaller than four billion names, so the conversion never saturates.
@@ -492,7 +499,7 @@ pub(crate) fn rail_indices_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSectionInd
         // // number already holds this position
         // ```
         let position: u32 = u32::try_from(at).unwrap_or(u32::MAX);
-        by_script[script_order_index(script)].push(position);
+        by_script[script_order_index(script)].push((position, first));
     }
     let mut sections: Vec<RailSectionIndices> = Vec::new();
     for (slot, script) in ALL_SCRIPTS.iter().enumerate() {
@@ -512,24 +519,15 @@ pub(crate) fn rail_indices_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSectionInd
         let mut positions: HashMap<String, usize> = HashMap::new();
         let mut labels: Vec<String> = Vec::new();
         let mut indices: Vec<Vec<u32>> = Vec::new();
-        for index in &by_script[slot] {
-            // What:     `usize::try_from(*index).unwrap_or(0)` reads the input list position back as the index
-            //           type a slice takes.
-            // Why:      the value was stored from a valid `usize` two steps above.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // const name = names[index];
-            // ```
-            let at: usize = usize::try_from(*index).unwrap_or(0);
-            // What:     `cell_label_for(names[at].as_ref(), *script)` picks the cell label for this name.
+        for (index, first) in &by_script[slot] {
+            // What:     `cell_label_for(*first, *script)` picks the cell label for this leading character.
             // Why:      each writing system buckets names differently and this is the one place that decides it.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const label = cellLabelFor(name, script);
+            // const label = cellLabelFor(first, script);
             // ```
-            let label: String = cell_label_for(names[at].as_ref(), *script);
+            let label: String = cell_label_for(*first, *script);
             match positions.get(&label) {
                 Some(&position) => indices[position].push(*index),
                 None => {
@@ -560,7 +558,7 @@ pub(crate) fn rail_indices_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSectionInd
             // ```
             let label: String = std::mem::take(&mut labels[position]);
             cells.push(RailCellIndices {
-                key: format!("{}{}", script.id(), label),
+                key: format!("{}{label}", script.id()),
                 label,
                 name_indices: std::mem::take(&mut indices[position]),
             });
@@ -572,6 +570,31 @@ pub(crate) fn rail_indices_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSectionInd
         });
     }
     return sections;
+}
+
+/// What:
+///      `pub(crate) fn rail_indices_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSectionIndices>`.
+///  Builds the folder rail with each cell's names kept as positions in `names`.
+/// Why:
+///       The rail is built once for both apps;
+///  returning positions lets Android keep the names it already holds instead of copying every one across the boundary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function railIndicesFor(names: string[]): RailSectionIndices[] { /* group by script and label, sort labels */ }
+/// ```
+pub(crate) fn rail_indices_for<S: AsRef<str>>(names: &[S]) -> Vec<RailSectionIndices> {
+    // What:     `names.iter().map(|name| ...)` gives the leading character of each name in input order.
+    // Why:      an empty name has no character and is filed like the catch-all placeholder,
+    //           which lands in the same OTHER section and `#` cell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return railIndicesFromInitials(names.map((name) => name.codePointAt(0) ?? 0));
+    // ```
+    return rail_indices_from_initials(names.iter().map(|name| {
+        return name.as_ref().chars().next().unwrap_or('\0');
+    }));
 }
 
 /// What:

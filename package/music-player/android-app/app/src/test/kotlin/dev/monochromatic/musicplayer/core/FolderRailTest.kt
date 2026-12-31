@@ -178,7 +178,7 @@ class FolderRailTest {
     }
 
     // What:     `@Test fun katakanaOutsideKanaRowsFallsToKanjiCell()` checks katakana that no row lists.
-    // Why:      The JS model puts katakana missing from KANA_ROWS, such as ヴ and halfwidth forms, in the kanji cell.
+    // Why:      The shared kana rows leave katakana such as ヴ and halfwidth forms in the kanji cell.
     //
     // In TS you'd write (pseudocode):
     // ```ts

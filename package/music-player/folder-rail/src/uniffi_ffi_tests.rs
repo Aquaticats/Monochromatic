@@ -56,6 +56,37 @@ fn rail_indices_match_the_crate_rail_with_positions_instead_of_names() {
 /// What:
 ///     `#[test]` marks the next function as a test case.
 /// Why:
+///     the packed-initials call Android uses must build exactly the same sections,
+///     cells and positions as the
+///     names-taking call the desktop uses,
+///     including for an empty name.
+#[test]
+fn packed_initials_match_the_names_call() {
+    let names: Vec<String> = vec![
+        "Ếmilie".to_string(),
+        "あいさつ".to_string(),
+        "Echo".to_string(),
+        "漢字".to_string(),
+        "한국".to_string(),
+        "Бор".to_string(),
+        "Αλφα".to_string(),
+        "123".to_string(),
+        "Øystein".to_string(),
+        "".to_string(),
+    ];
+    let initials: String = names
+        .iter()
+        .map(|name| return name.chars().next().unwrap_or('\0'))
+        .collect();
+    assert_eq!(
+        rail_indices_for_initials(initials),
+        rail_indices_for(names.clone()),
+    );
+}
+
+/// What:
+///     `#[test]` marks the next function as a test case.
+/// Why:
 ///     Android's loose-track letter pages need the same folding as the crate,
 ///     including composed Vietnamese above U+024F while Ø has no plain base.
 #[test]
