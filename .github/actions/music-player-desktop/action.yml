@@ -60,7 +60,7 @@ runs:
     # action, which this repository's allowed-actions list does not permit. The package database in the image is
     # stale, so it is refreshed first (`--refresh`); only mingw-w64 packages, which are self-contained under /ucrt64,
     # are installed, so a partial MSYS2 upgrade is not a concern. gcc brings binutils (GNU ld, as, dlltool, windres)
-    # and the MinGW-w64 runtime. cmake and ninja come from the runner image: opusic-sys builds libopus with cmake.
+    # and the MinGW-w64 runtime.
     # UCRT64 is the MSYS2 environment its documentation recommends (MINGW64 is deprecated since 2026-03-15).
     - name: Install MinGW-w64 with the preinstalled MSYS2
       if: ${{ fromJSON(inputs.platform).target == 'x86_64-pc-windows-gnu' }}
@@ -139,7 +139,7 @@ runs:
         CARGO_PROFILE_DEV_DEBUG: '0'
         CARGO_TERM_COLOR: 'always'
       run: node package/monorepo-task/core-exec/src/music-player-desktop-action.ts test-app-packages
-    # Clippy over the macOS code needs a Mac because opusic-sys compiles C with Apple's compiler; the Windows code is
+    # Clippy checks the native macOS interfaces with the Apple SDK. The Windows code is
     # linted by the push checks from Linux. It runs only in the tests-only path, after the tests, in the same target
     # directory they built, so its dependencies are reused. The environment matches the tests so Cargo sees the same profile.
     # The toolchain is installed with the minimal profile, which has no Clippy, so this step adds it.

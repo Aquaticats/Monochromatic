@@ -1,8 +1,8 @@
 /**
  The tools each Android app host check task needs, and the narrowed tool set of one matrix leg.
 
- `test.native` compiles the host tests and their `opus` dev-dependency, so it needs the Rust toolchain, nextest and CMake.
-`lint.clippy` cross-compiles both Android ABIs with the NDK and Clippy, so it needs the Rust toolchain, cargo-ndk, CMake
+ `test.native` compiles the host tests with the Rust toolchain and runs them with nextest.
+`lint.clippy` cross-compiles both Android ABIs with the NDK and Clippy, so it needs the Rust toolchain, cargo-ndk
 and the Android SDK. `test.instrumented.build` depends on `build.native`, which needs the same cross-compiler and NDK,
 and its Gradle build also needs the JDK and Android SDK. `test.unit.app` and `lint.android` run Gradle, which generates
 the UniFFI Kotlin with the host Cargo, so they need the Rust toolchain, JDK and Android SDK. `lint.detekt`, the Kotlin
@@ -21,7 +21,6 @@ export const ANDROID_APP_TOOLS: readonly string[] = [
   'cargo-binstall',
   'cargo:cargo-ndk',
   'cargo:cargo-nextest',
-  'cmake',
   'java',
   'android-sdk',
 ];
@@ -36,14 +35,12 @@ export const ANDROID_APP_TOOLS_OF_TASK: Readonly<Record<string, readonly string[
     'rust',
     'cargo-binstall',
     'cargo:cargo-nextest',
-    'cmake',
   ],
   '//package/music-player/android-app:lint:clippy': [
     'bin',
     'rust',
     'cargo-binstall',
     'cargo:cargo-ndk',
-    'cmake',
     'android-sdk',
   ],
   '//package/music-player/android-app:test:unit:app': [
@@ -63,7 +60,6 @@ export const ANDROID_APP_TOOLS_OF_TASK: Readonly<Record<string, readonly string[
     'rust',
     'cargo-binstall',
     'cargo:cargo-ndk',
-    'cmake',
     'java',
     'android-sdk',
   ],

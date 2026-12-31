@@ -16,9 +16,13 @@
 export const REQUIRED_NOTICE_NAMES = [
   'androidx.media3:media3-session:',
   'androidx.compose.material3:material3:',
-  'symphonia ',
+  'opus1 ',
+  'oxideav-opus ',
+  'rusty_vorbis ',
   'twox-hash ',
-  'opusic-sys ',
+  'Opus decoder and original authors',
+  'Mata Network AAC, MP3 and Vorbis decoders',
+  'src/tag_dictionary.rs',
 ] as const;
 
 /**

@@ -58,12 +58,11 @@ const NDK_VERSION = '29.0.0';
 /**
  The file the NDK scan looks for inside the version folder.
  */
-const NDK_TOOLCHAIN_FILE = join(
+const NDK_ABIS_FILE = join(
   'ndk',
   NDK_VERSION,
-  'build',
-  'cmake',
-  'android.toolchain.cmake',
+  'meta',
+  'abis.json',
 );
 
 /**
@@ -290,18 +289,18 @@ if (args.includes('build') && outputIndex !== -1) {
     'android-sdk',
   );
   /**
-   The NDK toolchain file the task's NDK scan looks for.
+   The NDK ABI description the task's NDK scan looks for.
    */
-  const toolchainFile = join(
+  const abisFile = join(
     androidHome,
-    NDK_TOOLCHAIN_FILE,
+    NDK_ABIS_FILE,
   );
   await mkdir(
-    dirname(toolchainFile,),
+    dirname(abisFile,),
     { recursive: true, },
   );
   await writeFile(
-    toolchainFile,
+    abisFile,
     '',
   );
   /**

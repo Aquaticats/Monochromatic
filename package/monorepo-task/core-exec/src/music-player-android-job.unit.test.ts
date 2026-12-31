@@ -376,6 +376,23 @@ await describe({
           },
         },),
         it({
+          name: 'requires the Rust decoder and the attributions kept outside the registry entries',
+          fn: async function checkAudioNotices() {
+            for (const entry of [
+              'opus1 ',
+              'oxideav-opus ',
+              'rusty_vorbis ',
+              'Opus decoder and original authors',
+              'Mata Network AAC, MP3 and Vorbis decoders',
+              'src/tag_dictionary.rs',
+            ]) {
+              // An old binary can carry both of these names without the new code.
+              const stale = `${NOTICES_TEXT.replace(entry, '',)}symphonia 0.6.1\nopusic-sys 0.7.3\n`;
+              expect(missingNoticeNames(stale,),).toEqual([entry,],);
+            }
+          },
+        },),
+        it({
           name: 'accepts the identity of the run and refuses another version or a debuggable APK',
           fn: async function identity() {
             const request = { asset: 'a.apk', expectedPackage: PACKAGE, versionCode: VERSION_CODE, version: VERSION, };

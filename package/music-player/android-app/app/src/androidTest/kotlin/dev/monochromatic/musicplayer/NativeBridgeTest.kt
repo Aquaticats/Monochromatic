@@ -824,7 +824,7 @@ class NativeBridgeTest {
     //           library track straight from a `content://` file descriptor, the
     //           exact path the full-Rust engine will use. Proves on this
     //           GrapheneOS device that (1) MediaProvider hands back a seekable
-    //           regular-file fd, (2) symphonia probes and decodes over a BORROWED
+    //           regular-file fd, (2) the Rust reader probes and decodes over a BORROWED
     //           `ParcelFileDescriptor`, and (3) the dup-based fd-ownership protocol
     //           does not double-close (which would be a deterministic fdsan
     //           SIGABRT). The fd is the borrowed `pfd.fd` (`getFd`) and decode

@@ -81,7 +81,9 @@ export function checkDesktopNoticeCrates(
    */
   const crates = [
     'slint',
-    'symphonia',
+    'opus1',
+    'oxideav-opus',
+    'rusty_vorbis',
     'twox-hash',
     'aes-gcm',
     'icu_collator',

@@ -444,7 +444,7 @@ await describe({
       name: 'smoke-test runs the binary, compares notices and counts the crates it names',
       fn: async function smokeTestsBinary() {
         await using fixture = await createStepFixture();
-        const notices = 'slint 1.19.1\nsymphonia 0.6.1\ntwox-hash 2.1.5\naes-gcm 0.11.1\nicu_collator 2.4.1\n';
+        const notices = 'slint 1.19.1\nopus1 0.3.0\noxideav-opus 0.1.4\nrusty_vorbis 0.6.0\ntwox-hash 2.1.5\naes-gcm 0.11.1\nicu_collator 2.4.1\n';
         const exe = join(fixture.checkout, 'package/music-player/desktop-app/target/x86_64-unknown-linux-gnu/release/music-player',);
         await mkdir(join(exe, '..',), { recursive: true, },);
         await writeScript({
@@ -466,7 +466,7 @@ await describe({
         expect(run.status,).toBe(0,);
         expect(run.stdout,).toContain('music-player 1.2.3');
         expect(run.stdout,).toContain('--licenses printed');
-        expect(run.stdout,).toContain('slint symphonia twox-hash aes-gcm icu_collator');
+        expect(run.stdout,).toContain('slint opus1 oxideav-opus rusty_vorbis twox-hash aes-gcm icu_collator');
         await writeFile(join(fixture.checkout, 'notices/music-player-1.2.3-desktop-third-party-licenses.txt',), 'changed\n',);
         const mismatch = await runDesktop({
           fixture,

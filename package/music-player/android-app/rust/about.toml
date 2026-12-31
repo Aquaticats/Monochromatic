@@ -10,8 +10,8 @@
 #   Free Software Foundation lists as GPL-compatible; most ask only that the notice travels with the binary.
 # - Apache-2.0: compatible with version 3 of the GPL and LGPL; it asks for the license text and any NOTICE file.
 # - MPL-2.0: compatible through its section 3.3 unless a file is marked "Incompatible With Secondary Licenses".
-#   Symphonia comes from the fork https://github.com/Aquaticat/Symphonia (D195) and UniFFI from
-#   https://github.com/mozilla/uniffi-rs, whose sources are there; every other MPL crate is on crates.io.
+#   The adapted File details tables ship with the player source. UniFFI comes from
+#   https://github.com/mozilla/uniffi-rs. The other MPL crates are available on crates.io.
 # No GPL-only license is accepted: a GPL dependency would turn the whole APK into a GPL work, which needs a decision.
 # MIT comes first because the crates' own MIT files carry the copyright lines that license asks to reproduce.
 # A dependency under any other license, or one whose license cannot be determined, stops the task and so the release.
