@@ -127,7 +127,7 @@ impl Track {
                 || extensions.is_some()
                 || !index
                     .as_ref()
-                    .is_some_and(|table| return table.matches_width(width))
+                    .is_some_and(|locations| return locations.matches_width(width))
             {
                 return Err(unsupported("unsupported MP4 PCM sample layout"));
             }
