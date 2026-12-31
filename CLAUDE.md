@@ -379,10 +379,10 @@ AIs and humans love adding excuses (exemption entries,
 suppressions,
 ignored tests,
 "not yet" notes).
-Always remove them as you go,
-as you see fit:
-check the reason,
-then do what it put off.
+Remove them as you go,
+as you see fit.
+Really justified ones stay,
+such as those reducing waste.
 
 TSK:
 For broad requests spanning several areas,
