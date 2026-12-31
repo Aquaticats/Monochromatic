@@ -161,7 +161,7 @@ end
 # ```
 function __chromapm_borrowed_donor --argument-names root_phys state_home
     set --global __chromapm_borrowed_donor_path ''
-    set --local relative (string sub --start 2 -- "$root_phys")
+    set --local relative (string sub --start 2 -- "$root_phys" | string collect)
     set --local record_file "$state_home/monochromatic-dev/allowed-lists/$relative/same-allowance-as"
     if not test -f "$record_file"
         return 1
@@ -286,7 +286,7 @@ function __chromapm_refresh
             set has_list 1
             if __chromapm_read_file "$list_file"
                 set list_text "$__chromapm_read_result"
-                set --local relative (string sub --start 2 -- "$root_phys")
+                set --local relative (string sub --start 2 -- "$root_phys" | string collect)
                 set --local allowed_file "$state_home/monochromatic-dev/allowed-lists/$relative/list"
                 # What: the allowed copy is the copy of this checkout's list under the state folder, named by the checkout's real path.
                 # Why: A list counts only when the two files hold the same bytes, so a changed list asks again.
@@ -321,7 +321,7 @@ function __chromapm_refresh
             end
             set --local forbidden 0
             if test $borrow_ok -eq 1
-                set --local relative (string sub --start 2 -- "$root_phys")
+                set --local relative (string sub --start 2 -- "$root_phys" | string collect)
                 if test -f "$state_home/monochromatic-dev/allowed-lists/$relative/forbidden"
                     set forbidden 1
                 end
@@ -337,7 +337,7 @@ function __chromapm_refresh
                     set --local donor_list "$donor_phys/.chromapm/environment.list"
                     if test -f "$donor_list"; and __chromapm_read_file "$donor_list"
                         set donor_text "$__chromapm_read_result"
-                        set --local donor_relative (string sub --start 2 -- "$donor_phys")
+                        set --local donor_relative (string sub --start 2 -- "$donor_phys" | string collect)
                         set --local donor_allowed_file "$state_home/monochromatic-dev/allowed-lists/$donor_relative/list"
                         if test -f "$donor_allowed_file"; and __chromapm_read_file "$donor_allowed_file"
                             set --local donor_allowed_text "$__chromapm_read_result"
