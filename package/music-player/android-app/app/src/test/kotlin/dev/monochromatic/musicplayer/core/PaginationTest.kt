@@ -515,6 +515,22 @@ class PaginationTest {
         assertEquals(listOf(0, 1, 2, 3), indicesOf(pages[0]))
     }
 
+    // What:     `@Test fun aNameThatStartsWithAnEmojiGoesToTheCatchAll()` asks for the page of two loose songs.
+    // Why:      Kotlin counts an emoji as two halves, and Rust text cannot hold one half: handing over only the first
+    //           one ended the app as soon as such a song lay in the library's main folder. A name can also hold half
+    //           an emoji by itself, when whoever shortened it cut one in two.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(looseFolderLabel("😀 song.mp3")).toEqual("#");
+    // ```
+    /** Verifies a loose track whose name starts with an emoji, whole or cut in half, has a page. */
+    @Test
+    fun aNameThatStartsWithAnEmojiGoesToTheCatchAll() {
+        assertEquals("#", looseFolderLabel("😀 song.mp3"))
+        assertEquals("#", looseFolderLabel("\uD83D song.mp3"))
+    }
+
     /** Verifies the label a loose track gets in the picker is the one `looseFolderLabel` reports. */
     @Test
     fun looseFolderLabelNamesThePageOfALooseTrack() {

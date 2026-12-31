@@ -57,6 +57,26 @@ class FolderRailTest {
         assertEquals(names.reversed(), singleSection(names.reversed()).cells.map { cell -> cell.label })
     }
 
+    // What:     `@Test fun halfAnEmojiLeavesTheOtherFoldersInTheirPlaces()` builds a rail with a broken first name.
+    // Why:      The rail hands Rust one character per folder and gets positions back. Half an emoji is no character:
+    //           it either ended the app or moved every later folder by one place.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(cellOf("Z").names).toEqual(["Zulu"]);
+    // ```
+    /** Verifies a folder name that starts with half an emoji stands under `#` and moves no other folder. */
+    @Test
+    fun halfAnEmojiLeavesTheOtherFoldersInTheirPlaces() {
+        /** Half an emoji before a space, half an emoji before a letter, a whole emoji, and an ordinary name. */
+        val names = listOf("\uD83D mix", "\uD83DAbba", "😀 party", "Zulu")
+        /** The names each cell of the rail holds, by the cell's label. */
+        val held: Map<String, List<String>> = railFor(names)
+            .flatMap { section -> section.cells }
+            .associate { cell -> cell.label to cell.names.toList() }
+        assertEquals(mapOf("Z" to listOf("Zulu"), "#" to names.dropLast(1)), held)
+    }
+
     // What:     `@Test fun latinOnlyGivesOneSectionWithAtoZCellsInOrder()`` checks a Latin-only library.
     // Why:      The JS model shows a single Latin section with one cell per letter, sorted A to Z.
     //
