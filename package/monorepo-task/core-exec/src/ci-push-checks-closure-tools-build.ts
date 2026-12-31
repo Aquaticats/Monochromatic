@@ -24,8 +24,12 @@ import {
 
 await runStep(async function buildClosureTools(): Promise<void> {
   say('::notice::No stored tools of the closure rule fit this Rust version and rule, so this job builds them.',);
+  /**
+   The runner's temporary folder, below which the check builds.
+   */
+  const { RUNNER_TEMP, } = process.env;
   await warmedEnvironment({
     cwd: process.cwd(),
-    build: closureBuildEnvironmentOf({ runnerTemp: process.env['RUNNER_TEMP'] ?? '', },),
+    build: closureBuildEnvironmentOf({ runnerTemp: RUNNER_TEMP ?? '', },),
   },);
 },);
