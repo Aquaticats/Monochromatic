@@ -38,14 +38,7 @@ pub const PANTS_TARGETS: &[&str] = &[
 /// including the short alias of `install`
 /// and pnpm's own aliases of `update`.
 pub const CHROMAPM_VERBS: &[&str] = &[
-    "install",
-    "i",
-    "add",
-    "update",
-    "up",
-    "upgrade",
-    "outdated",
-    "fetch",
+    "install", "i", "add", "update", "up", "upgrade", "outdated", "fetch",
 ];
 
 /// Path tails of the TypeScript launcher that every root `chromapm.*` target runs to find or download `chromapm`:

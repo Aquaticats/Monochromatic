@@ -416,15 +416,15 @@ impl Drop for Fixture {
                         continue;
                     };
                     saw_record = true;
-                    if let Some(pid) = record.get("worker_pid").and_then(|value| return value.as_u64())
+                    if let Some(pid) = record
+                        .get("worker_pid")
+                        .and_then(|value| return value.as_u64())
                         && pid != 0
                     {
                         let pid = u32::try_from(pid).expect("pid fits");
                         if !killed.contains(&pid) {
-                            let _ = kill_process(
-                                Pid::from_raw(pid as i32).expect("pid"),
-                                Signal::KILL,
-                            );
+                            let _ =
+                                kill_process(Pid::from_raw(pid as i32).expect("pid"), Signal::KILL);
                             killed.push(pid);
                         }
                         if std::path::Path::new(&format!("/proc/{pid}")).exists() {
@@ -612,7 +612,13 @@ fn a_background_install_answers_before_the_download_and_the_worker_connects() {
     let port = free_port();
     let fixture = Fixture::new(port);
     let refused = fixture.run(&["install", "--background"], Duration::from_secs(10));
-    assert_eq!(refused.code, Some(2), "{}{}", refused.stdout, refused.stderr);
+    assert_eq!(
+        refused.code,
+        Some(2),
+        "{}{}",
+        refused.stdout,
+        refused.stderr
+    );
     assert_eq!(
         refused.stderr.lines().count(),
         1,
@@ -764,5 +770,8 @@ fn two_installs_at_once_make_one_download() {
     server.respond(&fixture.archive);
     fixture.wait_for_status("done");
     let leftovers = server.requests_after_stop();
-    assert!(leftovers.is_empty(), "a second worker requested {leftovers:?}");
+    assert!(
+        leftovers.is_empty(),
+        "a second worker requested {leftovers:?}"
+    );
 }
