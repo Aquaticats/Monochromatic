@@ -10,6 +10,7 @@ use git_policy_cli_container_tests::gate_live_build_image_cleanup::{
     remove_replaced_image_bounded,
 };
 use git_policy_cli_container_tests::gate_manifest_image_tag::{
+    GATE_IMAGE_TAG_VARIABLE,
     NATIVE_TEST_IMAGE_REPOSITORY,
     gate_image_tag_of,
 };
@@ -43,7 +44,9 @@ fn tag_fixture_cases_match() {
     for case in cases {
         let name: &str = case["name"].as_str().expect("case name");
         let environment = string_map(&case["environment"]);
-        let tag: String = gate_image_tag_of(&environment);
+        let tag: String =
+            gate_image_tag_of(environment.get(GATE_IMAGE_TAG_VARIABLE).map(String::as_str))
+                .to_owned();
         assert_eq!(
             Some(tag.as_str()),
             case["imageTag"].as_str(),

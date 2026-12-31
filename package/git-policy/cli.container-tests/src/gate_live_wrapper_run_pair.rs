@@ -90,6 +90,7 @@ use crate::gate_manifest_fixture_root::{
 };
 /// Import the test image repository name and the tag builder that derives the tag from the environment.
 use crate::gate_manifest_image_tag::{
+    GATE_IMAGE_TAG_VARIABLE,
     NATIVE_TEST_IMAGE_REPOSITORY,
     gate_image_tag_of,
 };
@@ -169,7 +170,12 @@ fn prepare_gate_run(
             NativeVerificationError::new(reports.join("\n")),
         ));
     }
-    let image_tag: String = gate_image_tag_of(&configuration.environment);
+    let image_tag: &str = gate_image_tag_of(
+        configuration
+            .environment
+            .get(GATE_IMAGE_TAG_VARIABLE)
+            .map(String::as_str),
+    );
     let test_image: String = format!("{NATIVE_TEST_IMAGE_REPOSITORY}:{image_tag}");
     let names_before = local_gate_live_image_names(
         configuration.podman_program.as_str(),

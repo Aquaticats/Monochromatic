@@ -13,6 +13,8 @@
 //! // import { passOneFor, slowTestTargets } from './native-pass-one.ts';
 //! ```
 
+/// Import the shared glob-character rule the mutation pass-one reader uses.
+use git_policy_cli_container_tests::gate_checks_pass_one::holds_glob_character;
 /// Import the shared test-command selection helper.
 use monochromatic_mutation_test_cli_cargo_mutants::campaign_files_build::select_tests_arguments as shared_select_tests_arguments;
 /// Import the shared tooling error returned by the argument parsers.
@@ -34,8 +36,6 @@ use std::fmt;
 /// Test targets that never take part in pass 1,
 /// the slow binary-level suite that exercises everything.
 pub const SLOW_TEST_TARGETS: &[&str] = &["native_binary"];
-/// Characters that make a `--file` scope a glob rather than one file.
-const GLOB_CHARACTERS: &str = "*?[]{}";
 
 /// What:
 ///  A failure of pass-one preparation,
@@ -204,24 +204,6 @@ impl GitMutationSelectTestsArguments for GitMutationSharedSelectTestsArguments {
 }
 
 /// What:
-///  Whether a scope contains any glob character.
-/// Why:
-///  Pass 1 must name literal files so every mutated file has one module to start from.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// globCharacters.split('').some((character) => scope.includes(character));
-/// ```
-fn is_glob_scope(scope: &str) -> bool {
-    for character in scope.chars() {
-        if GLOB_CHARACTERS.contains(character) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/// What:
 ///  Work out pass 1 for the files a campaign mutates.
 /// Why:
 ///  The command extends the campaign command with the shared selector,
@@ -246,7 +228,7 @@ pub fn pass_one_for(
         ));
     }
     for scope in scopes {
-        if is_glob_scope(scope.as_str()) {
+        if holds_glob_character(scope.as_str()) {
             return Err(GitMutationPassOneError::Tooling(
                 CargoMutantsToolingError::new(format!(
                     "--passes 2 needs literal --file paths, but {scope} is a glob; name each file, or run one pass."

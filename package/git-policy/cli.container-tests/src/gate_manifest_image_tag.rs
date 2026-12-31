@@ -54,32 +54,31 @@ pub const GATE_IMAGE_TAG_VARIABLE: &str = "GIT_POLICY_NATIVE_IMAGE_TAG";
 pub const DEFAULT_GATE_IMAGE_TAG: &str = "development";
 
 /// What:
-///  `gate_image_tag_of(environment)` returns the tag the last gate built.
+///  `gate_image_tag_of(environment_value)` returns the tag the last gate built.
+///  `environment_value` borrows the optional tag text (sibling `String` would own a copy),
+///  and `&str` borrows the answer (sibling `String` would copy it on every call).
 /// Why:
 ///  The gate,
-///  the campaign task and the launcher all name the same image tag.
+///  the campaign task and the launcher all name the same image tag,
+///  and the launcher and the campaign keep it borrowed from the environment they were given.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function gateImageTagOf(environment): string {
-///   return environment[gateImageTagVariable] ?? defaultGateImageTag;
+/// function gateImageTagOf(environmentValue: string | undefined): string {
+///   return environmentValue ?? defaultGateImageTag;
 /// }
 /// ```
-pub fn gate_image_tag_of(environment: &BTreeMap<String, String>) -> String {
-    // What: `value` is the environment's tag text when the variable is present.
+pub fn gate_image_tag_of(environment_value: Option<&str>) -> &str {
+    // What: `environment_value.unwrap_or(DEFAULT_GATE_IMAGE_TAG)` borrows the tag text when present and the default otherwise.
     // Why:
-    //  `??` treats only an unset variable as absent,
+    //  `??` treats only an absent value as absent,
     //  so an explicitly empty value stays empty.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const value = environment[gateImageTagVariable];
+    // return value ?? defaultGateImageTag;
     // ```
-    let value: Option<&String> = environment.get(GATE_IMAGE_TAG_VARIABLE);
-    return match value {
-        Some(tag) => tag.clone(),
-        None => DEFAULT_GATE_IMAGE_TAG.to_string(),
-    };
+    return environment_value.unwrap_or(DEFAULT_GATE_IMAGE_TAG);
 }
 
 /// What:
@@ -100,15 +99,16 @@ pub fn gate_image_tag_of(environment: &BTreeMap<String, String>) -> String {
 /// }
 /// ```
 pub fn launcher_image_arguments(environment: &BTreeMap<String, String>) -> Vec<String> {
-    // What: `tag` is the selected gate image tag.
+    // What: `tag` is the selected gate image tag, copied out because the returned list owns its words.
     // Why:
     //  The `--from-tag` option carries this value.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const tag = gateImageTagOf(environment);
+    // const tag = gateImageTagOf(environment[gateImageTagVariable]);
     // ```
-    let tag: String = gate_image_tag_of(environment);
+    let tag: String =
+        gate_image_tag_of(environment.get(GATE_IMAGE_TAG_VARIABLE).map(String::as_str)).to_owned();
     // What: `vec![...]` builds the ordered launcher option list.
     // Why:
     //  The launcher reads the repository option before the tag option.

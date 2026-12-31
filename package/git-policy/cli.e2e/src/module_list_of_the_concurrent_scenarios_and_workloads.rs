@@ -1012,7 +1012,6 @@ pub mod concurrent_catalog_consumer;
 #[path = "concurrent_git_read_target.rs"]
 pub mod concurrent_git_read_target;
 
-
 /// What:
 ///  Read-only real-Git history,
 ///  tree,

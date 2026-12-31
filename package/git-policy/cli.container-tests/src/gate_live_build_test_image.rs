@@ -188,6 +188,7 @@ use crate::gate_live_build_types::{
 /// const image = `${NATIVE_TEST_IMAGE_REPOSITORY}:${gateImageTagOf(env)}`;
 /// ```
 use crate::gate_manifest_image_tag::{
+    GATE_IMAGE_TAG_VARIABLE,
     NATIVE_TEST_IMAGE_REPOSITORY,
     gate_image_tag_of,
 };
@@ -266,7 +267,13 @@ pub fn run_gate_live_build(
     print: &mut dyn FnMut(&str),
     observe_context: &mut dyn FnMut(&Path),
 ) -> Result<GateLiveBuildOutcome, GateLiveBuildError> {
-    let image_tag: String = gate_image_tag_of(input.tag_environment);
+    let image_tag: String = gate_image_tag_of(
+        input
+            .tag_environment
+            .get(GATE_IMAGE_TAG_VARIABLE)
+            .map(String::as_str),
+    )
+    .to_owned();
     let test_image: String = format!("{NATIVE_TEST_IMAGE_REPOSITORY}:{image_tag}");
     let names_before_build: Vec<ImageName> =
         local_gate_live_image_names(input.podman_program, input.environment)?;

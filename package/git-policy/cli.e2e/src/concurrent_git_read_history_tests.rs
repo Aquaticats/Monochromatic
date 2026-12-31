@@ -37,7 +37,7 @@ use crate::concurrent_report_ledger_model::{
     AttemptRecord,
     ProcessOutcome,
 };
-use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
+use git_policy_cli_container_tests::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 use serde_json::Value;
 use std::fs;
 use std::path::{

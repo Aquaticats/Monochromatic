@@ -87,6 +87,7 @@ use git_policy_cli_e2e::concurrent_repository_real_git::{
     real_git,
 };
 
+use git_policy_cli_container_tests::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 /// Import the system Git path constant.
 /// What:
 ///     `SYSTEM_GIT_DIRECTORY` is the image directory holding the suite Git executable.
@@ -98,7 +99,6 @@ use git_policy_cli_e2e::concurrent_repository_real_git::{
 /// const SYSTEM_GIT_DIRECTORY = '/usr/bin';
 /// ```
 use git_policy_cli_e2e::concurrent_repository_fixture::SYSTEM_GIT_DIRECTORY;
-use git_policy_cli_e2e::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 
 /// Import the sorted environment map type.
 /// What:

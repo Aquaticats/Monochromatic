@@ -154,7 +154,7 @@ fn scanner_error(error: ModuleScannerError) -> CargoMutantsToolingError {
 }
 
 /// Whether one scope word holds a glob character.
-fn holds_glob_character(scope: &str) -> bool {
+pub fn holds_glob_character(scope: &str) -> bool {
     for character in scope.chars() {
         if GLOB_CHARACTERS.contains(character) {
             return true;
