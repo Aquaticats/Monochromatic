@@ -210,7 +210,7 @@ impl std::fmt::Display for GateProofError {
             // ```
             Self::ContainerLimits {
                 error,
-            } => write!(formatter, "{error}"),
+            } => write!(formatter, "{}: {error}", error.name()),
             Self::EvidenceRoot {
                 error,
             } => write!(formatter, "{error}"),

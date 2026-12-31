@@ -288,14 +288,9 @@ fn limits_fixture_matches_limit_reading_comparison_and_passed_record() {
                                 expected["errorName"].as_str(),
                                 "case {name}: error name"
                             );
-                            let expected_error_name: &str = expected["errorName"]
-                                .as_str()
-                                .expect("errorName is a string");
-                            let expected_message: &str =
-                                expected["message"].as_str().expect("message is a string");
                             assert_eq!(
                                 error.to_string(),
-                                format!("{expected_error_name}: {expected_message}"),
+                                expected["message"].as_str().expect("message is a string"),
                                 "case {name}: error message"
                             );
                         }
@@ -479,7 +474,7 @@ fn unparseable_campaign_memory_rejects_the_evidence_query() {
             assert_eq!(error.name(), "CargoMutantsToolingError");
             assert_eq!(
                 error.to_string(),
-                "CargoMutantsToolingError: lots is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+                "lots is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
             );
         }
         other => panic!("expected a container limits refusal, got {other:?}"),
@@ -569,7 +564,7 @@ fn memory_size_units_and_leading_zero_rules_match_the_reference() {
                 assert_eq!(
                     error.to_string(),
                     format!(
-                        "CargoMutantsToolingError: {bad} is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+                        "{bad} is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
                     )
                 );
             }
@@ -670,7 +665,7 @@ fn overflowing_memory_size_is_refused_when_comparing_limits() {
     assert_eq!(
         error.to_string(),
         format!(
-            "CargoMutantsToolingError: {overflowing_memory_size} is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
+            "{overflowing_memory_size} is not a memory size: a whole number of bytes with an optional unit b, k, m or g."
         )
     );
 }

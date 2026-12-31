@@ -123,7 +123,22 @@ fn container_limits_value(limits_record: &ContainerLimits) -> Value {
         String::from("memory"),
         Value::from(limits_record.memory.clone()),
     );
-    fields.insert(String::from("cpus"), Value::from(limits_record.cpus));
+    // What: `cpus` is a JSON number that the captured fixture writes as an integer when its value is whole.
+    // Why:  The shared limit record stores CPUs as `f64`, while JavaScript `JSON.stringify` prints `4`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // fields.cpus = limits.cpus;
+    // ```
+    let cpus: Value = if limits_record.cpus.fract() == 0.0
+        && limits_record.cpus >= 0.0
+        && limits_record.cpus <= (u64::MAX as f64)
+    {
+        Value::from(limits_record.cpus as u64)
+    } else {
+        Value::from(limits_record.cpus)
+    };
+    fields.insert(String::from("cpus"), cpus);
     fields.insert(
         String::from("pidsLimit"),
         Value::from(limits_record.pids_limit),

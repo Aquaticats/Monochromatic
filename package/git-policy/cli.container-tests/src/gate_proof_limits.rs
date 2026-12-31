@@ -360,8 +360,10 @@ pub(crate) fn container_limits_of_into(
             });
         }
         Err(error) => {
-            let message: String =
-                format!("The recorded memory limit {memory} cannot be compared: {error}");
+            let message: String = format!(
+                "The recorded memory limit {memory} cannot be compared: {}: {error}",
+                error.name()
+            );
             write_diagnostic(stderr, message.as_str());
             return None;
         }
