@@ -306,7 +306,7 @@ import kotlinx.coroutines.launch
 // =============================================================================
 //
 // `RustEngine` is the production `AudioEngine`: a thin Kotlin FACADE over the native engine
-// (`engine.rs`), which decodes with the shared Rust decoder and Symphonia and outputs through AAudio, ALL
+// (`engine.rs`), which decodes with the shared Rust decoder and outputs through AAudio, ALL
 // in-process. Playback does not go through platform MediaCodec or ExoPlayer.
 //
 // The native engine is PULL-based (no native-to-JVM callbacks), so this class translates that

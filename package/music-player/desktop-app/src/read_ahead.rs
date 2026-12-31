@@ -8,9 +8,9 @@
 //! and lets a background measurement find the bytes of a file that is already held.
 //! Choosing and keeping the playing and next held file lives in `read_ahead_files.rs`.
 
-/// Import symphonia's interface for a stream of bytes.
+/// Import the shared decoder's interface for a stream of bytes.
 /// What:
-///     `MediaSource` is what symphonia demands of anything it decodes from:
+///     `MediaSource` is the interface the shared decoder needs from a source,
 ///     reading,
 /// seeking,
 /// and saying how long it is.
@@ -19,7 +19,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { MediaSource } from "symphonia/io";
+/// import type { MediaSource } from "monochromatic-audio-decode/source";
 /// ```
 use monochromatic_audio_decode::source::MediaSource;
 /// Import the shared held file.
@@ -132,7 +132,7 @@ fn room_bytes() -> usize {
 /// What:
 ///     `struct HeldMedia(HeldReader)` is a wrapper with one unnamed field.
 /// Why:
-///     Rust allows giving symphonia's interface only to a type this crate declares.
+///     Rust allows giving the shared decoder's interface only to a type this crate declares.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -170,7 +170,7 @@ impl Seek for HeldMedia {
     }
 }
 
-/// What symphonia asks of a stream beyond reading and seeking.
+/// What the shared decoder asks of a stream beyond reading and seeking.
 impl MediaSource for HeldMedia {
     /// A file in memory can be jumped in.
     fn is_seekable(&self) -> bool {

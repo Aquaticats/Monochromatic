@@ -25,9 +25,9 @@ fn sample_lock() -> String {
         "version = \"0.1.0\"",
         "",
         "[[package]]",
-        "name = \"symphonia-core\"",
+        "name = \"rusty_vorbis\"",
         "version = \"0.6.1\"",
-        "source = \"git+https://github.com/Aquaticat/Symphonia?rev=1111111111111111111111111111111111111111#1111111111111111111111111111111111111111\"",
+        "source = \"git+https://github.com/example/decoder?rev=1111111111111111111111111111111111111111#1111111111111111111111111111111111111111\"",
         "",
     ]
     .join("\n");
@@ -40,11 +40,7 @@ fn changed_decoder_version_changes_id_and_unrelated_crate_does_not() {
     let names: Vec<_> = packages.iter().map(|p| return p.name.as_str()).collect();
     assert_eq!(
         names,
-        [
-            "monochromatic-audio-decode",
-            "oxideav-opus",
-            "symphonia-core"
-        ]
+        ["monochromatic-audio-decode", "oxideav-opus", "rusty_vorbis"]
     );
     let base = decoder_stack_id_from_lock(&base_lock);
 
@@ -72,15 +68,12 @@ fn changed_decoder_version_changes_id_and_unrelated_crate_does_not() {
     let changed_local = base_lock.replace("version = \"0.1.0\"", "version = \"0.1.1\"");
     assert_ne!(decoder_stack_id_from_lock(&changed_local), base);
 
-    let changed_symphonia_revision = base_lock.replacen(
+    let changed_vorbis_revision = base_lock.replacen(
         "1111111111111111111111111111111111111111",
         "2222222222222222222222222222222222222222",
         2,
     );
-    assert_ne!(
-        decoder_stack_id_from_lock(&changed_symphonia_revision),
-        base
-    );
+    assert_ne!(decoder_stack_id_from_lock(&changed_vorbis_revision), base);
 
     let changed_unrelated = base_lock.replacen("version = \"1.0.105\"", "version = \"9.9.9\"", 1);
     assert_eq!(decoder_stack_id_from_lock(&changed_unrelated), base);
@@ -91,13 +84,13 @@ fn changed_decoder_version_changes_id_and_unrelated_crate_does_not() {
     assert_eq!(decoder_stack_id_from_lock(&added_unrelated), base);
 
     let added_decoder = format!(
-        "{base_lock}\n[[package]]\nname = \"symphonia-codec-aac\"\nversion = \"0.6.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"eeee\"\n"
+        "{base_lock}\n[[package]]\nname = \"rusty-aac-decoder\"\nversion = \"0.6.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"eeee\"\n"
     );
     assert_ne!(decoder_stack_id_from_lock(&added_decoder), base);
 }
 
 #[test]
-fn rust_decoder_names_are_exact_and_symphonia_includes_its_root() {
+fn only_the_shipped_decoders_contribute_to_the_identity() {
     let lock = sample_lock();
     let current = decoder_stack_id_from_lock(&lock);
     for auxiliary in [
@@ -106,16 +99,15 @@ fn rust_decoder_names_are_exact_and_symphonia_includes_its_root() {
         "rusty-aac-decoder-tools",
         "rusty-mp3-decoder-tools",
         "rusty_vorbis_tools",
+        "symphonia",
+        "symphonia-core",
+        "opus",
+        "audiopus_sys",
     ] {
         let with_extra = format!("{lock}\n[[package]]\nname = \"{auxiliary}\"\nversion = \"1\"\n");
         assert_eq!(decoder_stack_id_from_lock(&with_extra), current);
     }
-    for codec in [
-        "rusty-aac-decoder",
-        "opus1",
-        "rusty-mp3-decoder",
-        "rusty_vorbis",
-    ] {
+    for codec in ["rusty-aac-decoder", "opus1", "rusty-mp3-decoder"] {
         let with_decoder = format!("{lock}\n[[package]]\nname = \"{codec}\"\nversion = \"1\"\n");
         assert_ne!(
             decoder_stack_id_from_lock(&with_decoder),
@@ -123,8 +115,6 @@ fn rust_decoder_names_are_exact_and_symphonia_includes_its_root() {
             "{codec}"
         );
     }
-    let with_root = format!("{lock}\n[[package]]\nname = \"symphonia\"\nversion = \"1\"\n");
-    assert_ne!(decoder_stack_id_from_lock(&with_root), current);
 }
 
 #[test]

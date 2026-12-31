@@ -639,8 +639,8 @@ fn a_sweep_that_comes_to_a_held_song_reads_it_from_memory() {
 }
 
 /// A WAV of silence in ten channels of 64-bit numbers holding `data` bytes of sound.
-/// symphonia takes 1152 frames of it at once,
-/// which is 90 KiB.
+/// Each frame spans eighty bytes,
+/// so the last piece can end mid-frame.
 fn wide_wav(data: u32) -> Vec<u8> {
     let mut wav = Vec::new();
     wav.extend_from_slice(b"RIFF");

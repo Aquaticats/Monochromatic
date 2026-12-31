@@ -68,7 +68,7 @@ import kotlinx.coroutines.withContext
 // =============================================================================
 //
 // This file is the app's offline true-peak MEASURER for the background sweep. It warms the
-// track NATIVELY with the shared Rust decoder and Symphonia via `NativeBridge.nativeWarmTrack`, matching the
+// track NATIVELY with the shared Rust decoder via `NativeBridge.nativeWarmTrack`, matching the
 // production playback engine's decoder stack.
 //
 // Its dispatchers are made by `measuringSweepDispatcher` (`MeasuringSweepThreads.kt`), the one

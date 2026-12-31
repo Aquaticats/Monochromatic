@@ -39,9 +39,9 @@ fn find_row<'a>(
     return None;
 }
 
-/// Mended invented files read their facts through Symphonia without ffprobe.
+/// Mended invented files read their facts through the shared Rust reader.
 #[test]
-fn mended_invented_files_read_their_facts_from_symphonia() {
+fn mended_invented_files_read_their_facts_from_the_shared_rust_reader() {
     let cases = [
         (
             crate::test_fixture::fixture("invented-flac-768khz.flac"),

@@ -1,7 +1,7 @@
 // Top-of-file summary (the Kotlin stand-in for a Rust `//!` module header):
 //
 // This file is the app's engine factory. There is one production engine now: `RustEngine`, a native
-// engine written in Rust that decodes with the shared Rust decoder and Symphonia, outputs through AAudio, and runs
+// engine written in Rust that decodes with the shared Rust decoder, outputs through AAudio, and runs
 // in-process behind the small `AudioEngine` interface.
 //
 // The single function below, `createAudioEngine`, is still useful even without build flavors. It gives

@@ -45,7 +45,7 @@ mod windows_version_resource;
 /// Write `OUT_DIR/decoder_stack_id.rs` from this app's Cargo.lock decoder packages.
 /// What:
 ///     Reads the package lock,
-///     hashes the symphonia and opus entries,
+///     hashes only the embedded decoder packages,
 ///     and writes the constant the app includes as its decoder stack identity.
 /// Why:
 ///     The build script runs when Cargo.lock changes,

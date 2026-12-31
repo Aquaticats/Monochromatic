@@ -114,9 +114,7 @@ pub use truepeak_core::normalization_gain;
 ///      `struct DesktopSource { inner: Box<dyn decode::Source> }`.
 ///  A newtype wrapping the desktop decoder so it satisfies the shared [`TruePeakSource`] contract.
 ///  `Box<dyn decode::Source>` is an owned,
-///  heap-allocated trait object (the concrete decoder,
-///           Symphonia or Opus,
-///  erased).
+///  heap-allocated trait object hiding the concrete decoder type.
 /// Why:
 ///       The shared resolver drives any `TruePeakSource`;
 ///  this adapts the desktop decoder to it,

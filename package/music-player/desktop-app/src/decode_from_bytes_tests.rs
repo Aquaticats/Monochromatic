@@ -1,6 +1,6 @@
 //! Exercise the real WAVE route through the player decoder.
 
-/// A held reader temporarily hides seekability to keep Symphonia away from the footer.
+/// A held reader temporarily hides seekability to avoid reading the footer.
 /// A WAVE probe must still use it without consuming that first seekability check.
 #[test]
 fn held_wave_uses_the_shared_reader_and_reports_its_packet_bound() {

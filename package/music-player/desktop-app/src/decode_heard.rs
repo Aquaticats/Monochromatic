@@ -109,7 +109,7 @@ impl Source for HeardSource {
     /// Whether the next samples are there:
     /// the bytes one chunk can reach are all in memory.
     ///
-    /// A chunk reaches its largest packet and one more read of symphonia's (half its buffer).
+    /// A chunk can span the largest packet and a further read into the replay buffer.
     /// The margin is never less than that buffer and never more than a piece:
     /// a smaller room holds the piece of the place and one more.
     /// A file with a packet beyond that (FLAC with many channels or very large blocks)

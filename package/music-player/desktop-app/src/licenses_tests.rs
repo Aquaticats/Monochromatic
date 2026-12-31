@@ -49,10 +49,10 @@ fn release_notices_name_known_crates() {
     }
 }
 
-// What:     When the build embedded the release notices, they name the fork Symphonia's changed files come from.
+// What:     When the build embedded the release notices, they name the source of the adapted metadata tables.
 // Why:      MPL-2.0 asks the source of changed files to be available; the notice names the fork's address (D195).
 #[test]
-fn release_notices_name_the_symphonia_fork_source() {
+fn release_notices_name_the_metadata_source_and_decoder_authors() {
     if !NOTICES.contains("Rust crates under") {
         return;
     }
@@ -60,6 +60,18 @@ fn release_notices_name_the_symphonia_fork_source() {
         NOTICES.contains("https://github.com/Aquaticat/Symphonia"),
         "the notices do not name the Symphonia fork"
     );
+    for text in [
+        "package/audio-file-facts/core-rust/src",
+        "src/tag_dictionary.rs",
+        "Mozilla Public License",
+        "Opus decoder and original authors",
+        "Mata Network AAC, MP3 and Vorbis decoders",
+        "MP3 math functions",
+        "Vorbis setup data",
+        "oxideav-opus ",
+    ] {
+        assert!(NOTICES.contains(text), "missing decoder notice {text}");
+    }
 }
 
 // What:     The printer writes exactly the embedded text.

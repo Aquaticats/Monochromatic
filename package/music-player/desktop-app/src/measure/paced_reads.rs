@@ -13,7 +13,7 @@ use super::reading_turns::{
 };
 /// Import the trait a byte source of the decoder library implements.
 /// What:
-///     `symphonia` is the pure Rust audio decoding library the player decodes with;
+///     `monochromatic_audio_decode` supplies the player’s audio readers.
 ///     `MediaSource` is its interface for something bytes can be read and sought in.
 /// Why:
 ///     The wrapper must be accepted wherever a file is.

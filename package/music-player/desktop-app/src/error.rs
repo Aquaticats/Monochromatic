@@ -53,7 +53,7 @@ pub enum PlayerError {
     /// What:
     ///      `Io(std::io::Error)` a tuple variant wrapping a filesystem/stream error value (`std::io::Error`;
     ///  sibling here:
-    ///  the `symphonia`/`opus` error types the other variants wrap).
+    ///  the I/O and Opus error types the other variants wrap).
     /// Why:
     ///       Opening or reading a file can fail.
     ///
@@ -94,7 +94,8 @@ pub enum PlayerError {
         ///  an `opus::Error`,
         ///  an owned `String`).
         /// Why:
-        ///       Carries the real symphonia probe/demux/decode failure for `Display` and `?` propagation.
+        ///       Carries the underlying probe,
+        ///      container or decode failure for `Display` and `?` propagation.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts
@@ -103,7 +104,7 @@ pub enum PlayerError {
         std::io::Error,
     ),
     /// What:
-    ///      `Opus(opus::Error)` wraps a Opus error.
+    ///      `Opus(opus::Error)` wraps an Opus error.
     /// Why:
     ///       Opus packet decoding can fail.
     ///
@@ -145,7 +146,6 @@ pub enum PlayerError {
         ///  an OWNED,
         ///           heap-allocated `String` message (siblings the other variants wrap:
         ///  a `std::io::Error`,
-        ///  a `symphonia` error,
         ///  an `opus::Error`).
         ///           `String` (owned) not `&str` (a borrowed view that does not own its bytes).
         /// Why:
@@ -180,7 +180,6 @@ pub enum PlayerError {
         ///           heap-allocated `String` message for audio-output (PipeWire)
         ///           failures whose native error types we flatten to text (siblings the other variants wrap:
         ///  a `std::io::Error`,
-        ///  a `symphonia` error,
         ///  an `opus::Error`).
         ///  `String` (owned) not `&str` (a borrowed view).
         /// Why:

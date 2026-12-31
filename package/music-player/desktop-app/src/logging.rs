@@ -13,8 +13,7 @@
 //!  (see the `icu_provider` note in `Cargo.toml`),
 //!  so the filter turns exactly those targets off
 //!  and an operator can turn them back on by naming them.
-//!  The level is read from `RUST_LOG` (default `info`,
-//!  with the Ogg demuxer's routine setup records at `warn`).
+//!  The level is read from `RUST_LOG` and defaults to `info`.
 
 /// What:
 ///      `use tracing_subscriber::EnvFilter;`.
@@ -67,22 +66,6 @@ use tracing_subscriber::util::SubscriberInitExt;
 pub const SILENT_TARGETS: &str = "icu_provider=off,icu_segmenter=off";
 
 /// What:
-///      `pub const DEFAULT_QUIET_TARGETS: &str`.
-///  The filter directives that keep the Ogg demuxer's routine setup records quiet in the fallback filter.
-/// Why:
-///       Symphonia writes an `INFO` record each time it opens an Ogg/Opus stream and selects its mapper
-///  (`symphonia_format_ogg::demuxer`),
-///  so a cold library scan fills the terminal with successful setup lines;
-///  warnings and errors from that target must still reach the sink,
-///  which the `warn` level keeps.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const DEFAULT_QUIET_TARGETS = "symphonia_format_ogg::demuxer=warn";
-/// ```
-pub const DEFAULT_QUIET_TARGETS: &str = "symphonia_format_ogg::demuxer=warn";
-
-/// What:
 ///      `pub const DEFAULT_LEVEL: &str`.
 ///  The level for every target that no other fallback directive names,
 ///  used when `RUST_LOG` is unset,
@@ -90,8 +73,7 @@ pub const DEFAULT_QUIET_TARGETS: &str = "symphonia_format_ogg::demuxer=warn";
 /// Why:
 ///       Warnings and errors from the whole tree,
 ///  and the information the player reports about its own steps,
-///  are what a user reading a bug report needs;
-///  the Ogg demuxer's routine setup records are the exception kept at `warn` by `DEFAULT_QUIET_TARGETS`.
+///  are what a user reading a bug report needs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -104,17 +86,15 @@ pub const DEFAULT_LEVEL: &str = "info";
 ///  The filter text:
 ///  the silent targets first,
 ///  then the operator's own directives,
-///  or the quiet fallback targets and the default level when there are none.
+///  or the default level when there are none.
 /// Why:
 ///       `tracing-subscriber` keeps the later of two directives that name the same target
 ///  (`DirectiveSet::add` replaces an equally specific entry),
-///  so naming a silent target in `RUST_LOG` turns it back on;
-///  the Ogg demuxer's quiet directive is added only to the fallback,
-///  so a valid `RUST_LOG` keeps whatever the operator chose.
+///  so naming a silent target in `RUST_LOG` turns it back on.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const directives = (rustLog?: string) => [`${SILENT_TARGETS}`, rustLog?.trim() || `${DEFAULT_QUIET_TARGETS},${DEFAULT_LEVEL}`].join(",");
+/// const directives = (rustLog?: string) => [`${SILENT_TARGETS}`, rustLog?.trim() || DEFAULT_LEVEL].join(",");
 /// ```
 pub fn directives(rust_log: Option<&str>) -> String {
     let requested: Option<&str> = match rust_log.map(str::trim) {
@@ -123,7 +103,7 @@ pub fn directives(rust_log: Option<&str>) -> String {
     };
     return match requested {
         Some(text) => format!("{SILENT_TARGETS},{text}"),
-        None => format!("{SILENT_TARGETS},{DEFAULT_QUIET_TARGETS},{DEFAULT_LEVEL}"),
+        None => format!("{SILENT_TARGETS},{DEFAULT_LEVEL}"),
     };
 }
 
@@ -134,7 +114,7 @@ pub fn directives(rust_log: Option<&str>) -> String {
 /// Why:
 ///       A typo in `RUST_LOG` must not silence the application or report itself on the operator's stderr;
 ///  `EnvFilter::try_new` refuses it,
-///  and the fallback keeps the silence and quiet directives either way.
+///  and the fallback retains the ICU directives either way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

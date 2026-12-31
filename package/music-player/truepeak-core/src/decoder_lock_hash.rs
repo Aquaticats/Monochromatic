@@ -1,29 +1,13 @@
 //! Decoder-stack identity read from a Cargo.lock file at build time.
 //!
-//! Measured levels depend on Symphonia,
-//! the shared audio decoder and its AAC and Opus implementations.
+//! Measured levels depend on the shared decoder and its codec libraries.
+//! Local code is tracked separately in `measuring_code.rs`.
 //! Their exact versions and source lines,
 //! which include each git repository and its revision,
 //! come from the app's own Cargo.lock,
 //! so updating a decoder changes the identity without anyone editing a sentence,
 //! and every cached level is measured anew (D196),
 //! and two apps with the same relevant packages hash identically regardless of unrelated packages in their lock files.
-
-/// The package-name prefixes that identify families of decoding crates.
-/// What:
-///     Include every Symphonia codec,
-/// format,
-/// core,
-/// and metadata crate.
-/// Why:
-///     Only these packages changing should invalidate a measured level;
-///     unrelated crates such as the UI or logging must not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const DECODER_PACKAGE_PREFIXES = ["symphonia-"];
-/// ```
-pub const DECODER_PACKAGE_PREFIXES: &[&str] = &["symphonia-"];
 
 /// One package entry read from a lock file.
 /// What:
@@ -116,7 +100,7 @@ fn parse_quoted(value: &str) -> Option<String> {
 }
 
 /// What:
-/// Recognize the actual decoder packages and Symphonia's component crates.
+/// Recognize the shared decoder and its actual codec dependencies.
 /// Why:
 /// A similarly named auxiliary crate must not trigger a fresh measurement.
 /// The path dependency has no source revision in Cargo.lock.
@@ -124,28 +108,19 @@ fn parse_quoted(value: &str) -> Option<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// return decoderNames.has(name) || name.startsWith("symphonia-");
+/// return decoderNames.has(name);
 /// ```
 fn is_a_decoder(package: &DecoderPackage) -> bool {
     // The vertical bars list alternative complete names.
-    if matches!(
+    return matches!(
         package.name.as_str(),
-        "symphonia"
-            | "monochromatic-audio-decode"
+        "monochromatic-audio-decode"
             | "oxideav-opus"
             | "opus1"
             | "rusty-aac-decoder"
             | "rusty-mp3-decoder"
             | "rusty_vorbis"
-    ) {
-        return true;
-    }
-    for prefix in DECODER_PACKAGE_PREFIXES {
-        if package.name.starts_with(prefix) {
-            return true;
-        }
-    }
-    return false;
+    );
 }
 
 /// The order of two packages:
