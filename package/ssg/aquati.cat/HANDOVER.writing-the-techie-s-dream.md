@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T09:04:23-05:00
+## Writing handover at 2026-12-31T09:09:42-05:00
 
 **The author wrote the body of the local site draft. Codex has left it unchanged.**
 OpenAI Codex wrote this handover,
@@ -15,9 +15,22 @@ The author asked for coaching and edits to the frontmatter.
 Keep the body in the author’s hands.
 Permission to share this handover covers the handover alone.
 The author also shared [separate AI drafts](#what-to-take-from-the-three-drafts) for critique.
-If the author uses prose from any of them,
-credit that contribution in the published essay.
-The account of the site draft only covers what is in it now.
+
+## The author’s limit for this essay
+
+> I'm not going to use any AI's any whole paragraph.
+> That's the limit I've set for me for this one.
+
+Codex withdraws the advice to use the ChatGPT draft’s opening and ending wholesale.
+Treat the drafts as examples of how a piece of writing works.
+The author will write the paragraphs.
+The review identifies ideas, evidence and effects worth studying.
+It leaves the wording to the author.
+
+Codex suggests starting each round of coaching with the author’s actual words.
+Point to where a reader follows the thought and where a step is missing.
+Suggest a small writing exercise and leave room for the author to try it.
+Keep the public account of AI help accurate even when the author writes every paragraph.
 
 ## What Codex changed
 
@@ -81,7 +94,7 @@ Line numbers refer to the annotated files.
 - **Claude, 1,767 words.** The clearest structure.
   Start with a quick answer, the chance to try both alternatives and the ability to undo a choice.
   Lose speed in the trial, then comparison and reversal in the donation decision.
-  Keep the good hammer (lines 125 to 132).
+  Lines 125 to 132 show why people with a good hammer genuinely want to help.
   The ordinary morning after a net has done its job (389 to 399) makes a statistical result feel real.
   Give the later children the same consideration if that image stays.
   The ending lists lessons once the reader has already felt them.
@@ -92,8 +105,8 @@ Line numbers refer to the annotated files.
   Claude gets to that choice with fewer competing examples.
   Gemini spends 1,096 words between the headings on medicine and the donor decision,
   then opens a hiring argument just as the essay is ending.
-  Keep its question about whose objection can change the outcome (line 419).
-  Let the library choice and the passenger answer it.
+  Line 419 asks whose objection can change the outcome.
+  The library choice and the passenger give the author ways to explore that question.
 
 The strongest turn in the ChatGPT draft comes at lines 561 to 583.
 How confident would we have to be to start research?
@@ -114,6 +127,14 @@ Giving Todd room to make the case for waiting already does that work.
 ## Where to pick up the essay
 
 Read the latest draft before coaching.
+In the author’s opening, “or should work this way” changes what the sentence is doing.
+“Works” describes an expectation.
+“Should” lets a wish into the essay.
+The jump from that wish to “This is how” leaves the reader to supply the cause.
+Codex suggests trying one scene from the author’s work before explaining the pattern.
+What did the computer answer immediately?
+What did the author still have to decide?
+
 The author said “The essay must be focused.”
 Codex suggests one question to decide what stays.
 
@@ -142,14 +163,14 @@ In particular, Claude’s claim that nobody gets hurt by a software mistake goes
   End with the difference between starting research and asking someone else to wait.
 - **600 on the decision to wait.** [Give Todd his full argument](#what-happens-to-people-while-donors-wait).
   Grant the arrival date, the two later lives and the full cost of losing the first.
-  Use ChatGPT’s paired admissions at lines 771 to 794.
+  Check for the imbalance illustrated by ChatGPT at lines 771 to 794.
   Telling one child’s story can hide the other two.
   Reporting the net gain can hide the first.
   Return to what a commitment now lets organizers do before 2028.
 - **200 on the new directions.** Name a documented funding decision.
   Return to the same passenger taking the same trip by choice.
-  End on what it took to put the word **and** in the directions.
-  That brings us back to the keyboard without a list of lessons.
+  What changed for the passenger that a count of trips would miss?
+  Find an ending in that observation.
 
 The wheelchair, flying cars and agent counts compete with that argument for space.
 Codex would also leave Táíwò, Jev and the author’s medical circumstances in the notes for this version.
@@ -687,7 +708,7 @@ They tell us nothing about an individual rider’s preference.
 
 After each round,
 update this file with the author’s decisions,
-any wording Codex contributed that entered the draft,
+any AI wording the author chose to use,
 and the evidence still needed.
 Tell the author what changed and flag any attribution they need to correct.
 Replace resolved questions with the current answer.
