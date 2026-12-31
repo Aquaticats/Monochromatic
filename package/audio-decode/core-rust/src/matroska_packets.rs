@@ -22,14 +22,15 @@ use super::elements::{
     invalid,
     unsupported,
 };
+use super::tracks::Track;
 /// Reuse the existing block parser for every supported lacing mode.
 use crate::matroska_block::{
     parse_block,
     read_vint,
 };
-/// Use the same packet validation and frame counts as the Ogg reader.
+/// The container uses the same compressed-packet fields as Ogg.
 use crate::ogg::Packet;
-/// Reject oversized audio using the decoder's own per-stream packet bound.
+/// Keep the aggregate laced-block budget bounded by the existing Opus limit.
 use oxideav_opus::MAX_AUDIO_PACKET_BYTES_PER_STREAM;
 
 /// RFC 9559 section 5.1.3.5 encloses a Block with its optional timing information.
@@ -95,7 +96,7 @@ fn max_bytes(
 fn read_block(
     input: &mut Input<impl Read + Seek>,
     end: u64,
-    selected: u64,
+    selected: &Track,
     packets: &mut VecDeque<Packet>,
 ) -> io::Result<Option<Audio>> {
     let length = end - input.at;
@@ -106,13 +107,16 @@ fn read_block(
     if number == 0 {
         return Err(invalid("Matroska block has no track number"));
     }
-    if number != selected {
+    if number != selected.number {
         input.skip(end)?;
         return Ok(None);
     }
-    let bound = max_bytes(prefix, width as usize)?;
+    let limit = selected.codec.packet_limit();
+    // Keep one bounded block in memory. The laced bound also applies to formats
+    // with a larger individual packet limit, including high-resolution FLAC.
+    let bound = max_bytes(prefix, width as usize)?.max(limit + PREFIX);
     if length > bound as u64 {
-        return Err(invalid("Matroska block exceeds the Opus packet limit"));
+        return Err(invalid("Matroska block exceeds the packet limit"));
     }
     // max_bytes already checked the flag position. For a single packet, read directly
     // into its result buffer instead of allocating a block and copying it back out.
@@ -120,14 +124,14 @@ fn read_block(
     let header = offset + size_of::<i16>() + 1;
     if prefix[header - 1] & LACING == 0 {
         let size = length as usize - header;
-        if size > MAX_AUDIO_PACKET_BYTES_PER_STREAM {
-            return Err(invalid("Matroska Opus packet exceeds the decoder limit"));
+        if size > limit {
+            return Err(invalid("Matroska packet exceeds the decoder limit"));
         }
         let mut data = vec![0; size];
         let present = prefix.len() - header;
         data[..present].copy_from_slice(&prefix[header..]);
         input.fill(&mut data[present..], Some(end))?;
-        packets.push_back(Packet::parse(data)?);
+        packets.push_back(selected.codec.packet(data)?);
         return Ok(Some(Audio {
             relative: i16::from_be_bytes([prefix[offset], prefix[offset + 1]]),
             padding: 0,
@@ -139,10 +143,10 @@ fn read_block(
     let parsed = parse_block(&payload)?;
     packets.reserve(parsed.frames.len());
     for data in parsed.frames {
-        if data.len() > MAX_AUDIO_PACKET_BYTES_PER_STREAM {
-            return Err(invalid("Matroska lace exceeds the Opus packet limit"));
+        if data.len() > limit {
+            return Err(invalid("Matroska lace exceeds the packet limit"));
         }
-        packets.push_back(Packet::parse(data.to_vec())?);
+        packets.push_back(selected.codec.packet(data.to_vec())?);
     }
     return Ok(Some(Audio {
         relative: parsed.relative_time,
@@ -154,7 +158,7 @@ fn read_block(
 /// Both produce the same validated packet sequence.
 pub(super) fn audio(
     input: &mut Input<impl Read + Seek>,
-    selected: u64,
+    selected: &Track,
     end: u64,
     kind: u32,
     packets: &mut VecDeque<Packet>,
@@ -192,7 +196,7 @@ pub(super) fn audio(
     }
     if let Some(block) = &mut group {
         if new_state {
-            return Err(unsupported("Changing Matroska Opus codec state"));
+            return Err(unsupported("Changing Matroska codec state"));
         }
         block.padding = padding.unwrap_or(0);
     }

@@ -11,7 +11,7 @@
 use super::{
     Clock,
     Cluster,
-    OpusReader,
+    Reader,
     cues::Cue,
     elements::invalid,
     layout::Layout,
@@ -81,7 +81,7 @@ pub(super) struct Index {
     origin: Option<u64>,
     /// Nanoseconds per tick throughout this segment.
     scale: u64,
-    /// Container duration in untrimmed 48 kHz frames,
+    /// Container duration in untrimmed output frames,
     /// when present.
     declared: Option<u64>,
     /// Measured duration in audible frames once the final block has been visited.
@@ -111,7 +111,7 @@ impl Index {
             },
             marks: BTreeMap::new(),
             // Keep a checkpoint per pair of ordinary 20 ms packets (16 short laces).
-            stride: u64::from(crate::opus::RATE) / 25,
+            stride: (u64::from(layout.track.codec.rate()) / 25).max(1),
             next_mark: 0,
             origin: None,
             declared: layout.declared_frames,
@@ -170,7 +170,7 @@ impl Index {
 
 /// All public requests are relative to the first audible frame.
 /// Returned packets retain their absolute timestamps.
-impl<R: Read + Seek> OpusReader<R> {
+impl<R: Read + Seek> Reader<R> {
     /// No reads.
     /// Use the exact end after EOF,
     /// otherwise an estimate from Info.Duration
