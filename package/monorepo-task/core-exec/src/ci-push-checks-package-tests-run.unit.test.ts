@@ -35,10 +35,17 @@ import {
   summaryLinesOf,
   testPackages,
   typeCheckRedReasonOf,
+  PACKAGE_TESTS_RUNS_ALONE_MILLISECONDS,
+  TIME_JUDGING_READ_FAILED,
   type PackageNeeds,
   type PackageNeedsReader,
   targetsIn,
 } from '../dist/final/node/ci-push-checks-package-testing.mjs';
+
+/**
+ How many bytes one gibibyte holds.
+ */
+const GIBIBYTE = 1_024 ** 3;
 
 /**
  What stands before the number of the process that a program under test started.
@@ -802,6 +809,503 @@ await describe({
               'passed',
               'not-looked-at',
             ],);
+          },
+        },),
+        it({
+          name: 'runs big packages one after another before any small package starts',
+          fn: async () => {
+            /**
+             What happened, in order.
+             */
+            const events: string[] = [];
+            /**
+             How many packages are running now.
+             */
+            let active = 0;
+            /**
+             How many big packages have ended.
+             */
+            let bigEnded = 0;
+            /**
+             Whether a big package ran beside another package.
+             */
+            let bigBesideOther = false;
+            /**
+             Whether a small package started before both big packages ended.
+             */
+            let smallBeforeBigEnded = false;
+            /**
+             The folders whose measured time is over the border.
+             */
+            const bigFolders = new Set([
+              'package/no-measure/first',
+              'package/no-measure/second',
+            ],);
+            await testPackages({
+              folders: [
+                'package/fs-path/core',
+                'package/no-measure/first',
+                'package/no-measure/second',
+                'package/pipe/core',
+              ],
+              cwd: '/nowhere',
+              processors: 4,
+              totalMemoryBytes: 16 * GIBIBYTE,
+              needsOf: needsFrom({},),
+              needs: [],
+              ownBuilds: [],
+              timeJudgingTestPackagesOf: async function noTimeJudging() {
+                return [];
+              },
+              runTest: async function test({ folder, },) {
+                active += 1;
+                events.push(`start ${folder}`,);
+                if (bigFolders.has(folder,)) {
+                  if (active > 1) bigBesideOther = true;
+                  await new Promise(function wait(resolve) {
+                    setTimeout(resolve, 1,);
+                  },);
+                  events.push(`end ${folder}`,);
+                  bigEnded += 1;
+                }
+                else if (bigEnded < bigFolders.size) smallBeforeBigEnded = true;
+                active -= 1;
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(events.filter(function isBigStart(event: string,) {
+              return bigFolders.has(event.slice('start '.length,),);
+            },),).toStrictEqual([
+              'start package/no-measure/first',
+              'start package/no-measure/second',
+            ],);
+            expect(events.filter(function isBigEnd(event: string,) {
+              return bigFolders.has(event.slice('end '.length,),);
+            },),).toStrictEqual([
+              'end package/no-measure/first',
+              'end package/no-measure/second',
+            ],);
+            expect(bigBesideOther,).toBe(false,);
+            expect(smallBeforeBigEnded,).toBe(false,);
+          },
+        },),
+        it({
+          name: 'runs small packages beside each other',
+          fn: async () => {
+            /**
+             How many packages are running now.
+             */
+            let active = 0;
+            /**
+             Whether both small packages ran at the same moment.
+             */
+            let overlapped = false;
+            /**
+             Releases both stand-in runs.
+             */
+            const gate = Promise.withResolvers<void>();
+            // A machine that runs one package at a time starts only one, so a bound ends the wait and the checks fail.
+            const bound = setTimeout(gate.resolve, 200,);
+            await testPackages({
+              folders: [
+                'package/fs-path/core',
+                'package/pipe/core',
+              ],
+              cwd: '/nowhere',
+              processors: 4,
+              totalMemoryBytes: 16 * GIBIBYTE,
+              needsOf: needsFrom({},),
+              needs: [],
+              ownBuilds: [],
+              timeJudgingTestPackagesOf: async function noTimeJudging() {
+                return [];
+              },
+              runTest: async function test() {
+                active += 1;
+                if (active === 2) {
+                  overlapped = true;
+                  gate.resolve();
+                }
+                await gate.promise;
+                active -= 1;
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            clearTimeout(bound,);
+            expect(overlapped,).toBe(true,);
+          },
+        },),
+        it({
+          name: 'prints each package\'s output as one group when it ends, with a red package beside a green one',
+          fn: async () => {
+            /**
+             Lines the step printed to standard output.
+             */
+            const printed: string[] = [];
+            /**
+             Lines the step printed to standard error.
+             */
+            const printedErrors: string[] = [];
+            /**
+             How many packages are running now.
+             */
+            let active = 0;
+            /**
+             Whether both packages ran at the same moment.
+             */
+            let overlapped = false;
+            /**
+             How many groups were printed while both packages were still running.
+             */
+            let groupsWhileRunning = -1;
+            /**
+             Releases both stand-in test runs.
+             */
+            const gate = Promise.withResolvers<void>();
+            // A machine that runs one package at a time starts only one, so a bound ends the wait and the checks fail.
+            const bound = setTimeout(gate.resolve, 200,);
+            /**
+             What became of each package.
+             */
+            const outcomes = await testPackages({
+              folders: [
+                'package/fs-path/core',
+                'package/pipe/core',
+              ],
+              cwd: '/nowhere',
+              processors: 4,
+              totalMemoryBytes: 16 * GIBIBYTE,
+              needsOf: needsFrom({},),
+              needs: [],
+              ownBuilds: [],
+              timeJudgingTestPackagesOf: async function noTimeJudging() {
+                return [];
+              },
+              runTest: async function test(request) {
+                const { folder, } = request;
+                /**
+                 Where the stand-in run writes its output.
+                 */
+                const { write, } = request as {
+                  readonly write?: (text: string,) => void;
+                };
+                active += 1;
+                if (active === 2) {
+                  overlapped = true;
+                  groupsWhileRunning = printed.filter(function isGroup(line: string,): boolean {
+                    return line.startsWith('::group::',);
+                  },).length;
+                }
+                write?.(`${folder} first line\n`,);
+                write?.(`${folder} second line`,);
+                await gate.promise;
+                write?.(`\n${folder} tail\n`,);
+                active -= 1;
+                if (folder === 'package/pipe/core') {
+                  return {
+                    status: 1,
+                    output: `${folder} AssertionError: expected 1 to equal 2\n`,
+                  };
+                }
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function keep(line: string,) {
+                printed.push(line,);
+              },
+              printError: function keepError(line: string,) {
+                printedErrors.push(line,);
+              },
+            },);
+            clearTimeout(bound,);
+            expect(overlapped,).toBe(true,);
+            expect(groupsWhileRunning,).toBe(0,);
+            expect(outcomes.map(function verdictOf(outcome,) {
+              return outcome.verdict;
+            },),).toStrictEqual([
+              'passed',
+              'failed',
+            ],);
+            for (const [folder,] of [
+              ['package/fs-path/core',],
+              ['package/pipe/core',],
+            ] as const) {
+              /**
+               Where this package's group starts.
+               */
+              const start = printed.findIndex(function isStart(line: string,): boolean {
+                return line.startsWith(`::group::${folder} `,);
+              },);
+              /**
+               Where this package's group ends.
+               */
+              const end = printed.indexOf('::endgroup::', start,);
+              expect(start,).toBeGreaterThanOrEqual(0,);
+              expect(end,).toBeGreaterThan(start,);
+              expect(printed.slice(
+                end + 1,
+              ),).not.toContainEqual(expect.stringContaining(`${folder} `,),);
+              expect(printed.slice(
+                start + 1,
+                end,
+              ),).toStrictEqual([
+                `${folder} first line`,
+                `${folder} second line`,
+                `${folder} tail`,
+              ],);
+            }
+            expect(printedErrors.some(function namesRed(line: string,): boolean {
+              return line.includes('::error::package/pipe/core is red: its test task ended with exit status 1',);
+            },),).toBe(true,);
+            expect(summaryLinesOf({ outcomes, },),).toContain('1 package(s) passed, 1 red',);
+          },
+        },),
+        it({
+          name: 'counts a package without a measured time as big',
+          fn: async () => {
+            /**
+             What happened, in order.
+             */
+            const events: string[] = [];
+            await testPackages({
+              folders: [
+                'package/fs-path/core',
+                'package/no-measure/core',
+                'package/pipe/core',
+              ],
+              cwd: '/nowhere',
+              processors: 4,
+              totalMemoryBytes: 16 * GIBIBYTE,
+              needsOf: needsFrom({},),
+              needs: [],
+              ownBuilds: [],
+              timeJudgingTestPackagesOf: async function noTimeJudging() {
+                return [];
+              },
+              runTest: async function test({ folder, },) {
+                events.push(`start ${folder}`, `end ${folder}`,);
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(events[0],).toBe('start package/no-measure/core',);
+            expect(events.indexOf('end package/no-measure/core',),).toBeLessThan(events.indexOf('start package/fs-path/core',),);
+          },
+        },),
+        it({
+          name: 'reports a measured time only when no package ran beside it',
+          fn: async () => {
+            /**
+             Packages whose measured time was reported.
+             */
+            const reported: string[] = [];
+            /**
+             A clock that moves on by `step` each time it is read.
+             */
+            const clock = {
+              at: 0,
+              step: 0,
+            };
+            /**
+             Keeps each reported package.
+             */
+            function reportMeasuredTime(request: { readonly item: string; },): void {
+              reported.push(request.item,);
+            }
+            /**
+             Runs the given folders with no real tests.
+             */
+            async function reportOf(folders: readonly string[],): Promise<void> {
+              await testPackages({
+                folders,
+                cwd: '/nowhere',
+                processors: 4,
+                totalMemoryBytes: 16 * GIBIBYTE,
+                needsOf: needsFrom({},),
+                needs: [],
+                ownBuilds: [],
+                timeJudgingTestPackagesOf: async function noTimeJudging() {
+                  return [];
+                },
+                runTest: async function test() {
+                  return {
+                    status: 0,
+                    output: '',
+                  };
+                },
+                now: function read() {
+                  clock.at += clock.step;
+                  return clock.at;
+                },
+                reportMeasuredTime,
+                print: function ignore() {},
+                printError: function ignore() {},
+              },);
+            }
+            await reportOf([
+              'package/fs-path/core',
+              'package/no-measure/core',
+              'package/pipe/core',
+            ],);
+            expect(reported,).toStrictEqual(['package/no-measure/core',],);
+            reported.length = 0;
+            await reportOf(['package/fs-path/core',],);
+            expect(reported,).toStrictEqual(['package/fs-path/core',],);
+            reported.length = 0;
+            await reportOf([
+              'package/fs-path/core',
+              'package/pipe/core',
+            ],);
+            expect(reported,).toStrictEqual([],);
+            clock.step = 2 * PACKAGE_TESTS_RUNS_ALONE_MILLISECONDS;
+            await reportOf([
+              'package/fs-path/core',
+              'package/pipe/core',
+            ],);
+            expect(reported,).toHaveLength(2,);
+          },
+        },),
+        it({
+          name: 'runs a small package with a time-judging test alone, before other small packages',
+          fn: async () => {
+            /**
+             What happened, in order.
+             */
+            const events: string[] = [];
+            /**
+             How many packages are running now.
+             */
+            let active = 0;
+            /**
+             Whether the time-judging package ran beside another package.
+             */
+            let speedBesideOthers = false;
+            /**
+             How many times the checkout's time-judging packages were read.
+             */
+            let reads = 0;
+            await testPackages({
+              folders: [
+                'package/fs-path/core',
+                'package/pipe/core',
+              ],
+              cwd: '/nowhere',
+              processors: 4,
+              totalMemoryBytes: 16 * GIBIBYTE,
+              needsOf: needsFrom({},),
+              needs: [],
+              ownBuilds: [],
+              timeJudgingTestPackagesOf: async function speedPackages() {
+                reads += 1;
+                return ['package/pipe/core',];
+              },
+              runTest: async function test({ folder, },) {
+                active += 1;
+                if ((folder === 'package/pipe/core') && (active > 1)) speedBesideOthers = true;
+                events.push(`start ${folder}`,);
+                await new Promise(function wait(resolve) {
+                  setTimeout(resolve, 10,);
+                },);
+                events.push(`end ${folder}`,);
+                active -= 1;
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function ignore() {},
+              printError: function ignore() {},
+            },);
+            expect(reads,).toBe(1,);
+            expect(speedBesideOthers,).toBe(false,);
+            expect(events,).toStrictEqual([
+              'start package/pipe/core',
+              'end package/pipe/core',
+              'start package/fs-path/core',
+              'end package/fs-path/core',
+            ],);
+          },
+        },),
+        it({
+          name: 'runs every package alone and says so when the time-judging test read fails',
+          fn: async () => {
+            /**
+             What happened, in order.
+             */
+            const events: string[] = [];
+            /**
+             How many packages are running now.
+             */
+            let active = 0;
+            /**
+             Whether two packages ran at once.
+             */
+            let overlapped = false;
+            /**
+             Lines the step printed.
+             */
+            const printed: string[] = [];
+            await testPackages({
+              folders: [
+                'package/fs-path/core',
+                'package/pipe/core',
+              ],
+              cwd: '/nowhere',
+              processors: 4,
+              totalMemoryBytes: 16 * GIBIBYTE,
+              needsOf: needsFrom({},),
+              needs: [],
+              ownBuilds: [],
+              timeJudgingTestPackagesOf: async function failedRead() {
+                return TIME_JUDGING_READ_FAILED;
+              },
+              runTest: async function test({ folder, },) {
+                active += 1;
+                if (active > 1) overlapped = true;
+                events.push(`start ${folder}`,);
+                await new Promise(function wait(resolve) {
+                  setTimeout(resolve, 10,);
+                },);
+                events.push(`end ${folder}`,);
+                active -= 1;
+                return {
+                  status: 0,
+                  output: '',
+                };
+              },
+              print: function keep(line: string,) {
+                printed.push(line,);
+              },
+              printError: function keepError(line: string,) {
+                printed.push(line,);
+              },
+            },);
+            expect(overlapped,).toBe(false,);
+            expect(events,).toStrictEqual([
+              'start package/fs-path/core',
+              'end package/fs-path/core',
+              'start package/pipe/core',
+              'end package/pipe/core',
+            ],);
+            expect(printed.some(function saysAlone(line: string,): boolean {
+              return line.includes('every package runs alone',);
+            },),).toBe(true,);
           },
         },),
       ],

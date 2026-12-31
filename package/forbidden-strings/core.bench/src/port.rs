@@ -403,7 +403,7 @@ pub(crate) fn matching_close(
 ///  Why:
 ///  only the content is rewrapped;
 ///  the prefix is copied as-is.
-fn group_inner_start(
+pub(crate) fn group_inner_start(
     b: &[u8],
     open: usize,
 ) -> usize {
@@ -423,7 +423,7 @@ fn group_inner_start(
 ///  and depth-aware split.
 ///  Why:
 ///  `&` operands and `|` branches must be separated only at the current level.
-fn split_top_level(
+pub(crate) fn split_top_level(
     s: &str,
     delim: u8,
 ) -> Vec<String> {

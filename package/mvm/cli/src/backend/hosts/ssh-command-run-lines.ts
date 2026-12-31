@@ -9,6 +9,7 @@
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import { hostReach, } from './host-address-that-answers.ts';
 import {
   openHostConnection,
   hostConnectionStands,
@@ -26,9 +27,10 @@ import {
 } from './ssh-client.ts';
 import { runHostSshStream, } from './ssh-stream-client.ts';
 import {
-  dropKeptConnection,
   HostConnectionBrokeError,
-} from './ssh-command-run.ts';
+  HostNoAnswerError,
+} from './host-command-errors.ts';
+import { dropKeptConnection, } from './ssh-command-run.ts';
 import {
   hostSocketFolder,
   hostSocketPath,
@@ -144,11 +146,53 @@ export async function runOnHostLines({
    */
   async function sendDirectly(retried: boolean,): Promise<Awaited<ReturnType<typeof runOnHostLines>>> {
     /**
+     Longest this reach and the call may take.
+     */
+    const deadlineMs = hostCommandTimeoutMs();
+    /**
+     When asking the host's address started.
+     */
+    const reachStartedAt = Date.now();
+    /**
+     What reaching the host came to.
+     */
+    const reach = await hostReach({
+      alias,
+      deadlineMs,
+      ...(signal === undefined ? {} : { signal, }),
+    },);
+    if (reach.kind === 'none-answered') {
+      throw new HostNoAnswerError({
+        alias,
+        timeoutMs: deadlineMs,
+      },);
+    }
+    if (reach.kind === 'aborted') {
+      return {
+        aborted: true,
+        messages: '',
+        retried,
+        stderr: '',
+      };
+    }
+    /**
+     Milliseconds left of the bound after reaching the host.
+     */
+    const remaining = deadlineMs - (Date.now() - reachStartedAt);
+    if (remaining <= 0) {
+      throw new HostNoAnswerError({
+        alias,
+        ...(((reach.kind === 'answered') && (reach.address !== undefined)) ? { answeredAt: reach.address, } : {}),
+        timeoutMs: deadlineMs,
+      },);
+    }
+    /**
      What the direct call answered.
      */
     const direct = await runHostSshStream({
       args: [
         ...hostDirectOptions(),
+        ...(reach.options ?? []),
         '-T',
         alias,
         ...words,

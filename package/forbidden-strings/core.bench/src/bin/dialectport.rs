@@ -31,7 +31,8 @@
 mod normalize;
 
 /// Registers the shared porter module;
-///  only its `class_end` span helper is reused here,
+///  only its shared cursor,
+///  group-prefix and split helpers are reused here,
 ///  but `normalize` depends on the module so it must be compiled in.
 ///  This bin exercises a subset of the module,
 ///  so its context-stripping `port` path is dead here.
