@@ -6,6 +6,7 @@
  @module
  */
 
+import { AsyncLocalStorage, } from 'node:async_hooks';
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 
@@ -122,7 +123,13 @@ export type PackageTestRunner = (request: {
   readonly folder: string;
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
+  readonly write?: (text: string,) => void;
 }) => Promise<PackageTestRun>;
+
+/**
+ The buffer one package's output goes to while its run is active, absent when lines go to standard output.
+ */
+export const packageOutputWriters: AsyncLocalStorage<(text: string,) => void> = new AsyncLocalStorage<(text: string,) => void>();
 
 //endregion What a test run answers
 
@@ -149,6 +156,14 @@ export const TASK_ENDS_ITSELF: unique symbol = Symbol('step without a limit beca
  ```
  */
 function toStandardOutput(text: string,): void {
+  /**
+   The buffer of the package this output belongs to.
+   */
+  const write = packageOutputWriters.getStore();
+  if (write !== undefined) {
+    write(text);
+    return;
+  }
   process.stdout
     .write(text,);
 }
@@ -385,16 +400,19 @@ export async function runPackageTest({
   folder,
   cwd,
   environment = {},
+  write,
 }: {
   readonly folder: string;
   readonly cwd: string;
   readonly environment?: Readonly<Record<string, string>>;
+  readonly write?: (text: string,) => void;
 },): Promise<PackageTestRun> {
   return await runStreamed({
     file: PANTS_PROGRAM,
     args: pantsExportCodegenArgsOf({ task: packageUnitTestTaskOf({ folder, },), },),
     cwd,
     environment,
+    ...(write === undefined ? {} : { write, }),
   },);
 }
 

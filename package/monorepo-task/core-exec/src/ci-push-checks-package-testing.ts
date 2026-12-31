@@ -19,6 +19,11 @@ export {
   testPackages,
   type PackageTestOutcome,
 } from './ci-push-checks-package-tests-run.ts';
+export { PACKAGE_TESTS_RUNS_ALONE_MILLISECONDS, } from './ci-push-checks-package-tests-run-packages.ts';
+export {
+  TIME_JUDGING_READ_FAILED,
+  TIME_JUDGING_TEST_HELPERS,
+} from './ci-push-checks-package-tests-time-judging-packages.ts';
 export {
   WINDOW_BOUNDARY_PASSED_MARK,
   windowTestRedReasonOf,
