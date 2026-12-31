@@ -2,6 +2,10 @@
 //! Verify every audible sample before timing startup,
 //! a complete drain and repeated seeks.
 
+use crate::compare_playback_cost::{
+    CANDIDATE,
+    compare_turns,
+};
 use crate::previous_player;
 use crate::previous_seek::Previous;
 use monochromatic_audio_decode::playback::{
@@ -9,19 +13,7 @@ use monochromatic_audio_decode::playback::{
     Opened,
     Track,
 };
-use monochromatic_speed_comparison_in_turns::{
-    judging_the_turns::{
-        Bounds,
-        Figure,
-        Verdict,
-        WhichArms,
-        judge,
-    },
-    taking_turns::{
-        TakeATurn,
-        Turns,
-    },
-};
+use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 use std::{
     hint::black_box,
     io::Cursor,
@@ -86,9 +78,6 @@ enum Operation {
 fn targets(length: usize) -> [usize; 4] {
     return [length * 3 / 4, length / 3, length - 1, length / 2];
 }
-
-const CANDIDATE: usize = 1;
-const ARMS: usize = 3;
 
 /// What:
 /// Both old arms run the pinned player and the middle arm runs the new player.
@@ -162,36 +151,7 @@ fn measure(
     batch: &mut Batch,
     failures: &mut Vec<String>,
 ) {
-    let mut turns = Turns::after_warm_up(batch, ARMS, 1);
-    // Same rotations and median rule as the shared playback comparisons.
-    let rounds = ARMS * ARMS;
-    let compare = |observed: &Turns| {
-        return judge(
-            observed,
-            0,
-            &WhichArms {
-                subject: vec![CANDIDATE],
-                control: vec![0, 2],
-            },
-            Bounds {
-                figure: Figure::Middle,
-                most_times: 1.0,
-                most_control_spread: 1.0,
-            },
-        );
-    };
-    turns.take_rounds(batch, rounds);
-    let mut result = compare(&turns);
-    if result.verdict == Verdict::SaysNothing {
-        // Preserve the first measurements when the two controls disagree.
-        turns.take_rounds(batch, rounds);
-        result = compare(&turns);
-    }
-    let line = result.line(&format!("{name} {:?}", batch.operation));
-    eprintln!("{line}");
-    if result.verdict != Verdict::Within {
-        failures.push(line);
-    }
+    compare_turns(&format!("{name} {:?}", batch.operation), batch, failures);
 }
 
 fn exercise(

@@ -6,20 +6,12 @@ use crate::previous_player;
 #[path = "mp4_original_aac.rs"]
 mod original_aac;
 
-use monochromatic_audio_decode::mp4::Reader;
-use monochromatic_speed_comparison_in_turns::{
-    judging_the_turns::{
-        Bounds,
-        Figure,
-        Verdict,
-        WhichArms,
-        judge,
-    },
-    taking_turns::{
-        TakeATurn,
-        Turns,
-    },
+use crate::compare_playback_cost::{
+    CANDIDATE,
+    compare_turns,
 };
+use monochromatic_audio_decode::mp4::Reader;
+use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 use std::{
     hint::black_box,
     io::Cursor,
@@ -38,8 +30,6 @@ use symphonia::core::{
 
 #[path = "mp4_decode_for_comparison.rs"]
 mod decode;
-
-const CANDIDATE: usize = 1;
 
 /// Include track selection,
 /// but no decoding,
@@ -150,41 +140,7 @@ fn check(
                 decode,
                 passes,
             };
-            let mut turns = Turns::after_warm_up(&mut batch, 3, 1);
-            const ROUNDS: usize = 9;
-            let compare = |observed: &Turns| {
-                return judge(
-                    observed,
-                    0,
-                    &WhichArms {
-                        subject: vec![CANDIDATE],
-                        control: vec![0, 2],
-                    },
-                    Bounds {
-                        figure: Figure::Middle,
-                        most_times: 1.0,
-                        most_control_spread: 1.0,
-                    },
-                );
-            };
-            turns.take_rounds(&mut batch, ROUNDS);
-            let mut verdict = compare(&turns);
-            // The two controls disagreed on tone-cover.m4a startup at 0.994.
-            // Only an inconclusive run gets another complete set of rotations.
-            // Retain every observation, and leave the speed bound unchanged.
-            if verdict.verdict == Verdict::SaysNothing {
-                eprintln!(
-                    "{}",
-                    verdict.line(&format!("{name} {work} {scope} initial"))
-                );
-                turns.take_rounds(&mut batch, ROUNDS);
-                verdict = compare(&turns);
-            }
-            let line = verdict.line(&format!("{name} {work} {scope}"));
-            eprintln!("{line}");
-            if verdict.verdict != Verdict::Within {
-                failures.push(line);
-            }
+            compare_turns(&format!("{name} {work} {scope}"), &mut batch, failures);
         }
     }
 }

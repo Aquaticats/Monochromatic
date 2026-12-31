@@ -15,6 +15,10 @@
 /// ```
 #[path = "mp3_seek_reference.rs"]
 mod previous;
+use crate::compare_playback_cost::{
+    CANDIDATE,
+    compare_turns,
+};
 /// Reuse the same demuxer and decoder as the audio library's other speed controls.
 use crate::previous_player;
 /// What:
@@ -39,21 +43,9 @@ use monochromatic_audio_decode::playback::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { judge, Turns } from "monochromatic-speed-comparison-in-turns";
+/// import { type TakeATurn } from "monochromatic-speed-comparison-in-turns";
 /// ```
-use monochromatic_speed_comparison_in_turns::{
-    judging_the_turns::{
-        Bounds,
-        Figure,
-        Verdict,
-        WhichArms,
-        judge,
-    },
-    taking_turns::{
-        TakeATurn,
-        Turns,
-    },
-};
+use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 /// What:
 /// use an in-memory cursor,
 /// an optimization barrier and a monotonic clock.
@@ -72,12 +64,6 @@ use std::{
         Instant,
     },
 };
-
-/// Subject occupies the middle arm,
-/// with a copy of the previous player on either side.
-const CANDIDATE: usize = 1;
-/// One rotation of the existing playback benchmarks includes nine timed rounds.
-const ROUNDS: usize = 9;
 
 /// Different phases have different timed boundaries.
 #[derive(Clone, Copy)]
@@ -248,44 +234,6 @@ fn timed(
         passes,
     };
     compare_turns(name, &mut batch, failures);
-}
-
-/// Apply the same comparison bounds to playback,
-/// held starts and peak scans.
-pub(super) fn compare_turns(
-    name: &str,
-    batch: &mut impl TakeATurn,
-    failures: &mut Vec<String>,
-) {
-    let mut turns = Turns::after_warm_up(batch, 3, 1);
-    let compare = |observed: &Turns| {
-        return judge(
-            observed,
-            0,
-            &WhichArms {
-                subject: vec![CANDIDATE],
-                control: vec![0, 2],
-            },
-            Bounds {
-                figure: Figure::Middle,
-                most_times: 1.0,
-                most_control_spread: 1.0,
-            },
-        );
-    };
-    turns.take_rounds(batch, ROUNDS);
-    let mut verdict = compare(&turns);
-    if verdict.verdict == Verdict::SaysNothing {
-        // Keep all original measurements when the controls disagree.
-        eprintln!("{}", verdict.line(&format!("{name} initial")));
-        turns.take_rounds(batch, ROUNDS);
-        verdict = compare(&turns);
-    }
-    let report = verdict.line(name);
-    eprintln!("{report}");
-    if verdict.verdict != Verdict::Within {
-        failures.push(report);
-    }
 }
 
 /// Check the start,

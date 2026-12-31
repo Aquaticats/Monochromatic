@@ -2,7 +2,7 @@
 //! whole-file playback and actual seeks with the previous player.
 //! D203 requires every fixture and phase to meet the control independently.
 
-use crate::mp3_speed_tests::compare_turns;
+use crate::compare_playback_cost::compare_turns;
 use monochromatic_audio_decode::playback::{
     Access,
     Opened,

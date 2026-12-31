@@ -3,6 +3,10 @@
 //! sustained playback and seeking as separate requirements.
 //! The reference reads and decodes through the pinned Symphonia fork.
 
+use crate::compare_playback_cost::{
+    CANDIDATE,
+    compare_phases,
+};
 use crate::previous_player;
 use crate::previous_seek::Previous;
 use monochromatic_audio_decode::playback::{
@@ -10,19 +14,7 @@ use monochromatic_audio_decode::playback::{
     Opened,
     Track,
 };
-use monochromatic_speed_comparison_in_turns::{
-    judging_the_turns::{
-        Bounds,
-        Figure,
-        Verdict,
-        WhichArms,
-        judge,
-    },
-    taking_turns::{
-        TakeATurn,
-        Turns,
-    },
-};
+use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 use std::hint::black_box;
 use std::io::Cursor;
 use std::time::{
@@ -131,8 +123,6 @@ fn jump(
     return player.next_chunk().expect("ALAC after seek");
 }
 
-const SUBJECT: usize = 1;
-const ARMS: usize = 3;
 const PHASES: [&str; 4] = ["first", "whole", "seek", "peak"];
 
 /// What:
@@ -165,7 +155,7 @@ impl TakeATurn for Batch {
             } else {
                 self.passes
             } {
-                if arm == SUBJECT {
+                if arm == CANDIDATE {
                     black_box(play(black_box(self.source), first, self.access));
                 } else {
                     black_box(previous_player::decode(black_box(self.source), first));
@@ -176,7 +166,7 @@ impl TakeATurn for Batch {
         let started = Instant::now();
         for _ in 0..self.passes {
             for target in self.targets {
-                if arm == SUBJECT {
+                if arm == CANDIDATE {
                     black_box(jump(&mut self.candidate, target));
                 } else {
                     black_box(self.previous.at(target));
@@ -190,7 +180,7 @@ impl TakeATurn for Batch {
                 black_box(self.source),
                 self.access,
                 self.channels,
-                arm == SUBJECT,
+                arm == CANDIDATE,
             ));
         }
         timings.push(meter_start.elapsed());
@@ -265,28 +255,8 @@ pub(super) fn measure(
         passes: if single_frame { 1 } else { first_passes },
         first_passes,
     };
-    let mut turns = Turns::after_warm_up(&mut batch, ARMS, 1);
-    turns.take_rounds(&mut batch, ARMS * ARMS);
-    for (index, phase) in PHASES.iter().enumerate() {
-        let verdict = judge(
-            &turns,
-            index,
-            &WhichArms {
-                subject: vec![SUBJECT],
-                control: vec![0, 2],
-            },
-            Bounds {
-                figure: Figure::Middle,
-                most_times: 1.0,
-                most_control_spread: 1.0,
-            },
-        );
-        let report = verdict.line(&format!("{name} {phase}"));
-        eprintln!("{report}");
-        if verdict.verdict != Verdict::Within {
-            failures.push(report);
-        }
-    }
+    let labels = PHASES.map(|phase| return format!("{name} {phase}"));
+    compare_phases(&labels, &mut batch, failures);
 }
 
 #[test]

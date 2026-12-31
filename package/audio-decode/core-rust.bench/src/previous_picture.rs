@@ -1,7 +1,7 @@
 //! Compare the header work before setting a held file's moving-picture read-ahead budget.
 //! Keep all Symphonia types inside the previous-player control.
 
-use crate::mp3_speed_tests::compare_turns;
+use crate::compare_playback_cost::compare_turns;
 use monochromatic_audio_decode::{
     matroska,
     mp4,
@@ -103,26 +103,44 @@ impl TakeATurn for Probe<'_> {
 #[test]
 fn held_picture_header_preserves_room_inputs_and_probe_cost() {
     let mut failures = Vec::new();
-    let base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../music-player/desktop-app/fixture");
-    for name in [
-        "stretch.webm",
-        "first-sound.mkv",
-        "picture-only.webm",
-        "tone.mka",
-        "tone-cover.m4a",
-        "tone.aac.m4a",
-    ] {
-        let file = std::fs::read(base.join(name)).expect("player fixture");
-        let control = previous(&file);
+    // The same test executable runs on an Android device with no checkout.
+    // Embed these short, generated inputs just like the playback controls.
+    let fixtures: &[(&str, &[u8])] = &[
+        (
+            "stretch.webm",
+            include_bytes!("../../../music-player/desktop-app/fixture/stretch.webm"),
+        ),
+        (
+            "first-sound.mkv",
+            include_bytes!("../../../music-player/desktop-app/fixture/first-sound.mkv"),
+        ),
+        (
+            "picture-only.webm",
+            include_bytes!("../../../music-player/desktop-app/fixture/picture-only.webm"),
+        ),
+        (
+            "tone.mka",
+            include_bytes!("../../../music-player/desktop-app/fixture/tone.mka"),
+        ),
+        (
+            "tone-cover.m4a",
+            include_bytes!("../../../music-player/desktop-app/fixture/tone-cover.m4a"),
+        ),
+        (
+            "tone.aac.m4a",
+            include_bytes!("../../../music-player/desktop-app/fixture/tone.aac.m4a"),
+        ),
+    ];
+    for &(name, file) in fixtures {
+        let control = previous(file);
         assert_eq!(
             control.is_some(),
             matches!(name, "stretch.webm" | "first-sound.mkv")
         );
-        assert_eq!(control, current(&file), "{name} picture duration");
+        assert_eq!(control, current(file), "{name} picture duration");
         compare_turns(
             &format!("{name} held picture probe"),
-            &mut Probe(&file),
+            &mut Probe(file),
             &mut failures,
         );
     }

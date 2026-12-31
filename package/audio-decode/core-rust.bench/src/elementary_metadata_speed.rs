@@ -1,6 +1,6 @@
 //! Compare complete AAC metadata reads against the pinned demuxer,
 //! including cursor restoration.
-use crate::mp3_speed_tests::compare_turns;
+use crate::compare_playback_cost::compare_turns;
 use monochromatic_audio_decode::elementary;
 use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 use std::{

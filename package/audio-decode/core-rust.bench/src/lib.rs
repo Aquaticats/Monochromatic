@@ -3,6 +3,9 @@
 #![forbid(unsafe_code)]
 
 #[cfg(test)]
+mod compare_playback_cost;
+
+#[cfg(test)]
 mod previous_player;
 
 #[cfg(test)]

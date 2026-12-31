@@ -5,7 +5,7 @@ use super::{
     FRAMES,
     PACKET,
 };
-use crate::mp3_speed_tests::compare_turns;
+use crate::compare_playback_cost::compare_turns;
 use monochromatic_audio_decode::playback::{
     Access,
     Opened,

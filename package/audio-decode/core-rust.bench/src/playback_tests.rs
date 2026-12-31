@@ -2,24 +2,16 @@
 //! Each case is its own speed requirement.
 //! A fresh reader for every pass includes setup and avoids cross-arm caches.
 
+use crate::compare_playback_cost::{
+    CANDIDATE,
+    compare_turns,
+};
 use crate::previous_player;
 use monochromatic_audio_decode::playback::{
     Access,
     Opened,
 };
-use monochromatic_speed_comparison_in_turns::{
-    judging_the_turns::{
-        Bounds,
-        Figure,
-        Verdict,
-        WhichArms,
-        judge,
-    },
-    taking_turns::{
-        TakeATurn,
-        Turns,
-    },
-};
+use monochromatic_speed_comparison_in_turns::taking_turns::TakeATurn;
 use std::{
     hint::black_box,
     io::Cursor,
@@ -57,9 +49,6 @@ fn shared(
     }
 }
 
-const NEW: usize = 1;
-const ARMS: usize = 3;
-
 /// Each turn performs one batch without mixing the clock overhead into the packet loop.
 struct Batch<'a> {
     bytes: &'a [u8],
@@ -72,7 +61,7 @@ impl TakeATurn for Batch<'_> {
         &mut self,
         arm: usize,
     ) -> Vec<Duration> {
-        let play = if arm == NEW {
+        let play = if arm == CANDIDATE {
             shared
         } else {
             previous_player::decode
@@ -148,27 +137,7 @@ fn measure(
             passes,
             first,
         };
-        let mut turns = Turns::after_warm_up(&mut batch, ARMS, 1);
-        // The two controls read the same code and inputs and take opposite positions.
-        turns.take_rounds(&mut batch, 9);
-        let verdict = judge(
-            &turns,
-            0,
-            &WhichArms {
-                subject: vec![NEW],
-                control: vec![0, 2],
-            },
-            Bounds {
-                figure: Figure::Middle,
-                most_times: 1.0,
-                most_control_spread: 1.0,
-            },
-        );
-        let report = verdict.line(&format!("{name} {phase}"));
-        eprintln!("{report}");
-        if verdict.verdict != Verdict::Within {
-            failures.push(report);
-        }
+        compare_turns(&format!("{name} {phase}"), &mut batch, failures);
     }
 }
 
