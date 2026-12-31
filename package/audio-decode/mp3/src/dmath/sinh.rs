@@ -111,10 +111,8 @@ pub(crate) fn sinh(x: f64) -> f64 {
     if ui >> 63 != 0 {
         h = -h;
     }
-    // What:     `ui &= !1 / 2` clears the top (sign) bit: `!1` is a 64-bit all-ones value
-    //           with its lowest bit zero, and dividing it by 2 shifts it right one place,
-    //           leaving a mask with only the sign bit clear. `uf` is then rebuilt as `|x|`,
-    //           stored in `absx`, and `w` is its high 32-bit word.
+    // What:     `ui &= 0x7fff_ffff_ffff_ffff` clears the top (sign) bit. `uf` is then
+    //           rebuilt as `|x|`, stored in `absx`, and `w` is its high 32-bit word.
     // Why:      The magnitude is needed for the `expm1` and `expo2` calls, while `w` gives
     //           the exponent comparisons without a float function.
     //
@@ -124,7 +122,7 @@ pub(crate) fn sinh(x: f64) -> f64 {
     // uf = fromBits(ui); absx = uf; w = Number(ui >> 32n);
     // ```
     /* |x| */
-    ui &= !1 / 2;
+    ui &= 0x7fff_ffff_ffff_ffff;
     uf = f64::from_bits(ui);
     absx = uf;
     w = (ui >> 32) as u32;

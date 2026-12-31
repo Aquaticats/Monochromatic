@@ -75,8 +75,8 @@ const EPS: f64 = 2.2204460492503131e-16;
 // #elif FLT_EVAL_METHOD==2
 // #define EPS LDBL_EPSILON
 // #endif
-
-// TODO: Support FLT_EVAL_METHOD?
+// Rust evaluates every f64 operation at f64 width, so the C code's FLT_EVAL_METHOD
+// variants collapse to this one constant.
 
 /// What:
 ///     `TO_INT: f64` is `1.5 / EPS`,

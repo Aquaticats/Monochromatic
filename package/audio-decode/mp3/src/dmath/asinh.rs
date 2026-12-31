@@ -121,7 +121,8 @@ pub(crate) fn asinh(mut x: f64) -> f64 {
     let e = ((u >> 52) as usize) & 0x7ff;
     let sign = (u >> 63) != 0;
 
-    // What:     Clearing the sign bit turns `u` and `x` into `|x|`.
+    // What:     Clearing the sign bit turns `u` and `x` into `|x|`: the mask
+    //           `0x7fff_ffff_ffff_ffff` has only the top bit clear.
     // Why:      Every branch below works on the magnitude and applies the sign in the last
     //           line.
     //
@@ -131,7 +132,7 @@ pub(crate) fn asinh(mut x: f64) -> f64 {
     // x = fromBits(u);
     // ```
     /* |x| */
-    u &= (!0) >> 1;
+    u &= 0x7fff_ffff_ffff_ffff;
     x = f64::from_bits(u);
 
     // What:     `e >= 0x3ff + 26` means `|x| >= 2^26`: `x = log(x) + LN2` (adding `ln 2`

@@ -172,7 +172,7 @@ pub(crate) fn expf(mut x: f32) -> f32 {
     // const x1p_126 = Math.fround(2 ** -126);
     // ```
     let x1p127 = f32::from_bits(0x7f000000); // 0x1p127f === 2 ^ 127
-    let x1p_126 = f32::from_bits(0x800000); // 0x1p-126f === 2 ^ -126  /*original 0x1p-149f    ??????????? */
+    let x1p_126 = f32::from_bits(0x800000); // 0x1p-126f === 2 ^ -126
     // What:     `hx` is the raw 32-bit pattern of `x`; `sign` its top bit (0 or 1),
     //           `hx &= 0x7fffffff` leaves the magnitude word, and `signb` is `sign != 0`
     //           as a bool.
