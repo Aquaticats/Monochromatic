@@ -7945,3 +7945,54 @@ What stands behind both apps:
 - The theme's colors and the way a row's second line is filled are each one Rust crate
   (`theme-roles`,
   `row-templates`).
+
+### D220. Freya is tried beside Slint for the desktop window (2026-12-31T15:10:00-05:00)
+
+The owner asked "What'd you think of https://github.com/freya-rs/freya ?",
+and on the first answer:
+"No,
+what?
+1.
+We've already decided to use compose for Android.
+2.
+Author is planning rtl.
+3.
+You have to give it the row heights?
+Are you sure?
+I read through it and it seems to support some sort of flexbox.
+4.
+One person:
+So am I.
+5.
+The generator:
+It's not like we ever feared of writing things again."
+
+So Android,
+a missing feature the author plans,
+the number of authors and the work of writing the window again do not count against it.
+
+Then,
+between trying it with the generator waiting,
+staying with Slint,
+and switching now:
+"Try it beside Slint and start the generator based on Slint anyway."
+
+- The trial is thrown away.
+  It is judged by what a person has in the end:
+  start,
+  memory,
+  scrolling,
+  screen reader,
+  names in every script,
+  a computer without a graphics card,
+  Windows and the Mac.
+- The review of 2026-12-31 and the generator (D211) go on with Slint.
+
+Measured on 2026-12-31 with 0.6.0-alpha.6 from its main branch:
+rows size themselves by their content,
+also with a wrapped name.
+The list that builds only the rows in view needs a height per row for its scroll range,
+which a row can report itself.
+With heights of their own it adds them up from the first row,
+so a small scroll at the end of a million rows took 6.4 ms against 0.07 ms with one height for all.
+A title in Roboto Flex's grade 150 broke at the same words as the regular one.
