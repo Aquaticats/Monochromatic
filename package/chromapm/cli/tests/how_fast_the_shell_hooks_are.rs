@@ -129,14 +129,21 @@ const ROUNDS: usize = 5;
 /// What:
 /// The most times as long as the shell without the hook the shell with it may take on a prompt refresh.
 /// Why:
-/// Measured with this test's own printout on 2026-12-27 on this machine:
-/// bash took 1.81 times the control (113 us more per prompt),
-/// zsh took 2.94 times (126 us more per prompt),
-/// fish took 1.00 times (9 us more per prompt),
-/// and pwsh took 1.06 times (985 us more per prompt).
-/// zsh's control is only 6.5 ms for a hundred prompts,
-/// so its ratio is the one that sets the bound.
-/// Reading the two files one character after the other took zsh 34 ms more per prompt.
+/// The control reads the checkout list and its allowed copy each prompt as the hook does.
+/// On GitHub a control that ran no file call gave bash 9.40 times (4.491 ms against 42.201 ms,
+/// 377.1 us more per prompt)
+/// on 2026-12-31,
+/// while the same hook code passed an earlier run there.
+/// Measured with the same-work control on a rented 4-processor machine on 2026-12-31:
+/// bash took 2.31 times (17.352 ms control,
+/// 40.025 ms hook,
+/// 226.7 us more per prompt),
+/// zsh took 2.24 times (21.277 ms control,
+/// 47.704 ms hook,
+/// 264.3 us more per prompt),
+/// and fish took 1.00 times (273.154 ms control,
+/// 274.176 ms hook,
+/// 10.2 us more per prompt).
 /// 8 leaves room for a loaded machine while catching a hook that starts a program.
 ///
 /// In TS you'd write (pseudocode):

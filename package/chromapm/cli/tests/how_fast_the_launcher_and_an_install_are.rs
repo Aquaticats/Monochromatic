@@ -254,23 +254,30 @@ const MOST_CONTROL_SPREAD: f64 = 2.0;
 
 /// Most times a launch through the launcher may take what the program started directly takes.
 /// Why:
-/// Placeholder bound until the first measurement on a rented machine sets it.
+/// Measured on rented 4-processor machines on 2026-12-31:
+/// 3.011 with a one-row lock (0.48 ms against 0.16 ms)
+/// and 3.310 with a lock as large as a checkout's (0.58 ms against 0.18 ms),
+/// with the control against itself at most 1.033.
+/// 6.0 lies well above both and still fails when the launcher sleeps 50 ms.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_THROUGH_A_LAUNCHER = 1000000.0;
+/// const MOST_TIMES_THROUGH_A_LAUNCHER = 6.0;
 /// ```
-const MOST_TIMES_THROUGH_A_LAUNCHER: f64 = 1_000_000.0;
+const MOST_TIMES_THROUGH_A_LAUNCHER: f64 = 6.0;
 
 /// Most times an install with nothing missing may take what printing the version takes.
 /// Why:
-/// Placeholder bound until the first measurement on a rented machine sets it.
+/// Measured on rented 4-processor machines on 2026-12-31 over 73 in-sync rows:
+/// 52.782 (21.87 ms against 0.41 ms) and 46.409 (22.39 ms against 0.48 ms),
+/// with the control against itself at most 1.038.
+/// 100.0 lies about twice above both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES_INSTALLING_NOTHING = 1000000.0;
+/// const MOST_TIMES_INSTALLING_NOTHING = 100.0;
 /// ```
-const MOST_TIMES_INSTALLING_NOTHING: f64 = 1_000_000.0;
+const MOST_TIMES_INSTALLING_NOTHING: f64 = 100.0;
 
 /// What:
 /// A disposable launcher tree:
