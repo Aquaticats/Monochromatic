@@ -65,7 +65,8 @@ use git_policy_cli_container_tests::source_move_path_paths;
 /// expect(joinPosix(['a', 'b/'])).toBe('a/b/');
 /// ```
 #[test]
-fn node_posix_path_answers_guest_script_host_paths_join_posix_keeps_the_trailing_slash_node_keeps() {
+fn node_posix_path_answers_guest_script_host_paths_join_posix_keeps_the_trailing_slash_node_keeps()
+{
     // Node.js v26.15.1: path.posix.join('a', 'b/') is 'a/b/'.
     assert_eq!(
         guest_script_host_paths::join_posix(&[String::from("a"), String::from("b/")]),
@@ -84,7 +85,8 @@ fn node_posix_path_answers_guest_script_host_paths_join_posix_keeps_the_trailing
 /// expect(normalizePosix('a//b/')).toBe('a/b/');
 /// ```
 #[test]
-fn node_posix_path_answers_source_move_index_files_and_paths_normalize_posix_keeps_the_trailing_slash_node_keeps() {
+fn node_posix_path_answers_source_move_index_files_and_paths_normalize_posix_keeps_the_trailing_slash_node_keeps()
+ {
     // Node.js v26.15.1: path.posix.normalize('a//b/') is 'a/b/'.
     assert_eq!(
         source_move_index_files_and_paths::normalize_posix("a//b/"),
@@ -103,7 +105,8 @@ fn node_posix_path_answers_source_move_index_files_and_paths_normalize_posix_kee
 /// expect(joinPosix('a', ['b/'])).toBe('a/b/');
 /// ```
 #[test]
-fn node_posix_path_answers_source_move_index_files_and_paths_join_posix_keeps_the_trailing_slash_node_keeps() {
+fn node_posix_path_answers_source_move_index_files_and_paths_join_posix_keeps_the_trailing_slash_node_keeps()
+ {
     // Node.js v26.15.1: path.posix.join('a', 'b/') is 'a/b/'.
     assert_eq!(
         source_move_index_files_and_paths::join_posix("a", &["b/"]),
@@ -122,9 +125,13 @@ fn node_posix_path_answers_source_move_index_files_and_paths_join_posix_keeps_th
 /// expect(nodeJoin(['a', 'b/'])).toBe('a/b/');
 /// ```
 #[test]
-fn node_posix_path_answers_source_move_model_node_paths_node_join_keeps_the_trailing_slash_node_keeps() {
+fn node_posix_path_answers_source_move_model_node_paths_node_join_keeps_the_trailing_slash_node_keeps()
+ {
     // Node.js v26.15.1: path.posix.join('a', 'b/') is 'a/b/'.
-    assert_eq!(source_move_model_node_paths::node_join(&["a", "b/"]), "a/b/");
+    assert_eq!(
+        source_move_model_node_paths::node_join(&["a", "b/"]),
+        "a/b/"
+    );
 }
 
 /// What:
@@ -154,7 +161,8 @@ fn node_posix_path_answers_source_move_path_paths_join_path_keeps_the_trailing_s
 /// expect(joinPath('a', '/b')).toBe('a/b');
 /// ```
 #[test]
-fn node_posix_path_answers_source_move_path_paths_join_path_follows_node_for_an_absolute_right_part() {
+fn node_posix_path_answers_source_move_path_paths_join_path_follows_node_for_an_absolute_right_part()
+ {
     // Node.js v26.15.1: path.posix.join('a', '/b') is 'a/b'.
     assert_eq!(source_move_path_paths::join_path("a", "/b"), "a/b");
 }

@@ -128,6 +128,19 @@ use std::path::Path as BorrowedPath;
 /// ```
 use std::io::Write as _;
 
+/// Import the shared Node POSIX join rule over bytes.
+/// What:
+///  `join_bytes` concatenates byte path parts with `/` and folds `.`,
+/// `..` and repeated slashes.
+/// Why:
+///  The scenario paths follow Node's `path.join` over the root's exact bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { joinBytes } from 'monochromatic-fs-path';
+/// ```
+use monochromatic_fs_path::join_bytes;
+
 /// What:
 ///  Decimal digits of the digest that name a scenario's runtime directory.
 /// Why:
@@ -208,101 +221,6 @@ fn node_dirname(path: &[u8]) -> Vec<u8> {
 }
 
 /// What:
-///  The Node POSIX `normalize` result for one path's bytes.
-/// Why:
-///  Node's `join` removes duplicate separators and dot segments,
-///  which the captured runtime cases pin.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// path.posix.normalize(text)
-/// ```
-fn node_normalize(path: &[u8]) -> Vec<u8> {
-    if path.is_empty() {
-        return b".".to_vec();
-    }
-    let is_absolute: bool = path[0] == b'/';
-    let trailing_separator: bool = path.last().is_some_and(|byte| return *byte == b'/');
-    let mut segments: Vec<&[u8]> = Vec::new();
-    for segment in path.split(|byte| return *byte == b'/') {
-        if segment.is_empty() || segment == b"." {
-            continue;
-        }
-        if segment == b".." {
-            // What: `segments.last()` borrows the last segment to decide whether `..` removes it.
-            // Why:  A relative path keeps its leading `..` segments while an absolute path drops them at the root.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // if (segments.at(-1) !== '..') segments.pop(); else if (!isAbsolute) segments.push('..');
-            // ```
-            if let Some(last) = segments.last()
-                && *last != b".."
-            {
-                let _removed: &[u8] = segments.pop().unwrap_or_default();
-                continue;
-            }
-            if !is_absolute {
-                segments.push(segment);
-            }
-            continue;
-        }
-        segments.push(segment);
-    }
-    let mut normal: Vec<u8> = Vec::new();
-    if is_absolute {
-        normal.push(b'/');
-    }
-    for (index, segment) in segments.iter().enumerate() {
-        if index > 0 {
-            normal.push(b'/');
-        }
-        normal.extend_from_slice(segment);
-    }
-    if normal.is_empty() {
-        if is_absolute {
-            return b"/".to_vec();
-        }
-        if trailing_separator {
-            return b"./".to_vec();
-        }
-        return b".".to_vec();
-    }
-    if trailing_separator && normal.as_slice() != b"/" {
-        normal.push(b'/');
-    }
-    return normal;
-}
-
-/// What:
-///  The Node POSIX `join` result for several path byte slices.
-/// Why:
-///  The runtime directory and journal path join several parts with Node's normalization.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// path.join(...parts)
-/// ```
-fn node_join(parts: &[&[u8]]) -> Vec<u8> {
-    let mut joined: Vec<u8> = Vec::new();
-    let mut any: bool = false;
-    for part in parts {
-        if part.is_empty() {
-            continue;
-        }
-        if any {
-            joined.push(b'/');
-        }
-        joined.extend_from_slice(part);
-        any = true;
-    }
-    if !any {
-        return b".".to_vec();
-    }
-    return node_normalize(joined.as_slice());
-}
-
-/// What:
 ///  The scenario runtime directory named by a digest of the scenario root.
 /// Why:
 ///  The directory stays short enough for a Unix socket path and is deterministic for one root text.
@@ -320,7 +238,7 @@ pub fn scenario_runtime_directory(root: &BorrowedPath) -> PathBuf {
         .get(..RUNTIME_NAME_HEXADECIMAL_DIGITS)
         .unwrap_or(hexadecimal.as_bytes());
     let parent: Vec<u8> = node_dirname(root_bytes);
-    let joined: Vec<u8> = node_join(&[parent.as_slice(), RUNTIME_FOLDER_NAME.as_bytes(), short]);
+    let joined: Vec<u8> = join_bytes(&[parent.as_slice(), RUNTIME_FOLDER_NAME.as_bytes(), short]);
     // What: `OsString::from_vec` wraps the exact joined bytes as an OS string and `PathBuf::from` owns that path.
     // Why:  The path may hold Unicode and must keep Node's exact bytes.
     //
@@ -342,7 +260,7 @@ pub fn scenario_runtime_directory(root: &BorrowedPath) -> PathBuf {
 /// ```
 pub fn scenario_journal_directory(root: &BorrowedPath) -> PathBuf {
     let root_bytes: &[u8] = root.as_os_str().as_bytes();
-    let joined: Vec<u8> = node_join(&[root_bytes, b"service", b"journal"]);
+    let joined: Vec<u8> = join_bytes(&[root_bytes, b"service", b"journal"]);
     return PathBuf::from(OsString::from_vec(joined));
 }
 
@@ -408,7 +326,7 @@ pub fn instance_of(git_dir: &BorrowedPath) -> String {
 pub fn scenario_socket_directory(runtime: &BorrowedPath) -> PathBuf {
     let runtime_bytes: &[u8] = runtime.as_os_str().as_bytes();
     let folder: &[u8] = git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY.as_bytes();
-    let joined: Vec<u8> = node_join(&[runtime_bytes, folder]);
+    let joined: Vec<u8> = join_bytes(&[runtime_bytes, folder]);
     return PathBuf::from(OsString::from_vec(joined));
 }
 

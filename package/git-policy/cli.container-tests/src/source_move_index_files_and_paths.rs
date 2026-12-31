@@ -11,7 +11,37 @@
 //! // import { dirname, join, relative } from 'node:path';
 //! ```
 
+/// Import the shared JavaScript UTF-16 order.
+/// What:
+///  `javascript_order` compares two strings by UTF-16 code units.
+/// Why:
+///  The source-move index lists its target names in JavaScript's sort order.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { javascriptOrder } from 'monochromatic-javascript-text';
+/// ```
 use monochromatic_javascript_text::javascript_order as compare_utf16;
+
+/// Import the shared Node POSIX path rule.
+/// What:
+///  `join`,
+/// `normalize`,
+/// and `relative` are Node's `path.posix` functions for `.`,
+/// `..`,
+/// and separators.
+/// Why:
+///  The index planners reproduce TypeScript path answers from one shared definition.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { join, normalize, relative } from 'monochromatic-fs-path';
+/// ```
+use monochromatic_fs_path::{
+    join,
+    normalize,
+    relative,
+};
 
 /// Import the shared refusal type.
 use crate::source_move_index_types::SourceMoveIndexError;
@@ -142,54 +172,38 @@ pub fn join_posix(
     base: &str,
     rest: &[&str],
 ) -> String {
-    // Every part joined with one separator before normalization.
-    let mut joined: String = base.to_string();
+    // What: `parts` collects the base and every rest part as borrowed text.
+    // Why:  The shared join takes a slice of borrowed parts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parts = [base, ...rest];
+    // ```
+    let mut parts: Vec<&str> = Vec::new();
+    parts.push(base);
     for part in rest {
-        if joined.is_empty() {
-            joined = (*part).to_string();
-        } else if part.is_empty() {
-            continue;
-        } else {
-            joined.push('/');
-            joined.push_str(part);
-        }
+        parts.push(part);
     }
-    return normalize_posix(&joined);
+    // What: `join(parts.as_slice())` delegates the Node join rule to the shared crate.
+    // Why:  One definition keeps Node's trailing slash and dot-segment answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return join(...parts);
+    // ```
+    return join(parts.as_slice());
 }
 
 /// Normalize `.` and `..` segments and repeated separators of one forward-slash path.
 pub fn normalize_posix(path: &str) -> String {
-    // Whether the path starts at the filesystem root.
-    let absolute: bool = path.starts_with('/');
-    // The segments the walk keeps.
-    let mut segments: Vec<&str> = Vec::new();
-    for segment in path.split('/') {
-        if segment.is_empty() || segment == "." {
-            continue;
-        }
-        if segment == ".." {
-            if let Some(last) = segments.last()
-                && *last != ".."
-            {
-                segments.pop();
-                continue;
-            }
-            if !absolute {
-                segments.push(segment);
-            }
-            continue;
-        }
-        segments.push(segment);
-    }
-    // The normalized path text.
-    let body: String = segments.join("/");
-    if absolute {
-        return format!("/{body}");
-    }
-    if body.is_empty() {
-        return ".".to_string();
-    }
-    return body;
+    // What: `normalize(path)` delegates the Node normalize rule to the shared crate.
+    // Why:  One definition keeps Node's trailing slash and dot-segment answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return normalize(path);
+    // ```
+    return normalize(path);
 }
 
 /// One path relative to a base folder,
@@ -198,34 +212,14 @@ pub fn relative_posix(
     from: &str,
     to: &str,
 ) -> String {
-    // The two normalized paths.
-    let base: String = normalize_posix(from);
-    let target: String = normalize_posix(to);
-    let base_parts: Vec<&str> = base
-        .split('/')
-        .filter(|part| return !part.is_empty())
-        .collect();
-    let target_parts: Vec<&str> = target
-        .split('/')
-        .filter(|part| return !part.is_empty())
-        .collect();
-    // The count of leading segments the two paths share.
-    let mut common: usize = 0;
-    while common < base_parts.len()
-        && common < target_parts.len()
-        && base_parts[common] == target_parts[common]
-    {
-        common += 1;
-    }
-    // The parent steps from the base to their meeting point.
-    let mut parts: Vec<String> = Vec::new();
-    for _ in common..base_parts.len() {
-        parts.push("..".to_string());
-    }
-    for part in &target_parts[common..] {
-        parts.push((*part).to_string());
-    }
-    return parts.join("/");
+    // What: `relative(from, to)` delegates the Node relative rule to the shared crate.
+    // Why:  One definition folds both paths before comparing their segments.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return relative(from, to);
+    // ```
+    return relative(from, to);
 }
 
 /// The unique target folder names of one placement list,
