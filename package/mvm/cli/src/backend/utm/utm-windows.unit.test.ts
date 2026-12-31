@@ -370,9 +370,13 @@ await describe({
             name: 'win-1',
           },);
           expect(pushed,).toBe(String.raw`C:\mvm\pushed.txt`,);
+          /**
+           Line the guest reads: the file as base64, ended by a line break because the reader waits for that.
+           */
+          const pushedLine = `${Buffer.from('x',)
+            .toString('base64',)}\n`;
           expect(await readFile(join(world.state, 'guest-ssh-last-input.txt',), 'utf8'),)
-            .toBe(Buffer.from('x',)
-              .toString('base64',),);
+            .toBe(pushedLine,);
           const pulled = await utmBackend.pullFile({
             guestPath: String.raw`C:\mvm\from-guest.txt`,
             name: 'win-1',

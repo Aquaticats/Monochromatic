@@ -64,9 +64,6 @@ export async function execWindowsSandbox({
     taskName: sandboxTaskName(note.attempt,),
     winapp: context.winapp,
   },);
-  if (result.timedOut) {
-    throw new Error(`running the command in Windows Sandbox ${name} on host ${context.alias} timed out`,);
-  }
   if (result.status === undefined) {
     throw new Error(`running the command in Windows Sandbox ${name} on host ${context.alias} answered no exit status: ${result.stderr
       .trim()}`,);
