@@ -28707,8 +28707,11 @@ For injected commit-only semantics:
     the named paths whose new rules rewrite them are staged with `git add --renormalize`,
     so a stat match does not leave the old rules' bytes stored.
     Only those named files are re-read;
-    tracked files the changed rules affect that the commit did not name are counted from their attribute verdicts,
-    and one line prints their number and `git add --renormalize -- <paths>`.
+    tracked files the commit did not name whose rules differ between the base tree and today are counted from their
+    `git check-attr` answers,
+    and one line prints their number,
+    the first few names,
+    and `git add --renormalize -- <paths>`.
     (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
     "The 10,000-file commit is built inside the cost rule").
     A selected element that names one file of the worktree is an exact path:

@@ -252,8 +252,10 @@ run the real Git unchanged.
   even when the file's stat data still matches its index entry.
   Native Git leaves such a file as its old blob with exit status 0 and no message;
   the wrapper re-reads only the named files through `git add --renormalize`.
-  When tracked files the changed rules affect were not named,
-  it prints one line with their number and the command that takes them (`git add --renormalize -- <paths>`).
+  When tracked files were not named whose rules differ between the commit before and now,
+  it prints one line with their number,
+  the first few names,
+  and the command that takes them (`git add --renormalize -- <paths>`).
 - Closing words in commit and merge messages.
   A commit or merge message in which one of GitHub's closing keywords
   (`close`,
