@@ -1210,6 +1210,9 @@ which strengthens true peak;
 which creates a trailing true-peak column.
 
 ### D36. Current track uses a soft neutral container and bold title
+D219 adds the bar on the row's left edge on Android,
+and D218 says how the title turns bold.
+
 Do not prefix tracks with interface-generated numbers.
 Remove the play icon and its reserved leading slot from every row so titles retain the full list width.
 Mark the current row with `surfaceContainerLow` plus a bold title,
@@ -3772,6 +3775,9 @@ This record cites no owner acceptance of the build.
 
 ### D123. On Android the analysis-failure message is a system notification, never an in-app message (2026-10-14)
 
+D219 ended one part of this:
+a song that cannot be played says so in its row on Android too.
+
 The human decided that only the report of files whose true-peak analysis failed (D113) leaves the app's own message
 overlay (D83) on Android;
 the desktop app makes the same move under D122 on its own branch.
@@ -3925,6 +3931,8 @@ neither the always visible draggable bar for the pointer nor the fading bar for 
   while the track list keeps its own bar in the wide layout.
 
 ### D126. The Search page is restyled on Android within the earlier decisions (2026-10-14)
+
+How the playing song is marked among the results now stands in D219.
 
 The human accepted option 1 of `doc/planning/android-search-page-refresh.md` ("Restyle within decisions") after the
 proposal compared the Search page with the stock Search screen of Android Settings,
@@ -7862,3 +7870,70 @@ Rejected:
 letter spacing,
 a changed font file,
 waiting for Slint.
+
+### D219. What the review of 2026-12-31 settled in small things (2026-12-31T14:50:00-05:00)
+
+The owner handed over the review page with "Do this.
+You pick your order,
+raise anything you think is sus with me as you go."
+The page names what was wrong.
+How each point is solved is **written by Claude** and open to a veto.
+All of it is built and tested.
+
+Lists:
+
+- **The playing song** carries the same mark in both apps,
+  in the song list and in Search:
+  a 4 px bar in the main color on the left edge of its row,
+  the soft fill (D36) and a bold title.
+  In Search the bar stays inside the row's round corners.
+- **A song that cannot be played** says "Can't be played" in its second line on Android,
+  as on the desktop (D122),
+  and TalkBack reads it with the row.
+  It goes when the song opens,
+  when a new measurement succeeds or when another list comes.
+- **A click on a folder name that is in view** does not move the folder list,
+  and the keyboard goes on from the clicked folder.
+- **A subfolder heading** has 16 px above its name and 4 px below its second line.
+
+Search:
+
+- **A word begins** after every character that is no letter,
+  no digit and no mark:
+  `roll` finds `Rock&Roll`.
+  An apostrophe belongs to the word before it only when a letter,
+  a digit or a mark stands right before it.
+  So `till` finds `'Till I Collapse`,
+  and `t` does not find `Don't`.
+  Chinese,
+  Japanese and Korean names stay as D197 has them.
+- **The search icon** has the color of the gear beside it.
+
+Playback:
+
+- **The line under the title** counts the song in its own folder (D6),
+  also while another folder is on screen.
+- **The seek bar** follows Material 3's slider at its end:
+  the unfilled part and its dot are drawn only while there is more than half the bar's height left.
+- **Skipping quickly** measures at most three songs at once.
+  After three quick skips the playing song waits for one of them to finish.
+- **A call to an Android engine that was released** answers as if no song were playing.
+
+Messages and screen readers:
+
+- **A folder the system refuses to watch** gives a lasting system notification (D148):
+  "New songs may not appear right away".
+  It goes when watching works again or another folder is opened.
+  Until then the player looks through the folder again when its window comes to the front,
+  at most once a minute.
+- **Each text is said once.**
+  A text inside a row,
+  a button or a group has no name of its own when that row,
+  button or group already says it.
+- **Tips and selected text** use the player's own colors.
+
+What stands behind both apps:
+
+- The theme's colors and the way a row's second line is filled are each one Rust crate
+  (`theme-roles`,
+  `row-templates`).
