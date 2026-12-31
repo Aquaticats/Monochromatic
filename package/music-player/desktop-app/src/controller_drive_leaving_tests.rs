@@ -746,41 +746,31 @@ fn ffmpeg_children(with: &str) -> usize {
     return found;
 }
 
-/// The rig with an HE-AAC track playing,
-/// which the installed FFmpeg decodes.
-/// The watch on its folder is the second one.
-/// `None` on a computer without FFmpeg,
-/// where no such track opens.
+/// A copied HE-AAC track must play through the same held file as other audio.
+/// Keep it outside the source tree to catch accidental reopening by an external program.
 #[cfg(target_os = "linux")]
-fn playing_through_ffmpeg(tag: &str) -> Option<(Rig, PathBuf)> {
-    if crate::decode::he_aac::installed_ffmpeg().is_none() {
-        tracing::warn!("no FFmpeg is installed, so there is none to end");
-        return None;
-    }
+fn playing_he_aac(tag: &str) -> (Rig, PathBuf) {
     let mut rig = Rig::new(tag);
-    let folder: PathBuf = rig.tree.root.join("he-aac");
+    let folder = rig.tree.root.join("he-aac");
     std::fs::create_dir(&folder).expect("the folder is made");
-    std::fs::copy("fixture/tone.he-aac.m4a", folder.join("b.m4a")).expect("the fixture is copied");
+    let path = folder.join("b.m4a");
+    std::fs::copy("fixture/tone.he-aac.m4a", &path).expect("the fixture is copied");
     rig.controller.handle_command(Command::OpenRoot {
-        root: folder.clone(),
+        root: folder,
         select: None,
         play: true,
     });
     rig.controller.tend_drive_watch();
     assert!(rig.controller.audio.is_playing(), "the HE-AAC track plays");
-    let real: PathBuf = folder.canonicalize().expect("the folder");
-    wait_until("FFmpeg decodes the track", || {
-        return ffmpeg_children("b.m4a") > 0;
-    });
-    return Some((rig, real));
+    assert_eq!(ffmpeg_children(""), 0, "playback started a child process");
+    return (rig, path);
 }
 
+/// Ejection must release a playing HE-AAC file before answering the unmount request.
 #[cfg(target_os = "linux")]
 #[test]
-fn an_eject_ends_the_ffmpeg_that_decodes_the_track() {
-    let Some((mut rig, _root)) = playing_through_ffmpeg("eject-ffmpeg") else {
-        return;
-    };
+fn an_eject_releases_the_he_aac_file_and_cancelling_it_resumes_playback() {
+    let (mut rig, _path) = playing_he_aac("eject-he-aac");
     let (notice, answered) = unmount_requested();
     assert!(rig.tell(1, notice), "the watch listens");
     assert_eq!(
@@ -788,50 +778,23 @@ fn an_eject_ends_the_ffmpeg_that_decodes_the_track() {
         0,
         "no file was open at the answer"
     );
-    assert_eq!(
-        ffmpeg_children(""),
-        0,
-        "every FFmpeg is ended and collected"
-    );
     rig.tell(1, DriveNotice::RemovalCancelled);
     assert!(rig.controller.audio.is_playing(), "it plays again");
-    wait_until("another FFmpeg decodes it", || {
-        return ffmpeg_children("b.m4a") > 0;
-    });
+    assert_eq!(ffmpeg_children(""), 0, "resume started a child process");
 }
 
-/// The answer goes once nothing is counted,
-/// so an FFmpeg is counted before it is started.
+/// A seek used to launch another FFmpeg.
+/// Keep checking for a new child while reading real PCM.
 #[cfg(target_os = "linux")]
 #[test]
-fn no_ffmpeg_runs_before_it_is_counted() {
-    let Some((rig, root)) = playing_through_ffmpeg("eject-ffmpeg-count") else {
-        return;
-    };
-    let mut source = crate::decode::open(&root.join("b.m4a")).expect("opens again");
-    // A place no other FFmpeg is started at, so its command line tells this one apart.
-    let (holding, held) = mpsc::channel::<()>();
-    let holder = std::thread::spawn(move || {
-        let count = crate::files_on_the_drive::hold_the_count();
-        let _ = holding.send(());
-        std::thread::sleep(QUIET);
-        let running: usize = ffmpeg_children("0.750000000");
-        drop(count);
-        return running;
-    });
-    held.recv().expect("the count is held");
-    source.seek(0.75).expect("seeks");
-    assert_eq!(
-        holder.join().expect("the thread ends"),
-        0,
-        "none is started while it cannot be counted"
-    );
-    assert_eq!(
-        ffmpeg_children("0.750000000"),
-        1,
-        "the control: then it runs and is found"
-    );
-    drop(rig);
+fn seeking_the_he_aac_track_keeps_decoding_in_process() {
+    let (_rig, path) = playing_he_aac("seek-he-aac");
+    let mut source = crate::decode::open(&path).expect("opens again");
+    source.seek(0.75).expect("seeks into the louder section");
+    let chunk = source.next_chunk().expect("the track is audible");
+    assert!(chunk.iter().any(|sample| return sample.abs() > 0.0));
+    assert!(!source.reads_the_file_itself());
+    assert_eq!(ffmpeg_children(""), 0, "seeking started a child process");
 }
 
 /// The second track of the folder every rig opens.

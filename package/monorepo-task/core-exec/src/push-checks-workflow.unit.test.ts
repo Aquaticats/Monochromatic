@@ -2107,6 +2107,79 @@ await describe({
       ],
     },),
     //endregion The nested compositor's build cache
+    //region The closure rule's stored tools
+    describe({
+      name: 'the closure rule\'s stored tools',
+      children: [
+        it({
+          name: 'are fetched, built in a step of their own when none fit, and stored from main before a package is checked, under the same key and folders',
+          fn: async () => {
+            /**
+             The closure rule job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'closure-rust', },), },);
+            /**
+             Where a step stands, by its name.
+             */
+            function placeOf(name: string,): number {
+              return steps.findIndex(function isNamed(step: WorkflowStep,): boolean {
+                return step.fields.get('name',) === name;
+              },);
+            }
+            const keyAt = placeOf('Name the versions the closure rule\'s tools are built from',);
+            const restoreAt = placeOf('Restore the closure rule\'s tools',);
+            const buildAt = placeOf('Build the closure rule\'s tools when none are stored',);
+            const saveAt = placeOf('Save the closure rule\'s tools',);
+            const checkAt = placeOf('Check the selected Rust packages with the closure rule',);
+            expect(keyAt,).toBeGreaterThanOrEqual(0,);
+            expect([keyAt, restoreAt, buildAt, saveAt, checkAt,],).toEqual([keyAt, restoreAt, buildAt, saveAt, checkAt,].toSorted(function ascending(left, right,) {
+              return left - right;
+            },),);
+            /**
+             What a cache step stores and under which name, which both steps must say alike.
+             */
+            function storedBy(at: number,): readonly string[] {
+              const lines = (steps[at]?.lines ?? []).map(function trimmed(line: string,): string {
+                return line.trim();
+              },);
+              return lines.slice(
+                lines.indexOf('path: |',),
+                1 + lines.findIndex(function isKey(line: string,): boolean {
+                  return line.startsWith('key: ',);
+                },),
+              );
+            }
+            const restored = storedBy(restoreAt,);
+            expect(restored,).toEqual(storedBy(saveAt,),);
+            expect(restored,).toContain('~/.dylint_drivers',);
+            expect(restored,).toContain(`\${{ runner.temp }}/closure-rule-target/dylint`,);
+            const keyLine = restored.find(function isKey(line: string,): boolean {
+              return line.startsWith('key: ',);
+            },) ?? '';
+            // The Rust toolchain and the tools through the lock's rows, and the rule through its source.
+            expect(keyLine,).toContain('steps.closure-tools-key.outputs.tool-rows',);
+            expect(keyLine,).toContain('package/linter/monochromatic-lint-closure/src/**',);
+            expect(keyLine,).toContain('package/linter/monochromatic-lint-closure/Cargo.lock',);
+            expect(steps[restoreAt]?.lines
+              .some(function isPrefix(line: string,): boolean {
+                return line.trim()
+                  .startsWith('restore-keys:',);
+              },),).toBe(false,);
+            expect(steps[restoreAt]?.fields
+              .get('continue-on-error',),).toBe('true',);
+            expect(steps[buildAt]?.fields
+              .get('if',) ?? '',).toContain(`steps.closure-tools-restore.outputs.cache-hit != 'true'`,);
+            expect(steps[saveAt]?.fields
+              .get('if',) ?? '',).toContain(`github.ref == 'refs/heads/main'`,);
+            expect(steps[saveAt]?.fields
+              .get('if',) ?? '',).toContain(`steps.closure-tools-restore.outputs.cache-hit != 'true'`,);
+            expect(steps[saveAt]?.fields
+              .get('if',) ?? '',).toContain(`steps.closure-tools-build.outcome == 'success'`,);
+          },
+        },),
+      ],
+    },),
+    //endregion The closure rule's stored tools
     //region The jobs whose machine the check chooser chooses
     describe({
       name: 'the jobs whose machine the check chooser chooses',

@@ -176,6 +176,8 @@ What works on `windows-sandbox`:
 `destroy`,
 and the clean-up of a create cut off in the middle;
 `destroy --all` ends only sandboxes whose note names this checkout.
+An `exec` command in Windows Sandbox is waited for until it ends without any time limit.
+Every other Windows Sandbox operation keeps its 120-second bound.
 The real run on 2026-12-25 and what stayed on the host are in
 `doc/planning/mvm-on-the-windows-computer-and-the-mac-evidence.md`.
 What does not work yet,
@@ -338,6 +340,11 @@ never on a command line,
 never printed,
 never on this computer.
 A command of cmd and one of PowerShell both work.
+PowerShell reads the signs of a line itself,
+so a command of cmd that needs one of them,
+such as `&`,
+is given as several words:
+`-- cmd /c 'echo out & exit 7'`.
 `--network none` leaves the machine with no network adapter:
 its create omits the Default Switch and removes the adapter Hyper-V adds by default,
 and commands,

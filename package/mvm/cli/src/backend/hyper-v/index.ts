@@ -98,7 +98,6 @@ export {
   hyperVMachineStates,
   machineStatesScript,
   parseMachineStates,
-  powerShellEncodedCommand,
   readHyperVNotes,
   runHostPowerShell,
 } from './operations.ts';

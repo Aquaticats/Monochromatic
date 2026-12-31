@@ -450,7 +450,7 @@ export async function windowsGuestPushFile({
   /**
    PowerShell script decoding the standard input's base64 into the file.
    */
-  const script = `$encoded = [Console]::In.ReadToEnd()
+  const script = `$encoded = [Console]::In.ReadLine()
 $target = ${windowsPowerShellQuoted(guestPath,)}
 $parent = Split-Path -Parent $target
 if ($parent) { New-Item -ItemType Directory -Force -Path $parent | Out-Null }
@@ -462,7 +462,8 @@ Write-Output 'PUSHED'`;
   const result = await runWindowsGuestScript({
     address,
     alias,
-    input: content.toString('base64',),
+    // One line: the SSH server of Windows sometimes never says that the input ended.
+    input: `${content.toString('base64',)}\n`,
     keyPath,
     port,
     script,

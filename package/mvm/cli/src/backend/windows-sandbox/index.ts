@@ -73,12 +73,19 @@ export {
   endMakerScript,
   removeFolderScript,
 } from './sandbox-maker-scripts.ts';
+export { runHostPowerShell as runSandboxHostPowerShell, } from '../hosts/host-powershell.ts';
 export {
   argumentString,
   sandboxTaskScript,
   type SandboxOperation,
   type TaskOutputPaths,
 } from './sandbox-operation.ts';
+export {
+  TASK_STATUS_PREFIX,
+  TASK_STDERR_PREFIX,
+  TASK_STDOUT_PREFIX,
+  taskAnswerScript,
+} from './sandbox-task-answer-script.ts';
 export {
   runSandboxTask,
   registerAndWaitScript,

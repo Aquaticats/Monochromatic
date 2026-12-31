@@ -4,6 +4,11 @@
 //!  Opus,
 //!  and audio-output failures all funnel into `PlayerError` so functions can use `?` freely.
 
+// What: Preserve the Rust packet decoder's original error.
+// Why: A malformed packet has a different cause from a failed container read.
+// In TypeScript, `import { opus } from "monochromatic-audio-decode"`.
+use monochromatic_audio_decode::opus;
+
 /// What:
 ///      `use std::fmt;` imports the formatting module (it defines `Display`,
 ///           `Formatter`,
@@ -98,7 +103,7 @@ pub enum PlayerError {
         symphonia::core::errors::Error,
     ),
     /// What:
-    ///      `Opus(opus::Error)` wraps a libopus error.
+    ///      `Opus(opus::Error)` wraps a Opus error.
     /// Why:
     ///       Opus packet decoding can fail.
     ///
@@ -114,7 +119,7 @@ pub enum PlayerError {
         ///  a `symphonia::core::errors::Error`,
         ///  an owned `String`).
         /// Why:
-        ///       Carries the real libopus packet-decode failure for `Display` and `?` propagation.
+        ///       Carries the real Opus packet-decode failure for `Display` and `?` propagation.
         ///
         /// In TS you'd write (pseudocode):
         /// ```ts

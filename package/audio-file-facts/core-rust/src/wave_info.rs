@@ -5,13 +5,26 @@
 //! Symphonia's WavReader has no RF64 reader,
 //! so RF64 files are not read here either.
 
+/// Prepare the same display rows as the general metadata reader.
+use crate::ordering::finalize_facts;
+/// A native WAVE header fills the shared file facts if the general reader rejects it.
+use crate::public_types::AudioFileFacts;
 /// Import the tag record type and collector.
 use crate::tags::{
     TagRecord,
     collect_tags,
 };
+/// Use the same WAVE spelling as the general metadata reader.
+use crate::words::format_display_name;
+/// The player's PCM reader accepts integer samples wider than Symphonia's 32-bit limit.
+use monochromatic_audio_decode::wave::WaveReader;
 /// Import read and seek traits for the media source.
-use std::io::SeekFrom;
+use std::io::{
+    self,
+    Read,
+    Seek,
+    SeekFrom,
+};
 /// Import Symphonia's byte reader for the ID3 chunk.
 use symphonia::core::io::BufReader;
 /// Import the media source trait.
@@ -44,26 +57,27 @@ const WAVE_INFO: MetadataInfo = MetadataInfo {
 
 /// Reads RIFF LIST/INFO and id3 chunks when the source starts as a WAV,
 /// then seeks the source back to the start.
+/// Report whether a WAVE fallback is possible.
 pub(crate) fn collect_wave_tags(
     source: &mut dyn MediaSource,
     records: &mut Vec<TagRecord>,
-) {
+) -> bool {
     if !source.is_seekable() {
-        return;
+        return false;
     }
-    let _ = walk_wave_chunks(source, records);
-    let _ = source.seek(SeekFrom::Start(0));
+    let wave = walk_wave_chunks(source, records).unwrap_or(false);
+    return source.seek(SeekFrom::Start(0)).is_ok() && wave;
 }
 
 /// Reads the first header and walks chunks until a broken length or the chunk bound ends it.
 fn walk_wave_chunks(
     source: &mut dyn MediaSource,
     records: &mut Vec<TagRecord>,
-) -> std::io::Result<()> {
+) -> std::io::Result<bool> {
     let mut header = [0u8; 12];
     source.read_exact(&mut header)?;
     if &header[..4] != b"RIFF" || &header[8..12] != b"WAVE" {
-        return Ok(());
+        return Ok(false);
     }
     let file_len = source.byte_len();
     let mut offset: u64 = 12;
@@ -116,7 +130,79 @@ fn walk_wave_chunks(
         }
         offset = next_offset;
     }
-    return Ok(());
+    return Ok(true);
+}
+
+/// What:
+///     Wrap a temporary borrow of the source for Symphonia's boxed MediaSource interface.
+/// Why:
+///     The failed probe drops its stream.
+///     The original handle must remain available
+///     for the WAVE reader without reopening it or copying the entire file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class Borrowed { constructor(readonly source: MediaSource) {} }
+/// ```
+pub(crate) struct Borrowed<'a>(pub(crate) &'a mut dyn MediaSource);
+
+/// The probe reads from the existing player source.
+impl Read for Borrowed<'_> {
+    /// Preserve partial reads and errors from the original source.
+    fn read(
+        &mut self,
+        buffer: &mut [u8],
+    ) -> io::Result<usize> {
+        return self.0.read(buffer);
+    }
+}
+
+/// Metadata inspection can jump past the audio data.
+impl Seek for Borrowed<'_> {
+    /// Keep the same byte offsets as the underlying file.
+    fn seek(
+        &mut self,
+        position: SeekFrom,
+    ) -> io::Result<u64> {
+        return self.0.seek(position);
+    }
+}
+
+/// Preserve the same capabilities the general reader would see when owning the source.
+impl MediaSource for Borrowed<'_> {
+    /// The underlying reader determines whether seeking is supported.
+    fn is_seekable(&self) -> bool {
+        return self.0.is_seekable();
+    }
+
+    /// Pass along the file's reported length,
+    /// including an unknown length.
+    fn byte_len(&self) -> Option<u64> {
+        return self.0.byte_len();
+    }
+}
+
+/// Preserve the recovered LIST and id3 tags on PCM files the general probe rejected.
+/// The native reader validates the same header layout used for playback without decoding audio.
+pub(crate) fn fallback(
+    mut source: Box<dyn MediaSource>,
+    tag_records: Vec<TagRecord>,
+) -> Option<AudioFileFacts> {
+    source.rewind().ok()?;
+    let wave = WaveReader::open(source).ok()?;
+    let mut facts = AudioFileFacts {
+        format_name: format_display_name(WAVE_INFO.short_name, None),
+        bits_per_sample: Some(wave.bits_per_sample()),
+        float_bits: wave.is_float(),
+        sound_bit_rate_bps: Some(wave.bit_rate_bps()),
+        sample_rate: Some(wave.rate()),
+        channels: Some(usize::from(wave.channels())),
+        duration_secs: Some(wave.frames() as f64 / f64::from(wave.rate())),
+        tag_records,
+        ..AudioFileFacts::default()
+    };
+    finalize_facts(&mut facts);
+    return Some(facts);
 }
 
 /// Parses one INFO list body into tag records.

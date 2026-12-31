@@ -437,6 +437,12 @@ jobs:
       check-music-player-desktop-tests-carry: ${{ steps.plan.outputs.check-music-player-desktop-tests-carry }}
       check-music-player-desktop-tests-fail: ${{ steps.plan.outputs.check-music-player-desktop-tests-fail }}
       check-music-player-desktop-tests-reason: ${{ steps.plan.outputs.check-music-player-desktop-tests-reason }}
+      check-mvm-cli-unit-tests-under-node-runs: ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-runs }}
+      check-mvm-cli-unit-tests-under-node-since: ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-since }}
+      check-mvm-cli-unit-tests-under-node-record: ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-record }}
+      check-mvm-cli-unit-tests-under-node-carry: ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-carry }}
+      check-mvm-cli-unit-tests-under-node-fail: ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-fail }}
+      check-mvm-cli-unit-tests-under-node-reason: ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-reason }}
       check-windows-firewall-tests-runs: ${{ steps.plan.outputs.check-windows-firewall-tests-runs }}
       check-windows-firewall-tests-since: ${{ steps.plan.outputs.check-windows-firewall-tests-since }}
       check-windows-firewall-tests-packages: ${{ steps.plan.outputs.check-windows-firewall-tests-packages }}
@@ -585,6 +591,9 @@ jobs:
       - name: record music-player-desktop-tests ci-push-checks-music-player-desktop-tests-v1 ${{ steps.plan.outputs.check-music-player-desktop-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-music-player-desktop-tests-carry != '' }}
         run: echo music-player-desktop-tests carried forward its last pass at this commit
+      - name: record mvm-cli-unit-tests-under-node ci-push-checks-mvm-cli-unit-tests-under-node-v1 ${{ steps.plan.outputs.check-mvm-cli-unit-tests-under-node-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-mvm-cli-unit-tests-under-node-carry != '' }}
+        run: echo mvm-cli-unit-tests-under-node carried forward its last pass at this commit
       - name: record windows-firewall-tests ci-push-checks-windows-firewall-tests-v1 ${{ steps.plan.outputs.check-windows-firewall-tests-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-windows-firewall-tests-carry != '' }}
         run: echo windows-firewall-tests carried forward its last pass at this commit
@@ -1317,6 +1326,40 @@ jobs:
           PACKAGES: ${{ needs.choose-checks.outputs.check-closure-rust-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-prepare.ts
+      - name: Name the versions the closure rule's tools are built from
+        id: closure-tools-key
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-tools-key.ts
+# The driver and the rule's library, which every job built again for about 75 seconds. The key holds the Rust toolchain, the
+# Dylint tools and the rule's source, so a change of one of them never matches older tools. A Namespace machine keeps its
+# own build folder and needs no copy. A restore that cannot reach the cache leaves the build to the job, as a miss does.
+      - name: Restore the closure rule's tools
+        id: closure-tools-restore
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true }}
+        continue-on-error: true
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: |
+            ~/.dylint_drivers
+            ${{ runner.temp }}/closure-rule-target/dylint
+          key: closure-rule-tools-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.closure-tools-key.outputs.tool-rows }}-${{ hashFiles('.cargo/config.toml', 'package/linter/monochromatic-lint-closure/.cargo/config.toml', 'package/linter/monochromatic-lint-closure/Cargo.toml', 'package/linter/monochromatic-lint-closure/Cargo.lock', 'package/linter/monochromatic-lint-closure/rust-toolchain.toml', 'package/linter/monochromatic-lint-closure/src/**') }}
+      - name: Build the closure rule's tools when none are stored
+        id: closure-tools-build
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && steps.closure-tools-restore.outputs.cache-hit != 'true' }}
+# The check builds what is still missing and says why it cannot, so this step's red is not the job's.
+        continue-on-error: true
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-closure-tools-build.ts
+# Only a run of main saves, as doc/decision/ci-caching.md decides. It saves before a package is checked, because the folder
+# then holds the tools alone: after the check it also holds what the packages compiled, eight times as much.
+      - name: Save the closure rule's tools
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' && matrix.namespace != true && github.ref == 'refs/heads/main' && steps.closure-tools-build.outcome == 'success' && steps.closure-tools-restore.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@27d5ce7f107fe9357f9df03efb73ab90386fccae
+        with:
+          path: |
+            ~/.dylint_drivers
+            ${{ runner.temp }}/closure-rule-target/dylint
+          key: closure-rule-tools-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.closure-tools-key.outputs.tool-rows }}-${{ hashFiles('.cargo/config.toml', 'package/linter/monochromatic-lint-closure/.cargo/config.toml', 'package/linter/monochromatic-lint-closure/Cargo.toml', 'package/linter/monochromatic-lint-closure/Cargo.lock', 'package/linter/monochromatic-lint-closure/rust-toolchain.toml', 'package/linter/monochromatic-lint-closure/src/**') }}
       - name: Check the selected Rust packages with the closure rule
         id: closure-rust
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-closure-rust-runs == 'true' }}
@@ -1709,6 +1752,49 @@ jobs:
       - name: record guard-inspections ci-push-checks-guard-inspections-v1 ${{ steps.guard-inspections.outputs.record-state }}
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-guard-inspections-record != 'never' && needs.choose-checks.outputs.check-guard-inspections-runs == 'true' && steps.guard-inspections.outputs.record-state != '' }}
         run: echo The guard inspections check recorded its state at this commit
+      - name: End this job red when a check failed
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
+          STEPS: ${{ toJSON(steps) }}
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  mvm-cli-unit-tests-under-node:
+    concurrency:
+      group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, 7)) || format('push-checks-{0}-{1}', github.run_id, 'mvm-cli-unit-tests-under-node') }}
+      cancel-in-progress: false
+      queue: max
+    name: mvm unit tests under node
+    needs: choose-checks
+# The unit tests of package/mvm/cli with every TypeScript stand-in forced under Node, at night and in a manual run that
+# names them. Bun is installed too, so the check shows the forcing overrides a runtime that is there.
+    if: ${{ !cancelled() && needs.choose-checks.outputs.check-mvm-cli-unit-tests-under-node-runs == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      mvm-cli-unit-tests-under-node-outcome: ${{ steps.mvm-cli-unit-tests-under-node.outcome }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Install the repository tools this check runs
+        uses: ./.github/actions/repo-tools-setup
+        with:
+          tools: bun pwsh
+      - name: Run the mvm unit tests with every stand-in under node
+        id: mvm-cli-unit-tests-under-node
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-mvm-cli-unit-tests-under-node-runs == 'true' }}
+        continue-on-error: true
+        env:
+          MVM_STAND_IN_RUNTIME: node
+          MONOCHROMATIC_TEST_STAND_IN_RUNTIME_CHECK: '1'
+        run: pants --no-pantsd export-codegen //package/mvm/cli:test.unit
+      - name: record mvm-cli-unit-tests-under-node ci-push-checks-mvm-cli-unit-tests-under-node-v1
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-mvm-cli-unit-tests-under-node-record == 'on-success' && needs.choose-checks.outputs.check-mvm-cli-unit-tests-under-node-runs == 'true' && steps.mvm-cli-unit-tests-under-node.outcome == 'success' }}
+        run: echo mvm-cli-unit-tests-under-node passed at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}
         env:
@@ -2721,6 +2807,7 @@ jobs:
       - container-tests
       - fuzz
       - guard-inspections
+      - mvm-cli-unit-tests-under-node
       - fs-id-macos
       - fs-id-windows
       - build-monochromatic-lint
@@ -2791,6 +2878,8 @@ jobs:
           FUZZ_OUTPUTS: ${{ toJSON(needs.fuzz.outputs) }}
           GUARD_INSPECTIONS_RESULT: ${{ needs.guard-inspections.result }}
           GUARD_INSPECTIONS_OUTPUTS: ${{ toJSON(needs.guard-inspections.outputs) }}
+          MVM_CLI_UNIT_TESTS_UNDER_NODE_RESULT: ${{ needs.mvm-cli-unit-tests-under-node.result }}
+          MVM_CLI_UNIT_TESTS_UNDER_NODE_OUTPUTS: ${{ toJSON(needs.mvm-cli-unit-tests-under-node.outputs) }}
           FS_ID_MACOS_RESULT: ${{ needs.fs-id-macos.result }}
           FS_ID_MACOS_OUTPUTS: ${{ toJSON(needs.fs-id-macos.outputs) }}
           FS_ID_WINDOWS_RESULT: ${{ needs.fs-id-windows.result }}

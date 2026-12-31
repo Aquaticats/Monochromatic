@@ -76,9 +76,11 @@ const NOTHING_AWAITED = [
 async function runInPackageWith({
   files,
   text = ONE_TEST,
+  recordedRuntime,
 }: {
   readonly files: readonly string[];
   readonly text?: string;
+  readonly recordedRuntime?: string;
 },): Promise<{
   readonly status: number;
   readonly output: string;
@@ -98,9 +100,28 @@ async function runInPackageWith({
   await writeFile(join(root.path, 'pants.toml',), '',);
   await writeFile(join(root.path, 'unit_test_exempt_packages.json',), '{}',);
   await writeFile(join(packageFolder, 'BUILD',), '',);
+  /**
+   What the test files write and the environment that carries the runtime record, when the case asks for one.
+   */
+  const recorded = recordedRuntime === undefined
+    ? { text, env: {}, }
+    : {
+      text: [
+        `import { appendFileSync } from 'node:fs';`,
+        `import { describe, it } from '${HARNESS}';`,
+        `await describe({ name: '', children: [it({ name: 'runs', fn: async () => {`,
+        `  appendFileSync(process.env.MVM_STAND_IN_RUNTIME_RECORD, ${JSON.stringify(`${recordedRuntime}\n`,)});`,
+        `  console.log('${RAN}');`,
+        `} })] });`,
+        '',
+      ].join('\n',),
+      env: {
+        MVM_STAND_IN_RUNTIME_RECORD: join(root.path, 'stand-in-runtimes.txt',),
+      },
+    };
   for (const file of files) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- a handful of small files, written in the order they are listed
-    await writeFile(join(packageFolder, 'src', file,), text,);
+    await writeFile(join(packageFolder, 'src', file,), recorded.text,);
   }
   /**
    What the program left.
@@ -111,6 +132,10 @@ async function runInPackageWith({
     {
       cwd: packageFolder,
       encoding: 'utf8',
+      env: {
+        ...process.env,
+        ...recorded.env,
+      },
     },
   );
   return {
@@ -154,6 +179,39 @@ await describe({
         expect(run.output,).toContain('[error] [idle.unit.test.ts] [FAIL] no test ran in this file',);
         expect(run.output,).toContain('test files failed: ',);
         expect(run.status === 0,).toBe(false,);
+      },
+    },),
+    it({
+      name: 'fails when a test file recorded that a stand-in chose Bun',
+      fn: async function failsWhenAStandInChoseBun() {
+        const run = await runInPackageWith({
+          files: ['quick.unit.test.ts',],
+          recordedRuntime: '/usr/bin/bun',
+        },);
+        expect(run.output,).toContain('/usr/bin/bun',);
+        expect(run.output,).toContain('Bun',);
+        expect(run.status,).not.toBe(0,);
+      },
+    },),
+    it({
+      name: 'fails when no test file recorded a stand-in runtime',
+      fn: async function failsWhenNothingRecordedARuntime() {
+        const run = await runInPackageWith({
+          files: ['quick.unit.test.ts',],
+          recordedRuntime: '',
+        },);
+        expect(run.output,).toContain('stand-in runtime',);
+        expect(run.status,).not.toBe(0,);
+      },
+    },),
+    it({
+      name: 'passes when a test file recorded that the stand-in chose Node',
+      fn: async function passesWhenNodeWasRecorded() {
+        const run = await runInPackageWith({
+          files: ['quick.unit.test.ts',],
+          recordedRuntime: '/usr/bin/node',
+        },);
+        expect(run.status,).toBe(0,);
       },
     },),
     it({

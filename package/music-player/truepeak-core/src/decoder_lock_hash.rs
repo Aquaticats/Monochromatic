@@ -1,6 +1,7 @@
 //! Decoder-stack identity read from a Cargo.lock file at build time.
 //!
-//! The decoder crates a level depends on are symphonia's crates and the Opus crates.
+//! Measured levels depend on Symphonia,
+//! the shared audio decoder and its AAC and Opus implementations.
 //! Their exact versions and source lines,
 //! which include each git repository and its revision,
 //! come from the app's own Cargo.lock,
@@ -8,10 +9,9 @@
 //! and every cached level is measured anew (D196),
 //! and two apps with the same relevant packages hash identically regardless of unrelated packages in their lock files.
 
-/// The package-name prefixes that name decoding crates.
+/// The package-name prefixes that identify families of decoding crates.
 /// What:
-///     Names starting with `symphonia` or `opus` are the audio decoders,
-///     including every symphonia codec,
+///     Include every Symphonia codec,
 /// format,
 /// core,
 /// and metadata crate.
@@ -21,9 +21,9 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const DECODER_PACKAGE_PREFIXES = ["symphonia", "opus"];
+/// const DECODER_PACKAGE_PREFIXES = ["symphonia-"];
 /// ```
-pub const DECODER_PACKAGE_PREFIXES: &[&str] = &["symphonia", "opus"];
+pub const DECODER_PACKAGE_PREFIXES: &[&str] = &["symphonia-"];
 
 /// One package entry read from a lock file.
 /// What:
@@ -115,9 +115,25 @@ fn parse_quoted(value: &str) -> Option<String> {
     return Some(out);
 }
 
-/// Whether a package decodes audio,
-/// told by how its name begins.
+/// What:
+/// Recognize the actual decoder packages and Symphonia's component crates.
+/// Why:
+/// A similarly named auxiliary crate must not trigger a fresh measurement.
+/// The path dependency has no source revision in Cargo.lock.
+/// Its production source also enters the meter identity in `measuring_code.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// return decoderNames.has(name) || name.startsWith("symphonia-");
+/// ```
 fn is_a_decoder(package: &DecoderPackage) -> bool {
+    // The vertical bars list alternative complete names.
+    if matches!(
+        package.name.as_str(),
+        "symphonia" | "monochromatic-audio-decode" | "oxideav-opus" | "aac-decoder"
+    ) {
+        return true;
+    }
     for prefix in DECODER_PACKAGE_PREFIXES {
         if package.name.starts_with(prefix) {
             return true;
@@ -148,7 +164,7 @@ fn by_name_version_and_source(
 /// `version`,
 /// `source`,
 /// and `checksum` keys inside `[[package]]` sections,
-///     then filters by `DECODER_PACKAGE_PREFIXES` and sorts by name and version.
+///     then filters by `is_a_decoder` and sorts by name and version.
 /// Why:
 ///     The lock file already holds the exact resolved versions and Git revisions,
 ///     and filtering keeps unrelated crates out of the identity.

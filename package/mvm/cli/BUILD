@@ -580,7 +580,14 @@ adhoc_tool(
     cache_scope="success",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=mvm_shared_reads + mvm_test_reads,
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    extra_env_vars=[
+        "PATH",
+        "HOME",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "MVM_STAND_IN_RUNTIME",
+        "MONOCHROMATIC_TEST_STAND_IN_RUNTIME_CHECK",
+    ],
     timeout=900,
     log_output=True,
 )

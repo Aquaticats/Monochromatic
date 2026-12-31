@@ -75,6 +75,11 @@ Seeking in a WebM or Matroska file retries from further back when a reader lands
 as the shared seek step does for every format;
 our fork's Symphonia handles Matroska cues and seeks without reopening the reader
 (see [Matroska cue seek](../../../doc/troubleshooting/symphonia-matroska-cue-seek-lands-at-zero-timestamp.md)).
+The [shared Rust decoder](../../audio-decode/core-rust/README.md) handles Opus,
+HE-AAC and HE-AAC v2 in MP4,
+FLAC packets and PCM or floating-point WAVE files.
+The two high-efficiency AAC profiles use the output rate and channel layout after reconstruction.
+Symphonia still reads Opus containers and provides the fallback for WAVE and FLAC.
 Opus and M4A songs end where the file says:
 the encoder pre-skip and each Opus packet's start and end trims are applied,
 and the lead-in and padding an M4A file cuts are not played.

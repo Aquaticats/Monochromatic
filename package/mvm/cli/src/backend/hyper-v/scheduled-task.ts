@@ -59,10 +59,19 @@ export function deadlineTaskName(machineId: string,): string {
 
 /**
  The settings flags of a deadline task: it also starts on battery, is not
- stopped when the computer goes on battery, and catches up after a sleep that
- covered its time.
+ stopped when the computer goes on battery, catches up after a sleep that
+ covered its time, and is deleted by Windows once its end has passed.
  */
-export const DEADLINE_TASK_SETTINGS_SWITCHES = '-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable';
+export const DEADLINE_TASK_SETTINGS_SWITCHES = '-AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -DeleteExpiredTaskAfter (New-TimeSpan -Hours 1)';
+
+/**
+ Days after its time a deadline task ends for good. A machine that is ended in
+ the ordinary way takes its task along; one whose maker was cut off, or whose
+ folder went first, left a task that nobody removed: thirteen stood on
+ 2026-12-31. A week lets a computer that slept over the time still end the
+ machine when it wakes.
+ */
+const DEADLINE_TASK_KEPT_DAYS = 7;
 
 /**
  What a task's settings read back, in positive sense.
@@ -191,6 +200,7 @@ export function registerDeadlineTaskScript({
     '$ErrorActionPreference = \'Stop\'',
     `$mvmAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ${powerShellSingleQuoted(`-NoProfile -NonInteractive -ExecutionPolicy Bypass -File ${destroyScriptPath} -MachineId ${machineId}`,)} -WorkingDirectory ${powerShellSingleQuoted(workingFolder,)}`,
     `$mvmTrigger = New-ScheduledTaskTrigger -Once -At ([DateTime]::Parse(${powerShellSingleQuoted(deadlineIso,)}, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToLocalTime())`,
+    `$mvmTrigger.EndBoundary = [DateTime]::Parse($mvmTrigger.StartBoundary, [Globalization.CultureInfo]::InvariantCulture).AddDays(${String(DEADLINE_TASK_KEPT_DAYS,)}).ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")`,
     `$mvmSettings = New-ScheduledTaskSettingsSet ${DEADLINE_TASK_SETTINGS_SWITCHES}`,
     `Register-ScheduledTask -TaskName ${powerShellSingleQuoted(taskName,)} -Action $mvmAction -Trigger $mvmTrigger -Settings $mvmSettings -User 'SYSTEM' -RunLevel Highest -Force | Out-Null`,
     `Write-Output 'REGISTERED'`,

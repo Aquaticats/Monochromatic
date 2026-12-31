@@ -4,12 +4,18 @@
 
 import {
   access,
+  appendFile,
   constants,
 } from 'node:fs/promises';
 import {
   delimiter,
   join,
 } from 'node:path';
+
+/**
+ Variable naming the runtime the stand-ins must use, `node` or `bun`.
+ */
+export const STAND_IN_RUNTIME_ENV = 'MVM_STAND_IN_RUNTIME';
 
 /**
  Absence marker for a program PATH does not hold.
@@ -90,16 +96,31 @@ async function programOnPath(program: string,): Promise<string | typeof NOT_ON_P
 }
 
 /**
- Finds bun on PATH so a child with a sandbox PATH still starts the stand-ins.
+ Finds the runtime the environment asks for, or bun when it is there else Node.
 
- @returns bun's path when it is there, otherwise this Node executable
+ @returns the runtime's path
+
+ @throws {@link Error} When the wish names neither node nor bun, or bun is absent
  */
 async function findStandInRuntime(): Promise<string> {
+  /**
+   The runtime the environment asks for, absent when it names none.
+   */
+  const wish = process.env[STAND_IN_RUNTIME_ENV];
+  if (wish === 'node') return process.execPath;
+  if ((wish !== undefined)
+    && (wish !== '')
+    && (wish !== 'bun'))
+    throw new Error(`${STAND_IN_RUNTIME_ENV} names neither node nor bun: ${JSON.stringify(wish,)}`,);
   /**
    Bun's path, when PATH holds it.
    */
   const bun = await programOnPath('bun',);
-  return (bun === NOT_ON_PATH) ? process.execPath : bun;
+  if (bun !== NOT_ON_PATH)
+    return bun;
+  if (wish === 'bun')
+    throw new Error(`${STAND_IN_RUNTIME_ENV} names bun, but bun is not on PATH`,);
+  return process.execPath;
 }
 
 /**
@@ -136,3 +157,13 @@ export async function nodeProgram(): Promise<string> {
  node's 54 ms, and node runs it when bun is absent.
  */
 export const STAND_IN_RUNTIME: string = await findStandInRuntime();
+
+/**
+ File the started test files append their chosen runtime to, absent when unset.
+ */
+const { MVM_STAND_IN_RUNTIME_RECORD: STAND_IN_RUNTIME_RECORD = '', } = process.env;
+if (STAND_IN_RUNTIME_RECORD !== '')
+  await appendFile(
+    STAND_IN_RUNTIME_RECORD,
+    `${STAND_IN_RUNTIME}\n`,
+  );

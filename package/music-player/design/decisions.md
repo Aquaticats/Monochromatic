@@ -7273,3 +7273,66 @@ and the place where something is chosen before what was chosen.
 
 The right half first,
 because on opening Settings the person comes for the list.
+
+### D202. Port the player's FFmpeg readers and decoders to shared Rust (2026-12-31T05:54:40-05:00)
+
+The owner asked about porting the portion of FFmpeg the music player needs to replace FFmpeg and Symphonia,
+then decided “Lets do this.”
+The owner chose “Remove ffprobe once supported formats have equivalent metadata”.
+The initial choice “Replace libopus last (recommended)” was superseded by “do it as soon as possible.”
+
+Both apps are to use one Rust library for the file formats and audio they play.
+The [benefits and limits](../../../doc/planning/music-player-without-symphonia.md)
+and [code quality comparison](../../../doc/audit/music-player-code-quality-compared-with-rust-ports-of-ffmpeg.md)
+explain the scope.
+The sound device,
+user interface and true-peak meter stay.
+
+- The fork remains available for paths the port does not yet cover.
+  Replacing them must preserve the audible start and end,
+  seeks,
+  peak measurement and partial reads.
+- Replace `libopus` first.
+  The owner chose “Adapt a safe Rust implementation of the Opus standard into our library,
+  with attribution and reference checks (recommended).”
+  The [Opus comparison](../../../doc/planning/music-player-without-symphonia.md)
+  found smaller errors for the reference decoder than for FFmpeg's native decoder on ten of twelve vectors.
+  Keep the existing readers during the comparison so the old and new decoders get the same packets and trims.
+- Remove the File details fallback only after supported formats have equivalent metadata in both apps.
+  Losing information on otherwise unreadable formats is an accepted consequence of that choice.
+- FFmpeg remains a reference for verification.
+  A port must preserve the original files' licence and attribution.
+  No release was requested.
+
+#### Source choice, 2026-12-31T06:09:04-05:00
+
+The owner delegated implementation choices for this session,
+saying “Where ffmpeg looks sus,
+go from the specs and look at prior-art.”
+Codex chose the standalone `oxideav-opus` implementation for Opus after testing the alternatives.
+The [decoder evidence](../../audio-decode/core-rust/README.md) records the comparison and its limits.
+
+#### Replacing the installed programs, 2026-12-31T06:47:05-05:00
+
+D202 supersedes the installed HE-AAC and File details paths in D190.
+Codex chose `aac-decoder` after comparing Rust implementations with FFmpeg on the player fixtures.
+The owner delegated that choice without selecting a crate.
+Playback,
+seeking and both meter paths now consume MP4 packets inside the player,
+with the same decoder versions on desktop and Android.
+[The AAC comparison](../../audio-decode/core-rust/README.md) includes the explicit HE and HE v2 controls.
+The player uses the reconstructed output rate and requests 250 ms of seek history to rebuild synthesis state.
+It drops sound before the requested frame.
+Symphonia still supplies those packets.
+
+The desktop reader previously asked an installed `ffprobe` only when the shared reader returned no facts.
+Codex compared the rows of every playable fixture with the shared reader.
+The first pass showed a mono label on stereo HE-AAC v2.
+Adding a signed 64-bit WAV test showed a playable file the old reader could not describe.
+The shared reader now recognises both cases.
+The [dialog test](../desktop-app/src/audio_file_facts_tests.rs) compares every row and checks the playing layout.
+The [WAVE tests](../../audio-file-facts/core-rust/src/wave_tests.rs) check the title,
+duration,
+bit depth and data rate.
+This met the owner's condition for retiring `ffprobe` on the supported corpus.
+An unsupported file can lose information that only the external program could supply.

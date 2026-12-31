@@ -33,6 +33,7 @@ import {
   waitForHyperVSshReady,
 } from '../../../dist/final/node/index.mjs';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
+import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
 /**
  Stand-in ssh program path.
@@ -46,7 +47,7 @@ await mkdir(join(homedir(), 'temp', 'agent',), { recursive: true, },);
 const ROOT = await mkdtemp(join(homedir(), 'temp', 'agent', 'hvaddr-',),);
 const STATE = join(ROOT, 'state',);
 await mkdir(STATE, { recursive: true, },);
-const SHORT_RUNTIME = await mkdtemp(join(homedir(), 'temp', 'agent', 'mh-',),);
+const SHORT_RUNTIME = runtimeFolderOfThisTestFile();
 await writeFile(
   join(ROOT, 'guest-ssh.mjs',),
   [

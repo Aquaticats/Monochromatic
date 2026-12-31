@@ -144,7 +144,7 @@ fn decodes_ogg_vorbis() {
     check_fixture("tone.ogg");
 }
 
-// What:     `#[test]` Opus path (routes through `opus.rs`, libopus).
+// What:     `#[test]` Opus path (routes through `opus.rs` to the shared Rust decoder).
 // Why:      Verify the Opus decode path end to end.
 #[test]
 fn decodes_opus() {

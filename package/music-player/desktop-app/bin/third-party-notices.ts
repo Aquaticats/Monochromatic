@@ -154,6 +154,26 @@ const projectLicenses: NoticeSection = {
  Sections that come before the Slint section, shared by both products.
  */
 const extraNotices: NoticeSection[] = [];
+
+/**
+ The Rust decoder is a private workspace crate, so cargo-about omits the FFmpeg
+ source notices and the Ogg reader's original permission grant.
+ */
+const decoderDirectory = join(repository, 'package', 'audio-decode', 'core-rust',);
+/**
+ Source and licence evidence shared by both products.
+ */
+const [decoderSources, oggPermission,] = await Promise.all([
+  readTextFile({ path: join(decoderDirectory, 'NOTICE.md',), },),
+  readTextFile({ path: join(decoderDirectory, 'LICENSES', 'oggdec-MIT.txt',), },),
+],);
+extraNotices.push({
+  heading: 'Audio decoding',
+  entries: [
+    { text: decoderSources, },
+    { heading: 'Ogg bitstream support', text: oggPermission, },
+  ],
+},);
 if (options.product === 'desktop') {
   /**
    Inter typeface license text.

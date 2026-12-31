@@ -2,6 +2,10 @@
 //! A path comes in and the same path with each part named as the folder lists it goes out.
 //! Symbolic links keep the names they were named with.
 
+/// Resolve Linux Unicode aliases against the names returned by the parent directory.
+#[cfg(target_os = "linux")]
+mod linux;
+
 /// Import the borrowed and owned path types.
 /// What:
 ///     `Path` is a borrowed file path;
@@ -29,7 +33,7 @@ use std::path::{
 /// ```ts
 /// type Component = string;
 /// ```
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 use std::path::Component;
 
 /// Import the owned operating-system string where the system asks the drive.
@@ -42,7 +46,7 @@ use std::path::Component;
 /// ```ts
 /// type OsString = string;
 /// ```
-#[cfg(any(target_os = "macos", windows))]
+#[cfg(any(target_os = "linux", target_os = "macos", windows))]
 use std::ffi::{
     OsStr,
     OsString,
@@ -198,11 +202,14 @@ fn listed_name(
 /// class StoredNames { lastParent: string | undefined; lastStoredParent: string | undefined }
 /// ```
 pub struct StoredNames {
+    /// Resolve non-ASCII Linux components against a single cached directory listing.
+    #[cfg(target_os = "linux")]
+    listing: linux::Listing,
     /// The parent folder asked about last.
-    #[cfg(any(target_os = "macos", windows))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     last_parent: Option<PathBuf>,
     /// That parent folder with every part as the disk stores it.
-    #[cfg(any(target_os = "macos", windows))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     last_parent_stored: Option<PathBuf>,
     /// The folder whose listing was read last on macOS.
     #[cfg(target_os = "macos")]
@@ -243,9 +250,11 @@ impl StoredNames {
     pub fn new() -> StoredNames {
         // The cache starts empty.
         return StoredNames {
-            #[cfg(any(target_os = "macos", windows))]
+            #[cfg(target_os = "linux")]
+            listing: linux::Listing::default(),
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
             last_parent: None,
-            #[cfg(any(target_os = "macos", windows))]
+            #[cfg(any(target_os = "linux", target_os = "macos", windows))]
             last_parent_stored: None,
             #[cfg(target_os = "macos")]
             last_listed_parent: None,
@@ -336,7 +345,7 @@ impl StoredNames {
     /// ```ts
     /// storedNamesWhole(path: string): string
     /// ```
-    #[cfg(any(target_os = "macos", windows))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     fn stored_names_whole(
         &mut self,
         path: &Path,
@@ -375,11 +384,16 @@ impl StoredNames {
     /// ```ts
     /// storedNames(path: string): string
     /// ```
-    #[cfg(any(target_os = "macos", windows))]
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
     pub fn stored_names(
         &mut self,
         path: &Path,
     ) -> PathBuf {
+        // Linux Unicode aliases only need a listing for non-ASCII names.
+        #[cfg(target_os = "linux")]
+        if path.as_os_str().is_ascii() {
+            return path.to_path_buf();
+        }
         // A path without a parent such as a root is asked whole.
         let Some(parent) = path.parent() else {
             return self.stored_names_whole(path);
@@ -409,17 +423,13 @@ impl StoredNames {
         return stored_parent.join(found_name);
     }
 
-    /// The path itself is the stored spelling on the usual Linux file systems;
-    /// a FAT,
-    /// exFAT,
-    /// NTFS or share volume mounted here may store another case,
-    /// which no caller asks about.
+    /// Keep the original spelling on systems without a stored-name lookup.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// storedNames(path: string): string { return path; }
     /// ```
-    #[cfg(not(any(target_os = "macos", windows)))]
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
     pub fn stored_names(
         &mut self,
         path: &Path,

@@ -283,6 +283,22 @@ fn a_linked_folder_spelled_differently_still_keeps_its_link_name() {
     });
 }
 
+/// A reused listing must not turn a newly created hard link into the older name.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_cached_folder_does_not_substitute_a_different_hard_link() {
+    let scratch = Scratch::new(&build_scratch(), "linked-inode");
+    let first = scratch.path("Früh.wav");
+    let second = scratch.path("Spät.wav");
+    std::fs::write(&first, b"x").expect("song");
+    let mut cache = StoredNames::new();
+    assert_eq!(cache.stored_names(&first), first);
+    std::fs::hard_link(&first, &second).expect("another name for the song");
+    assert_eq!(cache.stored_names(&second), second);
+    assert_eq!(stored_names(&first), first);
+    assert_eq!(stored_names(&second), second);
+}
+
 #[cfg(not(any(target_os = "macos", windows)))]
 #[test]
 fn linux_answers_a_path_unchanged() {

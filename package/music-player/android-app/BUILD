@@ -50,7 +50,9 @@ adhoc_tool(
         "../sound-output-recovery/src/**",
         "../../audio-file-facts/core-rust/Cargo.toml",
         "../../audio-file-facts/core-rust/src/**",
+        "../../audio-decode/core-rust/Cargo.toml",
         "../../file-read-ahead/core-rust/Cargo.toml",
+        "../../audio-decode/core-rust/src/**",
         "../../file-read-ahead/core-rust/src/**",
         "../../sound-engine/core-rust/Cargo.lock",
         "../../sound-engine/core-rust/Cargo.toml",
@@ -369,6 +371,8 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../../audio-decode/core-rust/NOTICE.md",
+        "../../audio-decode/core-rust/LICENSES/oggdec-MIT.txt",
         "../desktop-app/bin/third-party-notices.ts",
         "../../third-party-notices/core/package.json",
         "../../third-party-notices/core/rolldown.browser.config.ts",
@@ -755,6 +759,8 @@ adhoc_tool(
     cache_scope="session",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=[
+        "../../audio-decode/core-rust/Cargo.toml",
+        "../../audio-decode/core-rust/src/**",
         "../desktop-app/Cargo.lock",
         "CONTEXT.md",
         "DECISION.peak-sweep-parallelism.md",

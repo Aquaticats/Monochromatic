@@ -15,10 +15,14 @@ fn sample_lock() -> String {
         "checksum = \"aaaa\"",
         "",
         "[[package]]",
-        "name = \"opus\"",
+        "name = \"oxideav-opus\"",
         "version = \"0.4.0\"",
         "source = \"registry+https://github.com/rust-lang/crates.io-index\"",
         "checksum = \"bbbb\"",
+        "",
+        "[[package]]",
+        "name = \"monochromatic-audio-decode\"",
+        "version = \"0.1.0\"",
         "",
         "[[package]]",
         "name = \"symphonia-core\"",
@@ -33,7 +37,15 @@ fn sample_lock() -> String {
 fn changed_decoder_version_changes_id_and_unrelated_crate_does_not() {
     let base_lock = sample_lock();
     let packages = decoder_packages(&base_lock);
-    assert_eq!(packages.len(), 2, "relevant packages: {packages:?}");
+    let names: Vec<_> = packages.iter().map(|p| return p.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "monochromatic-audio-decode",
+            "oxideav-opus",
+            "symphonia-core"
+        ]
+    );
     let base = decoder_stack_id_from_lock(&base_lock);
 
     let changed_version = base_lock.replacen("version = \"0.6.1\"", "version = \"0.6.2\"", 1);
@@ -44,14 +56,21 @@ fn changed_decoder_version_changes_id_and_unrelated_crate_does_not() {
         "source = \"git+https://example.invalid/opus?rev=deadbeef#deadbeef\"",
         1,
     );
-    // The first replacement hits anyhow, not opus; a changed unrelated source must not matter.
+    // The first replacement hits anyhow. A changed unrelated source must not matter.
     assert_eq!(decoder_stack_id_from_lock(&changed_revision), base);
 
     let changed_opus_revision = base_lock.replace(
-        "name = \"opus\"\nversion = \"0.4.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"",
-        "name = \"opus\"\nversion = \"0.4.0\"\nsource = \"git+https://example.invalid/opus?rev=deadbeef#deadbeef\"",
+        "name = \"oxideav-opus\"\nversion = \"0.4.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"",
+        "name = \"oxideav-opus\"\nversion = \"0.4.0\"\nsource = \"git+https://example.invalid/opus?rev=deadbeef#deadbeef\"",
     );
     assert_ne!(decoder_stack_id_from_lock(&changed_opus_revision), base);
+
+    let changed_checksum = base_lock.replace("checksum = \"bbbb\"", "checksum = \"cccc\"");
+    assert_ne!(decoder_stack_id_from_lock(&changed_checksum), base);
+
+    // A path dependency has a version but neither a source nor a checksum.
+    let changed_local = base_lock.replace("version = \"0.1.0\"", "version = \"0.1.1\"");
+    assert_ne!(decoder_stack_id_from_lock(&changed_local), base);
 
     let changed_symphonia_revision = base_lock.replacen(
         "1111111111111111111111111111111111111111",
@@ -75,6 +94,27 @@ fn changed_decoder_version_changes_id_and_unrelated_crate_does_not() {
         "{base_lock}\n[[package]]\nname = \"symphonia-codec-aac\"\nversion = \"0.6.1\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"eeee\"\n"
     );
     assert_ne!(decoder_stack_id_from_lock(&added_decoder), base);
+}
+
+#[test]
+fn rust_decoder_names_are_exact_and_symphonia_includes_its_root() {
+    let lock = sample_lock();
+    let current = decoder_stack_id_from_lock(&lock);
+    for auxiliary in [
+        "oxideav-opus-tools",
+        "monochromatic-audio-decode-test",
+        "aac-decoder-tools",
+    ] {
+        let with_extra = format!("{lock}\n[[package]]\nname = \"{auxiliary}\"\nversion = \"1\"\n");
+        assert_eq!(decoder_stack_id_from_lock(&with_extra), current);
+    }
+    let with_aac = format!("{lock}\n[[package]]\nname = \"aac-decoder\"\nversion = \"0.0.3\"\n");
+    assert_ne!(
+        decoder_stack_id_from_lock(&lock),
+        decoder_stack_id_from_lock(&with_aac)
+    );
+    let with_root = format!("{lock}\n[[package]]\nname = \"symphonia\"\nversion = \"1\"\n");
+    assert_ne!(decoder_stack_id_from_lock(&with_root), current);
 }
 
 #[test]
