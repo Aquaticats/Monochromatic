@@ -1,4 +1,4 @@
-//! Compare fragmented and progressive versions of exactly the same ALAC packets.
+//! Compare fragmented and progressive versions of the same ALAC and AAC packets.
 
 #[path = "mp4_fragment_fixture_tests.rs"]
 mod fixture;
@@ -91,6 +91,43 @@ fn fragmented_mp4_matches_every_sample_across_forward_backward_and_end_seeks() {
         }
         assert_eq!(stream.largest_packet_bytes(), source.largest_packet_bytes());
         assert_eq!(stream.duration_secs(), source.duration_secs());
+    }
+}
+
+#[test]
+fn fragmented_aac_keeps_unedited_priming_and_honors_a_short_final_run() {
+    // The original edit starts at tick 1024 and presents 14,400 stereo
+    // frames. In the fragment, tfdt starts at zero and there is no edit.
+    // The last trun duration still limits the last transform to 64 frames.
+    const TONE: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone.aac.m4a");
+    let file = fixture::fragmented(TONE);
+    let mut source = open(TONE, Access::Complete);
+    let edited = drain(&mut source);
+    let width = usize::from(source.channels());
+    let priming = crate::aac::CORE_FRAMES;
+    let expected = priming + edited.len() / width;
+    assert_ne!(expected % priming, 0);
+    for access in [Access::Held, Access::Complete] {
+        let mut stream = open(&file, access);
+        let unedited = drain(&mut stream);
+        assert_eq!(unedited.len(), expected * width);
+        assert!(unedited[priming * width..] == edited);
+        assert_eq!(
+            stream.duration_secs(),
+            expected as f64 / f64::from(source.rate())
+        );
+        let last = expected - expected % priming;
+        stream
+            .seek_seconds(last as f64 / f64::from(source.rate()))
+            .expect("last transform");
+        let tail = drain(&mut stream);
+        assert_eq!(tail.len(), (expected - last) * width);
+        // Match the AAC-LC seek budget of one signed 16-bit step.
+        assert!(
+            tail.iter()
+                .zip(&unedited[last * width..])
+                .all(|(a, b)| return (a - b).abs() <= 1.0 / 32_768.0)
+        );
     }
 }
 

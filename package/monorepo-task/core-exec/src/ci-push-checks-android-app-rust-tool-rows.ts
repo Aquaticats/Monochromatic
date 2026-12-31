@@ -9,13 +9,11 @@ import { toolLockRowsDigestOf, } from './ci-push-checks-tool-lock-rows-digest.ts
 
 /**
  The lock rows the Android app's two cached Rust tasks depend on: the Rust toolchain that compiles and lints, the
- cargo-ndk that cross-compiles both ABIs, the CMake the bundled libopus builds through, and the Android SDK row that
- installs the NDK.
+ cargo-ndk that cross-compiles both ABIs and the Android SDK row that installs the NDK.
  */
 export const ANDROID_APP_RUST_TOOL_LOCK_ROWS: readonly string[] = [
   'rust',
   'cargo:cargo-ndk',
-  'cmake',
   'android-sdk',
 ];
 

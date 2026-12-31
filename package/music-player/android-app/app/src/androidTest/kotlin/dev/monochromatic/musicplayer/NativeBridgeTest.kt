@@ -92,6 +92,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 // import { InstrumentedFixtureRequirement } from './core/InstrumentedFixtureRequirement';
 // ```
 import dev.monochromatic.musicplayer.core.InstrumentedFixtureRequirement
+import dev.monochromatic.musicplayer.core.fileDetailRows
 
 // What:     `import org.junit.Assert.assertEquals` imports ONE static method
 //           (`assertEquals`) from JUnit's `Assert` class, not the whole class.
@@ -389,6 +390,35 @@ class NativeBridgeTest {
     @Test
     fun embeddedDecoderReadsWaveOnDevice() {
         assertEquals(1, NativeBridge.nativeDecoderSelfTest())
+    }
+
+    /**
+     * What: The Android dialog reads the same two ten-second stereo tones as the decode check.
+     * Why: The FLAC was written through a pipe without a frame count. Opening and reading the
+     *      shared facts object must recover its duration even before playback measures a peak.
+     *
+     * In TypeScript, `const rows = fileDetailRows(readTrackFileInfo(file), null)`.
+     */
+    @Test
+    fun fileDetailsRecoversTheStreamLengthBeforePlayback() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val folder = checkNotNull(context.getExternalFilesDir(null))
+        val expectedFormats = mapOf("bench.flac" to "FLAC, 16-bit", "bench.opus" to "Opus")
+        for ((name, format) in expectedFormats) {
+            val file = File(folder, name)
+            val info = readTrackFileInfo(context, Track(uri = file.absolutePath, displayPath = name))
+            try {
+                val groups = fileDetailRows(info, measure = null)
+                val rows = groups.single { it.heading == "Sound" }.rows.associate { it.label to it.value }
+                assertEquals(name, format, rows["Format"])
+                assertEquals(name, "48,000 Hz", rows["Sample rate"])
+                assertEquals(name, "2 (stereo)", rows["Channels"])
+                assertEquals(name, "0:10", rows["Duration"])
+            } finally {
+                info.close()
+            }
+            assertTrue(name, fileDetailRows(info, measure = null).isEmpty())
+        }
     }
 
     // What:     `@Test` annotation marking the next method as a test case.
@@ -824,7 +854,7 @@ class NativeBridgeTest {
     //           library track straight from a `content://` file descriptor, the
     //           exact path the full-Rust engine will use. Proves on this
     //           GrapheneOS device that (1) MediaProvider hands back a seekable
-    //           regular-file fd, (2) symphonia probes and decodes over a BORROWED
+    //           regular-file fd, (2) the Rust reader probes and decodes over a BORROWED
     //           `ParcelFileDescriptor`, and (3) the dup-based fd-ownership protocol
     //           does not double-close (which would be a deterministic fdsan
     //           SIGABRT). The fd is the borrowed `pfd.fd` (`getFd`) and decode

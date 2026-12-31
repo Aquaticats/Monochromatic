@@ -23,6 +23,7 @@ use symphonia::core::{
         probe::Hint,
     },
     io::MediaSourceStream,
+    packet::Packet,
     units::{
         TimeBase,
         Timestamp,
@@ -34,10 +35,13 @@ use truepeak_core::seek_to_the_place::{
     seek_to_before_the_place,
 };
 
+#[path = "previous_seek_he_aac.rs"]
+mod he_aac;
+
 /// Keep a single opened track for repeated jumps on the old player path.
-pub(super) struct Previous {
+pub(super) struct Previous<D = Box<dyn AudioDecoder>> {
     reader: Box<dyn FormatReader>,
-    decoder: Box<dyn AudioDecoder>,
+    decoder: D,
     id: u32,
     clock: Option<TimeBase>,
     rate: u32,
@@ -53,7 +57,7 @@ pub(super) struct Previous {
 /// including any retry that moves farther back.
 /// In TypeScript,
 /// `return reader.seek({track, timestamp}).actualTimestamp`.
-impl SeeksByFrame for Previous {
+impl<D> SeeksByFrame for Previous<D> {
     type Failure = Error;
 
     fn seek_to_frame(
@@ -142,16 +146,31 @@ impl Previous {
         seek_to_before_the_place(target, self.rate, self.lowest, self.highest, self)
             .expect("reference seek");
         self.decoder.reset();
+        return self.read_to_place(target, |decoder, packet| {
+            let mut output = Vec::<f32>::new();
+            decoder
+                .decode(packet)
+                .expect("reference audio")
+                .copy_to_vec_interleaved(&mut output);
+            return output;
+        });
+    }
+}
+
+impl<D> Previous<D> {
+    /// Keep packet selection and presentation trimming identical for
+    /// the Symphonia registry and the separate HE-AAC control.
+    fn read_to_place(
+        &mut self,
+        target: i64,
+        decode: impl Fn(&mut D, &Packet) -> Vec<f32>,
+    ) -> Vec<f32> {
         let mut goal = Some(target);
         while let Some(packet) = self.reader.next_packet().expect("reference packet") {
             if packet.track_id != self.id {
                 continue;
             }
-            let mut output = Vec::<f32>::new();
-            self.decoder
-                .decode(&packet)
-                .expect("reference audio")
-                .copy_to_vec_interleaved(&mut output);
+            let output = decode(&mut self.decoder, &packet);
             let from = packet.pts.get() + packet.trim_start.get() as i64;
             let start = frames_from_ticks(self.clock, self.rate, from);
             let kept = drop_before_the_place(&mut goal, start, output, self.width);

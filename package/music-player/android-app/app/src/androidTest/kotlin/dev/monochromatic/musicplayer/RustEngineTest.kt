@@ -8,7 +8,7 @@
 //   1. `playsPausesSeeksThroughRustEngine` loads a real `content://` MediaStore track straight into a
 //      `RustEngine`, plays it, pauses it, seeks it, and asserts position advances while playing, freezes
 //      while paused, and jumps after a seek, and that duration was read. It exercises the whole native
-//      stack the variant exists to measure: fd dup -> the shared Rust decoder and Symphonia decode -> single-producer
+//      stack the variant exists to measure: fd dup -> the shared Rust decoder -> single-producer
 //      single-consumer ring buffer -> AAudio output -> position counter.
 //   2. `autoAdvancesOnceOnNaturalEnd` drives the production `PlayerController` (the layer above the raw
 //      engine) over a `RustEngine`, seeks to just before a track's end, and asserts the controller

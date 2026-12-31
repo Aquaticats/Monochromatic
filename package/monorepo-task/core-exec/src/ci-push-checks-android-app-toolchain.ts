@@ -2,7 +2,7 @@
 
 /**
  The toolchain step of the `music-player-android-app` job of `.github/workflows/push-checks.yml`: the locked JDK, Android SDK
- components, Rust toolchain with its Android targets, cargo-ndk, cargo-nextest and CMake, installed by `chromapm` (which
+ components, Rust toolchain with its Android targets, cargo-ndk and cargo-nextest, installed by `chromapm` (which
  the job's `repo-tools-setup` step puts on `PATH`), then handed to the later steps through `GITHUB_ENV` and
  `GITHUB_PATH`.
 

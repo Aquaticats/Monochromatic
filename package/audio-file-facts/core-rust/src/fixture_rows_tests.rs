@@ -30,6 +30,16 @@ fn each_captured_fixture_preserves_every_file_details_row() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../music-player/desktop-app/fixture");
     let expected = snapshot.as_object().expect("rows by name");
     assert!(!expected.is_empty());
+    // A fixture added for a new decoder is also an input to both dialogs.
+    // Requiring its name catches a forgotten metadata comparison.
+    for entry in directory.read_dir().expect("player fixtures") {
+        let name = entry.expect("fixture").file_name();
+        let key = name.to_str().expect("UTF-8 fixture name");
+        assert!(
+            expected.contains_key(key),
+            "capture the File details rows for {key}"
+        );
+    }
     for (name, rows) in expected {
         let file = directory.join(name);
         let data = std::fs::read(&file).expect("captured input");

@@ -183,31 +183,46 @@ fn tag_before_audio_and_optional_trailers_preserve_the_last_ogg_page() {
 /// Trailing tags or
 /// another complete file must not erase its short final packet or add samples.
 #[test]
-fn flac_tag_and_concatenation_preserve_the_stamped_pcm_boundary(){
-    let native=include_bytes!("../../../music-player/desktop-app/fixture/tone.flac");
-    let wave=include_bytes!("../../../music-player/desktop-app/fixture/tone.wav");
-    let start=wave.windows(4).position(|word|return word==b"data").expect("PCM chunk")+8;
-    let reference:Vec<_>=wave[start..].as_chunks::<2>().0.iter().map(|word|return f32::from(i16::from_le_bytes(*word))/32768.0).collect();
-    let ape=tag(true,b"suffix");
-    let mut id3=[0;128];
+fn flac_tag_and_concatenation_preserve_the_stamped_pcm_boundary() {
+    let native = include_bytes!("../../../music-player/desktop-app/fixture/tone.flac");
+    let wave = include_bytes!("../../../music-player/desktop-app/fixture/tone.wav");
+    let start = wave
+        .windows(4)
+        .position(|word| return word == b"data")
+        .expect("PCM chunk")
+        + 8;
+    let reference: Vec<_> = wave[start..]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|word| return f32::from(i16::from_le_bytes(*word)) / 32768.0)
+        .collect();
+    let ape = tag(true, b"suffix");
+    let mut id3 = [0; 128];
     id3[..3].copy_from_slice(b"TAG");
     // ffprobe reports a 576-frame last packet at frame 13,824, after three
     // 4,608-frame packets. The input has two channels and a 48 kHz clock.
-    let frames=14_400;
-    assert_eq!(reference.len(),2*frames);
-    for tail in [ape.as_slice(),id3.as_slice(),native.as_slice()] {
-        let bytes=[native.as_slice(),tail].concat();
-        for access in [Access::Complete,Access::Held]{
-            let Opened::Ready(mut player)=Opened::open(Cursor::new(&bytes),access).expect("FLAC") else{panic!("original stream not found");};
-            for offset in [0,13_823,13_824,frames-1,frames]{
-                player.seek_seconds(offset as f64/48_000.0).expect("seek");
-                let mut actual=Vec::new();
-                loop{
-                    let block=player.next_chunk().expect("complete audio");
-                    if block.is_empty(){break;}
+    let frames = 14_400;
+    assert_eq!(reference.len(), 2 * frames);
+    for tail in [ape.as_slice(), id3.as_slice(), native.as_slice()] {
+        let bytes = [native.as_slice(), tail].concat();
+        for access in [Access::Complete, Access::Held] {
+            let Opened::Ready(mut player) =
+                Opened::open(Cursor::new(&bytes), access).expect("FLAC")
+            else {
+                panic!("original stream not found");
+            };
+            for offset in [0, 13_823, 13_824, frames - 1, frames] {
+                player.seek_seconds(offset as f64 / 48_000.0).expect("seek");
+                let mut actual = Vec::new();
+                loop {
+                    let block = player.next_chunk().expect("complete audio");
+                    if block.is_empty() {
+                        break;
+                    }
                     actual.extend(block);
                 }
-                assert!(actual==reference[2*offset..],"samples from {offset}");
+                assert!(actual == reference[2 * offset..], "samples from {offset}");
             }
         }
     }

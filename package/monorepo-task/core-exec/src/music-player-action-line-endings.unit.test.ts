@@ -419,7 +419,7 @@ await describe({
              */
             const noticesPath = join(fixture.checkout, 'notices/notices.txt',);
             await mkdir(join(fixture.checkout, 'notices',), { recursive: true, },);
-            const notices = 'slint 1.19.1\nsymphonia 0.6.1\ntwox-hash 2.1.5\naes-gcm 0.11.1\nicu_collator 2.4.1\ncpal 0.18.2\nalsa 0.11.0\n';
+            const notices = 'slint 1.19.1\nopus1 0.3.0\noxideav-opus 0.1.4\nrusty_vorbis 0.6.0\ntwox-hash 2.1.5\naes-gcm 0.11.1\nicu_collator 2.4.1\ncpal 0.18.2\nalsa 0.11.0\n';
             await writeFile(noticesPath, notices,);
             const run = await runStep({
               fixture,
@@ -606,7 +606,7 @@ process.exit(0);
           name: 'smoke-test accepts a CRLF --version and keeps the notices comparison byte for byte',
           fn: async function smokeTestsCrlfVersion() {
             await using fixture = await createStepFixture();
-            const notices = 'slint 1.19.1\nsymphonia 0.6.1\ntwox-hash 2.1.5\naes-gcm 0.11.1\nicu_collator 2.4.1\n';
+            const notices = 'slint 1.19.1\nopus1 0.3.0\noxideav-opus 0.1.4\nrusty_vorbis 0.6.0\ntwox-hash 2.1.5\naes-gcm 0.11.1\nicu_collator 2.4.1\n';
             /**
              The built desktop binary.
              */
