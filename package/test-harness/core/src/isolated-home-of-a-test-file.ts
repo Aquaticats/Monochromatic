@@ -37,6 +37,13 @@ const ORIGINAL_RUNTIME = {
 };
 
 /**
+ PATH before isolation, empty when nothing named one.
+ */
+const ORIGINAL_SEARCH_PATH = {
+  value: '',
+};
+
+/**
  Start of the file name every installed copy and launcher of this repository's Git wrapper has.
  */
 const GIT_WRAPPER_NAME = 'monochromatic-git-policy-cli';
@@ -90,7 +97,11 @@ function realGitBehindTheWrapper(searchPath: string,): readonly string[] {
      */
     /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Structurally synchronous boundary: the test file's environment must exist before its later imports evaluate; see DECISION.sync-scratch-root-and-native-then.md. */
     const end = fs.realpathSync(candidate,);
-    if (nodePath.basename(end,).startsWith(GIT_WRAPPER_NAME,)) {
+    /**
+     Its name, which says whether it is the wrapper.
+     */
+    const name = nodePath.basename(end,);
+    if (name.startsWith(GIT_WRAPPER_NAME,)) {
       wrappers.push(candidate,);
       continue;
     }
@@ -158,6 +169,23 @@ export function realRuntimeDirectory(): string {
 }
 
 /**
+ PATH as this process was started with it, for a test that means this repository's Git wrapper when it says `git`. Such a test
+ works only in repositories of its own: the wrapper's commit service would take the empty home into a real one.
+
+ @returns the search path before the empty home put the real Git first
+
+ @example
+ ```ts
+ process.env.PATH = realSearchPath();
+ ```
+ */
+export function realSearchPath(): string {
+  return ORIGINAL_HOME.path === ''
+    ? process.env.PATH ?? ''
+    : ORIGINAL_SEARCH_PATH.value;
+}
+
+/**
  Isolates the environment of the unit test file this process was started on. Any other program that loads the harness
  keeps the environment it was given.
 
@@ -199,6 +227,7 @@ export function isolateTestFileEnvironment(): void {
     ?? os.homedir();
   ORIGINAL_HOME.path = realHome;
   ORIGINAL_RUNTIME.path = env.XDG_RUNTIME_DIR ?? '';
+  ORIGINAL_SEARCH_PATH.value = env.PATH ?? '';
   /**
    Folder under the real home where fresh test folders live.
    */

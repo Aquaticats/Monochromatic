@@ -55,6 +55,7 @@ const PROGRAM_MODE = 0o755;
  */
 type Seen = {
   readonly searchPath: string;
+  readonly searchPathOfTheStart: string;
   readonly words: string;
 };
 
@@ -128,11 +129,11 @@ async function standIn(root: string,): Promise<Stand> {
   await writeFile(
     stand.testFile,
     [
-      `import { describe, it, } from ${JSON.stringify(HARNESS,)};`,
+      `import { describe, it, realSearchPath, } from ${JSON.stringify(HARNESS,)};`,
       "import { execFileSync, } from 'node:child_process';",
       "await describe({ name: '', children: [it({ name: 'asks git', fn: async () => {",
       "  const words = execFileSync('git', { encoding: 'utf8', },).trim();",
-      "  console.log('SEEN ' + JSON.stringify({ searchPath: process.env.PATH, words, },),);",
+      "  console.log('SEEN ' + JSON.stringify({ searchPath: process.env.PATH, searchPathOfTheStart: realSearchPath(), words, },),);",
       '}, },),], },);',
       '',
     ].join('\n',),
@@ -196,7 +197,9 @@ await describe({
         const folders = [stand.wrapperFolder, stand.realFolder,];
         const seen = await seenWith({ folders, stand, },);
         expect(seen.words,).toBe(REAL_GIT_WORDS,);
-        expect(seen.searchPath.endsWith(folders.join(delimiter,),),).toBe(true,);
+        const given = folders.join(delimiter,);
+        expect(seen.searchPath.endsWith(given,),).toBe(true,);
+        expect(seen.searchPathOfTheStart,).toBe(given,);
       },
     },),
     it({
@@ -209,6 +212,7 @@ await describe({
         const seen = await seenWith({ folders, stand, },);
         expect(seen,).toEqual({
           searchPath: folders.join(delimiter,),
+          searchPathOfTheStart: folders.join(delimiter,),
           words: REAL_GIT_WORDS,
         },);
       },
@@ -223,6 +227,7 @@ await describe({
         const seen = await seenWith({ folders, stand, },);
         expect(seen,).toEqual({
           searchPath: folders.join(delimiter,),
+          searchPathOfTheStart: folders.join(delimiter,),
           words: WRAPPER_WORDS,
         },);
       },
