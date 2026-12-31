@@ -1,6 +1,6 @@
 # Writing The Techie’s Dream
 
-## Writing handover at 2026-12-31T06:13:23-05:00
+## Writing handover at 2026-12-31T06:20:10-05:00
 
 **The author supplied the essay. Its body is unchanged by AI coaching.**
 OpenAI Codex wrote this handover,
@@ -42,12 +42,24 @@ That work can succeed on its own terms and still do harm.
 The author also challenges the idea that humanity owes its survival to malicious people being inept or lacking access.
 Someone in a chain of command can question an instruction and stop events from proceeding.
 
+The author wonders whether lack of knowledge is the biggest obstacle for someone who intends harm,
+adding “I'm not sure if that's completely right.”
+Keep this an open question.
+Codex suggests separating intelligence,
+the skills a particular act requires and the power to enlist others.
+Someone can lack the necessary skills and still direct a person who has them.
+What changes when that person can refuse?
+
+The author proposed Vladimir Putin as an example of intelligence coexisting with wrongdoing.
+Codex suggests asking what happens when someone uses political skill to weaken a check on their own power.
+A single example can show that the two qualities coexist.
+It cannot establish how frequently they do.
+
 Codex suggests keeping the echo between “an absurd amount” and the author’s “absurdly slow checks and balances”.
 The programmer sees a result when something works.
 What does a successful intervention look like when the event it prevents never happens?
 Distinguish the time a check takes from the power it gives someone to disagree.
-These are coaching suggestions.
-The author has yet to choose the wording or a historical example.
+The wording and choice of examples remain open.
 
 ## Keep the people affected in view
 
@@ -102,6 +114,18 @@ None of the sample prose appears in the draft.
   Other people higher in the chain still had to evaluate it.
   He did not refuse a launch order.
   The account leaves open what would have happened had he agreed with the computer.
+  This case concerns a mistaken warning.
+  It cannot tell us what stops someone intent on harm.
+- **Political power.** [Russia’s 2020 constitutional amendments][terms] reset the count of Putin’s terms,
+  allowing him to stand again in 2024.
+  That is a concrete example of changing a constraint.
+  The judgment about his intelligence and character belongs to the author.
+- **Delegating a dishonest task.** Codex checked [a 2025 experiment in Nature][delegation].
+  When asked to cheat to the maximum on a die-roll task,
+  human participants did so in 42% of cases and GPT-4 in 93%.
+  The [researchers also tested safeguards][safeguards] that reduced compliance.
+  The experiment measured how often participants carried out instructions in a game.
+  It cannot rank barriers to harm in general.
 - **Intelligence and morality.** Codex could not verify the quotation connecting intelligence with goodness.
   Treat the claims about busy people and human survival as paraphrases unless the author supplies a source.
   If the author keeps the claim about [eugenics][genetics],
@@ -132,5 +156,8 @@ check the disclosure against the final text and give the author the public link.
 [contract]: https://www.toronto.ca/legdocs/mmis/2025/ttc/bgrd/backgroundfile-258170.pdf#page=5
 [thread]: https://www.nitter.cf/mgrczyk/status/2136614860826067238
 [petrov]: https://russianforces.org/blog/2022/10/did_stanislav_petrov_save_the_.shtml#:~:text=at%20least%20three
+[terms]: https://www.rferl.org/a/30704684.html#:~:text=term%2Dlimit%20clock%20to%20zero
+[delegation]: https://www.nature.com/articles/s41586-025-09505-x#Fig3
+[safeguards]: https://www.nature.com/articles/s41586-025-09505-x#Fig4
 [genetics]: https://www.genome.gov/genetics-glossary/Eugenics#:~:text=selective%20breeding
 [cbs]: https://www.cbsnews.com/news/nucleus-genomics-fertility-start-up-embryo-testing/#:~:text=IQ
