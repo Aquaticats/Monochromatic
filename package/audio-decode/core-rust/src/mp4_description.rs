@@ -190,15 +190,15 @@ impl Description {
                 if word(atom, 0)? != 0 || block & 0x7fff_ffff != 34 {
                     return Err(invalid("invalid FLAC configuration in MP4"));
                 }
-                let bytes = atom[8..]
+                let metadata = atom[8..]
                     .get(..34)
                     .ok_or_else(|| return invalid("short MP4 STREAMINFO"))?;
-                let info = flac::StreamInfo::read(bytes)?;
+                let info = flac::StreamInfo::read(metadata)?;
                 (
                     Codec::Flac(info),
                     info.sample_rate,
                     info.channels,
-                    bytes,
+                    metadata,
                     0,
                     0,
                 )
