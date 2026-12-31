@@ -50,6 +50,39 @@ const CHANGE: [i32; 8] = [-1, -1, -1, -1, 2, 4, 6, 8];
 /// from FFmpeg adpcm_index_table3.
 const THREE_CHANGE: [i32; 4] = [-1, -1, 1, 2];
 
+/// Store the 89 by 16 four-bit transitions as signed deltas and
+/// next-step indices.
+/// A seven-bit index covers all 89 steps.
+/// Padding the
+/// other rows keeps every masked lookup in bounds,
+/// even on malformed input.
+/// Channel::read rejects the unused indices before reading a code.
+const TRANSITIONS: [[i32; 16]; 128] = {
+    let mut table = [[0; 16]; 128];
+    let mut step = 0;
+    while step < STEPS.len() {
+        let mut code = 0;
+        while code < 16 {
+            let magnitude = code & 7;
+            let delta = ((2 * magnitude as i32 + 1) * STEPS[step]) >> 3;
+            let signed = if code & 8 == 0 { delta } else { -delta };
+            let change = step as i32 + CHANGE[magnitude];
+            let last = (STEPS.len() - 1) as i32;
+            let next = if change < 0 {
+                0
+            } else if change > last {
+                last
+            } else {
+                change
+            };
+            table[step][code] = (signed << 8) | next;
+            code += 1;
+        }
+        step += 1;
+    }
+    table
+};
+
 /// What:
 /// state belongs to a single channel for the duration of the current block.
 /// Why:
@@ -105,11 +138,11 @@ impl Channel {
         &mut self,
         code: u8,
     ) -> f32 {
-        let magnitude = code & 7;
-        let step = STEPS[self.index as usize];
-        let delta = ((2 * i32::from(magnitude) + 1) * step) >> 3;
-        let signed = if code & 8 == 0 { delta } else { -delta };
-        return self.update(CHANGE[usize::from(magnitude)], signed);
+        let entry = TRANSITIONS[(self.index & 127) as usize][usize::from(code & 15)];
+        self.index = entry & 127;
+        self.predictor =
+            (self.predictor + (entry >> 8)).clamp(i32::from(i16::MIN), i32::from(i16::MAX));
+        return self.predictor as f32 * SCALE;
     }
 
     /// Three-bit IMA uses the separately rounded terms from adpcm_ima_wav_expand_nibble.

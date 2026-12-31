@@ -216,6 +216,30 @@ fn mono_ima_decodes_low_nibble_first_and_restarts_after_unreadable_block() {
 }
 
 #[test]
+fn clipped_predictors_restart_at_the_saturated_sample_and_channels_stay_independent() {
+    // Left predictor zero repeats the previous sample. Right predictor one
+    // extrapolates it. Both overshoot full scale with the first residual.
+    let mut block = vec![0, 1];
+    for (left, right) in [(16_i16, 16_i16), (32766, -32766), (32766, -32766)] {
+        block.extend_from_slice(&left.to_le_bytes());
+        block.extend_from_slice(&right.to_le_bytes());
+    }
+    block.extend_from_slice(&[0x78, 0xf1]);
+    let format = extension(adpcm::MICROSOFT, 2, 4, block.len() as u16, 4);
+    // Gains after codes 7 and -8 are 38 and 48 respectively.
+    assert_eq!(
+        signed(&decode(&format, &block)),
+        [32766, -32766, 32766, -32766, 32767, -32768, 32729, -32722]
+    );
+    let mono = extension(adpcm::IMA, 1, 4, 5, 3);
+    // At the maximum step index both signs should saturate in succession.
+    assert_eq!(
+        signed(&decode(&mono, &[0, 0, 88, 0, 0xf7])),
+        [0, 32767, -28671]
+    );
+}
+
+#[test]
 fn inconsistent_block_geometry_and_unknown_codebooks_rewind_for_another_reader() {
     let mut count = extension(adpcm::MICROSOFT, 1, 4, 8, 4);
     count[20] = 6;

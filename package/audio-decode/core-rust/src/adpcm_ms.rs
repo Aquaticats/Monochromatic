@@ -124,19 +124,33 @@ impl Channel {
         });
     }
 
+    /// Predictor zero reproduces the previous sample for every code in the block.
+    fn direct(&self) -> bool {
+        return (self.a, self.b) == COEFFICIENTS[0];
+    }
+
     /// Recover one signed sample,
     /// clamping before feeding it into the next prediction.
     #[inline]
-    fn sample(
+    fn sample<const DIRECT: bool>(
         &mut self,
         code: u8,
     ) -> f32 {
         // A four-bit signed nibble ranges from -8 through 7.
-        let residual = (i32::from(code ^ 8) - 8) * self.delta;
+        let residual = i32::from((code << 4) as i8 >> 4) * self.delta;
         // Division truncates negative predictions toward zero, matching adpcm_ms_expand_nibble.
-        let estimate = (self.a * self.recent + self.b * self.older) / 256;
+        let estimate = if DIRECT {
+            self.recent
+        } else {
+            (self.a * self.recent + self.b * self.older) / 256
+        };
         self.older = self.recent;
-        self.recent = (estimate + residual).clamp(i32::from(i16::MIN), i32::from(i16::MAX));
+        let sample = estimate + residual;
+        self.recent = if i32::from(sample as i16) == sample {
+            sample
+        } else {
+            clipped(sample)
+        };
         // Bound the following multiplication by the largest table entry (at code -8).
         self.delta =
             ((ADAPTATION[usize::from(code)] * self.delta) >> 8).clamp(16, i32::MAX / ADAPTATION[8]);
@@ -151,25 +165,73 @@ pub(super) fn decode(
     channels: usize,
     out: &mut [f32],
 ) -> io::Result<()> {
-    let mut left = Channel::read(block, channels, 0)?;
+    let left = Channel::read(block, channels, 0)?;
     let data = &block[7 * channels..];
     if channels == 1 {
         out[0] = left.older as f32 * SCALE;
         out[1] = left.recent as f32 * SCALE;
         // The high nibble comes first, then the low nibble in the same channel.
-        for (&byte, pair) in data.iter().zip(out[2..].as_chunks_mut::<2>().0) {
-            *pair = [left.sample(byte >> 4), left.sample(byte & 15)];
+        if left.direct() {
+            mono::<true>(left, data, &mut out[2..]);
+        } else {
+            mono::<false>(left, data, &mut out[2..]);
         }
     } else {
-        let mut right = Channel::read(block, channels, 1)?;
+        let right = Channel::read(block, channels, 1)?;
         out[0] = left.older as f32 * SCALE;
         out[1] = right.older as f32 * SCALE;
         out[2] = left.recent as f32 * SCALE;
         out[3] = right.recent as f32 * SCALE;
         // A stereo byte carries one code for each channel, left first.
-        for (&byte, pair) in data.iter().zip(out[4..].as_chunks_mut::<2>().0) {
-            *pair = [left.sample(byte >> 4), right.sample(byte & 15)];
+        if left.direct() && right.direct() {
+            stereo::<true>(left, right, data, &mut out[4..]);
+        } else {
+            stereo::<false>(left, right, data, &mut out[4..]);
         }
     }
     return Ok(());
+}
+
+/// Keep the state local to this loop.
+/// Otherwise LLVM on AArch64 packs adjacent
+/// i32 fields into 64-bit registers and needs shifts for each sample.
+#[inline(never)]
+fn mono<const DIRECT: bool>(
+    mut state: Channel,
+    data: &[u8],
+    out: &mut [f32],
+) {
+    for (&byte, pair) in data.iter().zip(out.as_chunks_mut::<2>().0) {
+        *pair = [
+            state.sample::<DIRECT>(byte >> 4),
+            state.sample::<DIRECT>(byte & 15),
+        ];
+    }
+}
+
+/// Each lane consumes one nibble.
+/// Use the direct predictor only if both
+/// preambles select it.
+/// Mixed predictors keep their independent coefficients.
+#[inline(never)]
+fn stereo<const DIRECT: bool>(
+    mut left: Channel,
+    mut right: Channel,
+    data: &[u8],
+    out: &mut [f32],
+) {
+    for (&byte, pair) in data.iter().zip(out.as_chunks_mut::<2>().0) {
+        *pair = [
+            left.sample::<DIRECT>(byte >> 4),
+            right.sample::<DIRECT>(byte & 15),
+        ];
+    }
+}
+
+/// Keep saturation off the common path through the two dependent predictors.
+/// A value outside the signed 16-bit range must still carry the clipped state forward.
+#[cold]
+#[inline(never)]
+fn clipped(sample: i32) -> i32 {
+    return sample.clamp(i32::from(i16::MIN), i32::from(i16::MAX));
 }
