@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/upstream-fork/conf:build
 # Workspace: writes build outputs into the checkout where people and later tasks read them
 adhoc_tool(
@@ -1685,7 +1683,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_upstream-fork_conf",
     ],
     workdir=".",

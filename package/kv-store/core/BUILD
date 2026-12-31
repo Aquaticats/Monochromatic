@@ -1,12 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-files(
-    name="build_outputs_without_dist_final_node",
-    sources=["dist/**", "!dist/final/node/**"],
-)
-
 # task //package/kv-store/core:build
 # Workspace: writes build outputs into the checkout where people and later tasks read them
 adhoc_tool(
@@ -1228,7 +1222,6 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build.js.node",
-        ":build_outputs_without_dist_final_node",
         "//:workspace_sources_package_kv-store_core",
     ],
     workdir=".",
@@ -1386,7 +1379,6 @@ adhoc_tool(
         "//:gitignore",
         ":_lint_step_0",
         ":build.js.node",
-        ":build_outputs_without_dist_final_node",
         "//:workspace_sources_package_kv-store_core",
     ],
     workdir=".",
@@ -1539,11 +1531,10 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_lint_step_1",
-        ":build_outputs_without_dist_final_node",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_kv-store_core",
     ],
     workdir=".",
@@ -1568,7 +1559,6 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build.js.node",
-        ":build_outputs_without_dist_final_node",
         "//:workspace_sources_package_kv-store_core",
     ],
     workdir=".",
@@ -1746,7 +1736,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_kv-store_core",
     ],
     workdir=".",

@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/hyperscript/core:build
 # Workspace: writes build outputs into the checkout where people and later tasks read them
 adhoc_tool(
@@ -454,11 +452,10 @@ adhoc_tool(
         "//:gitignore",
         ":lint.oxlint",
         ":lint.types",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_hyperscript_core",
     ],
     workdir=".",
@@ -482,7 +479,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_hyperscript_core",
     ],
     workdir=".",
@@ -658,7 +654,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_hyperscript_core",
     ],
     workdir=".",

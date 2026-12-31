@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/mutation-test/cli-unused-export:run
 # Workspace: run tasks execute in the checkout and are never cached
 adhoc_tool(
@@ -1187,11 +1185,10 @@ adhoc_tool(
         "//:gitignore",
         ":lint.types",
         ":lint.oxlint",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_mutation-test_cli-unused-export",
     ],
     workdir=".",
@@ -1215,7 +1212,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_mutation-test_cli-unused-export",
     ],
     workdir=".",
@@ -1829,7 +1825,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_mutation-test_cli-unused-export",
     ],
     workdir=".",

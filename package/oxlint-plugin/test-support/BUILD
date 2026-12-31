@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/oxlint-plugin/test-support:build
 # Workspace: writes build outputs into the checkout where people and later tasks read them
 adhoc_tool(
@@ -1214,7 +1212,7 @@ adhoc_tool(
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint_and_oxlint-plugin_test-support",
+        "//:sandbox_tools",
         "//:workspace_sources_package_oxlint-plugin_test-support",
         "//:external_inputs_package_oxlint-plugin_test-support",
     ],
@@ -1416,7 +1414,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_oxlint-plugin_test-support",
     ],
     workdir=".",

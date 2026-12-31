@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/oxlint-plugin/prefer-readonly-parameter-type:build
 # Workspace: writes build outputs into the checkout where people and later tasks read them
 adhoc_tool(
@@ -1267,11 +1265,10 @@ adhoc_tool(
         "//:gitignore",
         ":lint.oxlint",
         ":lint.types",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_oxlint-plugin_prefer-readonly-parameter-type",
         "//:external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type",
     ],
@@ -1296,7 +1293,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_oxlint-plugin_prefer-readonly-parameter-type",
     ],
     workdir=".",
@@ -1533,7 +1529,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_oxlint-plugin_prefer-readonly-parameter-type",
     ],
     workdir=".",
@@ -2410,7 +2405,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":dist_final_node_after_build",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
@@ -2440,7 +2435,7 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
+        ":dist_final_node_after_build",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
@@ -2470,7 +2465,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
@@ -2481,6 +2475,25 @@ adhoc_tool(
     workdir=".",
     cache_scope="success",
     outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# Hands the built folder to a task that runs in a sandbox, after the build: Pants reads no built file of the checkout.
+adhoc_tool(
+    name="dist_final_node_after_build",
+    runnable="//:node",
+    args=[
+        "--input-type=module-typescript",
+        "-e",
+        "const { cpSync } = await import('node:fs')\ncpSync('package/oxlint-plugin/prefer-readonly-parameter-type/dist/final/node', '{chroot}/package/oxlint-plugin/prefer-readonly-parameter-type/dist/final/node', { recursive: true })",
+    ],
+    execution_dependencies=[":build.js.node"],
+    workdir="/",
+    environment="workspace",
+    cache_scope="session",
+    output_directories=["package/oxlint-plugin/prefer-readonly-parameter-type/dist/final/node"],
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
     log_output=True,

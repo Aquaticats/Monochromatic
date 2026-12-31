@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/pi-plugin/qwen-token-plan-individual:build
 # Workspace: writes build outputs into the checkout where people and later tasks read them
 adhoc_tool(
@@ -1265,12 +1263,11 @@ adhoc_tool(
         "//:gitignore",
         ":lint.types",
         ":lint.oxlint",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
-        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
+        "//:sandbox_tools",
+        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual",
     ],
     workdir=".",
     cache_scope="success",
@@ -1293,8 +1290,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         "//package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate",
-        ":build_outputs",
-        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
+        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual",
     ],
     workdir=".",
     environment="workspace",
@@ -1505,12 +1501,11 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_lint.types_step_0",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
-        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
+        "//:sandbox_tools",
+        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual",
     ],
     workdir=".",
     cache_scope="success",
@@ -1586,7 +1581,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual",
     ],
     workdir=".",
@@ -1804,8 +1798,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         "//package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate",
-        ":build_outputs",
-        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
+        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual",
     ],
     workdir=".",
     environment="workspace",
@@ -2042,7 +2035,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build",
-        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
+        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual",
     ],
     workdir=".",
     environment="workspace",
@@ -2507,7 +2500,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_verify.host_step_0",
-        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
+        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual",
     ],
     workdir=".",
     environment="workspace",
@@ -2724,7 +2717,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_verify.host_step_1",
-        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual_without_generated_agent-harness-shared_qwen-token-plan-individual-listing",
+        "//:workspace_sources_package_pi-plugin_qwen-token-plan-individual",
     ],
     workdir=".",
     environment="workspace",

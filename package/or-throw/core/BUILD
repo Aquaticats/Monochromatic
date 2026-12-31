@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/or-throw/core:build
 # Workspace: writes build outputs into the checkout where people and later tasks read them
 adhoc_tool(
@@ -868,7 +866,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build.js.browser",
-        "//:workspace_sources_package_or-throw_core_without_built_or-throw_core",
+        "//:workspace_sources_package_or-throw_core",
     ],
     workdir=".",
     environment="workspace",
@@ -1017,7 +1015,7 @@ adhoc_tool(
         "//:gitignore",
         ":_lint_step_0",
         ":build.js.browser",
-        "//:workspace_sources_package_or-throw_core_without_built_or-throw_core",
+        "//:workspace_sources_package_or-throw_core",
     ],
     workdir=".",
     environment="workspace",
@@ -1164,8 +1162,8 @@ adhoc_tool(
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
-        "//:workspace_sources_package_or-throw_core_without_built_or-throw_core",
+        "//:sandbox_tools",
+        "//:workspace_sources_package_or-throw_core",
     ],
     workdir=".",
     cache_scope="success",
@@ -1188,7 +1186,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_or-throw_core",
     ],
     workdir=".",
@@ -1353,7 +1350,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndLint.types_step_0",
-        "//:workspace_sources_package_or-throw_core_without_built_or-throw_core",
+        "//:workspace_sources_package_or-throw_core",
     ],
     workdir=".",
     environment="workspace",
@@ -1497,7 +1494,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndLint.types_step_1",
-        "//:workspace_sources_package_or-throw_core_without_built_or-throw_core",
+        "//:workspace_sources_package_or-throw_core",
     ],
     workdir=".",
     environment="workspace",
@@ -1647,7 +1644,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build.js.browser",
-        "//:workspace_sources_package_or-throw_core_without_built_or-throw_core",
+        "//:workspace_sources_package_or-throw_core",
     ],
     workdir=".",
     environment="workspace",
@@ -1817,7 +1814,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build",
-        "//:workspace_sources_package_or-throw_core_without_built_or-throw_core",
+        "//:workspace_sources_package_or-throw_core",
     ],
     workdir=".",
     environment="workspace",
@@ -1982,7 +1979,7 @@ adhoc_tool(
         "//:gitignore",
         ":_buildAndTest_step_0",
         ":build",
-        "//:workspace_sources_package_or-throw_core_without_built_or-throw_core",
+        "//:workspace_sources_package_or-throw_core",
     ],
     workdir=".",
     environment="workspace",
@@ -2126,7 +2123,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndTest_step_1",
-        "//:workspace_sources_package_or-throw_core_without_built_or-throw_core",
+        "//:workspace_sources_package_or-throw_core",
     ],
     workdir=".",
     environment="workspace",

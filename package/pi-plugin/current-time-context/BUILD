@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # dist/final/node as the build left it, for the tasks that run in a sandbox and read it.
 # The process starts after the build has ended and copies it into its own sandbox, which Pants captures.
 # A `files` list in place of this is read while the build beside it rewrites what it lists.
@@ -1031,11 +1029,10 @@ adhoc_tool(
         "//:gitignore",
         ":lint.types",
         ":lint.oxlint",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_pi-plugin_current-time-context",
     ],
     workdir=".",
@@ -1059,7 +1056,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_pi-plugin_current-time-context",
     ],
     workdir=".",
@@ -1592,7 +1588,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_pi-plugin_current-time-context",
     ],
     workdir=".",

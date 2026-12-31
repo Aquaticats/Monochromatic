@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/third-party-notices/core:build
 # Workspace: writes build outputs into the checkout where people and later tasks read them
 adhoc_tool(
@@ -865,11 +863,10 @@ adhoc_tool(
         "//:gitignore",
         ":lint.oxlint",
         ":lint.types",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_third-party-notices_core",
     ],
     workdir=".",
@@ -893,7 +890,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_third-party-notices_core",
     ],
     workdir=".",
@@ -1063,7 +1059,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_third-party-notices_core",
     ],
     workdir=".",
@@ -1228,7 +1223,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndLint.types_step_0",
-        "//:workspace_sources_package_third-party-notices_core_without_built_third-party-notices_core",
+        "//:workspace_sources_package_third-party-notices_core",
     ],
     workdir=".",
     environment="workspace",
@@ -1372,7 +1367,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndLint.types_step_1",
-        "//:workspace_sources_package_third-party-notices_core_without_built_third-party-notices_core",
+        "//:workspace_sources_package_third-party-notices_core",
     ],
     workdir=".",
     environment="workspace",
@@ -1522,7 +1517,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build",
-        "//:workspace_sources_package_third-party-notices_core_without_built_third-party-notices_core",
+        "//:workspace_sources_package_third-party-notices_core",
     ],
     workdir=".",
     environment="workspace",
@@ -1686,7 +1681,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndTest_step_0",
-        "//:workspace_sources_package_third-party-notices_core_without_built_third-party-notices_core",
+        "//:workspace_sources_package_third-party-notices_core",
     ],
     workdir=".",
     environment="workspace",
@@ -1830,7 +1825,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndTest_step_1",
-        "//:workspace_sources_package_third-party-notices_core_without_built_third-party-notices_core",
+        "//:workspace_sources_package_third-party-notices_core",
     ],
     workdir=".",
     environment="workspace",

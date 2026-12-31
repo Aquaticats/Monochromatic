@@ -1,8 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!src/generated/**"])
-files(name="build_outputs", sources=["dist/**"])
-
 # package/agent-harness-shared/neuralwatt-listing/src/generated and dist/final/node as the build left them, for the tasks that run in a sandbox and read them.
 # The process starts after the build has ended and copies them into its own sandbox, which Pants captures.
 # A `files` list in place of this is read while the build beside it rewrites what it lists.
@@ -1338,11 +1336,10 @@ adhoc_tool(
         "//:gitignore",
         ":lint.types",
         ":lint.oxlint",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_pi-plugin_neuralwatt",
     ],
     workdir=".",
@@ -1368,7 +1365,6 @@ adhoc_tool(
         "//:gitignore",
         ":check.pi-default-limits",
         "//package/agent-harness-shared/neuralwatt-listing:check.listing-recording",
-        ":build_outputs",
         "//:workspace_sources_package_pi-plugin_neuralwatt",
     ],
     workdir=".",
@@ -1609,7 +1605,7 @@ adhoc_tool(
         ":_buildAndLint.types_step_0",
         ":check.pi-default-limits",
         "//package/agent-harness-shared/neuralwatt-listing:check.listing-recording",
-        "//:workspace_sources_package_pi-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing",
+        "//:workspace_sources_package_pi-plugin_neuralwatt",
     ],
     workdir=".",
     environment="workspace",
@@ -1827,7 +1823,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_buildAndLint.types_step_1",
-        "//:workspace_sources_package_pi-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing",
+        "//:workspace_sources_package_pi-plugin_neuralwatt",
     ],
     workdir=".",
     environment="workspace",
@@ -2050,7 +2046,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_pi-plugin_neuralwatt",
     ],
     workdir=".",
@@ -2295,7 +2290,7 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":build",
-        "//:workspace_sources_package_pi-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing",
+        "//:workspace_sources_package_pi-plugin_neuralwatt",
     ],
     workdir=".",
     environment="workspace",
@@ -2524,7 +2519,7 @@ adhoc_tool(
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
         "//:sandbox_tools",
-        "//:workspace_sources_package_pi-plugin_neuralwatt_without_generated_agent-harness-shared_neuralwatt-listing",
+        "//:workspace_sources_package_pi-plugin_neuralwatt",
     ],
     workdir=".",
     cache_scope="success",

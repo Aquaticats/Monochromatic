@@ -1,11 +1,6 @@
 # Pants task definitions for this package.
 
 files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!src/generated/**"])
-files(name="build_outputs", sources=["dist/**"])
-
-# The source the build generates, which "sources" leaves out, so check.generated never found the file in its sandbox.
-# A list of its own: a task that also runs the build must not name a list holding what the build writes.
-files(name="generated_source", sources=["src/generated/**"])
 
 # task //package/agent-harness-shared/qwen-token-plan-individual-listing:build
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
@@ -76,25 +71,17 @@ adhoc_tool(
     name="check.generated",
     runnable="//:node",
     args=[
-        "../../monorepo-task/pants-build/src/sandbox-setup.ts",
-        "--",
-        "node",
         "src/generate-pi-owned-facts.ts",
         "--check",
     ],
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
-        ":generated_source",
-        "//:sandbox_deps_manifest",
-        "//:sandbox_setup",
-        "//:sandbox_root_inputs",
-        "//:sandbox_tools",
         "//:workspace_sources_package_agent-harness-shared_qwen-token-plan-individual-listing",
     ],
     workdir=".",
-    cache_scope="success",
+    environment="workspace",
+    cache_scope="session",
     outputs_match_mode="allow_empty",
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
     timeout=900,
@@ -820,11 +807,10 @@ adhoc_tool(
         "//:gitignore",
         ":lint.types",
         ":lint.oxlint",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_agent-harness-shared_qwen-token-plan-individual-listing",
     ],
     workdir=".",
@@ -848,7 +834,6 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         "//package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate",
-        ":build_outputs",
         "//:workspace_sources_package_agent-harness-shared_qwen-token-plan-individual-listing",
     ],
     workdir=".",
@@ -1041,11 +1026,10 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         ":_lint.types_step_0",
-        ":build_outputs",
         "//:sandbox_deps_manifest",
         "//:sandbox_setup",
         "//:sandbox_root_inputs",
-        "//:sandbox_tools_without_built_config_oxlint",
+        "//:sandbox_tools",
         "//:workspace_sources_package_agent-harness-shared_qwen-token-plan-individual-listing",
     ],
     workdir=".",
@@ -1123,7 +1107,6 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         "//package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate",
-        ":build_outputs",
         "//:workspace_sources_package_agent-harness-shared_qwen-token-plan-individual-listing",
     ],
     workdir=".",
@@ -1322,7 +1305,6 @@ adhoc_tool(
         ":sources",
         "//:gitignore",
         "//package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate",
-        ":build_outputs",
         "//:workspace_sources_package_agent-harness-shared_qwen-token-plan-individual-listing",
     ],
     workdir=".",

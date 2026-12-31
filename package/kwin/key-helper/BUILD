@@ -10,8 +10,6 @@ files(
         "!kwin-script/contents/code/main.js",
     ],
 )
-files(name="build_outputs", sources=["dist/**"])
-
 # task //package/kwin/key-helper:build
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
@@ -1536,7 +1534,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_kwin_key-helper",
     ],
     workdir=".",
@@ -1754,7 +1751,6 @@ adhoc_tool(
     execution_dependencies=[
         ":sources",
         "//:gitignore",
-        ":build_outputs",
         "//:workspace_sources_package_kwin_key-helper",
     ],
     workdir=".",
