@@ -41,6 +41,23 @@ const ENVIRONMENT_FILE = join(
   'chromapm.env.json',
 );
 
+/**
+ The id of the plan's Rust entry.
+ */
+const RUST_TOOL = 'rust';
+/**
+ The parts of the plan's Rust toolchain only other packages use: the closure rule's compiler parts and the tools of the
+ coverage runs. They took about 15 of the 59 seconds this install had in run 53001130832.
+ */
+const RUST_COMPONENTS_OF_OTHER_PACKAGES: ReadonlySet<string> = new Set([
+  'llvm-tools',
+  'rustc-dev',
+],);
+/**
+ How the name of an Android target ends. The plan also holds the Windows target of other packages' lints.
+ */
+const ANDROID_TARGET_END = '-linux-android';
+
 //endregion What the checks need
 
 /**
@@ -60,7 +77,65 @@ function recordOf(value: unknown,): Readonly<Record<string, unknown>> {
 }
 
 /**
- The repository's plan with only some of its tools.
+ The texts of a list, or none when the value is no list.
+
+ @param value - the value
+
+ @returns its texts
+
+ @example
+ ```ts
+ textsOf(['clippy', 1]); // ['clippy']
+ ```
+ */
+function textsOf(value: unknown,): readonly string[] {
+  return Array.isArray(value,)
+    ? value.filter(function isText(entry: unknown,): entry is string {
+      return (typeof entry) === 'string';
+    },)
+    : [];
+}
+
+/**
+ The plan's Rust entry with the components and targets the app's checks use.
+
+ @param rust - the entry as the plan holds it
+
+ @returns the entry without the parts only other packages use
+
+ @example
+ ```ts
+ rustOfTheApp({ options: { rustComponents: ['clippy', 'rustc-dev'], rustTargets: ['x86_64-pc-windows-gnu'] } });
+ // { options: { rustComponents: ['clippy'], rustTargets: [] } }
+ ```
+ */
+function rustOfTheApp(rust: unknown,): Readonly<Record<string, unknown>> {
+  /**
+   The entry's fields.
+   */
+  const entry = recordOf(rust,);
+  /**
+   What the entry asks of the toolchain.
+   */
+  const options = recordOf(entry.options,);
+  return {
+    ...entry,
+    options: {
+      ...options,
+      rustComponents: textsOf(options.rustComponents,)
+        .filter(function isUsed(component: string,): boolean {
+          return !RUST_COMPONENTS_OF_OTHER_PACKAGES.has(component,);
+        },),
+      rustTargets: textsOf(options.rustTargets,)
+        .filter(function isAndroid(target: string,): boolean {
+          return target.endsWith(ANDROID_TARGET_END,);
+        },),
+    },
+  };
+}
+
+/**
+ The repository's plan with only some of its tools, and of Rust only what the app's checks use.
 
  @param planText - `chromapm.plan.jsonc` as the repository holds it
 
@@ -110,7 +185,7 @@ export function planOfTools({
       tools: Object.fromEntries(tools.map(function entryOf(tool: string,) {
         return [
           tool,
-          all[tool],
+          tool === RUST_TOOL ? rustOfTheApp(all[tool],) : all[tool],
         ];
       },),),
     },

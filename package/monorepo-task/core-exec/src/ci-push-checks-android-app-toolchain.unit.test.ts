@@ -219,6 +219,37 @@ await describe({
           },
         },),
         it({
+          name: 'asks of Rust only the Android targets, and no component that only other packages use',
+          fn: async () => {
+            /**
+             The Rust entry of the narrowed plan.
+             */
+            const { rust, } = (JSON.parse(planOfTools({
+              planText: await readFile(
+                REPOSITORY_PLAN,
+                'utf8',
+              ),
+              tools: ['rust',],
+            },),) as {
+              readonly tools: {
+                readonly rust: {
+                  readonly bins: readonly string[];
+                  readonly options: {
+                    readonly rustComponents: readonly string[];
+                    readonly rustTargets: readonly string[];
+                  };
+                };
+              };
+            }).tools;
+            expect(rust.options.rustTargets,).toStrictEqual(['aarch64-linux-android', 'x86_64-linux-android',],);
+            expect(rust.options.rustComponents,).toContain('clippy',);
+            expect(rust.options.rustComponents,).toContain('rustfmt',);
+            expect(rust.options.rustComponents,).not.toContain('rustc-dev',);
+            expect(rust.options.rustComponents,).not.toContain('llvm-tools',);
+            expect(rust.bins,).toContain('cargo-clippy',);
+          },
+        },),
+        it({
           name: 'names a wanted tool the plan lacks',
           fn: async () => {
             let caught: unknown;

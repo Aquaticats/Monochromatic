@@ -1407,6 +1407,7 @@ await describe({
               'bounded=false',
               'checks-run=build-consumer-core',
               'checks-failed=semantic-bridge-macos',
+              'quick-runs=false',
               'check-build-consumer-core-runs=true',
               `check-build-consumer-core-since=${RECORDED}`,
               'check-build-consumer-core-record=on-success',
@@ -1423,6 +1424,37 @@ await describe({
             expect(lines.some(function holdsNewline(line: string,): boolean {
               return line.includes('\n',);
             },),).toBe(false,);
+          },
+        },),
+        it({
+          name: 'says that the quick job has work only when one of its own checks runs',
+          fn: async () => {
+            for (const run of [true, false,]) {
+              expect(outputLinesOf({
+                event: 'workflow_dispatch',
+                headCommit: HEAD,
+                decisions: [
+                  {
+                    id: 'lint',
+                    run,
+                    start: RECORDED,
+                    reason: 'named by hand',
+                    record: 'never',
+                    fail: false,
+                  },
+                  {
+                    id: 'rust-tests',
+                    run: true,
+                    start: RECORDED,
+                    reason: 'named by hand',
+                    record: 'never',
+                    fail: false,
+                  },
+                ],
+                recordsDetail: '',
+                bounded: false,
+              },),).toContain(`quick-runs=${String(run,)}`,);
+            }
           },
         },),
       ],

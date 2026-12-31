@@ -407,6 +407,13 @@ and these jobs download everything fresh.
 How it works stands in [CI caching policy](ci-caching.md),
 under "The stored copy of the repository".
 
+## Small easy wins count
+
+On 2026-12-31 the owner was told that one repair saves only about 6 seconds in each job,
+and answered:
+
+> No small easy win is too small to get.
+
 ## Nothing is measured when the answer changes nothing
 
 > Why would you waste time and compute for a long measure for stuff we're going to get rid of anyway?
