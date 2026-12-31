@@ -83,7 +83,10 @@ fn assert_bar_pixels_near_end(
     let right = (touch.0 + touch.2).floor() as usize;
     let top = track.1.ceil() as usize;
     let bottom = (track.1 + track.3).floor() as usize;
-    assert!(left < right, "there is room beyond the handle: {left}..{right}");
+    assert!(
+        left < right,
+        "there is room beyond the handle: {left}..{right}"
+    );
     for y in top..bottom {
         for x in left..right {
             assert_same_pixel(
@@ -125,7 +128,8 @@ fn assert_inner_corner_is_rounded(
 }
 
 #[test]
-fn the_drawn_seek_bar_near_its_end_has_no_loose_dot_or_square_rest_and_rounds_the_ends_by_the_handle() {
+fn the_drawn_seek_bar_near_its_end_has_no_loose_dot_or_square_rest_and_rounds_the_ends_by_the_handle()
+ {
     let rendered = Rendered::new(443, 900);
     let app = &rendered.app;
     let theme = app.global::<crate::Theme>();
@@ -153,8 +157,8 @@ fn the_drawn_seek_bar_near_its_end_has_no_loose_dot_or_square_rest_and_rounds_th
     let narrow_unfilled = threshold / 2.0;
     let target_unfilled_x = slider_end - narrow_unfilled;
     let target_thumb_center = target_unfilled_x - gap - thumb_width / 2.0;
-    let fraction = (target_thumb_center - (slider_start + thumb_width / 2.0))
-        / (slider_width - thumb_width);
+    let fraction =
+        (target_thumb_center - (slider_start + thumb_width / 2.0)) / (slider_width - thumb_width);
     let position = f64::from(fraction * 200.0);
     crate::ui_screen::apply_update(app, &Update::Position(position));
     settle();
@@ -164,9 +168,7 @@ fn the_drawn_seek_bar_near_its_end_has_no_loose_dot_or_square_rest_and_rounds_th
     // The unfilled piece runs from the filled piece's right edge across the handle and its two
     // gaps to the track's end, so its width follows from their drawn boxes even when it is hidden.
     let gap_and_half_thumb = gap + thumb_width / 2.0;
-    let remaining = slider_end
-        - (near_end_filled.0 + near_end_filled.2)
-        - 2.0 * gap_and_half_thumb;
+    let remaining = slider_end - (near_end_filled.0 + near_end_filled.2) - 2.0 * gap_and_half_thumb;
     assert!(
         remaining > 0.5 && remaining <= threshold,
         "the chosen position leaves {remaining:.2} px unfilled, inside the hidden width up to {threshold}"
