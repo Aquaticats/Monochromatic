@@ -2555,10 +2555,11 @@ A result that is not the playing track is flat on the canvas.
 The playing track carries the song list's mark (D36,
 D115):
 its rounded shape takes the `current-row` fill,
-a 4 px bar in the `primary` role stands on its left edge,
+clips a 4 px bar in the `primary` role to its left edge,
 and its title is bold.
 Its rounded shape (radius 21.3 px) starts 8 px before the content and ends 8 px after the end inset,
-and bounds the fill,
+and bounds and clips the fill,
+the bar,
 the hover and pressed layer,
 the keyboard ring pair and the pointer target.
 The glyph sits in a 40 px `secondary-container` circle in the 48 px slot,

@@ -264,15 +264,16 @@ export component SearchPage inherits Rectangle {
 
                     // A row that is not the playing track is flat on the canvas; the playing track carries the track list's soft
                     // fill (D36). Its rounded shape starts one margin before the content and ends one margin after the end inset,
-                    // and it bounds the fill, the hover and pressed layer, the keyboard ring and the pointer target (D126). The
-                    // page's right edge is the window's edge on the folded layout and the pane's edge on the unfolded one, and the
-                    // scrollbar's 4 px track starts where the shape ends.
+                    // and it bounds the fill, the bar, the hover and pressed layer, the keyboard ring and the pointer target
+                    // (D126); its corners cut every one of them. The page's right edge is the window's edge on the folded layout
+                    // and the pane's edge on the unfolded one, and the scrollbar's 4 px track starts where the shape ends.
                     result-shape := Rectangle {
                         x: root.content-start-x - root.row-shape-margin;
                         y: 0px;
                         width: parent.width - self.x - root.end-inset + root.row-shape-margin;
                         height: parent.height;
                         border-radius: root.row-radius;
+                        clip: true;
                         background: row.current ? Theme.current-row : transparent;
 
                         // Hover and pressed layer, rounded like the shape so it never leaves it.
@@ -310,19 +311,19 @@ export component SearchPage inherits Rectangle {
                             accessible-action-default => { root.open(row.index); }
                             clicked => { root.open(row.index); }
                         }
-                    }
 
-                    // Playing-track marker (D36, D115, VD6): a 4 px bar in the primary role on the row's left edge, inside the text
-                    // inset so it takes no title width. The bold title and the soft row fill are the other two channels, but bold
-                    // shows only in the scripts whose font has a bold face and the fill is faint on black, so a title in kana,
-                    // Hangul or Han would otherwise read as nearly plain. Position and color do not depend on the script of the title.
-                    // The bar sits on the page's left edge, as on a track-list row, so it stays outside the rounded shape.
-                    if row.current : current-bar := Rectangle {
-                        x: 0px;
-                        y: 0px;
-                        width: 4px;
-                        height: parent.height;
-                        background: Theme.primary;
+                        // Playing-track marker (D36, D115, VD6): a 4 px bar in the primary role on the row's left edge, inside the text
+                        // inset so it takes no title width. The bold title and the soft row fill are the other two channels, but bold
+                        // shows only in the scripts whose font has a bold face and the fill is faint on black, so a title in kana,
+                        // Hangul or Han would otherwise read as nearly plain. Position and color do not depend on the script of the title.
+                        // The bar stands at the left edge of the rounded shape, so the shape's corners cut it like the fill.
+                        if row.current : current-bar := Rectangle {
+                            x: 0px;
+                            y: 0px;
+                            width: 4px;
+                            height: parent.height;
+                            background: Theme.primary;
+                        }
                     }
 
                     // Filled circle in the 48 px slot, centered on the same axis as the Back arrow (D58, D126).
