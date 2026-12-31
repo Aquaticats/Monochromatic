@@ -688,7 +688,7 @@ fn fresh_parent(root_name: &str) -> PathBuf {
             // const candidateRoot = join(cargoParent, rootName);
             // ```
             let candidate_root: PathBuf = cargo_parent.join(root_name);
-            if !runtime_folder_fits(candidate_root.as_path()) {
+            if runtime_folder_fits(candidate_root.as_path()) {
                 return cargo_parent;
             }
         }
@@ -895,9 +895,6 @@ fn make_fresh_folders(root: &Path) -> bool {
     // for (const folderName of FRESH_FOLDER_NAMES) { ... }
     // ```
     for folder_name in FRESH_FOLDER_NAMES {
-        if folder_name == "config" || folder_name == "tmp" {
-            continue;
-        }
         // What: `root.join(folder_name)` is the folder inside the fresh root.
         // Why:  the folder sits under the one root the exit hook removes.
         //
@@ -1113,7 +1110,9 @@ extern "C" fn isolate_environment() {
     // ```ts
     // if (isListRun()) return;
     // ```
-    // Red batch 2: the --list guard return is removed.
+    if is_list_run() {
+        return;
+    }
     // What: `env::home_dir()` answers the real home this process inherited before any isolation.
     // Why:  `CARGO_HOME` and `RUSTUP_HOME`, and `real_home_path`, need the real home.
     //
@@ -1191,7 +1190,7 @@ extern "C" fn isolate_environment() {
         // ```ts
         // process.once('exit', removeFreshFolder);
         // ```
-        let _registered: i32 = 0;
+        let _registered: i32 = atexit(remove_fresh_folder);
         // What: `env::set_var(GUARD_VARIABLE, real_home)` marks children already isolated and keeps the real home path.
         // Why:  a child test binary inherits this and makes no second home.
         //
@@ -1251,9 +1250,7 @@ extern "C" fn isolate_environment() {
             // ```ts
             // if (current === undefined || current === '') { ... }
             // ```
-            if variable == "CARGO_HOME"
-                || (current.is_none_or(is_empty_os_string) && variable != "RUSTUP_HOME")
-            {
+            if current.is_none_or(is_empty_os_string) {
                 // What: `real_home.join(folder_name)` is `.cargo` or `.rustup` under the real home.
                 // Why:  filling an unset tool variable keeps the real registry and toolchain reachable.
                 //
