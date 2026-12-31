@@ -284,6 +284,11 @@ const SHORT_WALL_SECONDS = 1;
 const IDLE_SECONDS = 0.2;
 /** Seconds of idle wait in tests that end the run with the stop file. */
 const LONG_IDLE_SECONDS = 60;
+/**
+ Seconds of idle wait in a test whose message has to reach a settled run that then ends by itself: long enough for the
+ message on a slow machine, and short enough that the other tests of this file still end after it.
+ */
+const MESSAGE_IDLE_SECONDS = 10;
 /** Turns allowed, below the stand-in's many-turns scenario and above every other. */
 const TURN_CAP = 3;
 /**
@@ -2538,8 +2543,8 @@ await describe({
       fn: async () => {
         const run = await runDriver({
           scenario: 'spent-retries-then-inbox',
-          // The run ends at the settle of the reply the message's run gave, so no fixed idle window is waited out.
-          idleSeconds: 0,
+          // The message has to arrive in this time, and the run ends this long after the reply it brought.
+          idleSeconds: MESSAGE_IDLE_SECONDS,
           turnCap: TURN_CAP_ABOVE_RETRIES,
           extraOptions: [
             '--retry-cap=1',
