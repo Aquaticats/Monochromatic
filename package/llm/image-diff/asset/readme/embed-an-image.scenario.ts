@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Startup of the invented home's `.bashrc`, which writes the invented images,
  makes fresh placeholder keys, starts the labelled local stand-in service and
  routes the two paid API hosts to it before the first prompt.
@@ -60,8 +55,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -74,8 +68,7 @@ const scenario: Scenario = {
       label: 'photo image file',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the input image',
       readingPauseMs: 600,
     },
@@ -84,8 +77,7 @@ const scenario: Scenario = {
       text: 'image-diff embed --provider voyage photo.png > result.json',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the embedding wrote its result',
     },
     {
@@ -98,8 +90,7 @@ const scenario: Scenario = {
       label: 'dimensions of the embedding',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the embedding fields',
     },
     {
@@ -112,8 +103,7 @@ const scenario: Scenario = {
       label: 'stand-in answer line',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the stand-in answer',
       readingPauseMs: 1_500,
     },

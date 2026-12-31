@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented user id with no app slice.
  */
 const MISSING_USER_ID = '424242';
@@ -30,8 +25,7 @@ const scenario: Scenario = {
   rows: 8,
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -39,8 +33,7 @@ const scenario: Scenario = {
       text: `wg-quicker-exempt list-targets ${MISSING_USER_ID}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the missing app slice',
     },
     {
@@ -48,14 +41,17 @@ const scenario: Scenario = {
       text: 'wg-quicker-exempt attach 100 /sys/fs/cgroup',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the refused attach',
       readingPauseMs: 1_500,
     },
     {
       kind: 'type',
       text: 'exit',
+      inShell: {
+        // Plain `exit` ends PowerShell with 0 whatever the last command returned.
+        pwsh: 'exit $LASTEXITCODE',
+      },
     },
     {
       kind: 'waitForExit',

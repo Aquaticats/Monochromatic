@@ -35,9 +35,9 @@ import {
 } from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
-  CLI_PATH,
   createSandbox,
   type CliResult,
+  MVM_UNDER_TEST,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import { releaseStandIns, } from '../../fixture.stand-in-hold.ts';
@@ -242,9 +242,9 @@ async function startRunCommit(
    The built command leading its own process group.
    */
   const child = startProcess(
-    process.execPath,
+    MVM_UNDER_TEST.program,
     [
-      CLI_PATH,
+      ...MVM_UNDER_TEST.words,
       '--backend',
       'aws',
       ...args,

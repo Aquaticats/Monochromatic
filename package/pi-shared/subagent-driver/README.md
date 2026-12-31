@@ -28,14 +28,52 @@ no model is called and no key is used.
 
 Start a run in a capped unit and watch it end:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/start-a-run.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/start-a-run-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/start-a-run-still-light.svg">
-<img src="asset/readme/start-a-run-animated-light.svg" width="1024" height="596" alt="Terminal recording: start-pi-run-in-a-worktree shows prompt.md and README.md, starts a run with a stand-in systemd-run and Pi, removes the scratch folder, and shows summary.json fields.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/start-a-run-in-zsh-still-light.svg">
+<img src="asset/readme/start-a-run-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: start-pi-run-in-a-worktree shows prompt.md and README.md, starts a run with a stand-in systemd-run and Pi, removes the scratch folder, and shows summary.json fields.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/start-a-run-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/start-a-run-in-bash-still-light.svg">
+<img src="asset/readme/start-a-run-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: start-pi-run-in-a-worktree shows prompt.md and README.md, starts a run with a stand-in systemd-run and Pi, removes the scratch folder, and shows summary.json fields.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/start-a-run-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/start-a-run-in-fish-still-light.svg">
+<img src="asset/readme/start-a-run-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: start-pi-run-in-a-worktree shows prompt.md and README.md, starts a run with a stand-in systemd-run and Pi, removes the scratch folder, and shows summary.json fields.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/start-a-run-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/start-a-run-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/start-a-run-in-pwsh-still-light.svg">
+<img src="asset/readme/start-a-run-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: start-pi-run-in-a-worktree shows prompt.md and README.md, starts a run with a stand-in systemd-run and Pi, removes the scratch folder, and shows summary.json fields.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -50,28 +88,104 @@ and the last field is that answer.
 
 See which running runs are past a limit their finished runs set:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/report-an-overdue-run.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/report-an-overdue-run-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-an-overdue-run-still-light.svg">
-<img src="asset/readme/report-an-overdue-run-animated-light.svg" width="1024" height="596" alt="Terminal recording: watch-overdue-pi-runs shows a running feed, two finished run summaries and their feeds, then reports the open call and the run past their limits.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-an-overdue-run-in-zsh-still-light.svg">
+<img src="asset/readme/report-an-overdue-run-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: watch-overdue-pi-runs shows a running feed, two finished run summaries and their feeds, then reports the open call and the run past their limits.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/report-an-overdue-run-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-an-overdue-run-in-bash-still-light.svg">
+<img src="asset/readme/report-an-overdue-run-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: watch-overdue-pi-runs shows a running feed, two finished run summaries and their feeds, then reports the open call and the run past their limits.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/report-an-overdue-run-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-an-overdue-run-in-fish-still-light.svg">
+<img src="asset/readme/report-an-overdue-run-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: watch-overdue-pi-runs shows a running feed, two finished run summaries and their feeds, then reports the open call and the run past their limits.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/report-an-overdue-run-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/report-an-overdue-run-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/report-an-overdue-run-in-pwsh-still-light.svg">
+<img src="asset/readme/report-an-overdue-run-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: watch-overdue-pi-runs shows a running feed, two finished run summaries and their feeds, then reports the open call and the run past their limits.">
+</picture>
+</a>
+
+</details>
 
 The limits come from the finished runs' `summary.json` files and the finished calls in their `feed.jsonl` files;
 `--once` looks once and prints the findings.
 
 Inspect one running run:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/check-in-on-a-run.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/check-in-on-a-run-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-in-on-a-run-still-light.svg">
-<img src="asset/readme/check-in-on-a-run-animated-light.svg" width="1024" height="552" alt="Terminal recording: check-in-on-pi-runs shows a running feed, then describes the unit, its open bash call, and the three processes under the agent.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-in-on-a-run-in-zsh-still-light.svg">
+<img src="asset/readme/check-in-on-a-run-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: check-in-on-pi-runs shows a running feed, then describes the unit, its open bash call, and the three processes under the agent.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/check-in-on-a-run-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-in-on-a-run-in-bash-still-light.svg">
+<img src="asset/readme/check-in-on-a-run-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: check-in-on-pi-runs shows a running feed, then describes the unit, its open bash call, and the three processes under the agent.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/check-in-on-a-run-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-in-on-a-run-in-fish-still-light.svg">
+<img src="asset/readme/check-in-on-a-run-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: check-in-on-pi-runs shows a running feed, then describes the unit, its open bash call, and the three processes under the agent.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/pi-shared/subagent-driver/asset/readme/check-in-on-a-run-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-in-on-a-run-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-in-on-a-run-in-pwsh-still-light.svg">
+<img src="asset/readme/check-in-on-a-run-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: check-in-on-pi-runs shows a running feed, then describes the unit, its open bash call, and the three processes under the agent.">
+</picture>
+</a>
+
+</details>
 
 Four more commands start those runs:
 `start-pi-run-when-a-pool-has-room` counts the provider pools,
