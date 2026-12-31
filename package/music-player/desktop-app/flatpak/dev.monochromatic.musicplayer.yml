@@ -82,8 +82,8 @@ modules:
       # The committed sources of the player and of the crates it builds from this repository.
       - type: dir
         path: ../target/flatpak/source
-      # One entry for each crate of Cargo.lock: crates.io archives with checksums, the Symphonia fork's locked git
-      # revision copied into cargo/vendor, and Cargo's source replacement for it.
+      # The builder verifies the crates.io archives against Cargo.lock and sets up Cargo's offline source directory.
+      # The commit archive already includes path dependencies and their local decoder sources.
       - ../target/flatpak/cargo-sources.json
       # Without this the player reaches no session bus on a system with xdg-dbus-proxy before 0.1.6 (Ubuntu 24.04):
       # no keyring, no notifications, no taskbar progress. The folder of zbus carries its version, so the patch goes into

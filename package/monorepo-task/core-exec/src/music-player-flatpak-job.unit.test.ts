@@ -51,6 +51,20 @@ const REPOSITORY = join(import.meta.dirname, '..', '..', '..', '..',);
 const APP = 'package/music-player/desktop-app';
 
 /**
+ Load the same release script that Node runs on the checkout.
+
+ @returns the offline manifest generator
+ */
+async function loadCargoSources(): Promise<(lockText: string,) => readonly object[]> {
+  const module = await import(
+    new URL('../../../music-player/desktop-app/bin/build-flatpak-from-the-commit.ts', import.meta.url,).href,
+  ) as {
+    readonly cargoSourcesFromLock: (lockText: string,) => readonly object[];
+  };
+  return module.cargoSourcesFromLock;
+}
+
+/**
  The application ID.
  */
 const ID = 'dev.monochromatic.musicplayer';
@@ -68,7 +82,7 @@ const THEME_FIXTURE = 'package/music-player/android-app/app/src/test/resources/t
 /**
  Notices naming the crates the check looks for.
  */
-const NOTICES = 'slint 1.0.0\nsymphonia 1.0.0\ntwox-hash 1.0.0\naes-gcm 1.0.0\nicu_collator 1.0.0\n';
+const NOTICES = 'slint 1.0.0\nopus1 1.0.0\noxideav-opus 1.0.0\nrusty_vorbis 1.0.0\ntwox-hash 1.0.0\naes-gcm 1.0.0\nicu_collator 1.0.0\n';
 
 /**
  How long the program may wait for a stand-in, in milliseconds: they answer at once, so a case that waits this long is
@@ -571,79 +585,81 @@ await describe({
 
     //endregion Starting the built bundle
 
+    //region Offline Cargo sources
+
     it({
-      name: 'vendors the Symphonia fork from a scratch project that is its own workspace root',
-      fn: async function gitManifestsProject() {
-        await using fixture = await createStepFixture();
-        const work = join(
-          fixture.checkout,
-          'package/music-player/desktop-app/target/flatpak',
-        );
-        await mkdir(work, { recursive: true, },);
-        const rev = 'a'.repeat(40,);
-        const crateName = 'symphonia';
-        const crateVersion = '0.6.1';
-        const lockText = `[[package]]\nname = "${crateName}"\nversion = "${crateVersion}"\nsource = "git+https://github.com/Aquaticat/Symphonia?rev=${rev}#${rev}"\n`;
-        await fixture.writeProgram({
-          name: 'cargo',
-          source: `
-const fs = require('node:fs');
-const path = require('node:path');
-const args = process.argv.slice(2);
-const manifestPath = args[args.indexOf('--manifest-path') + 1];
-const vendor = args[args.indexOf('--versioned-dirs') + 1];
-const manifest = fs.readFileSync(manifestPath, 'utf8');
-fs.writeFileSync(path.join(process.env.RECORD, 'cargo-manifest.txt'), manifest);
-if (!manifest.includes('[workspace]')) {
-  console.error("error: current package believes it's in a workspace when it's not");
-  process.exit(101);
-}
-const crate = path.join(vendor, '${crateName}-${crateVersion}');
-fs.mkdirSync(crate, { recursive: true });
-fs.writeFileSync(path.join(crate, 'Cargo.toml'), '[package]\\nname = "${crateName}"\\nversion = "${crateVersion}"\\n');
-`,
-        },);
-        const run = await fixture.run({
-          command: [
-            process.execPath,
-            '--input-type=module-typescript',
-            '-e',
-            `const { pathToFileURL } = await import('node:url');
-const { cargoSourcesFromLock } = await import(pathToFileURL(process.env.BUILD_SCRIPT).href);
-console.log(JSON.stringify(cargoSourcesFromLock({ lockText: process.env.LOCK_TEXT, work: process.env.WORK })));`,
-          ],
-          env: {
-            BUILD_SCRIPT: join(
-              REPOSITORY,
-              'package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts',
-            ),
-            LOCK_TEXT: lockText,
-            WORK: work,
-            RECORD: fixture.records,
+      name: 'vendors checksummed crates.io archives and leaves path decoders in the commit archive',
+      fn: async function offlineSources() {
+        const cargoSourcesFromLock = await loadCargoSources();
+        const checksum = 'a'.repeat(64,);
+        const lock = [
+          '[[package]]',
+          'name = "rusty-aac-decoder"',
+          'version = "1.0.0"',
+          '[[package]]',
+          'name = "rusty-mp3-decoder"',
+          'version = "1.0.0"',
+          '[[package]]',
+          'name = "opus1"',
+          'version = "1.0.0"',
+          'source = "registry+https://github.com/rust-lang/crates.io-index"',
+          `checksum = "${checksum}"`,
+        ].join('\n',);
+        const dest = 'cargo/vendor/opus1-1.0.0';
+        expect(cargoSourcesFromLock(lock,),).toEqual([
+          {
+            type: 'archive',
+            'archive-type': 'tar-gzip',
+            url: 'https://static.crates.io/crates/opus1/opus1-1.0.0.crate',
+            sha256: checksum,
+            dest,
           },
-        },);
-        expect(run.status,).toBe(0,);
-        expect(await readFile(
-          join(fixture.records, 'cargo-manifest.txt',),
-          'utf8',
-        ),).toContain('[workspace]',);
-        const sources = JSON.parse(run.stdout,) as readonly {
-          readonly type?: string;
-          readonly commit?: string;
-          readonly contents?: string;
-          readonly dest?: string;
-        }[];
-        const hasGit = sources.some(function isGit(source,) {
-          return (source.type === 'git') && (source.commit === rev);
-        },);
-        expect(hasGit,).toBe(true,);
-        const hasInline = sources.some(function isInline(source,) {
-          return (source.type === 'inline') && (source.dest === `cargo/vendor/${crateName}-${crateVersion}`)
-            && (source.contents?.includes(`name = "${crateName}"`) === true);
-        },);
-        expect(hasInline,).toBe(true,);
+          {
+            type: 'inline',
+            contents: JSON.stringify({ package: checksum, files: {}, },),
+            dest,
+            'dest-filename': '.cargo-checksum.json',
+          },
+          {
+            type: 'inline',
+            contents: [
+              '[source.crates-io]',
+              'replace-with = "vendored-sources"',
+              '[source.vendored-sources]',
+              'directory = "/run/build/music-player/cargo/vendor"',
+              '',
+            ].join('\n',),
+            dest: 'cargo',
+            'dest-filename': 'config.toml',
+          },
+        ],);
       },
     },),
+    it({
+      name: 'rejects even the formerly allowed pinned Git source and gives the offline alternatives',
+      fn: async function gitDependency() {
+        const cargoSourcesFromLock = await loadCargoSources();
+        const revision = 'a'.repeat(40,);
+        const source = `git+https://github.com/Aquaticat/Symphonia?rev=${revision}#${revision}`;
+        const lock = `[[package]]\nname = "decoder"\nversion = "1.0.0"\nsource = "${source}"\n`;
+        expect(function unsupported() {
+          cargoSourcesFromLock(lock,);
+        },).toThrow(`Cargo.lock takes decoder 1.0.0 from ${source}. For the offline Flatpak build, use a local path or a checksummed crates.io release.`,);
+      },
+    },),
+    it({
+      name: 'identifies a crates.io release with no checksum before downloading it',
+      fn: async function missingChecksum() {
+        const cargoSourcesFromLock = await loadCargoSources();
+        const lock = '[[package]]\nname = "opus1"\nversion = "1.0.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n';
+        expect(function incomplete() {
+          cargoSourcesFromLock(lock,);
+        },).toThrow('Cargo.lock has no crates.io checksum for opus1 1.0.0.',);
+      },
+    },),
+
+    //endregion Offline Cargo sources
+
     it({
       name: 'writes the MetaInfo release version with a tilde for an alpha, and the whole version for the release tag',
       fn: async function metaInfoAlpha() {

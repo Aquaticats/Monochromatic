@@ -5987,7 +5987,7 @@ adhoc_tool(
     log_output=True,
 )
 
-# Type-check the notice generator used by both products. This Rust crate has no tsconfig.
+# Check the Flatpak archive builder and the shared notice generator. This Rust crate has no tsconfig.
 adhoc_tool(
     name="lint.types",
     runnable="//:node",
@@ -6002,6 +6002,7 @@ adhoc_tool(
         "esnext",
         "--types",
         "node",
+        "bin/build-flatpak-from-the-commit.ts",
         "bin/third-party-notices.ts",
     ],
     execution_dependencies=[":sources", "//:gitignore"],
