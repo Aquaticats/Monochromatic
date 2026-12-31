@@ -70,7 +70,11 @@ impl SeeksByFrame for Previous {
                 track_id: self.id,
             },
         )?;
-        return Ok(frames_from_ticks(self.clock, self.rate, landed.actual_ts.get()));
+        return Ok(frames_from_ticks(
+            self.clock,
+            self.rate,
+            landed.actual_ts.get(),
+        ));
     }
 }
 
@@ -82,8 +86,14 @@ impl Previous {
         let reader = symphonia::default::get_probe()
             .probe(&Hint::new(), media, Default::default(), Default::default())
             .expect("reference Ogg");
-        let track = reader.first_track_known_codec(TrackType::Audio).expect("audio");
-        let params = track.codec_params.as_ref().and_then(|p| return p.audio()).expect("Vorbis");
+        let track = reader
+            .first_track_known_codec(TrackType::Audio)
+            .expect("audio");
+        let params = track
+            .codec_params
+            .as_ref()
+            .and_then(|p| return p.audio())
+            .expect("Vorbis");
         let decoder = symphonia::default::get_codecs()
             .make_audio_decoder(params, &AudioDecoderOptions::default())
             .expect("reference decoder");
@@ -107,7 +117,10 @@ impl Previous {
     }
 
     /// Seek through the first audible packet at the requested relative position.
-    pub(super) fn at(&mut self, frame: usize) -> Vec<f32> {
+    pub(super) fn at(
+        &mut self,
+        frame: usize,
+    ) -> Vec<f32> {
         let target = frame as i64;
         seek_to_before_the_place(target, self.rate, self.lowest, self.highest, self)
             .expect("reference seek");
@@ -118,7 +131,9 @@ impl Previous {
                 continue;
             }
             let mut output = Vec::<f32>::new();
-            self.decoder.decode(&packet).expect("reference audio")
+            self.decoder
+                .decode(&packet)
+                .expect("reference audio")
                 .copy_to_vec_interleaved(&mut output);
             let from = packet.pts.get() + packet.trim_start.get() as i64;
             let start = frames_from_ticks(self.clock, self.rate, from);

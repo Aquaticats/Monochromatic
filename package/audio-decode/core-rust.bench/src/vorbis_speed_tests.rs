@@ -38,7 +38,8 @@ type Candidate = Track<Cursor<&'static [u8]>>;
 
 /// A complete track must be claimed by the in-process Vorbis decoder.
 fn open(data: &'static [u8]) -> Box<Candidate> {
-    let Opened::Ready(reader) = Opened::open(Cursor::new(data), Access::Complete).expect("probe") else {
+    let Opened::Ready(reader) = Opened::open(Cursor::new(data), Access::Complete).expect("probe")
+    else {
         panic!("Vorbis fallback instead of the candidate");
     };
     assert!(matches!(*reader, Track::OggVorbis(_)));
@@ -70,7 +71,9 @@ fn jump(
     reader: &mut Candidate,
     target: usize,
 ) -> Vec<f32> {
-    reader.seek_seconds(target as f64 / f64::from(reader.rate())).expect("jump");
+    reader
+        .seek_seconds(target as f64 / f64::from(reader.rate()))
+        .expect("jump");
     return reader.next_chunk().expect("first samples after jump");
 }
 
@@ -106,7 +109,10 @@ struct Batch {
 }
 
 impl TakeATurn for Batch {
-    fn take_a_turn(&mut self, arm: usize) -> Vec<Duration> {
+    fn take_a_turn(
+        &mut self,
+        arm: usize,
+    ) -> Vec<Duration> {
         let candidate = arm == CANDIDATE;
         let start = Instant::now();
         for _ in 0..self.passes {
@@ -136,7 +142,10 @@ impl TakeATurn for Batch {
 
 /// The two implementations use independent float transforms.
 /// Apply the same signed 16-bit step bound as the other lossy codec comparisons.
-fn compare_pcm(old: &[f32], new: &[f32]) -> f32 {
+fn compare_pcm(
+    old: &[f32],
+    new: &[f32],
+) -> f32 {
     assert!(!old.is_empty());
     assert_eq!(old.len(), new.len());
     let mut largest = 0.0_f32;
@@ -199,7 +208,10 @@ fn exercise(
     let mut player = open(bytes);
     let width = usize::from(player.channels());
     let frames = candidate.len() / width;
-    assert_eq!(player.duration_secs(), frames as f64 / f64::from(player.rate()));
+    assert_eq!(
+        player.duration_secs(),
+        frames as f64 / f64::from(player.rate())
+    );
     let first = shared(bytes, true);
     compare_pcm(&previous_player::decode(bytes, true), &first);
     let jumps = targets(frames);
