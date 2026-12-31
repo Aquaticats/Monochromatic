@@ -461,9 +461,9 @@ pub(crate) fn headers<R: Read>(
                 if !partial.is_empty() || complete.len() != 0 {
                     return Err(invalid("Ogg FLAC audio must start on a new page"));
                 }
-                let packet = match comment {
+                let comment_header = match comment {
                     // A present Vorbis comment block is returned unchanged.
-                    Some(packet) => packet,
+                    Some(block) => block,
                     // No comment block leaves a four-byte empty Vorbis comment header.
                     None => {
                         let mut empty = Vec::new();
@@ -471,7 +471,7 @@ pub(crate) fn headers<R: Read>(
                         empty
                     }
                 };
-                return Ok((info, packet));
+                return Ok((info, comment_header));
             }
         }
     }
