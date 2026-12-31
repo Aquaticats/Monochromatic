@@ -3,20 +3,17 @@
 //! stored under `<data home>/monochromatic-dev/chromapm/fetches/`:
 //! the tools it covers,
 //! each tool's state and failure cause,
-//! the worker process number and the retry time after a failure.
+//! and the worker process number.
 //! Why:
 //! The synchronous face of `install --background` only writes the record and starts its worker,
 //! and `fetch status`,
 //! `install` and `list` read the same file,
 //! so the format and the path live in one module.
-//! The retry delay starts at 30 seconds and is capped at one hour
-//! (`doc/planning/the-git-wrapper-knows-only-chromapm.md`,
-//! "The install command").
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! export type FetchState = 'waiting' | 'downloading' | 'done' | 'failed';
-//! export type FetchRecord = { folder: string; lockDigest: string; tools: FetchTool[]; workerPid: number; attempts: number; nextAttemptUnixSeconds: number };
+//! export type FetchRecord = { folder: string; global: boolean; tools: FetchTool[]; workerPid: number };
 //! export function fetchRecordPath(scope: Scope, lockDigest: string): string;
 //! ```
 
@@ -27,12 +24,6 @@ use std::fs;
 use std::path::{
     Path,
     PathBuf,
-};
-/// Imports `SystemTime` and `UNIX_EPOCH` from `std::time`,
-/// for the retry time measured in seconds.
-use std::time::{
-    SystemTime,
-    UNIX_EPOCH,
 };
 
 /// Imports `Deserialize` and `Serialize` from `serde`,
@@ -53,15 +44,6 @@ use super::util::write_atomically;
 
 /// The folder under the tool state directory that holds the records.
 pub const FETCH_RECORDS_FOLDER: &str = "fetches";
-
-/// The first wait before a failed fetch is tried again,
-/// in seconds,
-/// from the plan's install command section.
-pub const FIRST_RETRY_DELAY_SECONDS: u64 = 30;
-
-/// The longest wait before a failed fetch is tried again,
-/// in seconds.
-pub const LONGEST_RETRY_DELAY_SECONDS: u64 = 3600;
 
 /// What:
 /// The state of one tool in a fetch record.
@@ -128,7 +110,7 @@ pub struct FetchTool {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FetchRecord = { folder: string; lockDigest: string; tools: FetchTool[]; workerPid: number; attempts: number; nextAttemptUnixSeconds: number };
+/// type FetchRecord = { folder: string; global: boolean; tools: FetchTool[]; workerPid: number };
 /// ```
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct FetchRecord {
@@ -136,19 +118,11 @@ pub struct FetchRecord {
     pub folder: String,
     /// Whether the record belongs to the machine-global scope.
     pub global: bool,
-    /// The lock digest the record belongs to.
-    pub lock_digest: String,
     /// The tools being fetched.
     pub tools: Vec<FetchTool>,
     /// The worker's process number,
     /// or 0 when no worker holds the record.
     pub worker_pid: u32,
-    /// How many attempts failed in a row,
-    /// which sets the next delay.
-    pub attempts: u32,
-    /// The Unix second before which `list` does not retry a failed record,
-    /// or 0.
-    pub next_attempt_unix_seconds: u64,
 }
 
 /// What:
@@ -243,72 +217,4 @@ pub fn write_fetch_record(
     };
     text.push('\n');
     return write_atomically(path, text.as_bytes());
-}
-
-/// What:
-/// The overall state of a record:
-/// downloading while any tool downloads,
-/// waiting while any tool waits,
-/// failed while any tool failed,
-/// and done otherwise.
-/// Why:
-/// The record's word is printed beside the folder and decides whether `list` retries it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function overallState(record: FetchRecord): FetchState
-/// ```
-pub fn overall_state(record: &FetchRecord) -> FetchState {
-    let mut any_waiting: bool = false;
-    let mut any_failed: bool = false;
-    for tool in &record.tools {
-        match tool.state {
-            FetchState::Downloading => return FetchState::Downloading,
-            FetchState::Waiting => any_waiting = true,
-            FetchState::Failed => any_failed = true,
-            FetchState::Done => {}
-        }
-    }
-    if any_waiting {
-        return FetchState::Waiting;
-    }
-    if any_failed {
-        return FetchState::Failed;
-    }
-    return FetchState::Done;
-}
-
-/// What:
-/// The wait after the `attempts`-th failed attempt,
-/// in seconds.
-/// Why:
-/// The plan fixes the first wait at 30 seconds and the cap at one hour,
-/// and doubling starts from the first attempt.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function retryDelaySeconds(attempts: number): number {
-///   let delay = FIRST_RETRY_DELAY_SECONDS;
-///   for (let index = 1; index < attempts; index += 1) delay = Math.min(delay * 2, LONGEST_RETRY_DELAY_SECONDS);
-///   return delay;
-/// }
-/// ```
-pub fn retry_delay_seconds(attempts: u32) -> u64 {
-    let mut delay: u64 = FIRST_RETRY_DELAY_SECONDS;
-    let rounds: u32 = attempts.saturating_sub(1);
-    for _round in 0..rounds {
-        if delay >= LONGEST_RETRY_DELAY_SECONDS {
-            return LONGEST_RETRY_DELAY_SECONDS;
-        }
-        delay = (delay * 2).min(LONGEST_RETRY_DELAY_SECONDS);
-    }
-    return delay;
-}
-
-/// The current Unix second.
-pub fn unix_now_seconds() -> u64 {
-    return match SystemTime::now().duration_since(UNIX_EPOCH) {
-        Ok(span) => span.as_secs(),
-        Err(_) => 0,
-    };
 }

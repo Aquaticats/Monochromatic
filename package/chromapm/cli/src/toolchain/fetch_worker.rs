@@ -28,10 +28,7 @@ use super::context::{
 use super::fetch_record::{
     FetchRecord,
     FetchState,
-    fetch_record_path,
     read_fetch_record,
-    retry_delay_seconds,
-    unix_now_seconds,
     write_fetch_record,
 };
 /// Imports the record lock and the path helper.
@@ -54,14 +51,11 @@ use super::scope::{
 /// Imports the local sync entry point.
 use super::sync::run_sync_in_the_background;
 
-/// Marks every unfinished tool failed with `cause` and records the next retry time.
+/// Marks every unfinished tool failed with `cause`.
 fn fail_unfinished(
     record: &mut FetchRecord,
     cause: &str,
 ) {
-    record.attempts = record.attempts.saturating_add(1);
-    record.next_attempt_unix_seconds =
-        unix_now_seconds().saturating_add(retry_delay_seconds(record.attempts));
     for tool in &mut record.tools {
         if tool.state != FetchState::Done {
             tool.state = FetchState::Failed;
@@ -100,7 +94,6 @@ pub fn run_fetch_worker(
     };
     let pid: u32 = std::process::id();
     record.worker_pid = pid;
-    record.next_attempt_unix_seconds = 0;
     if let Err(error) = write_fetch_record(record_path, &record) {
         crate::notices::say(&format!(
             "chromapm fetch worker: cannot write the record: {}",
@@ -154,10 +147,6 @@ pub fn run_fetch_worker(
         let Some(tool) = lock_file.tool(&id) else {
             record.tools[index].state = FetchState::Failed;
             record.tools[index].cause = Some(format!("{id} is not in the lock"));
-            record.attempts = record.attempts.saturating_add(1);
-            record.next_attempt_unix_seconds =
-                unix_now_seconds().saturating_add(retry_delay_seconds(record.attempts));
-            let _ = write_fetch_record(record_path, &record);
             continue;
         };
         let context = Context {
@@ -182,12 +171,8 @@ pub fn run_fetch_worker(
             Err(error) => {
                 record.tools[index].state = FetchState::Failed;
                 record.tools[index].cause = Some(error.text());
-                record.attempts = record.attempts.saturating_add(1);
-                record.next_attempt_unix_seconds =
-                    unix_now_seconds().saturating_add(retry_delay_seconds(record.attempts));
             }
         }
-        let _ = write_fetch_record(record_path, &record);
     }
     if let Err(error) = run_sync_in_the_background(&scope, env, &ProcessRunner, &host) {
         crate::notices::say(&format!(
@@ -199,21 +184,4 @@ pub fn run_fetch_worker(
     let _ = write_fetch_record(record_path, &record);
     drop(lock);
     return 0;
-}
-
-/// What:
-/// The record path for `scope` and `lock_digest`,
-/// re-exported for the fetch verbs.
-/// Why:
-/// Callers outside this module reach the record path through its owner.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function recordPathFor(scope: Scope, lockDigest: string): string
-/// ```
-pub fn record_path_for(
-    scope: &super::scope::Scope,
-    lock_digest: &str,
-) -> std::path::PathBuf {
-    return fetch_record_path(scope, lock_digest);
 }

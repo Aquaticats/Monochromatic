@@ -171,6 +171,11 @@ pub(super) fn install_verb(
     let lockfile_only: bool = matches.get_flag("lockfile-only");
     let offline: bool = matches.get_flag("offline");
     let background: bool = matches.get_flag("background");
+    if background && !frozen_flag {
+        return report(&super::super::error::ToolchainError::config(
+            "--background requires --frozen-lockfile",
+        ));
+    }
     // What: a copy of the scope (`.clone()`) with the person's answer about compiling set,
     //  and `&` lending that copy under the old name.
     // Why: the installers read the answer from the scope, and the caller's scope is only lent to this verb.
@@ -194,20 +199,19 @@ pub(super) fn install_verb(
         Some(given) => given.cloned().collect(),
         None => Vec::new(),
     };
-    // What: a background install with no tool names gets a client that refuses every request.
+    // What: a background install gets a client that refuses every request, named tools included.
     // Why: its synchronous face probes and links only, so building the real client would load certificates for work
     //  this command never does; a missing tool goes to the worker instead.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const http = background && arguments.length === 0 && !lockfileOnly ? NoNetwork : connectOrExplain();
+    // const http = background ? NoNetwork : connectOrExplain();
     // ```
-    let http: Box<dyn super::super::http::HttpGet> =
-        if background && arguments.is_empty() && !lockfile_only {
-            Box::new(NoNetwork)
-        } else {
-            connect_or_explain()
-        };
+    let http: Box<dyn super::super::http::HttpGet> = if background {
+        Box::new(NoNetwork)
+    } else {
+        connect_or_explain()
+    };
     let host: Host = Host::current();
     let mut named: Vec<String> = Vec::new();
     if !arguments.is_empty() {

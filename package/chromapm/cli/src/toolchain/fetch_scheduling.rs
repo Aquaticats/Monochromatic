@@ -1,19 +1,17 @@
 //! What:
-//! The record lock and the two places that start a fetch worker:
-//! `install --background` for tools that are missing after the local sync,
-//! and `list` when a failed record's retry time has come.
+//! The record lock and the one place that starts a fetch worker:
+//! `install --background` for tools that are missing after the local sync.
 //! Why:
 //! One record lock keeps one worker per record at a time;
 //! a worker that cannot take the lock exits without downloading,
 //! so two installs at once make one download.
 //! A killed worker releases the lock with its process,
-//! and the next look writes the record and starts a new worker.
+//! and the next `install --background` writes the record and starts a new worker.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! lockTheRecord(path): File | undefined;
 //! scheduleFetches(scope, lockDigest, missing): void;
-//! retryFailedIfDue(scope, lockDigest): FetchRecord | undefined;
 //! ```
 
 /// Imports `fs` from `std`,
@@ -35,11 +33,8 @@ use super::fetch_record::{
     FetchState,
     FetchTool,
     fetch_record_path,
-    overall_state,
-    read_fetch_record,
     record_lock_path,
     record_log_path,
-    unix_now_seconds,
     write_fetch_record,
 };
 /// Imports `Scope` from `super::scope`.
@@ -118,10 +113,6 @@ pub fn schedule_fetches(
     let Some(lock) = try_lock_the_record(&record_path)? else {
         return Ok(());
     };
-    let attempts: u32 = match read_fetch_record(&record_path) {
-        Some(record) => record.attempts,
-        None => 0,
-    };
     let mut tools: Vec<FetchTool> = Vec::new();
     for (id, version) in missing {
         tools.push(FetchTool {
@@ -134,74 +125,10 @@ pub fn schedule_fetches(
     let record = FetchRecord {
         folder: scope.root.to_string_lossy().into_owned(),
         global: scope.kind == ScopeKind::Global,
-        lock_digest: lock_digest.to_string(),
         tools,
         worker_pid: 0,
-        attempts,
-        next_attempt_unix_seconds: 0,
     };
     write_fetch_record(&record_path, &record)?;
     drop(lock);
     return start_the_fetch_worker(&record_path, &record_log_path(&record_path));
-}
-
-/// What:
-/// Reads the folder's record,
-/// and when it failed and its retry time has come,
-/// queues the unfinished tools again and starts a worker.
-/// Why:
-/// `list` looks at the record on every run,
-/// so a failed fetch comes back with the growing delay without any loop left running.
-/// An explicit `install --background` calls `schedule_fetches` directly and tries at once.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function retryFailedIfDue(scope: Scope, lockDigest: string): FetchRecord | undefined
-/// ```
-pub fn retry_failed_if_due(
-    scope: &Scope,
-    lock_digest: &str,
-) -> Option<FetchRecord> {
-    let record_path = fetch_record_path(scope, lock_digest);
-    let record = read_fetch_record(&record_path)?;
-    if overall_state(&record) != FetchState::Failed {
-        return Some(record);
-    }
-    if record.next_attempt_unix_seconds > unix_now_seconds() {
-        return Some(record);
-    }
-    let Ok(Some(lock)) = try_lock_the_record(&record_path) else {
-        return Some(record);
-    };
-    let Some(mut queued) = read_fetch_record(&record_path) else {
-        return Some(record);
-    };
-    if overall_state(&queued) != FetchState::Failed
-        || queued.next_attempt_unix_seconds > unix_now_seconds()
-    {
-        return Some(queued);
-    }
-    for tool in &mut queued.tools {
-        if tool.state == FetchState::Failed {
-            tool.state = FetchState::Waiting;
-            tool.cause = None;
-        }
-    }
-    queued.worker_pid = 0;
-    queued.next_attempt_unix_seconds = 0;
-    if let Err(error) = write_fetch_record(&record_path, &queued) {
-        crate::notices::say(&format!(
-            "chromapm list: cannot rewrite the fetch record: {}",
-            error.text()
-        ));
-        return Some(queued);
-    }
-    drop(lock);
-    if let Err(error) = start_the_fetch_worker(&record_path, &record_log_path(&record_path)) {
-        crate::notices::say(&format!(
-            "chromapm list: cannot start the fetch worker: {}",
-            error.text()
-        ));
-    }
-    return Some(queued);
 }

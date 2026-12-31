@@ -6,6 +6,7 @@ use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
 /// The verbs that answer other programs.
 use super::verb_grammar_of_questions_other_programs_ask::{
     catalog_specifiers_command,
+    fetch_command,
     leaves_out_command,
 };
 /// The parser,
@@ -65,10 +66,12 @@ pub fn build_command() -> Command {
         .subcommand(install_command(
             Command::new("install").visible_alias("i").about("Install the tools in the lockfile and link their executables"),
             install_tools_arg(),
+            true,
         ))
         .subcommand(install_command(
             Command::new("add").about("Add tools to the plan and install them"),
             install_tools_arg().required(true).num_args(1..),
+            false,
         ))
         .subcommand(update_command())
         .subcommand(outdated_command())
@@ -83,6 +86,7 @@ pub fn build_command() -> Command {
         .subcommand(forbid_command())
         .subcommand(forget_command())
         .subcommand(setup_command())
+        .subcommand(fetch_command())
         .subcommand(prune_command("Remove tools installed by package managers that no known lockfile needs"))
         .subcommand(
             Command::new("store")
@@ -123,8 +127,9 @@ fn prune_command(description: &'static str) -> Command {
 fn install_command(
     command: Command,
     tools: Arg,
+    with_background: bool,
 ) -> Command {
-    return command
+    let command = command
         .arg(tools)
         .arg(
             Arg::new("frozen-lockfile")
@@ -165,6 +170,15 @@ fn install_command(
                 .help("Record that this folder may do what FOLDER may; FOLDER's folders list must be allowed on this computer"),
         )
         .arg(global_flag());
+    if !with_background {
+        return command;
+    }
+    return command.arg(
+        Arg::new("background")
+            .long("background")
+            .action(ArgAction::SetTrue)
+            .help("Do only local work here and download each missing locked tool in a background worker; the command returns 0 without opening a connection"),
+    );
 }
 
 /// The `update` verb:

@@ -250,6 +250,7 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   `update` with or without `-g`,
   pnpm's own aliases `up` and `upgrade` of `update`,
   `outdated`,
+  `fetch`,
   `node` running the TypeScript `chromapm` launcher,
   `package/monorepo-task/core-exec/src/chromapm.ts` or its built entry,
   which every root `chromapm:*` task runs and which downloads the locked archive when no installed copy is new enough.

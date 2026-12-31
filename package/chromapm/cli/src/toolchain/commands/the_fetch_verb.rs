@@ -21,17 +21,16 @@ use std::path::{
 
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
-/// Imports the record read and the path helper from `super::super::fetch_record`.
+/// Imports the record read,
+/// path and state words from `super::super::fetch_record`.
 use super::super::fetch_record::{
     FetchState,
+    fetch_record_path,
     read_fetch_record,
     state_word,
 };
-/// Imports the worker entry point and the record path helper.
-use super::super::fetch_worker::{
-    record_path_for,
-    run_fetch_worker,
-};
+/// Imports the worker entry point.
+use super::super::fetch_worker::run_fetch_worker;
 /// Imports `load_agreeing` from `super::super::load`.
 use super::super::load::load_agreeing;
 /// Imports `lock_digest` from `super::super::lock`.
@@ -93,7 +92,7 @@ fn fetch_status_verb(
         Ok((_plan, lock)) => lock,
         Err(error) => return report(&error),
     };
-    let record_path = record_path_for(&scope, &lock_digest(&lock));
+    let record_path = fetch_record_path(&scope, &lock_digest(&lock));
     let Some(record) = read_fetch_record(&record_path) else {
         crate::notices::report_line(&format!(
             "chromapm fetch: nothing is being fetched in {}",
@@ -108,13 +107,6 @@ fn fetch_status_verb(
             &tool.version,
             tool.state,
             tool.cause.as_deref(),
-        ));
-    }
-    if record.next_attempt_unix_seconds > 0 {
-        let now: u64 = super::super::fetch_record::unix_now_seconds();
-        let remaining: u64 = record.next_attempt_unix_seconds.saturating_sub(now);
-        text.push_str(&format!(
-            "chromapm fetch: next attempt in {remaining} seconds; retry: chromapm install --frozen-lockfile\n"
         ));
     }
     crate::notices::report(&text);

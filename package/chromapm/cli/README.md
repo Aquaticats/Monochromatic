@@ -2654,6 +2654,7 @@ The entry the command writes carries the three fields a request and its route se
 
 `chromapm install --frozen-lockfile --background` links and reuses every tool that is already on this computer,
 and for each locked tool whose version is nowhere here it starts one background worker that downloads it.
+It requires `--frozen-lockfile` and refuses without it in one line.
 The command returns 0 without opening a connection,
 and prints one line per missing tool:
 
@@ -2673,12 +2674,9 @@ A failure records its cause in the record and leaves any existing version direct
 `downloading`,
 `done`,
 or `failed` followed by the cause.
-A failed record also prints how long remains before its next attempt and the install command that retries it.
-
 A failed or offline fetch is not retried by a loop that runs on.
-The next `install --background` tries again at once,
-and `list` retries a failed record once its growing delay has passed,
-doubling from thirty seconds up to one hour.
+The next `chromapm install` tries again;
+`list` and `fetch status` only tell and start nothing.
 `list` prints a tool in the record as a `fetch` line with its state instead of a drift line.
 
 The worker starts in a session of its own with `setsid`,
