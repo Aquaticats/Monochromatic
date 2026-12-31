@@ -434,7 +434,7 @@ await describe({
             },);
             expect(notes.startsWith('Browser Selector 1.2.3, a **pre-release**',),).toBe(true,);
             expect(notes,).toContain('it asks which one should open it',);
-            expect(notes,).toContain('opens one window per request',);
+            expect(notes,).toContain('One window opens per request',);
             expect(notes,).toContain('browser-selector-1.2.3-linux-x64.tar.gz',);
             expect(notes,).toContain('browser-selector-1.2.3-linux-arm64.tar.gz',);
             expect(notes,).toContain('browser-selector-1.2.3-third-party-licenses.txt',);
