@@ -749,7 +749,7 @@ fn an_opened_folder_is_read_once_also_with_the_watcher() {
 fn undo_chooses_the_chosen_song_again_at_its_stopped_second_paused() {
     let mut rig = Rig::new(
         "flow-undo-chosen",
-        &[("a.flac", "tone.flac"), ("b.flac", "tone.wav")],
+        &[("a.flac", "seek.flac"), ("b.flac", "seek.flac")],
     );
     let chosen = rig.root.join("a.flac");
     rig.controller.handle_command(Command::OpenRoot {
@@ -787,7 +787,10 @@ fn undo_chooses_the_chosen_song_again_at_its_stopped_second_paused() {
 /// paused.
 #[test]
 fn undo_chooses_a_restored_song_under_its_new_name() {
-    let mut rig = Rig::new("flow-undo-renamed", &[("a.flac", "tone.flac")]);
+    let mut rig = Rig::new(
+        "flow-undo-renamed",
+        &[("a.flac", "seek.flac"), ("b.flac", "tone.wav")],
+    );
     let chosen = rig.root.join("a.flac");
     rig.controller.handle_command(Command::OpenRoot {
         root: rig.root.clone(),
@@ -819,7 +822,7 @@ fn undo_chooses_a_restored_song_under_its_new_name() {
 fn undo_of_a_song_that_was_not_chosen_leaves_the_music_alone() {
     let mut rig = Rig::new(
         "flow-undo-other",
-        &[("a.flac", "tone.flac"), ("b.flac", "tone.wav")],
+        &[("a.flac", "seek.flac"), ("b.flac", "tone.wav")],
     );
     let playing = rig.root.join("a.flac");
     let other = rig.root.join("b.flac");

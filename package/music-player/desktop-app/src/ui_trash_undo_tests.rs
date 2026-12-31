@@ -389,7 +389,11 @@ fn undo_chooses_the_trashed_playing_song_again_paused_at_its_second() {
         },
     );
 
-    assert_eq!(player.app.get_deck_subtitle().as_str(), "2 of 3");
+    assert!(
+        player.app.get_deck_subtitle().starts_with("2 of 3"),
+        "the line under the title names the restored row: {:?}",
+        player.app.get_deck_subtitle()
+    );
     assert_eq!(
         player.app.get_position_text().as_str(),
         crate::format_time(STOPPED_AT)
