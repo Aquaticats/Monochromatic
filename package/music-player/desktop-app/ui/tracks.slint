@@ -457,10 +457,10 @@ export component TrackListPane inherits Rectangle {
                         padding-bottom: 4px;
                         spacing: 2px;
 
-                        // A subfolder header labels the list and has no accessible role of its own.
+                        // Nothing else says the subfolder's name and its number of songs, so both lines keep their own words.
                         header-text := Text {
                             text: entry.title;
-                            accessible-role: none;
+                            accessible-role: text;
                             height: 20px;
                             font-size: Theme.label-large;
                             font-weight: 500;
@@ -476,7 +476,7 @@ export component TrackListPane inherits Rectangle {
                         }
                         header-count := Text {
                             text: entry.supporting;
-                            accessible-role: none;
+                            accessible-role: text;
                             height: 16px;
                             font-size: Theme.body-small;
                             color: Theme.on-surface-variant;

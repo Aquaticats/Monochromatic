@@ -1441,3 +1441,53 @@ fn the_search_results_have_a_scrollbar_and_a_long_title_ends_inside_the_page() {
     }
     assert_eq!(app.get_search_rows().row_count(), 30);
 }
+
+/// What:
+/// `readable_texts` gives the words of the drawn texts with one element id that a screen reader meets on their own.
+/// Why:
+/// a text whose role is none is silent,
+/// and an element that says nothing gives no words here.
+fn readable_texts(
+    app: &AppWindow,
+    id: &str,
+) -> Vec<String> {
+    return elements(app, id)
+        .into_iter()
+        .filter(|text| {
+            return text.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Text);
+        })
+        .filter_map(|text| return text.accessible_label())
+        .map(|label| return label.to_string())
+        .collect();
+}
+
+#[test]
+fn a_text_that_no_row_or_button_says_is_left_for_a_screen_reader_to_read() {
+    let names: Vec<String> = vec![
+        "Aster Vale/Moonrise.flac".to_owned(),
+        "Aster Vale/Live/Still Water.flac".to_owned(),
+    ];
+    let (app, _host) = window_with(1200.0, 800.0, &names, Some(0));
+    for (id, words) in [
+        ("UnfoldedFoldersHeader::title-text", "Folders"),
+        ("UnfoldedTrackHeader::pane-title", "Aster Vale"),
+        ("TrackListPane::header-text", "Live"),
+        ("TrackListPane::header-count", "1 track"),
+        ("TransportDeck::subtitle-text", "1 of 2"),
+    ] {
+        let read = readable_texts(&app, id);
+        assert!(
+            read.iter().any(|text| return text.contains(words)),
+            "{id} can be read as \"{words}\", but a screen reader is given {read:?}"
+        );
+    }
+    crate::ui_settings::open_settings(&app);
+    settle();
+    app.invoke_settings_open_licenses();
+    advance(400);
+    let lines = readable_texts(&app, "LicensesPage::notice-line");
+    assert!(
+        lines.iter().any(|line| return !line.trim().is_empty()),
+        "the license notices can be read line by line, but a screen reader is given {lines:?}"
+    );
+}

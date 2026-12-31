@@ -439,7 +439,7 @@ export component UnfoldedTrackHeader inherits Rectangle {
     height: 56px;
     // The title of the pane: a person who goes through the window piece by piece hears here which pane begins. The row of
     // the open folder can be out of view, so it does not stand in for this.
-    Text {
+    pane-title := Text {
         x: 16px;
         y: 0px;
         height: parent.height;
