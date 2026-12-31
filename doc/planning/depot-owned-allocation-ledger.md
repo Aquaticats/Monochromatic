@@ -7,7 +7,7 @@
 > This plan is withdrawn and none of it is in force;
 > it stays as the record of the Depot evaluation.
 
-The [normalized baseline](../audit/depot-owned-allocation-ledger-2026-10-18.evidence.json)
+The normalized baseline (removed file `depot-owned-allocation-ledger-2026-10-18.evidence.json`)
 reconciles expanded research targeting application `e02be6c8b8fe9efb41a7f8f1a0b311c17796588a`.
 Input captures start at `2026-10-18T13:59:27.911853+00:00`;
 the latest inventory refresh is `2026-10-18T14:47:19.720513+00:00`.

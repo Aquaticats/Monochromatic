@@ -283,7 +283,7 @@ It then skipped the dependent analysis at the eight-per-day count.
 The counting step ran from `00:51:04` to `00:51:29` UTC on October 16,
 2026,
 according to the jobs API.
-The [retained evidence][scorecard-production-evidence] records the complete run identity
+The retained evidence (removed file `depot-scorecard-graphql-production-2026-10-15.evidence.json`) records the complete run identity
 and selected credential-free log lines.
 
 Tradeoffs:
@@ -513,4 +513,3 @@ no independent human verification is claimed.
 [user-attestations]: https://docs.github.com/en/rest/users/attestations
 [verify-manual]: https://cli.github.com/manual/gh_attestation_verify
 [scorecard-repaired-job]: https://github.com/Aquaticats/Monochromatic/actions/runs/38831778986/job/116751956364
-[scorecard-production-evidence]: ../audit/depot-scorecard-graphql-production-2026-10-15.evidence.json

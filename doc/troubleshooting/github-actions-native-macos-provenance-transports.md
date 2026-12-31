@@ -141,7 +141,7 @@ gh run view 39028181199 --repo Aquaticats/Monochromatic \
 ```
 
 The first-attempt workflow-log archive was downloaded and hashed before the retry.
-The [GitHub gate evidence](../audit/depot-coherent-github-gates-2026-10-17.evidence.json)
+The GitHub gate evidence (removed file `depot-coherent-github-gates-2026-10-17.evidence.json`)
 retains the two failed step logs,
 frozen source/common context,
 and retry request.

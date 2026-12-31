@@ -98,7 +98,7 @@ The rejected catalog is:
 - Pricing from workflow metadata without reading the metrics contexts and resource declarations.
 - Treating a same-name workflow at the reported Git head as proof of the exact uploaded historical YAML.
 
-The [accounting evidence](../audit/depot-repository-accounting-2026-10-17.evidence.json)
+The accounting evidence (removed file `depot-repository-accounting-2026-10-17.evidence.json`)
 retains the raw endpoint responses,
 source candidates,
 individual intervals and overlap calculations.

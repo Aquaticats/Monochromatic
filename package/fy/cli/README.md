@@ -22,10 +22,6 @@ Known issue:
 `cli-fy` writes its `[info]` log lines to standard output,
 mixed with the result
 ([issue 7208](https://github.com/Aquaticats/Monochromatic/issues/7208)).
-The line that starts with `logger file sink:` is an internal notice;
-it appears in a folder with no `node_modules` in it or above it,
-and nothing is wrong when you see it
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
 Read a non-function export with no argument after `cat` shows the invented module:
 
@@ -41,8 +37,6 @@ Read a non-function export with no argument after `cat` shows the invented modul
 Known issue:
 `cli-fy` writes its `[info]` log lines to standard output after the value here
 ([issue 7208](https://github.com/Aquaticats/Monochromatic/issues/7208)).
-The same `logger file sink:` notice appears in this recording
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
 
 A missing export name lists the module's available exports
 after `cat` shows the invented module:

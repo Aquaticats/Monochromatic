@@ -452,7 +452,7 @@ then increasing delays and stopping after a bounded retry count.
 That REST guidance informs conservative retry scheduling;
 it does not identify this GraphQL rejection's specific limit.
 The retained primary text is in the
-[repository accounting evidence](../audit/depot-repository-accounting-2026-10-17.evidence.json).
+repository accounting evidence (removed file `depot-repository-accounting-2026-10-17.evidence.json`).
 
 The later retry verified recovery of the requested operation,
 not the cause or timing of a server reset.

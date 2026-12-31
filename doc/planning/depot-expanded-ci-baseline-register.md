@@ -72,7 +72,7 @@ Command:
 Exit code: 1.
 Named failing test files: 751.
 The exact repository-relative file identities are in
-[the unit failure list](../audit/depot-current-baseline-unit-files-2026-10-18.json).
+the unit failure list (removed file `depot-current-baseline-unit-files-2026-10-18.json`).
 Distribution by package family:
 `package/module` 284,
 `package/pi-plugin` 260,
@@ -202,7 +202,7 @@ the terminal release library order,
 the `canvg` dependency and the Wayland session build.
 The unit step was skipped because the build failed.
 The failure classes and dispositions are in
-[the prepared native baseline evidence](../audit/depot-native-baseline-2ls35xfpds-2026-10-19.evidence.json).
+the prepared native baseline evidence (removed file `depot-native-baseline-2ls35xfpds-2026-10-19.evidence.json`).
 The complete build is still not known-good.
 The unit baseline remains invalid.
 

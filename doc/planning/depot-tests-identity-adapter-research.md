@@ -40,7 +40,7 @@ No broad credential is sent to a job.
 
 The [Depot split contract][split] permits filename or classname candidate identities.
 Individual-case timing granularity does not change candidate identity.
-The [raw physical cohort](../audit/depot-physical-test-shards-2026-10-18.evidence.json)
+The raw physical cohort (removed file `depot-physical-test-shards-2026-10-18.evidence.json`)
 has distinct test names but one binary classname.
 The parent's later actual-classname positive control establishes history reach;
 it does not establish per-test balancing with arbitrary unmatched classnames.
@@ -152,7 +152,7 @@ absence was verified,
 and the private signed URL file was retired.
 No follow-up history allocation was needed.
 
-The [public evidence](../audit/depot-tests-identity-adapter-2026-10-18.evidence.json) records individual report hashes,
+The public evidence (removed file `depot-tests-identity-adapter-2026-10-18.evidence.json`) records individual report hashes,
 lookup counts,
 source/resource admission and cleanup.
 The source artifact (`../audit/depot-tests-identity-adapter-2026-10-18.sources.json.gz`) retains deciding sources,

@@ -446,7 +446,7 @@ The harness owner implemented the repairs documented in Verified repair and Inde
 The verification agent changed only disposable fixtures and documentation.
 The final workflow must retain the helper's actual input set and avoid claiming omitted config hashes.
 
-The [fixture evidence](../audit/depot-source-identity-controls-2026-10-17.evidence.json)
+The fixture evidence (removed file `depot-source-identity-controls-2026-10-17.evidence.json`)
 retains the actual task identity,
 both source/tree/manifest identities,
 input hashes,
@@ -491,7 +491,7 @@ Git blob reads,
 JSON persistence,
 and final identity comparison.
 
-The [repaired fixture evidence](../audit/depot-source-identity-repaired-controls-2026-10-17.evidence.json)
+The repaired fixture evidence (removed file `depot-source-identity-repaired-controls-2026-10-17.evidence.json`)
 is separate from the unchanged original 15-control record.
 It retains harness revision `faf388e838737e6b08b9a8075cdcbf4b34f02b2b`
 and task-file SHA-256 `d769e393662c59fef7c00216fe302912f46610520c9ca1de709c1da836f8da8e`.
@@ -543,7 +543,7 @@ A checkout using `assume-unchanged` or `skip-worktree` cannot pass this gate.
 The controls changed flags only in a disposable clone;
 shared historical source worktrees and the shared harness remained unchanged.
 
-The [index-invariant evidence](../audit/depot-source-identity-index-controls-2026-10-17.evidence.json)
+The index-invariant evidence (removed file `depot-source-identity-index-controls-2026-10-17.evidence.json`)
 retains the additional controls separately from the unchanged 15-control and 19-control records.
 The tested task-file SHA-256 is `afb1293dedc5dd4fb398a0684661fc9a56d92cdccc20db8ab164880b8311db4b`.
 The driver and logs remain in `~/temp/agent/depot-source-identity-index-controls-20261017`.
@@ -591,7 +591,7 @@ with SHA256 `ce2425d4b0d3e84f3f4370976dc10f9a61f7b4c0ce66513c8c40ef52f4edf9ca`.
 
 Issue `#1141` is filed and closed with fresh body/state verification.
 The `rootLoggerIntegrationPreparation` field in
-`doc/audit/depot-final-recovery-2026-10-17.evidence.json` retains the controls and issue receipt.
+`doc/audit/depot-final-recovery-2026-10-17.evidence.json` (removed) retains the controls and issue receipt.
 These fixtures do not publish a fake common manifest or establish actual provider acceptance.
 Actual case manifests remain provisional until the complete static registration is frozen.
 
@@ -628,7 +628,7 @@ These are Linux harness controls.
 The source and lock prerequisite prefix passes,
 but this proof neither installs dependencies nor executes the original source build.
 Native platform prerequisite verification remains a separate development workflow.
-`rootLoggerHostPreparation` in `doc/audit/depot-final-recovery-2026-10-17.evidence.json`
+`rootLoggerHostPreparation` in `doc/audit/depot-final-recovery-2026-10-17.evidence.json` (removed)
 retains the initial failure and corrected controls separately from actual provider acceptance.
 
 ## Named formatter install refreshes an unrelated lock entry
@@ -651,7 +651,7 @@ leave the source lockfile unchanged,
 and prove that malformed unselected Cargo input remains detectable by an unscoped dprint invocation.
 The adapter still uses the source checkout's dprint configuration.
 
-The [formatter controls](../audit/depot-changed-cargo-format-controls-2026-10-17.evidence.json)
+The formatter controls (removed file `depot-changed-cargo-format-controls-2026-10-17.evidence.json`)
 retain the measured local Mise version,
 source-locked formatter version,
 isolation receipt,
@@ -675,7 +675,7 @@ rejects any residual legacy-unit reference,
 and checks every generated task through Mise's actual parser against its syntax-checked body hash.
 A retained pre-fix fixture reproduces the parsed mismatch;
 the corrected launch and boot both name `depot-coherent-android-a038cc3c`.
-The [preparation evidence](../audit/depot-coherent-android-consumer-2026-10-17.evidence.json)
+The preparation evidence (removed file `depot-coherent-android-consumer-2026-10-17.evidence.json`)
 retains original/repaired hashes,
 the parsed-command control,
 and repeated offline producer-input checks.

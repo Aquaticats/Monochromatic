@@ -18,11 +18,11 @@ The original ZIP is retained and API-digest/CRC/member-hash verified.
 The preceding seventh attempt failed before guest initialization because its diagnostic workflow omitted pnpm setup.
 The corrected replay restores the original source-owned frozen install recipe.
 The successful guest does not identify the process that removed named device ACLs in the raw controls.
-The [complete provider/diagnostic sequence](../audit/depot-mvm-kvm-2026-10-18.evidence.json)
+The complete provider/diagnostic sequence (removed file `depot-mvm-kvm-2026-10-18.evidence.json`)
 and final KVM-note update are public,
 with all eight original ZIPs and an independently scoped job-interval cost ledger.
 
-The [process comparison receipt](../audit/depot-process-timeouts-2026-10-18.evidence.json)
+The process comparison receipt (removed file `depot-process-timeouts-2026-10-18.evidence.json`)
 now retains all original ZIPs and actual step boundaries.
 Every seventy-second writer overran the configured sixty-second deadline.
 Only native `cpjv1rfqzw` establishes child completion after the executor advanced to its next step;
@@ -31,7 +31,7 @@ The [deciding-source note](../troubleshooting/depot-step-timeout-process-boundar
 does not infer native backend signal routing,
 VM release or billing from these process observations.
 
-The [source-bound identity adapter](../audit/depot-tests-identity-adapter-2026-10-18.evidence.json)
+The source-bound identity adapter (removed file `depot-tests-identity-adapter-2026-10-18.evidence.json`)
 passed physical timed splitting in `st40hvmw90`.
 It extends,
 without rewriting,
@@ -61,10 +61,10 @@ a visibility race is not excluded as the specific incident mechanism.
 Content-bound names at `46fab80ef500e7d857cdb822085c03f899e266ff` passed the first fresh consumer in `w9jdpj5f1l`.
 Its real complete workflow rerun passed all current-output and rejection controls,
 with ten distinct API sandbox IDs across the five jobs and two attempts.
-The [public orchestration receipt](../audit/depot-native-orchestration-2026-10-18.evidence.json)
+The public orchestration receipt (removed file `depot-native-orchestration-2026-10-18.evidence.json`)
 retains fifteen original evidence ZIPs.
 The raw aggregate status also includes intentionally failed parallel jobs and a cancelled timeout job.
-The isolated ordinary comparison now has a [public receipt](../audit/depot-job-policy-history-2026-10-18.evidence.json).
+The isolated ordinary comparison now has a public receipt (removed file `depot-job-policy-history-2026-10-18.evidence.json`).
 Native `kjf78stmkb` and GitHub `39122132487` both normalize the allowed failure's dependency result to success.
 Native's aggregate and GitHub App suite still conclude failure,
 while the GitHub workflow concludes success.
@@ -103,7 +103,7 @@ requires candidate values to match JUnit file/class fields;
 This corrects the earlier unresolved-availability interpretation.
 The per-test physical partition remains an untimed execution/ingestion result,
 not a timing-balanced per-test result.
-The [public receipt](../audit/depot-physical-test-shards-2026-10-18.evidence.json)
+The public receipt (removed file `depot-physical-test-shards-2026-10-18.evidence.json`)
 retains stored rows and five original evidence ZIPs,
 excluding the binary input wrapper and signed transport URL.
 The two full profile reservations total USD 0.348 under the USD 1 guard.
@@ -356,8 +356,7 @@ The BuildKit researcher retains the service image until those consumers finish.
 
 ## Reopened current-source execution, 2026-10-18
 
-The real PR campaign is retained in
-[`depot-runtime-pr-2026-10-18.evidence.json`](../audit/depot-runtime-pr-2026-10-18.evidence.json).
+The real PR campaign is retained in `depot-runtime-pr-2026-10-18.evidence.json` (removed).
 PR 1766 merged only into its disposable research base.
 The deliberately failing checks produced an actual merge rejection;
 the replacement passing checks permitted the ordinary merge endpoint.
@@ -524,8 +523,7 @@ Do not infer a GitHub-wide lack of nested virtualization from libvirt's diagnost
 
 ### Container and Android consumer progress
 
-The completed local Android consumer is retained in
-[`depot-android-consumer-2026-10-18.evidence.json`](../audit/depot-android-consumer-2026-10-18.evidence.json).
+The completed local Android consumer is retained in `depot-android-consumer-2026-10-18.evidence.json` (removed).
 It installed the matching debug and AndroidTest APKs from native producer `1jxc80q7q7`,
 with producer harness `8256d8bb9dd20b8c9b373c2c08b0a73560d93564`.
 The headful private emulator reported Android API 37,
@@ -573,8 +571,7 @@ Job-container consumers additionally verify builder/tool receipt hashes,
 the actual locked Node 26 executable hash,
 and a loaded `libatomic` mapping.
 This separates the base image's Node 24 identity from the repository runtime actually exercised.
-The completed public receipt is
-[`depot-service-containers-2026-10-18.evidence.json`](../audit/depot-service-containers-2026-10-18.evidence.json),
+The completed public receipt is `depot-service-containers-2026-10-18.evidence.json` (removed),
 with all ten original ZIPs retained in its linked compressed archive.
 All six GitHub archive hashes match the server's artifact digests;
 the four native archives have verified local SHA256,

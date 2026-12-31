@@ -60,7 +60,7 @@ It does not support changing the library source or attributing the result to an 
 
 ## Verification
 
-The [Rust campaign ledger](../audit/depot-rust-coverage-2026-10-18.evidence.json) binds source,
+The Rust campaign ledger (removed file `depot-rust-coverage-2026-10-18.evidence.json`) binds source,
 tool hashes,
 raw command logs and JUnit.
 

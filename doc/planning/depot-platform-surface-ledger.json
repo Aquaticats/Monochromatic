@@ -1,4 +1,5 @@
 {
+  "evidenceFilesRemoved": "The Depot evidence files in doc/audit that this file names were removed on 2026-12-31. doc/audit/removed-archives-and-where-history-holds-each.md says how to read them from history.",
   "schemaVersion": 2,
   "updatedAt": "2026-10-18T16:57:25.895Z",
   "repositorySource": "e02be6c8b8fe9efb41a7f8f1a0b311c17796588a",

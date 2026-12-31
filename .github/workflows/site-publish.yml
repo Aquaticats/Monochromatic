@@ -138,9 +138,9 @@ jobs:
       # (package/monorepo-task/core-exec/src/site-publish-stamp-build.ts). It runs as the dispatched commit holds it.
       run: node package/monorepo-task/core-exec/src/site-publish-stamp-build.ts
 
-    - name: Fetch the site's images from Git LFS
-      # .gitattributes keeps every raster image in Git LFS, and the checkout leaves each one as its pointer file unless
-      # it is asked to download them (actions/checkout's `lfs` input defaults to false). The build of 2026-12-04 copied
+    - name: Fetch the site's pictures, fonts and documents from Git LFS
+      # .gitattributes keeps raster images, fonts and PDFs in Git LFS, and the checkout leaves each one as its pointer
+      # file unless it is asked to download them (actions/checkout's `lfs` input defaults to false). The build of 2026-12-04 copied
       # those pointers into dist/, and the site served them in place of every picture. The pull covers this package
       # alone: the repository holds 1689 files under the LFS patterns, about 248 MB, and the site needs 20 of them.
       # The LFS server .lfsconfig names answers a download with no credential (measured 2026-12-04), so the checkout

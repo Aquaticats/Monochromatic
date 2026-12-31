@@ -61,13 +61,6 @@ ordinary and security findings are in separate pickers and a final confirmation 
 </picture>
 </a>
 
-Known issue:
-each run in a folder with no `node_modules` in it or above it prints a `logger file sink:` notice,
-the same internal notice other commands built on the shared logger show,
-and nothing is wrong when you see it.
-In an interactive run the notice can land inside a prompt line while that prompt redraws
-([issue 7174](https://github.com/Aquaticats/Monochromatic/issues/7174)).
-
 ## Safety model
 
 Issue creation is explicit and create-only.

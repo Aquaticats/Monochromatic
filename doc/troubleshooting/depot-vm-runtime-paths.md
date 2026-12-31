@@ -309,7 +309,7 @@ because Windows template verification failed first.
 Ubuntu guest preparation is a positive environment check;
 it does not replace either unexecuted lifecycle test.
 
-The [recovery evidence](../audit/depot-vm-recovery-2026-10-17.evidence.json) records the clean pushed replay route,
+The recovery evidence (removed file `depot-vm-recovery-2026-10-17.evidence.json`) records the clean pushed replay route,
 unchanged source inputs,
 actual normalized identities,
 terminal provider usage,
@@ -431,7 +431,7 @@ The source-root absolute-file probe reached its actual Linux download command
 and stopped under the intentional no-network boundary;
 it is not a lifecycle pass.
 
-The [artifact evidence](../audit/depot-vm-artifact-consumer-2026-10-17.evidence.json)
+The artifact evidence (removed file `depot-vm-artifact-consumer-2026-10-17.evidence.json`)
 retains 19 actual build/source/consumer controls,
 two actual default-rootful controls,
 and the 28 cohort/source regression controls at the final ref.
@@ -591,7 +591,7 @@ The collector must join `providerJobUrl` to actual Depot run/job/attempt metadat
 
 ### Disposable preparation controls
 
-The [cohort preparation evidence](../audit/depot-vm-cohort-preparation-2026-10-17.evidence.json)
+The cohort preparation evidence (removed file `depot-vm-cohort-preparation-2026-10-17.evidence.json`)
 retains 28 actual-task controls at the pushed harness revision.
 Positive before/after identities agree.
 Invalid input syntax,

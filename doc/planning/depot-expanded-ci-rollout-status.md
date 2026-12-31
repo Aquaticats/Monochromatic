@@ -71,8 +71,8 @@ The complete build and unit baseline remain not known-good.
 - Whole-tree static findings are recorded as a class-level baseline,
   not per-finding product defects.
 - Evidence:
-  [prepared native baseline](../audit/depot-native-baseline-2ls35xfpds-2026-10-19.evidence.json)
-  and [CI baseline evidence](../audit/depot-current-baseline-2026-10-18.evidence.json).
+  prepared native baseline (removed file `depot-native-baseline-2ls35xfpds-2026-10-19.evidence.json`)
+  and CI baseline evidence (removed file `depot-current-baseline-2026-10-18.evidence.json`).
 - The complete build and unit baseline remain not known-good;
   the residual is recorded rather than treated as green.
 
@@ -168,7 +168,7 @@ Done.
   Every paid attempt is in the ledger;
   overlapping retries share the r10 allocation.
 - Evidence:
-  [the weekly matrix evidence](../audit/depot-weekly-native-2026-10-19.evidence.json).
+  the weekly matrix evidence (removed file `depot-weekly-native-2026-10-19.evidence.json`).
 
 ### 5. Cache admission
 

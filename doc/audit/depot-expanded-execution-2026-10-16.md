@@ -71,7 +71,7 @@ the native job's own terminal conclusion is success.
   passed with warnings denied.
 
 These are 276 test executions covering 80 distinct test names across feature configurations.
-The [companion evidence](depot-expanded-execution-2026-10-16.evidence.json) preserves every test name,
+The companion evidence (removed file `depot-expanded-execution-2026-10-16.evidence.json`) preserves every test name,
 raw resource samples,
 API timestamps,
 and the log hash.

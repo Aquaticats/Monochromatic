@@ -69,7 +69,7 @@ the live runner plan matrix still puts macOS on Startup and Business.
 
 ## Verification
 
-The [research evidence][evidence] retains source revisions,
+The research evidence (removed file `depot-developer-platform-research-2026-10-18.evidence.json`) retains source revisions,
 direct-page HTTP statuses and SHA-256 digests,
 and exact text matches for the conflicting claims.
 Pages were also converted with Pandoc and their actual rendered text inspected.
@@ -84,7 +84,7 @@ and enabled standalone triggers.
 The failing readings were the corresponding exclusions in the pinned source snapshot.
 This checks the reading boundary;
 it does not itself execute reusable workflows or create a Code repository.
-The [separate SDK probes][sdk-evidence] exercised default amd64 and Arm64 sandboxes.
+The separate SDK probes (removed file `depot-developer-sandbox-sdk-2026-10-18.evidence.json`) exercised default amd64 and Arm64 sandboxes.
 
 ## Verified workaround
 
@@ -148,6 +148,4 @@ repeating it upstream would add no missing diagnosis.
 [code]: https://depot.dev/docs/code/overview
 [sync-pr]: https://github.com/depot/docs/pull/187
 [source-authority]: https://github.com/depot/docs/pull/188#issuecomment-5797275767
-[evidence]: ../audit/depot-developer-platform-research-2026-10-18.evidence.json
-[sdk-evidence]: ../audit/depot-developer-sandbox-sdk-2026-10-18.evidence.json
 [runtime-boundary]: depot-sandbox-runtime-registry-boundary.md

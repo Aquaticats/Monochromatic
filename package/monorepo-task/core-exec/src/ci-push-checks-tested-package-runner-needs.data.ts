@@ -114,9 +114,9 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
       'apt:imagemagick',
       'tool:agent-browser',
       'user-namespaces',
-      'lfs:package/music-player/design/questions/evidence/command-md3-baseline-header-comparison.png,package/music-player/design/questions/render/command-md3-*.png,package/music-player/design/questions/render/search-cover-*.png,package/music-player/design/questions/render/search-e2-complete-*.png,package/music-player/design/questions/render/search-floating-inner-results-light-s200.png,package/music-player/design/questions/render/search-selected-*.png,package/music-player/design/questions/evidence/cover-picker-revisit-*,package/music-player/design/questions/evidence/feedback-overlay-*,package/music-player/design/questions/evidence/first-run-access-*,package/music-player/design/questions/evidence/scan-indicator-*,package/music-player/design/questions/evidence/search-filename-actual-*,package/music-player/design/questions/evidence/search-filename-comparison-*,package/music-player/design/questions/evidence/settings-pane-*,package/music-player/design/questions/evidence/template-editor-*,package/music-player/design/questions/evidence/track-menu-*,package/music-player/design/questions/evidence/gboard-*,package/music-player/design/questions/render/cover-round-cover-dark-*.png,package/music-player/design/questions/render/cover-round-cover-picker-p*.png,package/music-player/design/questions/render/fold-search-*.png,package/music-player/design/questions/render/search-rank-accent-review-*.png,package/music-player/design/questions/render/search-status-*.png,package/music-player/design/questions/render/search-word-*.png',
+      'lfs:package/music-player/design/_ds/**,package/music-player/design/candidates/_ds/**,package/music-player/design/questions/evidence/command-md3-baseline-header-comparison.png,package/music-player/design/questions/render/command-md3-*.png,package/music-player/design/questions/render/search-cover-*.png,package/music-player/design/questions/render/search-e2-complete-*.png,package/music-player/design/questions/render/search-floating-inner-results-light-s200.png,package/music-player/design/questions/render/search-selected-*.png,package/music-player/design/questions/evidence/cover-picker-revisit-*,package/music-player/design/questions/evidence/feedback-overlay-*,package/music-player/design/questions/evidence/first-run-access-*,package/music-player/design/questions/evidence/scan-indicator-*,package/music-player/design/questions/evidence/search-filename-actual-*,package/music-player/design/questions/evidence/search-filename-comparison-*,package/music-player/design/questions/evidence/settings-pane-*,package/music-player/design/questions/evidence/template-editor-*,package/music-player/design/questions/evidence/track-menu-*,package/music-player/design/questions/evidence/gboard-*,package/music-player/design/questions/render/cover-round-cover-dark-*.png,package/music-player/design/questions/render/cover-round-cover-picker-p*.png,package/music-player/design/questions/render/fold-search-*.png,package/music-player/design/questions/render/search-rank-accent-review-*.png,package/music-player/design/questions/render/search-status-*.png,package/music-player/design/questions/render/search-word-*.png',
     ],
-    reason: 'its page tests and lint tasks read screenshots with ImageMagick\'s magick, its lint task about the on-screen keyboard asks fontconfig\'s fc-match for fonts, its render test opens the offline pages with agent-browser, whose Chrome sandbox needs a user namespace, and its checks of the question pages read captures, which the repository keeps in Git LFS: the patterns name the captures a trace of those tests and lint tasks saw them open',
+    reason: 'its page tests and lint tasks read screenshots with ImageMagick\'s magick, its lint task about the on-screen keyboard asks fontconfig\'s fc-match for fonts, its render test opens the offline pages with agent-browser, whose Chrome sandbox needs a user namespace, and proves that their fonts load, and its checks of the question pages read captures; the repository keeps the fonts and captures in Git LFS: the patterns name the captures a trace of those tests and lint tasks saw them open',
   },
   {
     folder: 'package/music-player/readme-gallery',
@@ -214,8 +214,11 @@ export const PACKAGE_TEST_RUNNER_NEEDS: readonly PackageRunnerNeed[] = [
   },
   {
     folder: 'package/ssg/aquati.cat',
-    needs: ['tool:caddy',],
-    reason: 'its test:caddy-block task serves the checked-in site block with the locked caddy',
+    needs: [
+      'lfs:package/ssg/aquati.cat/fonts-source/inter.woff2,package/ssg/aquati.cat/public/*.woff2',
+      'tool:caddy',
+    ],
+    reason: 'its font test cuts the full Inter font down and reads the fonts the site ships, which the repository keeps in Git LFS, and its test:caddy-block task serves the checked-in site block with the locked caddy',
   },
   {
     folder: 'package/typeface/aquaticat',

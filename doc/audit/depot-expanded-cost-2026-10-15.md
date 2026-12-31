@@ -13,7 +13,7 @@ browser suites,
 other packages,
 platform releases,
 and recurring agent experiments are not priced.
-[Replay calculations][replay]
+Replay calculations (removed file `depot-expanded-cost-2026-10-15.evidence.json`)
 
 The objective is broader coverage and useful cloud execution,
 not just faster copies of today's GitHub jobs.
@@ -45,7 +45,7 @@ but shared inputs select its representative suite 50 times.
 Other-package changes select 523 events;
 they are not charged as 523 identical logger jobs.
 Browser selection produces 50 candidate events whose runtime remains unmeasured.
-[Selection rules and event reasons](depot-change-stream-2026-10-15.evidence.json)
+Selection rules and event reasons (removed file `depot-change-stream-2026-10-15.evidence.json`)
 
 The priced workloads are:
 
@@ -70,10 +70,10 @@ The priced workloads are:
   Client elapsed time includes artifact download and is a billing proxy,
   not a provider-reported billed duration.
 
-[Replay inputs][replay],
+Replay inputs (removed file `depot-expanded-cost-2026-10-15.evidence.json`),
 [host-suite observations](depot-trial-2026-10-15.md#existing-checks-newly-exercised-through-depot-ci),
 [APK run](https://github.com/Aquaticats/Monochromatic/actions/runs/38826684750),
-[container repetitions](depot-container-concurrency-2026-10-15.evidence.json)
+container repetitions (removed file `depot-container-concurrency-2026-10-15.evidence.json`)
 
 The simulator repeats that week's event mix over 30 days.
 It assumes immediate starts and cancellation,
@@ -85,7 +85,7 @@ The calculation therefore provides scenarios,
 not a statistical forecast or a full cold/warm/dependency/toolchain mix.
 Its positive control consumes 120 seconds without cancellation and 70 with cancellation;
 the exact-completion-boundary control preserves both completed jobs.
-[Assumptions and controls][replay]
+Assumptions and controls (removed file `depot-expanded-cost-2026-10-15.evidence.json`)
 
 ## Monthly compute subtotals
 
@@ -130,7 +130,7 @@ Unused minutes in one product are not treated as credit for another.
   Affected-push validation still needs GitHub placement;
   release and agent-requested runs are additional demand.
 
-[Complete scenario rows][replay]
+Complete scenario rows (removed file `depot-expanded-cost-2026-10-15.evidence.json`)
 
 For the every-affected scenario,
 the Developer calculation is USD 20 base,
@@ -140,7 +140,7 @@ and USD 25.006 container overage.
 Cancelling superseded jobs saves USD 4.286 in this replay.
 That saving does not establish cancellation as the dominant budget control;
 allocation frequency changes the measured subtotal more.
-[Calculation inputs][replay]
+Calculation inputs (removed file `depot-expanded-cost-2026-10-15.evidence.json`)
 
 ## Account snapshot and stopping behavior
 
@@ -227,7 +227,7 @@ the replay's storage sensitivities are:
 These are hypothetical monthly averages,
 not conversions of the instantaneous 25.1 GB observation into a monthly bill.
 They also exclude optional paid registry transfer.
-[Sensitivity calculation][replay],
+Sensitivity calculation (removed file `depot-expanded-cost-2026-10-15.evidence.json`),
 [storage and transfer pricing][registry-pricing]
 
 ## Reusing installed desktop dependencies
@@ -328,7 +328,7 @@ At 100 GB average storage it becomes USD 107.653;
 at 250 GB it becomes USD 77.653.
 These are budget breakpoints,
 not claims that the missing work fits.
-[Subtotal and storage inputs][replay]
+Subtotal and storage inputs (removed file `depot-expanded-cost-2026-10-15.evidence.json`)
 
 For scale,
 if every remaining dollar went only to extra CI-rate SDK execution after included minutes were exhausted,
@@ -342,7 +342,7 @@ retained storage,
 and refresh/retry frequency before dividing that remainder among them.
 [CI rates](https://depot.dev/docs/ci/overview#depot-ci-sandboxes),
 [container rates][container-pricing],
-[replay base][replay]
+replay base (removed file `depot-expanded-cost-2026-10-15.evidence.json`)
 
 Startup has no dollar headroom below USD 200,
 but its unused included capacity is not zero.
@@ -354,7 +354,7 @@ not the current trial balance.
 Storage,
 other metered products,
 and taxes can still exceed the ceiling.
-[Replay and plan inputs][replay]
+Replay and plan inputs (removed file `depot-expanded-cost-2026-10-15.evidence.json`)
 
 A single-workload crossover illustrates why product mix matters.
 Holding the modeled CI and runner work fixed,
@@ -364,7 +364,7 @@ Adding only CI work instead does not produce that same crossover:
 Developer is about USD 183.77 when Startup exhausts its 20,000 CI minutes,
 after which both pay the same marginal CI rate.
 No universal run-count threshold can choose a plan for the unmeasured workload.
-[Base quantities][replay],
+Base quantities (removed file `depot-expanded-cost-2026-10-15.evidence.json`),
 [CI billing][ci-pricing],
 [container billing][container-pricing]
 
@@ -394,7 +394,7 @@ not optional work removed to make the subtotal attractive:
   and taxes.
 
 [Expanded target][coverage],
-[explicit replay exclusions][replay]
+explicit replay exclusions (removed file `depot-expanded-cost-2026-10-15.evidence.json`)
 
 The repository is public at this check.
 Standard GitHub-hosted runner compute is free for public repositories;
@@ -441,14 +441,13 @@ while preserving the same tested execution routes.
 Startup can move ahead if the completed target workload crosses a relevant cost breakpoint
 or demonstrates enough additional value within verified spending controls.
 [User constraints and proposal status][brief],
-[replay evidence][replay]
+replay evidence (removed file `depot-expanded-cost-2026-10-15.evidence.json`)
 
 No plan change,
 production routing rule,
 recurring job,
 or spending-limit change is adopted by this report.
 
-[replay]: depot-expanded-cost-2026-10-15.evidence.json
 [account]: depot-trial-2026-10-15.md#account-evidence-supplied-by-the-user
 [brief]: ../planning/depot-ci-trial.md
 [coverage]: ../planning/depot-expanded-coverage.md
