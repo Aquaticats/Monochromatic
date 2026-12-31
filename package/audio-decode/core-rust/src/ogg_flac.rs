@@ -132,7 +132,8 @@ pub(crate) const MARKER: &[u8] = b"\x7fFLAC";
 
 /// What:
 ///     `headers` validates the Ogg-FLAC identification page and reads the metadata header packets,
-///     returning the parsed `StreamInfo` and the first Vorbis comment metadata block as owned bytes.
+///     returning the parsed `StreamInfo` and the first Vorbis comment metadata block as owned bytes,
+///     or a four-byte empty Vorbis comment header when the stream has no comment block.
 ///     `pages` is the page reader positioned after the identification page,
 ///     and `id` is that already-verified first page.
 /// Why:
@@ -239,13 +240,15 @@ pub(crate) fn headers<R: Read>(
     // What:
     //     `let mut read = 0_u16;` counts metadata blocks read after the identification packet;
     //     `let mut partial = Vec::new();` holds unfinished packet bytes across metadata pages;
-    //     `let mut comment: Option<Vec<u8>> = None;` stores the first Vorbis comment block once found.
+    //     `let mut comment: Option<Vec<u8>> = None;` stores the first Vorbis comment block once found;
+    //     the head of an empty Vorbis comment block is four bytes, type 4 with a zero 24-bit length.
     //     `Vec<u8>` is a growable byte list, sibling of `&[u8]` and `[u8; N]`;
     //     each metadata packet arrives as an owned vector from `assemble`.
     //     `Option` is Rust's "value or nothing", sibling of `Result` which carries an error instead of absence.
     // Why:
-    //     The metadata header packets can span pages and appear in any order after the first,
-    //     but the first block must be the Vorbis comment that File details and the FLAC decoder need.
+    //     The metadata header packets can span pages and appear in any order after the first;
+    //     File details reads the first Vorbis comment block when one is present,
+    //     and a stream whose metadata has no comment block still plays.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -421,50 +424,54 @@ pub(crate) fn headers<R: Read>(
                 return Err(invalid("inconsistent Ogg FLAC header count"));
             }
             // What:
-            //     `if comment.is_none()` runs only for the first metadata block packet read;
-            //     inside, `tag & 127 != 4` checks the block type is 4 (Vorbis comment) and otherwise errors,
-            //     then `comment = Some(packet)` stores that packet as the owned comment block.
-            //     `packet` is moved into `Some` here, since it is no longer needed as a local.
+            //     `if comment.is_none() && tag & 127 == 4` stores the first metadata block whose type
+            //     (the low seven bits) is 4, the Vorbis comment block, as `Some(packet)`.
+            //     Other metadata block types are skipped and `packet` is dropped after its header checks.
             // Why:
-            //     Both File details and the FLAC decoder need the Vorbis comment block,
-            //     and RFC 9639 section 10.1 says the first metadata packet should be a Vorbis comment block
-            //     for historic reasons and this player requires it to exist.
+            //     RFC 9639 section 10.1 says the first metadata packet SHOULD be a Vorbis comment block,
+            //     not MUST, so a padding-only or picture-first metadata section still plays;
+            //     a stream with no comment block returns an empty comment header from the last-block path.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // if (comment === undefined) {
-            //   if ((tag & 127) !== 4) throw invalid("Ogg FLAC requires a Vorbis comment header");
-            //   comment = packet;
-            // }
+            // if (comment === undefined && (tag & 127) === 4) comment = packet;
             // ```
-            if comment.is_none() {
-                if tag & 127 != 4 {
-                    return Err(invalid("Ogg FLAC requires a Vorbis comment header"));
-                }
+            if comment.is_none() && tag & 127 == 4 {
                 comment = Some(packet);
             }
             // What:
             //     `if last` runs for the metadata block flagged as the final one;
             //     `!partial.is_empty() || complete.len() != 0` rejects leftover packet bytes or another complete
             //     block on the same page, enforcing RFC 9639 section 10.1's rule that audio start on a new page.
-            //     `comment.expect("first comment block was checked")` unwraps the stored comment, panicking only
-            //     if the first block had not been stored (which the checks above prevent).
+            //     `match comment` takes the stored comment block, or builds a four-byte empty Vorbis
+            //     comment block header (`type 4` with a zero 24-bit length) when no comment block was present.
             // Why:
             //     Returning as soon as the last metadata block finishes leaves the page reader positioned
-            //     at the first audio page, provided no audio packet shared the metadata page.
+            //     at the first audio page, provided no audio packet shared the metadata page,
+            //     and File details can read an empty tag list even when the stream carried no comment block.
             //
             // In TS you'd write (pseudocode):
             // ```ts
             // if (last) {
             //   if (partial.length !== 0 || complete.hasNext()) throw invalid("Ogg FLAC audio must start on a new page");
-            //   return [info, comment!];
+            //   return [info, comment ?? new Uint8Array([4, 0, 0, 0])];
             // }
             // ```
             if last {
                 if !partial.is_empty() || complete.len() != 0 {
                     return Err(invalid("Ogg FLAC audio must start on a new page"));
                 }
-                return Ok((info, comment.expect("first comment block was checked")));
+                let packet = match comment {
+                    // A present Vorbis comment block is returned unchanged.
+                    Some(packet) => packet,
+                    // No comment block leaves a four-byte empty Vorbis comment header.
+                    None => {
+                        let mut empty = Vec::new();
+                        empty.extend_from_slice(b"\x04\x00\x00\x00");
+                        empty
+                    }
+                };
+                return Ok((info, packet));
             }
         }
     }
