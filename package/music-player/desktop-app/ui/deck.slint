@@ -767,6 +767,8 @@ export component TransportDeck inherits Rectangle {
             spacing: root.control-gap;
             // Keep the first visible digit at the deck inset even before a minute boundary.
             // The seek bar already speaks the elapsed time, so the drawn clock adds no accessible text.
+            // The fixed cell with an explicitly placed Text keeps the seek row's layout info off the changing clock text,
+            // so a hidden deck does not lay itself out when the playing time changes.
             Rectangle {
                 width: root.time-w;
                 height: root.seek-row-height;
@@ -927,6 +929,7 @@ export component TransportDeck inherits Rectangle {
             }
             // Anchor the duration to the same outside edge even if the slider has no space.
             // The seek bar already speaks the total time, so the drawn clock adds no accessible text.
+            // A fixed cell keeps the layout info off the duration text for the same reason as the elapsed clock.
             Rectangle {
                 width: root.time-w;
                 height: root.seek-row-height;
