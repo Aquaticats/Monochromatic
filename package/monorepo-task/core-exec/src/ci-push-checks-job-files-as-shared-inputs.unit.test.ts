@@ -8,7 +8,6 @@
  @module
  */
 
-import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 import { spawnSync, } from 'node:child_process';
 import { readFileSync, } from 'node:fs';
 import { join, } from 'node:path';
@@ -19,6 +18,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { EXCLUDE_GAMES, } from '../dist/final/node/ci-push-checks-ignored-range-testing.mjs';
 
 import { selectClosurePackages, } from '../dist/final/node/ci-push-checks-closure-testing.mjs';
 import {
