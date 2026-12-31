@@ -2,11 +2,11 @@
  One check of `.github/workflows/push-checks.yml` whose work is several Pants tasks: the tasks the replaced workflow ran
  in its own steps, run one after another, each one starting whatever the tasks before it did.
 
- The plan gives each of these checks one step, because a check is one record: `logger-fuzz` runs the runtime build, the
- sidecar's type check, its bounded suite, the fuzz smoke and the coverage gate, and a failure in any of them is that
- check's failure. The runner runs a Linux step that names no shell as `bash -e`, which stops at the first failing line
- (`doc/troubleshooting/github-actions-implicit-bash-stops-at-the-first-failure.md`), so this program is the list: every
- line starts, each failure is named in the log, and the step ends with status 1 once they have all run.
+ The check chooser gives each of these checks one step, because a check is one record: `logger-fuzz` runs the runtime
+ build, the sidecar's type check, its bounded suite, the fuzz smoke and the coverage gate, and a failure in any of them
+ is that check's failure. The runner runs a Linux step that names no shell as `bash -e`, which stops at the first
+ failing line (`doc/troubleshooting/github-actions-implicit-bash-stops-at-the-first-failure.md`), so this program is the
+ list: every line starts, each failure is named in the log, and the step ends with status 1 once they have all run.
 
  The entry beside this module, `ci-push-checks-check-tasks.ts`, reads `TASKS` one task line per line and ends the step
  with the list's status. A line is split on single spaces, so `//package/logger/core.fuzz:fuzz -- --budget 3000` runs

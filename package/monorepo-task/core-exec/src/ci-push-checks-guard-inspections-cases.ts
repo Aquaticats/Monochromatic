@@ -1,7 +1,7 @@
 /**
  The guard inspection scripts of the source navigator and their case lists, read from a commit's own files.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

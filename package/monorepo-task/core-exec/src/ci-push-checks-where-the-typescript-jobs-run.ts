@@ -1,6 +1,6 @@
 /**
  Which machine the TypeScript package tests and Oxlint package lint checks take: a Namespace machine when a hand-started
- run asks for one and the plan itself runs on a Namespace machine, and GitHub's machines otherwise.
+ run asks for one and the check chooser itself runs on a Namespace machine, and GitHub's machines otherwise.
 
  A leg whose packages need something the Namespace machine cannot meet stays on GitHub: an Ubuntu package GitHub's image
  carries, a JDK's `jar`, the Android tools, a browser, a lingering systemd user manager, a control group of the process's
@@ -8,7 +8,7 @@
  container, a container image pull, Git LFS files, and the released string scanner, whose install step holds the
  repository token.
 
- Imports only sibling modules that import `node:` builtins, because the plan runs with the runner's own Node.
+ Imports only sibling modules that import `node:` builtins, because the check chooser runs with the runner's own Node.
 
  @module
  */
@@ -68,7 +68,7 @@ export function machinesInputOf({ text, }: { readonly text: string; },): Machine
  run while `PUSH_CHECKS_ON_GITHUB_MACHINES` is set. Without the field, or with `github`, they take GitHub's machines as
  they always did.
 
- @param runnerName - the name of the runner the plan runs on
+ @param runnerName - the name of the runner the check chooser runs on
 
  @param machines - the machine choice the hand-started run asked for
 

@@ -1,14 +1,14 @@
 /**
  The task loop of the heavy Linux jobs of `.github/workflows/push-checks.yml`: the build and unit tasks of the two fast
- subsets the plan selected, run in the job the catalogue gives each, one after another, each one starting whatever the
- tasks before it did.
+ subsets the check chooser selected, run in the job the catalogue gives each, one after another, each one starting
+ whatever the tasks before it did.
 
  The replaced `advisory-core.yml` wrote one task line per task into a step, and the runner runs a Linux step that
  names no shell as `bash -e`, so the first failing line ended the step and the tasks after it never started
- (`doc/troubleshooting/github-actions-implicit-bash-stops-at-the-first-failure.md`). The plan's own answer is one loop
- instead of one job per task, because a loop bills one rounded minute where a matrix bills one per leg, so this program is
- the loop: it runs every selected task, names each failure in the log and the step summary, and ends with status 1 once
- they have all run.
+ (`doc/troubleshooting/github-actions-implicit-bash-stops-at-the-first-failure.md`). The check chooser's own answer is
+ one loop instead of one job per task, because a loop bills one rounded minute where a matrix bills one per leg, so this
+ program is the loop: it runs every selected task, names each failure in the log and the step summary, and ends with
+ status 1 once they have all run.
 
  The entry beside this module, `ci-push-checks-heavy-linux.ts`, reads the job's own id and the plan's `CHECKS_RUN` list
  and writes one `<check id>-outcome` answer per task, which the job's `outputs:` block republishes and both the task's own
@@ -114,7 +114,7 @@ export function loopTasksOfJob({ job, }: { readonly job: string; },): readonly S
 }
 
 /**
- The tasks of those the plan selected, in the loop's own order.
+ The tasks of those the check chooser selected, in the loop's own order.
 
  @param tasks - every task the loop could run
 

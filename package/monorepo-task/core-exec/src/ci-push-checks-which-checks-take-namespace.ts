@@ -1,10 +1,10 @@
 /**
- Which checks the plan sends to Namespace machines for a run: the smallest set whose move ends the whole run at least
- twelve minutes sooner.
+ Which checks the check chooser sends to Namespace machines for a run: the smallest set whose move ends the whole run at
+ least twelve minutes sooner.
 
- The run ends with its last check. A check whose machine is fixed counts with the time it ends, and a check the plan may
- move carries the time it would end on Namespace machines. Moving checks that end before the run's last check changes
- nothing, so they stay on GitHub's machines, where they cost no minutes of the monthly plan.
+ The run ends with its last check. A check whose machine is fixed counts with the time it ends, and a check the check
+ chooser may move carries the time it would end on Namespace machines. Moving checks that end before the run's last
+ check changes nothing, so they stay on GitHub's machines, where they cost no minutes of the monthly plan.
 
  @module
  */
@@ -46,7 +46,7 @@ export type CheckEndOnMachines = {
  */
 export type NamespaceChoice = {
   /**
-   The checks that take Namespace machines, in the order the plan lists them.
+   The checks that take Namespace machines, in the order the check chooser lists them.
    */
   readonly moved: readonly string[];
   /**
@@ -170,7 +170,8 @@ function allCanMoveOf({
  The moves up to the first end that is the saving sooner are taken; further ones only when the run then ends the saving
  sooner once more. A set that never reaches the saving moves nothing.
 
- @param checks - every check the plan selected, with its end on GitHub's machines and, when it may move, on Namespace
+ @param checks - every check the check chooser selected, with its end on GitHub's machines and, when it may move, on
+ Namespace
 
  @param savingMilliseconds - how much sooner the whole run must end
 

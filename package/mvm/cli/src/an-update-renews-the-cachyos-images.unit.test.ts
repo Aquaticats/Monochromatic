@@ -39,6 +39,7 @@ import type { LinuxImageSpec, } from '../dist/final/node/index.mjs';
 import { installCompiledProgramBuilder, } from './fixture.compiled-program-builder.ts';
 import { it, } from './fixture.test-limits.ts';
 import { finishedInTime, } from './fixture.wait-with-an-end.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Disposable home and stand-ins
 
@@ -57,7 +58,7 @@ await installCompiledProgramBuilder({ home, },);
 const { templateSession, CLI_PATH, } = await import('./fixture.cli-harness.ts');
 await using _session = await templateSession(home,);
 process.env.MVM_VIRSH_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   join(import.meta.dirname, 'fixture.fake-virsh.ts',),
 ],);
 
@@ -74,7 +75,7 @@ const PODMAN_STATE = join(home, 'fake-podman-state',);
 await mkdir(PODMAN_STATE, { recursive: true, },);
 process.env.MVM_FAKE_PODMAN_DIR = PODMAN_STATE;
 process.env.MVM_PODMAN_COMMAND = JSON.stringify([
-  process.execPath,
+  STAND_IN_RUNTIME,
   join(import.meta.dirname, 'fixture.fake-podman.ts',),
 ],);
 

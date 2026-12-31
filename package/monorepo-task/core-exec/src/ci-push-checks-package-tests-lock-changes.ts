@@ -2,7 +2,7 @@
  What a change of one of the two lock files between two commits reaches for the package tests check, which reads both by
  their content.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

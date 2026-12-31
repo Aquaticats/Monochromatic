@@ -55,6 +55,7 @@ import {
   it,
   boundLongEnough,
 } from './fixture.test-limits.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -220,7 +221,7 @@ function daemonStartArgs({ daemon, }: { readonly daemon: readonly string[]; },):
  Command the fake virsh's own path becomes when mvm turns it into the daemon command.
  */
 const DERIVED_DAEMON = [
-  process.execPath,
+  STAND_IN_RUNTIME,
   join(
     import.meta.dirname,
     'fixture.fake-virtqemud.ts',

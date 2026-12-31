@@ -2,7 +2,7 @@
  Reading one workspace package manifest's `exports` and `imports` map for a subpath: exact keys, wildcard keys,
  condition objects and arrays of fallback targets.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

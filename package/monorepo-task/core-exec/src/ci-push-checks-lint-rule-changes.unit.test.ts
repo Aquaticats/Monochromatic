@@ -30,7 +30,7 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { fixtureGitEnvironment, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 
-import { gitIn, } from './ci-push-checks-plan-fixture.ts';
+import { gitIn, } from './ci-push-checks-chooser-fixture.ts';
 import {
   lintChangedFiles,
   LintSelectionError,

@@ -2,7 +2,7 @@
  The texts that name what one push-check job itself runs: its workflow lines, its composite actions, the programs those
  start with everything they import, and the settings Pants reads.
 
- Imports only `node:` modules and sibling files that do, because the plan runs it with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs it with the runner's own Node.
 
  @module
  */

@@ -51,7 +51,7 @@ import type {
   PackageTestRun,
   PackageTestRunner,
 } from './ci-push-checks-package-tests-task.ts';
-import { OTHER_CHECKS_TASKS, } from './ci-push-checks-plan-package-inputs.ts';
+import { OTHER_CHECKS_TASKS, } from './ci-push-checks-chooser-package-inputs.ts';
 
 //region What a shard tests with
 

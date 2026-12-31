@@ -245,7 +245,8 @@ function publishedCommandsOf(text: string,): readonly string[] {
 
  @param published - the `repeat` output of the check's own step, or an empty string
 
- @param since - the start of the check's range as the plan wrote it, or an empty string when this job was not given it
+ @param since - the start of the check's range as the check chooser wrote it, or an empty string when this job was not
+ given it
 
  @returns each command line, or none when nothing answers for the check
 

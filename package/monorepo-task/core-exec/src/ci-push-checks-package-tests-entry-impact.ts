@@ -1,7 +1,7 @@
 /**
  What a change of one entry of an input the package tests check reads by its content reaches.
 
- Imports only `node:` modules and sibling files that do, because the plan runs with the runner's own Node.
+ Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

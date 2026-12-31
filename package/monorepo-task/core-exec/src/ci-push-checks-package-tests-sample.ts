@@ -6,7 +6,7 @@
  unit tests, window test and other test tasks, whether it has no unit test task, and each kind of need the runner's needs
  code separates. A way with no package is reported so the test beside this module can turn red on it.
 
- Imports only `node:` builtins and sibling modules that do, because the plan runs with the runner's own Node.
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs with the runner's own Node.
 
  @module
  */

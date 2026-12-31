@@ -45,6 +45,7 @@ import {
   listenThatCloses,
   type ListenerThatCloses,
 } from './fixture.wait-with-an-end.ts';
+import { STAND_IN_RUNTIME, } from './fixture.stand-in-runtime.ts';
 
 //region Names
 
@@ -162,7 +163,7 @@ function virshBody(state: string,): string {
     String.raw`  process.stderr.write('error: failed to connect to the hypervisor\nerror: Failed to connect socket: Connection refused\n');`,
     '  process.exit(1);',
     '}',
-    `const answer = spawnSync(process.execPath, [${JSON.stringify(FAKE_VIRSH_PATH,)}, ...args], { stdio: 'inherit' });`,
+    `const answer = spawnSync(${JSON.stringify(STAND_IN_RUNTIME)}, [${JSON.stringify(FAKE_VIRSH_PATH,)}, ...args], { stdio: 'inherit' });`,
     'if (operation === \'list --all\' && daemon.armed(\'after-the-question\')) daemon.ask(\'leave\');',
     'process.exitCode = answer.status ?? 1;',
   ].join('\n',);

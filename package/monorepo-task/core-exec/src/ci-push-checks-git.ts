@@ -1,6 +1,6 @@
 /**
- The Git reads the plan makes: what a commit is, whether one descends from another, what changed between two trees, and
- what a tree holds.
+ The Git reads the check chooser makes: what a commit is, whether one descends from another, what changed between two
+ trees, and what a tree holds.
 
  Every read is answered from the checkout's own history, which the workflow's checkout step makes deep enough for the
  runs the record store names. `--no-renames` keeps one record per path, so a move is read as a removal and an addition
@@ -80,7 +80,7 @@ const SUCCEEDED = 0;
  */
 //endregion Reading through one program
 
-//region The reads the plan makes
+//region The reads the check chooser makes
 
 /**
  The commit one revision names.
@@ -543,4 +543,4 @@ export async function checkoutDiffersUnder({
     !== '';
 }
 
-//endregion The reads the plan makes
+//endregion The reads the check chooser makes

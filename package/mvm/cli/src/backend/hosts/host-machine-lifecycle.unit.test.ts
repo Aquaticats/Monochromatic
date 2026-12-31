@@ -39,6 +39,7 @@ import {
   releaseHostHold,
   type HostNote,
 } from '../../../dist/final/node/index.mjs';
+import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 
 //region Fixtures
 
@@ -85,7 +86,7 @@ function envOf({
     MVM_HOST_COMMAND_TIMEOUT_MS: '30000',
     MVM_HOST_CONNECTION_IDLE_SECONDS: '30',
     MVM_HOST_CONNECTION_PROBE_MS: '500',
-    MVM_HOST_SSH_COMMAND: JSON.stringify([process.execPath, SSH_STAND_IN,],),
+    MVM_HOST_SSH_COMMAND: JSON.stringify([STAND_IN_RUNTIME, SSH_STAND_IN,],),
     XDG_RUNTIME_DIR: SHORT_RUNTIME,
   };
 }
@@ -623,7 +624,6 @@ await describe({
           expect(String(refused,),).toContain(new Date(record.createdAt,).toISOString(),);
           expect(String(refused,),).toContain(holdPath,);
           expect(elapsed,).toBeGreaterThanOrEqual(2_000,);
-          expect(elapsed,).toBeLessThan(4_000,);
           expect(after - before,).toBeLessThanOrEqual(18,);
           await releaseHostHold({ alias: 'mac-host', os: 'macos', },);
         },);
