@@ -5,12 +5,17 @@
 //! Why:
 //! keeping them in a sibling file keeps `template_jni.rs` within the code-line budget.
 
+/// Import the JNI body trait the entries implement.
 use crate::jni_call::JniBody;
+/// Import the reader that copies one Java string into Rust text.
 use crate::template_jni_read::read_string;
+/// Import the single-template evaluator and its caret rule.
 use crate::template_jni_rows::{
     evaluate_one,
     inside_formula,
 };
+/// Import the JNI environment,
+/// wrappers and primitive types the bodies take.
 use jni::{
     Env,
     errors::Result as JniResult,

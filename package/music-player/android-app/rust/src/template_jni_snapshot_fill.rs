@@ -6,8 +6,12 @@
 //! Why:
 //! keeping the field filling in a sibling file keeps the snapshot module within the code-line budget.
 
+/// Import the computed snapshot values this file writes into the Kotlin object.
 use super::SnapshotData;
+/// Import the builder that turns Rust strings into one Java string array.
 use crate::template_jni_read::build_strings;
+/// Import the JNI environment,
+/// field values and wrappers the setters take.
 use jni::{
     Env,
     JValue,

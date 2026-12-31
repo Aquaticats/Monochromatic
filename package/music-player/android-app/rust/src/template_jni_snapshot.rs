@@ -39,8 +39,10 @@ use jni::{
     },
     sys::jint,
 };
+/// Import the sibling file that writes the computed values into the Kotlin object.
 #[path = "template_jni_snapshot_fill.rs"]
 mod fill;
+/// Import the filler so this module's entry can call it.
 use self::fill::fill_snapshot;
 
 /// Import the shared template engine and its value types.
