@@ -1758,6 +1758,13 @@ HFM:
 Everything we build has automatic tests of how fast it is,
 beside the tests that it works.
 
+SPB:
+A test that measures a program's speed runs on every optimized build handed out:
+a release,
+or a build from `main` for the owner.
+Tests of growth run in the ordinary suite.
+[Why](doc/decision/speed-tests-run-on-every-build-that-is-handed-out.md).
+
 FBW:
 When code sometimes waits on purpose,
 such as before trying again,
