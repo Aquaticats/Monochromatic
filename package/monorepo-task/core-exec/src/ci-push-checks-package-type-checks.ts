@@ -156,11 +156,13 @@ function compilersReachedBy({
     return target.runsCompilerWrapper;
   },);
   return {
-    typescript: wrapper || reached.some(function compiles(target: BuildTarget,): boolean {
-      return (target.runnable === COMPILER_RUNNABLE) || target.args
-        .some(function namesTheWrapper(word: string,): boolean {
-          return word.endsWith(COMPILER_WRAPPER_FILE,);
-        },);
+    typescript: wrapper || reached.some(function compiles({
+      args,
+      runnable,
+    }: BuildTarget,): boolean {
+      return (runnable === COMPILER_RUNNABLE) || args.some(function namesTheWrapper(word: string,): boolean {
+        return word.endsWith(COMPILER_WRAPPER_FILE,);
+      },);
     },),
     wrapper,
     cargo: reached.some(function runsCargo(target: BuildTarget,): boolean {
