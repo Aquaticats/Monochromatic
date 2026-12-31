@@ -17,6 +17,7 @@
 
 import { join, } from 'node:path';
 
+import { giveTheSdkGithubsNdk, } from './android-ndk-highest-on-github.ts';
 import { installAndroidAppToolchain, } from './ci-push-checks-android-app-toolchain-logic.ts';
 import {
   appendToRunnerFile,
@@ -63,6 +64,16 @@ await runStep(async function androidAppToolchain(): Promise<void> {
       return stdout;
     },
   },);
+  /**
+   The SDK it installed, when this leg's tasks need one.
+   */
+  const { ANDROID_HOME: sdk, } = toolchain.environment;
+  if (sdk !== undefined) {
+    await giveTheSdkGithubsNdk({
+      sdk,
+      environment: process.env,
+    },);
+  }
   /**
    One `NAME=value` line per declared name, which is what `GITHUB_ENV` takes.
    */
