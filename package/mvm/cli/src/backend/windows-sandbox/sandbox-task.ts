@@ -47,6 +47,14 @@ export const SANDBOX_TASK_WAIT_MS: number = 120_000;
  */
 const TASK_CALL_EXTRA_MS = 30_000;
 
+/**
+ Milliseconds between two looks for the process of a task without a time limit.
+
+ Each look asks Windows for the scheduled task and the process, so the looks stay
+ rare beside the status file, which the wait asks for ten times a second.
+ */
+const TASK_LOOK_INTERVAL_MS = 1_000;
+
 //endregion Constants
 
 //region Task result
@@ -128,16 +136,18 @@ export function registerAndWaitScript({
       '  $mvmNextCheck = Get-Date',
       '  while ($true) {',
       `    if (Test-Path -LiteralPath ${status}) { break }`,
-      `    $mvmTask = Get-ScheduledTask -TaskName ${name} -ErrorAction SilentlyContinue`,
-      '    if ($null -eq $mvmTask) { break }',
-      `    if (Test-Path -LiteralPath ${identity}) {`,
-      '      if ((Get-Date) -ge $mvmNextCheck) {',
-      '        $mvmNextCheck = (Get-Date).AddMilliseconds(1000)',
-      `        $mvmTaskId = Get-Content -LiteralPath ${identity} -Raw | ConvertFrom-Json`,
+      '    if ((Get-Date) -ge $mvmNextCheck) {',
+      `      $mvmNextCheck = (Get-Date).AddMilliseconds(${String(TASK_LOOK_INTERVAL_MS,)})`,
+      `      $mvmTask = Get-ScheduledTask -TaskName ${name} -ErrorAction SilentlyContinue`,
+      '      if ($null -eq $mvmTask) { break }',
+      '      # A file that stands but holds no process number yet is still being written.',
+      '      $mvmTaskId = $null',
+      `      if (Test-Path -LiteralPath ${identity}) { $mvmTaskId = Get-Content -LiteralPath ${identity} -Raw | ConvertFrom-Json }`,
+      '      if ($null -ne $mvmTaskId.pid) {',
       '        $mvmProcess = Get-Process -Id $mvmTaskId.pid -ErrorAction SilentlyContinue',
       "        if ($null -eq $mvmProcess -or $mvmProcess.StartTime.ToUniversalTime().ToString('o') -ne $mvmTaskId.startTime) { break }",
-      '      }',
-      '    } elseif ((Get-Date) -ge $mvmStartDeadline) { break }',
+      '      } elseif ((Get-Date) -ge $mvmStartDeadline) { break }',
+      '    }',
       '    Start-Sleep -Milliseconds 100',
       '  }',
     ]
