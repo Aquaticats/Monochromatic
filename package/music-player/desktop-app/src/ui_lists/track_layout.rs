@@ -727,6 +727,23 @@ pub(crate) fn refresh_visible_rows(
     first: usize,
     count: usize,
 ) {
+    refresh_visible_rows_mode(window, rows, first, count, true);
+}
+
+/// What:
+/// `refresh_visible_rows_mode` updates the visible rows' wrapped marker and,
+/// when `include_cuts`,
+/// their tooltip cut flags.
+/// Why:
+/// a resize keeps its immediate cost to comparing stored widths,
+/// and asks Parley for the tooltip cut flags after an idle pause instead.
+fn refresh_visible_rows_mode(
+    window: &AppWindow,
+    rows: &[ListRow],
+    first: usize,
+    count: usize,
+    include_cuts: bool,
+) {
     if rows.is_empty() || count == 0 {
         return;
     }
@@ -750,7 +767,7 @@ pub(crate) fn refresh_visible_rows(
             };
             let mut lines: RowLines =
                 row_lines_from_widths(row, widths, bold_title, text_width);
-            if lines.title >= 2 || lines.supporting >= 2 {
+            if include_cuts && (lines.title >= 2 || lines.supporting >= 2) {
                 let measurer: &mut TrackLineMeasurer =
                     measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
                 add_cut_flags(measurer, row, &metrics, text_width, &mut lines);
@@ -767,15 +784,22 @@ pub(crate) fn refresh_visible_rows(
             continue;
         };
         let title_wrapped: bool = lines.title > 1;
-        if row.title_wrapped == title_wrapped
-            && row.title_cut == lines.title_cut
-            && row.supporting_cut == lines.supporting_cut
-        {
-            continue;
+        if include_cuts {
+            if row.title_wrapped == title_wrapped
+                && row.title_cut == lines.title_cut
+                && row.supporting_cut == lines.supporting_cut
+            {
+                continue;
+            }
+            row.title_wrapped = title_wrapped;
+            row.title_cut = lines.title_cut;
+            row.supporting_cut = lines.supporting_cut;
+        } else {
+            if row.title_wrapped == title_wrapped {
+                continue;
+            }
+            row.title_wrapped = title_wrapped;
         }
-        row.title_wrapped = title_wrapped;
-        row.title_cut = lines.title_cut;
-        row.supporting_cut = lines.supporting_cut;
         model.set_row_data(index, row);
     }
 }
@@ -792,6 +816,39 @@ pub(crate) fn refresh_rows_in_view(
 ) {
     let (first, count): (usize, usize) = visible_row_range(window, rows.len(), offset);
     refresh_visible_rows(window, rows, first, count);
+}
+
+/// What:
+/// `refresh_rows_in_view_without_cuts` updates only the wrapped marker of the rows in view at a scroll offset.
+/// Why:
+/// a resize compares numbers first and leaves the tooltip cut flags for an idle step.
+fn refresh_rows_in_view_without_cuts(
+    window: &AppWindow,
+    rows: &[ListRow],
+    offset: f32,
+) {
+    let (first, count): (usize, usize) = visible_row_range(window, rows.len(), offset);
+    refresh_visible_rows_mode(window, rows, first, count, false);
+}
+
+/// What:
+/// `schedule_visible_cut_refresh` refreshes the visible rows' tooltip cut flags after an idle delay.
+/// Why:
+/// a resize keeps its own cost to comparing numbers,
+/// while the rows in view still get their tooltip cut flags once the pointer rests.
+fn schedule_visible_cut_refresh(window: &AppWindow) {
+    let weak: slint::Weak<AppWindow> = window.as_weak();
+    slint::Timer::single_shot(
+        std::time::Duration::from_millis(REFINEMENT_FIRST_DELAY_MS),
+        move || {
+            if let Some(window) = weak.upgrade() {
+                let offset: f32 =
+                    (-window.global::<TrackLayout>().get_scroll_y()).max(0.0);
+                let state = crate::ui_screen::read_screen();
+                refresh_rows_in_view(&window, &state.shown_rows, offset);
+            }
+        },
+    );
 }
 
 /// What:
@@ -1062,5 +1119,6 @@ pub(crate) fn pane_width_changed(
         }
         None => old_offset,
     };
-    refresh_rows_in_view(window, rows, scroll_offset);
+    refresh_rows_in_view_without_cuts(window, rows, scroll_offset);
+    schedule_visible_cut_refresh(window);
 }
