@@ -154,9 +154,9 @@ pub(super) unsafe fn long_subband_wasm(
         }
         let acc8 = f32x4_extract_lane::<0>(c);
         let acc26 = f32x4_extract_lane::<1>(c);
-        let rev = |x: v128| i32x4_shuffle::<3, 2, 1, 0>(x, x);
+        let rev = |x: v128| return i32x4_shuffle::<3, 2, 1, 0>(x, x);
         let w = win.as_ptr();
-        let ld = |p: *const f32| v128_load(p.cast());
+        let ld = |p: *const f32| return v128_load(p.cast());
         let s0 = f32x4_mul(a0, ld(w));
         let s1 = f32x4_mul(a1, ld(w.add(4)));
         let s2 = f32x4_mul(f32x4_neg(rev(a1)), ld(w.add(10)));
@@ -239,7 +239,7 @@ pub(super) unsafe fn long_subband_neon(
         let acc26 = vgetq_lane_f32::<1>(c);
         let rev = |x: float32x4_t| {
             let r = vrev64q_f32(x);
-            vextq_f32::<2>(r, r)
+            return vextq_f32::<2>(r, r);
         };
         let w = win.as_ptr();
         let s0 = vmulq_f32(a0, vld1q_f32(w));
@@ -264,8 +264,9 @@ pub(super) unsafe fn long_subband_neon(
         let mut o9 = s9 + overlap[9];
         if odd {
             let m = vreinterpretq_u32_f32(vld1q_f32([0.0, -0.0, 0.0, -0.0].as_ptr()));
-            let flip =
-                |x: float32x4_t| vreinterpretq_f32_u32(veorq_u32(vreinterpretq_u32_f32(x), m));
+            let flip = |x: float32x4_t| {
+                return vreinterpretq_f32_u32(veorq_u32(vreinterpretq_u32_f32(x), m));
+            };
             q0 = flip(q0);
             q1 = flip(q1);
             q2 = flip(q2);

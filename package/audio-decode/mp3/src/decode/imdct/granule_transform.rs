@@ -8,10 +8,6 @@ use super::long_block_dot_products::{
 };
 #[cfg(target_arch = "x86_64")]
 use super::long_subband_simd_kernels::long_subband_avx;
-#[cfg(target_arch = "aarch64")]
-use super::long_subband_simd_kernels::long_subband_neon;
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-use super::long_subband_simd_kernels::long_subband_wasm;
 #[cfg(target_arch = "x86_64")]
 use super::short_subband_avx_kernel::short_subband_avx;
 use super::silent_subband::silent;

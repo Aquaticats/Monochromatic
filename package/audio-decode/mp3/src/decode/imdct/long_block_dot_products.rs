@@ -67,7 +67,7 @@ unsafe fn imdct36_neon(
     out: &mut [f32; 24],
 ) {
     use std::arch::aarch64::*;
-    let Some(lines) = lines.first_chunk::<18>() else {
+    let Some(lines_rows) = lines.first_chunk::<18>() else {
         return;
     };
     let ct = cos36_t();
@@ -77,7 +77,7 @@ unsafe fn imdct36_neon(
     for (k, row) in ct.iter().enumerate() {
         // SAFETY: `row` is `[f32; 24]` (`cos36_t`); `v * 4 + 4 <= 24` for `v < 6`.
         unsafe {
-            let x = vdupq_n_f32(lines[k]);
+            let x = vdupq_n_f32(lines_rows[k]);
             for (v, accv) in acc.iter_mut().enumerate() {
                 let c = vld1q_f32(row.as_ptr().add(v * 4));
                 *accv = vaddq_f32(*accv, vmulq_f32(c, x));
@@ -105,13 +105,13 @@ unsafe fn imdct36_wasm(
     out: &mut [f32; 24],
 ) {
     use std::arch::wasm32::*;
-    let Some(lines) = lines.first_chunk::<18>() else {
+    let Some(lines_rows) = lines.first_chunk::<18>() else {
         return;
     };
     let ct = cos36_t();
     let mut acc = [f32x4_splat(0.0); 6];
     for (k, row) in ct.iter().enumerate() {
-        let x = f32x4_splat(lines[k]);
+        let x = f32x4_splat(lines_rows[k]);
         for (v, accv) in acc.iter_mut().enumerate() {
             // SAFETY: `row` is `[f32; 24]`; `v * 4 + 4 <= 24` for `v < 6`.
             let c = unsafe { v128_load(row.as_ptr().add(v * 4).cast()) };
