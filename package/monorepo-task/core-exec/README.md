@@ -5872,7 +5872,7 @@ The check's `reads` are the desktop inputs of `src/music-player-release-platform
 the keyboard runner `package/music-player/desktop-e2e/`,
 and the five crate folders the desktop task declares beyond those inputs.
 The check narrows its shared inputs to its own workflow job,
-the two composite actions it uses,
+the composite actions it uses,
 its step programs,
 the pnpm workspace files and the lock and root configuration files its build reads,
 so a change to another workflow or another check's program starts nothing.
