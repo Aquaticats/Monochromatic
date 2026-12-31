@@ -27,6 +27,7 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { ownScopeWords, } from '../kept-ssh-connection-scope.ts';
+import { hostReach, } from './host-address-that-answers.ts';
 import {
   hostKeptOptions,
   hostSshCommand,
@@ -125,6 +126,43 @@ export async function openHostConnection({
   readonly signal?: AbortSignal;
 },): Promise<HostSshAnswer> {
   /**
+   When reaching the host's address started.
+   */
+  const reachStartedAt = Date.now();
+  /**
+   What reaching the host came to.
+   */
+  const reach = await hostReach({
+    alias,
+    deadlineMs,
+    ...(signal === undefined ? {} : { signal, }),
+  },);
+  if ((reach.kind === 'none-answered') || (reach.kind === 'aborted')) {
+    return {
+      messages: '',
+      stderr: '',
+      stdout: '',
+      timedOut: true,
+    };
+  }
+  /**
+   Address of the host name that answered before ssh started, when one did.
+   */
+  const fittedAnswer = (((reach.kind === 'answered') && (reach.address !== undefined)) ? { addressThatAnswered: reach.address, } : {});
+  /**
+   Milliseconds left of this call's bound after reaching the host.
+   */
+  const remaining = deadlineMs - (Date.now() - reachStartedAt);
+  if (remaining <= 0) {
+    return {
+      ...fittedAnswer,
+      messages: '',
+      stderr: '',
+      stdout: '',
+      timedOut: true,
+    };
+  }
+  /**
    Command mvm runs for ssh.
    */
   const [executable, ...leading] = hostSshCommand();
@@ -160,6 +198,7 @@ export async function openHostConnection({
     executable,
     ...leading,
     ...hostKeptOptions(socket,),
+    ...(reach.options ?? []),
     '-T',
     alias,
     '--',
@@ -194,7 +233,7 @@ export async function openHostConnection({
       state.timedOut = true;
       endSession(child,);
     },
-    deadlineMs,
+    remaining,
   );
   /**
    Passes one interrupt on and ends the opener.
@@ -267,6 +306,7 @@ export async function openHostConnection({
     },)
       .debug(`the connection opener could not be started: ${caughtValueText(error,)}`,);
     return {
+      ...fittedAnswer,
       messages: '',
       stderr: '',
       stdout: '',
@@ -305,6 +345,7 @@ export async function openHostConnection({
   const stderr = bytes.toString('utf8',);
   return {
     ...((typeof code) === 'number' ? { status: code, } : {}),
+    ...fittedAnswer,
     messages: stderr,
     stderr,
     stdout: '',

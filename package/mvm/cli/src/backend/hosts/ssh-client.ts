@@ -32,6 +32,10 @@ export type HostSshAnswer = {
   readonly stderr: string;
   readonly timedOut: boolean;
   readonly messages: string;
+  /**
+   Address of the host name that answered before ssh was started, when one did.
+   */
+  readonly addressThatAnswered?: string;
 };
 
 /**

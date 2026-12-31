@@ -9,7 +9,12 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 
-import { hostSshCommand, } from '../hosts/ssh-command.ts';
+import { hostReach, } from '../hosts/host-address-that-answers.ts';
+import { HostNoAnswerError, } from '../hosts/host-command-errors.ts';
+import {
+  hostCommandTimeoutMs,
+  hostSshCommand,
+} from '../hosts/ssh-command.ts';
 import { runHostPowerShell, } from './operations.ts';
 import {
   NO_RELAY_LISTENING,
@@ -124,6 +129,19 @@ export async function startRelay({
    */
   const [program, ...leading] = hostSshCommand();
   /**
+   What reaching the host's address came to.
+   */
+  const reach = await hostReach({
+    alias,
+    deadlineMs: hostCommandTimeoutMs(),
+  },);
+  if ((reach.kind === 'none-answered') || (reach.kind === 'aborted')) {
+    throw new HostNoAnswerError({
+      alias,
+      timeoutMs: hostCommandTimeoutMs(),
+    },);
+  }
+  /**
    Marker when no attempt answered an error yet.
    */
   const noError = Symbol('relay attempt error absent');
@@ -143,6 +161,7 @@ export async function startRelay({
       program,
       [
         ...leading,
+        ...(reach.options ?? []),
         '-o',
         'BatchMode=yes',
         '-o',
