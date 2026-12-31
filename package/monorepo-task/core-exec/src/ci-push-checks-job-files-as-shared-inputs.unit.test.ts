@@ -933,6 +933,60 @@ await describe({
           },
         },),
         it({
+          name: 'misses no program a job starts by its name alone, and no action another action uses',
+          fn: async () => {
+            /**
+             The programs these jobs load that name another one without starting it, with what the name is for.
+             */
+            const namesOnly: Readonly<Record<string, string>> = {
+              'ci-push-checks-package-list-changes.ts': 'the lists read by their entries',
+              'ci-push-checks-package-type-checks.ts': 'the end of a command that runs the compiler',
+              'ci-push-checks-repeat-commands.ts': 'the commands a red job prints for repeating it by hand',
+              'ci-push-checks-task-programs.ts': 'a command that needs no build',
+              'ci-push-checks-windows-crate-tests-job-inputs.ts': 'the inputs of a job on Windows',
+              'package-test-kinds-given.ts': 'the program a generated command starts',
+            };
+            /**
+             Every file one of the jobs loads.
+             */
+            const loaded = new Set((await Promise.all([...INPUTS.fixedJobFilesReaders
+              .values(),].map(async function filesOf(read,): Promise<readonly string[]> {
+                return await read();
+              },),)).flat(),);
+            /**
+             The programs that name one none of the jobs loads.
+             */
+            const naming = [...loaded,].filter(function isProgram(path: string,): boolean {
+              return TRACKED_PROGRAMS.includes(path,) && (!path.endsWith('.data.ts',)) && (!path.includes('.unit.test.',));
+            },)
+              .filter(function namesAnother(path: string,): boolean {
+                return programsNamedIn({
+                  text: readFileSync(
+                    path,
+                    'utf8',
+                  ),
+                  quotedOnly: true,
+                  paths: new Set(TRACKED_PROGRAMS,),
+                },)
+                  .some(function isMissed(named: string,): boolean {
+                    return !loaded.has(named,);
+                  },);
+              },)
+              .map(function nameOf(path: string,): string {
+                return basename(path,);
+              },);
+            expect(naming.filter(function isUnknown(name: string,): boolean {
+              return namesOnly[name] === undefined;
+            },),).toStrictEqual([],);
+            expect([...loaded,].filter(function usesAnother(path: string,): boolean {
+              return path.endsWith('/action.yml',) && (actionFilesUsedBy(readFileSync(
+                path,
+                'utf8',
+              ),).length > 0);
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
           name: 'counts a program named in a string and none that a comment names in backticks',
           fn: async () => {
             const paths = new Set([

@@ -6,8 +6,9 @@
  Only checks the daily run starts whatever changed are read this way, which are those of the Linux profile. A rule here
  that ever leaves out a file that matters is found by that run within a day.
 
- A name counts wherever a program or a target writes it as text, also when nothing imports it, because a program starts
- others by name. That counts some files too many and none too few.
+ A program counts when a step or an action of the job starts it, when a target of the task starts, names or declares it,
+ and when one of those imports it, however far down. A program that starts another by its name alone would be missed, so
+ `ci-push-checks-job-files-as-shared-inputs.unit.test.ts` fails for one that is not known to only print or list the name.
 
  Imports only `node:` modules and sibling files that do, because the check chooser runs with the runner's own Node.
 
@@ -24,7 +25,6 @@ import { MONOREPO_TASK_FOLDER, } from './ci-push-checks-catalogue.data.ts';
 import { CHECK_CATALOGUE, } from './ci-push-checks-catalogue.ts';
 import type { JobFilesReader, } from './ci-push-checks-job-files-as-shared-inputs.ts';
 import {
-  actionFilesUsedBy,
   importClosureOf,
   jobProgramFilesOf,
   programsStartedBy,
@@ -157,78 +157,6 @@ type CommitReading = {
 };
 
 /**
- Some files with everything they import, start or name, and what that loads in turn.
-
- @param entries - the files to begin with
-
- @param reading - reads the commit under test
-
- @returns each file once
-
- @example
- ```ts
- await everythingLoadedFrom({ entries: ['package/monorepo-task/core-exec/src/a.ts'], reading });
- ```
- */
-async function everythingLoadedFrom({
-  entries,
-  reading,
-}: {
-  readonly entries: readonly string[];
-  readonly reading: CommitReading;
-},): Promise<readonly string[]> {
-  /**
-   The files found so far.
-   */
-  const files = new Set<string>();
-  /**
-   The files whose texts are still to be followed.
-   */
-  const wave: { paths: readonly string[]; } = { paths: [...new Set(entries,),], };
-  /* oxlint-disable eslint/no-await-in-loop -- each round of files is named by the one before it. */
-  while (wave.paths
-    .length
-    > 0) {
-    /**
-     The round's files with what they import.
-     */
-    const closure = (await importClosureOf({
-      entries: wave.paths,
-      textsOf: reading.textsOf,
-      folderOfName: reading.folderOfName,
-      resolution: reading.resolution,
-    },)).filter(function isNew(path: string,): boolean {
-      return !files.has(path,);
-    },);
-    for (const path of closure) files.add(path,);
-    /**
-     The texts of the files this round added.
-     */
-    const texts = await reading.textsOf(closure.filter(function isFollowed(path: string,): boolean {
-      return path.startsWith(MONOREPO_TASK_FOLDER,) || path.startsWith('.github/',);
-    },),);
-    wave.paths = [
-      ...new Set([...texts.values(),].flatMap(function namedBy(text: string,): readonly string[] {
-        return [
-          ...actionFilesUsedBy(text,),
-          ...programsStartedBy(text,),
-          ...programsNamedIn({
-            text,
-            quotedOnly: true,
-            paths: reading.resolution
-              .paths,
-          },),
-        ];
-      },),),
-    ].filter(function isUnread(path: string,): boolean {
-      return !files.has(path,);
-    },);
-  }
-  /* oxlint-enable eslint/no-await-in-loop */
-  return [...files,];
-}
-
-/**
  The files of the task folder a check's own task runs or names, with everything they load.
 
  @param task - the task as the catalogue names it
@@ -264,7 +192,7 @@ async function filesOfTask({
     },
     followsInvoked: true,
   },);
-  return await everythingLoadedFrom({
+  return await importClosureOf({
     entries: reached.flatMap(function filesOfTarget({ target, },): readonly string[] {
       return [
         ...programsStartedBy(target.text,),
@@ -285,7 +213,9 @@ async function filesOfTask({
           },),
       ];
     },),
-    reading,
+    textsOf: reading.textsOf,
+    folderOfName: reading.folderOfName,
+    resolution: reading.resolution,
   },);
 }
 
@@ -325,15 +255,9 @@ export function fixedCheckJobFilesReadersOf(reading: CommitReading,): ReadonlyMa
    ```
    */
   async function filesOfJob(job: string,): Promise<readonly string[]> {
-    return await everythingLoadedFrom({
-      entries: await jobProgramFilesOf({
-        job,
-        buildTextOf: reading.buildTextOf,
-        textsOf: reading.textsOf,
-        folderOfName: reading.folderOfName,
-        resolution: reading.resolution,
-      },),
-      reading,
+    return await jobProgramFilesOf({
+      job,
+      ...reading,
     },);
   }
   return new Map(CHECK_CATALOGUE.filter(countsOnlyFilesItsJobUses,)

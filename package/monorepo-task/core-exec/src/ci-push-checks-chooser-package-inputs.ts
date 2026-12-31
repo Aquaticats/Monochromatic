@@ -416,10 +416,8 @@ export async function packageInputsOf({
     rootImpactReaders: rootImpactReadersOf({
       testable: testablePackages,
       folders: [...buildFiles.keys(),],
-      buildTextOf,
-      textsOf,
+      ...commitReading,
       textAt,
-      folderOfName,
     },),
     namedChecks: listedFoldersOf({ packages: namedChecks, },),
     namedPackages: listedFoldersOf({ packages: namedPackages, },),
