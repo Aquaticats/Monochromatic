@@ -18,6 +18,8 @@
 
 use monochromatic_empty_home as _;
 
+/// Imports JSON values for reading the command's lines.
+use serde_json::Value;
 /// Imports `OsString` and its byte form for a path that is not UTF-8.
 use std::ffi::OsString;
 /// Imports the file-system calls for fixture folders.
@@ -40,8 +42,6 @@ use std::process::{
     Output,
     Stdio,
 };
-/// Imports JSON values for reading the command's lines.
-use serde_json::Value;
 
 /// The word `package.json`,
 /// the only manifest name whose bytes the rule reads.
@@ -127,9 +127,7 @@ fn run_with_stream(
         .spawn()
         .expect("start chromapm");
     let mut stdin = child.stdin.take().expect("piped standard input");
-    stdin
-        .write_all(input)
-        .expect("write the framed contents");
+    stdin.write_all(input).expect("write the framed contents");
     drop(stdin);
     return child.wait_with_output().expect("wait for chromapm");
 }
@@ -192,8 +190,7 @@ fn path_bytes(finding: &Value) -> Vec<u8> {
 fn fixture_folder() -> tempfile::TempDir {
     let folder: tempfile::TempDir =
         tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make fixture root");
-    fs::create_dir(folder.path().join("home-that-the-command-never-reads"))
-        .expect("make home");
+    fs::create_dir(folder.path().join("home-that-the-command-never-reads")).expect("make home");
     return folder;
 }
 
@@ -206,8 +203,7 @@ fn fixture_folder() -> tempfile::TempDir {
 #[test]
 fn every_kind_of_finding_reaches_the_command() {
     let folder: tempfile::TempDir = fixture_folder();
-    let workspace: &[u8] =
-        b"packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n";
+    let workspace: &[u8] = b"packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n";
     let manifests: Vec<Manifest> = vec![
         manifest("disallowed/package.json", br#"{"dependencies": {"zod": "^4.6.7"}}"#),
         manifest(
@@ -232,11 +228,26 @@ fn every_kind_of_finding_reaches_the_command() {
     assert_eq!(
         kinds_and_paths(findings.as_slice()),
         vec![
-            ("disallowed-specifier".to_string(), "disallowed/package.json".to_string()),
-            ("duplicate-key".to_string(), "duplicate/package.json".to_string()),
-            ("invalid-manifest".to_string(), "invalid/package.json".to_string()),
-            ("malformed-section".to_string(), "malformed/package.json".to_string()),
-            ("non-string-specifier".to_string(), "nonstring/package.json".to_string()),
+            (
+                "disallowed-specifier".to_string(),
+                "disallowed/package.json".to_string()
+            ),
+            (
+                "duplicate-key".to_string(),
+                "duplicate/package.json".to_string()
+            ),
+            (
+                "invalid-manifest".to_string(),
+                "invalid/package.json".to_string()
+            ),
+            (
+                "malformed-section".to_string(),
+                "malformed/package.json".to_string()
+            ),
+            (
+                "non-string-specifier".to_string(),
+                "nonstring/package.json".to_string()
+            ),
             (
                 "missing-catalog-entry".to_string(),
                 "package/noentry/cli/package.json".to_string()
@@ -251,7 +262,9 @@ fn every_kind_of_finding_reaches_the_command() {
     assert_eq!(findings[0]["section"], "dependencies");
     assert_eq!(findings[0]["name"], "zod");
     assert_eq!(findings[0]["specifier"], "^4.6.7");
-    let message: &str = findings[0]["message"].as_str().expect("message is a string");
+    let message: &str = findings[0]["message"]
+        .as_str()
+        .expect("message is a string");
     assert!(
         message.starts_with("disallowed/package.json: "),
         "{message}"
@@ -315,13 +328,13 @@ fn the_three_unsupported_manifest_names_are_reported() {
         "package.yml",
     ] {
         manifests.push(manifest(path, b"\xff\xfe not text, never read"));
-        expected.push((
-            "unsupported-manifest-format".to_string(),
-            path.to_string(),
-        ));
+        expected.push(("unsupported-manifest-format".to_string(), path.to_string()));
     }
     let output: Output = run_command(folder.path(), None, manifests.as_slice());
-    assert_eq!(kinds_and_paths(success_findings(&output).as_slice()), expected);
+    assert_eq!(
+        kinds_and_paths(success_findings(&output).as_slice()),
+        expected
+    );
 }
 
 /// The old policy case over deletions and changed manifests:
@@ -340,8 +353,14 @@ fn a_deleted_manifest_is_not_checked() {
     assert_eq!(
         kinds_and_paths(success_findings(&again).as_slice()),
         vec![
-            ("disallowed-specifier".to_string(), "package.json".to_string()),
-            ("unsupported-manifest-format".to_string(), "package.yaml".to_string()),
+            (
+                "disallowed-specifier".to_string(),
+                "package.json".to_string()
+            ),
+            (
+                "unsupported-manifest-format".to_string(),
+                "package.yaml".to_string()
+            ),
         ]
     );
 }
@@ -374,10 +393,12 @@ fn a_manifest_uses_the_callers_workspace_not_the_folders() {
             manifest_path.to_string()
         )]
     );
-    assert!(found[0]["message"]
-        .as_str()
-        .expect("message")
-        .contains("catalog 'default'"));
+    assert!(
+        found[0]["message"]
+            .as_str()
+            .expect("message")
+            .contains("catalog 'default'")
+    );
     fs::write(
         folder.path().join("pnpm-workspace.yaml"),
         b"packages:\n  - 'package/*/*'\ncatalog:\n",
@@ -408,10 +429,12 @@ fn removing_an_entry_still_in_use_is_refused() {
             "package/example/cli/package.json".to_string()
         )]
     );
-    assert!(found[0]["message"]
-        .as_str()
-        .expect("message")
-        .contains("package/example/cli/package.json"));
+    assert!(
+        found[0]["message"]
+            .as_str()
+            .expect("message")
+            .contains("package/example/cli/package.json")
+    );
 }
 
 /// The old policy case over an outside manifest and an override:
@@ -420,7 +443,8 @@ fn removing_an_entry_still_in_use_is_refused() {
 #[test]
 fn an_outside_manifest_is_not_judged_and_an_override_is_not_an_entry() {
     let folder: tempfile::TempDir = fixture_folder();
-    let workspace: &[u8] = b"packages:\n  - 'package/*/*'\ncatalog:\noverrides:\n  'fast-xml-parser': '>=5.7.0'\n";
+    let workspace: &[u8] =
+        b"packages:\n  - 'package/*/*'\ncatalog:\noverrides:\n  'fast-xml-parser': '>=5.7.0'\n";
     let outside: Vec<Manifest> = vec![manifest(
         "package-paused/webapp-search/exa-search/package.json",
         br#"{"dependencies": {"tsdown": "catalog:"}, "type": "module"}"#,
@@ -542,7 +566,10 @@ fn an_unreadable_workspace_file_fails_the_command() {
     assert_eq!(String::from_utf8_lossy(output.stdout.as_slice()), "");
     let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
     assert!(stderr.contains("pnpm-workspace.yaml"), "{stderr}");
-    assert!(stderr.starts_with("chromapm catalog-specifiers: "), "{stderr}");
+    assert!(
+        stderr.starts_with("chromapm catalog-specifiers: "),
+        "{stderr}"
+    );
 }
 
 /// The old policy case over no candidates:
@@ -553,8 +580,7 @@ fn no_candidates_check_nothing_and_a_truncated_frame_fails() {
     let folder: tempfile::TempDir = fixture_folder();
     let empty: Output = run_command(folder.path(), None, &[]);
     assert_eq!(success_findings(&empty), Vec::<Value>::new());
-    let truncated: Output =
-        run_with_stream(folder.path(), &[], &[1, 0, 0, 0, 0, 0, 0, 0, 10]);
+    let truncated: Output = run_with_stream(folder.path(), &[], &[1, 0, 0, 0, 0, 0, 0, 0, 10]);
     assert_eq!(truncated.status.code(), Some(1));
     let stderr: String = String::from_utf8_lossy(truncated.stderr.as_slice()).into_owned();
     assert!(stderr.contains("standard input"), "{stderr}");
@@ -589,7 +615,10 @@ fn a_manifest_below_a_name_that_is_not_utf8_is_still_checked() {
     assert_eq!(path_bytes(&found[0]), b"caf\xe9/package.json");
     assert_eq!(found[0]["path"], "caf\u{fffd}/package.json");
     let message: &str = found[0]["message"].as_str().expect("message");
-    assert!(message.starts_with("caf\u{fffd}/package.json: "), "{message}");
+    assert!(
+        message.starts_with("caf\u{fffd}/package.json: "),
+        "{message}"
+    );
     assert_eq!(found[1]["kind"], "unsupported-manifest-format");
     assert_eq!(path_bytes(&found[1]), b"caf\xe9/package.yaml");
     assert_eq!(found[1]["path"], "caf\u{fffd}/package.yaml");
@@ -609,7 +638,10 @@ fn a_symbolic_link_named_like_a_manifest_is_reported() {
     assert_eq!(
         kinds_and_paths(success_findings(&output).as_slice()),
         vec![
-            ("invalid-manifest".to_string(), "linked/package.json".to_string()),
+            (
+                "invalid-manifest".to_string(),
+                "linked/package.json".to_string()
+            ),
             (
                 "unsupported-manifest-format".to_string(),
                 "linked/package.yaml".to_string()
@@ -652,7 +684,10 @@ fn starts_no_program_and_writes_nothing_with_a_path_of_stand_ins() {
     .expect("write folder manifest");
     let manifests: Vec<Manifest> = vec![
         manifest("package.json", br#"{"dependencies": {"zod": "catalog:"}}"#),
-        manifest("other/package.json", br#"{"dependencies": {"zod": "^4.6.7"}}"#),
+        manifest(
+            "other/package.json",
+            br#"{"dependencies": {"zod": "^4.6.7"}}"#,
+        ),
     ];
     let workspace: &[u8] = b"packages:\n  - 'package/*/*'\ncatalog:\n  'zod': '>=4.6.7'\n";
     let input: Vec<u8> = framed_input(Some(workspace), manifests.as_slice());
