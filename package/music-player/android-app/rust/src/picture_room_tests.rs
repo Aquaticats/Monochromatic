@@ -141,9 +141,8 @@ fn played_to_open_holding(
         None => player.play_file(1, file, Some(length)),
     };
     let held = playing.held_file().expect("the playing file is held");
-    let opened =
-        decode::open_media_source_with_held(Box::new(playing), Some(held.clone()))
-            .expect("the file opens");
+    let opened = decode::open_media_source_with_held(Box::new(playing), Some(held.clone()))
+        .expect("the file opens");
     return (player, held, opened);
 }
 
@@ -298,9 +297,8 @@ fn a_film_on_a_slow_drive_plays_without_a_gap() {
     );
     held.set_full_room_bytes(full_room);
     let media = SlowMedia(held.leading_reader());
-    let mut source =
-        decode::open_media_source_with_held(Box::new(media), Some(held.clone()))
-            .expect("the film opens");
+    let mut source = decode::open_media_source_with_held(Box::new(media), Some(held.clone()))
+        .expect("the film opens");
     let spec = source.spec();
     let rate = f64::from(spec.rate);
     let channels = usize::from(spec.channels.max(1));

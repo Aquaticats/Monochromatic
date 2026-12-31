@@ -87,21 +87,6 @@ use std::io::{
 /// // Built in: JS Atomics operations also take an ordering argument.
 /// ```
 use std::sync::atomic::Ordering;
-/// The decoder's view of where bytes come from:
-/// something to read and seek in that knows its length.
-/// What:
-///      `use monochromatic_audio_decode::source::MediaSource;`.
-///  The shared reader's interface for a stream of bytes:
-///  reading,
-///  seeking and reporting its length.
-/// Why:
-///      A held file must present that interface to the decoder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { MediaSource } from "audio-decode/source";
-/// ```
-use monochromatic_audio_decode::source::MediaSource;
 
 /// The decoder's side of a held file.
 pub(crate) struct HeldSource {
@@ -211,7 +196,9 @@ pub(crate) fn hold_drive(
 /// else the file itself.
 /// On a measuring thread of either job its reads take turns behind what is heard.
 pub(crate) fn for_measuring(file: std::fs::File) -> Box<dyn MediaSource> {
-    let length = file.byte_len().and_then(|bytes| return usize::try_from(bytes).ok());
+    let length = file
+        .byte_len()
+        .and_then(|bytes| return usize::try_from(bytes).ok());
     // What:     `if let Some(turns) = ...` runs the block only when there is a value, and names it.
     // Why:      only measuring threads have turns to take.
     //
@@ -297,3 +284,18 @@ impl MediaSource for HeldSource {
         return self.length;
     }
 }
+/// The decoder's view of where bytes come from:
+/// something to read and seek in that knows its length.
+///      `use monochromatic_audio_decode::source::MediaSource;`.
+///  The shared reader's interface for a stream of bytes:
+///  reading,
+///  seeking and reporting its length.
+/// Why:
+///      A held file must present that interface to the decoder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { MediaSource } from "audio-decode/source";
+/// ```
+use monochromatic_audio_decode::source::MediaSource;
+/// What:

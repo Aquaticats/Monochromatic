@@ -3,7 +3,13 @@
 //! metering and provider error controls.
 
 use super::*;
-use std::io::{self,ErrorKind,Read,Seek,SeekFrom};
+use std::io::{
+    self,
+    ErrorKind,
+    Read,
+    Seek,
+    SeekFrom,
+};
 
 /// A provider with damaged bytes between two valid packets.
 /// Once the
@@ -12,7 +18,10 @@ use std::io::{self,ErrorKind,Read,Seek,SeekFrom};
 struct LostCard(Cursor<Vec<u8>>);
 
 impl Read for LostCard {
-    fn read(&mut self,output:&mut [u8])->io::Result<usize> {
+    fn read(
+        &mut self,
+        output: &mut [u8],
+    ) -> io::Result<usize> {
         if self.0.position() >= self.0.get_ref().len() as u64 {
             return Err(io::Error::other("the card is gone"));
         }
@@ -21,40 +30,52 @@ impl Read for LostCard {
 }
 
 impl Seek for LostCard {
-    fn seek(&mut self,_:SeekFrom)->io::Result<u64>{panic!("unexpected pipe seek");}
+    fn seek(
+        &mut self,
+        _: SeekFrom,
+    ) -> io::Result<u64> {
+        panic!("unexpected pipe seek");
+    }
 }
 
 impl MediaSource for LostCard {
-    fn is_seekable(&self)->bool{return false;}
-    fn byte_len(&self)->Option<u64>{return None;}
+    fn is_seekable(&self) -> bool {
+        return false;
+    }
+    fn byte_len(&self) -> Option<u64> {
+        return None;
+    }
 }
 
 #[test]
 fn a_damaged_packet_is_skipped_and_a_failed_source_ends_the_track() {
     // ffprobe n9.1 reports the fifth and tenth packet offsets in seek.mp3.
-    const DAMAGED:usize=1063;
-    const GONE:usize=2108;
-    let original=std::fs::read(fixture("seek.mp3")).expect("fixture");
-    let mut bytes=original[..GONE].to_vec();
-    bytes.splice(DAMAGED..DAMAGED, [0xff,0,0,0]);
-    let mut source=open_media_source(Box::new(LostCard(Cursor::new(bytes)))).expect("probe before loss");
-    let mut expected=open_media_source(Box::new(Cursor::new(original))).expect("control");
-    let mut heard=0;
+    const DAMAGED: usize = 1063;
+    const GONE: usize = 2108;
+    let original = std::fs::read(fixture("seek.mp3")).expect("fixture");
+    let mut bytes = original[..GONE].to_vec();
+    bytes.splice(DAMAGED..DAMAGED, [0xff, 0, 0, 0]);
+    let mut source =
+        open_media_source(Box::new(LostCard(Cursor::new(bytes)))).expect("probe before loss");
+    let mut expected = open_media_source(Box::new(Cursor::new(original))).expect("control");
+    let mut heard = 0;
     loop {
         match source.next_chunk() {
-            Ok(chunk)=>{
-                assert!(!chunk.is_empty(),"the failed card was reported as EOF");
-                assert_eq!(chunk,expected.next_chunk().expect("reference packet"));
-                heard+=1;
+            Ok(chunk) => {
+                assert!(!chunk.is_empty(), "the failed card was reported as EOF");
+                assert_eq!(chunk, expected.next_chunk().expect("reference packet"));
+                heard += 1;
             }
-            Err(error)=>{
+            Err(error) => {
                 assert!(error.is_failed_read());
-                assert!(matches!(error,PlayerError::Io(cause) if cause.to_string()=="the card is gone"));
+                assert!(
+                    matches!(error,PlayerError::Io(cause) if cause.to_string()=="the card is gone")
+                );
                 break;
             }
         }
     }
-    assert!(heard>=5,"must play beyond the damaged packet");
+    assert!(heard >= 5, "must play beyond the damaged packet");
 }
 
 #[test]
@@ -62,7 +83,12 @@ fn decoder_self_test_uses_real_pcm_and_invalid_descriptors_are_rejected() {
     assert!(self_test());
     assert!(open_borrowed_fd(-1).is_err());
     assert!(open_borrowed_fd_for_measuring(-1).is_err());
-    for kind in [ErrorKind::WouldBlock,ErrorKind::UnexpectedEof,ErrorKind::InvalidData,ErrorKind::Unsupported] {
+    for kind in [
+        ErrorKind::WouldBlock,
+        ErrorKind::UnexpectedEof,
+        ErrorKind::InvalidData,
+        ErrorKind::Unsupported,
+    ] {
         assert!(!PlayerError::from(io::Error::from(kind)).is_failed_read());
     }
 }
@@ -88,19 +114,31 @@ fn shared_flac_plays_the_android_recordings_without_constructing_a_fallback() {
         "loud-32-bit-mid-side.flac",
         "invented-flac-768khz.flac",
     ] {
-        let file=File::open(fixture(name)).expect("FLAC recording");
-        let mut source=open_track(Box::new(file),None).expect("FLAC stream");
-        assert!(matches!(*source,Track::Flac(_)),"{name} opened");
-        let mut count=0;
+        let file = File::open(fixture(name)).expect("FLAC recording");
+        let mut source = open_track(Box::new(file), None).expect("FLAC stream");
+        assert!(matches!(*source, Track::Flac(_)), "{name} opened");
+        let mut count = 0;
         loop {
-            let samples=source.next_chunk().expect("FLAC packet");
-            if samples.is_empty(){break;}
-            count+=samples.len();
+            let samples = source.next_chunk().expect("FLAC packet");
+            if samples.is_empty() {
+                break;
+            }
+            count += samples.len();
         }
-        assert!(count>0 && matches!(*source,Track::Flac(_)),"{name} decoded");
-        source.seek_seconds(0.0).expect("seek with only the shared decoder");
-        assert!(!source.next_chunk().expect("first replayed packet").is_empty());
-        assert!(matches!(*source,Track::Flac(_)),"{name} replayed");
+        assert!(
+            count > 0 && matches!(*source, Track::Flac(_)),
+            "{name} decoded"
+        );
+        source
+            .seek_seconds(0.0)
+            .expect("seek with only the shared decoder");
+        assert!(
+            !source
+                .next_chunk()
+                .expect("first replayed packet")
+                .is_empty()
+        );
+        assert!(matches!(*source, Track::Flac(_)), "{name} replayed");
     }
 }
 
@@ -203,35 +241,41 @@ fn shared_he_aac_profiles_seek_and_measure_on_android() {
 
 // Read Matroska's actual TimestampScale from the Segment Info element.
 // RFC 9559 defines it in nanoseconds, defaulting to a millisecond.
-pub(super) fn frames_per_tick(path:&Path,rate:u32)->usize {
+pub(super) fn frames_per_tick(
+    path: &Path,
+    rate: u32,
+) -> usize {
     use monochromatic_audio_decode::matroska::elements::Input;
-    const SEGMENT:u32=0x1853_8067;
-    const INFO:u32=0x1549_a966;
-    const TIMESTAMP_SCALE:u32=0x2a_d7_b1;
-    const NANOS_PER_SECOND:u64=1_000_000_000;
-    let file=File::open(path).expect("fixture");
-    let mut input=Input::open(file).expect("Matroska input");
-    let mut limit=None;
-    for wanted in [SEGMENT,INFO] {
+    const SEGMENT: u32 = 0x1853_8067;
+    const INFO: u32 = 0x1549_a966;
+    const TIMESTAMP_SCALE: u32 = 0x2a_d7_b1;
+    const NANOS_PER_SECOND: u64 = 1_000_000_000;
+    let file = File::open(path).expect("fixture");
+    let mut input = Input::open(file).expect("Matroska input");
+    let mut limit = None;
+    for wanted in [SEGMENT, INFO] {
         loop {
-            let element=input.next(limit).expect("element").expect("Matroska parent");
-            if element.id==wanted {
-                limit=element.end;
+            let element = input
+                .next(limit)
+                .expect("element")
+                .expect("Matroska parent");
+            if element.id == wanted {
+                limit = element.end;
                 break;
             }
             input.skip(element.limit().expect("end")).expect("child");
         }
     }
-    let mut scale=NANOS_PER_SECOND/1000;
-    while let Some(element)=input.next(limit).expect("info child") {
-        let end=element.limit().expect("end of info child");
-        if element.id==TIMESTAMP_SCALE {
-            scale=input.integer(end,false).expect("TimestampScale");
+    let mut scale = NANOS_PER_SECOND / 1000;
+    while let Some(element) = input.next(limit).expect("info child") {
+        let end = element.limit().expect("end of info child");
+        if element.id == TIMESTAMP_SCALE {
+            scale = input.integer(end, false).expect("TimestampScale");
             break;
         }
         input.skip(end).expect("next value");
     }
-    let frames=u64::from(rate)*scale/NANOS_PER_SECOND;
+    let frames = u64::from(rate) * scale / NANOS_PER_SECOND;
     return usize::try_from(frames.max(1)).expect("a tick covers frames");
 }
 
