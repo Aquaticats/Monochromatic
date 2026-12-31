@@ -233,7 +233,7 @@ fn a_path_with_space_line_break_and_non_text_bytes_is_one_line() {
     let output: Output =
         cache_folders(&fixture, environment.as_slice(), Some(fixture.work().as_path()));
     assert!(output.status.success());
-    let text: String = std::str::from_utf8(output.stdout.as_slice()).expect("ASCII report");
+    let text: &str = std::str::from_utf8(output.stdout.as_slice()).expect("ASCII report");
     assert_eq!(text.lines().count(), 1);
     let lines: Vec<CacheLine> = decode_lines(output.stdout.as_slice());
     assert_eq!(lines.len(), 1);
