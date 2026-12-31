@@ -118,7 +118,10 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     name: 'the ledger of tracked files that name podman or docker and the limits of every container start',
     calledBy: {
       kind: 'changed-files-name-a-program',
-      programs: ['podman', 'docker',],
+      programs: [
+        'podman',
+        'docker',
+      ],
     },
     runs: [
       {

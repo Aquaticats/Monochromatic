@@ -48,22 +48,22 @@ export type QuickCheckProgramAction = {
  */
 export type QuickCheckAction =
   | QuickCheckProgramAction
-  | {
-    /**
-     The action kind that runs named unit-test files through the repository's discovery program.
-     */
-    readonly kind: 'unit-tests';
-    /**
-     The repository-relative unit-test files to run.
-     */
-    readonly files: readonly string[];
-  }
-  | {
-    /**
-     The action kind that runs every core-exec unit test naming the workflow or action folders.
-     */
-    readonly kind: 'workflow-folder-tests';
-  };
+    | {
+      /**
+       The action kind that runs named unit-test files through the repository's discovery program.
+       */
+      readonly kind: 'unit-tests';
+      /**
+       The repository-relative unit-test files to run.
+       */
+      readonly files: readonly string[];
+    }
+    | {
+      /**
+       The action kind that runs every core-exec unit test naming the workflow or action folders.
+       */
+      readonly kind: 'workflow-folder-tests';
+    };
 
 /**
  What in a change calls for a check.
@@ -100,22 +100,22 @@ export type QuickCheckSelector =
      */
     readonly sharedInputs?: readonly string[];
   }
-  | {
-    /**
-     The selector kind that chooses a check when a changed file's old or new text names one of its program words.
-     */
-    readonly kind: 'changed-files-name-a-program';
-    /**
-     The program names a changed file can hold, such as `podman` or `docker`.
-     */
-    readonly programs: readonly string[];
-  }
-  | {
-    /**
-     The selector kind that chooses a check when the Rust version in `chromapm.lock.json` changed.
-     */
-    readonly kind: 'rust-toolchain-version-changed';
-  };
+    | {
+      /**
+       The selector kind that chooses a check when a changed file's old or new text names one of its program words.
+       */
+      readonly kind: 'changed-files-name-a-program';
+      /**
+       The program names a changed file can hold, such as `podman` or `docker`.
+       */
+      readonly programs: readonly string[];
+    }
+    | {
+      /**
+       The selector kind that chooses a check when the Rust version in `chromapm.lock.json` changed.
+       */
+      readonly kind: 'rust-toolchain-version-changed';
+    };
 
 /**
  One quick check: its id, its name, what in a change calls for it and what runs.

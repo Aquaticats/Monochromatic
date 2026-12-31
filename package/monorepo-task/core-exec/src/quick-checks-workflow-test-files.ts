@@ -73,7 +73,11 @@ export async function workflowFolderUnitTestFiles({
    */
   const names = entries
     .filter(function isUnitTest(entry,): boolean {
-      return entry.isFile() && entry.name.endsWith(UNIT_TEST_SUFFIX,);
+      /**
+       The entry's own name.
+       */
+      const { name, } = entry;
+      return entry.isFile() && name.endsWith(UNIT_TEST_SUFFIX,);
     },)
     .map(function nameOf(entry,): string {
       return entry.name;

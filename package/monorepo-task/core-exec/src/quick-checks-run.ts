@@ -9,15 +9,15 @@
  */
 
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
-import {
-  type ChangeView,
-  type QuickCheck,
-  type QuickCheckAction,
-  type QuickCheckProgramResult,
-  type QuickChecksRun,
-  type QuickCheckResult,
-  type QuickCheckStatus,
-  type RunProgram,
+import type {
+  ChangeView,
+  QuickCheck,
+  QuickCheckAction,
+  QuickCheckProgramResult,
+  QuickChecksRun,
+  QuickCheckResult,
+  QuickCheckStatus,
+  RunProgram,
 } from './quick-checks-types.ts';
 import { selectQuickChecks, } from './quick-checks-selection.ts';
 import { workflowFolderUnitTestFiles, } from './quick-checks-workflow-test-files.ts';
@@ -106,7 +106,11 @@ function outputLinesOf(text: string,): readonly string[] {
 /**
  What one program answer means for its check.
 
- @param options - the program and arguments that ran, and what it answered
+ @param program - the program that ran
+
+ @param args - its arguments
+
+ @param result - what it answered
 
  @returns the action's outcome
 
@@ -162,11 +166,45 @@ function actionOutcomeOf({
 }
 
 /**
+ One action's request to run, or the problem that gives the action no program to run.
+ */
+type ResolvedActionRequest =
+  | {
+    /**
+     The program request to run.
+     */
+    readonly request: {
+      /**
+       The program's name.
+       */
+      readonly program: string;
+      /**
+       The arguments after the program's name.
+       */
+      readonly args: readonly string[];
+      /**
+       Environment variables added to this process's own for the child.
+       */
+      readonly env: Readonly<Record<string, string>>;
+    };
+  }
+    | {
+      /**
+       Why the action has no program to run.
+       */
+      readonly problem: string;
+    };
+
+/**
  The program request one action makes.
 
- @param options - the action, the base commit and the repository root
+ @param action - the action to resolve
 
- @returns the request, or nothing for a workflow-folder check whose discovery found no unit test to run
+ @param base - the commit the range reads start after
+
+ @param root - the repository root
+
+ @returns the request, or the problem for a workflow-folder check whose discovery found no unit test to run
 
  @example
  ```ts
@@ -181,18 +219,7 @@ async function actionRequestOf({
   readonly action: QuickCheckAction;
   readonly base: string;
   readonly root: string;
-},): Promise<
-  | {
-    readonly request: {
-      readonly program: string;
-      readonly args: readonly string[];
-      readonly env: Readonly<Record<string, string>>;
-    };
-  }
-  | {
-    readonly problem: string;
-  }
-> {
+},): Promise<ResolvedActionRequest> {
   if (action.kind === 'program') {
     return {
       request: {
@@ -238,7 +265,13 @@ async function actionRequestOf({
 /**
  Run one action of a check and judge what its program answered.
 
- @param options - the action, the base commit, the repository root and the program runner
+ @param action - the action to run
+
+ @param base - the commit the range reads start after
+
+ @param root - the repository root
+
+ @param runProgram - the program runner
 
  @returns the action's outcome
 
@@ -276,13 +309,20 @@ async function runAction({
   /**
    What the program answered.
    */
+  /**
+   The request the action resolved to.
+   */
+  const { request, } = resolved;
+  /**
+   What the program answered.
+   */
   const result = await runProgram({
-    ...resolved.request,
+    ...request,
     cwd: root,
   },);
   return actionOutcomeOf({
-    program: resolved.request.program,
-    args: resolved.request.args,
+    program: request.program,
+    args: request.args,
     result,
   },);
 }
@@ -294,7 +334,9 @@ async function runAction({
 /**
  Run the core-exec build that checks reading its built output need.
 
- @param options - the repository root and the program runner
+ @param root - the repository root
+
+ @param runProgram - the program runner
 
  @returns what the build ended as
 
@@ -329,7 +371,17 @@ async function buildCoreExecOf({
 /**
  Run every check the change calls for, naming the rest as not needed, and answer each one's result.
 
- @param options - the table, the change, the dependency graph, the base commit, the repository root and the program runner
+ @param checks - the quick-checks table
+
+ @param change - what the change touches and holds
+
+ @param graph - the dependency graph the path coverage closes over
+
+ @param base - the commit the range reads start after
+
+ @param root - the repository root
+
+ @param runProgram - the program runner
 
  @returns one result per check in table order and whether any was red
 
@@ -438,8 +490,8 @@ export async function runQuickChecks({
         root,
         runProgram,
       },);
-      failed = failed || outcome.failed;
-      cannotStart = cannotStart || outcome.cannotStart;
+      failed ||= outcome.failed;
+      cannotStart ||= outcome.cannotStart;
       reasons.push(...outcome.reasons,);
     }
     /**

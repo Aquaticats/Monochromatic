@@ -192,8 +192,12 @@ export function checkIsCalledFor({
   const selector = check.calledBy;
   if (selector.kind === 'rust-toolchain-version-changed') return change.rustToolchainVersionChanged;
   if (selector.kind === 'changed-files-name-a-program') {
+    /**
+     The changed paths that name a program the selector asks for.
+     */
+    const naming = change.pathsNamingPrograms;
     for (const path of change.changedPaths) {
-      if (change.pathsNamingPrograms.has(path,)) return true;
+      if (naming.has(path,)) return true;
     }
     return false;
   }

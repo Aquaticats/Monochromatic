@@ -177,7 +177,7 @@ await describe({
       children: [
         it({
           name: 'chooses a check whose folder holds a changed path',
-          fn: () => {
+          fn: async () => {
             const selected = selectQuickChecks({
               checks: [
                 standInCheckOf({
@@ -195,7 +195,7 @@ await describe({
         },),
         it({
           name: 'chooses a check whose folder depends on a changed package',
-          fn: () => {
+          fn: async () => {
             const selected = selectQuickChecks({
               checks: [
                 standInCheckOf({
@@ -226,7 +226,7 @@ await describe({
         },),
         it({
           name: 'leaves out a check none of whose patterns a changed path matches',
-          fn: () => {
+          fn: async () => {
             const selected = selectQuickChecks({
               checks: [
                 standInCheckOf({
@@ -243,7 +243,7 @@ await describe({
         },),
         it({
           name: 'takes the selection of a check the push-checks catalogue already chooses by the files they touch',
-          fn: () => {
+          fn: async () => {
             const checks: readonly QuickCheck[] = [
               {
                 id: 'lint',
@@ -273,7 +273,7 @@ await describe({
         it({
           name: 'chooses the container ledger when a changed file names podman or docker, and the Rust toolchain '
             + 'check when the lock names another Rust version',
-          fn: () => {
+          fn: async () => {
             const checks: readonly QuickCheck[] = [
               {
                 id: 'container-start-sites',
@@ -368,10 +368,10 @@ await describe({
             expect(results
               .results
               .map((result,) => [result.id, result.status,],),).toEqual([
-              ['green', 'passed',],
-              ['red', 'failed',],
-              ['not-called-for', 'not-needed',],
-            ],);
+                ['green', 'passed',],
+                ['red', 'failed',],
+                ['not-called-for', 'not-needed',],
+              ],);
             expect(results.failed,).toBe(true,);
             expect(results
               .results
@@ -603,7 +603,7 @@ await describe({
         },),
         it({
           name: 'sees a changed Rust version in the tool lock and ignores one that stayed the same',
-          fn: () => {
+          fn: async () => {
             expect(rustToolchainVersionChangedOf({
               baseLockText: toolLockOf('nightly-2026-12-29',),
               headLockText: toolLockOf('nightly-2026-12-29',),
