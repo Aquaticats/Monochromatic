@@ -233,11 +233,11 @@ such as [h3 over Elysia](doc/philosophy/tool-choices.md#why-not-elysia).
 
 ```mermaid
 %% README.md: the order of the setup steps
-flowchart LR
-  rustup["rustup and<br>cargo binstall"] --> install["chromapm install:<br>Node, pnpm, Java,<br>Bun, Pants"]
-  install --> path["chromapm init<br>and allow:<br>tools on PATH"]
-  path --> deps["//:prepare.pnpm:<br>dependencies"]
-  deps --> build["//:prepareAndBuild:<br>every package"]
+flowchart TD
+  rustup["rustup and cargo binstall"] --> install["chromapm install: Node, pnpm, Java, Bun, Pants"]
+  install --> path["chromapm init and allow: tools on PATH"]
+  path --> deps["//:prepare.pnpm: dependencies"]
+  deps --> build["//:prepareAndBuild: every package"]
 ```
 
 ### Prerequisites
