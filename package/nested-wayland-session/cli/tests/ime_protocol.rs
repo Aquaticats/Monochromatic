@@ -1,0 +1,510 @@
+//! The input method option starts fcitx and typing reaches it through text-input-v3.
+//!
+//! Each test runs the real compositor headless with `--headless --gpu software` and hosts the
+//! small C client in `tests/fixtures/text-input-client.c`,
+//! which speaks text-input-v3 itself.
+//! The session gets its own short runtime directory,
+//! HOME and XDG folders,
+//! and never touches
+//! the owner's fcitx or session bus.
+
+use monochromatic_empty_home as _;
+
+/// Failure messages carry what was being done.
+use anyhow::{
+    Context,
+    Result,
+    bail,
+};
+/// The control socket is line based;
+/// the client and compositor are child processes.
+use std::{
+    fs,
+    io::{
+        BufRead,
+        BufReader,
+        Write,
+    },
+    os::unix::net::UnixStream,
+    path::{
+        Path,
+        PathBuf,
+    },
+    process::{
+        Child,
+        Command,
+        Stdio,
+    },
+    sync::{
+        OnceLock,
+        atomic::{
+            AtomicU64,
+            Ordering,
+        },
+    },
+    time::{
+        Duration,
+        Instant,
+    },
+};
+
+/// How long one wait for the session may take.
+const WAIT_BOUND: Duration = Duration::from_secs(90);
+
+/// Pause between looks at a condition.
+const LOOK_AGAIN: Duration = Duration::from_millis(25);
+
+/// Percent-encoded UTF-8 for 你好.
+const NIHAO_ENCODED: &str = "%E4%BD%A0%E5%A5%BD";
+
+/// Sequence number for test runtime directories.
+static TEST_SEQUENCE: AtomicU64 = AtomicU64::new(0);
+
+/// The built C client's path,
+/// compiled once for all tests in this file.
+fn client_binary() -> Result<PathBuf> {
+    static CLIENT: OnceLock<PathBuf> = OnceLock::new();
+    if let Some(path) = CLIENT.get() {
+        return Ok(path.clone());
+    }
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("nws-ime-client");
+    fs::create_dir_all(&root).context("creating the client build directory")?;
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    for (xml, header, code) in [
+        (
+            "xdg-shell.xml",
+            "xdg-shell-client-protocol.h",
+            "xdg-shell-protocol.c",
+        ),
+        (
+            "text-input-unstable-v3.xml",
+            "text-input-unstable-v3-client-protocol.h",
+            "text-input-unstable-v3-protocol.c",
+        ),
+    ] {
+        run_tool(
+            "wayland-scanner",
+            &[
+                "client-header".to_string(),
+                fixtures.join(xml).display().to_string(),
+                root.join(header).display().to_string(),
+            ],
+        )?;
+        run_tool(
+            "wayland-scanner",
+            &[
+                "private-code".to_string(),
+                fixtures.join(xml).display().to_string(),
+                root.join(code).display().to_string(),
+            ],
+        )?;
+    }
+    let binary = root.join("text-input-client");
+    let status = Command::new("gcc")
+        .arg("-O2")
+        .arg("-I")
+        .arg(&root)
+        .arg(fixtures.join("text-input-client.c"))
+        .arg(root.join("xdg-shell-protocol.c"))
+        .arg(root.join("text-input-unstable-v3-protocol.c"))
+        .arg("-o")
+        .arg(&binary)
+        .arg("-lwayland-client")
+        .status()
+        .context("compiling the small text-input-v3 client")?;
+    if !status.success() {
+        bail!("compiling the small text-input-v3 client failed: {status}");
+    }
+    let _ = CLIENT.set(binary.clone());
+    return Ok(binary);
+}
+
+/// Run one build helper and fail naming it when it does not succeed.
+fn run_tool(
+    program: &str,
+    arguments: &[String],
+) -> Result<()> {
+    let status = Command::new(program)
+        .args(arguments)
+        .status()
+        .with_context(|| format!("running {program}"))?;
+    if !status.success() {
+        bail!("{program} failed: {status}");
+    }
+    return Ok(());
+}
+
+/// One running headless session and the disposable folders it owns.
+struct Session {
+    /// The compositor process.
+    compositor: Child,
+    /// The short runtime directory that holds the control socket and sockets.
+    runtime: PathBuf,
+    /// The session log with both compositor and hosted client output.
+    log_path: PathBuf,
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        let _ = self.compositor.kill();
+        let _ = self.compositor.wait();
+        let _ = fs::remove_dir_all(&self.runtime);
+    }
+}
+
+/// Start a headless session with the chosen input method and small client.
+fn start(
+    method: Option<&str>,
+    scale: &str,
+) -> Result<Session> {
+    let runtime_base =
+        std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
+    let sequence = TEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let runtime = PathBuf::from(runtime_base).join(format!(
+        "nws-ime-{}-{sequence}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&runtime);
+    for sub in [
+        "",
+        "home",
+        "config",
+        "data",
+        "cache",
+        "runtime",
+    ] {
+        fs::create_dir_all(runtime.join(sub)).context("making the test directory")?;
+    }
+    let log_path = runtime.join("session.log");
+    let log = fs::File::create(&log_path).context("creating the session log")?;
+    let client = client_binary()?;
+    let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
+    command.arg("--headless").arg("--gpu").arg("software");
+    command.arg("--size").arg("640x360");
+    command.arg("--scale").arg(scale);
+    command
+        .arg("--socket")
+        .arg(runtime.join("control"));
+    if let Some(value) = method {
+        command.arg("--input-method").arg(value);
+    }
+    command.arg("--").arg(&client);
+    command
+        .env("XDG_RUNTIME_DIR", &runtime)
+        .env("HOME", runtime.join("home"))
+        .env("XDG_CONFIG_HOME", runtime.join("config"))
+        .env("XDG_DATA_HOME", runtime.join("data"))
+        .env("XDG_CACHE_HOME", runtime.join("cache"))
+        .env("LC_ALL", "C.UTF-8")
+        .env("LANG", "C.UTF-8")
+        .env_remove("DISPLAY")
+        .env_remove("XAUTHORITY")
+        .env_remove("WAYLAND_DISPLAY")
+        .env_remove("WAYLAND_SOCKET")
+        .env_remove("DBUS_SESSION_BUS_ADDRESS")
+        .env_remove("DBUS_STARTER_ADDRESS")
+        .env_remove("DBUS_STARTER_BUS_TYPE")
+        .env_remove("GTK_IM_MODULE")
+        .env_remove("QT_IM_MODULE")
+        .env_remove("QT_IM_MODULES")
+        .env_remove("XMODIFIERS")
+        .stdin(Stdio::null())
+        .stdout(log.try_clone().context("duplicating the session log")?)
+        .stderr(log)
+        .spawn()
+        .context("starting the compositor")?;
+    return Ok(Session {
+        compositor,
+        runtime,
+        log_path,
+    });
+}
+
+/// Send one request line and read the one reply line.
+fn ask(
+    session: &Session,
+    request: &str,
+) -> Result<String> {
+    let mut stream = UnixStream::connect(session.runtime.join("control"))
+        .context("connecting to the control socket")?;
+    stream
+        .set_read_timeout(Some(WAIT_BOUND))
+        .context("bounding the reply wait")?;
+    writeln!(stream, "{request}").context("writing the request")?;
+    let mut reply = String::new();
+    BufReader::new(stream)
+        .read_line(&mut reply)
+        .context("reading the reply")?;
+    return Ok(reply.trim_end().to_string());
+}
+
+/// Read the session log,
+/// including the hosted client's printed lines.
+fn session_log(session: &Session) -> String {
+    return fs::read_to_string(&session.log_path).unwrap_or_default();
+}
+
+/// Wait until `probe` returns a value,
+/// or fail with the session log.
+fn wait_for<T>(
+    session: &Session,
+    label: &str,
+    probe: impl Fn() -> Result<Option<T>>,
+) -> Result<T> {
+    let deadline = Instant::now() + WAIT_BOUND;
+    loop {
+        if let Some(value) = probe()? {
+            return Ok(value);
+        }
+        if Instant::now() >= deadline {
+            let log = session_log(session);
+            bail!("timed out waiting for {label}; session log:\n{log}");
+        }
+        std::thread::sleep(LOOK_AGAIN);
+    }
+}
+
+/// Wait until the session answers `ping` and the hosted window was drawn.
+fn wait_ready(session: &Session) -> Result<()> {
+    wait_for(session, "the control socket", || {
+        match ask(session, "ping") {
+            Ok(reply) if reply == "ok" => Ok(Some(())),
+            _ => Ok(None),
+        }
+    })?;
+    wait_for(session, "the hosted window", || {
+        let listing = ask(session, "windows")?;
+        Ok(if listing.starts_with("ok 1") {
+            Some(())
+        } else {
+            None
+        })
+    })?;
+    return Ok(());
+}
+
+/// Fields of an `ime` answer split by spaces.
+fn ime_fields(session: &Session) -> Result<Vec<(String, String)>> {
+    let answer = ask(session, "ime")?;
+    if !answer.starts_with("ok ") {
+        bail!("ime answered {answer}");
+    }
+    let mut fields = Vec::new();
+    for token in answer[3..].split_whitespace() {
+        let Some((name, value)) = token.split_once('=') else {
+            continue;
+        };
+        fields.push((name.to_string(), value.to_string()));
+    }
+    return Ok(fields);
+}
+
+/// Read one field from an `ime` answer.
+fn ime_field(
+    session: &Session,
+    name: &str,
+) -> Result<Option<String>> {
+    let fields = ime_fields(session)?;
+    return Ok(fields
+        .into_iter()
+        .find_map(|(key, value)| if key == name { Some(value) } else { None }));
+}
+
+/// Parse a logical rectangle `x,y,w,h` into four numbers.
+fn parse_rectangle(text: &str) -> Result<(i32, i32, i32, i32)> {
+    let parts: Vec<i32> = text
+        .split(',')
+        .map(|part| part.parse::<i32>().context("parsing a rectangle coordinate"))
+        .collect::<Result<_>>()?;
+    if parts.len() != 4 {
+        bail!("rectangle {text:?} does not have four numbers");
+    }
+    return Ok((parts[0], parts[1], parts[2], parts[3]));
+}
+
+/// Count pixels in the logical rectangle that differ from the client background.
+fn non_background_pixels(
+    image: &image::DynamicImage,
+    rect: (i32, i32, i32, i32),
+    scale: f64,
+) -> usize {
+    let rgba = image.to_rgba8();
+    let background = [0x20, 0x40, 0x60];
+    let left = ((rect.0 as f64) * scale).floor() as u32;
+    let top = ((rect.1 as f64) * scale).floor() as u32;
+    let right = (((rect.0 + rect.2) as f64) * scale).ceil() as u32;
+    let bottom = (((rect.1 + rect.3) as f64) * scale).ceil() as u32;
+    let mut count = 0;
+    for y in top..bottom.min(rgba.height()) {
+        for x in left..right.min(rgba.width()) {
+            let pixel = rgba.get_pixel(x, y);
+            let differs = pixel[0].abs_diff(background[0]) > 8
+                || pixel[1].abs_diff(background[1]) > 8
+                || pixel[2].abs_diff(background[2]) > 8;
+            if differs {
+                count += 1;
+            }
+        }
+    }
+    return count;
+}
+
+/// Run one composition scenario at a scale,
+/// asserting preedit,
+/// candidate placement and commit.
+fn exercise_composition(
+    method: &str,
+    scale_text: &str,
+) -> Result<()> {
+    let scale = scale_text.parse::<f64>().context("parsing the scale")?;
+    let session = start(Some(method), scale_text)?;
+    wait_ready(&session)?;
+    wait_for(&session, "the client to enable text input", || {
+        if session_log(&session).contains("ENTER") {
+            Ok(Some(()))
+        } else {
+            Ok(None)
+        }
+    })?;
+    wait_for(&session, "the input method to grab the keyboard", || {
+        match ime_field(&session, "enabled")? {
+            Some(value) if value == "yes" => Ok(Some(())),
+            _ => Ok(None),
+        }
+    })?;
+    let before_path = session.runtime.join("before.png");
+    let reply = ask(&session, &format!("screenshot {}", before_path.display()))?;
+    if reply != "ok" {
+        bail!("screenshot before typing answered {reply}");
+    }
+    let before = image::open(&before_path).context("opening the before screenshot")?;
+    if scale == 1.0 {
+        let field_before = non_background_pixels(&before, (90, 70, 340, 30), scale);
+        if field_before != 0 {
+            bail!("the field already had drawn text before typing: {field_before} pixels");
+        }
+    }
+
+    let reply = ask(&session, "type nihao")?;
+    if reply != "ok" {
+        bail!("type nihao answered {reply}");
+    }
+    let preedit = wait_for(&session, "the unfinished preedit text", || {
+        match ime_field(&session, "preedit")? {
+            Some(value) if !value.is_empty() && value != "n%6Fne" => Ok(Some(value)),
+            _ => Ok(None),
+        }
+    })?;
+    let stripped: String = preedit
+        .to_ascii_lowercase()
+        .chars()
+        .filter(|character| character.is_ascii_alphabetic())
+        .collect();
+    if !stripped.contains("nihao") {
+        bail!("preedit {preedit:?} does not hold the typed letters nihao");
+    }
+    let caret = wait_for(&session, "the caret rectangle", || {
+        match ime_field(&session, "caret")? {
+            Some(value) if value != "none" => Ok(Some(value)),
+            _ => Ok(None),
+        }
+    })?;
+    if caret != "100,104,2,24" {
+        bail!("caret is {caret}, expected 100,104,2,24");
+    }
+    let candidate = wait_for(&session, "the candidate window", || {
+        match ime_field(&session, "candidate")? {
+            Some(value) if value != "none" => Ok(Some(value)),
+            _ => Ok(None),
+        }
+    })?;
+    let candidate_rect = parse_rectangle(&candidate)?;
+    let caret_rect = parse_rectangle(&caret)?;
+    if candidate_rect.0 != caret_rect.0 || candidate_rect.2 <= 0 || candidate_rect.3 <= 0 {
+        bail!(
+            "candidate {candidate} is not at caret {caret} or has no size"
+        );
+    }
+    if candidate_rect.1 < caret_rect.1 || candidate_rect.1 > caret_rect.1 + 64 {
+        bail!("candidate {candidate} is not placed at caret {caret}");
+    }
+    let during_path = session.runtime.join("during.png");
+    let reply = ask(&session, &format!("screenshot {}", during_path.display()))?;
+    if reply != "ok" {
+        bail!("screenshot during preedit answered {reply}");
+    }
+    let during = image::open(&during_path).context("opening the during screenshot")?;
+    let candidate_pixels = non_background_pixels(&during, candidate_rect, scale);
+    if candidate_pixels == 0 {
+        bail!("the candidate window at {candidate} drew no pixel in the screenshot");
+    }
+    let preedit_pixels = non_background_pixels(&during, (90, 70, 340, 30), scale);
+    if preedit_pixels == 0 {
+        bail!("the unfinished text drew no pixel in the field");
+    }
+    let reply = ask(&session, "key space")?;
+    if reply != "ok" {
+        bail!("key space answered {reply}");
+    }
+    wait_for(&session, "the committed text in the client", || {
+        if session_log(&session).contains("COMMIT 你好") {
+            Ok(Some(()))
+        } else {
+            Ok(None)
+        }
+    })?;
+    let committed = wait_for(&session, "the committed text in ime", || {
+        match ime_field(&session, "last-committed")? {
+            Some(value) if value == NIHAO_ENCODED => Ok(Some(value)),
+            _ => Ok(None),
+        }
+    })?;
+    if committed != NIHAO_ENCODED {
+        bail!("last-committed is {committed}");
+    }
+    let preedit_after = ime_field(&session, "preedit")?;
+    if preedit_after.as_deref() != Some("") {
+        bail!("preedit after commit is {preedit_after:?}");
+    }
+    let after_path = session.runtime.join("after.png");
+    let reply = ask(&session, &format!("screenshot {}", after_path.display()))?;
+    if reply != "ok" {
+        bail!("screenshot after commit answered {reply}");
+    }
+    let after = image::open(&after_path).context("opening the after screenshot")?;
+    let committed_pixels = non_background_pixels(&after, (90, 70, 340, 30), scale);
+    if committed_pixels == 0 {
+        bail!("the committed text drew no pixel in the field");
+    }
+    return Ok(());
+}
+
+/// The launcher and the plain Fcitx 5 entry both compose Pinyin and commit 你好.
+#[test]
+fn pinyin_composes_through_both_launch_methods_and_scales() -> Result<()> {
+    exercise_composition("launcher-pinyin", "1")?;
+    exercise_composition("launcher-pinyin", "1.5")?;
+    exercise_composition("launcher-pinyin", "2")?;
+    exercise_composition("fcitx-pinyin", "1")?;
+    return Ok(());
+}
+
+/// The same ready answer works with Shuangpin,
+/// the owner's input method.
+#[test]
+fn shuangpin_composes_and_commits() -> Result<()> {
+    exercise_composition("fcitx-shuangpin", "1")?;
+    return Ok(());
+}
+
+/// Without the option `ime` answers that no input method was started.
+#[test]
+fn without_the_option_ime_refuses() -> Result<()> {
+    let session = start(None, "1")?;
+    wait_ready(&session)?;
+    let answer = ask(&session, "ime")?;
+    if !answer.starts_with("err ") || !answer.contains("--input-method") {
+        bail!("ime without the option answered {answer}");
+    }
+    return Ok(());
+}

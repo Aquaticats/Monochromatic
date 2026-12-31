@@ -167,7 +167,7 @@ static const struct xdg_toplevel_listener toplevel_listener = {toplevel_configur
 static void text_input_enter(void *data, struct zwp_text_input_v3 *ti, struct wl_surface *s) {
   enabled = 1;
   zwp_text_input_v3_enable(ti);
-  zwp_text_input_v3_set_cursor_rectangle(ti, 100, 70, 2, 24);
+  zwp_text_input_v3_set_cursor_rectangle(ti, 100, 104, 2, 24);
   zwp_text_input_v3_commit(ti);
   printf("ENTER\n");
   fflush(stdout);
