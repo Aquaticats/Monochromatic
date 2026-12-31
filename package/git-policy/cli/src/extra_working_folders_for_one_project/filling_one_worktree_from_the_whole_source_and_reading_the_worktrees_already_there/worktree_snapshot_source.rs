@@ -457,7 +457,7 @@ fn checked_source(
             let changed: ChangedPaths =
                 changed_paths(context, root.as_path()).map_err(status_failed)?;
             if changed.attributes_changed {
-                return Err(Refusal::unsupported(
+                return Err(Refusal::changed_attributes(
                     "a .gitattributes file is among the uncommitted changes, and its rules could change how the restore writes other files",
                 ));
             }

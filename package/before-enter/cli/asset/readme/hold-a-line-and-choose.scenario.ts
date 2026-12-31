@@ -12,14 +12,27 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
+ Lines that load the hook the way the README tells a person to, in the start
+ file of each shell.
  */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
- Line that loads the hook the way the README tells a person to.
- */
-const HOME_BASHRC = 'eval "$(before-enter init bash)"\n';
+const START_FILES = [
+  {
+    path: '.bashrc',
+    content: 'eval "$(before-enter init bash)"\n',
+  },
+  {
+    path: '.zshrc',
+    content: 'eval "$(before-enter init zsh)"\n',
+  },
+  {
+    path: '.config/fish/config.fish',
+    content: 'before-enter init fish | source\n',
+  },
+  {
+    path: '.config/powershell/Microsoft.PowerShell_profile.ps1',
+    content: 'Invoke-Expression (& before-enter init pwsh | Out-String)\n',
+  },
+] as const;
 
 /**
  Rule file read from the invented home.
@@ -56,10 +69,7 @@ const scenario: Scenario = {
   columns: 80,
   rows: 19,
   sampleFiles: [
-    {
-      path: '.bashrc',
-      content: HOME_BASHRC,
-    },
+    ...START_FILES,
     {
       path: RULE_FILE,
       content: DELETE_RULE,
@@ -75,17 +85,15 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: `cat ${RULE_FILE}`,
+      text: `bat ${RULE_FILE}`,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after reading the rule file',
       readingPauseMs: 1_500,
     },
@@ -94,8 +102,7 @@ const scenario: Scenario = {
       text: 'ls notes',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after listing the notes folder',
       readingPauseMs: 600,
     },
@@ -139,8 +146,7 @@ const scenario: Scenario = {
       label: 'files the rewritten line lists',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after listing the matching files',
     },
     {
@@ -148,8 +154,7 @@ const scenario: Scenario = {
       text: 'ls notes',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after showing the file is still there',
       readingPauseMs: 1_500,
     },

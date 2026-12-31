@@ -20,39 +20,153 @@ in no registry.
 `duplicate-prose score` compares every place with the rest of the repository and keeps the answers,
 and `duplicate-prose report` shows what is said twice:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/find-repeats.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/find-repeats-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-repeats-still-light.svg">
-<img src="asset/readme/find-repeats-animated-light.svg" width="1124" height="508" alt="Terminal recording: duplicate-prose score compares an invented shop&#39;s three documents in three steps and prints the cost, and duplicate-prose report shows that README.md and doc/closing-the-shop.md both say that unsold bread goes to the Mill Street shelter, in different words.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-repeats-in-zsh-still-light.svg">
+<img src="asset/readme/find-repeats-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: duplicate-prose score compares an invented shop&#39;s three documents in three steps and prints the cost, and duplicate-prose report shows that README.md and doc/closing-the-shop.md both say that unsold bread goes to the Mill Street shelter, in different words.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/find-repeats-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-repeats-in-bash-still-light.svg">
+<img src="asset/readme/find-repeats-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: duplicate-prose score compares an invented shop&#39;s three documents in three steps and prints the cost, and duplicate-prose report shows that README.md and doc/closing-the-shop.md both say that unsold bread goes to the Mill Street shelter, in different words.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/find-repeats-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-repeats-in-fish-still-light.svg">
+<img src="asset/readme/find-repeats-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: duplicate-prose score compares an invented shop&#39;s three documents in three steps and prints the cost, and duplicate-prose report shows that README.md and doc/closing-the-shop.md both say that unsold bread goes to the Mill Street shelter, in different words.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/find-repeats-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/find-repeats-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/find-repeats-in-pwsh-still-light.svg">
+<img src="asset/readme/find-repeats-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: duplicate-prose score compares an invented shop&#39;s three documents in three steps and prints the cost, and duplicate-prose report shows that README.md and doc/closing-the-shop.md both say that unsold bread goes to the Mill Street shelter, in different words.">
+</picture>
+</a>
+
+</details>
 
 `duplicate-prose check` looks only at what your change touches,
 committed or not,
 and shows which of it another file already says:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/check-a-change.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/check-a-change-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-a-change-still-light.svg">
-<img src="asset/readme/check-a-change-animated-light.svg" width="1124" height="596" alt="Terminal recording: a section about the end of a shift is added to doc/first-day.md, and duplicate-prose check shows that README.md already says the same about switching off the ovens.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-a-change-in-zsh-still-light.svg">
+<img src="asset/readme/check-a-change-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: a section about the end of a shift is added to doc/first-day.md, and duplicate-prose check shows that README.md already says the same about switching off the ovens.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/check-a-change-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-a-change-in-bash-still-light.svg">
+<img src="asset/readme/check-a-change-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: a section about the end of a shift is added to doc/first-day.md, and duplicate-prose check shows that README.md already says the same about switching off the ovens.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/check-a-change-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-a-change-in-fish-still-light.svg">
+<img src="asset/readme/check-a-change-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: a section about the end of a shift is added to doc/first-day.md, and duplicate-prose check shows that README.md already says the same about switching off the ovens.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/check-a-change-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/check-a-change-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/check-a-change-in-pwsh-still-light.svg">
+<img src="asset/readme/check-a-change-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: a section about the end of a shift is added to doc/first-day.md, and duplicate-prose check shows that README.md already says the same about switching off the ovens.">
+</picture>
+</a>
+
+</details>
 
 A repeat that is meant to stay goes into `duplicate-prose.ignore.txt` with its reason,
 and the report leaves it out from then on:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/dismiss-a-repeat.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/dismiss-a-repeat-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/dismiss-a-repeat-still-light.svg">
-<img src="asset/readme/dismiss-a-repeat-animated-light.svg" width="1124" height="420" alt="Terminal recording: duplicate-prose report shows one repeat, its identifier is written into duplicate-prose.ignore.txt with a reason, and the next report counts it as dismissed and shows nothing else.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/dismiss-a-repeat-in-zsh-still-light.svg">
+<img src="asset/readme/dismiss-a-repeat-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: duplicate-prose report shows one repeat, its identifier is written into duplicate-prose.ignore.txt with a reason, and the next report counts it as dismissed and shows nothing else.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/dismiss-a-repeat-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/dismiss-a-repeat-in-bash-still-light.svg">
+<img src="asset/readme/dismiss-a-repeat-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: duplicate-prose report shows one repeat, its identifier is written into duplicate-prose.ignore.txt with a reason, and the next report counts it as dismissed and shows nothing else.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/dismiss-a-repeat-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/dismiss-a-repeat-in-fish-still-light.svg">
+<img src="asset/readme/dismiss-a-repeat-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: duplicate-prose report shows one repeat, its identifier is written into duplicate-prose.ignore.txt with a reason, and the next report counts it as dismissed and shows nothing else.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/duplicate-prose/cli/asset/readme/dismiss-a-repeat-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/dismiss-a-repeat-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/dismiss-a-repeat-in-pwsh-still-light.svg">
+<img src="asset/readme/dismiss-a-repeat-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: duplicate-prose report shows one repeat, its identifier is written into duplicate-prose.ignore.txt with a reason, and the next report counts it as dismissed and shows nothing else.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.

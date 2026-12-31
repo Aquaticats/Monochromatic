@@ -11,16 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented home folder.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
- Prompt of the recorded shell inside the invented project folder.
- */
-const APP_PROMPT = 'recorder@recording:~/app$ ';
-
-/**
  Shell start-up that writes the invented project files and a fresh age
  identity and encrypted store before the first prompt.
 
@@ -83,8 +73,7 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -97,8 +86,7 @@ const scenario: Scenario = {
       label: 'mode of the fresh age identity',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the identity mode',
     },
     {
@@ -106,8 +94,7 @@ const scenario: Scenario = {
       text: 'cd app',
     },
     {
-      kind: 'waitFor',
-      text: APP_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt in the project folder',
     },
     {
@@ -120,13 +107,12 @@ const scenario: Scenario = {
       label: 'encrypted values of the store',
     },
     {
-      kind: 'waitFor',
-      text: APP_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the encrypted store',
     },
     {
       kind: 'type',
-      text: 'cat keys.mjs',
+      text: 'bat keys.mjs',
     },
     {
       kind: 'waitFor',
@@ -134,13 +120,15 @@ const scenario: Scenario = {
       label: 'child program source',
     },
     {
-      kind: 'waitFor',
-      text: APP_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the child program',
     },
     {
       kind: 'type',
       text: 'env-local-json exec --keys EXA_API_KEY,LINKUP_API_KEY -- node keys.mjs',
+      inShell: {
+        pwsh: "env-local-json exec --keys 'EXA_API_KEY,LINKUP_API_KEY' -- node keys.mjs",
+      },
     },
     {
       kind: 'waitFor',
@@ -148,8 +136,7 @@ const scenario: Scenario = {
       label: 'masked output of the child',
     },
     {
-      kind: 'waitFor',
-      text: APP_PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the masked output',
       readingPauseMs: 1_500,
     },

@@ -1,8 +1,6 @@
 /** A disposable command supplies fictional rows to the real journal reader. */
 import type { Scenario } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
-const prompt = 'recorder@recording:~$ ';
-
 const scenario: Scenario = {
   name: 'santas-journal',
   title: 'Filter a fictional journal and look up the original locally',
@@ -12,7 +10,6 @@ const scenario: Scenario = {
     {
       path: '.bashrc',
       content: [
-        "unset PROMPT_COMMAND",
         "chmod +x \"$HOME/bin/journalctl\"",
         "export PATH=\"$HOME/bin:$PATH\"",
         // Start the fictional service feed before the recording. Wait for the actual import,
@@ -44,22 +41,22 @@ const scenario: Scenario = {
     },
   ],
   steps: [
-    { kind: 'waitFor', text: prompt },
+    { kind: 'waitForPrompt' },
     { kind: 'type', text: 'aw journal preview --unit=sleigh.service --priority=err' },
     { kind: 'waitFor', text: 'Preview only. No posts saved.', readingPauseMs: 0 },
-    { kind: 'waitFor', text: prompt },
+    { kind: 'waitForPrompt' },
     { kind: 'type', text: 'aw journal status' },
     { kind: 'waitFor', text: '--priority=err quiet', readingPauseMs: 0 },
-    { kind: 'waitFor', text: prompt },
+    { kind: 'waitForPrompt' },
     { kind: 'type', text: 'aw read' },
     { kind: 'waitFor', text: 'aw journal show 1', readingPauseMs: 0 },
-    { kind: 'waitFor', text: prompt },
+    { kind: 'waitForPrompt' },
     { kind: 'type', text: 'aw journal show 1' },
     { kind: 'waitFor', text: 'Santa received the sudo report. @everyone stays literal.', readingPauseMs: 0 },
-    { kind: 'waitFor', text: prompt },
+    { kind: 'waitForPrompt' },
     { kind: 'type', text: 'aw status 1' },
     { kind: 'waitFor', text: 'No notices were queued.', readingPauseMs: 0 },
-    { kind: 'waitFor', text: prompt },
+    { kind: 'waitForPrompt' },
     { kind: 'type', text: 'exit' },
     { kind: 'waitForExit', code: 0 },
   ],

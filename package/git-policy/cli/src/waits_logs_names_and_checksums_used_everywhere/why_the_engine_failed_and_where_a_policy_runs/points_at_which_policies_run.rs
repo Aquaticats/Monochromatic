@@ -145,7 +145,9 @@ pub fn policy_triggers(id: PolicyId) -> &'static [Trigger] {
                 Trigger::DirectCheck,
             ];
         }
-        PolicyId::ForcedPush | PolicyId::ShallowFetch => return &[Trigger::PreForward],
+        PolicyId::ForcedPush | PolicyId::ShallowFetch | PolicyId::RealHome => {
+            return &[Trigger::PreForward];
+        }
     }
 }
 

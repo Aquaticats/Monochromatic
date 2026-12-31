@@ -38,14 +38,52 @@ Preview a release with `--dry-run`,
 start it for real,
 and follow it with `crate-release-await` until it is published:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-still-light.svg">
-<img src="asset/readme/release-from-preview-to-published-animated-light.svg" width="1024" height="464" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-in-zsh-still-light.svg">
+<img src="asset/readme/release-from-preview-to-published-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-in-bash-still-light.svg">
+<img src="asset/readme/release-from-preview-to-published-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-in-fish-still-light.svg">
+<img src="asset/readme/release-from-preview-to-published-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/release-from-preview-to-published-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/release-from-preview-to-published-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/release-from-preview-to-published-in-pwsh-still-light.svg">
+<img src="asset/readme/release-from-preview-to-published-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: crate-release-dispatch previews the release of example-tool 0.2.0 to 0.2.1 with --dry-run, starts it for real from one named commit on a release branch, and crate-release-await follows the release and publish runs and prints the crates.io time, the two release archives, the yank of 0.2.0 and PUBLISHED example-tool-v0.2.1.">
+</picture>
+</a>
+
+</details>
 
 Each dispatch command prints the `git` calls and the call that starts the workflow,
 names the commit it releases and each branch it makes at that commit,
@@ -83,14 +121,52 @@ seek and copy the text.
 While the local default branch holds a commit that `origin` lacks,
 a dispatch without `--commit` refuses before it calls `gh`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/refuse-unpushed-commits.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/refuse-unpushed-commits-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-unpushed-commits-still-light.svg">
-<img src="asset/readme/refuse-unpushed-commits-animated-light.svg" width="1024" height="552" alt="Terminal recording: crate-release-dispatch refuses to start crate-release.yml because origin/main lacks the local commit that adds tools to the workspace, names that commit, and gives the two ways to push it.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-unpushed-commits-in-zsh-still-light.svg">
+<img src="asset/readme/refuse-unpushed-commits-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: crate-release-dispatch refuses to start crate-release.yml because origin/main lacks the local commit that adds tools to the workspace, names that commit, and gives the two ways to push it.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/refuse-unpushed-commits-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-unpushed-commits-in-bash-still-light.svg">
+<img src="asset/readme/refuse-unpushed-commits-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: crate-release-dispatch refuses to start crate-release.yml because origin/main lacks the local commit that adds tools to the workspace, names that commit, and gives the two ways to push it.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/refuse-unpushed-commits-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-unpushed-commits-in-fish-still-light.svg">
+<img src="asset/readme/refuse-unpushed-commits-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: crate-release-dispatch refuses to start crate-release.yml because origin/main lacks the local commit that adds tools to the workspace, names that commit, and gives the two ways to push it.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/crate-release/cli/asset/readme/refuse-unpushed-commits-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/refuse-unpushed-commits-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/refuse-unpushed-commits-in-pwsh-still-light.svg">
+<img src="asset/readme/refuse-unpushed-commits-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: crate-release-dispatch refuses to start crate-release.yml because origin/main lacks the local commit that adds tools to the workspace, names that commit, and gives the two ways to push it.">
+</picture>
+</a>
+
+</details>
 
 It names the newest commit origin lacks and the two ways to send it,
 and it calls no `gh`,
@@ -267,6 +343,7 @@ and both matter to whoever waits for it:
   and a run that is red because they failed still counts as published.
   A rehearsal starts both Git wrapper checks beside its release too,
   in the same run,
+  unless its `build-and-test-only` input is set,
   and its wait follows them and names each one's state;
   a check whose job was skipped is named as not run.
   Such a run is red on GitHub because a check job failed,
@@ -425,6 +502,9 @@ merges the bump into a throwaway branch `release/dry-run-target-<crate>-<to>`,
 and deletes both branches.
 A rehearsal that fails keeps the trial branch for its failed jobs to be run again;
 the next dry run of the version makes it anew.
+`--build-and-test-only` with `--dry-run` starts only the archive builds and crate tests,
+without the ZFS suite or the release check;
+a real release refuses the word and keeps both checks.
 `--ref <branch>` starts the workflows of that branch,
 to prove changed release steps before they are merged.
 
@@ -1171,7 +1251,7 @@ for the same list with defaults.
 ## Dispatch command
 
 ```bash
-node bin/dispatch-release.ts --crate <name> [--commit <sha>] [--dry-run [--ref <branch>]] [--repo <owner/name>] <from> <to> <note>
+node bin/dispatch-release.ts --crate <name> [--commit <sha>] [--dry-run [--ref <branch>] [--build-and-test-only]] [--repo <owner/name>] <from> <to> <note>
 ```
 
 The command refuses what the workflow would refuse,
@@ -1364,6 +1444,8 @@ The command
     By default a rehearsal wait follows both checks to their end and is red when one is red or not run;
     `--no-wait-for-checks` ends it at the deciding jobs instead,
     as a real release wait ends by default.
+    `--build-and-test-only` with `--dry-run` expects no checks and does not wait for them,
+    as a rehearsal started with that word starts neither.
     `--dry-run` names the run as a rehearsal when its branch does not.
     While a deciding job is still building the wait keeps going,
     with a line per look naming the jobs it is still running,
@@ -1453,7 +1535,8 @@ Its publish check options (`--workflow`,
 `--max-time`) are those of the wait command,
 `--wait-for-checks` makes it wait for the long checks beside the release as well,
 and `--no-wait-for-checks` leaves a rehearsal wait at the deciding jobs
-while `--dry-run` names the run as a rehearsal.
+while `--dry-run` names the run as a rehearsal
+and `--build-and-test-only` expects no Git wrapper checks.
 
 ## Push command
 

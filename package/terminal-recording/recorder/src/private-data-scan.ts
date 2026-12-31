@@ -12,6 +12,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 
+import { createColorChangeRemover, } from './color-change-remover.ts';
 import { PrivateDataError, } from './errors.ts';
 import { INVENTED_IDENTITY, } from './environment-arguments.ts';
 
@@ -177,7 +178,75 @@ function findingsOnLine({
 }
 
 /**
- Scans cast text for private data.
+ Reads the output of one line of a cast.
+
+ @param line - one line of cast text
+
+ @returns printed text, empty for a header and for an event that prints nothing
+ */
+function outputOfLine(line: string,): string {
+  if (!line.startsWith('[',))
+    return '';
+  /**
+   Event on this line.
+   */
+  const event: unknown = JSON.parse(line,);
+  if (!Array.isArray(event,))
+    return '';
+  /**
+   Kind and text of the event.
+   */
+  const [, code, data,] = event as readonly unknown[];
+  return (code === 'o') && ((typeof data) === 'string') ? data : '';
+}
+
+/**
+ Joins the output of a cast into the rows a viewer reads, without color
+ changes, because a color or the end of an output event may stand in the middle
+ of a value.
+
+ @param lines - lines of the cast text
+
+ @returns each row with the one-based line of the event that ended it
+ */
+function* printedRows(lines: readonly string[],): Generator<{
+  readonly text: string;
+  readonly lineNumber: number;
+}> {
+  /**
+   Removes color changes, also those that two events share.
+   */
+  const removeColorChanges = createColorChangeRemover();
+  /**
+   Pieces of the row that no line break has ended yet.
+   */
+  const pieces: string[] = [];
+  for (const [index, line,] of lines.entries()) {
+    /**
+     Rows this event ends, and the start of the next one.
+     */
+    const parts = removeColorChanges(outputOfLine(line,),)
+      .split('\n',);
+    for (const [partIndex, part,] of parts.entries()) {
+      if (partIndex > 0) {
+        yield {
+          text: pieces.splice(0,)
+            .join('',),
+          lineNumber: index + 1,
+        };
+      }
+      pieces.push(part,);
+    }
+  }
+  yield {
+    text: pieces.join('',),
+    lineNumber: lines.length,
+  };
+}
+
+/**
+ Scans cast text for private data, in its raw lines and in the rows a viewer
+ reads.
 
  @param text - whole `.cast` file contents
  
@@ -234,6 +303,29 @@ export function scanCastText({
       forbiddenValues,
       allowedHomePaths,
     },),);
+  }
+  /**
+   What the raw lines already showed.
+   */
+  const known = new Set(findings.map(function nameOf({
+    kind,
+    detail,
+  },): string {
+    return `${kind} ${detail}`;
+  },),);
+  for (const row of printedRows(lines,)) {
+    findings.push(...findingsOnLine({
+      line: row.text,
+      lineNumber: row.lineNumber,
+      forbiddenValues,
+      allowedHomePaths,
+    },)
+      .filter(function isNew({
+        kind,
+        detail,
+      },): boolean {
+        return !known.has(`${kind} ${detail}`,);
+      },),);
   }
   return findings;
 }

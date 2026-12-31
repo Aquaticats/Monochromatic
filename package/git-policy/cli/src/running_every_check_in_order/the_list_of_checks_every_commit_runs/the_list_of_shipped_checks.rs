@@ -85,6 +85,14 @@ use crate::running_every_check_in_order::the_built_in_policies::policy_name_desc
 /// The shallow-fetch check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_shallow_fetch::check_shallow_fetch;
+/// The decision which commands need no repository.
+use crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::rule_require_root::{
+    RequireRootDecision,
+    decide_require_root,
+};
+/// The real-home check,
+/// one policy of its own file.
+use crate::running_every_check_in_order::the_built_in_policies::policy_real_home::check_real_home;
 /// The forced-push check,
 /// one policy of its own file.
 use crate::running_every_check_in_order::the_built_in_policies::policy_forced_push::{
@@ -207,6 +215,13 @@ pub struct ShippedChecks<F: RepositoryFacts> {
     /// Why:
     ///  A lifecycle that installs no probe still lets a force push run with one notice.
     pub(crate) push_probe: Option<PushProbe>,
+    /// What:
+    ///  The real-home check's answer once this command asked it.
+    /// Why:
+    ///  The wrapped lifecycle checks it early,
+    ///  before a commit service starts,
+    ///  and every later pass reads the same answer without touching the filesystem again.
+    pub(crate) real_home_outcome: Option<PolicyOutcome>,
 }
 
 /// What:
@@ -255,6 +270,7 @@ pub fn shipped_checks<F: RepositoryFacts>(
         start_directory: start.clone(),
         push_destination: None,
         push_probe: None,
+        real_home_outcome: None,
     };
 }
 
@@ -435,6 +451,27 @@ impl<F: RepositoryFacts> PolicyChecks for ShippedChecks<F> {
                     forwarded.decided_region.as_slice(),
                     &mut self.notices,
                 );
+            }
+            PolicyId::RealHome => {
+                // What: A command that needs no repository never serves one.
+                // Why:  `git version` and `git config --global` must not ask Git for a repository location.
+                if decide_require_root(self.arguments.as_slice(), &[])
+                    != RequireRootDecision::NeedsRepositoryRoot
+                {
+                    return PolicyOutcome::Findings(Vec::new());
+                }
+                // What: The answer this command already asked for, when it did.
+                // Why:  The early gate runs before the commit service and the normal pass runs later.
+                if let Some(known) = &self.real_home_outcome {
+                    return known.clone();
+                }
+                let outcome: PolicyOutcome = check_real_home(
+                    &mut self.facts,
+                    self.environment.as_slice(),
+                    &mut self.notices,
+                );
+                self.real_home_outcome = Some(outcome.clone());
+                return outcome;
             }
         }
     }

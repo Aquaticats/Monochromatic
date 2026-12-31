@@ -19,57 +19,48 @@ Press **C** to take over.
 See [Keys](#keys) for the keyboard,
 mouse and controller bindings.
 
-A fresh checkout needs the pictures from Git LFS.
-If you skipped LFS downloads,
-run `git lfs pull --include="package/game/gold-inside-out/**"` before building.
-The [local build](#build-and-test-locally) also explains how to redraw them.
+The first build in a fresh checkout draws the pictures,
+the letters and the phone icons,
+which takes a minute or two
+([the art](#the-art)).
 
 The executable contains the pictures,
 letters and shaders.
-It runs on Wayland and on X11 and needs
-a graphics card with a Vulkan driver.
+It runs on Wayland and on X11 and needs a graphics card with a Vulkan driver.
 It takes about 700 MB of the card's memory in a window of 1900x1060,
-about
-1100 MB at 3840x2160,
+about 1100 MB at 3840x2160,
 and 600 MB of the computer's.
 
 With more than one graphics card,
 it picks one by how much memory is free,
 once,
 at the start:
-the usual
-card if there is enough,
+the usual card if there is enough,
 or else another real card that has enough,
-or else the usual one with half-size
-pictures,
+or else the usual one with half-size pictures,
 or else the graphics built into the processor.
 It prints one line that says which card and why,
-and
-Settings shows it.
+and Settings shows it.
 `--gpu name` or the variable `WGPU_ADAPTER_NAME` choose one yourself.
 
 The picture is put together in layers.
 Planes,
 shots,
-smoke and writing are always drawn at the full size of
-the window,
+smoke and writing are always drawn at the full size of the window,
 over a land that starts small and light.
 While the frames come on time,
 the land gets finer,
-then
-lights glow,
+then lights glow,
 then water mirrors what stands beside it.
 When the card falls behind,
-they go again in the other
-order.
+they go again in the other order.
 Settings can fix each of them:
 "Land detail",
 "Glow" and "Water reflections".
 
 On a screen with many pixels,
 what comes close is larger than the pictures that come with the game.
-So the game
-draws larger ones itself while you fly,
+So the game draws larger ones itself while you fly,
 from the same formulas they were made from:
 only the sides that are seen,
 on one to three threads that step back for every other program,
@@ -80,20 +71,17 @@ and only if the card has the memory to spare
 The picture keeps a shape between 16:10 and 2.2:1.
 In any other window,
 such as an upright screen,
-black bars
-fill the rest.
+black bars fill the rest.
 
 ### On a busy computer
 
 On Linux the game asks the desktop for real time for its two threads that make each picture,
-so that they do not
-wait behind other programs.
+so that they do not wait behind other programs.
 It uses RealtimeKit,
 as sound does,
 at the lowest rank,
 and changes no settings.
-If
-one of them ever works for a tenth of a second without a pause,
+If one of them ever works for a tenth of a second without a pause,
 it gives real time back and asks again later.
 `--no-realtime` leaves that out.
 
@@ -102,19 +90,16 @@ it prints how its frames came:
 how many were late,
 why,
 when,
-and what the
-processor and the card did.
+and what the processor and the card did.
 `--compare` tries four ways of drawing in turn,
 ten seconds each,
-for as long as you
-fly,
+for as long as you fly,
 and adds a line for each of them.
 
 On an Android phone,
 install `gold-inside-out.apk`.
 It needs Android 11 or later,
-a 64-bit phone with Vulkan 1.0.3 or
-later,
+a 64-bit phone with Vulkan 1.0.3 or later,
 and no permissions at all.
 It is signed with a test key,
 so the phone asks whether you trust it.
@@ -134,18 +119,15 @@ then land every plane you have in the air on its own pad.
 
 You lose when your last plane is lost,
 when you land with an empty tank,
-no gold for fuel and no
-other plane that can fly on,
+no gold for fuel and no other plane that can fly on,
 or when you are in the air and no pad is open any more.
-Losing planes on the way
-is part of the game:
+Losing planes on the way is part of the game:
 a win counts however many it took.
 
 - **Pads:**
   slow down over a pad and sink onto it.
   The first landing on an enemy pad pays gold.
-  Every pad
-  takes one landing.
+  Every pad takes one landing.
   You can repair,
   load and buy there for as long as you stay,
   and when you take off it shuts
@@ -153,8 +135,7 @@ a win counts however many it took.
   it goes dark and cracks,
   with a big X on it,
   on the land and on the map.
-  The one you start from
-  counts,
+  The one you start from counts,
   so six are left.
   Two planes at the end need two.
   The top of the screen says how many are open.
@@ -169,8 +150,7 @@ a win counts however many it took.
   A hangar cost 480 and pays 160,
   one of the enemy's copies of your planes cost 360 and pays 120.
   New pads pay by the same rule.
-  What a factory
-  makes pays nothing:
+  What a factory makes pays nothing:
   it wears plain grey and a number.
   Fuel,
   shots,
@@ -183,24 +163,20 @@ a win counts however many it took.
   600,
   more than any factory in the valley,
   and more than the enemy's copies,
-  because yours
-  has the better gear.
+  because yours has the better gear.
   The first part of the valley pays for one.
-  Mending a plane that is nearly gone costs at most
-  84,
+  Mending a plane that is nearly gone costs at most 84,
   whatever its kind,
   so bring it down in time.
 - **Factories:**
   five kinds of building keep making tanks,
   planes,
   gunboats,
-  mines and gun towers from
-  the first second on,
+  mines and gun towers from the first second on,
   one every 6 to 18 seconds,
   stronger ones as time goes by,
   until you wreck them.
-  On the map
-  they are the orange squares.
+  On the map they are the orange squares.
   What can move comes for you from anywhere,
   but water stops tanks,
   land stops boats,
@@ -209,8 +185,7 @@ a win counts however many it took.
 - **Planes:**
   eight kinds,
   each with a weapon and a way of fighting of its own,
-  all as strong as each other and
-  at the same price.
+  all as strong as each other and at the same price.
   There is one of each:
   a kind can be bought once in a game,
   and a plane that is lost is gone
@@ -229,15 +204,13 @@ a win counts however many it took.
     a heavy bomber with no gun at all and 60 bombs.
     Slow when full,
     quick when empty.
-    Its bombs
-    steer a little to where you point.
+    Its bombs steer a little to where you point.
     It can't hurt what flies,
     so give it company.
   - **Longbow:**
     one big shell at a time.
     It goes through everything in line and loses force each time.
-    The
-    kick takes speed off the plane.
+    The kick takes speed off the plane.
     It hardly turns its gun,
     so point the plane.
   - **Scythe:**
@@ -255,29 +228,24 @@ a win counts however many it took.
 - **Aiming:**
   the guns point where your mouse points,
   heights included,
-  but every kind of plane can turn
-  them only so far.
+  but every kind of plane can turn them only so far.
   The dashed line on the land shows what they reach,
-  and past it they stop at the
-  edge.
+  and past it they stop at the edge.
   The computer's planes and the enemy's have such limits too.
 - **Upgrades:**
   every kind of plane has three upgrades of its own for its weapon,
   with three steps each,
   and you see and feel each step.
   Kestrel's bullets bounce off land,
-  walls and armour and can hit
-  again:
+  walls and armour and can hit again:
   buy more guns,
   more bounces or heavier bullets.
-  Tempest's lightning jumps from enemy to
-  enemy:
+  Tempest's lightning jumps from enemy to enemy:
   buy more jumps,
   faster strikes or a longer reach.
   Cinder's flame:
   longer,
-  hotter or
-  stickier.
+  hotter or stickier.
   Anvil:
   quicker racks,
   heavier bombs or bigger fins.
@@ -295,31 +263,25 @@ a win counts however many it took.
   a bigger warhead or sharper fins.
   Bombs,
   hull,
-  wings and tanks get better for all
-  planes at once,
+  wings and tanks get better for all planes at once,
   and each hull step adds a quarter of the plane's own hull.
 - **Fire:**
   Cinder is a flamethrower.
   It has no shots to load:
-  it burns fuel from the tank that also feeds
-  its engine,
+  it burns fuel from the tank that also feeds its engine,
   and stops while there is just enough left to get home.
-  The flame is short and slows
-  down in the air,
+  The flame is short and slows down in the air,
   but what it touches burns on.
-  Trees and meadows burn down once and carry the
-  fire along,
+  Trees and meadows burn down once and carry the fire along,
   buildings and machines near it catch it too,
   and flying low over a fire burns you.
 - **Enemy copies:**
   late in the valley,
   and late from the hangar,
-  black and red copies of your own planes
-  come for you.
+  black and red copies of your own planes come for you.
   They fight as yours do when they fly by themselves,
   with slightly weaker gear.
-  They
-  glow before they let go,
+  They glow before they let go,
   and they turn away afterwards.
   There are none of Kestrel,
   and none of Anvil:
@@ -329,35 +291,28 @@ a win counts however many it took.
   fast enough,
   a plane is carried by its wings,
   and that costs nothing.
-  The cheapest way to fly is a
-  speed of about 41,
+  The cheapest way to fly is a speed of about 41,
   where 76 is the most.
   The slower you go below that,
   the more the engine has to carry.
-  Hanging
-  still takes nearly twice as much fuel,
+  Hanging still takes nearly twice as much fuel,
   and flying backwards a little more than twice.
-  A Kestrel's full tank
-  lasts 1 minute 57 seconds at a cruise,
+  A Kestrel's full tank lasts 1 minute 57 seconds at a cruise,
   1 minute 36 at top speed,
   62 seconds of hovering and 56 tail first.
-  The
-  same holds for every plane of yours,
+  The same holds for every plane of yours,
   whoever flies it.
   So come in fast,
-  stay in front of a building only until
-  it falls,
+  stay in front of a building only until it falls,
   and wreck what you can on the way forward.
 - **Leaks:**
   damage lets fuel out,
   a little at first and much more as the hull gets worse.
-  A pale trail
-  shows it,
+  A pale trail shows it,
   and only repairs on a pad stop it.
 - **Loading:**
   on a pad you choose which planes fly and how much each one carries.
-  Every plane keeps
-  its own fuel,
+  Every plane keeps its own fuel,
   shots and bombs.
   The price of everything stands beside "Take off",
   and you pay when you leave.
@@ -372,24 +327,20 @@ a win counts however many it took.
   every plane,
   yours and theirs,
   shows how much of its hull is gone:
-  holes and scratches
-  first,
+  holes and scratches first,
   then soot and torn skin,
   in the end glowing edges and sparks.
   Repairs clear them.
-  So does everything
-  else that has a hull.
+  So does everything else that has a hull.
   Tanks,
   golems,
   gunboats and mines get holes,
   soot and dead lamps,
-  and burn when they are
-  nearly gone.
+  and burn when they are nearly gone.
   Crystals crack,
   and one splinter after the other goes dull.
   Buildings get holes,
-  then cracks and
-  broken corners while their lamps go out,
+  then cracks and broken corners while their lamps go out,
   then soot and smoke,
   in the end fire.
   They are looks only.
@@ -398,15 +349,12 @@ a win counts however many it took.
   each plane that stands there can be painted gold,
   inside and out,
   for 60 gold.
-  An
-  enemy that can hit two of your planes mostly picks the golden one,
+  An enemy that can hit two of your planes mostly picks the golden one,
   so one of them flies in peace.
-  Which one to
-  paint is up to you:
+  Which one to paint is up to you:
   the one that can take it,
   or the one that slips away.
-  The
-  paint belongs to that plane and goes with it.
+  The paint belongs to that plane and goes with it.
   With both golden,
   or none,
   nothing changes.
@@ -417,8 +365,7 @@ a win counts however many it took.
   that is quick with buildings wants another beside it that clears the sky.
 - **Spares:**
   other planes that you bought wait on the ground.
-  When you lose the plane you fly and no
-  other is in the air,
+  When you lose the plane you fly and no other is in the air,
   a spare takes off from the last pad you took.
   The valley stays as it is.
   Planes
@@ -426,14 +373,12 @@ a win counts however many it took.
 - **Momentum:**
   speed builds up and wears off.
   Diving gains speed and climbing costs it.
-  Without fuel
-  you glide:
+  Without fuel you glide:
   a fast,
   high plane reaches the next pad,
   a slow,
   low one does not.
-  Shots and bombs
-  take the movement of the plane that lets them go.
+  Shots and bombs take the movement of the plane that lets them go.
 - **Weight:**
   fuel,
   shots and bombs make a plane heavy,
@@ -443,8 +388,7 @@ a win counts however many it took.
 - **Day and night:**
   a new game starts at eight in the morning,
   and a whole day takes six minutes.
-  It
-  only changes how things look.
+  It only changes how things look.
   Nights are dark:
   only planes,
   enemies,
@@ -519,18 +463,15 @@ held sideways:
 - **Speed:**
   the lever under your right thumb.
   The plane keeps the speed you leave it at.
-  The line on it is a
-  standstill,
+  The line on it is a standstill,
   and below that you fly tail first.
 - **Guns:**
   touch what you want to hit.
   They fire at it for exactly as long as your finger is down,
-  and the
-  quickest tap is one shot.
+  and the quickest tap is one shot.
   A finger that rests on an enemy follows it.
   There is no fire button,
-  and
-  nothing fires by itself.
+  and nothing fires by itself.
 - **Bombs:**
   the red button.
 - **Swap plane,
@@ -586,8 +527,7 @@ held sideways:
 
 Settings are kept in `~/.config/gold-inside-out/settings.txt`.
 The game was called Skylock before,
-and settings from then
-still count until you change one.
+and settings from then still count until you change one.
 
 ## How the computer plays
 
@@ -596,36 +536,29 @@ beam,
 missile and mine there for the next second and a half.
 Then it tries out some fifty ways to hold the stick,
 with a second move after each,
-and takes the one that costs
-least.
+and takes the one that costs least.
 It wrecks the near parts of the valley before it goes where the enemy's copies wait.
 
 It saves up for a second plane first,
 goes back for a pad as soon as there is gold for one,
-and picks what goes best
-with the plane it flies:
+and picks what goes best with the plane it flies:
 a Cinder for the Kestrel.
 Then it buys plates and better weapons.
-Gold paint it leaves to
-you:
+Gold paint it leaves to you:
 in more than a thousand games it won no more with it than without.
-A plane that has nothing left to fire is
-parked for good,
+A plane that has nothing left to fire is parked for good,
 and the other one finishes.
 
 It pays for hanging still and for flying backwards as you do.
 So it counts how long the tank will last,
-puts the next
-buildings in an order that leaves a pad for the way,
+puts the next buildings in an order that leaves a pad for the way,
 and turns for one while there is still enough to land.
-A Scythe has
-to stay close to what it cuts,
+A Scythe has to stay close to what it cuts,
 so it buys bigger tanks sooner than the others.
 
 A new game flown by the computer alone starts with one Kestrel.
 It won 129 of 144 such games,
-in a bit over three
-minutes,
+in a bit over three minutes,
 with one plane lost on the way.
 When it has to buy planes in an order drawn by lot,
 it won 114 of 144.
@@ -638,11 +571,9 @@ Of 48 games each,
 six of them won 32 to 44 and the Falcon 21.
 The Anvil wrecks 13 and wins one in five:
 it can't hit what flies,
-so
-nobody clears the sky for it.
+so nobody clears the sky for it.
 In a pair with a Cinder it is as good as any,
-and with every upgrade all eight are
-level:
+and with every upgrade all eight are level:
 they win at least 22 of 24 games each.
 The `test.balance` target compares the planes after a change to their numbers.
 
@@ -650,8 +581,7 @@ Pairs differ much more,
 and that is meant to be so.
 Over twelve games each,
 four pairs won every one:
-Broadside with
-Tempest,
+Broadside with Tempest,
 with Cinder or with Falcon,
 and Tempest with Scythe.
 The worst was Falcon with Anvil,
@@ -705,20 +635,29 @@ A build signed with a different key requires uninstalling the existing app first
 which removes its local data.
 The debug key and APK stay out of Git.
 
-### Redraw the art
+### The art
 
-Run `pants --no-pantsd export-codegen //package/game/gold-inside-out:draw` after changing the models or lettering.
-This replaces the WebP sheets,
+Git holds no picture,
+letter or icon of the game,
+because programs in this package draw them all from formulas:
+the WebP sheets,
 their layout in `src/render/pictures.rs`,
 the font and the phone icons.
+`pants --no-pantsd export-codegen //package/game/gold-inside-out:generate.art` draws them.
+Every task that builds or runs the game starts it first.
+It draws only when the models,
+the lettering or a tool changed,
+or when a file is gone.
+To draw everything again,
+delete `assets/`.
 The task uses `uv` for Pillow,
 FontTools and Shapely.
-Ordinary builds use the supplied artwork.
-Redrawing it can change the encoded files.
-In a clean run the phone icons kept every pixel,
-and four WebP sheets differed by at most one step per color channel.
-The generator also names the font family `Gold Inside Out`.
-The original font still carries the old name `Skylock` and has the same glyphs.
+
+Cargo alone does not draw.
+Without the art it stops and names the task above.
+
+Two computers can draw pictures that differ by one step in a color channel.
+`flight.png` is a screenshot for the README files and no part of the game.
 
 ## Source guide
 
@@ -746,13 +685,11 @@ The original font still carries the old name `Skylock` and has the same glyphs.
   the Android app around the same game.
 - `src/bin/autoplay.rs`:
   plays the stage without a window and prints how it went.
-  `trials.rs` plays hundreds of
-  such games on all cores and compares squadrons,
+  `trials.rs` plays hundreds of such games on all cores and compares squadrons,
   and `tune.rs` looks for the best way to fly a kind of plane.
 - `bake`:
   the shapes of planes and enemies as formulas,
   and the program that draws all pictures of them.
-  The game draws
-  larger ones with it too:
+  The game draws larger ones with it too:
   `src/render/closeups.rs`.
   `tools/pack.py` packs the others for the program.

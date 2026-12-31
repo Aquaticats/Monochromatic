@@ -12,7 +12,7 @@ It needs Linux with systemd.
 
 ## What it looks like
 
-A recording in fish shows an invented secret stored with `secret set`,
+The recording shows an invented secret stored with `secret set`,
 the program `/usr/bin/printenv` named in the rules printing the real value,
 and a test showing that the shell itself does not have it.
 The value in the recording is invented and worth nothing.
@@ -20,14 +20,52 @@ Most programs need no such line in the rules:
 they get a stand-in,
 and the real value takes its place only in a request to a site that the rules name.
 
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-zsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-zsh-still-light.svg">
+<img src="asset/readme/store-a-secret-and-give-it-to-a-program-in-zsh-animated-light.svg" width="1224" alt="Terminal recording in fish: secret stores an invented secret, a rule gives the printenv program the real value, and the shell does not have it.">
+</picture>
+</a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-bash-still-light.svg">
+<img src="asset/readme/store-a-secret-and-give-it-to-a-program-in-bash-animated-light.svg" width="1224" alt="Terminal recording in bash in fish: secret stores an invented secret, a rule gives the printenv program the real value, and the shell does not have it.">
+</picture>
+</a>
+
+In fish:
+
 <a href="https://aquaticats.github.io/Monochromatic/?recording=package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-fish.cast">
 <picture>
 <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-still-dark.svg">
 <source media="(prefers-color-scheme: dark)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-animated-dark.svg">
 <source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-still-light.svg">
-<img src="asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-animated-light.svg" width="1224" height="684" alt="Terminal recording in fish: secret stores an invented secret, a rule gives the printenv program the real value, and the shell does not have it.">
+<img src="asset/readme/store-a-secret-and-give-it-to-a-program-in-fish-animated-light.svg" width="1224" alt="Terminal recording in fish in fish: secret stores an invented secret, a rule gives the printenv program the real value, and the shell does not have it.">
 </picture>
 </a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/secret-store/cli/asset/readme/store-a-secret-and-give-it-to-a-program-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/store-a-secret-and-give-it-to-a-program-in-pwsh-still-light.svg">
+<img src="asset/readme/store-a-secret-and-give-it-to-a-program-in-pwsh-animated-light.svg" width="1224" alt="Terminal recording in PowerShell in fish: secret stores an invented secret, a rule gives the printenv program the real value, and the shell does not have it.">
+</picture>
+</a>
+
+</details>
 
 ## Using it
 

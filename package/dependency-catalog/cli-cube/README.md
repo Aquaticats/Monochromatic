@@ -33,14 +33,52 @@ Each run writes its own timestamped report file and leaves earlier ones in place
 
 Run the command from a folder with a `pnpm-workspace.yaml` catalog:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-cube/asset/readme/render-catalog-report.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-cube/asset/readme/render-catalog-report-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/render-catalog-report-still-light.svg">
-<img src="asset/readme/render-catalog-report-animated-light.svg" width="1024" height="354" alt="Terminal recording: deps-cube reads an invented pnpm catalog, prints one probe line per package, and saves a timestamped HTML report.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/render-catalog-report-in-zsh-still-light.svg">
+<img src="asset/readme/render-catalog-report-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: deps-cube reads an invented pnpm catalog, prints one probe line per package, and saves a timestamped HTML report.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-cube/asset/readme/render-catalog-report-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/render-catalog-report-in-bash-still-light.svg">
+<img src="asset/readme/render-catalog-report-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: deps-cube reads an invented pnpm catalog, prints one probe line per package, and saves a timestamped HTML report.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-cube/asset/readme/render-catalog-report-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/render-catalog-report-in-fish-still-light.svg">
+<img src="asset/readme/render-catalog-report-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: deps-cube reads an invented pnpm catalog, prints one probe line per package, and saves a timestamped HTML report.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/dependency-catalog/cli-cube/asset/readme/render-catalog-report-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/render-catalog-report-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/render-catalog-report-in-pwsh-still-light.svg">
+<img src="asset/readme/render-catalog-report-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: deps-cube reads an invented pnpm catalog, prints one probe line per package, and saves a timestamped HTML report.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.

@@ -218,6 +218,7 @@ const PUBLISHING_RIGHTS: ReadonlySet<string> = new Set([
  The jobs without such a right that make what another job then publishes.
  */
 const JOBS_THAT_MAKE_A_RELEASE: readonly string[] = [
+  '.github/workflows/browser-selector-release.yml build',
   '.github/workflows/cargo-publish.yml build-binary',
   '.github/workflows/cargo-publish.yml publish-crate-alpha',
   '.github/workflows/ide-release.yml build',

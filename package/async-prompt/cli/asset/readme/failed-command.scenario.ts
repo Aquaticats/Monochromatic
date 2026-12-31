@@ -51,7 +51,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'type',
-      text: `cat ${MISSING_FILE}`,
+      text: `bat ${MISSING_FILE}`,
     },
     {
       kind: 'waitFor',
@@ -70,7 +70,7 @@ const scenario: Scenario = {
     },
     {
       kind: 'waitFor',
-      text: `cat ${MISSING_FILE}`,
+      text: `bat ${MISSING_FILE}`,
       label: 'recalled failed command',
       readingPauseMs: 500,
     },
