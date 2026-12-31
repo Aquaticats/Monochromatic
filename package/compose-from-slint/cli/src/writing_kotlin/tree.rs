@@ -150,10 +150,10 @@ impl Writer {
             .get(&child_ptr)
             .and_then(|index| return ctx.scopes[self.current_scope].fields.get(*index))
             .cloned();
-        let Some(field) = field else {
+        let Some(found_field) = field else {
             return String::new();
         };
-        return self.render_item(&field, ctx, in_layout);
+        return self.render_item(&found_field, ctx, in_layout);
     }
 
     // What: `render_nested_scope(scope_index, ctx, in_layout)` writes the `if` or `for` that owns one scope.
@@ -420,16 +420,16 @@ impl Writer {
                 .get(&child_ptr)
                 .and_then(|index| return ctx.scopes[self.current_scope].fields.get(*index))
                 .cloned();
-            let Some(field) = field else {
+            let Some(found_field) = field else {
                 continue;
             };
             // The child's view call inside the cell.
-            let inner = self.render_item(&field, ctx, true);
+            let inner = self.render_item(&found_field, ctx, true);
             // A written visible binding passes the bound value to the cell.
             let cell = if visible_binding(&child).is_some() {
                 format!(
                     "Cell(visible = state.{}.visible.value) {{\n{inner}\n}}",
-                    field.field
+                    found_field.field
                 )
             } else {
                 format!("Cell {{\n{inner}\n}}")

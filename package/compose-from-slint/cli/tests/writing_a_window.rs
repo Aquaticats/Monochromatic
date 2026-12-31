@@ -388,7 +388,7 @@ fn repeated_rows_are_written_with_keys_and_row_state() {
 #[test]
 fn nested_conditionals_and_repeaters_are_written() {
     // The `if` inside the repeated row draws each row's note conditionally.
-    let (if_in_for, _support, _name) = generate("if_in_for.slint");
+    let (if_in_for, _support_if, _name_if) = generate("if_in_for.slint");
     assert!(
         if_in_for.contains("state.lines.value).forEachIndexed"),
         "text: {if_in_for}"
@@ -399,7 +399,7 @@ fn nested_conditionals_and_repeaters_are_written() {
         "text: {if_in_for}"
     );
     // The `for` inside the conditional lives in the conditional scope's composable.
-    let (for_in_if, _support, _name) = generate("for_in_if.slint");
+    let (for_in_if, _support_for, _name_for) = generate("for_in_if.slint");
     assert!(for_in_if.contains("if ("), "text: {for_in_if}");
     assert!(
         for_in_if.contains("state.outer.names.value).forEachIndexed"),
