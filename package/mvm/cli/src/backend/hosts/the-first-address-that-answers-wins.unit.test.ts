@@ -232,6 +232,47 @@ await describe({
       timeout: 30_000,
     },),
     it({
+      name: 'hands on no address that is valid only together with a network card',
+      fn: async () => {
+        /**
+         Addresses a connection was opened to.
+         */
+        const opened: string[] = [];
+        /**
+         What the wave answered for a name with an address of one card and one other address.
+         */
+        const answer = await answeringAddressOfName({
+          deadlineMs: 5_000,
+          lookup: constantLookup({
+            addresses: [
+              'fe80::1',
+              'febf::2',
+              LIVING_ADDRESS,
+            ],
+          },),
+          open: async function open(attempt: HostAddressAttempt,): Promise<void> {
+            opened.push(attempt.address,);
+            await Promise.resolve();
+          },
+          plan: TEST_PLAN,
+        },);
+        expect(answer,).toBe(LIVING_ADDRESS,);
+        expect(opened,).toEqual([LIVING_ADDRESS,],);
+        /**
+         What it answered for a name with nothing but an address of one card.
+         */
+        const alone = await answeringAddressOfName({
+          deadlineMs: 5_000,
+          lookup: constantLookup({ addresses: ['fe80::1',], },),
+          open: async function open(): Promise<void> {
+            await Promise.resolve();
+          },
+          plan: TEST_PLAN,
+        },);
+        expect(String(alone,),).toContain('goes to ssh as it is today',);
+      },
+    },),
+    it({
       name: 'finds this computer\'s loopback addresses for localhost',
       fn: async () => {
         /**

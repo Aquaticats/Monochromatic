@@ -14,6 +14,12 @@
  `misc.c`). An alias whose configuration names `ProxyJump` or `ProxyCommand`
  stays as it is today.
 
+ An address that is valid only together with a network card (`fe80::/10`) is
+ never handed on. The resolver answer of Node leaves the card out; Node's own
+ connection finds the card by itself, and `ssh` ends with "Invalid argument".
+ A name with no other address goes to `ssh` as it is today, whose resolver
+ answer keeps the card.
+
  The name is asked again within the call's bound until an address stands,
  with the IPv4-only answer included, because a name can give only dead
  addresses on one look and a living one on the next. The address that answered
@@ -24,7 +30,10 @@
 
 import { lookup as lookupDns, } from 'node:dns/promises';
 import { once, } from 'node:events';
-import { connect as connectSocket, } from 'node:net';
+import {
+  BlockList,
+  connect as connectSocket,
+} from 'node:net';
 
 import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
@@ -60,6 +69,22 @@ const DEFAULT_SSH_PORT = 22;
  whose addresses refuse is not asked in a tight loop.
  */
 const LOOKUP_AGAIN_INTERVAL_MS = 500;
+
+/**
+ Length of the prefix all addresses of one network card alone share
+ (RFC 4291, section 2.5.6).
+ */
+const ONE_CARD_PREFIX_LENGTH = 10;
+
+/**
+ The IPv6 addresses that are valid only together with a network card.
+ */
+const ADDRESSES_OF_ONE_CARD = new BlockList();
+ADDRESSES_OF_ONE_CARD.addSubnet(
+  'fe80::',
+  ONE_CARD_PREFIX_LENGTH,
+  'ipv6',
+);
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -273,7 +298,16 @@ export async function answeringAddressOfName(options: {
     catch (error: unknown) {
       log.debug(`the name ${plan.hostname} could not be looked up: ${caughtValueText(error,)}`,);
     }
-    if (found.length === 0) return NO_DIRECT_ADDRESS;
+    /**
+     Addresses `ssh` can use as they stand.
+     */
+    const usable = found.filter(function isUsableWithoutCard(address: string,): boolean {
+      return !(address.includes(':',) && ADDRESSES_OF_ONE_CARD.check(
+        address,
+        'ipv6',
+      ));
+    },);
+    if (usable.length === 0) return NO_DIRECT_ADDRESS;
     /**
      Stops the losing attempts once one address stands.
      */
@@ -290,7 +324,7 @@ export async function answeringAddressOfName(options: {
       /**
        The address that stood first in this wave.
        */
-      const answer = await Promise.any(found.map(async function openAddress(address: string,): Promise<string> {
+      const answer = await Promise.any(usable.map(async function openAddress(address: string,): Promise<string> {
         await open({
           address,
           port: plan.port,
