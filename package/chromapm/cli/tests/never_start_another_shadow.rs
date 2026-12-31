@@ -1,5 +1,7 @@
 //! Even a faulty chain of launcher records must terminate within a bounded time.
 
+use monochromatic_empty_home as _;
+
 /// The parent process can stop an accidental cycle before it wedges the suite.
 #[path = "never_start_another_shadow/fixtures_and_bounded_runs.rs"]
 mod fixtures_and_bounded_runs;

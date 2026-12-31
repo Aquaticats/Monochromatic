@@ -23,6 +23,8 @@
 //! }
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// What:
 /// the fixture and shell runner beside this test.
 /// Why:

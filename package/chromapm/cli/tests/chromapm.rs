@@ -1,6 +1,8 @@
 //! Exercise the public package manager without relying on any installed tools.
 //! A launcher with a record is exercised separately by the launcher suite.
 
+use monochromatic_empty_home as _;
+
 /// File operations for this test's private command directory.
 use std::fs;
 /// Run the same executable a user would start.

@@ -28,6 +28,8 @@
 //! fixture.run(fixture.work(), ['prune', '--toolchain']);
 //! ```
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::path::{
     Path,

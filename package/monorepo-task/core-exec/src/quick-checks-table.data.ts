@@ -355,6 +355,14 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
     runs: [nodeCommand('package/monorepo-task/core-exec/src/unit-test-files-load-the-harness-first.ts',),],
   },
   {
+    name: 'every Rust test binary of an empty-home package takes the empty home in',
+    calledBy: [
+      'package/**/Cargo.toml',
+      'package/**/*.rs',
+    ],
+    runs: [nodeCommand('package/monorepo-task/core-exec/src/rust-test-files-take-the-empty-home.ts',),],
+  },
+  {
     name: 'every core-exec unit test that names the workflow or action folder',
     calledBy: [
       '.github/workflows/',
