@@ -679,6 +679,20 @@ fn a_folder_picker_name_takes_a_second_line_and_a_taller_row_at_a_larger_text() 
             grown.3,
             short.3
         );
+        // The bar under the chosen folder lies on the row's lower edge and not across the second line.
+        rendered.app.set_current_folder(LONG_PICKER_NAME.into());
+        advance(64);
+        let chosen = picker_row_box(&rendered, LONG_PICKER_NAME);
+        let bars: Vec<ElementHandle> =
+            ElementHandle::find_by_element_id(&rendered.app, "FolderPickerPane::selection-bar")
+                .collect();
+        assert_eq!(bars.len(), 1, "one folder is chosen at {factor}");
+        let bar_end = bars[0].absolute_position().y + bars[0].size().height;
+        assert!(
+            (bar_end - (chosen.1 + chosen.3)).abs() < 0.6,
+            "at {factor} the bar ends at {bar_end} and its row at {}",
+            chosen.1 + chosen.3
+        );
     }
 }
 

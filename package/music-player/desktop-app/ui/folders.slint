@@ -600,10 +600,10 @@ export component FolderPickerPane inherits Rectangle {
                 FocusRing {
                     active: name-row.ringed && Focus.ring-visible;
                 }
-                // Selection indicator: 2 px bar on the bottom edge of the whole target.
-                if selected: Rectangle {
+                // Selection indicator: 2 px bar on the bottom edge of the whole target, below a second line too.
+                if selected: selection-bar := Rectangle {
                     x: 0px;
-                    y: 46px;
+                    y: parent.height - self.height;
                     width: parent.width;
                     height: 2px;
                     background: Theme.primary;
