@@ -11,7 +11,7 @@ mod window_taps_320_to_383;
 mod window_taps_384_to_447;
 mod window_taps_448_to_511;
 
-pub static SYNTH_D: [f32; 512] = assemble([
+pub static SYNTH_D: [f32; 512] = join_window_blocks([
     window_taps_000_to_063::WINDOW_TAPS_000_TO_063,
     window_taps_064_to_127::WINDOW_TAPS_064_TO_127,
     window_taps_128_to_191::WINDOW_TAPS_128_TO_191,
@@ -22,7 +22,7 @@ pub static SYNTH_D: [f32; 512] = assemble([
     window_taps_448_to_511::WINDOW_TAPS_448_TO_511,
 ]);
 
-const fn assemble(blocks: [[f32; 64]; 8]) -> [f32; 512] {
+const fn join_window_blocks(blocks: [[f32; 64]; 8]) -> [f32; 512] {
     let mut all = [0.0; 512];
     let mut block = 0;
     while block < 8 {
