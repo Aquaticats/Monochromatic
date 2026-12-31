@@ -208,13 +208,15 @@ as the repository's other Rust programs do.
 
 ## The order
 
-1.  The generator and its support code become packages with tests,
-    drawing what the trial draws.
-2.  The song list on the owner's phone,
-    beside the handwritten one.
+1.  The song list on the owner's phone,
+    beside the handwritten one,
+    built from the trial's code as it is.
     The frames of the same fling are measured in both as well.
     If scrolling feels worse and tuning does not mend it,
-    the work stops here.
+    the work stops here,
+    before anything is built on it.
+2.  The generator and its support code become packages with tests,
+    drawing what the trial draws.
 3.  The song list replaces the handwritten one in the player,
     with the fold,
     the keyboard and the kept place.
