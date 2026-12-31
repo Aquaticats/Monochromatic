@@ -2076,6 +2076,68 @@ Clippy,
 type checks and each package's own tests stay out of the command:
 they are the tests for the change and belong to whoever changed it.
 
+## Landing a branch on main
+
+Status:
+unapproved and non-final,
+written by the round of 2026-12-31,
+no review by another vendor has read it.
+
+`src/land-a-branch-on-main.ts` lands a finished branch on `main` beside the quick checks:
+
+```sh
+node package/monorepo-task/core-exec/src/land-a-branch-on-main.ts \
+  --worktree=<path> --message=<merge message> [--before-landing=<command>]
+```
+
+It checks that the worktree is clean and on a branch other than `main`,
+fetches and merges `origin/main` into it,
+runs `src/quick-checks-before-main.ts` in the worktree and then `--before-landing` when one is given,
+takes the repository's landing lock,
+which is `flock` on a file in its common Git folder,
+held by a child that ends with the landing process,
+also when that process is killed,
+fetches again and repeats the checks when `main` moved anything outside `doc/`,
+then merges the branch into `main` in the main checkout with the message,
+and waits,
+bounded,
+until `origin/main` holds the merge.
+Each step prints one line;
+the last line is `landed <commit>` or a line starting `not landed: ` beside a nonzero exit status.
+The quick checks and `--before-landing` keep their whole output under `<worktree>/.cache/land-a-branch-on-main/`.
+Clippy,
+rustfmt and each crate's tests stay out of the command:
+a caller passes them with `--before-landing`.
+Waiting for the GitHub run of the landed commit is not part of it:
+`package/pi-shared/subagent-driver/src/wait-for-a-github-run.ts` does that from the main checkout,
+with `--commit=<hash> --deadline-seconds=<n>`.
+The controls are `src/land-a-branch-on-main.unit.test.ts`,
+which drive throwaway repositories with a local bare origin,
+each with its own `HOME`,
+and hand a stand-in for the quick checks in as a value.
+
+### Lint suppressions for the landing command helper
+
+The landing command's three source files are helper scripts run from source by `node`,
+like `src/ensure-oxlint-config.ts`.
+Their file-scoped oxlint disables name only the stylistic layout rules:
+`argument-per-line`,
+`array-element-per-line`,
+`chain-per-line`,
+`destructure-per-line`,
+`import-per-line`,
+`max-statements-per-line`,
+`no-mixed-operators`,
+`object-property-per-line`,
+`type-property-per-line` and `export-per-line`.
+Their implementations sit in `package/oxlint-plugin/stylistic/src/rule/`,
+and their warnings are enabled in `package/config/oxlint/src/rule/style.ts`.
+The linted value is the command's own compact argument objects,
+arrays and call chains:
+putting each on its own line as the rules ask takes the production code past the 220-line budget,
+and the configuration has no path-selective setting for these rules,
+so loosening them in configuration would change every file.
+
 ## The push-checks plan
 
 Status:
