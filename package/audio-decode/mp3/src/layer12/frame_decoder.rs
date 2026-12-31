@@ -9,6 +9,10 @@
 //!     A frame's sound depends on the previous frames through the filterbank's 1,024-slot ring:
 //!     each new pass overlaps the last 512 samples,
 //!     so the decoder must outlive one frame.
+//!     `package/audio-decode/core-rust/src/elementary.rs` calls the decoder for elementary
+//!     Layer I/II streams,
+//!     `package/audio-decode/core-rust/src/mp3_packet.rs` calls it for container packets,
+//!     and `package/audio-decode/core-rust/src/elementary_playback.rs` calls `reset` on a seek.
 //!     Keeping the state,
 //!     the refusal rules and the synthesis calls in one file lets the readers
 //!     stay pure bit parsers.
@@ -18,8 +22,6 @@
 //! class Layer12Decode {
 //!   private fifo: [Float32Array, Float32Array];
 //!   private head: [number, number];
-//!   private decoded = false;
-//!   decodeFrame(header: Layer12Header, frame: Uint8Array): Float32Array;
 //!   tryDecodeFrame(header: Layer12Header, frame: Uint8Array): Float32Array;
 //!   reset(): void;
 //! }
@@ -166,25 +168,20 @@ use super::sample_buffers::{
 /// What:
 ///     `Layer12Decode` is the persistent state of one Layer I/II stream:
 ///     two 1,024-float synthesis rings (`fifo`,
-///     one per channel),
-///     the index of each ring's newest 64-slot (`head`),
-///     and `decoded`,
-///     which records whether any frame has ever passed [`try_decode_frame`](Self::try_decode_frame).
+///     one per channel)
+///     and the index of each ring's newest 64-slot (`head`).
 ///     It derives `Clone` so a decoder can be copied for a snapshot or test.
 /// Why:
 ///     The filterbank's 512-tap window overlaps consecutive blocks,
-///     so the ring carries the sound
-///     history across frames;
-///     `head` avoids moving 1,024 floats per granule,
-///     and `decoded` lets
-///     `decode_frame` tell a damaged real stream (silence) from bytes that were never a stream (nothing).
+///     so the ring carries the sound history across frames,
+///     and `head` avoids moving 1,024 floats per granule.
 ///     A frame depends on its predecessors only through this memory,
 ///     so a corrupt frame costs that frame and nothing else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// class Layer12Decode {
-///   fifo: [Float32Array, Float32Array]; head: [number, number]; decoded: boolean;
+///   fifo: [Float32Array, Float32Array]; head: [number, number];
 /// }
 /// ```
 #[derive(Clone)]
@@ -211,22 +208,11 @@ pub struct Layer12Decode {
     ///     so
     ///     the decoder moves one integer instead of 960 floats per granule.
     head: [usize; 2],
-    /// What:
-    ///     `decoded` is true once one frame has passed `try_decode_frame`.
-    ///     `bool` holds the one-bit flag (its sibling integer would need masking at each use).
-    /// Why:
-    ///     Before the first successful frame,
-    ///     a refused frame returns no samples;
-    ///     after it,
-    ///     a refused frame returns silence of the frame's length as a placeholder in a
-    ///     real stream,
-    ///     so the player's timeline stays aligned.
-    decoded: bool,
 }
 
 /// What:
-///     `Default for Layer12Decode` gives a fresh decoder with zeroed synthesis rings,
-///     both heads at zero and `decoded` false,
+///     `Default for Layer12Decode` gives a fresh decoder with zeroed synthesis rings
+///     and both heads at zero,
 ///     which is the state before any audio.
 /// Why:
 ///     A new stream starts with silent history;
@@ -234,18 +220,18 @@ pub struct Layer12Decode {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // default(): Layer12Decode { return { fifo: zeroArrays, head: [0, 0], decoded: false }; }
+/// // default(): Layer12Decode { return { fifo: zeroArrays, head: [0, 0] }; }
 /// ```
 impl Default for Layer12Decode {
     /// What:
-    ///     `default` returns `Self` with `fifo` filled with `0.0` in all 2 * 1,024 slots,
-    ///     `head` at `[0; 2]` and `decoded: false`.
+    ///     `default` returns `Self` with `fifo` filled with `0.0` in all 2 * 1,024 slots
+    ///     and `head` at `[0; 2]`.
     /// Why:
     ///     A filterbank starting from silence produces no click at the start of a stream.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// default(): Layer12Decode { return { fifo: [new Float32Array(1024), new Float32Array(1024)], head: [0, 0], decoded: false }; }
+    /// default(): Layer12Decode { return { fifo: [new Float32Array(1024), new Float32Array(1024)], head: [0, 0] }; }
     /// ```
     fn default() -> Self {
         // What: `return Self { ... }` constructs the default value and is this function's tail.
@@ -253,12 +239,11 @@ impl Default for Layer12Decode {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return { fifo: zeroFifo(), head: [0, 0], decoded: false };
+        // return { fifo: zeroFifo(), head: [0, 0] };
         // ```
         return Self {
             fifo: [[0.0; 1024]; 2],
             head: [0; 2],
-            decoded: false,
         };
     }
 }
@@ -266,7 +251,6 @@ impl Default for Layer12Decode {
 /// What:
 ///     `impl Layer12Decode` holds the decoder's whole public API and its private synthesis helpers:
 ///     `new`,
-///     `decode_frame`,
 ///     `try_decode_frame`,
 ///     `too_short`,
 ///     `synthesize_blocks`,
@@ -281,7 +265,7 @@ impl Default for Layer12Decode {
 /// ```
 impl Layer12Decode {
     /// What:
-    ///     `new` constructs a fresh decoder with silent filterbank history and `decoded` false.
+    ///     `new` constructs a fresh decoder with silent filterbank history.
     ///     It is `#[must_use]` because discarding a fresh decoder would show an unused call.
     /// Why:
     ///     Callers create one decoder per elementary audio stream;
@@ -304,60 +288,7 @@ impl Layer12Decode {
     }
 
     /// What:
-    ///     `decode_frame` decodes one whole frame (`frame` starts at the four header bytes and runs
-    ///     to the frame's end) into interleaved PCM of `samples_per_frame() * channels()` floats.
-    ///     For a free-format frame the bitrate that selects the Layer II allocation table comes from
-    ///     `frame.len()`.
-    ///     A frame `try_decode_frame` refuses is replaced by:
-    ///     silence of the frame's length once this decoder has decoded a frame,
-    ///     or an empty `Vec` before that,
-    ///     because bytes of which no frame has decoded are not a stream
-    ///     and end-to-end silence would pass them off as one.
-    ///     Call `try_decode_frame` to tell a refused frame from real silence and drop it.
-    /// Why:
-    ///     This is the lenient entry point for streaming:
-    ///     a damaged frame in the middle of a real
-    ///     stream becomes silence of the right length,
-    ///     so playback timing and position stay aligned;
-    ///     the strict method lets callers see the refusal.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// decodeFrame(header: Layer12Header, frame: Uint8Array): Float32Array {
-    ///   try { return this.tryDecodeFrame(header, frame); }
-    ///   catch { return this.decoded ? new Float32Array(header.samplesPerFrame() * header.channels()) : []; }
-    /// }
-    /// ```
-    #[must_use]
-    pub fn decode_frame(
-        &mut self,
-        header: &Layer12Header,
-        frame: &[u8],
-    ) -> Vec<f32> {
-        // What: `match self.try_decode_frame(header, frame)` inspects the `Result`:
-        // `Ok(pcm) => return pcm` returns the good samples,
-        // `Err(_) if self.decoded` returns a zeroed `Vec` of `samples_per_frame() * channels()` floats,
-        // and the final `Err(_)` returns an empty `Vec`.
-        // `header` and `frame` are borrowed (`&`) because the decoder reads them without taking ownership.
-        // Why: The match distinguishes the success case from the two refusal cases without an extra
-        // error-message branch, and `decoded` tells whether silence belongs in the output stream.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // try { return this.tryDecodeFrame(header, frame); }
-        // catch { return this.decoded ? new Float32Array(header.samplesPerFrame() * header.channels()) : []; }
-        // ```
-        match self.try_decode_frame(header, frame) {
-            Ok(pcm) => return pcm,
-            Err(_) if self.decoded => {
-                return vec![0f32; header.samples_per_frame() * header.channels()];
-            }
-            Err(_) => return Vec::new(),
-        }
-    }
-
-    /// What:
-    ///     `try_decode_frame` is the strict form of [`decode_frame`](Self::decode_frame):
+    ///     `try_decode_frame` decodes one whole frame and returns the PCM or an error:
     ///     it skips the header and optional CRC,
     ///     creates a bit reader over the payload,
     ///     dispatches to the Layer I or Layer II reader,
@@ -366,8 +297,7 @@ impl Layer12Decode {
     ///     refuses a Layer I allocation of 15,
     ///     refuses a decoded sample beyond
     ///     [`MAX_OUTPUT_AMPLITUDE`](crate::MAX_OUTPUT_AMPLITUDE) or non-finite,
-    ///     clears the filterbank memory on any refusal,
-    ///     marks `decoded` true on success and returns the PCM.
+    ///     clears the filterbank memory on any refusal and returns the PCM.
     ///     A damaged allocation is the usual cause of reading past the payload,
     ///     as is a cut-short frame;
     ///     missing bits used to read as zeros,
@@ -377,7 +307,8 @@ impl Layer12Decode {
     ///     The overread check is the one minimp3 makes (`bs_frame->pos > bs_frame->limit`).
     ///     A frame that passes decodes exactly as it always did.
     /// Why:
-    ///     The player decodes untrusted files,
+    ///     `package/audio-decode/core-rust/src/elementary.rs` and `mp3_packet.rs` hand it frames
+    ///     read from files and container packets,
     ///     so a malformed frame must fail loudly here rather than
     ///     leak noise or leave its filterbank memory to corrupt the next frame.
     ///
@@ -594,14 +525,6 @@ impl Layer12Decode {
                 "mpa frame: decodes beyond MAX_OUTPUT_AMPLITUDE",
             ));
         }
-        // What: `self.decoded = true` records that a real frame has passed.
-        // Why: From now on a refused frame returns silence rather than nothing.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // this.decoded = true;
-        // ```
-        self.decoded = true;
         // What: `return Ok(pcm)` wraps the decoded samples in the success variant of `Result`.
         // Why: The caller receives the frame's PCM when every check passed.
         //
@@ -898,9 +821,9 @@ impl Layer12Decode {
     }
 
     /// What:
-    ///     `reset` clears the two synthesis rings to zeros and both ring heads to zero,
-    ///     keeping `decoded` unchanged because it is still the same stream.
-    ///     The decoder calls it after a refused frame or on a seek.
+    ///     `reset` clears the two synthesis rings to zeros and both ring heads to zero.
+    ///     The decoder calls it after a refused frame,
+    ///     and `package/audio-decode/core-rust/src/elementary_playback.rs` calls it on a seek.
     /// Why:
     ///     A damaged frame's samples must not leak into the next frame's filterbank;
     ///     clearing the rings restarts the sound from silence.
@@ -911,9 +834,8 @@ impl Layer12Decode {
     /// ```
     pub fn reset(&mut self) {
         // What: `self.fifo = [[0.0; 1024]; 2]` zeroes both rings and `self.head = [0; 2]` resets both
-        // heads to the start of the ring; `decoded` is not touched.
-        // Why: The zeroed history is the same state `Default` creates, and keeping `decoded` lets
-        // `decode_frame` still return silence for later refused frames.
+        // heads to the start of the ring.
+        // Why: The zeroed history is the same state `Default` creates, so the next frame starts from silence.
         //
         // In TS you'd write (pseudocode):
         // ```ts

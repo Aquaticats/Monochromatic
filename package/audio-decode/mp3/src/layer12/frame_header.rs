@@ -350,21 +350,6 @@ const BITRATE_V2_L2: [u32; 16] = [
 ];
 
 /// What:
-///     `MAX_FREE_FORMAT_FRAME` is the largest free-format frame in bytes that the stream syncer searches for:
-///     4,096.
-///     For scale,
-///     the size formula gives 672 bytes for Layer I at 448 kbps and 32 kHz,
-///     and would give 3,456 bytes for Layer II at 384 kbps and 16 kHz even though that rate and bitrate
-///     are outside the MPEG-2 table.
-///     `usize` matches slice lengths and buffer sizes (siblings `u32`,
-///     `u64`);
-///     the syncer compares it with `frame_size`.
-/// Why:
-///     A free-format stream does not name its frame size in the header,
-///     so the syncer needs a bounded search limit before it gives up.
-pub const MAX_FREE_FORMAT_FRAME: usize = 4096;
-
-/// What:
 ///     `impl Layer12Header` groups the header parser and the small queries callers make on a parsed header.
 /// Why:
 ///     Keeping the raw bit extraction next to the queries that interpret the fields
@@ -783,100 +768,6 @@ impl Layer12Header {
         // return this.sizeAt(this.bitrateKbps);
         // ```
         return Some(self.size_at(self.bitrate_kbps));
-    }
-
-    /// What:
-    ///     `min_free_format_size` returns the smallest distance to the next header that the free-format
-    ///     search accepts:
-    ///     half the frame at the lowest table bitrate,
-    ///     at least 8 bytes.
-    /// Why:
-    ///     A sync pattern can appear early in the payload;
-    ///     a lower bound stops the syncer from taking it
-    ///     for the next frame.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// minFreeFormatSize(): number {
-    ///   const min = this.version === 'V1' || this.layer === 'I' ? 32 : 8;
-    ///   return Math.max(Math.floor(this.sizeAt(min) / 2), 8);
-    /// }
-    /// ```
-    #[must_use]
-    pub fn min_free_format_size(&self) -> usize {
-        // What: The `match` picks 32 kbps for every MPEG-1 frame and every Layer I frame,
-        // and 8 kbps for MPEG-2/2.5 Layer II, the lowest table bitrate in each case.
-        // Why: Half of that frame's length is the smallest plausible free-format frame distance.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const tableMin = this.version === MpegVersion.V1 || this.layer === Layer.I ? 32 : 8;
-        // ```
-        let table_min = match (self.version, self.layer) {
-            (MpegVersion::V1, _) | (_, Layer::I) => 32,
-            _ => 8,
-        };
-        // What: `size_at(table_min) / 2` is halved and `.max(8)` clamps it to at least 8 bytes.
-        // Why: An 8-byte floor keeps the search from accepting trivially short distances.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return Math.max(Math.floor(this.sizeAt(tableMin) / 2), 8);
-        // ```
-        return (self.size_at(table_min) / 2).max(8);
-    }
-
-    /// What:
-    ///     `max_free_format_size` returns the largest free-format frame of this stream in bytes,
-    ///     padding included:
-    ///     the frame at the layer's highest table bitrate
-    ///     (Layer I 448 kbps,
-    ///     Layer II 384 kbps;
-    ///     MPEG-2 Layer I 256 and Layer II 160).
-    /// Why:
-    ///     Free format is allowed to exceed the table bitrates,
-    ///     but ISO/IEC 11172-3 does not require
-    ///     a decoder to handle bitrates above the layer's table maximum,
-    ///     so this bound limits the syncer's search.
-    ///     FFmpeg supports no free format at all.
-    ///     A measurement on uncompressed pictures confirmed a 706 kbps free-format Layer II stream
-    ///     (2,307-byte frames at 44.1 kHz),
-    ///     which decoded to noise peaking at 7.45.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// maxFreeFormatSize(): number {
-    ///   const top = this.version === 'V1'
-    ///     ? (this.layer === 'I' ? 448 : 384)
-    ///     : (this.layer === 'I' ? 256 : 160);
-    ///   return this.sizeAt(top);
-    /// }
-    /// ```
-    #[must_use]
-    pub fn max_free_format_size(&self) -> usize {
-        // What: The `match` picks the highest table bitrate for this version and layer.
-        // Why: Converting that bitrate to a frame size gives the upper bound on a free-format frame.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const top = this.version === MpegVersion.V1
-        //   ? (this.layer === Layer.I ? 448 : 384)
-        //   : (this.layer === Layer.I ? 256 : 160);
-        // ```
-        let top = match (self.version, self.layer) {
-            (MpegVersion::V1, Layer::I) => 448,
-            (MpegVersion::V1, Layer::II) => 384,
-            (_, Layer::I) => 256,
-            (_, Layer::II) => 160,
-        };
-        // What: `size_at(top)` returns the frame size in bytes at that bitrate with this header's rate and padding.
-        // Why: The bound is a byte length the stream syncer compares against.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return this.sizeAt(top);
-        // ```
-        return self.size_at(top);
     }
 
     /// What:

@@ -195,7 +195,6 @@ pub use frame_decoder::Layer12Decode;
 ///     `Layer` names the two layers,
 ///     `Layer12Header` is the parsed header,
 ///     `Layer12Mode` is its channel mode and
-///     `MAX_FREE_FORMAT_FRAME` is the largest free-format frame the stream syncer searches for.
 ///     They are re-exported here so callers keep writing `crate::layer12::Layer12Header` and its siblings.
 /// Why:
 ///     The elementary stream reader and the music player import these names from this module path,
@@ -203,11 +202,10 @@ pub use frame_decoder::Layer12Decode;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export { Layer, Layer12Header, Layer12Mode, MAX_FREE_FORMAT_FRAME } from './layer12/frame_header.ts';
+/// export { Layer, Layer12Header, Layer12Mode } from './layer12/frame_header.ts';
 /// ```
 pub use frame_header::{
     Layer,
     Layer12Header,
     Layer12Mode,
-    MAX_FREE_FORMAT_FRAME,
 };
