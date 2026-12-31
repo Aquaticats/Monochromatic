@@ -825,6 +825,8 @@ pants --no-pantsd run //package/music-player/android-app:test.instrumented.devic
   The host checks run no test on a device;
   the separate `music-player-android-device-tests` check boots a disposable headless emulator
   and runs `test:instrumented` and `test:instrumented:device`
+  once a night when something it reads changed since its last green night,
+  never on a push or a request
   ([what the check does](../../monorepo-task/core-exec/README.md#the-android-device-tests-check)).
 - `test:instrumented:build` builds the app and instrumented-test APKs without running them.
 - `test:instrumented` rebuilds the native libraries and runs the full instrumented suite on a connected device

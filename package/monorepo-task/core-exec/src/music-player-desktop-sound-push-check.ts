@@ -103,7 +103,10 @@ async function attemptSoundStep({ runnerTemp, }: { readonly runnerTemp: string; 
     );
     await mkdir(
       sockets,
-      { mode: 0o700, recursive: true, },
+      {
+        mode: 0o700,
+        recursive: true,
+      },
     );
     /**
      What the Pants task left.
