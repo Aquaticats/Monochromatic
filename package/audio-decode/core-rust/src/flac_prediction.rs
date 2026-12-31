@@ -1,7 +1,7 @@
 //! Reconstruct one FLAC channel from raw samples or predictions and residuals.
 //! Safe Rust port of FFmpeg n9.1 `libavcodec/flacdec.c` (Copyright (c) 2003 Alex Beregszaszi)
 //! and `libavcodec/flacdsp_template.c` (Copyright (c) 2012 Mans Rullgard).
-//! Modified on 2026-12-31 to share wide arithmetic across all sample widths.
+//! Modified on 2026-12-31 to choose exact arithmetic from per-channel bounds.
 //! LGPL-3.0-or-later.
 
 /// What:
