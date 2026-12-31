@@ -26,12 +26,12 @@ pub(super) unsafe fn polyphase_batched<const FACTORED: bool>(
     #[cfg(target_arch = "wasm32")]
     use super::wasm32::window_wasm as window;
     let d = &SYNTH_D;
-    let each = |[f]: [&[f32; 1024]; 1], head: usize, v: usize| {
+    let each = |[f]: [&[f32; 1024]; 1], ring_head: usize, v: usize| {
         let out: &mut [MaybeUninit<f32>; 32] = pcm[v * 32..]
             .first_chunk_mut()
             .expect("granule is 18 blocks of 32");
-        // SAFETY: this fn's contract; `head` is a multiple of 64.
-        unsafe { window(f, d, head, out) };
+        // SAFETY: this fn's contract; `ring_head` is a multiple of 64.
+        unsafe { window(f, d, ring_head, out) };
     };
     // SAFETY: this fn's contract.
     unsafe { batched_passes::<1, FACTORED>([time], [fifo], head, each) };
@@ -79,7 +79,7 @@ unsafe fn batched_passes<const C: usize, const FACTORED: bool>(
             // SAFETY: this fn's contract.
             unsafe { expand(gc, slot) };
         }
-        window(fifo.each_ref().map(|f| &**f), head, v);
+        window(fifo.each_ref().map(|f| return &**f), head, v);
     };
     let mut g = [[[0f32; 32]; 4]; C];
     #[cfg(target_arch = "aarch64")]
@@ -92,7 +92,7 @@ unsafe fn batched_passes<const C: usize, const FACTORED: bool>(
                 super::dct32::four::<std::arch::aarch64::float32x4_t>(t, offset, gc);
             }
             for row in from - offset..4 {
-                step(offset + row, g.each_ref().map(|gc| &gc[row]));
+                step(offset + row, g.each_ref().map(|gc| return &gc[row]));
             }
         }
         return;
@@ -103,7 +103,7 @@ unsafe fn batched_passes<const C: usize, const FACTORED: bool>(
             unsafe { matrixing4(t, from, gc) };
         }
         for j in 0..4 {
-            step(from + j, g.each_ref().map(|gc| &gc[j]));
+            step(from + j, g.each_ref().map(|gc| return &gc[j]));
         }
     }
     for v in 16..SUBBAND_LINES {
@@ -111,7 +111,7 @@ unsafe fn batched_passes<const C: usize, const FACTORED: bool>(
             // SAFETY: this fn's contract; `v < 18`.
             unsafe { matrixing1(t, v, &mut gc[0]) };
         }
-        step(v, g.each_ref().map(|gc| &gc[0]));
+        step(v, g.each_ref().map(|gc| return &gc[0]));
     }
 }
 
@@ -136,12 +136,12 @@ pub(super) unsafe fn polyphase_stereo_batched<const FACTORED: bool>(
     #[cfg(target_arch = "wasm32")]
     use super::wasm32::window2_wasm as window2;
     let d = &SYNTH_D;
-    let each = |[f0, f1]: [&[f32; 1024]; 2], head: usize, v: usize| {
+    let each = |[f0, f1]: [&[f32; 1024]; 2], ring_head: usize, v: usize| {
         let o: &mut [MaybeUninit<f32>; 64] = out[v * 64..]
             .first_chunk_mut()
             .expect("granule is 18 blocks of 64");
-        // SAFETY: this fn's contract; `head` is a multiple of 64.
-        unsafe { window2(f0, f1, d, head, o) };
+        // SAFETY: this fn's contract; `ring_head` is a multiple of 64.
+        unsafe { window2(f0, f1, d, ring_head, o) };
     };
     // SAFETY: this fn's contract.
     unsafe { batched_passes::<2, FACTORED>(time, fifo, head, each) };
