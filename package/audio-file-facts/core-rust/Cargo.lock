@@ -172,6 +172,7 @@ dependencies = [
  "aac-decoder",
  "opus1",
  "oxideav-opus",
+ "rusty-aac-decoder",
  "rusty_mp3",
  "rusty_vorbis",
 ]
@@ -301,6 +302,10 @@ dependencies = [
  "linux-raw-sys",
  "windows-sys 0.101.0",
 ]
+
+[[package]]
+name = "rusty-aac-decoder"
+version = "2.3.1"
 
 [[package]]
 name = "rusty_mp3"

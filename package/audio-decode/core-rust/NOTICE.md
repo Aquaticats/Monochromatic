@@ -60,10 +60,12 @@ The unmodified registry release is the comparison decoder in the benchmark.
 Copyright (c) 2026 StayBlue.
 The [MIT licence and copyright notice](LICENSES/aac-decoder-MIT.txt) accompany the library.
 
-## MP3 and Vorbis
+## AAC, MP3 and Vorbis
 
-The Rust packet decoders `rusty_mp3` and `rusty_vorbis` are copyright 2026 Mata Network.
+The [local AAC decoder](src/vendor/rusty-aac-decoder/README.md) adapts `rusty_aac` 2.3.1.
+It imports the decoder and tests with modified synthesis window setup and signed spectral tables.
+This code and the `rusty_mp3` and `rusty_vorbis` decoders are copyright 2026 Mata Network.
 The [Apache License 2.0](LICENSES/mata-network-Apache-2.0.txt)
-accompanies both,
+accompanies these decoders,
 along with the original [math function notices](LICENSES/rusty-mp3-libm.txt)
 and [Vorbis data notice](LICENSES/rusty-vorbis-NOTICE.txt).

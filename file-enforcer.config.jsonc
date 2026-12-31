@@ -328,8 +328,9 @@
       "manifests": [
         "package/{[!g]*,g,g[!a]*,ga,ga[!m]*,gam,gam[!e]*,game?*}/*/Cargo.toml",
         "package/{[!g]*,g,g[!a]*,ga,ga[!m]*,gam,gam[!e]*,game?*}/*/*/Cargo.toml",
-        // The decoder depends on this local MIT source by path. Include its version in path resolution.
+        // Resolve the versions of the imported AAC packet decoders by their local paths.
         "package/audio-decode/core-rust/src/vendor/aac-decoder/Cargo.toml",
+        "package/audio-decode/core-rust/src/vendor/rusty-aac-decoder/Cargo.toml",
       ],
     },
     // package.json metadata, owned from where each file sits: the repository object and the homepage link both
