@@ -201,12 +201,21 @@ pub const PODMAN_BUILD_TEMP_DIRECTORY: &str =
 /// Declares the request and outcome records of one base-image command and their word helpers.
 #[path = "base_image_command_process_records.rs"]
 mod records;
+/// Import the shared signal name table.
+/// What:
+///     `signal_name` turns a signal number into the name Node reports.
+/// Why:
+///     The outcome's signal word is the same word the TypeScript reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
 /// Re-export the outcome record callers read from one base-image command.
 pub use records::CommandOutcome;
 /// Re-export the command request record callers build to run one base-image command.
 pub use records::CommandRequest;
-/// Import the signal-name mapper that the outcome's signal word is built through.
-use records::signal_name;
 
 /// What:
 ///  Returns this process's environment with one variable replaced.
@@ -345,9 +354,18 @@ async fn run_captured_command(
     let result: Result<CommandOutcome, BaseImageCommandError> =
         match run_bounded_program_options(options).await {
             Ok(outcome) => {
+                // What: `match` names the signal, falling back to its number when the table has none.
+                // Why:  The outcome's signal word always prints something for a signalled child.
+                let signal_word: Option<String> = match outcome.signal {
+                    Some(number) => Some(match signal_name(number) {
+                        Some(name) => String::from(name),
+                        None => format!("SIG{number}"),
+                    }),
+                    None => None,
+                };
                 let converted = CommandOutcome {
                     status: outcome.status,
-                    signal: outcome.signal.map(signal_name),
+                    signal: signal_word,
                     stdout: outcome.stdout,
                     stderr: outcome.stderr,
                 };
@@ -770,7 +788,10 @@ async fn run_command_awaiting(
         },
         ChildOutcome::Signaled(signal) => CommandOutcome {
             status: None,
-            signal: Some(signal_name(signal)),
+            signal: Some(match signal_name(signal) {
+                Some(name) => String::from(name),
+                None => format!("SIG{signal}"),
+            }),
             stdout: String::from_utf8_lossy(output.stdout.as_slice()).into_owned(),
             stderr: String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
         },

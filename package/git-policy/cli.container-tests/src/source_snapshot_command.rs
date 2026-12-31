@@ -41,6 +41,16 @@ use crate::sidecar_locks_cargo::CARGO_QUERY_BOUND;
 /// // import { spawn } from 'node:child_process';
 /// ```
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+/// What:
+///  `signal_name` turns a terminating signal number into Node's `SIGTERM`-style name.
+/// Why:
+///  The refusal sentence names a signal as Node does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
 /// Import ordered maps for an explicit child environment.
 use std::collections::BTreeMap;
 /// What:
@@ -101,44 +111,6 @@ pub struct CommandOutput {
     pub stdout: String,
     /// Captured standard error decoded as lossy UTF-8.
     pub stderr: String,
-}
-
-/// What:
-///  Map one signal number to the Node signal name used in a refusal.
-/// Why:
-///  The captured refusal sentence writes `signal <name>`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // outcome.signal ?? 'none'
-/// ```
-fn signal_name(signal: i32) -> String {
-    // Match the common POSIX signal numbers to Node's names.
-    let name: &str = match signal {
-        1 => "SIGHUP",
-        2 => "SIGINT",
-        3 => "SIGQUIT",
-        4 => "SIGILL",
-        5 => "SIGTRAP",
-        6 => "SIGABRT",
-        7 => "SIGBUS",
-        8 => "SIGFPE",
-        9 => "SIGKILL",
-        10 => "SIGUSR1",
-        11 => "SIGSEGV",
-        12 => "SIGUSR2",
-        13 => "SIGPIPE",
-        14 => "SIGALRM",
-        15 => "SIGTERM",
-        17 => "SIGCHLD",
-        18 => "SIGCONT",
-        19 => "SIGSTOP",
-        20 => "SIGTSTP",
-        21 => "SIGTTIN",
-        22 => "SIGTTOU",
-        _ => return format!("SIG{signal}"),
-    };
-    return String::from(name);
 }
 
 /// What:
@@ -220,7 +192,13 @@ pub fn run_command_in_environment(
     // Report a nonzero status or signal with the captured standard error.
     if !output.status.success() {
         let status: Option<i32> = output.status.code();
-        let signal: Option<String> = output.status.signal().map(signal_name);
+        let signal: Option<String> = match output.status.signal() {
+            Some(number) => Some(match signal_name(number) {
+                Some(name) => String::from(name),
+                None => format!("SIG{number}"),
+            }),
+            None => None,
+        };
         return Err(SourceSnapshotError::CommandFailed {
             step,
             status,

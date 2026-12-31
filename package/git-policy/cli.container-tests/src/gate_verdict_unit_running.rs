@@ -42,7 +42,7 @@ use crate::gate_profile_constants::PODMAN_QUERY_DEADLINE_MILLISECONDS;
 /// ```ts
 /// signal === 15 ? 'SIGTERM' : `SIG${signal}`;
 /// ```
-use crate::gate_profile_signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
 /// Import the gate verdict refusal type.
 ///
 /// What:

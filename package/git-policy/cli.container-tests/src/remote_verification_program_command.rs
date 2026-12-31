@@ -117,17 +117,6 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 /// ```
 use crate::gate_profile_constants::CAPTURE_LIMIT_BYTES;
 /// What:
-///  `signal_name` maps a Unix signal number to the Node signal name such as `SIGTERM`.
-///  Its sibling formatting the bare number would disagree with the TypeScript refusal text.
-/// Why:
-///  a failed command's refusal quotes the same signal word the gate's TypeScript runner printed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { signalName } from './gate-profile-signal-name.ts';
-/// ```
-use crate::gate_profile_signal_name::signal_name;
-/// What:
 ///  `HOST_COMMAND_TIMEOUT_MS` is the gate's default bound in milliseconds for one host command.
 ///  Its sibling a local constant would drift from the bound the production operations use.
 /// Why:
@@ -159,6 +148,17 @@ use crate::remote_verdict_error::RemoteVerdictError;
 /// type ProgramCommandRequest = { program: string; args: string[]; capture: boolean; allowFailure: boolean; deadlineMilliseconds?: number };
 /// ```
 use crate::remote_verdict_program_operations::ProgramCommandRequest;
+/// What:
+///  `signal_name` maps a Unix signal number to the Node signal name such as `SIGTERM`.
+///  Its sibling formatting the bare number would disagree with the TypeScript refusal text.
+/// Why:
+///  a failed command's refusal quotes the same signal word the gate's TypeScript runner printed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
 
 /// What:
 ///  `ProgramCommandOutcome` holds the Node-compatible exit code or signal and captured streams.

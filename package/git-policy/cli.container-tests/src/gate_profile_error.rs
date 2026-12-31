@@ -51,7 +51,7 @@ use crate::gate_profile_constants::{
 /// ```ts
 /// String(outcome.signal ?? 'none')
 /// ```
-use crate::gate_profile_signal_name::signal_name;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
 
 /// One refused syscall profile operation,
 /// with the inputs its sentence names.

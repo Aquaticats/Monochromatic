@@ -68,18 +68,18 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 /// ```
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
 
-/// Import `Signal` for mapping a signal number to Node's `SIG...` spelling.
+/// Import the shared signal name table.
 ///
 /// What:
-///     `Signal::from_named_raw` reads a signal number as one of rustix's named constants.
+///     `signal_name` turns a signal number into Node's `SIG...` spelling.
 /// Why:
 ///     the TypeScript refusal names `signal SIGTERM` rather than its number.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // outcome.signal // 'SIGTERM'
+/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
 /// ```
-use rustix::process::Signal;
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
 
 /// Import `BTreeMap` for the explicit environment the request may hand in.
 ///
@@ -199,39 +199,6 @@ pub struct CommandOutcome {
 }
 
 /// What:
-///  `signal_name` spells a signal number the way Node names `outcome.signal`.
-/// Why:
-///  the command failure sentence compares the signal text with the captured TypeScript.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // outcome.signal ?? 'none'
-/// ```
-fn signal_name(number: i32) -> String {
-    // `Signal::from_named_raw` resolves the common named signals.
-    let named: Option<Signal> = Signal::from_named_raw(number);
-    // `match` maps the fifteen common POSIX signals to Node's names.
-    return match named {
-        Some(Signal::HUP) => String::from("SIGHUP"),
-        Some(Signal::INT) => String::from("SIGINT"),
-        Some(Signal::QUIT) => String::from("SIGQUIT"),
-        Some(Signal::ILL) => String::from("SIGILL"),
-        Some(Signal::TRAP) => String::from("SIGTRAP"),
-        Some(Signal::ABORT) => String::from("SIGABRT"),
-        Some(Signal::BUS) => String::from("SIGBUS"),
-        Some(Signal::FPE) => String::from("SIGFPE"),
-        Some(Signal::KILL) => String::from("SIGKILL"),
-        Some(Signal::USR1) => String::from("SIGUSR1"),
-        Some(Signal::SEGV) => String::from("SIGSEGV"),
-        Some(Signal::USR2) => String::from("SIGUSR2"),
-        Some(Signal::PIPE) => String::from("SIGPIPE"),
-        Some(Signal::ALARM) => String::from("SIGALRM"),
-        Some(Signal::TERM) => String::from("SIGTERM"),
-        _ => format!("SIG{number}"),
-    };
-}
-
-/// What:
 ///  `step_name` names a command and its first argument as the TypeScript refusal does.
 /// Why:
 ///  a refusal names the step without echoing the whole argument array.
@@ -265,8 +232,14 @@ fn step_name(
 fn exit_fields(status: ExitStatus) -> (Option<i32>, Option<String>) {
     // `code` is the exit code when the command exited by itself.
     let code: Option<i32> = status.code();
-    // `signal` is the terminating signal number when a signal ended it.
-    let signal: Option<String> = status.signal().map(signal_name);
+    // `signal` names the terminating signal when one ended it, falling back to its number.
+    let signal: Option<String> = match status.signal() {
+        Some(number) => Some(match signal_name(number) {
+            Some(name) => String::from(name),
+            None => format!("SIG{number}"),
+        }),
+        None => None,
+    };
     return (code, signal);
 }
 

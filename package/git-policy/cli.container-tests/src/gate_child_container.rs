@@ -38,6 +38,17 @@ use crate::gate_child_naming_hook::GateChildContainerNaming;
 use crate::gate_child_types::GateChildContainerIdentity;
 /// Import the process outcome record.
 use crate::gate_child_types::GateChildProcessOutcome;
+/// Import the shared signal name table.
+/// What:
+///     `signal_name` turns a terminating signal number into Node's `SIGTERM`-style name.
+/// Why:
+///     The container failure sentence names the signal as `SIGKILL` rather than its number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
 /// Import the ordered environment map.
 use std::collections::BTreeMap;
 /// Import the client-settlement watch channel and its sender.
@@ -92,27 +103,6 @@ pub struct GateChildRunContainerRequest<'a> {
     pub memory: &'a dyn GateChildMemoryMeter,
     /// Receives each exact line the run prints.
     pub lines: &'a mut dyn FnMut(&str),
-}
-
-/// The name one signal has in a container failure sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// signal ?? 'none'
-/// ```
-fn signal_name(signal: i32) -> String {
-    return match signal {
-        1 => "SIGHUP".to_owned(),
-        2 => "SIGINT".to_owned(),
-        3 => "SIGQUIT".to_owned(),
-        6 => "SIGABRT".to_owned(),
-        9 => "SIGKILL".to_owned(),
-        11 => "SIGSEGV".to_owned(),
-        13 => "SIGPIPE".to_owned(),
-        14 => "SIGALRM".to_owned(),
-        15 => "SIGTERM".to_owned(),
-        other => format!("SIG{other}"),
-    };
 }
 
 /// Map one bounded run failure to the container client's refusal sentence.
@@ -173,7 +163,10 @@ fn settle_client_outcome(
         None => "none".to_owned(),
     };
     let signal: String = match outcome.signal {
-        Some(number) => signal_name(number),
+        Some(number) => match signal_name(number) {
+            Some(name) => String::from(name),
+            None => format!("SIG{number}"),
+        },
         None => "none".to_owned(),
     };
     return Err(NativeVerificationError::new(format!(
