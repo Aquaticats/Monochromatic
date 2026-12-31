@@ -177,11 +177,6 @@ type ObservedClearnet = {
   readonly forwardOrder: readonly string[];
 
   /**
-   A packet with the exempt mark to an address that is not an exception.
-   */
-  readonly marked: Probed;
-
-  /**
    A packet with a mark one above the exempt mark.
    */
   readonly markedPlusOne: Probed;
@@ -234,14 +229,13 @@ const clearnet = JSON.parse(clearnetOutput.trim().split('\n',).at(-1,) ?? '{}',)
 assert.deepEqual(clearnet.outputOrder, ['mark', 'hosts4', 'hosts6', 'drop',],);
 // The forward chain has the update-host accepts and no mark rule, ahead of its drop.
 assert.deepEqual(clearnet.forwardOrder, ['hosts4', 'hosts6', 'replies4', 'replies6', 'drop',],);
-assert.deepEqual(clearnet.marked.counted, ['mark',], 'a packet with the exempt mark must pass the block',);
 assert.deepEqual(clearnet.markedPlusOne.counted, ['drop',], 'only the exact exempt mark passes',);
 assert.deepEqual(clearnet.unmarked.counted, ['drop',], 'an unmarked packet must be dropped',);
 assert.deepEqual(clearnet.host.counted, ['hosts4',], 'a packet to an update host must pass the block',);
 // Loopback is not counted by any rule and is answered.
 assert.deepEqual(clearnet.loopback.counted, [],);
 assert.equal(clearnet.loopback.status, 0,);
-assert.deepEqual(clearnet.withCapabilities.counted, ['mark',],);
+assert.deepEqual(clearnet.withCapabilities.counted, ['mark',], 'a packet with the exempt mark must pass the block',);
 assert.equal(clearnet.withCapabilities.output.trim(), 'marked',);
 // Without the capabilities the kernel refuses the mark, and the packet goes out unmarked and is dropped.
 assert.equal(clearnet.withoutCapabilities.output.trim(), `refused ${String(constants.errno.EPERM,)}`,);

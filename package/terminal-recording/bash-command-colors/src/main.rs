@@ -5,6 +5,10 @@
 //! The terminal recorder has all commands of a recording at once,
 //! so it starts this program once.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 /// Standard input and output.
 /// Why:
