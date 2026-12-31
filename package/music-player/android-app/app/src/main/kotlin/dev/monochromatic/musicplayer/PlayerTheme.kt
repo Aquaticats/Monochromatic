@@ -2,7 +2,8 @@
 // from it in OKLCH by the shared `package/music-player/theme-roles` crate through its UniFFI bindings. This file reads
 // the root, maps the derived roles onto Material 3's color slots (so stock components follow the same palette), and
 // carries the roles that have no Material slot (the Search match fill and the selected-fill hover and pressed layers)
-// through a composition local. Platform dynamic color (`dynamicLightColorScheme`, `dynamicDarkColorScheme`) is not used.
+// through a composition local. Platform dynamic color (`dynamicLightColorScheme`, `dynamicDarkColorScheme`) is not
+// used.
 
 // What:     `package dev.monochromatic.musicplayer` places the theme beside the activity and the pages that read it.
 // Why:      The theme needs Compose and Android types, which the pure `core` package must not import.
@@ -128,7 +129,10 @@ internal val FALLBACK_BASELINE_PALETTE: ThemePalette = ThemePalette(
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const ThemeRolesSource = { deriveRoles: sharedDeriveRoles, resetForTests() { this.deriveRoles = sharedDeriveRoles; } };
+// const ThemeRolesSource = {
+//   deriveRoles: sharedDeriveRoles,
+//   resetForTests() { this.deriveRoles = sharedDeriveRoles; }
+// };
 // ```
 /** Source of the derived role palette; tests may replace its function to simulate a missing native library. */
 internal object ThemeRolesSource {

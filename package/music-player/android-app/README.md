@@ -1522,8 +1522,7 @@ If the native theme bindings cannot load,
 the app still opens with that baseline palette.
 `app/src/test/resources/theme-roles-vector.txt` (written by the Rust code,
 with its source hashes in the header) is checked by the shared crate's `theme_roles_fixture_tests.rs`.
-[`PlayerTheme.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerTheme.kt) maps the roles onto every
-Material 3 slot,
+It maps the roles onto every Material 3 slot,
 so the platform's `dynamicLightColorScheme` and `dynamicDarkColorScheme` are not used,
 and carries the roles Material has no slot for (the Search match fill) in `LocalThemeRoles`.
 Dark keeps a pure-black canvas under every root (D41) and light keeps a white canvas (D34).
@@ -2209,7 +2208,8 @@ The ring is drawn just inside the controls' edge,
 as the list rows draw theirs (`FocusRingPlacement.INSIDE`),
 because each control fills the 48 dp pill and a ring outside it would land on the list.
 `FeedbackOverlayModelTest` reads the three colours and the ring pair in both appearances,
-The shared `theme-roles` crate's contrast tests hold the pill's text and action pairs to AA at rest and under both layers,
+The shared `theme-roles` crate's contrast tests hold the pill's text and action pairs to AA at rest
+and under both layers,
 and `FocusRingContrastTest` holds both rings to 3 to 1 on the pill.
 
 Unapproved and non-final:
