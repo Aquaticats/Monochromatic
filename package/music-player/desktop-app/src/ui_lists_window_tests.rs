@@ -956,7 +956,7 @@ fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
                 && top >= 56.0
                 && top + height <= 800.0
                 && !label.is_empty()
-                && label.as_str() != app.get_current_folder();
+                && label.as_str() != app.get_current_folder().as_str();
         })
         .expect("a folder name in view");
     let label = target
@@ -969,7 +969,7 @@ fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
     advance(200);
     assert_eq!(
         app.get_current_folder(),
-        label,
+        label.as_str(),
         "the click opens the folder under the pointer"
     );
     assert_eq!(
@@ -979,7 +979,7 @@ fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
     );
     assert_eq!(
         app.get_ring_folder(),
-        label,
+        label.as_str(),
         "the keyboard's place moves to the clicked folder"
     );
 }
