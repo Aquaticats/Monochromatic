@@ -29,7 +29,8 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `allow` shows the folders a checkout's list adds to `PATH`,
   asks,
   and records that this computer allows the list,
-  while `forbid` takes that allowance back.
+  or with `--same-allowance-as <folder>` records that this folder may do what that folder may,
+  while `forbid` takes those allowances back and writes its no-borrow marker.
 - `forget` drops a folder from the record of folders chromapm installed for.
 - `init` puts the hook that follows a checkout's folders on `PATH` into the shells' start files,
   or prints it for one shell,
@@ -361,8 +362,9 @@ so a list counts only when the two files are the same.
 The hook needs no hash,
 no program and no search in a common record file.
 The folders from `monochromatic-dev` down to the copy are mode `0700`,
-the `list` file is mode `0600`,
-and the copy is written in one step,
+the `list` file,
+the `same-allowance-as` record and the `forbidden` marker are mode `0600`,
+and each is written in one step,
 through a temporary beside it and a rename.
 Two installs at the same time in different checkouts write different files,
 so each copy stays and no lock is needed.
@@ -379,9 +381,21 @@ It shows every folder in the list in plain words,
 asks for a yes or no answer,
 and copies the list bytes to the checkout's allowed path on a yes;
 `chromapm allow --yes` answers for a script without asking.
+`chromapm allow --same-allowance-as <folder>` records that this folder may do what `<folder>` may.
+The record is the file `same-allowance-as` beside this folder's allowed copy,
+holding the donor folder's physical path.
+The command writes it only when the donor's own folders list has a matching allowed copy,
+so a donor that only borrows lends nothing,
+and `chromapm install --same-allowance-as <folder>` writes the same record after an install.
+A downloaded folder cannot write that record because it stands in the person's private state folder;
+neither a `.git` file nor a record inside the folder grants anything.
 `chromapm forbid` finds the checkout the same way,
-removes its allowed `list` file,
-and removes the folders below `allowed-lists` that are empty then.
+removes its allowed `list` file and any `same-allowance-as` record,
+and writes a `forbidden` marker beside them.
+The marker stops borrowing there until `chromapm allow` or `chromapm install` clears it.
+Worktrees that exist before this record have their own allowed copy from the `chromapm install` the old wrapper ran there,
+so their own list keeps their tools;
+a folder with no allowed copy of its own borrows with one `chromapm allow --same-allowance-as <main folder>`.
 `chromapm install` and `chromapm allow` record each folder installed for in
 `<data home>/monochromatic-dev/chromapm/installed-folders`,
 one file per folder holding its physical path,
@@ -457,31 +471,27 @@ and why.
 
 The hook walks up from the current folder to the nearest folder that holds `.chromapm/environment.list`
 or `.git`.
-A folder whose `.git` is a file counts as a linked Git worktree only when that file names
-`<main checkout>/.git/worktrees/<name>` and the back pointer `<gitdir>/gitdir` names this worktree's own `.git`.
-A submodule,
-a relative gitdir,
-and a downloaded folder that claims another checkout's worktree are not linked worktrees.
-What applies in a linked worktree:
+It reads no `.git` file to borrow;
+what counts in a folder is:
 
-- When the worktree's own folders list is allowed on its own path,
-  the hook uses the worktree's own folders.
+- When the folder's own folders list is allowed on its own path,
+  the hook uses the folder's own folders.
 - Otherwise,
-  when the main checkout's list is allowed
-  and the worktree's own list has the same bytes as that allowed copy,
-  the hook uses the worktree's own folders.
+  when no `forbidden` marker stands there and its private `same-allowance-as` record names a donor whose own list is allowed,
+  and the folder's own list has the same bytes as the donor's allowed copy,
+  the hook uses the folder's own folders.
 - Otherwise,
-  when the main checkout's list is allowed,
-  the hook uses the main checkout's allowed folders.
-  If the worktree has a list of its own that differs,
+  when that record names an allowed donor,
+  the hook uses the donor's allowed folders.
+  If the folder has a list of its own that differs,
   a person's shell gets the `chromapm allow` hint once on entering,
   and an agent's shell gets no hint for this case.
-- When the main checkout's list is not allowed,
-  nothing is added and the hint behaves as before.
+- Otherwise nothing is added and the hint behaves as before;
+  a plain Git worktree with no record and no list gets the `chromapm allow` hint once on entering.
 
-`chromapm forbid` in a worktree leaves a marker beside that worktree's allowed copy,
-so neither the worktree's list nor the main checkout's counts there;
-`chromapm allow` or `chromapm install` there takes the marker away again.
+`chromapm forbid` writes a `forbidden` marker beside the folder's allowed copy,
+so neither its own list nor a borrowed record counts there;
+`chromapm allow` or `chromapm install` there clears the marker again.
 
 The hook compares the checkout's list with the allowed copy byte for byte,
 using the shell's own builtins and no hash,
@@ -514,7 +524,7 @@ keeps PowerShell's own location handlers and key bindings,
 and leaves the exit status of the last command unchanged.
 
 A list that is not allowed adds no folder of its own,
-and when no main checkout's folders count there either,
+and when no donor's allowed folders count there either,
 the hook says what to type each time you enter the project,
 and again when its list changed,
 but not at every prompt and not while you move around inside of it:
@@ -530,7 +540,7 @@ In an agent shell the folders `.cache/search-shadow-bin`,
 `.cache/pnpm-shadow-bin` and `.cache/cargo-shadow-bin` of an allowed checkout stand first on `PATH`,
 in that order,
 instead of behind the person's folders.
-That holds in a linked worktree too,
+That holds in a borrowed folder too,
 with the folders that count there.
 The hook counts in shells without a prompt too.
 fish reads `~/.config/fish/config.fish` in a shell that is not interactive.

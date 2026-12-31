@@ -232,6 +232,8 @@ core_exec_test_reads = [
     "../../audio-file-facts/core-rust/Cargo.toml",
     "../../audio-file-facts/core-rust/src/*",
     "../../before-enter/cli/BUILD",
+    "../../browser-selector/desktop-app/Cargo.lock",
+    "../../browser-selector/desktop-app/Cargo.toml",
     "../../browserslist/core-rust/BUILD",
     "../../cargo-shadow/cli/BUILD",
     "../../catalog-specifier/core-rust/BUILD",

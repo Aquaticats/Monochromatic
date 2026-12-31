@@ -4193,6 +4193,7 @@ fn every_unreadable_lock_is_named_in_a_line_of_its_own() {
         retirement.left
     );
 }
+
 #[test]
 fn a_channel_installed_for_another_target_is_not_the_toolchain_the_record_names() {
     // M1 of the second-pass read of 0.2.7-alpha.27: the record names a channel, and `rustup toolchain uninstall

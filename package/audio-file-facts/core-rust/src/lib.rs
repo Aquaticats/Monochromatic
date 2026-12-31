@@ -9,15 +9,22 @@
 /// The chapters a file tells.
 mod chapter_facts;
 
-// The format readers all return the same typed facts for the app's ordering step.
+/// The format readers all return the same typed facts for the app's ordering step.
 mod aiff_info;
 /// Decode captured reference results for regression tests only.
 #[cfg(test)]
 mod ffprobe_facts;
+/// Reads FLAC stream information and Vorbis comment blocks.
 mod flac_info;
+/// Reads ID3v1 tags at the end of a file.
 mod id3v1;
+/// Reads ID3v2 tags before the sound.
 mod id3v2;
+/// Reads Matroska and WebM headers and tags.
 mod matroska;
+/// Reads MP4 headers,
+/// tags,
+/// pictures and chapters.
 mod mp4;
 /// Builds the finished rows in D188 order.
 mod ordering;
@@ -30,10 +37,12 @@ mod picture_facts;
 mod public_types;
 /// Gives well-known raw tag names their standard meanings.
 mod raw_tag_meanings;
+/// Reads APEv2 tags at the end of a file.
 mod rear_tags;
+/// Reads Vorbis comment blocks.
 mod vorbis_comments;
 
-// Share the meaning of a text tag among all container readers.
+/// Share the meaning of a text tag among all container readers.
 mod ogg;
 /// Reads the header,
 /// tags,
@@ -41,25 +50,15 @@ mod ogg;
 mod reading;
 /// Rows collected by label with duplicate values removed.
 mod row_bag;
-/// The table of standard tags placed in each section.
+/// Turns one standard tag into the row File details shows.
 mod standard_tag_entry;
-/// Standard tags placed in the comments part.
-mod standard_tags_comments;
-/// Standard tags placed in the file part.
-mod standard_tags_file;
-/// Standard tags placed in the written levels part.
-mod standard_tags_levels;
-/// Standard tags placed in the links part.
-mod standard_tags_links;
-/// Standard tags placed in the people part.
-mod standard_tags_people;
-/// Standard tags placed in the recording and file parts.
-mod standard_tags_recording;
-/// Standard tags placed in the release part.
-mod standard_tags_release;
-mod tag_dictionary;
+/// The one table of standard tag kinds,
+/// their words,
+/// groups and value rules.
+mod standard_tag_table;
 /// Sorts tags into the row bags of their D188 sections.
 mod tag_gathering;
+/// The kinds and typed values of standard tags.
 mod tag_values;
 /// The tags read from every metadata revision.
 mod tags;
@@ -128,11 +127,14 @@ mod tests;
 #[path = "wave_tests.rs"]
 mod wave_tests;
 
+/// Tests that every captured fixture keeps every File details row.
 #[cfg(test)]
 mod fixture_rows_tests;
 
+/// Tests of tag text and number boundaries.
 #[cfg(test)]
 mod tag_boundaries_tests;
 
+/// Tests of how many reads and seeks the header reader makes.
 #[cfg(test)]
 mod file_access_tests;

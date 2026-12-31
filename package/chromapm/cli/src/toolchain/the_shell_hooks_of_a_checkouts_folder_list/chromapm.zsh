@@ -162,87 +162,51 @@ __chromapm_restore() {
 }
 
 # What:
-#   Answers the main checkout of a linked Git worktree from this checkout's `.git` file and back pointer.
-#   `__chromapm_worktree_main` carries the main checkout's path and the return status says whether this is a linked worktree.
+#   Answers the donor folder recorded for this folder in the state folder.
+#   `__chromapm_borrowed_donor_path` carries its path and the return status says whether a record stands there.
 # Why:
-#   Rules 3 and 4 let a linked worktree borrow an allowed main checkout's folder allowance,
-#   and the back pointer under `.git/worktrees/<name>/gitdir` proves the `.git` file belongs to this folder.
+#   Rules 3 and 4 let a folder borrow the allowed folders of the donor its private record names,
+#   and the record stands in the person's state folder rather than in any `.git` file.
 #   It reads plain text with builtins, so no program is started.
 #
 # In TS you'd write (pseudocode):
 # ```ts
-# function linkedWorktreeMain(): string | undefined {
-#   const file = join(rootPhys, '.git');
-#   if (!isFile(file)) return undefined;
-#   const line = readFile(file).replace(/\r?\n$/, '');
-#   if (!line.startsWith('gitdir: ')) return undefined;
-#   const gitdir = line.slice('gitdir: '.length);
-#   if (!/^\/[^\0]*$/.test(gitdir) || /(^|\/)(\.\.|\.)(\/|$)|\/\//.test(gitdir)) return undefined;
-#   const marker = '/.git/worktrees/';
-#   const at = gitdir.lastIndexOf(marker);
-#   if (at <= 0) return undefined;
-#   const main = gitdir.slice(0, at);
-#   const name = gitdir.slice(at + marker.length);
-#   if (!name || name.includes('/') || name === '.' || name === '..') return undefined;
-#   const back = readFile(join(gitdir, 'gitdir')).replace(/\r?\n$/, '');
-#   if (back !== join(rootPhys, '.git') && back !== join(root, '.git')) return undefined;
-#   return main;
+# function borrowedDonor(): string | undefined {
+#   const relative = rootPhys.replace(/^\//, '');
+#   const file = join(stateHome, 'monochromatic-dev/allowed-lists', relative, 'same-allowance-as');
+#   const donor = readFile(file);
+#   if (!donor.startsWith('/') || donor.endsWith('/') || donor.includes('//')) return undefined;
+#   if (/(^|\/)(\.\.|\.)(\/|$)/.test(donor)) return undefined;
+#   return donor;
 # }
 # ```
-__chromapm_linked_worktree_main() {
+__chromapm_borrowed_donor() {
   emulate -L zsh
-  typeset -g __chromapm_worktree_main=''
-  local git_file="$root_phys/.git"
-  if [[ ! -f $git_file ]]; then
+  typeset -g __chromapm_borrowed_donor_path=''
+  local relative=${root_phys#/}
+  local record_file="$state_home/monochromatic-dev/allowed-lists/$relative/same-allowance-as"
+  if [[ ! -f $record_file ]]; then
     return 1
   fi
-  if ! __chromapm_read_file "$git_file"; then
+  if ! __chromapm_read_file "$record_file"; then
     return 1
   fi
-  local git_line="$__chromapm_read_result"
-  git_line=${git_line%$'\n'}
-  git_line=${git_line%$'\r'}
-  case $git_line in
-    'gitdir: '*) ;;
-    *) return 1 ;;
-  esac
-  local gitdir=${git_line#'gitdir: '}
-  case $gitdir in
+  local donor="$__chromapm_read_result"
+  if [[ ! -d $donor ]]; then
+    donor=${donor%$'\n'}
+    donor=${donor%$'\r'}
+  fi
+  case $donor in
     /*) ;;
     *) return 1 ;;
   esac
-  case $gitdir in
-    *//*) return 1 ;;
+  case $donor in
+    */|*//*) return 1 ;;
   esac
-  case "/$gitdir/" in
+  case "/$donor/" in
     */../*|*/./*) return 1 ;;
   esac
-  case $gitdir in
-    */.git/worktrees/*) ;;
-    *) return 1 ;;
-  esac
-  local name=${gitdir##*/.git/worktrees/}
-  if [[ -z $name || $name == */* || $name == . || $name == .. ]]; then
-    return 1
-  fi
-  local main=${gitdir%/.git/worktrees/$name}
-  if [[ -z $main || $main != /* ]]; then
-    return 1
-  fi
-  local back_file="$gitdir/gitdir"
-  if [[ ! -f $back_file ]]; then
-    return 1
-  fi
-  if ! __chromapm_read_file "$back_file"; then
-    return 1
-  fi
-  local back="$__chromapm_read_result"
-  back=${back%$'\n'}
-  back=${back%$'\r'}
-  if [[ $back != "$root_phys/.git" && $back != "$root/.git" ]]; then
-    return 1
-  fi
-  __chromapm_worktree_main=$main
+  __chromapm_borrowed_donor_path=$donor
   return 0
 }
 
@@ -368,45 +332,45 @@ __chromapm_refresh() {
       apply_text=$list_text
       apply_allowed=1
     else
-      local worktree_ok=0
-      if __chromapm_linked_worktree_main; then
-        worktree_ok=1
+      local borrow_ok=0
+      if __chromapm_borrowed_donor; then
+        borrow_ok=1
       fi
       local forbidden=0
-      if [[ $worktree_ok == 1 ]]; then
+      if [[ $borrow_ok == 1 ]]; then
         local relative=${root_phys#/}
         if [[ -f "$state_home/monochromatic-dev/allowed-lists/$relative/forbidden" ]]; then
           forbidden=1
         fi
       fi
-      if [[ $worktree_ok == 1 && $forbidden == 0 ]]; then
-        local main_raw=$__chromapm_worktree_main
-        local main_phys=${main_raw:A}
-        local main_text=''
-        local main_allowed=0
-        if [[ -n $main_phys && -d $main_phys ]]; then
-          local main_list="$main_phys/.chromapm/environment.list"
-          if [[ -f $main_list ]] && __chromapm_read_file "$main_list"; then
-            main_text=$__chromapm_read_result
-            local main_relative=${main_phys#/}
-            local main_allowed_file="$state_home/monochromatic-dev/allowed-lists/$main_relative/list"
-            if [[ -f $main_allowed_file ]] && __chromapm_read_file "$main_allowed_file" && [[ $main_text == "$__chromapm_read_result" ]]; then
-              main_allowed=1
+      if [[ $borrow_ok == 1 && $forbidden == 0 ]]; then
+        local donor_raw=$__chromapm_borrowed_donor_path
+        local donor_phys=${donor_raw:A}
+        local donor_text=''
+        local donor_allowed=0
+        if [[ -n $donor_phys && -d $donor_phys ]]; then
+          local donor_list="$donor_phys/.chromapm/environment.list"
+          if [[ -f $donor_list ]] && __chromapm_read_file "$donor_list"; then
+            donor_text=$__chromapm_read_result
+            local donor_relative=${donor_phys#/}
+            local donor_allowed_file="$state_home/monochromatic-dev/allowed-lists/$donor_relative/list"
+            if [[ -f $donor_allowed_file ]] && __chromapm_read_file "$donor_allowed_file" && [[ $donor_text == "$__chromapm_read_result" ]]; then
+              donor_allowed=1
             fi
           fi
         fi
-        if [[ $main_allowed == 1 ]]; then
-          if [[ $has_list == 1 && $list_text == "$main_text" ]]; then
-            # What: rule 3: the worktree's own list has the bytes the main checkout's allowed copy holds.
+        if [[ $donor_allowed == 1 ]]; then
+          if [[ $has_list == 1 && $list_text == "$donor_text" ]]; then
+            # What: rule 3: this folder's own list has the bytes the donor's allowed copy holds.
             # Why: the person allowed exactly these relative folders for this repository.
             base_phys=$root_phys
             apply_text=$list_text
             apply_allowed=1
           else
-            # What: rule 4: the worktree uses the main checkout's allowed list.
-            # Why: nobody can allow each worktree made each day, and the main checkout's allowance covers its worktrees.
-            base_phys=$main_phys
-            apply_text=$main_text
+            # What: rule 4: this folder uses the donor's allowed list.
+            # Why: the person recorded that this folder may do what the donor may.
+            base_phys=$donor_phys
+            apply_text=$donor_text
             apply_allowed=1
             if [[ $has_list == 1 && $is_agent == 0 ]]; then
               hintable=1
@@ -415,9 +379,13 @@ __chromapm_refresh() {
         fi
       fi
       if [[ $apply_allowed == 0 && $has_list == 1 ]]; then
-        # What: rule 5, or a worktree whose own list is not allowed and whose main checkout is not allowed either.
+        # What: rule 5, or a folder whose own list is not allowed and whose donor is not allowed either.
         # Why: a person needs the one thing to type, and an agent shell gets the hint as before.
         hintable=1
+      elif [[ $apply_allowed == 0 && $has_list == 0 && -f "$root_phys/.git" ]]; then
+        # What: a plain Git worktree with no record and no list gets the one-line allow hint.
+        # Why: a worktree Git made needs one `chromapm allow` and nothing borrowed yet.
+        hintable=2
       fi
     fi
   fi
@@ -425,6 +393,11 @@ __chromapm_refresh() {
     if [[ $hintable == 1 ]]; then
       if [[ $__chromapm_hinted_root != "$root_phys" ]]; then
         print -r -u 2 -- "chromapm: $root_phys has a folders list that is not allowed on this computer. Type: chromapm allow"
+        __chromapm_hinted_root=$root_phys
+      fi
+    elif [[ $hintable == 2 ]]; then
+      if [[ $__chromapm_hinted_root != "$root_phys" ]]; then
+        print -r -u 2 -- "chromapm: $root_phys is a worktree with no borrowed folders on this computer. Type: chromapm allow"
         __chromapm_hinted_root=$root_phys
       fi
     else
@@ -448,6 +421,9 @@ __chromapm_refresh() {
   fi
   if [[ $hintable == 1 ]]; then
     print -r -u 2 -- "chromapm: $root_phys has a folders list that is not allowed on this computer. Type: chromapm allow"
+    __chromapm_hinted_root=$root_phys
+  elif [[ $hintable == 2 ]]; then
+    print -r -u 2 -- "chromapm: $root_phys is a worktree with no borrowed folders on this computer. Type: chromapm allow"
     __chromapm_hinted_root=$root_phys
   fi
   if [[ $apply_allowed == 0 ]]; then
