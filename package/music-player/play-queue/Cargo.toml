@@ -30,6 +30,10 @@ uniffi = ["dep:uniffi"]
 [package.metadata.rust-catalog.catalogs]
 uniffi = "pinned"
 
+[target.'cfg(unix)'.dev-dependencies]
+# Times starting a shuffle over a growing library in turns (tests/time_grows_linearly.rs).
+monochromatic-time-growth-with-input-size = { path = "../../time-growth-with-input-size/core-rust", version = "=0.1.0" }
+
 [dependencies]
 # UniFFI's runtime exports the Kotlin JNI surface when the `uniffi` feature is on
 # (src/uniffi_ffi.rs); the JNI backend generates the scaffolding itself, so the macro scaffolding is off.

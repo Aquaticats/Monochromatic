@@ -36,6 +36,55 @@ use std::collections::HashMap;
 /// ```
 use crate::scope::Scope;
 
+/// What:
+/// `identity_and_page` gives one page's identity and its number.
+/// Why:
+/// building the identity map from `.map(identity_and_page).collect()` has no closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const identityAndPage = ([page, number]) => [page.identity, number];
+/// ```
+fn identity_and_page(pair: (usize, &Page)) -> (String, usize) {
+    return (pair.1.identity.clone(), pair.0);
+}
+
+/// What:
+/// `stretch_start_and_page` keeps a stretch start and its page pair.
+/// Why:
+/// zip gives the place to the named function,
+/// so no closure captures the page number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stretchStartAndPage = (pair) => pair;
+/// ```
+fn stretch_start_and_page(pair: (usize, usize)) -> (usize, usize) {
+    return pair;
+}
+
+/// What:
+/// `stretches_of_page` gives the start-and-page pairs of one page.
+/// Why:
+/// flattening pages needs an iterator per page and no closure over the page number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stretchesOfPage = ([page, number]) => page.scope.stretchStarts().map((start) => [start, number]);
+/// ```
+fn stretches_of_page(pair: (usize, &Page)) -> std::vec::IntoIter<(usize, usize)> {
+    let page_number: usize = pair.0;
+    let starts: Vec<(usize, usize)> = pair
+        .1
+        .scope
+        .stretch_starts()
+        .into_iter()
+        .zip(std::iter::repeat(page_number))
+        .map(stretch_start_and_page)
+        .collect();
+    return starts.into_iter();
+}
+
 /// How many of `starts` (sorted pairs of a first position and a page) begin at or before `position`.
 fn pairs_starting_by(
     starts: &[(usize, usize)],
@@ -103,42 +152,20 @@ impl Pages {
         // ```ts
         // const byIdentity = new Map<string, number>();
         // ```
-        let mut by_identity: HashMap<String, usize> = HashMap::with_capacity(pages.len());
-        // What: `Vec::new()` allocates an empty list of stretch starts.
-        // Why:  the starts are sorted once after every page adds its own.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const starts: [number, number][] = [];
-        // ```
-        let mut starts: Vec<(usize, usize)> = Vec::new();
-        for (page_number, page) in pages.iter().enumerate() {
-            // What: `by_identity.insert(...)` records the page number under the page's identity.
-            // Why:  a replaced list finds the displayed page again by this name.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // byIdentity.set(page.identity, pageNumber);
-            // ```
-            by_identity.insert(page.identity.clone(), page_number);
-            for start in page.scope.stretch_starts() {
-                // What: `starts.push((start, page_number))` records this stretch's start and its page.
-                // Why:  the lookup searches starts by position to find the page of a track.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // starts.push([start, pageNumber]);
-                // ```
-                starts.push((start, page_number));
-            }
-        }
-        // What: `starts.sort_unstable()` orders the stretches by starting position.
+        let by_identity: HashMap<String, usize> =
+            pages.iter().enumerate().map(identity_and_page).collect();
+        // What: flatten every page's stretches into start-and-page pairs, then sort them.
         // Why:  the halving search needs them sorted, and equal starts do not occur between a list's pages.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // starts.sort((a, b) => a[0] - b[0]);
+        // const starts = pages.flatMap((page, number) => page.scope.stretchStarts().map((start) => [start, number])).sort();
         // ```
+        let mut starts: Vec<(usize, usize)> = pages
+            .iter()
+            .enumerate()
+            .flat_map(stretches_of_page)
+            .collect();
         starts.sort_unstable();
         return Pages {
             count,
@@ -217,10 +244,10 @@ impl Pages {
         // ```ts
         // const page = this.pageOf(position); return page === null ? Scope.whole(this.count) : this.scopeOf(page);
         // ```
-        match self.page_of(position) {
+        return match self.page_of(position) {
             Some(page) => self.scope_of(page),
             None => Scope::whole(self.count),
-        }
+        };
     }
 
     /// The identity of page number `page`.

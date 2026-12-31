@@ -72,8 +72,35 @@ pub use pages::{
     Page,
     Pages,
 };
+/// What:
+/// `PlayQueue` is the queue model.
+/// Why:
+/// callers name the queue without the module path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PlayQueue } from './play_queue';
+/// ```
 pub use play_queue::PlayQueue;
+/// What:
+/// `PlaybackMode` is the four-state playback mode.
+/// Why:
+/// callers name the mode without the module path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { PlaybackMode } from './playback_mode';
+/// ```
 pub use playback_mode::PlaybackMode;
+/// What:
+/// `Scope` and `ScopeBuilder` hold positions as stretches.
+/// Why:
+/// callers name the scope types without the module path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { Scope, ScopeBuilder } from './scope';
+/// ```
 pub use scope::{
     Scope,
     ScopeBuilder,

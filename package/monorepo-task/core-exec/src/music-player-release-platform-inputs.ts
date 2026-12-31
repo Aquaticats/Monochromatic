@@ -13,6 +13,7 @@ const PLAYER_LIBRARIES = [
   'package/audio-file-facts/core-rust/',
   'package/file-read-ahead/core-rust/',
   'package/music-player/folder-rail/',
+  'package/music-player/play-queue/',
   'package/music-player/paired-text/',
   'package/music-player/row-templates/',
   'package/music-player/search-core/',

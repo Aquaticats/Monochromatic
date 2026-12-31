@@ -329,6 +329,7 @@ export async function trimAlpineCaches(): Promise<void> {
       '-o',
       '-name',
       'folder-rail-*',
+      'play-queue-*',
       '-o',
       '-name',
       'theme_roles-*',

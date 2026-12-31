@@ -1,8 +1,7 @@
 //! UniFFI surface of the shared play queue behind the `uniffi` feature.
 //!
 //! What:
-//! `SharedPlayQueue` wraps the pure `PlayQueue` in one lock and exports its
-//! mode,
+//! `SharedPlayQueue` wraps the pure `PlayQueue` in one lock and exports its mode,
 //! page,
 //! cursor and shuffle operations to Kotlin,
 //! and `QueuePage` carries a whole page's indices in one call so a library is
@@ -13,17 +12,6 @@
 //! so one lock around the queue is the smallest unit that keeps the state whole.
 
 /// What:
-/// `use std::sync::Mutex;` imports the mutual-exclusion lock around the queue.
-/// Why:
-/// the queue changes value and UniFFI objects must be safe to share.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in: JavaScript is single-threaded per worker.
-/// ```
-use std::sync::Arc;
-use std::sync::Mutex;
-/// What:
 /// `use std::sync::MutexGuard;` names the borrowed value a held lock returns.
 /// Why:
 /// each exported method holds the lock for one operation.
@@ -33,6 +21,19 @@ use std::sync::Mutex;
 /// // no equivalent needed
 /// ```
 use std::sync::MutexGuard;
+/// What:
+/// `Arc` and `Mutex` are the shared pointer and mutual-exclusion lock around the queue.
+/// Why:
+/// the queue changes value and UniFFI objects must be safe to share.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JavaScript is single-threaded per worker.
+/// ```
+use std::sync::{
+    Arc,
+    Mutex,
+};
 
 /// What:
 /// `use crate::pages::{Page, Pages};` imports the page records the queue installs.
@@ -91,6 +92,25 @@ pub struct QueuePage {
     pub identity: String,
     /// The load-order indices of the tracks on this page.
     pub indices: Vec<u32>,
+}
+
+/// What:
+/// `queue_page` turns one Kotlin page into the crate's page record.
+/// Why:
+/// converting every page with `.map(queue_page)` has no closure and no push loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const queuePage = ([count, page]) => new Page(page.identity, Scope.within(page.indices, count));
+/// ```
+fn queue_page(pair: (usize, QueuePage)) -> Page {
+    let count: usize = pair.0;
+    let page: QueuePage = pair.1;
+    let scope: Scope = Scope::within(page.indices.into_iter().map(position_from_wide), count);
+    return Page {
+        identity: page.identity,
+        scope,
+    };
 }
 
 /// Turn a Kotlin index into the machine index the queue uses.
@@ -222,15 +242,10 @@ impl SharedPlayQueue {
         // const count = trackCount; const converted = pages.map((p) => new Page(p.identity, Scope.within(p.indices, count)));
         // ```
         let count: usize = position_from_wide(track_count);
-        let mut converted: Vec<Page> = Vec::with_capacity(pages.len());
-        for page in pages {
-            let scope: Scope =
-                Scope::within(page.indices.into_iter().map(position_from_wide), count);
-            converted.push(Page {
-                identity: page.identity,
-                scope,
-            });
-        }
+        let converted: Vec<Page> = std::iter::repeat(count)
+            .zip(pages)
+            .map(queue_page)
+            .collect();
         // What: lock and install the pages.
         // Why:  the queue replaces its page table and keeps the chosen page when it still exists.
         //
@@ -417,3 +432,16 @@ impl SharedPlayQueue {
             .collect();
     }
 }
+
+/// What:
+/// `#[cfg(test)] #[path = "uniffi_ffi_tests.rs"] mod tests;` declares the FFI surface tests.
+/// Why:
+/// the exported queue operations are checked through the same object Kotlin calls.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // uniffi_ffi.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "uniffi_ffi_tests.rs"]
+mod tests;

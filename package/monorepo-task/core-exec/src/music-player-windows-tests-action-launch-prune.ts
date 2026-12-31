@@ -56,6 +56,7 @@ const OWN_ARTIFACT_PATTERNS: readonly string[] = [
   'folder_rail-*',
   'libfolder_rail-*',
   'folder-rail-*',
+  'play-queue-*',
   'theme_roles-*',
   'libtheme_roles-*',
   'theme-roles-*',

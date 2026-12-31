@@ -54,6 +54,10 @@ theme-roles = { path = "../../theme-roles", features = ["uniffi"], version = "=0
 # Android because the host build feeds the Robolectric tests.
 search-core = { path = "../../search-core", features = ["uniffi"], version = "=0.1.0" }
 
+# Shared play queue behind its `uniffi` feature, so the generated JNI scaffolding exports
+# SharedPlayQueue and QueuePage to Kotlin. Kotlin still keeps its queue until the next step.
+play-queue = { path = "../../play-queue", features = ["uniffi"], version = "=0.1.0" }
+
 # UniFFI's JNI runtime crate: the support library the generated scaffolding calls for JNI
 # calls and cached class lookup. Must stay the same UniFFI release as the build-time generator.
 uniffi-bindgen-kotlin-jni-runtime = { workspace = true }
@@ -106,8 +110,8 @@ monochromatic-audio-decode = { path = "../../../audio-decode/core-rust", version
 ringbuf = { workspace = true }
 
 # UniFFI's Kotlin JNI generator: build.rs calls it to write the JNI scaffolding into OUT_DIR
-# from this crate's UniFFI-exporting dependencies (search-core, theme-roles and audio-file-facts
-# behind their `uniffi` features).
+# from this crate's UniFFI-exporting dependencies (search-core, theme-roles, audio-file-facts
+# and play-queue behind their `uniffi` features).
 [build-dependencies]
 uniffi-bindgen-kotlin-jni = { workspace = true }
 

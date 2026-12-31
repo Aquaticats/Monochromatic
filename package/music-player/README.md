@@ -1412,6 +1412,13 @@ Run `pants --no-pantsd export-codegen //package/music-player/folder-rail:test` t
 accented-letter folding and letter-follow rule.
 The [folder rail library](folder-rail/README.md) explains its public surface.
 
+### The shared play queue
+
+Run `pants --no-pantsd export-codegen //package/music-player/play-queue:test` to check the playback modes,
+page scope,
+shuffle order and peek rule.
+The [play queue library](play-queue/README.md) explains its public surface and UniFFI bindings.
+
 ## Architecture
 
 ### Desktop application
@@ -1520,6 +1527,17 @@ accented-Latin folding and letter-follow rule.
 The desktop app depends on it by path;
 Android's wiring and the deletion of its Kotlin copies are the next step.
 See the [folder rail library](folder-rail/README.md) for its public surface.
+
+### Shared play queue
+
+[`play-queue`](play-queue) holds the playback modes,
+page scope,
+play order,
+shuffle history and peek rule shared by both apps.
+The desktop app depends on it by path;
+Android's `Queue.kt` still holds its Kotlin copy,
+and the crate's UniFFI surface takes a whole library's pages in one call for the next step.
+See the [play queue library](play-queue/README.md) for its public surface.
 
 ## Design record
 

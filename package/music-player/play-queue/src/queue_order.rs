@@ -29,6 +29,21 @@
 /// ```
 use crate::scope::Scope;
 
+/// What:
+/// `place_in_scope` gives the place one history track holds in a scope,
+/// when it holds it.
+/// Why:
+/// collecting the played places with `.filter_map(place_in_scope)` has no closure,
+/// and no push loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeInScope = ([track, scope]) => scope.placeOf(track);
+/// ```
+fn place_in_scope(pair: (&usize, &Scope)) -> Option<usize> {
+    return pair.1.place_of(*pair.0);
+}
+
 /// The order of play:
 /// either a scope in its own order,
 /// perhaps with one track from outside it first,
@@ -257,13 +272,11 @@ impl PlayQueue {
         // ```ts
         // let played = [...new Set(history.slice(cycleStart).map((t) => scope.placeOf(t)).filter(isPlace))].sort();
         // ```
-        let mut played: Vec<usize> = Vec::new();
-        for track in &self.order.history[self.cycle_start..] {
-            // `if let Some(place)` keeps only the tracks the scope holds.
-            if let Some(place) = scope.place_of(*track) {
-                played.push(place);
-            }
-        }
+        let mut played: Vec<usize> = self.order.history[self.cycle_start..]
+            .iter()
+            .zip(std::iter::repeat(&scope))
+            .filter_map(place_in_scope)
+            .collect();
         played.sort_unstable();
         played.dedup();
         // What: `let mut starts_cycle = false;` records whether this draw begins a new cycle.

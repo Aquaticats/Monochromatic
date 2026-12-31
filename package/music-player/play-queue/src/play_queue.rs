@@ -110,6 +110,19 @@ pub struct PlayQueue {
     pending_rng_before: u64,
 }
 
+/// What:
+/// `order_slot_track` reads one slot of a play order.
+/// Why:
+/// collecting a window of slots with `.map(order_slot_track)` has no closure and no push loop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const orderSlotTrack = ([slot, queue]) => queue.order.at(slot);
+/// ```
+fn order_slot_track(pair: (usize, &PlayQueue)) -> usize {
+    return pair.1.order.at(pair.0);
+}
+
 /// Construction and the small state readers.
 ///
 /// In TS you'd write (pseudocode):
@@ -266,13 +279,10 @@ impl PlayQueue {
         // ```
         let from: usize = start.min(self.order.len());
         let to: usize = from.saturating_add(count).min(self.order.len());
-        let mut window: Vec<usize> = Vec::with_capacity(to - from);
-        let mut slot: usize = from;
-        while slot < to {
-            window.push(self.order.at(slot));
-            slot += 1;
-        }
-        return window;
+        return (from..to)
+            .zip(std::iter::repeat(self))
+            .map(order_slot_track)
+            .collect();
     }
 
     /// The displayed page's load-order scope,
@@ -608,6 +618,12 @@ impl PlayQueue {
 
 /// Lets `PlayQueue::default()` work and matches the seeded constructor.
 impl Default for PlayQueue {
+    /// Build an empty queue seeded from the clock.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// static default(): PlayQueue { return PlayQueue.new(); }
+    /// ```
     fn default() -> PlayQueue {
         return PlayQueue::new();
     }
@@ -621,6 +637,15 @@ mod queue_order;
 #[path = "queue_transport.rs"]
 mod queue_transport;
 
+/// What:
+/// `#[cfg(test)] #[path = "play_queue_tests.rs"] mod tests;` declares the test-only sidecar module.
+/// Why:
+/// the queue behavior tests live beside the module without enlarging it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // play_queue.unit.test.ts
+/// ```
 #[cfg(test)]
 #[path = "play_queue_tests.rs"]
 mod tests;

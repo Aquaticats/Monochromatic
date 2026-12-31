@@ -243,8 +243,9 @@ impl PlayQueue {
     /// without moving the cursor.
     ///  In the shuffle modes,
     /// when the history has no forward entry,
-    /// the random pick is appended to the history now (the cursor stays),
-    /// so the later `advance` steps onto exactly this pick.
+    /// the random pick is drawn and kept pending outside the history (the cursor stays),
+    /// so the later `advance` steps onto exactly this pick
+    /// and reading ahead does not grow the published order.
     /// Why:
     ///       The player opens the next track a moment before the current one ends so the two play without a gap,
     ///  but the queue must keep pointing at the track that is still audible until then.
@@ -254,7 +255,7 @@ impl PlayQueue {
     /// peekNext(natural: boolean): number | null {
     ///   if (this.pos === null) return null;
     ///   if (natural && this.repeatTrack) return this.order[this.pos];
-    ///   if (this.shuffle) { if (this.pos + 1 >= this.order.length) this.order.push(this.pickNextShuffle(this.order[this.pos])); return this.order[this.pos + 1]; }
+    ///   if (this.shuffle) { if (this.pos + 1 >= this.order.length) return this.prefetchNextShuffle(this.order[this.pos]); return this.order[this.pos + 1]; }
     ///   if (this.sequentialStart > 0 && this.pos < this.sequentialStart) return this.order[this.sequentialStart];
     ///   return this.order[this.pos + 1 < this.order.length ? this.pos + 1 : this.sequentialStart];
     /// }

@@ -34,6 +34,33 @@ use std::ops::Range;
 /// ```
 use std::sync::Arc;
 
+/// What:
+/// `run_start` gives the first position of one stretch.
+/// Why:
+/// a page index records where each stretch starts,
+/// through `map(run_start)` without a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runStart = ([range]) => range.start;
+/// ```
+fn run_start(run: &(Range<usize>, usize)) -> usize {
+    return run.0.start;
+}
+
+/// What:
+/// `place_at` gives the position held at one place of a scope.
+/// Why:
+/// reading every position pairs the places with the scope and calls this named function.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const placeAt = ([at, scope]) => scope.at(at);
+/// ```
+fn place_at(pair: (usize, &Scope)) -> usize {
+    return pair.1.at(pair.0);
+}
+
 /// How many of `runs` (each a stretch and the number of places before it) have at most `at` places before them.
 /// `&[..]` borrows the array;
 /// the search halves it,
@@ -207,18 +234,7 @@ impl Scope {
         // ```ts
         // const starts: number[] = [];
         // ```
-        let mut starts: Vec<usize> = Vec::with_capacity(self.runs.len());
-        for (range, _before) in self.runs.iter() {
-            // What: `starts.push(range.start)` records where this stretch begins.
-            // Why:  a page lookup searches these starts by position.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // starts.push(range.start);
-            // ```
-            starts.push(range.start);
-        }
-        return starts;
+        return self.runs.iter().map(run_start).collect();
     }
 
     /// Every position in order.
@@ -230,18 +246,10 @@ impl Scope {
         // ```ts
         // return Array.from({ length: this.len }, (_, at) => this.at(at));
         // ```
-        let mut positions: Vec<usize> = Vec::with_capacity(self.len);
-        for at in 0..self.len {
-            // What: `positions.push(self.at(at))` adds the position held at place `at`.
-            // Why:  the result lists the scope in walk order.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // positions.push(this.at(at));
-            // ```
-            positions.push(self.at(at));
-        }
-        return positions;
+        return (0..self.len)
+            .zip(std::iter::repeat(self))
+            .map(place_at)
+            .collect();
     }
 
     /// Whether two scopes hold the same positions in the same order.
