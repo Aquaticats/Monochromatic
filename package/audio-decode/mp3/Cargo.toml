@@ -1,0 +1,35 @@
+[package]
+name = "monochromatic-audio-decode-mp3"
+version = "0.1.0"
+authors = ["Aquaticat"]
+edition = "2024"
+license = "Apache-2.0 AND MIT AND LGPL-2.1-or-later AND LGPL-3.0-or-later"
+publish = false
+readme = "README.md"
+description = "MPEG audio frame decoder adapted from rusty_mp3 1.9.0 with a factored ARM synthesis transform."
+
+[lib]
+name = "monochromatic_audio_decode_mp3"
+path = "src/lib.rs"
+
+[features]
+default = []
+profile = []
+env-tuning = []
+
+# Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }
+
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]

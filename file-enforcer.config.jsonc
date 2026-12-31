@@ -100,6 +100,17 @@
       ],
       "blocks": [],
     },
+    // The MP3 decoder began with rusty_mp3 1.9.0 under Apache-2.0, MIT and LGPL-2.1-or-later, and the 32-point cosine
+    // transform adapts FFmpeg under LGPL-2.1-or-later; our changes are under LGPL-3.0-or-later.
+    {
+      "kind": "toml-keys",
+      "id": "cargo-license-of-the-adapted-mp3-decoder",
+      "manifests": ["package/audio-decode/mp3/Cargo.toml"],
+      "edits": [
+        { "guard": ["package", "license"], "path": ["package", "license"], "value": "Apache-2.0 AND MIT AND LGPL-2.1-or-later AND LGPL-3.0-or-later" },
+      ],
+      "blocks": [],
+    },
     // Crates that carry Dylint suppression attributes declare the dylint_lib cfg name.
     {
       "kind": "toml-keys",
@@ -340,8 +351,6 @@
       "manifests": [
         "package/{[!g]*,g,g[!a]*,ga,ga[!m]*,gam,gam[!e]*,game?*}/*/Cargo.toml",
         "package/{[!g]*,g,g[!a]*,ga,ga[!m]*,gam,gam[!e]*,game?*}/*/*/Cargo.toml",
-        // Resolve the local MP3 decoder by its imported path.
-        "package/audio-decode/core-rust/src/vendor/rusty-mp3-decoder/Cargo.toml",
       ],
     },
     // package.json metadata, owned from where each file sits: the repository object and the homepage link both

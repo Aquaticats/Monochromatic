@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "rusty-mp3-decoder"
-version = "1.9.0"
+name = "monochromatic-audio-decode-mp3"
+version = "0.1.0"
