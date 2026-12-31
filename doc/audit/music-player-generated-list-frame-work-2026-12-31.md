@@ -342,6 +342,9 @@ The fixed APK's two lists were also opened and switched once on the emulator bef
 
 ## What still differs
 
+The follow-up audit that takes each remaining difference away in turn is
+[which difference costs how much][diff-cost].
+
 - The fixed generated list is still about twice the handwritten p95 on this emulator
   (33 ms median against 17 ms for the handwritten control) and allocates more per row-changing step
   (321,464 bytes median against 225,120).
@@ -387,3 +390,4 @@ and any change to the trial branch or the player's shipping code.
 [emulator-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/emulator-fling-rounds.csv
 [ratio-evidence]: music-player-generated-list-frame-work-2026-12-31-evidence/emulator-fling-ratios.csv
 [new-form]: the-new-song-list-form-is-as-fast-as-the-handwritten-one-2026-12-31.md
+[diff-cost]: music-player-generated-list-which-difference-costs-how-much-2026-12-31.md
