@@ -2,7 +2,7 @@
 //! The unit tests of the switch's parts that need no installed tool:
 //! the UTC moment's spelling,
 //! the switch record's JSON,
-//! the check of a program file
+//! the build folder's name
 //! and what the build's `--version` answer becomes.
 //! Why:
 //! Each part has a wrong answer a fixture would hide,
@@ -16,10 +16,9 @@ use super::super::runner::{
     Runner,
     TheEndOfAProgram,
 };
-use super::a_program_this_machine_can_start::a_program_this_machine_can_start;
 use super::the_build_copy::{
     BuildUseRecord,
-    compact_stamp,
+    build_folder_name,
     format_utc_timestamp,
     parse_record,
     render_record,
@@ -31,6 +30,22 @@ use super::the_program_switch::BuildRun;
 struct AStandInRunner {
     stdout: String,
     stderr: String,
+    code: i32,
+    end: TheEndOfAProgram,
+}
+
+impl AStandInRunner {
+    fn answering(
+        stdout: &str,
+        stderr: &str,
+    ) -> AStandInRunner {
+        return AStandInRunner {
+            stdout: stdout.to_string(),
+            stderr: stderr.to_string(),
+            code: 0,
+            end: TheEndOfAProgram::EndedOnItsOwn,
+        };
+    }
 }
 
 impl Runner for AStandInRunner {
@@ -41,8 +56,8 @@ impl Runner for AStandInRunner {
         return RunOutcome {
             stdout: self.stdout.clone(),
             stderr: self.stderr.clone(),
-            code: 0,
-            end: TheEndOfAProgram::EndedOnItsOwn,
+            code: self.code,
+            end: self.end,
         };
     }
 }
@@ -54,8 +69,12 @@ fn the_epoch_and_one_billion_seconds_name_the_utc_moment_to_the_second() {
 }
 
 #[test]
-fn the_compact_stamp_keeps_letters_and_digits_alone() {
-    assert_eq!(compact_stamp("2026-12-31T19:45:12Z"), "20261231T194512Z");
+fn a_build_folder_names_the_program_version_seconds_and_process_id() {
+    let name: String = build_folder_name("demo-tool", "1.0.0", 1_000_000_000);
+    assert_eq!(
+        name,
+        format!("demo-tool-1.0.0-built-1000000000-{}", std::process::id())
+    );
 }
 
 #[test]
@@ -65,7 +84,7 @@ fn a_record_round_trips_through_its_json() {
         version: String::from("1.0.0"),
         program: String::from("demo-tool"),
         released_target: String::from("inner/demo-tool"),
-        build_folder: String::from("demo-tool-1.0.0-from-main-20261231T194512Z-7"),
+        build_folder: String::from("demo-tool-1.0.0-built-1798746312-7"),
         switched_at: String::from("2026-12-31T19:45:12Z"),
         self_description: String::from("demo-tool 9.9.9 build"),
     };
@@ -76,95 +95,64 @@ fn a_record_round_trips_through_its_json() {
 }
 
 #[test]
-fn a_script_with_an_interpreter_and_a_compiled_program_for_this_machine_are_accepted() {
-    let directory = crate::test_scratch::scratch();
-    let script = directory.path().join("a-script");
-    std::fs::write(&script, b"#!/bin/sh\necho ok\n").expect("write script");
-    assert_eq!(a_program_this_machine_can_start(&script), Ok(()));
-    let text = directory.path().join("notes.txt");
-    std::fs::write(&text, b"just words\n").expect("write text");
-    assert!(a_program_this_machine_can_start(&text).is_err());
-    let missing = directory.path().join("missing-interpreter");
-    std::fs::write(&missing, b"#!/nonexistent/interpreter\n").expect("write script");
-    assert!(a_program_this_machine_can_start(&missing).is_err());
-    assert!(a_program_this_machine_can_start(directory.path()).is_err());
-}
-
-#[cfg(target_os = "linux")]
-fn an_elf_for_machine(machine: u16) -> Vec<u8> {
-    let mut bytes: Vec<u8> = vec![0; 64];
-    bytes[..4].copy_from_slice(b"\x7fELF");
-    bytes[4] = 2;
-    bytes[5] = 1;
-    bytes[18..20].copy_from_slice(&machine.to_le_bytes());
-    return bytes;
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn an_elf_program_for_another_processor_and_a_32_bit_one_are_refused() {
-    let directory = crate::test_scratch::scratch();
-    let current: u16 = [
-        (62u16, cfg!(target_arch = "x86_64")),
-        (183u16, cfg!(target_arch = "aarch64")),
-    ]
-    .iter()
-    .find(|(_, chosen)| return *chosen)
-    .map(|(machine, _)| return *machine)
-    .unwrap_or(0);
-    let good = directory.path().join("good");
-    std::fs::write(&good, an_elf_for_machine(current)).expect("write good ELF");
-    if current != 0 {
-        assert_eq!(a_program_this_machine_can_start(&good), Ok(()));
-    }
-    let other: u16 = if current == 62 { 183 } else { 62 };
-    let wrong = directory.path().join("wrong");
-    std::fs::write(&wrong, an_elf_for_machine(other)).expect("write wrong ELF");
-    if current != 0 {
-        assert!(a_program_this_machine_can_start(&wrong).is_err());
-    }
-    let mut narrow: Vec<u8> = an_elf_for_machine(current);
-    narrow[4] = 1;
-    let short = directory.path().join("short");
-    std::fs::write(&short, narrow).expect("write 32-bit ELF");
-    assert!(a_program_this_machine_can_start(&short).is_err());
-}
-
-#[cfg(not(target_os = "macos"))]
-#[test]
-fn a_macho_program_is_refused_where_macos_is_not_this_system() {
-    let directory = crate::test_scratch::scratch();
-    let macho = directory.path().join("a-macho");
-    std::fs::write(&macho, [0xcf, 0xfa, 0xed, 0xfe, 0, 0, 0, 0]).expect("write Mach-O");
-    assert!(a_program_this_machine_can_start(&macho).is_err());
-}
-
-#[test]
 fn what_the_build_says_joins_both_streams_and_names_a_silent_build_as_empty() {
     let directory = crate::test_scratch::scratch();
     let program: PathBuf = directory.path().join("a-program");
     std::fs::write(&program, b"#!/bin/sh\n").expect("write program");
-    let stdout_only = AStandInRunner {
-        stdout: String::from("demo-tool 9.9.9 build\n"),
-        stderr: String::new(),
-    };
+    let stdout_only = AStandInRunner::answering("demo-tool 9.9.9 build\n", "");
     assert_eq!(
         what_the_build_says_about_itself(&stdout_only, &program),
-        "demo-tool 9.9.9 build"
+        Ok(String::from("demo-tool 9.9.9 build"))
     );
-    let both = AStandInRunner {
-        stdout: String::from("git version 2.98.0\n"),
-        stderr: String::from("monochromatic-git-policy-cli 0.6.1, shadowing git\n"),
-    };
+    let both = AStandInRunner::answering(
+        "git version 2.98.0\n",
+        "monochromatic-git-policy-cli 0.6.1, shadowing git\n",
+    );
     assert_eq!(
         what_the_build_says_about_itself(&both, &program),
-        "git version 2.98.0; monochromatic-git-policy-cli 0.6.1, shadowing git"
+        Ok(String::from(
+            "git version 2.98.0; monochromatic-git-policy-cli 0.6.1, shadowing git"
+        ))
     );
-    let silent = AStandInRunner {
+    let silent = AStandInRunner::answering("", "\n\n");
+    assert_eq!(
+        what_the_build_says_about_itself(&silent, &program),
+        Ok(String::new())
+    );
+}
+
+#[test]
+fn a_build_the_system_cannot_start_refuses_with_the_systems_own_words() {
+    let directory = crate::test_scratch::scratch();
+    let program: PathBuf = directory.path().join("a-program");
+    let cannot_start = AStandInRunner {
         stdout: String::new(),
-        stderr: String::from("\n\n"),
+        stderr: String::from("cannot start the-program: Exec format error (os error 8)"),
+        code: 1,
+        end: TheEndOfAProgram::CouldNotStart,
     };
-    assert_eq!(what_the_build_says_about_itself(&silent, &program), "");
+    assert_eq!(
+        what_the_build_says_about_itself(&cannot_start, &program),
+        Err(String::from(
+            "cannot start the-program: Exec format error (os error 8)"
+        ))
+    );
+}
+
+#[test]
+fn a_build_that_starts_and_ends_nonzero_is_a_build_that_starts() {
+    let directory = crate::test_scratch::scratch();
+    let program: PathBuf = directory.path().join("a-program");
+    let exits_nonzero = AStandInRunner {
+        stdout: String::new(),
+        stderr: String::from("demo-tool 9.9.9 build"),
+        code: 2,
+        end: TheEndOfAProgram::EndedOnItsOwn,
+    };
+    assert_eq!(
+        what_the_build_says_about_itself(&exits_nonzero, &program),
+        Ok(String::from("demo-tool 9.9.9 build"))
+    );
 }
 
 #[test]

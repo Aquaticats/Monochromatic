@@ -10,22 +10,19 @@
 //! the lock file changes not at all and the way back is the same step.
 //! The work is one file per part,
 //! named for what it holds:
-//! what program this machine can start (`a_program_this_machine_can_start`),
 //! the installed program a switch acts on (`the_installed_program`),
 //! the copy in chromapm's own folder and its record (`the_build_copy`),
 //! and the switch and its undo (`the_program_switch`).
+//! The system itself decides whether the copy can start when it answers `--version`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // use-program.ts
-//! export * from './use_program/a_program_this_machine_can_start.ts';
 //! export * from './use_program/the_installed_program.ts';
 //! export * from './use_program/the_build_copy.ts';
 //! export * from './use_program/the_program_switch.ts';
 //! ```
 
-/// The check that a file is a program this machine can start.
-mod a_program_this_machine_can_start;
 /// The copy in chromapm's own folder and the record of one switch.
 mod the_build_copy;
 /// The installed program of a tool that a switch acts on.
@@ -41,6 +38,15 @@ pub use self::the_program_switch::{
     use_the_released_program,
     what_a_tool_runs_from,
 };
+
+/// Records the released program target the install placed for a tool's program.
+pub(crate) fn record_the_released_program(
+    version_dir: &std::path::Path,
+    program: &str,
+    target: &std::path::Path,
+) -> Result<(), super::error::ToolchainError> {
+    return self::the_build_copy::write_released_program_record(version_dir, program, target);
+}
 
 /// The unit tests of the switch's parts.
 #[cfg(test)]

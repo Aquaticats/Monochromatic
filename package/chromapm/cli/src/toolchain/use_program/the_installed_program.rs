@@ -40,6 +40,8 @@ use super::super::published_archive::is_published_archive;
 use super::super::scope::Scope;
 /// Imports the builder of the command a remedy prints.
 use super::super::the_command_a_remedy_prints::the_command;
+/// Imports the read of the install's released program record.
+use super::the_build_copy::the_recorded_released_target;
 
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -52,7 +54,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type InstalledProgram = { version: string; program: string; programLink: string };
+/// type InstalledProgram = { version: string; program: string; programLink: string; releasedTarget: string };
 /// ```
 pub(super) struct InstalledProgram {
     /// The version of the winning copy across both toolchain roots.
@@ -63,6 +65,8 @@ pub(super) struct InstalledProgram {
     pub(super) version_dir: PathBuf,
     /// The program link inside the version directory.
     pub(super) program_link: PathBuf,
+    /// The relative target the install recorded for the released program.
+    pub(super) released_target: PathBuf,
 }
 
 /// What:
@@ -118,11 +122,19 @@ pub(super) fn an_installed_program(
             shown_in_a_sentence(&version_dir)
         )));
     }
+    let Some(released_target) = the_recorded_released_target(&version_dir, program) else {
+        return Err(ToolchainError::failure(format!(
+            "use: {tool_id} {} has no install record of the released {program} to return to; restore the \
+             released {program} link first, or reinstall that version",
+            winner.version
+        )));
+    };
     return Ok(InstalledProgram {
         version: winner.version,
         program: program.clone(),
         version_dir,
         program_link,
+        released_target,
     });
 }
 

@@ -53,12 +53,9 @@ use super::super::util::write_atomically;
 
 /// Imports the winning copy across both toolchain roots.
 use super::super::across_roots::winning_copy;
-/// Imports the check of the program file.
-use super::a_program_this_machine_can_start::a_program_this_machine_can_start;
 /// Imports what this module uses from the build copy and its record.
 use super::the_build_copy::{
     BuildUseRecord,
-    compact_stamp,
     copy_the_program,
     format_utc_timestamp,
     read_record,
@@ -119,8 +116,10 @@ impl BuildRun {
 /// Switches the program link of `tool_id` to a copy of `given` inside the tool's version folder and answers the one
 /// line the command prints.
 /// Why:
-/// The checks run before any write,
-/// the copy and its record are written before the link moves,
+/// The copy is started with `--version` before the link moves,
+/// so the system itself decides whether it can start,
+/// a copy the system refuses is removed with its folder,
+/// the record is written before the link moves,
 /// and the link moves in the shared atomic symlink as a relative path into the build folder,
 /// so a kill at any instruction leaves the released program or the build program.
 ///
@@ -135,42 +134,30 @@ pub fn use_a_build_program(
     given: &Path,
 ) -> Result<String, ToolchainError> {
     let target = an_installed_program(scope, tool_id)?;
-    if let Err(reason) = a_program_this_machine_can_start(given) {
-        return Err(ToolchainError::failure(format!(
-            "use: {} is not a program this machine can start: {reason}",
-            shown_in_a_sentence(given)
-        )));
-    }
     let record: PathBuf = record_path(&target.version_dir, &target.program);
-    let existing: Option<BuildUseRecord> = read_record(&record);
-    let released_target: PathBuf = match existing {
-        Some(existing_record) if !existing_record.released_target.is_empty() => {
-            PathBuf::from(&existing_record.released_target)
-        }
-        _ => match fs::read_link(&target.program_link) {
-            Ok(found) => found,
-            Err(error) => {
-                return Err(ToolchainError::failure(format!(
-                    "use: cannot read the released link {}: {error}",
-                    shown_in_a_sentence(&target.program_link)
-                )));
-            }
-        },
-    };
+    let released_target: PathBuf = target.released_target.clone();
     let seconds: u64 = match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(duration) => duration.as_secs(),
         Err(_) => 0,
     };
     let switched_at: String = format_utc_timestamp(seconds);
-    let stamp: String = compact_stamp(&switched_at);
     let (build_folder, build_path): (String, PathBuf) = copy_the_program(
         &target.version_dir,
         &target.program,
         &target.version,
         given,
-        &stamp,
+        seconds,
     )?;
-    let self_description: String = what_the_build_says_about_itself(runner, &build_path);
+    let self_description: String = match what_the_build_says_about_itself(runner, &build_path) {
+        Ok(described) => described,
+        Err(reason) => {
+            let _ = fs::remove_dir_all(target.version_dir.join(&build_folder));
+            return Err(ToolchainError::failure(format!(
+                "use: {} is not a program this machine can start: {reason}",
+                shown_in_a_sentence(given)
+            )));
+        }
+    };
     let written: BuildUseRecord = BuildUseRecord {
         tool: tool_id.to_string(),
         version: target.version.clone(),
@@ -226,15 +213,22 @@ pub fn use_the_released_program(
         }
         None => None,
     };
-    let Some(found) = active else {
+    let Some(_found) = active else {
         let _ = fs::remove_file(&record);
+        let released_path: PathBuf = target.version_dir.join(&target.released_target);
+        if link_points_at_build(&target.program_link, &released_path) {
+            return Ok(format!(
+                "use: {tool_id} {} already runs the released {}",
+                target.version, target.program
+            ));
+        }
+        atomic_symlink(&target.program_link, &target.released_target)?;
         return Ok(format!(
-            "use: {tool_id} {} already runs the released {}",
+            "use: {tool_id} {} runs the released {}",
             target.version, target.program
         ));
     };
-    let released_target: PathBuf = PathBuf::from(&found.released_target);
-    atomic_symlink(&target.program_link, &released_target)?;
+    atomic_symlink(&target.program_link, &target.released_target)?;
     let _ = fs::remove_file(&record);
     return Ok(format!(
         "use: {tool_id} {} runs the released {}",

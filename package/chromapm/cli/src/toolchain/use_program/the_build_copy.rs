@@ -7,7 +7,7 @@
 //! The machine's rule for the Git wrapper allows a program only inside the tool's own version folder,
 //! under a folder whose name starts with the program's name,
 //! and names it from the version folder's program link by a relative path:
-//! the version folder's program link points at `<program>-<version>-from-main-<moment>-<process id>/<program>`.
+//! the version folder's program link points at `<program>-<version>-built-<seconds>-<process id>/<program>`.
 //! The copy must also live there rather than in a scratch folder,
 //! because a cleared scratch folder must not take the running program away,
 //! a later `chromapm install` of the same version leaves the complete version folder as it is,
@@ -25,10 +25,10 @@
 //! // the-build-copy.ts
 //! export type BuildUseRecord = { tool: string; version: string; program: string; releasedTarget: string; buildFolder: string; switchedAt: string; selfDescription: string };
 //! export function formatUtcTimestamp(seconds: number): string
-//! export function compactStamp(timestamp: string): string
 //! export function recordPath(versionDir: string, program: string): string
-//! export function copyTheProgram(versionDir: string, program: string, version: string, source: string, stamp: string): [string, string]
-//! export function whatTheBuildSaysAboutItself(runner: Runner, build: string): string
+//! export function releasedRecordPath(versionDir: string, program: string): string
+//! export function copyTheProgram(versionDir: string, program: string, version: string, source: string, seconds: number): [string, string]
+//! export function whatTheBuildSaysAboutItself(runner: Runner, build: string): string | undefined
 //! export function renderRecord(record: BuildUseRecord): string
 //! export function parseRecord(text: string): BuildUseRecord | undefined
 //! export function readRecord(path: string): BuildUseRecord | undefined
@@ -52,12 +52,16 @@ use serde_json::{
 use super::super::error::ToolchainError;
 /// Imports the marking of a program executable.
 use super::super::install_support::make_executable;
+/// Imports the layout check of an executable regular file.
+use super::super::layout::is_executable;
 /// Imports what this module uses from `super::super::runner`.
 use super::super::runner::{
     RunOutcome,
     RunRequest,
     Runner,
 };
+/// Imports the atomic write the released record uses.
+use super::super::util::write_atomically;
 
 /// Imports the rule a path inside a printed sentence obeys.
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
@@ -66,14 +70,13 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 const RECORD_FILE_PREFIX: &str = ".chromapm-use-";
 /// The suffix of the switch record's file name inside the version folder.
 const RECORD_SUFFIX: &str = ".json";
-/// The words in a build folder's name between the version and the moment.
-const FROM_MAIN_MARKER: &str = "from-main";
-/// The seconds in one day.
-const SECONDS_IN_A_DAY: u64 = 86_400;
-/// The seconds in one hour.
-const SECONDS_IN_AN_HOUR: u64 = 3_600;
-/// The seconds in one minute.
-const SECONDS_IN_A_MINUTE: u64 = 60;
+/// The words in a build folder's name between the version and the seconds.
+const BUILT_MARKER: &str = "built";
+/// The prefix of the install's record of the released program target.
+const RELEASED_RECORD_PREFIX: &str = ".chromapm-released-";
+/// The format the switch moment writes:
+/// the date and time to the second in UTC with `Z`.
+const UTC_SECOND_FORMAT: &str = "%Y-%m-%dT%H:%M:%SZ";
 
 /// What:
 /// The record of one switch,
@@ -121,6 +124,78 @@ pub(super) fn record_path(
     program: &str,
 ) -> PathBuf {
     return version_dir.join(format!("{RECORD_FILE_PREFIX}{program}{RECORD_SUFFIX}"));
+}
+
+/// What:
+/// The install's record of the released program target for `program` in `version_dir`.
+/// Why:
+/// The install writes the target it placed before any switch can happen,
+/// so a link a person placed by hand is never mistaken for the released program.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function releasedRecordPath(versionDir: string, program: string): string
+/// ```
+pub(super) fn released_record_path(
+    version_dir: &Path,
+    program: &str,
+) -> PathBuf {
+    return version_dir.join(format!("{RELEASED_RECORD_PREFIX}{program}"));
+}
+
+/// What:
+/// Writes the relative target `target` that the install placed for `program`.
+/// Why:
+/// `chromapm use` and `--released` read the released program from this record,
+/// not from a link a hand may have moved.
+///
+pub(super) fn write_released_program_record(
+    version_dir: &Path,
+    program: &str,
+    target: &Path,
+) -> Result<(), ToolchainError> {
+    let Some(text) = target.to_str() else {
+        return Err(ToolchainError::failure(format!(
+            "cannot record the released program of {program} in {}: its target is not text",
+            shown_in_a_sentence(version_dir)
+        )));
+    };
+    if text.contains('\n') || text.is_empty() {
+        return Err(ToolchainError::failure(format!(
+            "cannot record the released program of {program} in {}: its target is empty or holds a line end",
+            shown_in_a_sentence(version_dir)
+        )));
+    }
+    let path: PathBuf = released_record_path(version_dir, program);
+    return write_atomically(&path, format!("{text}\n").as_bytes());
+}
+
+/// What:
+/// The relative target the install recorded for `program`,
+/// when the file it names is still executable.
+/// Why:
+/// A record without that file cannot name the released program,
+/// so `use` refuses with one line instead of pointing a link nowhere.
+///
+pub(super) fn the_recorded_released_target(
+    version_dir: &Path,
+    program: &str,
+) -> Option<PathBuf> {
+    let text: String = fs::read_to_string(released_record_path(version_dir, program)).ok()?;
+    let written: &str = text.trim_end_matches(['\r', '\n']);
+    if written.is_empty() || written.contains(['\r', '\n']) {
+        return None;
+    }
+    let recorded: PathBuf = PathBuf::from(written);
+    let full_path: PathBuf = if recorded.is_absolute() {
+        recorded.clone()
+    } else {
+        version_dir.join(&recorded)
+    };
+    if !is_executable(&full_path) {
+        return None;
+    }
+    return Some(recorded);
 }
 
 /// What:
@@ -201,96 +276,43 @@ pub(super) fn read_record(path: &Path) -> Option<BuildUseRecord> {
 /// The UTC moment `seconds` after the Unix epoch as `YYYY-MM-DDTHH:MM:SSZ`.
 /// Why:
 /// The record and `list` name the moment with the ISO 8601 form the repository's records use,
-/// computed without a date library.
+/// formatted by the published `jiff` crate the repository chose for timestamps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function formatUtcTimestamp(seconds: number): string
 /// ```
 pub(super) fn format_utc_timestamp(seconds: u64) -> String {
-    let days: i64 = (seconds / SECONDS_IN_A_DAY) as i64;
-    let time_of_day: u64 = seconds % SECONDS_IN_A_DAY;
-    let (year, month, day) = civil_date_from_days(days);
-    let hour: u64 = time_of_day / SECONDS_IN_AN_HOUR;
-    let minute: u64 = (time_of_day % SECONDS_IN_AN_HOUR) / SECONDS_IN_A_MINUTE;
-    let second: u64 = time_of_day % SECONDS_IN_A_MINUTE;
-    return format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z");
-}
-
-/// What:
-/// The year,
-/// month and day of the day count since 1970-01-01,
-/// by Howard Hinnant's civil-from-days algorithm.
-/// Why:
-/// The crate has no date library,
-/// and the algorithm is a handful of arithmetic steps that cover every day the clock reports.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function civilDateFromDays(days: number): [number, number, number]
-/// ```
-fn civil_date_from_days(days: i64) -> (i64, u32, u32) {
-    let shifted: i64 = days + 719_468;
-    let era: i64 = if shifted >= 0 {
-        shifted
+    let second: i64 = if seconds > i64::MAX as u64 {
+        i64::MAX
     } else {
-        shifted - 146_096
-    } / 146_097;
-    let day_of_era: i64 = shifted - era * 146_097;
-    let year_of_era: i64 =
-        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
-    let year: i64 = year_of_era + era * 400;
-    let day_of_year: i64 = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
-    let month_position: i64 = (5 * day_of_year + 2) / 153;
-    let day: i64 = day_of_year - (153 * month_position + 2) / 5 + 1;
-    let month: i64 = if month_position < 10 {
-        month_position + 3
-    } else {
-        month_position - 9
+        seconds as i64
     };
-    let civil_year: i64 = if month <= 2 { year + 1 } else { year };
-    return (civil_year, month as u32, day as u32);
-}
-
-/// What:
-/// `timestamp` as a file name:
-/// letters and digits alone.
-/// Why:
-/// A colon in a file name is refused on some file systems the toolchain roots live on.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function compactStamp(timestamp: string): string
-/// ```
-pub(super) fn compact_stamp(timestamp: &str) -> String {
-    let mut compact: String = String::new();
-    for character in timestamp.chars() {
-        if character.is_ascii_alphanumeric() {
-            compact.push(character);
-        }
-    }
-    return compact;
+    let stamp: jiff::Timestamp =
+        jiff::Timestamp::from_second(second).unwrap_or(jiff::Timestamp::MAX);
+    return stamp.strftime(UTC_SECOND_FORMAT).to_string();
 }
 
 /// What:
 /// The build folder's name inside a version directory:
-/// `<program>-<version>-from-main-<moment>-<process id>`.
+/// `<program>-<version>-built-<seconds>-<process id>`.
 /// Why:
 /// The machine's rule for the Git wrapper allows only a folder whose name starts with the program's name
 /// inside the tool's own version folder,
+/// the seconds are the moment the available clock names,
 /// and the process id keeps two switches in one second from writing into one folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function buildFolderName(program: string, version: string, stamp: string): string
+/// export function buildFolderName(program: string, version: string, seconds: number): string
 /// ```
 pub(super) fn build_folder_name(
     program: &str,
     version: &str,
-    stamp: &str,
+    seconds: u64,
 ) -> String {
     return format!(
-        "{program}-{version}-{FROM_MAIN_MARKER}-{stamp}-{}",
+        "{program}-{version}-{BUILT_MARKER}-{seconds}-{}",
         std::process::id()
     );
 }
@@ -306,16 +328,16 @@ pub(super) fn build_folder_name(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function copyTheProgram(versionDir: string, program: string, version: string, source: string, stamp: string): [string, string]
+/// export function copyTheProgram(versionDir: string, program: string, version: string, source: string, seconds: number): [string, string]
 /// ```
 pub(super) fn copy_the_program(
     version_dir: &Path,
     program: &str,
     version: &str,
     source: &Path,
-    stamp: &str,
+    seconds: u64,
 ) -> Result<(String, PathBuf), ToolchainError> {
-    let folder_name: String = build_folder_name(program, version, stamp);
+    let folder_name: String = build_folder_name(program, version, seconds);
     let folder: PathBuf = version_dir.join(&folder_name);
     if let Err(error) = fs::create_dir_all(&folder) {
         return Err(ToolchainError::failure(format!(
@@ -359,22 +381,25 @@ pub(super) fn copy_the_program(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function whatTheBuildSaysAboutItself(runner: Runner, build: string): string
+/// export function whatTheBuildSaysAboutItself(runner: Runner, build: string): string | undefined
 /// ```
 pub(super) fn what_the_build_says_about_itself(
     runner: &dyn Runner,
     build: &Path,
-) -> String {
+) -> Result<String, String> {
     let command: String = build.to_string_lossy().to_string();
     let outcome: RunOutcome = runner.run(&RunRequest::new(&command, &["--version"]));
+    if outcome.could_not_start() {
+        return Err(outcome.failure_text());
+    }
     let from_stdout: Option<&str> = first_nonempty_line(&outcome.stdout);
     let from_stderr: Option<&str> = first_nonempty_line(&outcome.stderr);
-    return match (from_stdout, from_stderr) {
+    return Ok(match (from_stdout, from_stderr) {
         (Some(out), Some(error)) if out != error => format!("{out}; {error}"),
         (Some(out), _) => out.to_string(),
         (None, Some(error)) => error.to_string(),
         (None, None) => String::new(),
-    };
+    });
 }
 
 /// What:

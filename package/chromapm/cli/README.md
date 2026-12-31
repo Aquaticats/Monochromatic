@@ -1769,13 +1769,18 @@ llama-cpu-cli \
 - `chromapm use <tool> --program <file> [--global]` and `chromapm use <tool> --released [--global]`:
   switches the program link of a tool this repository publishes as a release archive
   between the released program and a copy of a program built from the checkout.
-  `--program` checks that the file is a program this machine can start,
-  copies it into `<version folder>/<program>-<version>-from-main-<UTC moment>-<process id>/<program>`,
-  asks the copy `--version`,
-  writes a record of the released link target,
+  `--program` copies the file into `<version folder>/<program>-<version>-built-<seconds>-<process id>/<program>`
+  and starts the copy with `--version`:
+  when the system refuses to start it,
+  the copy folder is removed and the command answers one line with the system's own words,
+  while a copy that starts and ends with a status other than 0 is a program that starts.
+  The install records the relative target it placed in `<version folder>/.chromapm-released-<program>`;
+  the command takes the released program from that record and refuses in one line when it is absent,
+  so a link a person pointed at a build by hand is never recorded as the released program.
+  The command writes a record of the released target,
   the UTC moment and the build's own lines,
   and then replaces the version folder's program link with one atomic rename to a relative path into that folder.
-  `--released` replaces the link with the released target the record names in the same atomic rename,
+  `--released` replaces the link with the released target the install record names in the same atomic rename,
   and answers one line and changes nothing when the tool already runs the released program.
   The lock file is never written,
   the released program file is neither changed nor deleted,
@@ -3208,27 +3213,6 @@ whichever route installed them.
   The owner answered "Delete flat downloads (Recommended)"
   at `doc/decision/chromapm-and-cargo-shadow-owner-answers-2026-11-15.md`,
   lines 49 and 50.
-- `chromapm use <tool> --program <file>` lets one program of a released tool run from a build of the checkout:
-  the file is checked to be a program this machine can start,
-  copied into `<version folder>/<program>-<version>-from-main-<UTC moment>-<process id>/<program>`,
-  and the version folder's program link is replaced by one atomic rename that points at the copy by a relative path.
-  That folder is the only place the machine's rule for the Git wrapper allows the program it runs,
-  a later `chromapm install` of the same version leaves the complete version folder as it is,
-  and removing an old version removes the build copy with it.
-  The lock file is not written,
-  the released program file is neither changed nor deleted,
-  and a kill at any moment leaves either the released program or the build program.
-  The switch record beside the copy names the released link's target,
-  the UTC date of the switch and what the build prints for `--version`,
-  and `list` names the tool as running a build with that date and text while the link points at the copy.
-  `chromapm use <tool> --released` replaces the link with the target the record names in the same atomic rename.
-  A tool with several programs,
-  a tool the lock does not name,
-  and a file that is no program for this machine,
-  each answers one line and changes nothing.
-  The program a person runs reaches the build through the same `current/<program>` link and launcher record as the
-  released program,
-  so a start adds no file access.
 - `<toolchain root>/cargo/<crate>/current` (for a release archive,
   `<toolchain root>/<tool id>/current`) is a link to the newest finished version.
   Every tree's exposed link goes through it,

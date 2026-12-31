@@ -1033,7 +1033,8 @@ fn a_release_archive_install_records_the_released_program_it_placed() {
     assert_eq!(first.installed, vec![ID.to_string()], "{first:?}");
     let version_dir: PathBuf = the_version_directory(&rig, "0.2.0");
     let record: PathBuf = version_dir.join(format!(".chromapm-released-{BIN}"));
-    let recorded: String = fs::read_to_string(&record).expect("the install records its released program");
+    let recorded: String =
+        fs::read_to_string(&record).expect("the install records its released program");
     assert_eq!(
         recorded.trim(),
         format!("{}/{BIN}", release_folder("0.2.0")),

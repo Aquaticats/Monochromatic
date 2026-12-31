@@ -86,6 +86,8 @@ hyper-rustls = { workspace = true }
 # These features are the ones hyper-rustls and tokio-rustls already enable, so default features add none.
 rustls = { workspace = true, default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
 hyper-util = { workspace = true, features = ["client-legacy", "http1", "tokio"] }
+# Formats the switch moment as UTC seconds without hand-written calendar arithmetic.
+jiff = { workspace = true, default-features = false }
 # Reads `chromapm.plan.jsonc`: comments and trailing commas are data to this parser, not errors.
 monochromatic-jsonc-edit = { version = "=0.2.1", path = "../../jsonc-edit/core-rust" }
 
@@ -143,6 +145,7 @@ http-body-util = ">=0.1.5"
 hyper = ">=1.13.1"
 hyper-rustls = ">=0.27.11"
 hyper-util = ">=0.1.22"
+jiff = { version = ">=1.1.1", default-features = false }
 regex = ">=1.13.2"
 rustix = ">=1.1.7"
 rustls = { version = ">=0.23.49", default-features = false }
