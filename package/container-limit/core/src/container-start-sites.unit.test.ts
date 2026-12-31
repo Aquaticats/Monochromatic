@@ -386,6 +386,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts',
     'package/monorepo-task/core-exec/src/ci-push-checks-where-the-typescript-jobs-run.ts',
     'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-task.ts',
+    // The table of the quick checks looks for the word `podman` in a changed file; it starts nothing.
+    'package/monorepo-task/core-exec/src/quick-checks-table.data.ts',
     'package/monorepo-task/core-exec/src/depends.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
