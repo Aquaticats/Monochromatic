@@ -9,13 +9,13 @@
 
 use monochromatic_empty_home as _;
 
-/// Imports the file-system module.
-use std::fs;
 /// Imports the operating-system text types and their byte constructor.
 use std::ffi::{
     OsStr,
     OsString,
 };
+/// Imports the file-system module.
+use std::fs;
 /// Imports the trait that reads and builds operating-system text from bytes.
 use std::os::unix::ffi::{
     OsStrExt,
@@ -53,7 +53,10 @@ fn decode_lines(output: &[u8]) -> Vec<CacheLine> {
         let owner: String = fields.next().expect("an owner").to_string();
         let kind: String = fields.next().expect("a kind").to_string();
         let encoded: &str = fields.next().expect("a path");
-        assert!(fields.next().is_none(), "three fields on one line: {line:?}");
+        assert!(
+            fields.next().is_none(),
+            "three fields on one line: {line:?}"
+        );
         lines.push(CacheLine {
             owner,
             kind,
@@ -142,12 +145,21 @@ fn each_manager_folder_is_printed_for_the_environment() {
     let environment: Vec<(&str, OsString)> = vec![
         ("UV_CACHE_DIR", OsString::from("/fixture/uv-cache")),
         ("OUT_DIR", out_dir.clone().into_os_string()),
-        ("CARGO_BUILD_BUILD_DIR", OsString::from("/fixture/cargo-build")),
+        (
+            "CARGO_BUILD_BUILD_DIR",
+            OsString::from("/fixture/cargo-build"),
+        ),
         ("CARGO_HOME", OsString::from("/fixture/cargo-home")),
-        ("PNPM_CONFIG_STORE_DIR", OsString::from("/fixture/pnpm-store")),
+        (
+            "PNPM_CONFIG_STORE_DIR",
+            OsString::from("/fixture/pnpm-store"),
+        ),
     ];
-    let output: Output =
-        cache_folders(&fixture, environment.as_slice(), Some(fixture.work().as_path()));
+    let output: Output = cache_folders(
+        &fixture,
+        environment.as_slice(),
+        Some(fixture.work().as_path()),
+    );
     assert!(
         output.status.success(),
         "cache-folders failed: {}",
@@ -157,11 +169,7 @@ fn each_manager_folder_is_printed_for_the_environment() {
     let actual: Vec<(String, String, Vec<u8>)> = lines
         .iter()
         .map(|line| {
-            return (
-                line.owner.clone(),
-                line.kind.clone(),
-                line.path.clone(),
-            );
+            return (line.owner.clone(), line.kind.clone(), line.path.clone());
         })
         .collect();
     let expected: Vec<(String, String, Vec<u8>)> = vec![
@@ -199,12 +207,13 @@ fn each_manager_folder_is_printed_for_the_environment() {
 fn a_missing_folder_exits_zero() {
     let fixture: Fixture = Fixture::made();
     let missing: PathBuf = fixture.directory.path().join("not-there-yet");
-    let environment: Vec<(&str, OsString)> = vec![(
-        "UV_CACHE_DIR",
-        missing.as_os_str().to_os_string(),
-    )];
-    let output: Output =
-        cache_folders(&fixture, environment.as_slice(), Some(fixture.work().as_path()));
+    let environment: Vec<(&str, OsString)> =
+        vec![("UV_CACHE_DIR", missing.as_os_str().to_os_string())];
+    let output: Output = cache_folders(
+        &fixture,
+        environment.as_slice(),
+        Some(fixture.work().as_path()),
+    );
     assert!(
         output.status.success(),
         "cache-folders failed: {}",
@@ -228,12 +237,13 @@ fn a_path_with_space_line_break_and_non_text_bytes_is_one_line() {
     let fixture: Fixture = Fixture::made();
     let raw: OsString = OsString::from_vec(b"a space\nand\xffbyte".to_vec());
     let full: PathBuf = fixture.work().join(OsStr::from_bytes(raw.as_bytes()));
-    let environment: Vec<(&str, OsString)> = vec![(
-        "UV_CACHE_DIR",
-        full.as_os_str().to_os_string(),
-    )];
-    let output: Output =
-        cache_folders(&fixture, environment.as_slice(), Some(fixture.work().as_path()));
+    let environment: Vec<(&str, OsString)> =
+        vec![("UV_CACHE_DIR", full.as_os_str().to_os_string())];
+    let output: Output = cache_folders(
+        &fixture,
+        environment.as_slice(),
+        Some(fixture.work().as_path()),
+    );
     assert!(output.status.success());
     let text: &str = std::str::from_utf8(output.stdout.as_slice()).expect("ASCII report");
     let lines: Vec<CacheLine> = decode_lines(output.stdout.as_slice());
@@ -256,16 +266,11 @@ fn it_starts_no_program_and_opens_no_connection() {
     let stand_ins: PathBuf = fixture.directory.path().join("stand-ins");
     fs::create_dir_all(stand_ins.as_path()).expect("stand-ins");
     let marker: PathBuf = fixture.directory.path().join("a-program-started");
-    for name in [
-        "sh", "bash", "git", "pnpm", "cargo", "uv", "curl", "wget",
-    ] {
+    for name in ["sh", "bash", "git", "pnpm", "cargo", "uv", "curl", "wget"] {
         let path: PathBuf = stand_ins.join(name);
         fs::write(
             path.as_path(),
-            format!(
-                "#!/bin/sh\ntouch {}\n",
-                marker.to_string_lossy()
-            ),
+            format!("#!/bin/sh\ntouch {}\n", marker.to_string_lossy()),
         )
         .expect("write stand-in");
         let mut permissions = fs::metadata(path.as_path())
@@ -289,12 +294,7 @@ fn it_starts_no_program_and_opens_no_connection() {
     /* strace shows the only execve is chromapm itself and no connect call. */
     let log: PathBuf = fixture.directory.path().join("strace.log");
     let traced: Output = Command::new("strace")
-        .args([
-            "-f",
-            "-e",
-            "trace=execve,connect",
-            "-o",
-        ])
+        .args(["-f", "-e", "trace=execve,connect", "-o"])
         .arg(log.as_path())
         .arg(env!("CARGO_BIN_EXE_chromapm"))
         .arg("cache-folders")
@@ -322,5 +322,9 @@ fn it_starts_no_program_and_opens_no_connection() {
         .lines()
         .filter(|line| return line.contains("execve("))
         .collect();
-    assert_eq!(execves.len(), 1, "more than one program started: {execves:?}");
+    assert_eq!(
+        execves.len(),
+        1,
+        "more than one program started: {execves:?}"
+    );
 }

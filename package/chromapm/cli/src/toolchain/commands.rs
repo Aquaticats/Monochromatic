@@ -34,10 +34,10 @@ pub use super::verb_grammar::build_command;
 
 /// The `allow` and `forbid` verbs.
 mod the_allow_and_forbid_verbs;
-/// The `cache-folders` verb.
-mod the_cache_folders_verb;
 /// The `bin` verb.
 mod the_bin_verb;
+/// The `cache-folders` verb.
+mod the_cache_folders_verb;
 /// The `doctor` verb.
 mod the_doctor_verb;
 /// The `init` verb.

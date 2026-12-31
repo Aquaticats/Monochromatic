@@ -163,10 +163,11 @@ fn global_config_store(
     base: Option<&Path>,
     home: Option<&Path>,
 ) -> Option<PathBuf> {
-    let configured: Option<PathBuf> = match non_empty(variable, "XDG_CONFIG_HOME").map(PathBuf::from) {
-        Some(directory) if directory.is_absolute() => Some(directory),
-        _ => None,
-    };
+    let configured: Option<PathBuf> =
+        match non_empty(variable, "XDG_CONFIG_HOME").map(PathBuf::from) {
+            Some(directory) if directory.is_absolute() => Some(directory),
+            _ => None,
+        };
     let config_directory: PathBuf = match configured {
         Some(directory) => directory,
         None => match home {

@@ -57,8 +57,7 @@ fn from_os_pairs(pairs: &[(&str, OsString)]) -> impl Fn(&str) -> Option<OsString
 /// uv follows uv's own order on both platforms.
 #[test]
 fn uv_cache_follows_uv_on_every_platform() {
-    let fixture: tempfile::TempDir =
-        crate::test_scratch::scratch();
+    let fixture: tempfile::TempDir = crate::test_scratch::scratch();
     let folder: PathBuf = fixture.path().join("work");
     let home: PathBuf = fixture.path().join("home");
     std::fs::create_dir_all(home.as_path()).expect("home");
@@ -77,7 +76,11 @@ fn uv_cache_follows_uv_on_every_platform() {
         (Platform::Unix, vec![("XDG_CACHE_HOME", "/xdg")], "/xdg/uv"),
         (Platform::Unix, vec![], ""),
         (Platform::Unix, vec![("XDG_CACHE_HOME", "cache")], ""),
-        (Platform::MacOs, vec![("UV_CACHE_DIR", "/explicit")], "/explicit"),
+        (
+            Platform::MacOs,
+            vec![("UV_CACHE_DIR", "/explicit")],
+            "/explicit",
+        ),
         (Platform::MacOs, vec![("XDG_CACHE_HOME", "/xdg")], "/xdg/uv"),
         (Platform::MacOs, vec![], ""),
     ] {
@@ -141,8 +144,7 @@ fn from_owned_pairs<'a>(pairs: &'a [(&'a str, String)]) -> impl Fn(&str) -> Opti
 /// Cargo's answers beside today's wrapper rules written as cases.
 #[test]
 fn cargo_answers_match_the_wrapper_cases_and_cargo_rules() {
-    let fixture: tempfile::TempDir =
-        crate::test_scratch::scratch();
+    let fixture: tempfile::TempDir = crate::test_scratch::scratch();
     let folder: PathBuf = fixture.path().join("work");
     let home: PathBuf = fixture.path().join("home");
     std::fs::create_dir_all(home.as_path()).expect("home");
@@ -152,7 +154,10 @@ fn cargo_answers_match_the_wrapper_cases_and_cargo_rules() {
      * CARGO_BUILD_TARGET_DIR is Cargo's setting of build.target-dir. */
     let cases: Vec<(Vec<(&str, &str)>, Option<(&str, &str)>)> = vec![
         (vec![], None),
-        (vec![("OUT_DIR", "/build/out")], Some(("build-script-output", "/build/out"))),
+        (
+            vec![("OUT_DIR", "/build/out")],
+            Some(("build-script-output", "/build/out")),
+        ),
         (
             vec![("CARGO_BUILD_DIR", ""), ("CARGO_TARGET_DIR", "/target")],
             Some(("build", "/target")),
@@ -166,21 +171,24 @@ fn cargo_answers_match_the_wrapper_cases_and_cargo_rules() {
             Some(("build", "/cargo-build")),
         ),
         (
-            vec![("CARGO_TARGET_DIR", "/target"), ("CARGO_BUILD_BUILD_DIR", "/cargo-build")],
+            vec![
+                ("CARGO_TARGET_DIR", "/target"),
+                ("CARGO_BUILD_BUILD_DIR", "/cargo-build"),
+            ],
             Some(("build", "/cargo-build")),
         ),
         (
-            vec![("CARGO_TARGET_DIR", "/target"), ("CARGO_BUILD_TARGET_DIR", "/build-target")],
+            vec![
+                ("CARGO_TARGET_DIR", "/target"),
+                ("CARGO_BUILD_TARGET_DIR", "/build-target"),
+            ],
             Some(("build", "/target")),
         ),
         (
             vec![("CARGO_BUILD_TARGET_DIR", "/build-target")],
             Some(("build", "/build-target")),
         ),
-        (
-            vec![("CARGO_BUILD_DIR", "/owner-build")],
-            None,
-        ),
+        (vec![("CARGO_BUILD_DIR", "/owner-build")], None),
     ];
     for (pairs, expected) in cases {
         let mut with_home: Vec<(&str, &str)> = pairs.clone();
@@ -241,8 +249,7 @@ fn cargo_answers_match_the_wrapper_cases_and_cargo_rules() {
 /// pnpm's store follows pnpm's settings and platform defaults.
 #[test]
 fn pnpm_store_follows_pnpm_on_every_platform() {
-    let fixture: tempfile::TempDir =
-        crate::test_scratch::scratch();
+    let fixture: tempfile::TempDir = crate::test_scratch::scratch();
     let folder: PathBuf = fixture.path().join("work");
     let home: PathBuf = fixture.path().join("home");
     std::fs::create_dir_all(home.as_path()).expect("home");
@@ -297,8 +304,7 @@ fn pnpm_store_follows_pnpm_on_every_platform() {
         ),
     ] {
         let variable = from_pairs(pairs.as_slice());
-        let folders: Vec<CacheFolder> =
-            cache_folders(&variable, platform, Some(folder.as_path()));
+        let folders: Vec<CacheFolder> = cache_folders(&variable, platform, Some(folder.as_path()));
         assert_eq!(
             folders
                 .iter()
@@ -388,12 +394,10 @@ fn pnpm_store_follows_pnpm_on_every_platform() {
 /// a line break and a byte that is no UTF-8 stays one line.
 #[test]
 fn a_path_keeps_its_space_line_break_and_non_text_bytes() {
-    let fixture: tempfile::TempDir =
-        crate::test_scratch::scratch();
+    let fixture: tempfile::TempDir = crate::test_scratch::scratch();
     let raw: OsString = OsString::from_vec(b"/cache with space\nand\xffbyte".to_vec());
     let variable = from_os_pairs(&[("UV_CACHE_DIR", raw.clone())]);
-    let folders: Vec<CacheFolder> =
-        cache_folders(&variable, Platform::Unix, Some(fixture.path()));
+    let folders: Vec<CacheFolder> = cache_folders(&variable, Platform::Unix, Some(fixture.path()));
     assert_eq!(folders.len(), 1);
     assert_eq!(folders[0].path, PathBuf::from(raw));
     let text: String = render_cache_folders(folders.as_slice());

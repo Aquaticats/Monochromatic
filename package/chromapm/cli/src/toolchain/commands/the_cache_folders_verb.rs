@@ -42,14 +42,8 @@ fn environment_variable(name: &str) -> Option<OsString> {
 /// export function cacheFoldersVerb(matches: ParsedArgs): number;
 /// ```
 pub(super) fn cache_folders_verb(matches: &ArgMatches) -> i32 {
-    let folder: Option<&Path> = matches
-        .get_one::<PathBuf>("folder")
-        .map(PathBuf::as_path);
-    let folders = cache_folders(
-        &environment_variable,
-        platform_this_build_runs_on(),
-        folder,
-    );
+    let folder: Option<&Path> = matches.get_one::<PathBuf>("folder").map(PathBuf::as_path);
+    let folders = cache_folders(&environment_variable, platform_this_build_runs_on(), folder);
     let report: String = render_cache_folders(folders.as_slice());
     return crate::notices::report(report.as_str())
         .the_status_when_the_report_is_the_only_product(0);
