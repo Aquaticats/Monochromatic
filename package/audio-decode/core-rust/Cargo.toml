@@ -15,7 +15,9 @@ path = "src/lib.rs"
 [dependencies]
 # Decode the two HE-AAC profiles from MP4 audio packets, including parametric stereo.
 aac-decoder = { workspace = true }
-# Standalone packet decoding. Leave the format registry and its dependencies out.
+# The decoder uses SIMD when available. Keep its state on the heap and leave encoder analysis off.
+opus1 = { workspace = true, default-features = false, features = ["std", "heap"] }
+# Standalone OpusHead and framing validation without the format registry.
 oxideav-opus = { workspace = true, default-features = false }
 
 [dev-dependencies]
@@ -40,4 +42,5 @@ shadow_unrelated = "deny"
 [workspace.dependencies]
 aac-decoder = ">=0.0.3"
 opus = ">=0.4"
+opus1 = { version = ">=0.3.0", default-features = false }
 oxideav-opus = { version = ">=0.1.4", default-features = false }
