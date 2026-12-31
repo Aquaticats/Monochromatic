@@ -6,8 +6,6 @@
 //!     the working spectrum buffer,
 //!     and the counts from the Layer III frame layout of ISO/IEC 11172-3 (MPEG-1)
 //!     and ISO/IEC 13818-3 (MPEG-2).
-//!     The decoder reads these values and the encoder writes them,
-//!     so they live in one place.
 //! Why:
 //!     Every stage of the decode pipeline passes the same frame vocabulary,
 //!     and one shared definition keeps the header parser,

@@ -322,7 +322,8 @@ impl BitWriter {
     ///     `#[allow(clippy::cast_possible_truncation)]` records that each pushed byte is the low
     ///     eight bits of a shift.
     /// Why:
-    ///     A test finishes a bitstream and compares the exact bytes with the encoder or reference,
+    ///     A test takes the finished bytes and lets the decoder read them,
+    ///     or compares them with bytes it has written down,
     ///     and consuming the writer prevents accidental writes after the final padding.
     ///
     /// In TS you'd write (pseudocode):

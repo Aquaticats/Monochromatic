@@ -16,9 +16,8 @@
 //!     and the side-information length.
 //! Why:
 //!     Every frame of the stream starts with these four bytes,
-//!     and the decoder,
-//!     the muxer and the parent reader need the same validated description of the frame
-//!     that follows them.
+//!     and the decoder here and the players' file reader (`package/audio-decode/core-rust`)
+//!     need the same validated description of the frame that follows them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -298,8 +297,9 @@ pub struct FrameHeader {
     ///     its siblings `u16` would fit the rate itself but need widening in the size formula,
     ///     and `u64` would be wider than any frame calculation needs.
     /// Why:
-    ///     The frame-size formula needs the bitrate in bits per second,
-    ///     and the muxer and reader also report it as a stream property.
+    ///     The frame-size formula needs the bitrate:
+    ///     the more bits a second of sound gets,
+    ///     the longer the frame.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -813,8 +813,9 @@ impl FrameHeader {
     ///     `&self` borrows the header read-only;
     ///     `#[must_use]` warns when the computed length is discarded.
     /// Why:
-    ///     The muxer,
-    ///     the reservoir assembler and the reader's rate loop all need to walk to the next frame,
+    ///     The players' file reader walks from one frame to the next with it,
+    ///     while it plays and while it looks for a place to seek to
+    ///     (`mp3_frames.rs` and `mp3_packet.rs` in `package/audio-decode/core-rust/src`),
     ///     and one method keeps the rounding rule and padding in one place.
     ///
     /// In TS you'd write (pseudocode):
@@ -845,13 +846,12 @@ impl FrameHeader {
         //     `usize` and clamps it to at least 1 with `max`.
         //     `as usize` widens the rate for the formula's index-width arithmetic.
         //     The clamp keeps the division from ever dividing by zero:
-        //     `parse` validates the rate non-zero and the encoder sets it from the same table,
+        //     `parse` takes the rate from a table that holds no zero,
         //     but the compiler cannot see that through a public struct,
         //     so without the clamp every call would carry a panic path for division by zero.
         //     `max` compiles to a conditional move instead of a branch.
         // Why:
-        //     Frame size is called for every frame from the muxer,
-        //     reservoir assembler and rate loop,
+        //     The file reader asks for the size of every frame it passes,
         //     and a branch-free guard keeps the division path tight while remaining safe.
         //
         // In TS you'd write (pseudocode):
