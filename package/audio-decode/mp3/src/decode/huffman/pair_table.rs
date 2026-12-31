@@ -1,8 +1,7 @@
 //! What:
 //!     One `big_values` pair codebook and its slow reference reader.
 //!     A pair codebook stores a square grid of `dim` by `dim` signed numbers.
-//!     A Huffman symbol index `idx` in that grid means
-//!     `x = idx / dim` and `y = idx % dim`.
+//!     A Huffman symbol index `idx` in that grid means `x = idx / dim` and `y = idx % dim`.
 //!     For example in a `dim = 2` table index 3 means `x = 1` and `y = 1`.
 //!     When `linbits` is nonzero and a coordinate equals `dim - 1` (the largest grid value),
 //!     the stream adds a `linbits`-wide unsigned escape number to it;

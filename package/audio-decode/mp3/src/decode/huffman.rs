@@ -22,8 +22,7 @@
 //!     This is the first step that recovers musical signal from a compressed frame.
 //!     A wrong code length or sign flips the spectrum and is audible immediately as noise.
 //!     Keeping the bit reader,
-//!     the codebook lookup tables and the two output sinks in separate files
-//!     lets a reader check one rule at a time:
+//!     the codebook lookup tables and the two output sinks in separate files lets a reader check one rule at a time:
 //!     bits in,
 //!     symbols out,
 //!     then values scaled into floats.
