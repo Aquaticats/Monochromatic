@@ -3204,6 +3204,18 @@ Run it alone.
 The runner itself is the `package/music-player/desktop-e2e` package (see its `README.md`);
 the task only builds the release binary and calls that package's command from this directory.
 
+### Hidden-KWin window test
+
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:test.wayland` builds the debug binary
+and runs the ignored `a_new_window_fits_the_screen` test in a hidden KWin session.
+The compositor's screen runs once at 100 % and once at 150 %,
+with `SLINT_SCALE_FACTOR` unset,
+and the test checks that the window's visible size fits the compositor's free area at 150 %
+and stays its preferred 480 by 600 on the roomy screen.
+The test needs `kwin_wayland`,
+`dbus-daemon` and `fc-cache`,
+and is left out of an ordinary `nextest` run.
+
 ## Environment overrides
 
 `MUSIC_PLAYER_COLOR_SCHEME` forces the window's color scheme.
@@ -3466,10 +3478,6 @@ A headline that needs more than one line is broken so that its lines are about e
 with no line ending in a word of one or two letters;
 the player measures it with the font it draws (`../paired-text/src/even_line_break.rs`,
 `src/ui_first_run_headline.rs`).
-In a window narrower than 600 px that leaves less than the message's height between the header and the controls,
-the headline and the sentence stand in the controls' empty title lines instead,
-two lines each at most,
-without the button.
 A screen reader hears the whole message once when it appears.
 
 ### Without a sound output

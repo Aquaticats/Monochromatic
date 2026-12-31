@@ -360,7 +360,8 @@ When far more other work went on,
 ## How it is drawn
 
 The program brings its fonts along:
-[Roboto Flex](font/roboto-flex-license.txt) for text and [Roboto Mono](font/roboto-mono-license.txt) for scales.
+[Roboto Flex](../../font/roboto-flex/roboto-flex-license.txt) for text
+and [Roboto Mono](font/roboto-mono-license.txt) for scales.
 The check marks in its menu come from [one of its own](font/how-the-check-mark-font-was-made.md).
 So it never has to look through the fonts of a computer before its first picture,
 and the page looks the same everywhere.

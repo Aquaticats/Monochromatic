@@ -5482,9 +5482,8 @@ each through its own task of that package's `BUILD`:
   detekt and Android Lint.
 - `test:instrumented:build`,
   the app's debug APK and the APK of the device tests.
-  They are built and not run:
-  no job here has a device or an emulator,
-  and every line that names an APK says so.
+  They are built here and run by the separate `music-player-android-device-tests` check
+  (see "The Android device tests check").
 
 The job runs the app check as a matrix job of three legs when the app check runs.
 `src/ci-push-checks-android-app-shards.ts` sizes and fills the legs from the measured task times
@@ -5600,6 +5599,51 @@ which starts the check whatever changed.
 The narrowing is the decision of the round that wrote it,
 not the owner's.
 `src/ci-push-checks-android-app-selection.unit.test.ts` holds these.
+
+### The Android device tests check
+
+Status:
+unapproved and non-final,
+written by Claude on 2026-12-31,
+no review by another vendor has read it.
+
+`music-player-android-device-tests` is one check in a job of its own.
+It runs `test:instrumented`,
+the 19 instrumented cases in six classes under `app/src/androidTest`,
+and `test:instrumented:device`,
+which runs `PeakSweepWorkerTest`,
+against a debug APK of the app and its native library.
+`src/ci-push-checks-android-app-device-tests.ts` installs the emulator and the `aosp_atd` API 37.2 x86_64 system image
+into the locked Android SDK,
+creates a disposable AVD under `RUNNER_TEMP`,
+boosts it headless with software rendering,
+checks that `adb emu avd path` names that AVD,
+runs the two tasks in order and ends the emulator whatever happened.
+It passes a task only when its exit status is 0 and `bin/instrumented-runner.ts` prints its summary line with every
+case passed and none skipped;
+otherwise the job gate ends the job red and names the task to run again.
+The check shares the host-check job's inputs,
+its programs,
+the toolchain lock and plan,
+and it starts on every change to `package/music-player/android-app/` plus the daily run.
+
+Measured on a GitHub-hosted `ubuntu-latest` runner in run 53030471073 on 2026-12-31
+with a filtered install of `package/monorepo-task/core-exec`:
+the job took 10 minutes 0 seconds after a 4 minute 34 second queue wait,
+and its setup steps before the check took 1 minute 31 seconds.
+The check step took 8 minutes 28 seconds:
+Android SDK package install 24.0 s,
+AVD creation 1.6 s,
+emulator boot 26.5 s,
+the native build 3 minutes 42 seconds,
+the Gradle APK build 3 minutes 17 seconds,
+`test:instrumented` 7 minutes 17 seconds including both builds and its 14 s suite,
+`test:instrumented:device` 18.4 s,
+and emulator stop 0.8 s.
+The emulator's own setup and stop was 52.8 seconds of the run.
+The failure proof in run 53032894394 broke `readLicenseNoticesAsset` in `LicensesPage.kt`:
+the check exited 1 naming the two failing `LicenseNoticesAssetTest` cases,
+while the other instrumented task passed.
 
 ### The Windows firewall tests check
 
@@ -5818,7 +5862,7 @@ not only on the daily schedule or in a release.
 
 The check's `reads` are the desktop inputs of `src/music-player-release-platform-inputs.ts`,
 the keyboard runner `package/music-player/desktop-e2e/`,
-and the four crates the desktop task declares beyond those inputs.
+and the five crate folders the desktop task declares beyond those inputs.
 The check narrows its shared inputs to its own workflow job,
 the two composite actions it uses,
 its step programs,
@@ -5863,6 +5907,32 @@ gh workflow run push-checks.yml --ref <branch> --field checks=music-player-deskt
 The release workflow's `desktop-e2e` job still runs the same suite against the packed Linux x64 release file.
 The push check runs the suite for every change to the player,
 where the release runs it only before a release is built.
+
+#### Minutes and where they go
+
+Run 53025827152 (2026-12-31,
+manual named check,
+cold cache) passed 156 checks in a 15 min 49 s job:
+1 min 29 s setup (9.4%),
+8 min 07 s release build (51.4%),
+6 min 08 s suite (38.8%) and 3 s to judge and finish.
+Run 53028521309 with `Space` rebound away from play/pause failed 9 checks in a 17 min 09 s job:
+1 min 24 s setup (8.2%),
+10 min 22 s release build (60.6%),
+5 min 17 s suite (30.8%) and 5 s to judge and finish.
+The cargo and target cache was not found in either run,
+because the key names the daily Rust toolchain and no release
+built that day.
+
+A changed-only push check costs about 15 to 17 runner minutes per player change.
+In December 2026,
+512 of the 8,142 first-parent commits on `main` touched the desktop inputs or the keyboard runner,
+which at those two runs' lengths would be 8,100 to 8,800 machine-minutes a month.
+Once a day would cost at most about 500 machine-minutes a month and still catch a broken shortcut before most releases,
+while the release workflow's own `desktop-e2e` job keeps gating releases.
+The nightly schedule is the cheaper place to move the check if the owner judges the earlier catch by a day of protection
+not worth the minutes;
+the switch is `nightly: true` on the catalogue entry.
 
 #### The sound-output check
 
@@ -7129,6 +7199,8 @@ and the id in the step's name is what tells their records apart:
   the two `env-local-json` jobs.
 - `ci-push-checks-music-player-android-app-v1`:
   `music-player-android-app`.
+- `ci-push-checks-music-player-android-device-tests-v1`:
+  `music-player-android-device-tests`.
 - `ci-push-checks-linter-kotlin-v1`:
   `linter-kotlin`.
 - `ci-push-checks-windows-firewall-tests-v1`:
@@ -7354,10 +7426,12 @@ What it reads is the union of three things:
   A check whose job costs too much to start on every one of those names its own patterns in their place
   (`sharedInputs`),
   which the two checks of the job `music-player-android-app`,
+  `music-player-android-device-tests`,
   `closure-rust`,
   `rust-lint`,
   `windows-firewall-tests` and `windows-crate-tests` do
   (see "The Android app check",
+  "The Android device tests check",
   "The Kotlin linter's tests",
   "The closure rule check",
   "The Rust lint check",

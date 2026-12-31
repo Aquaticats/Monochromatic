@@ -1387,7 +1387,7 @@ mod test_scratch;
 /// Why:
 /// the sound-output tests need a sound server of their own,
 /// and the engine's real-sound test uses the same one.
-#[cfg(all(test, target_os = "linux", not(feature = "alsa-fallback")))]
+#[cfg(all(test, target_os = "linux"))]
 #[path = "output_pipewire_private_server.rs"]
 pub(crate) mod private_server;
 
@@ -1551,6 +1551,19 @@ pub mod folder_write_notification;
 /// export * as windowsVersionResource from "./windows_version_resource";
 /// ```
 pub mod windows_version_resource;
+
+/// What:
+/// `pub mod window_initial_size;` chooses a new window's content size from the screen's free area
+/// (`src/window_initial_size.rs`).
+/// Why:
+/// the preferred height of 600 logical units is taller than a small screen at 150 % scale,
+/// and the entry point fits the first window before it is shown.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * as windowInitialSize from "./window_initial_size";
+/// ```
+pub mod window_initial_size;
 
 /// Tests of how much of a file with moving pictures is held.
 #[cfg(test)]

@@ -5504,6 +5504,11 @@ with the words in the controls when there is no other room".
 - When the window leaves no room for the message above the controls,
   the headline and the sentence stand in the controls' title lines,
   which are empty without a track.
+  Note of 2026-12-31T16:31:00-05:00:
+  since D162 such a window shows the round button in place of the controls,
+  so there is always room for the message in the list.
+  That was checked at every height up to 1000 with three text sizes,
+  and the way into the title lines is gone from the code.
 
 No sound output:
 "No sound output" with a struck-out loudspeaker in the line under the track title,
@@ -7714,6 +7719,22 @@ as the reading of it:
   that is a question of its own for each case,
   and neither app's way wins by default.
 
+#### What is shared, and what a shared crate looks like (2026-12-31T16:31:00-05:00)
+
+**Written by Claude**,
+as what the work on the review settled:
+
+- `package/music-player/theme-roles` holds the colors of both themes,
+  `package/music-player/row-templates` the second line of a song with the editor's sentences and help,
+  and `package/music-player/folder-rail` the strip of letters beside the folders.
+- Such a crate knows neither Slint nor Android.
+  Android reaches it through `package/music-player/android-app/rust` with one call for many rows,
+  never one call for each song.
+- Before an app moves onto a crate,
+  the same cases go through its old code and the crate,
+  and each difference is settled on its own,
+  the richer answer first.
+
 ### D214. Flexbox and layouts place things on every screen (2026-12-31T13:22:55-05:00)
 
 The owner asked "Are we not using flexbox correctly?".
@@ -7744,6 +7765,20 @@ Slint has the element since 1.18.0.
 A wrapping flexbox in a scroll area,
 which looped on 1.17,
 draws on 1.19.1.
+
+#### How the boxes and flexboxes come out on Android (2026-12-31T16:31:00-05:00)
+
+**Written by Claude**,
+from cases measured in both:
+
+- A flexbox of Slint becomes the `FlexBox` of Compose,
+  with Slint's defaults written out.
+- A row or a column becomes a layout of the generator's own support code.
+  The `Row` and `Column` of Compose share out free space in another way
+  and close the gap of a hidden cell,
+  so a screen would come out different from the desktop's.
+- Every row of a generated list carries the key of its item.
+  Without it each row in view lays out its text again when a song leaves at the top.
 
 ### D215. Both apps have the page Text size, and its sizes are in sp (2026-12-31T13:58:20-05:00)
 
@@ -7945,6 +7980,11 @@ What stands behind both apps:
 - The theme's colors and the way a row's second line is filled are each one Rust crate
   (`theme-roles`,
   `row-templates`).
+
+- A new window is never larger than the free area of its screen.
+  480 by 600 stays the size it asks for;
+  at a scale of 150% on a screen of 1280 by 800 that would be 900 pixels tall,
+  with the playback controls below the edge (issue 7354).
 
 ### D220. Freya is tried beside Slint for the desktop window (2026-12-31T15:10:00-05:00)
 

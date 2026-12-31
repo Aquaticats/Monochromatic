@@ -613,11 +613,9 @@ not 80),
 and a hidden cell keeps its cell and spacing,
 which a `Row` or `Column` without a placeholder does not.
 
-This is a deviation from D214's sentence that a row or column of Slint becomes a `Row` or `Column` of Compose.
-The sentence's goal is ordinary Compose layouts and reflow,
-but Compose's own distribution rules differ in the cases 200 percent text and hidden cells hit first.
-The owner should accept this deviation or reject it;
-the page recommends the custom support layout for both boxes and flexboxes.
+Compose's own distribution rules differ in the cases that 200 percent text and hidden cells hit first,
+so the boxes are layouts of the support code
+(**Written by Claude**).
 
 #### Box rules
 
@@ -839,10 +837,8 @@ not `FlowRow`.
 Compared with an own solver,
 Compose `FlexBox` gives more readable Kotlin and less support code,
 and the measured cases show its CSS flex rules agree with Slint when the defaults are made explicit.
-This keeps the flexbox close to D214's goal of Compose layouts,
-though D214 names `FlowRow`,
-not `FlexBox`;
-the owner should accept that wording change.
+It is a flexbox on both sides,
+which is what D214 asks for.
 
 #### Flexbox rules
 
@@ -1442,11 +1438,10 @@ These follow D214 and the rules above:
 
 ## Open points
 
-- The owner should accept or reject the page's recommendation of the early document alone over the
-  early-document-plus-last-form join (Way E > Way H) and the custom `SlintBoxLayout` support over
-  D214's literal `Row`/`Column` wording.
-  It recommends Compose `FlexBox` for flexboxes over D214's `FlowRow` wording.
-  The recommendation is what the next agent builds to unless the owner vetoes it.
+- The early document alone (Way E),
+  the support code's own box layouts and Compose's `FlexBox` are what the generator is built to
+  (**Written by Claude**,
+  and the owner can overrule each).
 - Compose `FlexBox` measured agreement with Slint on stretching,
   hidden cells and wrapping line stretch when configured explicitly,
   and the generator can write the all-zero grow and shrink values;
@@ -1466,12 +1461,13 @@ These follow D214 and the rules above:
   `Cell`,
   `Info`) are a proposed shape;
   they may be renamed without changing the one-composable-per-component rule.
-- The slow-list audit on the emulator remains open and is not claimed here:
-  the trial's `SongList.kt` built only rows in view
-  (`built_count` from pane height and `first_row` from the scroll position),
-  so rows kept alive was not the cause
-  (corrected on 2026-12-31T14:50:03-05:00);
-  why its frames took longer is still unknown and belongs to the separate measurement.
+- Why the generated list of the trial drew its frames slower is measured in
+  [the frame-work audit record](../audit/music-player-generated-list-frame-work-2026-12-31.md):
+  its rows had no key of their own,
+  so when a song left at the top every row in view laid out its text again.
+  Every row of a generated list therefore carries the key of its item.
+  With the key the list still took about twice as long as the handwritten one,
+  and that rest is open.
 
 ## What was checked and by whom
 

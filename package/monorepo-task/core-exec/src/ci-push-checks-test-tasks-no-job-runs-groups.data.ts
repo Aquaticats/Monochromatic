@@ -107,10 +107,6 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
     ],
   },
   {
-    reason: 'needs an attached Android device or an emulator, which no job has',
-    tasks: ['//package/music-player/android-app:{test.instrumented,test.instrumented.device}',],
-  },
-  {
     reason: 'judges what is installed on a developer\'s machine (units, rules, plugins), which a hosted runner does not hold',
     tasks: [
       '//package/*/*:check.installed*',
