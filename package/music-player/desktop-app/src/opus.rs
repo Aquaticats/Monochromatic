@@ -589,8 +589,15 @@ impl OpusSource {
 
         // What: Fix the channel layout for the lifetime of the stream.
         // Why: Mono packets in a stereo track must still produce stereo output.
-        // In TypeScript, `const decoder = new opus.Decoder(opusChannels)`.
-        let decoder = opus::Decoder::new(opus_channels);
+        // In TypeScript, `const decoder = opus.Decoder.forTrack(channels, header)`.
+        let header = audio_params.extra_data.as_deref().map(|data| {
+            if format.format_info().format == symphonia::core::formats::well_known::FORMAT_ID_ISOMP4
+            {
+                return opus::Header::PrefixedDOps(data);
+            }
+            return opus::Header::OpusHead(data);
+        });
+        let decoder = opus::Decoder::for_track(opus_channels, header)?;
 
         // What:     `let pre_skip = track.delay.unwrap_or(0) as usize;`. In 0.6 the pre-skip
         //           lives on `Track::delay` (`Option<u32>`; the Ogg mapper read it from
