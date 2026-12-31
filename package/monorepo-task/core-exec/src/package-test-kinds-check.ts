@@ -10,6 +10,10 @@
 import { posix, } from 'node:path';
 
 import {
+  coversTheCrate,
+  rustCrateFindingsOf,
+} from './package-test-kinds-check-rust-crates.ts';
+import {
   EXCUSE_LIST,
   type Excuse,
 } from './package-test-kinds-excuses.ts';
@@ -31,18 +35,6 @@ import {
   repositoryOf,
   type PackageFolder,
 } from './package-test-kinds-repository.ts';
-import {
-  RUST_FORMAT_EXCUSE_KIND,
-  rustFormatChecksOf,
-} from './package-test-kinds-rust-format.ts';
-import {
-  RUST_TESTS_FOR_RELEASE_EXCUSE_KIND,
-  rustTestsForReleaseOf,
-} from './package-test-kinds-rust-test-profile.ts';
-import {
-  RUST_TESTS_NOT_RUN_EXCUSE_KIND,
-  rustCratesWithoutRunTestsOf,
-} from './package-test-kinds-rust-tests-run.ts';
 import { unlintedOtherSystemsOf, } from './package-test-kinds-rust-other-systems.ts';
 import {
   SPEED_TEST_ENTRIES,
@@ -75,21 +67,6 @@ export type CheckResult = {
 //endregion Shapes
 
 //region The check
-
-/**
- What an entry that leaves a crate without a format check, or without another system's Clippy, covers: the crate, which
- is all it can name.
-
- @returns true
-
- @example
- ```ts
- coversTheCrate(); // true
- ```
- */
-function coversTheCrate(): boolean {
-  return true;
-}
 
 /**
  Runs the check on a tree.
@@ -350,64 +327,11 @@ export async function checkPackageTestKinds({ tree, }: { readonly tree: Checkout
       },),
     },);
   }
-  /**
-   The crates no task checks the format of.
-   */
-  const format = rustFormatChecksOf({ repository, },);
-  for (const folder of format.unchecked) {
-    if (excusing({
-      folder,
-      kind: RUST_FORMAT_EXCUSE_KIND,
-      covers: coversTheCrate,
-    },)) continue;
-    findings.push({
-      problem: 'no-format-check',
-      folder,
-      example: format.example,
-    },);
-  }
-  /**
-   The crates whose Rust tests no push check runs.
-   */
-  const withoutRun = await rustCratesWithoutRunTestsOf({
+  findings.push(...await rustCrateFindingsOf({
     tree,
     repository,
-  },);
-  for (const folder of withoutRun) {
-    if (excusing({
-      folder,
-      kind: RUST_TESTS_NOT_RUN_EXCUSE_KIND,
-      covers: coversTheCrate,
-    },)) continue;
-    findings.push({
-      problem: 'no-run-rust-tests',
-      folder,
-    },);
-  }
-  /**
-   The tasks and programs that compile Rust tests for release.
-   */
-  const forRelease = await rustTestsForReleaseOf({
-    tree,
-    repository,
-  },);
-  for (const {
-    folder,
-    place,
-  } of forRelease) {
-    if (excusing({
-      folder,
-      kind: RUST_TESTS_FOR_RELEASE_EXCUSE_KIND,
-      covers: function isThatPlace(name,): boolean {
-        return name === place;
-      },
-    },)) continue;
-    findings.push({
-      problem: 'rust-tests-for-release',
-      folder,
-      place,
-    },);
-  }
+    excusing,
+  },),);
   // These only keep an entry from reading as stale: the Rust lint job is what refuses a crate that fails for a system.
   for (const {
     folder,
