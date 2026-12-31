@@ -301,11 +301,10 @@ pub(crate) fn apply_update(
         | Update::FolderBack
         | Update::TapFolderGone {
             ..
-        } => crate::ui_folder_gone::apply(app, update),
-        // RED STUB: the scaffolding commit only compiles the update; the notice follows.
-        Update::FolderWatchRefused {
+        }
+        | Update::FolderWatchRefused {
             ..
-        } => {}
+        } => crate::ui_folder_gone::apply(app, update),
         // A folder that is denied, or two that fit the saved one equally, is named with words of its own.
         Update::FolderDenied {
             name,

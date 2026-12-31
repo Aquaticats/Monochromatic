@@ -166,6 +166,7 @@ fn a_refused_folder_watch_is_a_lasting_notification_and_is_withdrawn() {
     crate::ui_screen::apply_update(
         &app,
         &Update::FolderWatchRefused {
+            name: "Music".to_string(),
             refused: true,
         },
     );
@@ -183,11 +184,12 @@ fn a_refused_folder_watch_is_a_lasting_notification_and_is_withdrawn() {
     };
     assert_eq!(
         body,
-        "The player can't see changes to this folder on its own, so songs you add or remove appear when you switch back to the window."
+        "The player can't see changes to the folder “Music” on its own, so a song you add now appears when you switch back to the window."
     );
     crate::ui_screen::apply_update(
         &app,
         &Update::FolderWatchRefused {
+            name: "Music".to_string(),
             refused: false,
         },
     );

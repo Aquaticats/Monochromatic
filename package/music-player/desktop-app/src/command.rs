@@ -1002,7 +1002,7 @@ pub enum Update {
     /// ```
     FolderBack,
     /// What:
-    /// `FolderWatchRefused { refused }` says whether the last walk that ended found its watch refused.
+    /// `FolderWatchRefused { name, refused }` says whether the last walk that ended found its watch refused.
     /// Why:
     /// the window words one lasting notification (D148) when it was refused,
     /// and takes it back
@@ -1010,9 +1010,11 @@ pub enum Update {
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// { kind: "folderWatchRefused"; refused: boolean }
+    /// { kind: "folderWatchRefused"; name: string; refused: boolean }
     /// ```
     FolderWatchRefused {
+        /// Display name of the open folder.
+        name: String,
         /// Whether the watcher of the open folder was refused.
         refused: bool,
     },

@@ -84,9 +84,9 @@ impl Rig {
             .tracks()
             .iter()
             .map(|path| {
-                return path
-                    .file_name()
-                    .map_or_else(String::new, |name| return name.to_string_lossy().into_owned());
+                return path.file_name().map_or_else(String::new, |name| {
+                    return name.to_string_lossy().into_owned();
+                });
             })
             .collect();
     }
@@ -103,6 +103,7 @@ impl Rig {
                 return match update {
                     Update::FolderWatchRefused {
                         refused,
+                        ..
                     } => Some(*refused),
                     _ => None,
                 };
@@ -202,7 +203,7 @@ fn a_refused_watch_is_told_once_and_focus_walks_again_only_after_the_floor() {
     );
     assert_eq!(
         rig.refused_updates(),
-        vec![true],
-        "the look after the floor does not say it again"
+        vec![true, false],
+        "the new watch on the folder this test gave stands, so the notice is taken back"
     );
 }

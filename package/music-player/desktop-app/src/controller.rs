@@ -321,6 +321,10 @@ pub(crate) struct Controller {
     /// What the walks of the open folder tell the watcher;
     /// none without a watcher or an open folder.
     pub(crate) known_folders: Option<monochromatic_debounced_folder_watch::KnownFolders>,
+    /// What the last finished walks found about the watcher,
+    /// whether the window was told,
+    /// and when the folder was last walked.
+    pub(crate) watch_refusal: crate::controller_watch_refused::WatchRefusal,
     /// What:
     ///      `source: Option<Box<dyn Source>>`.
     ///  The active decoder,
@@ -648,6 +652,7 @@ impl Controller {
             opened_songs_refresh_wanted: std::collections::HashSet::new(),
             watcher: None,
             known_folders: None,
+            watch_refusal: Default::default(),
             source: None,
             audio: monochromatic_sound_engine::RingProducer::new(),
             no_sound_output: false,

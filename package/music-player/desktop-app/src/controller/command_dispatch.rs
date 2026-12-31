@@ -380,8 +380,7 @@ impl Controller {
             Command::WatchFileDetails(path) => self.watch_file_details(path),
             Command::Quit => {}
             Command::WindowLostFront => self.flush_listening_state_now(),
-            // RED STUB: the scaffolding commit only compiles the command; the look follows.
-            Command::WindowCameFront => {}
+            Command::WindowCameFront => self.look_again_when_the_window_comes_back(),
         }
         // A test build waits here for the drive's answer, so the next line of a test reads the result.
         #[cfg(test)]
