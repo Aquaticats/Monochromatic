@@ -16,8 +16,12 @@ use crate::remote_verdict_script_constants::{
     CHECK_END_MARK,
     RENTED_GATE_CHECK_TASKS,
 };
-/// Import the JavaScript-compatible number printer and trimmer for the printed check lines.
-use crate::rented_options_javascript_text::javascript_number_to_string;
+/// Import the JavaScript-compatible number printer,
+/// the trimmer and the ASCII digit rule for the printed check lines.
+use crate::rented_options_javascript_text::{
+    is_ascii_digits,
+    javascript_number_to_string,
+};
 /// Import the timed line reader that keeps each log line's time beside its text.
 use crate::rented_options_log_lines::timed_lines_of;
 /// Import the trim of both ends as JavaScript does it.
@@ -49,19 +53,6 @@ const STATUS_OF_A_COMMAND_TIMEOUT_STOPPED: &str = "124";
 
 /// The sentence every red check line ends with.
 const NOT_GREEN_SUFFIX: &str = ", so this gate is not green";
-
-/// Whether a word holds at least one ASCII decimal digit and nothing else.
-fn is_status_word(word: &str) -> bool {
-    if word.is_empty() {
-        return false;
-    }
-    for character in word.chars() {
-        if !character.is_ascii_digit() {
-            return false;
-        }
-    }
-    return true;
-}
 
 /// Every answer one run's checks left,
 /// in machine order.
@@ -110,7 +101,7 @@ fn answer_line_of(
             passed: false,
         };
     };
-    if !is_status_word(status_word) {
+    if !is_ascii_digits(status_word) {
         return AnswerLine {
             line: format!(
                 "check {name}: the checks' log names no status for it (\"{status_word}\"){NOT_GREEN_SUFFIX}"

@@ -20,86 +20,21 @@ use crate::source_placement::PlacementDataError;
 /// Import the group-record refusal the placement reader shares.
 use crate::source_placement_reading_the_group_record::GroupRecordError;
 
-/// What:
-///  What the mover refuses on,
-///  which no later step of the same run mends.
-/// Why:
-///  A refusal names the file or line and keeps the exact sentence a captured rejection compares.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export class SourceFolderMoveRefusalError extends Error {}
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SourceFolderMoveRefusalError {
-    /// The refusal sentence naming the file or line and what is wrong.
-    message: String,
-}
-
-/// Helpers on the mover's refusal sentence.
-impl SourceFolderMoveRefusalError {
+crate::message_only_error!(
     /// What:
-    ///  Build one refusal from its sentence.
+    ///  What the mover refuses on,
+    ///  which no later step of the same run mends,
+    ///  under the `SourceFolderMoveRefusalError` class name.
     /// Why:
-    ///  Every reader reports a refusal through this one constructor.
+    ///  A refusal names the file or line and keeps the exact sentence a captured rejection compares.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// new SourceFolderMoveRefusalError(message);
+    /// export class SourceFolderMoveRefusalError extends Error {}
     /// ```
-    pub fn new(message: impl Into<String>) -> Self {
-        // The owned sentence kept for Display and fixture comparison.
-        let owned: String = message.into();
-        return Self {
-            message: owned,
-        };
-    }
-
-    /// What:
-    ///  The TypeScript error class name this error stands for.
-    /// Why:
-    ///  Captured rejection outcomes record this exact name.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// const name = 'SourceFolderMoveRefusalError';
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "SourceFolderMoveRefusalError";
-    }
-
-    /// What:
-    ///  The refusal sentence stored in this error.
-    /// Why:
-    ///  Callers and fixture comparisons read the sentence without parsing Display.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.message;
-    /// ```
-    pub fn message(&self) -> &str {
-        return self.message.as_str();
-    }
-}
-
-/// Render the refusal as its exact diagnostic sentence.
-impl fmt::Display for SourceFolderMoveRefusalError {
-    /// Write the stored sentence.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// `${message}`;
-    /// ```
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return write!(formatter, "{}", self.message);
-    }
-}
-
-/// The standard error trait for the refusal sentence.
-impl std::error::Error for SourceFolderMoveRefusalError {}
+    SourceFolderMoveRefusalError,
+    "SourceFolderMoveRefusalError"
+);
 
 /// What:
 ///  A named failure an integration seam returned.

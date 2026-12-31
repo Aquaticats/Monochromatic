@@ -17,7 +17,6 @@ use crate::concurrent_git_read_target::{
     checked_stdout,
 };
 use crate::concurrent_repository_real_git::git_arguments;
-use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 use crate::scenario_kept_evidence_constants::PRUNED_KEPT_REFERENCE_LOG_NAME;
 use crate::scenario_kept_evidence_git_fixture::{
     TestRepository,
@@ -35,6 +34,7 @@ use crate::scenario_kept_evidence_settle::{
     KeptReferenceSettleTiming,
     settled_kept_references_with_timing,
 };
+use git_policy_cli_container_tests::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;

@@ -102,7 +102,7 @@ use crate::concurrent_repository_model::{
 /// ```ts
 /// import { normalizeGitNotARepositorySentence } from './git-not-a-repository-sentence.ts';
 /// ```
-use crate::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
+use git_policy_cli_container_tests::git_not_a_repository_sentence::normalize_git_not_a_repository_sentence;
 
 /// Import the ledger records normalized by assertion helpers.
 /// What:

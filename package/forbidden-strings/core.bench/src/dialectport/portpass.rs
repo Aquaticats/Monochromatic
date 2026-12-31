@@ -16,12 +16,14 @@ use crate::caseexpand::expand_case;
 /// Imports the dialect normalizer applied before wrapping.
 use crate::normalize::normalize;
 
-/// Imports the character-class span helper shared with the porter.
-use crate::port::class_end;
-
-/// Imports the operand-wrapping and top-level-split helpers.
-use crate::atomwrap::{
+/// Imports the character-class span and top-level-split helpers shared with the porter.
+use crate::port::{
+    class_end,
     split_top_level,
+};
+
+/// Imports the operand-wrapping helpers.
+use crate::atomwrap::{
     wrap_alternation,
     wrap_operand,
 };

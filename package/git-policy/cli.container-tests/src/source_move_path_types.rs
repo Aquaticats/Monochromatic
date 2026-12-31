@@ -142,80 +142,23 @@ pub struct WidenedField {
     pub field_type: String,
 }
 
-/// The refusal a move raises when a file names one carried folder two ways.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SourceFolderMoveRefusalError extends Error {}
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SourceMovePathRefusal {
-    /// The sentence naming the file and what is wrong.
-    pub message: String,
-}
-
-/// What:
-///  `impl SourceMovePathRefusal` answers the error class name captured refusal records carry.
-/// Why:
-///  fixtures compare the name as well as the sentence,
-///  so the name stands in one place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SourceFolderMoveRefusalError extends Error {}
-/// ```
-impl SourceMovePathRefusal {
-    /// The error name the captured refusal records carry.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name; // 'SourceFolderMoveRefusalError'
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "SourceFolderMoveRefusalError";
-    }
-}
-
-// Show the refusal with the exact sentence the TypeScript throws.
-/// What:
-///  `impl fmt::Display for SourceMovePathRefusal` prints the refusal as its stored sentence alone.
-/// Why:
-///  the printed text matches the sentence the TypeScript throws.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(error.message);
-/// ```
-impl fmt::Display for SourceMovePathRefusal {
+crate::message_only_error!(
     /// What:
-    ///  `fmt` writes the refusal sentence into the formatter unchanged.
+    ///  The refusal a move raises when a file names one carried folder two ways,
+    ///  under the `SourceFolderMoveRefusalError` class name captured refusal records carry,
+    ///  whose sentence other modules read as the public field they already built.
     /// Why:
-    ///  callers print the refusal with `{}` and expect its own words.
+    ///  Fixtures compare the name as well as the sentence,
+    ///  and the printed text matches the sentence the TypeScript throws.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// formatter.write(error.message);
+    /// class SourceFolderMoveRefusalError extends Error {}
     /// ```
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(&self.message);
-    }
-}
-
-// Mark the refusal as a standard error.
-/// What:
-///  `impl std::error::Error for SourceMovePathRefusal` makes the refusal a standard error.
-///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
-/// Why:
-///  the rewrite steps' `Result` values and the `?` operator expect a type that implements `Error`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class SourceFolderMoveRefusalError extends Error {}
-/// ```
-impl std::error::Error for SourceMovePathRefusal {}
+    SourceMovePathRefusal,
+    "SourceFolderMoveRefusalError",
+    pub field
+);
 
 /// The error of the filesystem-backed rewrite steps.
 ///

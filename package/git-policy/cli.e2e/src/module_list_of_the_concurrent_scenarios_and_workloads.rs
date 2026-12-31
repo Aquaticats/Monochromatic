@@ -1013,14 +1013,6 @@ pub mod concurrent_catalog_consumer;
 pub mod concurrent_git_read_target;
 
 /// What:
-///  Reads Git's mount-point and root-folder not-a-repository sentences as one statement.
-/// Why:
-///  Recorded fixture errors keep the form captured on one file system layout
-///  while another machine prints the other form.
-#[path = "git_not_a_repository_sentence.rs"]
-pub mod git_not_a_repository_sentence;
-
-/// What:
 ///  Read-only real-Git history,
 ///  tree,
 ///  ancestry,

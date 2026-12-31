@@ -15,11 +15,6 @@
 //! // package/git-policy/cli/bin/native-planted-controls-only.ts
 //! ```
 
-/// Import the gate image repository and tag reader.
-use crate::git_campaign_inputs_gate_image_tag::{
-    NATIVE_TEST_IMAGE_REPOSITORY,
-    gate_image_tag_of,
-};
 /// Import the command host seam and context trait.
 use crate::planted_controls_command_host::{
     PlantedControlsCommandError,
@@ -45,6 +40,11 @@ use crate::planted_proof_identity::running_planted_harness_id;
 use crate::planted_units_parallel_plan::image_option_of;
 /// Import the shared captured command outcome.
 use git_policy_cli_container_tests::base_image_command_process::CommandOutcome;
+/// Import the shared gate image repository constant and tag reader.
+use git_policy_cli_container_tests::gate_manifest_image_tag::{
+    NATIVE_TEST_IMAGE_REPOSITORY,
+    gate_image_tag_of,
+};
 /// Import the shared campaign evidence directory prefix.
 use git_policy_cli_container_tests::gate_proof::CAMPAIGN_PREFIX;
 /// Import the shared unit state record for the unused beside-unit callback.

@@ -3,6 +3,7 @@
 use super::{
     assert_inter_widths_match,
     assert_tight_widths_match,
+    rate,
 };
 
 /// Pattern whose DFA runs on the table back-end,
@@ -49,6 +50,20 @@ fn exact_length_lines() -> Vec<&'static [u8]> {
         b"abcdefgh",
         b"--------",
     ];
+}
+
+/// The one timed-loop helper accepts an attribution-returning closure.
+///
+/// What:
+///  times a closure returning `(line, rule)` pairs through [`rate`].
+///  Why:
+///  `rate` replaces the pair-returning twin,
+///  so an attribution closure must still time through it.
+#[test]
+fn rate_times_an_attribution_closure() {
+    let refs: Vec<&[u8]> = vec![b"line"];
+    let measured = rate(&refs, |lines| return vec![(0usize, lines.len())]);
+    assert!(measured > 0.0, "measured {measured} lines/s");
 }
 
 /// Every timed width of the interleaved kernel agrees with the scalar oracle.

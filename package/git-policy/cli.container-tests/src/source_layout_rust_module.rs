@@ -57,108 +57,21 @@ pub struct DeclaredModule {
     pub file: String,
 }
 
-/// What:
-///  The refusal when no file or more than one file declares a module name.
-/// Why:
-///  A renamed or duplicated module is reported with its count and every place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class RustModuleFileError extends Error {}
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct RustModuleFileError {
-    /// The refusal sentence,
-    /// which names the module searched and every file that declares that name.
-    message: String,
-}
-
-/// What:
-///  `impl RustModuleFileError` holds the module refusal's constructor and its two readers.
-/// Why:
-///  every missing or duplicated declaration reports one class name and sentence,
-///  and fixtures compare both.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class RustModuleFileError { constructor(message: string) {} }
-/// ```
-impl RustModuleFileError {
+crate::message_only_error!(
     /// What:
-    ///  Build the refusal from its sentence.
+    ///  The refusal when no file or more than one file declares a module name,
+    ///  under the `RustModuleFileError` class name.
     /// Why:
-    ///  Every missing or duplicate declaration reports one exact sentence.
+    ///  A renamed or duplicated module is reported with its count and every place,
+    ///  and fixtures compare both the class name and the exact sentence.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// new RustModuleFileError(message);
+    /// class RustModuleFileError extends Error {}
     /// ```
-    pub fn new(message: impl Into<String>) -> Self {
-        return Self {
-            message: message.into(),
-        };
-    }
-
-    /// What:
-    ///  The TypeScript error class name.
-    /// Why:
-    ///  Captured rejections compare the class name.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.name === 'RustModuleFileError';
-    /// ```
-    pub fn name(&self) -> &'static str {
-        return "RustModuleFileError";
-    }
-
-    /// What:
-    ///  The refusal sentence.
-    /// Why:
-    ///  A failing test prints this sentence.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// error.message;
-    /// ```
-    pub fn message(&self) -> &str {
-        return self.message.as_str();
-    }
-}
-
-/// What:
-///  `impl fmt::Display for RustModuleFileError` prints the module refusal as its stored sentence alone.
-/// Why:
-///  the failing test prints this sentence and compares it with the captured one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// String(error.message);
-/// ```
-impl fmt::Display for RustModuleFileError {
-    /// What:
-    ///  Write the refusal sentence.
-    /// Why:
-    ///  Display and the captured message are one text.
-    fn fmt(
-        &self,
-        formatter: &mut fmt::Formatter<'_>,
-    ) -> fmt::Result {
-        return formatter.write_str(self.message.as_str());
-    }
-}
-
-/// What:
-///  `impl std::error::Error for RustModuleFileError` makes the module refusal a standard error.
-///  Its sibling `anyhow::Error` would carry a boxed dynamic error instead of this typed class.
-/// Why:
-///  the module finder's `Result` values and the `?` operator expect a type that implements `Error`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class RustModuleFileError extends Error {}
-/// ```
-impl std::error::Error for RustModuleFileError {}
+    RustModuleFileError,
+    "RustModuleFileError"
+);
 
 /// What:
 ///  A failure before the module reader can pick a file.
