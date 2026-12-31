@@ -129,6 +129,7 @@ pub fn track_text_metrics() -> TrackTextMetrics {
 /// Why:
 /// the pure unit tests and the unchanged single-line rows use the same least heights the markup gives them.
 ///
+#[cfg(test)]
 pub fn track_row_heights_px() -> (f32, f32, f32) {
     let metrics: TrackTextMetrics = track_text_metrics();
     let row_min: f32 = ROW_MIN_HEIGHT_PX.max(text_height_px(1, metrics.title_line));
@@ -307,6 +308,7 @@ pub struct ScrollInput<'a> {
 /// Why:
 /// the scroll offset of a row is the sum of the heights above it,
 /// and the list does not report its layout back.
+#[cfg(test)]
 pub fn row_height_px(row: &ListRow) -> f32 {
     let metrics: TrackTextMetrics = track_text_metrics();
     return row_height_with_lines(
@@ -332,6 +334,7 @@ pub fn row_height_px(row: &ListRow) -> f32 {
 /// const rowOffsetPx = (rows: ListRow[], index: number): number =>
 ///   rows.slice(0, index).reduce((sum, row) => sum + rowHeightPx(row), 0);
 /// ```
+#[cfg(test)]
 pub fn row_offset_px(
     rows: &[ListRow],
     index: usize,
@@ -356,6 +359,7 @@ pub fn row_offset_px(
 ///   return tops;
 /// };
 /// ```
+#[cfg(test)]
 pub fn row_tops_px(rows: &[ListRow]) -> Vec<f32> {
     let mut tops = Vec::with_capacity(rows.len() + 1);
     let mut top = 0.0_f32;
@@ -460,6 +464,7 @@ fn folder_position(rows: &[ListRow]) -> usize {
 /// ```ts
 /// const scrollOffsetFor = (request: ScrollRequest, rows: ListRow[]): number => { ... };
 /// ```
+#[cfg(test)]
 pub fn scroll_offset_for(
     request: ScrollRequest,
     rows: &[ListRow],

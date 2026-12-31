@@ -295,10 +295,10 @@ impl TrackLineMeasurer {
 /// and the pane width changes when the window is resized.
 fn prepare_cache(style: LineStyleKey) {
     LINE_CACHE.with(|cache| {
-        let mut cache = cache.borrow_mut();
-        if cache.style != Some(style) {
-            cache.style = Some(style);
-            cache.lines.clear();
+        let mut entry = cache.borrow_mut();
+        if entry.style != Some(style) {
+            entry.style = Some(style);
+            entry.lines.clear();
         }
     });
 }
@@ -457,7 +457,7 @@ pub(crate) fn measure_row_lines(
             title_weight,
             text_width,
         );
-        let title_lines: u8 = title_lines.max(1);
+        let title_line_count: u8 = title_lines.max(1);
         let (supporting_lines, supporting_cut): (u8, bool) = if row.supporting.is_empty() {
             (0, false)
         } else {
@@ -472,7 +472,7 @@ pub(crate) fn measure_row_lines(
             (lines.max(1), cut)
         };
         measured.push(RowLines {
-            title: title_lines,
+            title: title_line_count,
             supporting: supporting_lines,
             title_cut,
             supporting_cut,
