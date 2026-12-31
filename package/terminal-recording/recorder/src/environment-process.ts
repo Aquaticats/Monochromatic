@@ -2,9 +2,9 @@
  Starting Podman commands and staging the recording inputs.
 
  The system temporary directory is banned by repository lint rule
- `no-restricted-syntax/no-system-tmpdir`, so staging lives under the cache
- directory under `XDG_CACHE_HOME` or `~/.cache`, on the home mount that a
- rootless Podman service sees.
+ `no-restricted-syntax/no-system-tmpdir`, so staging lives under the user cache
+ folder `toolFolders` gives for the tool, on the home mount that a rootless
+ Podman service sees.
  */
 
 import {
@@ -18,14 +18,12 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
-  homedir,
-} from 'node:os';
-import {
   dirname,
   join,
 } from 'node:path';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { toolFolders, } from '@monochromatic-dev/fs-path-tool-folders/ts';
 
 import {
   isAbortSignalAborted,
@@ -221,23 +219,22 @@ export async function runPodman({
 /**
  Cache base the recorder stages files under.
 
- The cache directory under `XDG_CACHE_HOME` or `~/.cache` is on the home
- mount that a rootless Podman service sees, unlike a private worktree mount.
+ The cache folder `toolFolders` gives for the tool is on the home mount that a
+ rootless Podman service sees, unlike a private worktree mount.
 
  @returns cache base folder path
+
+ @example
+ ```ts
+ recordingCacheBase(); // '/home/owner/.cache/monochromatic-dev/terminal-recording'
+ ```
  */
-function recordingCacheBase(): string {
+export function recordingCacheBase(): string {
   /**
-   Configured cache home, when set to a non-empty value.
+   Folders of the terminal recording tool.
    */
-  const xdgCache = process.env
-    .XDG_CACHE_HOME;
-  if ((xdgCache !== undefined) && (xdgCache.length > 0))
-    return xdgCache;
-  return join(
-    homedir(),
-    '.cache',
-  );
+  const folders = toolFolders({ tool: 'terminal-recording', },);
+  return folders.cache;
 }
 
 /**
@@ -254,11 +251,7 @@ export async function createStagingDirectory(): Promise<string> {
   /**
    Parent folder holding the terminal recording cache.
    */
-  const base = join(
-    recordingCacheBase(),
-    'monochromatic-dev',
-    'terminal-recording',
-  );
+  const base = recordingCacheBase();
   await mkdir(
     base,
     { recursive: true, },

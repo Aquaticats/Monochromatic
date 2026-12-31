@@ -14,6 +14,7 @@ import {
 } from '../hosts/config.ts';
 import { hostAvailableMemoryBytes, } from '../hosts/host-memory.ts';
 import { readHostNotes, } from '../hosts/host-note.ts';
+import type { AsksEachPlaceInTurnDeps, } from './chain-types.ts';
 import {
   AUTO_HOST_BOUND_MS,
   type HostPlace,
@@ -119,3 +120,49 @@ export const defaultHostPlaces: HostPlaces = {
     },);
   },
 };
+
+/**
+ Answers that no host is there to ask.
+
+ @returns no host place
+ */
+function noPlaces(): Promise<readonly HostPlace[]> {
+  return Promise.resolve([],);
+}
+
+/**
+ The host places a chain asks.
+
+ A chain made from given providers or run-commit ports is a test's chain, or a
+ caller's own, and asks only what it was given: the hosts file of the account
+ names real computers, and a create on one of them makes a real machine there.
+
+ @param hostPlaces - host places handed with the chain, which always count
+
+ @param providers - providers handed with the chain, none for the chain a person uses
+
+ @param runCommitPorts - run-commit ports handed with the chain, none for the chain a person uses
+
+ @returns the given host places, else those of the hosts file for a person's
+   chain, and no place at all for a chain of given parts
+
+ @example
+ ```ts
+ const hostPlaces = hostPlacesOfChain({ providers: standIns });
+ await hostPlaces.places(); // []
+ ```
+ */
+export function hostPlacesOfChain({
+  hostPlaces,
+  providers,
+  runCommitPorts,
+}: Pick<AsksEachPlaceInTurnDeps, 'hostPlaces' | 'providers' | 'runCommitPorts'>,): HostPlaces {
+  if (hostPlaces !== undefined)
+    return hostPlaces;
+  if ((providers === undefined) && (runCommitPorts === undefined))
+    return defaultHostPlaces;
+  return {
+    ...defaultHostPlaces,
+    places: noPlaces,
+  };
+}

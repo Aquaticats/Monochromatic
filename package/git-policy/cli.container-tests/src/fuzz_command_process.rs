@@ -23,20 +23,32 @@ use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_an
 use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::start_retry::RetryStart;
 /// Import the bounded child wait the shared library owns.
 use monochromatic_starting_and_watching_programs::holding_a_child_waiting_for_it_and_reading_an_open_file_through_it::child_waited_for_within_a_ceiling::wait_within;
+/// Import the shared signal name table.
+/// What:
+///     `signal_name_or_its_number` turns a terminating signal number into Node's `SIGTERM`-style name.
+/// Why:
+///     Captured exit records store `null` or a signal name such as `SIGTERM`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalNameOrItsNumber } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name_or_its_number;
+
+/// Import filesystem file creation for fuzzer log streams.
+use std::fs::File;
+/// Import Unix signal extraction for exit-state reporting.
+use std::os::unix::process::ExitStatusExt;
+/// Import borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import process construction and standard stream choices.
 use std::process::{
     Command,
     ExitStatus,
     Stdio,
-};
-/// Import Unix signal extraction for exit-state reporting.
-use std::os::unix::process::ExitStatusExt;
-/// Import filesystem file creation for fuzzer log streams.
-use std::fs::File;
-/// Import borrowed and owned path types.
-use std::path::{
-    Path,
-    PathBuf,
 };
 /// Import durations for command ceilings.
 use std::time::Duration;
@@ -159,29 +171,6 @@ fn deadline_milliseconds(deadline: Duration) -> u64 {
 }
 
 /// What:
-///  Name one Unix signal as Node's `signalCode` string.
-/// Why:
-///  Captured exit records store `null` or a signal name such as `SIGTERM`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// child.signalCode; // 'SIGTERM'
-/// ```
-fn signal_name(signal: i32) -> String {
-    return match signal {
-        1 => String::from("SIGHUP"),
-        2 => String::from("SIGINT"),
-        3 => String::from("SIGQUIT"),
-        6 => String::from("SIGABRT"),
-        9 => String::from("SIGKILL"),
-        13 => String::from("SIGPIPE"),
-        14 => String::from("SIGALRM"),
-        15 => String::from("SIGTERM"),
-        other => format!("SIG{other}"),
-    };
-}
-
-/// What:
 ///  Turn a finished exit status into the optional code and signal pair.
 /// Why:
 ///  Command outcomes and attached outcomes keep both possibilities apart.
@@ -192,7 +181,7 @@ fn signal_name(signal: i32) -> String {
 /// ```
 fn outcome_parts(status: &ExitStatus) -> (Option<i32>, Option<String>) {
     let code: Option<i32> = status.code();
-    let signal: Option<String> = status.signal().map(signal_name);
+    let signal: Option<String> = status.signal().map(signal_name_or_its_number);
     return (code, signal);
 }
 

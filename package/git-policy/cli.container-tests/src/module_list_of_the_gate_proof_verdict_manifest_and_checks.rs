@@ -84,10 +84,6 @@ pub mod gate_profile_ordered_json_writing;
 #[path = "gate_profile_records.rs"]
 pub mod gate_profile_records;
 
-/// The Linux signal names a signaled podman query prints.
-#[path = "gate_profile_signal_name.rs"]
-pub mod gate_profile_signal_name;
-
 /// The typed refusals of the gate syscall profile readers and writer.
 #[path = "gate_profile_error.rs"]
 pub mod gate_profile_error;

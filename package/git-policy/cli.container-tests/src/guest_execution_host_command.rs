@@ -48,12 +48,21 @@ use crate::guest_options_guest_facts::{
     GuestLogFolder,
 };
 
-/// Import the two captured bounds:
-/// a logged host command's bound and a recipe step's longer one.
+/// Import the two captured bounds and the shared owner-only folder mode:
+/// a logged host command's bound,
+/// a recipe step's longer one and the folder mode a snapshot folder receives.
 use crate::guest_options_bounds::{
+    FOLDER_MODE,
     HOST_COMMAND_TIMEOUT_MS,
     RECIPE_STEP_TIMEOUT_MS,
 };
+
+/// Import the shared folder preparation the doctor snapshot push runs before its push.
+use crate::guest_execution_guest_cli_hooks::ensure_guest_shared_folder;
+/// Import the chosen guest record that names the guest whose shared folder is prepared.
+use crate::guest_script_chosen_run::GuestChosen;
+/// Import the prepared-guests state that remembers which guests had their shared folder made.
+use crate::guest_script_shared_folder::PreparedGuests;
 
 /// Import the quiet and logged step request records the runner accepts.
 use crate::guest_script_step_ending::{
@@ -67,10 +76,8 @@ use crate::guest_script_refusal::GuestScriptRefusal;
 /// Import the POSIX path join so log names are joined the captured way.
 use crate::guest_script_host_paths::join_posix;
 
-/// Import the tree copy helper and the wrapper snapshot entry list the snapshot push does not repeat.
-use crate::fuzz_options_copy_entry::copy_tree;
-/// Import the wrapper snapshot entry list so the snapshot push copies the one captured list and never repeats it here.
-use crate::fuzz_options_snapshot::wrapper_snapshot_entries;
+/// Import the shared wrapper snapshot copy so every snapshot copies the one entry list.
+use crate::source_snapshot_wrapper::copy_wrapper_snapshot;
 
 /// Import the filesystem calls that replace the snapshot folder and its owner-only mode.
 use std::fs::{
@@ -171,7 +178,7 @@ pub fn recipe<Runner: ProgramRunner>(
 /// ```ts
 /// await rm(context, { recursive: true, force: true });
 /// ```
-fn remove_old_snapshot(context: &Path) -> Result<(), GuestScriptRefusal> {
+pub fn remove_old_snapshot(context: &Path) -> Result<(), GuestScriptRefusal> {
     // Inspect the path first so a folder, a file and absence each have one branch.
     // Why: `rm --force --recursive` removes either shape and ignores absence.
     //
@@ -195,35 +202,29 @@ fn remove_old_snapshot(context: &Path) -> Result<(), GuestScriptRefusal> {
     };
 }
 
-/// Copy every wrapper snapshot entry into one build context.
+/// Replace one snapshot folder with a fresh owner-only folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// await copyWrapperSnapshot({ context });
+/// await rm(context, { recursive: true, force: true });
+/// await mkdir(context, { recursive: true, mode: FOLDER_MODE });
 /// ```
-fn copy_the_wrapper_snapshot(
-    package_root: &Path,
-    context: &Path,
-) -> Result<(), GuestScriptRefusal> {
-    // Attempt every entry and count failures, as the captured copy does.
-    // Why: One missing crate entry must not hide another missing one.
+pub fn prepare_snapshot_folder(context: &Path) -> Result<(), GuestScriptRefusal> {
+    // Remove any old entry, then make the folder and force its owner-only mode.
+    // Why: Every guest snapshot starts empty and private to its owner.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await copySnapshotEntries({ context, entries: wrapperSnapshotEntries({ context }) });
+    // removeOldSnapshot(context);
+    // createDirAll(context);
+    // setPermissions(context, FOLDER_MODE);
     // ```
-    let entries = wrapper_snapshot_entries(package_root, context);
-    let mut failed_entries: usize = 0;
-    for entry in entries {
-        if copy_tree(&entry.from, &entry.to, true).is_err() {
-            failed_entries = failed_entries.saturating_add(1);
-        }
+    remove_old_snapshot(context)?;
+    if let Err(error) = create_dir_all(context) {
+        return Err(GuestScriptRefusal::plain(error.to_string()));
     }
-    if failed_entries > 0 {
-        return Err(GuestScriptRefusal::plain(format!(
-            "Copying {failed_entries} snapshot entries into {} failed.",
-            context.to_string_lossy()
-        )));
+    if let Err(error) = set_permissions(context, Permissions::from_mode(FOLDER_MODE)) {
+        return Err(GuestScriptRefusal::plain(error.to_string()));
     }
     return Ok(());
 }
@@ -241,29 +242,55 @@ pub fn push_worktree_snapshot<Runner: ProgramRunner>(
     chosen: &GuestFacts,
     package_root: &Path,
 ) -> Result<(), GuestScriptRefusal> {
+    return push_worktree_snapshot_through(runner, backend, chosen, package_root, None);
+}
+
+/// Push this checkout into a guest after making the guest's shared folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await ensureTheGuestSharedFolder({ chosen, backend });
+/// await pushWorktreeSnapshot({ chosen });
+/// ```
+pub fn push_worktree_snapshot_with_shared_folder<Runner: ProgramRunner>(
+    runner: &mut Runner,
+    prepared: &mut PreparedGuests,
+    backend: &GuestBackend,
+    chosen: &GuestChosen,
+    package_root: &Path,
+) -> Result<(), GuestScriptRefusal> {
+    let facts: GuestFacts = GuestFacts {
+        name: chosen.name.clone(),
+        log_dir: chosen.log_dir.clone(),
+    };
+    return push_worktree_snapshot_through(
+        runner,
+        backend,
+        &facts,
+        package_root,
+        Some((prepared, chosen)),
+    );
+}
+
+/// Replace the snapshot folder,
+/// copy the wrapper snapshot,
+/// pack it and push it,
+/// optionally making the guest's shared folder between the archive and the push.
+fn push_worktree_snapshot_through<Runner: ProgramRunner>(
+    runner: &mut Runner,
+    backend: &GuestBackend,
+    chosen: &GuestFacts,
+    package_root: &Path,
+    shared_folder: Option<(&mut PreparedGuests, &GuestChosen)>,
+) -> Result<(), GuestScriptRefusal> {
     // Replace the snapshot folder, copy the wrapper snapshot, pack it and push it.
     // Why: The archive is the tree the guest builds from and sits beside the run's logs.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const context = join(chosen.logDir, 'snapshot');
-    // await rm(context, { recursive: true, force: true });
-    // await mkdir(context, { recursive: true, mode: FOLDER_MODE });
-    // await copyWrapperSnapshot({ context });
-    // const tarball = join(chosen.logDir, 'subject.tar.gz');
-    // await host({ chosen, command: 'tar', args: ['--create', '--gzip', '--file', tarball, '--exclude=target', '--directory', context, '.'], log: 'host-package.log' });
-    // await host({ chosen, command: 'mvm', args: [...backend.mvmArgumentWords, 'push', chosen.name, tarball, backend.pushDestinationOf('subject.tar.gz')], log: 'guest-push.log' });
-    // ```
     let context_text: String = join_posix(&[chosen.log_dir.clone(), String::from("snapshot")]);
     let context: PathBuf = PathBuf::from(context_text.as_str());
-    remove_old_snapshot(context.as_path())?;
-    if let Err(error) = create_dir_all(context.as_path()) {
+    prepare_snapshot_folder(context.as_path())?;
+    if let Err(error) = copy_wrapper_snapshot(package_root, context.as_path(), &[]) {
         return Err(GuestScriptRefusal::plain(error.to_string()));
     }
-    if let Err(error) = set_permissions(context.as_path(), Permissions::from_mode(0o700)) {
-        return Err(GuestScriptRefusal::plain(error.to_string()));
-    }
-    copy_the_wrapper_snapshot(package_root, context.as_path())?;
     let log_folder: GuestLogFolder = GuestLogFolder {
         log_dir: chosen.log_dir.clone(),
     };
@@ -286,6 +313,9 @@ pub fn push_worktree_snapshot<Runner: ProgramRunner>(
         "host-package.log",
         HOST_COMMAND_TIMEOUT_MS,
     )?;
+    if let Some((prepared, chosen_guest)) = shared_folder {
+        ensure_guest_shared_folder(runner, prepared, backend, chosen_guest)?;
+    }
     let mut push_words: Vec<String> = backend.mvm_argument_words.clone();
     push_words.push(String::from("push"));
     push_words.push(chosen.name.clone());

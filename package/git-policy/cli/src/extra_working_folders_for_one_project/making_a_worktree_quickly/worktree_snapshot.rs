@@ -43,7 +43,6 @@ use crate::running_the_real_git_program::the_repository_locations_and_worktree_c
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::message_when_a_step_on_a_path_fails::subject_failure;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_index_step::CopyState;
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_snapshot_index_step::{
-    Proof,
     install_index,
     read_own_index,
 };
@@ -199,8 +198,6 @@ pub fn take_snapshot(
         });
     }
     let made: Option<ObjectId> = identity_of_name(stage);
-    // The add's own snapshot needs no earlier proof of the index: this rung walks the copy it just made.
-    let proven: Option<Proof> = None;
     // From here the stage exists and this process made it; its identity is what a later removal checks, so it is recorded
     // before the next step can be killed.
     record_made_of_the_stage(source, stage, made);
@@ -238,7 +235,6 @@ pub fn take_snapshot(
         admin,
         own_index.as_deref(),
         environment,
-        proven,
         written,
     );
     end_step(install_index_entered);

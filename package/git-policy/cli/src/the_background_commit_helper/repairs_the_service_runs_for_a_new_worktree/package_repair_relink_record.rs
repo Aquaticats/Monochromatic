@@ -3,6 +3,7 @@
 //! the reference it carries,
 //! the tools a record may ask for,
 //! the three answers a search path can be recorded with,
+//! which of the two worktree proofs the service must use,
 //! the entry itself,
 //! and the one text the queue stores it in.
 //! Why:
@@ -17,7 +18,8 @@
 //! const RELINK_REFERENCE = 'refs/monochromatic/relink';
 //! type RelinkTool = 'pnpm' | 'toolchain';
 //! type SearchPathOfTheAdd = { kind: 'not-recorded' } | { kind: 'unset' } | { kind: 'set'; path: string };
-//! type RelinkEntry = { root: string; searchPath: SearchPathOfTheAdd; tools: RelinkTool[] };
+//! type RelinkProof = 'linked-worktree' | { kind: 'main-checkout'; checkout: ObjectId; repository: ObjectId };
+//! type RelinkEntry = { root: string; searchPath: SearchPathOfTheAdd; tools: RelinkTool[]; proof: RelinkProof };
 //! const encode = (entry: RelinkEntry) => string;
 //! const decode = (payload: string) => RelinkEntry;
 //! ```
@@ -25,6 +27,21 @@
 /// Import the owned,
 /// platform-native string a recorded search path is.
 use std::ffi::OsString;
+/// Import the device,
+/// inode and birth time of one filesystem object.
+/// What:
+///     `ObjectId` is the identity of a directory or file a stat call reports,
+///     encoded as one text the record can carry.
+/// Why:
+///     The main checkout's record outlives the merge that wrote it,
+///     so it must name the exact checkout directory and repository directory it proved,
+///     and a replacement directory at the same path has another identity.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ObjectId } from './fs_beneath_identity';
+/// ```
+use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_identity::ObjectId;
 /// Import the owned filesystem path a record names.
 use std::path::PathBuf;
 /// The reference a relink record carries.
@@ -76,10 +93,38 @@ pub enum SearchPathOfTheAdd {
 }
 
 /// What:
+///  Which proof of a worktree the service asks before it runs a relink record's tools.
+/// Why:
+///   A linked worktree is proved by its `.git` pointer file and its registration,
+/// while the main checkout has a `.git` folder and no registration;
+/// the record carries the choice so the service checks the shape the producer saw,
+/// and a record written by the installed release carries no choice and is proved as a linked worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RelinkProof = 'linked-worktree' | { kind: 'main-checkout'; checkout: ObjectId; repository: ObjectId };
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum RelinkProof {
+    /// A linked worktree,
+    /// proved by its `.git` pointer and its registration under the common directory.
+    LinkedWorktree,
+    /// The repository's main checkout,
+    /// proved by the identities of the checkout and its repository directory.
+    MainCheckout {
+        /// The identity the main checkout directory had when the merge queued the record.
+        checkout: ObjectId,
+        /// The identity the repository's Git directory had when the merge queued the record.
+        repository: ObjectId,
+    },
+}
+
+/// What:
 ///  The work one relink record asks for:
 /// the new worktree,
 /// the search path the add resolved its programs on,
-/// and the tools whose state needs relinking there.
+/// the tools whose state needs relinking there,
+/// and which worktree proof decides the service may act there.
 /// Why:
 ///   The first two facts are what the add already read from the worktree and the person's environment,
 /// so the service repeats no decision the add made,
@@ -87,14 +132,15 @@ pub enum SearchPathOfTheAdd {
 /// The search path travels because the service is a resident process of another session:
 /// its own path may hold no pnpm or another one,
 /// and the owner decided the repair starts whatever pnpm is first on the person's path.
+/// The proof travels because a record that names the main checkout must not be proved by a linked worktree's pointer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RelinkEntry = { root: string; searchPath: SearchPathOfTheAdd; tools: RelinkTool[] };
+/// type RelinkEntry = { root: string; searchPath: SearchPathOfTheAdd; tools: RelinkTool[]; proof: RelinkProof };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RelinkEntry {
-    /// The new worktree.
+    /// The worktree whose package state is relinked.
     pub root: PathBuf,
     /// The search path the add resolved each tool's program on,
     /// and that the tools' own children inherit.
@@ -102,6 +148,8 @@ pub struct RelinkEntry {
     /// The tools the service runs there,
     /// in the order the report has always named them.
     pub tools: Vec<RelinkTool>,
+    /// Which proof of the worktree the service asks before every tool.
+    pub proof: RelinkProof,
 }
 
 /// What:
@@ -160,6 +208,27 @@ pub fn encode(entry: &RelinkEntry) -> Result<String, String> {
     }
     let names: Vec<serde_json::Value> = entry.tools.iter().map(name_of_tool).collect();
     fields.insert(String::from("tools"), serde_json::Value::Array(names));
+    // A linked worktree's proof is the installed release's own shape, so its record omits the proof fields and stays what an installed release wrote; the main checkout's proof carries the two identities the service compares its held directories with.
+    match entry.proof {
+        RelinkProof::LinkedWorktree => {}
+        RelinkProof::MainCheckout {
+            checkout,
+            repository,
+        } => {
+            fields.insert(
+                String::from("proof"),
+                serde_json::Value::from("main-checkout"),
+            );
+            fields.insert(
+                String::from("checkoutIdentity"),
+                serde_json::Value::from(checkout.encode()),
+            );
+            fields.insert(
+                String::from("repositoryIdentity"),
+                serde_json::Value::from(repository.encode()),
+            );
+        }
+    }
     return Ok(serde_json::Value::Object(fields).to_string());
 }
 
@@ -180,7 +249,8 @@ pub fn encode(entry: &RelinkEntry) -> Result<String, String> {
 /// Text that is not the object,
 /// a root that is not named,
 /// a tool that cannot be read,
-/// and a search path that is neither text nor null.
+/// a search path that is neither text nor null,
+/// and a proof this release cannot read or whose identities are not readable.
 pub fn decode(payload: &str) -> Result<RelinkEntry, String> {
     let parsed: serde_json::Value = match serde_json::from_str(payload) {
         Ok(value) => value,
@@ -215,9 +285,57 @@ pub fn decode(payload: &str) -> Result<RelinkEntry, String> {
             ));
         }
     };
+    // An installed release wrote no proof and wrote only linked worktrees, so a missing field is the linked worktree proof; an unknown name is refused rather than guessed.
+    let proof: RelinkProof = match parsed.get("proof") {
+        None => RelinkProof::LinkedWorktree,
+        Some(serde_json::Value::String(text)) if text == "linked-worktree" => {
+            RelinkProof::LinkedWorktree
+        }
+        Some(serde_json::Value::String(text)) if text == "main-checkout" => {
+            let Some(checkout_text) = parsed
+                .get("checkoutIdentity")
+                .and_then(serde_json::Value::as_str)
+            else {
+                return Err(String::from(
+                    "the main-checkout proof names no checkout identity",
+                ));
+            };
+            let Some(checkout) = ObjectId::decode(checkout_text) else {
+                return Err(String::from(
+                    "the main-checkout proof's checkout identity cannot be read",
+                ));
+            };
+            let Some(repository_text) = parsed
+                .get("repositoryIdentity")
+                .and_then(serde_json::Value::as_str)
+            else {
+                return Err(String::from(
+                    "the main-checkout proof names no repository identity",
+                ));
+            };
+            let Some(repository) = ObjectId::decode(repository_text) else {
+                return Err(String::from(
+                    "the main-checkout proof's repository identity cannot be read",
+                ));
+            };
+            RelinkProof::MainCheckout {
+                checkout,
+                repository,
+            }
+        }
+        Some(serde_json::Value::String(other)) => {
+            return Err(format!(
+                "this release knows no worktree proof named {other}"
+            ));
+        }
+        Some(_) => {
+            return Err(String::from("the worktree proof of the relink is not text"));
+        }
+    };
     return Ok(RelinkEntry {
         root: PathBuf::from(root),
         search_path,
         tools,
+        proof,
     });
 }

@@ -531,11 +531,6 @@ pub(super) const ALLOWED: &[Allowed] = &[
         why: "the pause between looks at a phase's release, on the synchronous face",
     },
     Allowed {
-        file: "extra_working_folders_for_one_project/taking_a_copy_the_service_made_ahead_and_making_one/worktree_snapshot_ahead_claim.rs",
-        rule: "blocking-sleep",
-        why: "the pause between looks at the copy the commit service is making, on the add's own synchronous face; the ceiling ends the wait and no worker of the runtime is held by it",
-    },
-    Allowed {
         file: "making_and_mounting_a_worktree_clone/making_a_clone_of_a_worktree_with_zfs/add_mount.rs",
         rule: "blocking-sleep",
         why: "the pause between mount-table reads for the handler's mount at the caller's slot, on the synchronous ZFS add route that \

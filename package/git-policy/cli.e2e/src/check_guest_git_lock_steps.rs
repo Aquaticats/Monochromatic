@@ -77,7 +77,10 @@ use crate::check_guest_git_lock_scripts::{
 /// ```ts
 /// executionBackendWordsWithProvider(backend, provider);
 /// ```
-use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::execution_backend_words_with_provider;
+use git_policy_cli_container_tests::guest_execution_guest_cli_hooks::{
+    execution_backend_words_with_provider,
+    run_guest_script_with_words,
+};
 
 /// What:
 ///  The shared snapshot push and recipe step operations.
@@ -123,7 +126,6 @@ use git_policy_cli_container_tests::guest_execution_program_runner::ProgramRunne
 /// import { runStepCommand, readLog } from './mvm-guest-step-command.ts';
 /// ```
 use git_policy_cli_container_tests::guest_execution_step_commands::{
-    read_log,
     run_quiet_step_command,
     run_step_command,
 };
@@ -232,19 +234,6 @@ use git_policy_cli_container_tests::guest_script_chosen_run::GuestChosen;
 use git_policy_cli_container_tests::guest_script_detached_log_files::pull_guest_log;
 
 /// What:
-///  The Node-compatible POSIX path join for host log paths.
-///  `join_posix` returns an owned `String` because the TypeScript `join`
-///  never lets an absolute log name replace the folder (sibling `Path::join` would replace it).
-/// Why:
-///  The pulled log path is `<logDir>/lock-arm.log`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { join } from 'node:path';
-/// ```
-use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
-
-/// What:
 ///  The typed refusal of every guest driver step.
 ///  `GuestScriptRefusal` carries the class name and sentence (sibling
 ///  `io::Error` cannot express the captured `GuestDriverError` name).
@@ -256,35 +245,6 @@ use git_policy_cli_container_tests::guest_script_host_paths::join_posix;
 /// throw new GuestDriverError(message);
 /// ```
 use git_policy_cli_container_tests::guest_script_refusal::GuestScriptRefusal;
-
-/// What:
-///  The guest command line builder with hostname check and timeout.
-///  It takes the backend words record and returns an owned `String` line
-///  (sibling `String` manual join would repeat the quoting).
-/// Why:
-///  One `mvm exec` argument carries the whole bounded script.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { guestCommandLine } from './mvm-guest-command-line.ts';
-/// ```
-use git_policy_cli_container_tests::guest_script_script_text::guest_command_line;
-
-/// What:
-///  The `mvm exec` argument builder and its nonzero-status refusal.
-///  Both borrow the backend words and guest name for one build (sibling
-///  `Vec<String>` manual push would repeat their order).
-/// Why:
-///  The script step passes these words to `mvm`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { guestStepArgumentWords, guestExitStatus } from './mvm-guest-script.ts';
-/// ```
-use git_policy_cli_container_tests::guest_script_single_command::{
-    guest_command_exit_refusal,
-    guest_step_argument_words,
-};
 
 /// What:
 ///  The typed step and quiet request records.
@@ -412,23 +372,7 @@ fn run_managed_script<R: ProgramRunner>(
     timeout_milliseconds: i64,
 ) -> Result<String, GuestScriptRefusal> {
     let words: GuestScriptBackendWords = backend_words_for(context, chosen.name.as_str());
-    let line: String =
-        guest_command_line(chosen.name.as_str(), timeout_milliseconds, script, &words);
-    let argument_words: Vec<String> =
-        guest_step_argument_words(&words, chosen.name.as_str(), line.as_str());
-    let request: GuestStepCommandRequest = GuestStepCommandRequest {
-        log_directory: chosen.log_dir.clone(),
-        program: String::from("mvm"),
-        argument_words,
-        log: log.to_owned(),
-        timeout_milliseconds,
-    };
-    let status: i32 = run_step_command(runner, &request)?;
-    if status != 0 {
-        return Err(guest_command_exit_refusal(status, log));
-    }
-    let log_path: String = join_posix(&[chosen.log_dir.clone(), log.to_owned()]);
-    return read_log(log_path.as_str());
+    return run_guest_script_with_words(runner, &words, chosen, script, log, timeout_milliseconds);
 }
 
 /// Run the file-backed pool guest script.

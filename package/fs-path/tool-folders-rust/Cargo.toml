@@ -1,0 +1,29 @@
+[package]
+name = "monochromatic-tool-folders"
+version = "0.1.0"
+authors = ["Aquaticat"]
+edition = "2024"
+license = "LGPL-3.0-or-later"
+publish = false
+readme = "README.md"
+description = "Says where one tool of this repository keeps its configuration, state, data and cache on Linux, macOS and Windows."
+
+[lib]
+name = "monochromatic_tool_folders"
+path = "src/lib.rs"
+
+[dependencies]
+
+# Canonical lint policy, enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[lints.clippy]
+complexity = { level = "allow", priority = -1 }
+disallowed_methods = "deny"
+implicit_return = "deny"
+needless_return = "allow"
+shadow_reuse = "deny"
+shadow_same = "deny"
+shadow_unrelated = "deny"
+
+# Standalone crate: its own workspace root, so no ancestor Cargo.toml can absorb it.
+# Enforced by file-enforcer (doc/planning/cargo-toml-file-enforcer.md).
+[workspace]
