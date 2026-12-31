@@ -164,15 +164,12 @@ fn window_at_scale(
     loop {
         let log = std::fs::read_to_string(&log_path).unwrap_or_default();
         let messages: Vec<_> = log.lines().filter_map(message_of).collect();
-        if new_window_in(&messages)
-            .is_some_and(|window| return window.first_frame_shown.is_some())
+        if new_window_in(&messages).is_some_and(|window| return window.first_frame_shown.is_some())
         {
             break;
         }
         if let Some(status) = player.try_wait().expect("ask whether the player ended") {
-            panic!(
-                "the player ended ({status:?}) before its window was shown; it wrote:\n{log}"
-            );
+            panic!("the player ended ({status:?}) before its window was shown; it wrote:\n{log}");
         }
         assert!(
             began.elapsed() < STEP_LIMIT,

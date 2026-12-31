@@ -10,6 +10,9 @@
 //! winit enforces those bounds on an initial size the window already has,
 //! while Slint's own first-show resize would replace it afterwards.
 //! Setting the size explicitly before the window exists stops that resize and keeps the bounds.
+//! Once the native window exists,
+//! its compositor-clamped physical size is copied into Slint before Slint's timers run,
+//! because the screen's scale arrives with that window and Slint would otherwise keep the preferred size at the new scale.
 //! On X11,
 //! Windows and macOS the work area and decoration needed for the inner size are read here.
 
@@ -72,7 +75,8 @@ fn slint_scale_factor_from_text(
 /// What:
 /// Clamps the preferred logical size to the available pixels divided by `slint_scale`.
 /// `available_pixels` is `None` when the platform does not report a free area before the window opens;
-/// then the preferred size is returned unchanged and the compositor's first configure decides.
+/// then the preferred size is returned unchanged and the compositor's first configure decides,
+/// whose clamped size the startup hook copies into Slint once the native window exists.
 /// Why:
 /// The rounding is down so the resulting physical size cannot be one pixel past the free area.
 pub fn fitted_size(
@@ -166,7 +170,14 @@ fn available_content_pixels_x11() -> Option<(u32, u32)> {
             let desktop: u32 = desktop_atom
                 .and_then(|desktop_atom| {
                     let reply = connection
-                        .get_property(false, root, desktop_atom, x11rb::protocol::xproto::AtomEnum::CARDINAL, 0, 1)
+                        .get_property(
+                            false,
+                            root,
+                            desktop_atom,
+                            x11rb::protocol::xproto::AtomEnum::CARDINAL,
+                            0,
+                            1,
+                        )
                         .ok()?
                         .reply()
                         .ok()?;
@@ -175,7 +186,14 @@ fn available_content_pixels_x11() -> Option<(u32, u32)> {
                 .unwrap_or(0);
             let offset = desktop.checked_mul(4)?;
             let reply = connection
-                .get_property(false, root, atom, x11rb::protocol::xproto::AtomEnum::CARDINAL, offset, 4)
+                .get_property(
+                    false,
+                    root,
+                    atom,
+                    x11rb::protocol::xproto::AtomEnum::CARDINAL,
+                    offset,
+                    4,
+                )
                 .ok()?
                 .reply()
                 .ok()?;
@@ -188,7 +206,10 @@ fn available_content_pixels_x11() -> Option<(u32, u32)> {
             );
             (width, height)
         }
-        None => (u32::from(screen.width_in_pixels), u32::from(screen.height_in_pixels)),
+        None => (
+            u32::from(screen.width_in_pixels),
+            u32::from(screen.height_in_pixels),
+        ),
     };
     if work_width == 0 || work_height == 0 {
         return None;
@@ -272,12 +293,9 @@ fn frame_extents_x11(
         ) {
             if let Ok(reply) = cookie.reply() {
                 if let Some(mut values) = reply.value32() {
-                    if let (Some(left), Some(right), Some(top), Some(bottom)) = (
-                        values.next(),
-                        values.next(),
-                        values.next(),
-                        values.next(),
-                    ) {
+                    if let (Some(left), Some(right), Some(top), Some(bottom)) =
+                        (values.next(), values.next(), values.next(), values.next())
+                    {
                         extents = Some((left, right, top, bottom));
                         break;
                     }
@@ -333,7 +351,8 @@ fn available_content_pixels_windows(os_scale: f64) -> Option<(u32, u32)> {
     };
     let dpi = (os_scale * 96.0).round().max(1.0) as u32;
     let ex_style = WS_EX_WINDOWEDGE | WS_EX_ACCEPTFILES | WS_EX_APPWINDOW;
-    unsafe { AdjustWindowRectExForDpi(&mut frame, WS_OVERLAPPEDWINDOW, false, ex_style, dpi) }.ok()?;
+    unsafe { AdjustWindowRectExForDpi(&mut frame, WS_OVERLAPPEDWINDOW, false, ex_style, dpi) }
+        .ok()?;
     let frame_width = u32::try_from(frame.right - frame.left).ok()?;
     let frame_height = u32::try_from(frame.bottom - frame.top).ok()?;
     let extra_width = frame_width.saturating_sub(work_width);
