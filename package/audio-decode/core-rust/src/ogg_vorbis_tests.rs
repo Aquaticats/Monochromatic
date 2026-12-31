@@ -24,7 +24,10 @@ const MONO: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/se
 const STEREO: &[u8] = include_bytes!("../../../music-player/desktop-app/fixture/tone.ogg");
 
 /// Exercise the public dispatch path so a silent fallback cannot pass.
-fn open<R: Read + Seek>(input: R, access: Access) -> Box<Playback<R>> {
+fn open<R: Read + Seek>(
+    input: R,
+    access: Access,
+) -> Box<Playback<R>> {
     let Opened::Ready(track) = Opened::open(input, access).expect("open") else {
         panic!("Vorbis was not recognized");
     };
@@ -95,12 +98,17 @@ fn every_packet_after_one_predecessor_reproduces_uninterrupted_audio() {
         let mut buffer = vec![0.0; width * synthesis.max_frames_per_packet()];
         let mut original = Vec::new();
         for packet in audio {
-            let n = synthesis.decode_interleaved(packet, &mut buffer).expect("raw");
+            let n = synthesis
+                .decode_interleaved(packet, &mut buffer)
+                .expect("raw");
             original.extend_from_slice(&buffer[..n * width]);
         }
         assert_eq!(uninterrupted.concat(), original);
     }
-    assert!(found_shrinking_window, "the transition is part of this test");
+    assert!(
+        found_shrinking_window,
+        "the transition is part of this test"
+    );
 }
 
 #[test]
@@ -142,7 +150,9 @@ fn both_file_lengths_and_every_seek_suffix_match_the_original_playback() {
         assert_eq!(samples.len(), frames * usize::from(channels));
         assert!(samples.iter().any(|&s| return s != 0.0));
         for frame in [frames - 1, 1, frames / 2, frames, frames * 2, 0] {
-            reader.seek_seconds(frame as f64 / f64::from(rate)).expect("seek");
+            reader
+                .seek_seconds(frame as f64 / f64::from(rate))
+                .expect("seek");
             let offset = frame.min(frames) * usize::from(channels);
             assert_eq!(drain(&mut reader), samples[offset..]);
         }
@@ -161,7 +171,10 @@ struct Held {
 }
 
 impl Read for Held {
-    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+    fn read(
+        &mut self,
+        buffer: &mut [u8],
+    ) -> io::Result<usize> {
         let left = self.available.saturating_sub(self.source.position());
         if left == 0 {
             return Err(io::Error::from(io::ErrorKind::WouldBlock));
@@ -172,7 +185,10 @@ impl Read for Held {
 }
 
 impl Seek for Held {
-    fn seek(&mut self, position: SeekFrom) -> io::Result<u64> {
+    fn seek(
+        &mut self,
+        position: SeekFrom,
+    ) -> io::Result<u64> {
         if let SeekFrom::End(_) = position {
             self.tail_queries += 1;
         }
