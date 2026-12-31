@@ -922,6 +922,69 @@ fn a_click_on_a_folder_that_is_already_visible_does_not_move_the_picker() {
 }
 
 #[test]
+fn clicking_a_folder_name_after_scrolling_the_picker_keeps_it_in_place() {
+    let names = many_folders(150);
+    let (app, _host) = window_with(1200.0, 800.0, &names, Some(0));
+    // Put the keyboard on the track list the way a click on a song does.
+    let track = elements(&app, "TrackListPane::row-touch")
+        .into_iter()
+        .find(|row| {
+            let (left, top, width, height) = box_of(row);
+            return left >= 599.0 && width > 0.0 && height > 0.0 && top >= 0.0 && top < 800.0;
+        })
+        .expect("a track row on screen");
+    let (track_x, track_y, track_width, track_height) = box_of(&track);
+    press_at(&app, track_x + track_width / 2.0, track_y + track_height / 2.0);
+    release_at(&app, track_x + track_width / 2.0, track_y + track_height / 2.0);
+    advance(64);
+    // Scroll the folder list away from the current folder, which is where the keyboard would land.
+    wheel_at(&app, 300.0, 300.0, -1200.0);
+    let before = folder_scroll(&app);
+    assert!(
+        before < -200.0,
+        "the folder list scrolled away from the current folder, to {before}"
+    );
+    let target = elements(&app, "FolderPickerPane::name-touch")
+        .into_iter()
+        .find(|name| {
+            let (left, top, width, height) = box_of(name);
+            let label = name.accessible_label().unwrap_or_default();
+            return width > 0.0
+                && height > 0.0
+                && left >= 48.0
+                && left < 600.0
+                && top >= 56.0
+                && top + height <= 800.0
+                && !label.is_empty()
+                && label.as_str() != app.get_current_folder();
+        })
+        .expect("a folder name in view");
+    let label = target
+        .accessible_label()
+        .expect("the name carries its folder")
+        .to_string();
+    let (x, y, width, height) = box_of(&target);
+    press_at(&app, x + width / 2.0, y + height / 2.0);
+    release_at(&app, x + width / 2.0, y + height / 2.0);
+    advance(200);
+    assert_eq!(
+        app.get_current_folder(),
+        label,
+        "the click opens the folder under the pointer"
+    );
+    assert_eq!(
+        folder_scroll(&app),
+        before,
+        "the folder list stays where the click found it"
+    );
+    assert_eq!(
+        app.get_ring_folder(),
+        label,
+        "the keyboard's place moves to the clicked folder"
+    );
+}
+
+#[test]
 fn tab_back_onto_the_folder_list_scrolls_its_ring_into_view() {
     let names = many_folders(150);
     let (app, _host) = window_with(1200.0, 800.0, &names, Some(140));
