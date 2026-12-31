@@ -73,6 +73,7 @@ pub(super) fn binary_operator(op: char) -> String {
     // Return the Kotlin operator text for each Slint operator.
     match op {
         '=' => return "==".to_string(),
+        '!' => return "!=".to_string(),
         '&' => return "&&".to_string(),
         '|' => return "||".to_string(),
         '\u{2264}' => return "<=".to_string(),

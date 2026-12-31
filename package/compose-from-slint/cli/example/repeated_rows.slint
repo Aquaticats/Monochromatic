@@ -39,7 +39,6 @@ export component RepeatedRows inherits Window {
 
     VerticalLayout {
         spacing: 2px;
-        alignment: start;
         for row[index] in root.rows : ToggleRow {
             item: row;
             row-index: index;

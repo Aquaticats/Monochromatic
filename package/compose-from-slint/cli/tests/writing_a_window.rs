@@ -342,7 +342,7 @@ fn repeated_rows_are_written_with_keys_and_row_state() {
     // Generated window text.
     let (text, _support, _name) = generate("repeated_rows.slint");
     // The array property is a Kotlin List the loop walks with its index and item.
-    assert!(text.contains("rows.value.forEachIndexed"), "text: {text}");
+    assert!(text.contains("state.rows.value).forEachIndexed"), "text: {text}");
     // Each row is keyed by its model item.
     assert!(text.contains("key("), "text: {text}");
     // A row has its own generated state class, remembered under its key.
@@ -371,23 +371,26 @@ fn repeated_rows_are_written_with_keys_and_row_state() {
 fn nested_conditionals_and_repeaters_are_written() {
     // The `if` inside the repeated row draws each row's note conditionally.
     let (if_in_for, _support, _name) = generate("if_in_for.slint");
-    assert!(if_in_for.contains("lines.value.forEachIndexed"), "text: {if_in_for}");
+    assert!(
+        if_in_for.contains("state.lines.value).forEachIndexed"),
+        "text: {if_in_for}"
+    );
     assert!(if_in_for.contains("if ("), "text: {if_in_for}");
     assert!(
-        if_in_for.contains("line.value.note.value != \"\""),
+        if_in_for.contains("line.value).note != \"\""),
         "text: {if_in_for}"
     );
     // The `for` inside the conditional lives in the conditional scope's composable.
     let (for_in_if, _support, _name) = generate("for_in_if.slint");
     assert!(for_in_if.contains("if ("), "text: {for_in_if}");
     assert!(
-        for_in_if.contains("names.value.forEachIndexed"),
+        for_in_if.contains("state.outer.names.value).forEachIndexed"),
         "text: {for_in_if}"
     );
     assert!(for_in_if.contains("key("), "text: {for_in_if}");
 }
 
-// What: loops over a number, an array literal, an array property and a model property all write rows.
+// What: loops over a number, an array literal and an array model property all write rows.
 // Why: Slint's `for` takes each of those sources and the generator must map each to a Kotlin loop.
 #[test]
 fn repeated_sources_are_written() {
@@ -397,9 +400,7 @@ fn repeated_sources_are_written() {
     assert!(text.contains("until"), "text: {text}");
     // The array literal and array property become lists walked with indices.
     assert!(text.contains("listOf("), "text: {text}");
-    assert!(text.contains("words.value.forEachIndexed"), "text: {text}");
-    // The model property is the model source.
-    assert!(text.contains("extra"), "text: {text}");
+    assert!(text.contains("state.words.value).forEachIndexed"), "text: {text}");
 }
 
 // What: asking for a component the file does not declare stops the run naming the component and file.

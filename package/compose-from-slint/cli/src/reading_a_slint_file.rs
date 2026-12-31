@@ -80,6 +80,8 @@ pub struct ReadSlint {
     pub loader: slint_compiler::typeloader::TypeLoader,
     // The root `.slint` file the generator was asked to read.
     pub root_path: SourcePath,
+    // The compiler's lowered loader kept alive because the raw document's repeater references point at its elements.
+    pub keep_alive: slint_compiler::typeloader::TypeLoader,
 }
 
 // What: `impl ReadSlint` gives the writer one borrowed entry point for the root document.
@@ -219,7 +221,7 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     // ```ts
     // const [diagnostics, loader, raw] = await loadRootFileWithRawTypeLoader(source, text, {}, configuration);
     // ```
-    let (diagnostics, _loader, raw) =
+    let (diagnostics, loader, raw) =
         spin_on::spin_on(slint_compiler::load_root_file_with_raw_type_loader(
             &source,
             text,
@@ -278,5 +280,6 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     return Ok(ReadSlint {
         loader: raw_loader,
         root_path: source,
+        keep_alive: loader,
     });
 }

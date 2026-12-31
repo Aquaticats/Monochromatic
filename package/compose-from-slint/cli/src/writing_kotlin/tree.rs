@@ -4,18 +4,21 @@
 //! it writes each written child in declaration order,
 //! wraps a placed element in `SlintPlace`,
 //! wraps a layout cell in `Cell`,
+//! writes an `if` element inside a Compose `if` with its own remembered state,
+//! writes a `for` element as a keyed loop with one remembered state per row,
 //! and calls the support view for each builtin or the generated composable for each user component.
 //! Why:
 //! declaration order is the reading and focus order,
-//! and a written name stays visible in the generated call.
+//! an `if` element exists only while its condition is true,
+//! and a keyed row keeps its state across moves while a changed row alone gets a new one.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // methods on Writer emitting the component's composable body
 //! ```
 
-// What: `use super::element::{ComponentCtx, ElementField, item_state_class};` imports the field table types.
-// Why: the tree walk needs the Kotlin field and state class of each written element.
+// What: `use super::element::{ComponentCtx, ElementField, ScopeKind, element_ptr};` imports the scope table types.
+// Why: the tree walk needs the Kotlin field, state class and owner scope of each written element.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -24,6 +27,7 @@
 use super::element::{
     ComponentCtx,
     ElementField,
+    ScopeKind,
 };
 
 // What: `use super::{Writer, names};` imports the writer state and naming helpers.
@@ -35,6 +39,7 @@ use super::element::{
 // ```
 use super::{
     Writer,
+    element_ptr,
     names,
 };
 
@@ -47,6 +52,24 @@ use super::{
 // ```
 use i_slint_compiler::element_type::ElementType;
 
+// What: `use i_slint_compiler::expression_tree::Expression;` imports resolved expressions.
+// Why: an `if` condition and a `for` model are expressions rendered in the enclosing scope.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Expression } from 'i-slint-compiler/expression_tree';
+// ```
+use i_slint_compiler::expression_tree::Expression;
+
+// What: `use i_slint_compiler::langtype::Type;` imports Slint's resolved type enum.
+// Why: the model expression's type says whether a `for` repeats a number or walks a list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Type } from 'i-slint-compiler/langtype';
+// ```
+use i_slint_compiler::langtype::Type;
+
 // What: `use i_slint_compiler::object_tree::ElementRc;` imports the shared element cell type.
 // Why: children are walked by their compiler element records.
 //
@@ -55,6 +78,20 @@ use i_slint_compiler::element_type::ElementType;
 // import type { ElementRc } from 'i-slint-compiler/object_tree';
 // ```
 use i_slint_compiler::object_tree::ElementRc;
+
+// What: `enum ModelLoop<'a>` says how one `for` model is turned into a Kotlin loop.
+// Why: a count model is a number of rows while an array or untyped model is a Kotlin list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type ModelLoop = { kind: 'count', expression: Expression } | { kind: 'list', expression: Expression };
+// ```
+enum ModelLoop<'a> {
+    // A number repeated this many times, each row holding its index.
+    Count(&'a Expression),
+    // A list walked with its index and item.
+    List(&'a Expression),
+}
 
 impl Writer {
     // What: `render_children(parent, ctx)` renders every written child of an element in declaration order.
@@ -74,15 +111,146 @@ impl Writer {
         // Render each child and join with newlines.
         let mut lines: Vec<String> = Vec::new();
         for child in children {
-            let Some(field) = ctx.lookup(&child).cloned() else {
-                continue;
-            };
-            let text = self.render_item(&field, ctx, false);
+            let text = self.render_child(&child, ctx, false);
             if !text.is_empty() {
                 lines.push(text);
             }
         }
         return lines.join("\n");
+    }
+
+    // What: `render_child(child, ctx, in_layout)` renders one direct child of the current scope.
+    // Why: a repeated or conditional child draws through its scope while any other child draws as its field.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // renderChild(child: ElementRc, ctx: ComponentCtx, inLayout: boolean): string
+    // ```
+    fn render_child(
+        &mut self,
+        child: &ElementRc,
+        ctx: &ComponentCtx,
+        in_layout: bool,
+    ) -> String {
+        // Look for a nested scope whose owner is this child.
+        let child_ptr = element_ptr(child);
+        let nested = ctx.scopes[self.current_scope]
+            .nested
+            .iter()
+            .copied()
+            .find(|scope_index| {
+                return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
+            });
+        if let Some(scope_index) = nested {
+            return self.render_nested_scope(scope_index, ctx, in_layout);
+        }
+        // Any other child is one of this scope's fields.
+        let field = ctx.scopes[self.current_scope]
+            .by_ptr
+            .get(&child_ptr)
+            .and_then(|index| return ctx.scopes[self.current_scope].fields.get(*index))
+            .cloned();
+        let Some(field) = field else {
+            return String::new();
+        };
+        return self.render_item(&field, ctx, in_layout);
+    }
+
+    // What: `render_nested_scope(scope_index, ctx, in_layout)` writes the `if` or `for` that owns one scope.
+    // Why: a conditional element's state lives inside its branch, and a repeated element gets one keyed state per row.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // renderNestedScope(scopeIndex: number, ctx: ComponentCtx, inLayout: boolean): string
+    // ```
+    fn render_nested_scope(
+        &mut self,
+        scope_index: usize,
+        ctx: &ComponentCtx,
+        in_layout: bool,
+    ) -> String {
+        // The scope's own data, cloned before any writer call borrows the table.
+        let scope = &ctx.scopes[scope_index];
+        let owner = scope.owner_element.clone();
+        let kind = scope.kind;
+        let state_var = scope.state_var.clone();
+        let view_name = scope.view_name.clone();
+        let state_class = scope.state_class.clone();
+        let outer_field = scope.outer_field.clone();
+        let model_field = scope.model_field.clone();
+        let index_field = scope.index_field.clone();
+        // The condition or model expression lives on the repeated element record.
+        let (is_conditional, model) = {
+            let borrowed = owner.borrow();
+            let repeated = borrowed
+                .repeated
+                .as_ref()
+                .expect("a nested scope belongs to a repeated element");
+            (repeated.is_conditional_element, repeated.model.clone())
+        };
+        // The call to the scope's view, wrapped for a layout cell or a written place.
+        let view_in_parent = || -> String {
+            let call = format!("{view_name}({state_var})");
+            if in_layout {
+                return format!(
+                    "Cell(visible = {state_var}.visible.value) {{\n{call}\n}}"
+                );
+            }
+            if has_place_bindings(&owner) {
+                return format!(
+                    "SlintPlace({state_var}.x.value, {state_var}.y.value, {state_var}.width.value, {state_var}.height.value) {{\n{call}\n}}"
+                );
+            }
+            return format!("{view_name}({state_var})");
+        };
+        if is_conditional || kind == ScopeKind::Conditional {
+            // Render the condition in the enclosing scope, where its properties are visible.
+            let condition = self.ex(&model, ctx);
+            let wrapped = view_in_parent();
+            // The state is remembered inside the branch: it is made when true and gone when false.
+            return format!(
+                "if ({condition}) {{\n    val {state_var} = remember {{ {state_class}({outer_field} = state) }}\n{wrapped}\n}}"
+            );
+        }
+        // A repeated element loops over its model, keying each row by its item.
+        let index_parameter = names::pascal(&index_field);
+        let item_parameter = names::pascal(&model_field);
+        let loop_index = format!("rowIndex{scope_index}");
+        let loop_item = format!("rowItem{scope_index}");
+        let build_row = |key_text: &str, initial_index: &str, initial_item: &str| -> String {
+            let wrapped = view_in_parent();
+            // A moved row gets its new index outside composition so no remembered value stays stale.
+            return format!(
+                "key({key_text}) {{\n    val {state_var} = remember {{ {state_class}({outer_field} = state, initial{item_parameter} = {initial_item}, initial{index_parameter} = {initial_index}) }}\n    SideEffect {{\n        {state_var}.{index_field}.set({initial_index})\n    }}\n{wrapped}\n}}"
+            );
+        };
+        match model_loop(&model) {
+            Some(ModelLoop::Count(count_expression)) => {
+                // The count expression is evaluated in the enclosing scope and clamped to a row count.
+                let count_value = self.ex(count_expression, ctx);
+                let count_var = format!("rowCount{scope_index}");
+                let body = build_row(&loop_index, &loop_index, &loop_index);
+                return format!(
+                    "val {count_var} = maxOf(0f, ({count_value}).toFloat()).toInt()\nfor ({loop_index} in 0 until {count_var}) {{\n    val {loop_item} = {loop_index}\n    {body}\n}}"
+                );
+            }
+            Some(ModelLoop::List(list_expression)) => {
+                // A list model is walked with Kotlin's indexed loop; the item is its key.
+                let list_value = self.ex(list_expression, ctx);
+                let body = build_row(&loop_item, &loop_index, &loop_item);
+                return format!(
+                    "({list_value}).forEachIndexed {{ {loop_index}, {loop_item} ->\n{body}\n}}"
+                );
+            }
+            None => {
+                // The checker refuses unsupported models before the writer runs; refuse again here.
+                self.current_location = crate::checking_what_can_be_written::location_of_element(
+                    &owner.borrow(),
+                );
+                self.refuse("this `for` model can't be written as Compose yet".to_string());
+                return String::new();
+            }
+        }
     }
 
     // What: `render_item(field, ctx, inside_layout)` renders one element's view call and its children.
@@ -98,59 +266,8 @@ impl Writer {
         ctx: &ComponentCtx,
         inside_layout: bool,
     ) -> String {
-        // The Kotlin receiver of this element's state.
-        let receiver = format!("state.{}", field.field);
-        // The base type determines the call form.
-        let base_type = field.element.borrow().base_type.clone();
-        // Build the element's own call, with children where the kind holds them.
-        let call = match &base_type {
-            // A user component instance calls its own generated composable.
-            ElementType::Component(component) => {
-                let compose_name = names::compose_name(&component.id);
-                format!("{compose_name}({receiver})")
-            }
-            // A builtin element calls its support view.
-            ElementType::Builtin(builtin) => {
-                match builtin.name.as_str() {
-                    // A text draws its characters and keeps the written state.
-                    "Text" | "SimpleText" | "ComplexText" => format!("Text({receiver})"),
-                    // A rectangle draws its fill and holds its children.
-                    "Rectangle" | "BasicBorderRectangle" | "BorderRectangle" => {
-                        let children = self.render_children(&field.element, ctx);
-                        format!("Rectangle({receiver}) {{\n{children}\n}}")
-                    }
-                    // A touch area draws nothing and answers taps.
-                    "TouchArea" => format!("TouchArea({receiver})"),
-                    // A picture draws its image.
-                    "Image" | "ImageItem" => format!("Image({receiver})"),
-                    // An empty placeholder holds its children.
-                    "Empty" => {
-                        let children = self.render_children(&field.element, ctx);
-                        format!("Empty({receiver}) {{\n{children}\n}}")
-                    }
-                    // A horizontal layout places its children in cells.
-                    "HorizontalLayout" => {
-                        let cells = self.render_layout_children(&field.element, ctx);
-                        format!("SlintHorizontalLayout({receiver}) {{\n{cells}\n}}")
-                    }
-                    // A vertical layout places its children in cells.
-                    "VerticalLayout" => {
-                        let cells = self.render_layout_children(&field.element, ctx);
-                        format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}")
-                    }
-                    // Any other builtin was refused by the checker.
-                    _ => {
-                        self.refuse(format!(
-                            "`{}` can't be written as Compose yet",
-                            builtin.name
-                        ));
-                        String::new()
-                    }
-                }
-            }
-            // Globals and errors have no view.
-            _ => String::new(),
-        };
+        // Build the element's own view call with its children.
+        let call = self.render_view_call(field, ctx);
         if call.is_empty() {
             return call;
         }
@@ -158,21 +275,118 @@ impl Writer {
         if inside_layout {
             return call;
         }
+        // The base type decides whether the element places itself.
+        let base_type = field.element.borrow().base_type.clone();
         // A layout places itself; other placed elements get SlintPlace around them.
         let self_placing = matches!(
             base_type,
             ElementType::Builtin(ref builtin) if builtin.name == "HorizontalLayout" || builtin.name == "VerticalLayout"
         );
         if !self_placing && has_place_bindings(&field.element) {
-            return format!(
-                "SlintPlace({receiver}.x.value, {receiver}.y.value, {receiver}.width.value, {receiver}.height.value) {{\n{call}\n}}"
-            );
+            return self.wrap_in_place(&field.field, &call);
         }
         return call;
     }
 
+    // What: `render_view_call(field, ctx)` renders one element's view call without its place wrapper.
+    // Why: a scope view draws its root element itself, while its parent wraps the whole scope in Cell or SlintPlace.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // renderViewCall(field: ElementField, ctx: ComponentCtx): string
+    // ```
+    pub(super) fn render_view_call(
+        &mut self,
+        field: &ElementField,
+        ctx: &ComponentCtx,
+    ) -> String {
+        // The Kotlin receiver of this element's state, with `state.` inside a composable.
+        let receiver = if field.field.is_empty() {
+            "state".to_string()
+        } else {
+            format!("state.{}", field.field)
+        };
+        // The base type determines the call form.
+        let base_type = field.element.borrow().base_type.clone();
+        // Build the element's own call, with children where the kind holds them.
+        match &base_type {
+            // A user component instance calls its own generated composable.
+            ElementType::Component(component) => {
+                let compose_name = names::compose_name(&component.id);
+                return format!("{compose_name}({receiver})");
+            }
+            // A builtin element calls its support view.
+            ElementType::Builtin(builtin) => {
+                match builtin.name.as_str() {
+                    // A text draws its characters and keeps the written state.
+                    "Text" | "SimpleText" | "ComplexText" => return format!("Text({receiver})"),
+                    // A rectangle draws its fill and holds its children.
+                    "Rectangle" | "BasicBorderRectangle" | "BorderRectangle" => {
+                        let children = self.render_children(&field.element, ctx);
+                        return format!("Rectangle({receiver}) {{\n{children}\n}}");
+                    }
+                    // A touch area draws nothing and answers taps.
+                    "TouchArea" => return format!("TouchArea({receiver})"),
+                    // A picture draws its image.
+                    "Image" | "ImageItem" => return format!("Image({receiver})"),
+                    // An empty placeholder holds its children.
+                    "Empty" => {
+                        let children = self.render_children(&field.element, ctx);
+                        return format!("Empty({receiver}) {{\n{children}\n}}");
+                    }
+                    // A horizontal layout places its children in cells.
+                    "HorizontalLayout" => {
+                        let cells = self.render_layout_children(&field.element, ctx);
+                        return format!("SlintHorizontalLayout({receiver}) {{\n{cells}\n}}");
+                    }
+                    // A vertical layout places its children in cells.
+                    "VerticalLayout" => {
+                        let cells = self.render_layout_children(&field.element, ctx);
+                        return format!("SlintVerticalLayout({receiver}) {{\n{cells}\n}}");
+                    }
+                    // Any other builtin was refused by the checker.
+                    _ => {
+                        self.refuse(format!(
+                            "`{}` can't be written as Compose yet",
+                            builtin.name
+                        ));
+                        return String::new();
+                    }
+                }
+            }
+            // Globals and errors have no view.
+            _ => return String::new(),
+        }
+    }
+
+    // What: `wrap_in_place(field_name, call)` wraps a view call in `SlintPlace` reading the state's bounds.
+    // Why: Slint's x, y, width and height place an element inside its parent's box.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // wrapInPlace(statePath: string, call: string): string {
+    //   return `SlintPlace(${statePath}.x.value, ${statePath}.y.value, ${statePath}.width.value, ${statePath}.height.value) { ${call} }`;
+    // }
+    // ```
+    fn wrap_in_place(
+        &self,
+        field_name: &str,
+        call: &str,
+    ) -> String {
+        // The state path is the root state or one child field on it.
+        let state_path = if field_name.is_empty() {
+            "state".to_string()
+        } else {
+            format!("state.{field_name}")
+        };
+        return format!(
+            "SlintPlace({state_path}.x.value, {state_path}.y.value, {state_path}.width.value, {state_path}.height.value) {{\n{call}\n}}"
+        );
+    }
+
     // What: `render_layout_children(parent, ctx)` wraps each layout child in a `Cell`, applying its `visible` binding.
-    // Why: a hidden cell keeps its place and spacing while drawing, touching and speaking nothing.
+    // Why: a hidden cell keeps its place and spacing while drawing, touching and speaking nothing,
+    // and an absent `if` cell contributes neither a place nor spacing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -187,7 +401,28 @@ impl Writer {
         let children = parent.borrow().children.clone();
         let mut cells: Vec<String> = Vec::new();
         for child in children {
-            let Some(field) = ctx.lookup(&child).cloned() else {
+            // A nested scope renders its own conditional branch or keyed loop, already wrapped in a Cell.
+            let child_ptr = element_ptr(&child);
+            let nested = ctx.scopes[self.current_scope]
+                .nested
+                .iter()
+                .copied()
+                .find(|scope_index| {
+                    return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
+                });
+            if let Some(scope_index) = nested {
+                let text = self.render_nested_scope(scope_index, ctx, true);
+                if !text.is_empty() {
+                    cells.push(text);
+                }
+                continue;
+            }
+            let field = ctx.scopes[self.current_scope]
+                .by_ptr
+                .get(&child_ptr)
+                .and_then(|index| return ctx.scopes[self.current_scope].fields.get(*index))
+                .cloned();
+            let Some(field) = field else {
                 continue;
             };
             // The child's view call inside the cell.
@@ -204,6 +439,34 @@ impl Writer {
             cells.push(cell);
         }
         return cells.join("\n");
+    }
+}
+
+// What: `model_loop(expression)` classifies a `for` model expression as a count or a list.
+// Why: a number source repeats rows while an array, model property or conditional list is walked as a Kotlin list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function modelLoop(expression: Expression): ModelLoop | undefined
+// ```
+fn model_loop(expression: &Expression) -> Option<ModelLoop<'_>> {
+    // A cast to the model type carries the real source expression inside it.
+    if let Expression::Cast {
+        from,
+        to: Type::Model,
+        ..
+    } = expression
+    {
+        return model_loop(from);
+    }
+    // Inspect the resolved type of the model expression.
+    match expression.ty() {
+        // A number model repeats its row count times.
+        Type::Float32 | Type::Int32 => return Some(ModelLoop::Count(expression)),
+        // An array or untyped model is a Kotlin list of rows.
+        Type::Array(_) | Type::Model => return Some(ModelLoop::List(expression)),
+        // Any other model shape is refused by the writer.
+        _ => return None,
     }
 }
 
@@ -232,7 +495,7 @@ fn has_place_bindings(element: &ElementRc) -> bool {
 // ```ts
 // function visibleBinding(element: ElementRc): Expression | undefined
 // ```
-fn visible_binding(element: &ElementRc) -> Option<i_slint_compiler::expression_tree::Expression> {
+fn visible_binding(element: &ElementRc) -> Option<Expression> {
     // Find the visible binding and clone its expression.
     let borrowed = element.borrow();
     let cell = borrowed

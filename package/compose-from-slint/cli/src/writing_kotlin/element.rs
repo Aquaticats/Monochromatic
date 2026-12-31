@@ -1,16 +1,19 @@
-//! The Kotlin state field and state class of one written element.
+//! The Kotlin state field,
+//! scope state class and lookup table of one written element tree.
 //!
 //! What:
-//! it collects every element of a component's written tree into one field of the component state class,
+//! it collects every element of a component into one state scope per written tree,
+//! where an `if` or `for` element starts a scope of its own,
 //! under its written id or a name derived from its type,
-//! and answers which Kotlin field and state class an element has.
+//! and answers which Kotlin field and state class an element has from any scope.
 //! Why:
 //! expressions name element properties by element address,
-//! and the composable names the same field when it calls an element's view.
+//! the composable names the same field when it calls an element's view,
+//! and an `if` or `for` element's state must exist only while that element exists.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export function collectFields(component: Component, writer: Writer): ComponentContext
+//! export function collectScopes(component: Component, writer: Writer): ComponentCtx
 //! ```
 
 // What: `use i_slint_compiler::element_type::ElementType;` imports the base-kind enum of elements.
@@ -22,20 +25,18 @@
 // ```
 use i_slint_compiler::element_type::ElementType;
 
-// What: `use i_slint_compiler::object_tree::{Component, ElementRc};` imports component and element records.
-// Why: fields are collected from a component's root element and its children.
+// What: `use i_slint_compiler::expression_tree::Expression;` imports the resolved expression enum.
+// Why: the model expression of a repeated element gives the type of its row item.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import type { Component, ElementRc } from 'i-slint-compiler/object_tree';
+// import type { Expression } from 'i-slint-compiler/expression_tree';
 // ```
-use i_slint_compiler::object_tree::{
-    Component,
-    ElementRc,
-};
+use i_slint_compiler::expression_tree::Expression;
 
 // What: `use i_slint_compiler::langtype::{Function, Type};` imports callback signatures and property types.
-// Why: a binding is written as a callback handler when its target property declares a callback type.
+// Why: a binding is written as a callback handler when its target property declares a callback type,
+// and a repeated row's item is typed from its model.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -46,8 +47,20 @@ use i_slint_compiler::langtype::{
     Type,
 };
 
+// What: `use i_slint_compiler::object_tree::{Component, ElementRc};` imports component and element records.
+// Why: fields and scopes are collected from a component's root element and its children.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Component, ElementRc } from 'i-slint-compiler/object_tree';
+// ```
+use i_slint_compiler::object_tree::{
+    Component,
+    ElementRc,
+};
+
 // What: `use std::collections::{BTreeMap, BTreeSet};` imports sorted maps and sets.
-// Why: field names are made unique in declaration order and looked up by element address.
+// Why: field and scope names are made unique in declaration order and looked up by element address.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -80,7 +93,7 @@ use super::{
     names,
 };
 
-// What: `pub(super) struct ElementField` is one element's Kotlin state field inside a component.
+// What: `pub(super) struct ElementField` is one element's Kotlin state field inside a scope.
 // Why: expressions, bindings and the tree all reach an element through its written name.
 //
 // In TS you'd write (pseudocode):
@@ -91,33 +104,109 @@ use super::{
 pub(super) struct ElementField {
     // The compiler element record.
     pub(super) element: ElementRc,
-    // The Kotlin field name; empty for the component's root element, whose properties sit on the state class.
+    // The Kotlin field name; empty for the scope's root element, whose properties sit on the scope class.
     pub(super) field: String,
     // The Kotlin state class of this element.
     pub(super) state_class: String,
-    // Whether this is the component's root element.
+    // Whether this is the scope's root element.
     pub(super) is_root: bool,
 }
 
-// What: `pub(super) struct ComponentCtx` is one component's field table and name lookup.
+// What: `pub(super) enum ScopeKind` says why a scope state class exists.
+// Why: a component root scope is always there, while an `if` creates its scope only while true and a
+// `for` creates one scope per keyed row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type ScopeKind = 'component' | 'conditional' | 'repeater';
+// ```
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ScopeKind {
+    // The selected component's own state class.
+    Component,
+    // The state class of one element written under `if`.
+    Conditional,
+    // The state class of one row written under `for`.
+    Repeater,
+}
+
+// What: `pub(super) struct ScopeDef` describes one generated state class and its element fields.
+// Why: the writer emits one state class per scope, and expressions resolve element addresses through the
+// scope chain up to the component root.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type ScopeDef = {
+//   ownerElement: ElementRc; kind: ScopeKind; stateClass: string; viewName: string;
+//   baseClass: string; parent?: number; outerField: string;
+//   fields: ElementField[]; byPtr: Map<number, number>; nested: number[];
+//   stateVar: string; modelField: string; indexField: string; itemType?: Type;
+// };
+// ```
+pub(super) struct ScopeDef {
+    // The element whose properties are this scope class's own root properties.
+    pub(super) owner_element: ElementRc,
+    // Whether this scope is the component root, an `if` element or a `for` row.
+    pub(super) kind: ScopeKind,
+    // The generated Kotlin state class name.
+    pub(super) state_class: String,
+    // The generated Kotlin composable name that draws this scope's root view and children.
+    pub(super) view_name: String,
+    // The Kotlin class this state class extends.
+    pub(super) base_class: String,
+    // The index of the enclosing scope, or `None` for the component root scope.
+    pub(super) parent: Option<usize>,
+    // The Kotlin property name holding the enclosing scope's state instance.
+    pub(super) outer_field: String,
+    // The root element and every element directly owned by this scope, root first.
+    pub(super) fields: Vec<ElementField>,
+    // Element address to index in `fields`.
+    pub(super) by_ptr: BTreeMap<usize, usize>,
+    // Nested `if` and `for` scopes in declaration order.
+    pub(super) nested: Vec<usize>,
+    // The local Kotlin variable holding this scope's state in its parent composable.
+    pub(super) state_var: String,
+    // The Kotlin Prop field holding a repeated row's model item, empty for other scopes.
+    pub(super) model_field: String,
+    // The Kotlin Prop field holding a repeated row's index, empty for other scopes.
+    pub(super) index_field: String,
+    // The Slint type of a repeated row's item, when the model gives one.
+    pub(super) item_type: Option<Type>,
+}
+
+// What: `pub(super) struct ResolvedElement` is one element found from some scope, with the access chain.
+// Why: bindings in a nested scope read the enclosing component's properties through the stored outer state.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type ResolvedElement = { outerChain: string[]; field: string; isRoot: boolean };
+// ```
+pub(super) struct ResolvedElement {
+    // The `outer` property names walked from the reading scope up to the element's scope.
+    pub(super) outer_chain: Vec<String>,
+    // The element's field name inside its own scope; empty for that scope's root.
+    pub(super) field: String,
+    // Whether the element is its scope's root element.
+    pub(super) is_root: bool,
+}
+
+// What: `pub(super) struct ComponentCtx` is one component's scope tree and element lookup.
 // Why: every expression and binding in that component resolves elements against this table.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// class ComponentCtx { component; stateClass; baseClass; fields; byPtr; }
+// class ComponentCtx { componentType; scopes; scopeOfOwner; }
 // ```
 pub(super) struct ComponentCtx {
-    // The Kotlin base class the state class extends.
-    pub(super) base_class: String,
-    // All elements in the component's written tree, root first.
-    pub(super) fields: Vec<ElementField>,
-    // Element address to index in `fields`.
-    pub(super) by_ptr: BTreeMap<usize, usize>,
+    // Every scope of this component, the root scope at index zero.
+    pub(super) scopes: Vec<ScopeDef>,
+    // Repeated or conditional element address to the scope it owns.
+    pub(super) scope_of_owner: BTreeMap<usize, usize>,
 }
 
 impl ComponentCtx {
-    // What: `new(component, writer)` collects the root and every element beneath it into fields.
-    // Why: the writer needs one stable field name per written element before emitting bindings.
+    // What: `new(component, writer)` builds the component root scope and every nested `if` and `for` scope.
+    // Why: the writer needs one stable field name per written element before emitting bindings and views.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -129,6 +218,8 @@ impl ComponentCtx {
     ) -> ComponentCtx {
         // Whether this component is a global singleton.
         let is_global = component.is_global();
+        // The Kotlin type name of the component's written name.
+        let component_type = names::type_name(&component.id);
         // The base class: the inherited component's state class, or the support root state class.
         let base_class = match &component.root_element.borrow().base_type {
             // A component inheriting another component extends that component's state class.
@@ -136,69 +227,385 @@ impl ComponentCtx {
             // Any other component inherits the root state properties.
             _ => "SlintRootState".to_string(),
         };
-        // Start with the root element field.
-        let mut fields: Vec<ElementField> = Vec::new();
-        // Address lookup table.
-        let mut by_ptr: BTreeMap<usize, usize> = BTreeMap::new();
+        // The component root element address, used to map the root scope.
+        let root_ptr = element_ptr(&component.root_element);
+        // The root field has an empty name: root properties are fields of the state class itself.
+        let root_field = ElementField {
+            element: component.root_element.clone(),
+            field: String::new(),
+            state_class: base_class.clone(),
+            is_root: true,
+        };
+        // One root lookup entry pointing at the root field.
+        let mut root_by_ptr: BTreeMap<usize, usize> = BTreeMap::new();
+        root_by_ptr.insert(root_ptr, 0);
+        // The root scope is always index zero.
+        let root_scope = ScopeDef {
+            owner_element: component.root_element.clone(),
+            kind: ScopeKind::Component,
+            state_class: names::state_class(&component.id),
+            view_name: names::compose_name(&component.id),
+            base_class: base_class.clone(),
+            parent: None,
+            outer_field: String::new(),
+            fields: vec![root_field],
+            by_ptr: root_by_ptr,
+            nested: Vec::new(),
+            state_var: "state".to_string(),
+            model_field: String::new(),
+            index_field: String::new(),
+            item_type: None,
+        };
         // Used field names start with the declared root property names so children cannot clash.
         let mut used: BTreeSet<String> = BTreeSet::new();
         for name in component.root_element.borrow().property_declarations.keys() {
             used.insert(names::property_field(name));
         }
-        // Root field has an empty name: root properties are fields of the state class itself.
-        let root_ptr = element_ptr(&component.root_element);
-        by_ptr.insert(root_ptr, fields.len());
-        fields.push(ElementField {
-            element: component.root_element.clone(),
-            field: String::new(),
-            state_class: base_class.clone(),
-            is_root: true,
-        });
+        // The assembled context before its children are walked.
+        let mut ctx = ComponentCtx {
+            scopes: vec![root_scope],
+            scope_of_owner: BTreeMap::new(),
+        };
+        ctx.scope_of_owner.insert(root_ptr, 0);
+        // Names of generated scope classes already used in this component.
+        let mut used_scopes: BTreeSet<String> = BTreeSet::new();
         // Walk every child element of the root when this is a drawn component.
         if !is_global {
             let children = component.root_element.borrow().children.clone();
             for child in children {
-                collect_child(&child, writer, &mut fields, &mut by_ptr, &mut used);
+                collect_child_or_scope(
+                    &child,
+                    0,
+                    &component_type,
+                    writer,
+                    &mut ctx,
+                    &mut used_scopes,
+                    &mut used,
+                );
             }
         }
         // Hand the assembled context back to the caller.
-        return ComponentCtx {
-            base_class,
-            fields,
-            by_ptr,
-        };
+        return ctx;
     }
 
-    // What: `lookup(element)` returns the field table entry of one element address.
-    // Why: a property reference names its element by address and needs that field's Kotlin path.
+    // What: `resolve_element(from_scope, ptr)` finds an element from one scope or an enclosing scope.
+    // Why: expressions in a repeated row read both the row's own elements and the component's properties.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // lookup(element: ElementRc): ElementField | undefined { return this.fields[this.byPtr.get(elementPtr(element))]; }
+    // resolveElement(fromScope: number, ptr: number): ResolvedElement | undefined
     // ```
-    pub(super) fn lookup(
+    pub(super) fn resolve_element(
+        &self,
+        from_scope: usize,
+        ptr: usize,
+    ) -> Option<ResolvedElement> {
+        // Walk the scope chain from the reading scope toward the component root.
+        let mut scope = from_scope;
+        // The outer property name of each scope stepped out of.
+        let mut outer_chain: Vec<String> = Vec::new();
+        loop {
+            // A field in this scope answers the lookup.
+            if let Some(index) = self.scopes.get(scope)?.by_ptr.get(&ptr) {
+                let field = self.scopes[scope].fields.get(*index)?;
+                return Some(ResolvedElement {
+                    outer_chain,
+                    field: field.field.clone(),
+                    is_root: field.is_root,
+                });
+            }
+            // Without a field here, step to the enclosing scope.
+            let parent = self.scopes.get(scope)?.parent?;
+            outer_chain.push(self.scopes[scope].outer_field.clone());
+            scope = parent;
+        }
+    }
+
+    // What: `scope_for_repeater_element(element)` finds the scope of a `for` element a model reference names.
+    // Why: the compiler's raw snapshot leaves `RepeaterModelReference` and `RepeaterIndexReference`
+    // pointing at the pre-snapshot element, so the address lookup fails and the source location identifies it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // scopeForRepeaterElement(element: ElementRc): number | undefined
+    // ```
+    pub(super) fn scope_for_repeater_element(
         &self,
         element: &ElementRc,
-    ) -> Option<&ElementField> {
-        // Find the index of this element address.
-        let index = self.by_ptr.get(&element_ptr(element))?;
-        // Return the field at that index.
-        return self.fields.get(*index);
+    ) -> Option<usize> {
+        // A snapshot element answers directly by address.
+        if let Some(index) = self.scope_of_owner.get(&element_ptr(element)) {
+            return Some(*index);
+        }
+        // Otherwise match the pre-snapshot element by its written source location.
+        let location = crate::checking_what_can_be_written::location_of_element(&element.borrow());
+        for (index, scope) in self.scopes.iter().enumerate() {
+            if scope.kind == ScopeKind::Component {
+                continue;
+            }
+            let candidate =
+                crate::checking_what_can_be_written::location_of_element(&scope.owner_element.borrow());
+            if candidate == location {
+                return Some(index);
+            }
+        }
+        return None;
+    }
+
+    // What: `resolve_scope_chain(from_scope, target_scope)` gives the outer property names up to an ancestor.
+    // Why: a nested `if` reads the row item and index of the `for` scope that encloses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // resolveScopeChain(fromScope: number, targetScope: number): string[] | undefined
+    // ```
+    pub(super) fn resolve_scope_chain(
+        &self,
+        from_scope: usize,
+        target_scope: usize,
+    ) -> Option<Vec<String>> {
+        // Walk upward until the target scope or the root is reached.
+        let mut scope = from_scope;
+        // The outer property name of each scope stepped out of.
+        let mut outer_chain: Vec<String> = Vec::new();
+        loop {
+            // Reaching the target scope answers its chain.
+            if scope == target_scope {
+                return Some(outer_chain);
+            }
+            // Any other scope steps to its parent.
+            let parent = self.scopes.get(scope)?.parent?;
+            outer_chain.push(self.scopes.get(scope)?.outer_field.clone());
+            scope = parent;
+        }
     }
 }
 
-// What: `collect_child` adds one child element and, for builtin containers, its children.
+// What: `collect_child_or_scope` adds one child element as a field or starts a nested scope for it.
+// Why: a repeated or conditional child owns its own state class while every other child is a field of
+// the scope that contains it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function collectChildOrScope(element, scopeIndex, componentType, writer, ctx, usedScopes, used): void
+// ```
+fn collect_child_or_scope(
+    element: &ElementRc,
+    scope_index: usize,
+    component_type: &str,
+    writer: &mut Writer,
+    ctx: &mut ComponentCtx,
+    used_scopes: &mut BTreeSet<String>,
+    used: &mut BTreeSet<String>,
+) {
+    // A repeated or conditional child starts a scope state class of its own.
+    if element.borrow().repeated.is_some() {
+        add_nested_scope(
+            element,
+            scope_index,
+            component_type,
+            writer,
+            ctx,
+            used_scopes,
+        );
+        return;
+    }
+    // Any other child becomes one field of the current scope.
+    collect_field(
+        element,
+        scope_index,
+        component_type,
+        writer,
+        ctx,
+        used_scopes,
+        used,
+    );
+}
+
+// What: `add_nested_scope` creates the state scope of an `if` or `for` element under an enclosing scope.
+// Why: the element's state, its children's state and its bindings exist only while that element exists.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function addNestedScope(element, parentScope, componentType, writer, ctx, usedScopes): void
+// ```
+fn add_nested_scope(
+    element: &ElementRc,
+    parent_scope: usize,
+    component_type: &str,
+    writer: &mut Writer,
+    ctx: &mut ComponentCtx,
+    used_scopes: &mut BTreeSet<String>,
+) {
+    // Read the repeated record and the base type before taking any mutable borrow.
+    let (is_conditional, model_data_id, index_id, model) = {
+        let borrowed = element.borrow();
+        let repeated = borrowed
+            .repeated
+            .as_ref()
+            .expect("a nested scope starts only at a repeated element");
+        (
+            repeated.is_conditional_element,
+            repeated.model_data_id.to_string(),
+            repeated.index_id.to_string(),
+            repeated.model.clone(),
+        )
+    };
+    // The base type decides the state class this scope extends.
+    let base_type = element.borrow().base_type.clone();
+    let base_class = match &base_type {
+        // A user component instance extends that component's state class.
+        ElementType::Component(component) => names::state_class(&component.id),
+        // A builtin extends its support item state class.
+        ElementType::Builtin(builtin) => match item_state_class(builtin.name.as_str()) {
+            Some(name) => name.to_string(),
+            None => {
+                writer.refuse(format!("`{}` can't be written as Compose yet", builtin.name));
+                "Any".to_string()
+            }
+        },
+        // Any other base cannot be a repeated or conditional element.
+        _ => "SlintRootState".to_string(),
+    };
+    // The written id, or a name derived from the base type, is the readable part of the scope names.
+    let written_id = element.borrow().id.to_string();
+    let base_name = if !written_id.is_empty() {
+        names::property_field(&written_id)
+    } else {
+        match &base_type {
+            // An unnamed component instance is named after its component type.
+            ElementType::Component(component) => lower_first(&names::camel(&component.id)),
+            // An unnamed builtin is named after its builtin class.
+            ElementType::Builtin(builtin) => lower_first(&names::camel(builtin.name.as_str())),
+            // Anything else gets a neutral name.
+            _ => "element".to_string(),
+        }
+    };
+    // Make the scope name unique among the component's generated scope names.
+    let mut unique = base_name.clone();
+    let mut suffix = 1usize;
+    while used_scopes.contains(&unique) {
+        unique = format!("{base_name}{suffix}");
+        suffix += 1;
+    }
+    used_scopes.insert(unique.clone());
+    // The generated state class and composable names of this scope.
+    let view_name = format!("Scope_{component_type}_{unique}");
+    let state_class = format!("{view_name}State");
+    // Used names inside the new scope start with the root element's own declared properties.
+    let mut used: BTreeSet<String> = BTreeSet::new();
+    for name in element.borrow().property_declarations.keys() {
+        used.insert(names::property_field(name));
+    }
+    // The property holding the enclosing scope's state; chosen so it cannot clash with a written property.
+    let mut outer_field = "outer".to_string();
+    let mut outer_suffix = 1usize;
+    while used.contains(&outer_field) {
+        outer_field = format!("outer{outer_suffix}");
+        outer_suffix += 1;
+    }
+    used.insert(outer_field.clone());
+    // The item and index Prop names of a repeated row, in the written names or neutral defaults.
+    let (model_field, index_field, item_type) = if is_conditional {
+        (String::new(), String::new(), None)
+    } else {
+        // The written item name, or `item` when the source gives none.
+        let model_base = if model_data_id.is_empty() {
+            "item".to_string()
+        } else {
+            names::property_field(&model_data_id)
+        };
+        let mut model_field = model_base.clone();
+        let mut model_suffix = 1usize;
+        while used.contains(&model_field) {
+            model_field = format!("{model_base}{model_suffix}");
+            model_suffix += 1;
+        }
+        used.insert(model_field.clone());
+        // The written index name, or `index` when the source gives none.
+        let index_base = if index_id.is_empty() {
+            "index".to_string()
+        } else {
+            names::property_field(&index_id)
+        };
+        let mut index_field = index_base.clone();
+        let mut index_suffix = 1usize;
+        while used.contains(&index_field) {
+            index_field = format!("{index_base}{index_suffix}");
+            index_suffix += 1;
+        }
+        used.insert(index_field.clone());
+        // The item type comes from the model expression itself.
+        let item_type = model_item_type(&model);
+        (model_field, index_field, item_type)
+    };
+    // The scope root field has an empty name: root properties sit on the scope state class.
+    let owner_ptr = element_ptr(element);
+    let root_field = ElementField {
+        element: element.clone(),
+        field: String::new(),
+        state_class: base_class.clone(),
+        is_root: true,
+    };
+    // Root lookup entry pointing at the root field.
+    let mut by_ptr: BTreeMap<usize, usize> = BTreeMap::new();
+    by_ptr.insert(owner_ptr, 0);
+    // The new scope starts with its root field and is appended to the parent's nested list.
+    let scope_index = ctx.scopes.len();
+    let new_scope = ScopeDef {
+        owner_element: element.clone(),
+        kind: if is_conditional {
+            ScopeKind::Conditional
+        } else {
+            ScopeKind::Repeater
+        },
+        state_class,
+        view_name: view_name.clone(),
+        base_class,
+        parent: Some(parent_scope),
+        outer_field,
+        fields: vec![root_field],
+        by_ptr,
+        nested: Vec::new(),
+        state_var: lower_first(&view_name),
+        model_field,
+        index_field,
+        item_type,
+    };
+    ctx.scopes.push(new_scope);
+    // The parent scope records this nested scope for its tree walk alongside its own fields.
+    ctx.scopes[parent_scope].nested.push(scope_index);
+    // Element address to owning scope.
+    ctx.scope_of_owner.insert(owner_ptr, scope_index);
+    // Walk the nested element's children as fields or further nested scopes.
+    let children = element.borrow().children.clone();
+    for child in children {
+        collect_child_or_scope(
+            &child,
+            scope_index,
+            component_type,
+            writer,
+            ctx,
+            used_scopes,
+            &mut used,
+        );
+    }
+}
+
+// What: `collect_field` adds one child element field to a scope and recurses into builtin containers.
 // Why: a user component instance is one field; its own tree belongs to that component's state class.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function collectChild(element, writer, fields, byPtr, used): void
+// function collectField(element, scopeIndex, componentType, writer, ctx, usedScopes, used): void
 // ```
-fn collect_child(
+fn collect_field(
     element: &ElementRc,
+    scope_index: usize,
+    component_type: &str,
     writer: &mut Writer,
-    fields: &mut Vec<ElementField>,
-    by_ptr: &mut BTreeMap<usize, usize>,
+    ctx: &mut ComponentCtx,
+    used_scopes: &mut BTreeSet<String>,
     used: &mut BTreeSet<String>,
 ) {
     // Read the base type once and derive the state class.
@@ -235,7 +642,7 @@ fn collect_child(
             _ => "element".to_string(),
         }
     };
-    // Make the field name unique inside this component.
+    // Make the field name unique inside this scope.
     let mut field = base_name.clone();
     let mut suffix = 1usize;
     while used.contains(&field) {
@@ -243,10 +650,12 @@ fn collect_child(
         suffix += 1;
     }
     used.insert(field.clone());
-    // Record the field and its address.
-    let index = fields.len();
-    by_ptr.insert(element_ptr(element), index);
-    fields.push(ElementField {
+    // Record the field and its address in this scope.
+    let index = ctx.scopes[scope_index].fields.len();
+    ctx.scopes[scope_index]
+        .by_ptr
+        .insert(element_ptr(element), index);
+    ctx.scopes[scope_index].fields.push(ElementField {
         element: element.clone(),
         field,
         state_class,
@@ -257,8 +666,48 @@ fn collect_child(
     if recurse {
         let children = element.borrow().children.clone();
         for child in children {
-            collect_child(&child, writer, fields, by_ptr, used);
+            collect_child_or_scope(
+                &child,
+                scope_index,
+                component_type,
+                writer,
+                ctx,
+                used_scopes,
+                used,
+            );
         }
+    }
+}
+
+// What: `model_item_type(model)` returns the Slint type of one row item from a `for` model expression.
+// Why: the generated row state declares a Prop for the item with that type, and a count model supplies Ints.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function modelItemType(model: Expression): Type | undefined
+// ```
+fn model_item_type(model: &Expression) -> Option<Type> {
+    // A cast to the model type carries the real source expression inside it.
+    if let Expression::Cast {
+        from,
+        to: Type::Model,
+        ..
+    } = model
+    {
+        return model_item_type(from);
+    }
+    // A code block used as a model takes the type of its last expression.
+    if let Expression::CodeBlock(statements) = model {
+        return statements.last().and_then(model_item_type);
+    }
+    // Inspect the resolved type of the model expression.
+    match model.ty() {
+        // A number repeats its row count times, giving each row its index.
+        Type::Float32 | Type::Int32 => return Some(Type::Int32),
+        // An array model gives rows of its element type.
+        Type::Array(inner) => return Some((*inner).clone()),
+        // An untyped model and anything else leave the item type unknown.
+        _ => return None,
     }
 }
 

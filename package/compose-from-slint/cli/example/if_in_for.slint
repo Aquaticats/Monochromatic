@@ -14,10 +14,8 @@ export component IfInFor inherits Window {
     height: 200px;
 
     VerticalLayout {
-        alignment: start;
         for line[index] in root.lines : HorizontalLayout {
             spacing: 4px;
-            alignment: start;
             Text {
                 text: line.label;
                 font-size: 14px;

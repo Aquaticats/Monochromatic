@@ -106,6 +106,85 @@ impl Writer {
             Expression::PropertyReference(reference) => {
                 return self.property_value(reference, ctx);
             }
+            // A repeated row's item reads its row state's item Prop.
+            Expression::RepeaterModelReference {
+                element,
+            } => {
+                let Some(owner) = element.upgrade() else {
+                    self.refuse("a repeated row's item outside its row can't be written as Compose yet".to_string());
+                    return "Unit".to_string();
+                };
+                let Some(scope_index) = ctx.scope_for_repeater_element(&owner) else {
+                    self.refuse("a repeated row's item outside its row can't be written as Compose yet".to_string());
+                    return "Unit".to_string();
+                };
+                let Some(chain) = ctx.resolve_scope_chain(self.current_scope, scope_index) else {
+                    self.refuse("a repeated row's item outside its row can't be written as Compose yet".to_string());
+                    return "Unit".to_string();
+                };
+                let field = ctx.scopes[scope_index].model_field.clone();
+                return self.scope_value_path(&chain, &field);
+            }
+            // A repeated row's index reads its row state's index Prop.
+            Expression::RepeaterIndexReference {
+                element,
+            } => {
+                let Some(owner) = element.upgrade() else {
+                    self.refuse("a repeated row's index outside its row can't be written as Compose yet".to_string());
+                    return "Unit".to_string();
+                };
+                let Some(scope_index) = ctx.scope_for_repeater_element(&owner) else {
+                    self.refuse("a repeated row's index outside its row can't be written as Compose yet".to_string());
+                    return "Unit".to_string();
+                };
+                let Some(chain) = ctx.resolve_scope_chain(self.current_scope, scope_index) else {
+                    self.refuse("a repeated row's index outside its row can't be written as Compose yet".to_string());
+                    return "Unit".to_string();
+                };
+                let field = ctx.scopes[scope_index].index_field.clone();
+                return self.scope_value_path(&chain, &field);
+            }
+            // A struct field reads the Kotlin data class property beside its struct value.
+            Expression::StructFieldAccess {
+                base,
+                name,
+            } => {
+                let inner = self.ex(base, ctx);
+                return format!("({inner}).{}", names::camel(name));
+            }
+            // An array index reads the Kotlin list at the index as an Int.
+            Expression::ArrayIndex {
+                array,
+                index,
+            } => {
+                let list = self.ex(array, ctx);
+                let position = self.ex(index, ctx);
+                return format!("({list})[({position}).toInt()]");
+            }
+            // An array literal becomes a Kotlin list.
+            Expression::Array {
+                values,
+                ..
+            } => {
+                let mut rendered: Vec<String> = Vec::new();
+                for value in values {
+                    rendered.push(self.ex(value, ctx));
+                }
+                return format!("listOf({})", rendered.join(", "));
+            }
+            // A struct literal becomes a Kotlin data class constructed with named arguments.
+            Expression::Struct {
+                ty,
+                values,
+            } => {
+                let class_name = self.structure(ty);
+                let mut rendered: Vec<String> = Vec::new();
+                for (field, value) in values {
+                    let text = self.ex(value, ctx);
+                    rendered.push(format!("{} = {text}", names::camel(field)));
+                }
+                return format!("{class_name}({})", rendered.join(", "));
+            }
             // An enum value names the Kotlin enum constant.
             Expression::EnumerationValue(value) => {
                 let class_name = self.enumeration(&value.enumeration);
@@ -272,6 +351,37 @@ impl Writer {
             i_slint_compiler::langtype::Type::String => {
                 let inner = self.ex(from, ctx);
                 return format!("textOf({inner})");
+            }
+            // A cast to a model keeps the list expression or turns a count into a list of indices.
+            i_slint_compiler::langtype::Type::Model => {
+                let inner = self.ex(from, ctx);
+                if matches!(
+                    from.ty(),
+                    i_slint_compiler::langtype::Type::Float32
+                        | i_slint_compiler::langtype::Type::Int32
+                ) {
+                    return format!(
+                        "List(maxOf(0f, ({inner}).toFloat()).toInt()) {{ it }}"
+                    );
+                }
+                return inner;
+            }
+            // A cast to a named struct builds that data class from the written field values.
+            i_slint_compiler::langtype::Type::Struct(target) => {
+                if let Expression::Struct {
+                    values,
+                    ..
+                } = from
+                {
+                    let class_name = self.structure(target);
+                    let mut rendered: Vec<String> = Vec::new();
+                    for (field, value) in values {
+                        let text = self.ex(value, ctx);
+                        rendered.push(format!("{} = {text}", names::camel(field)));
+                    }
+                    return format!("{class_name}({})", rendered.join(", "));
+                }
+                return self.ex(from, ctx);
             }
             // Other casts keep the inner expression.
             _ => return self.ex(from, ctx),

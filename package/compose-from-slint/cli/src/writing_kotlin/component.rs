@@ -15,15 +15,16 @@
 //! // methods on Writer emitting a component and a global object
 //! ```
 
-// What: `use super::element::{ComponentCtx, callback_signature};` imports the field table and callback lookup.
-// Why: fields and bindings need the element state class and declared callback signatures.
+// What: `use super::element::{ComponentCtx, ScopeKind, callback_signature};` imports the scope table and callback lookup.
+// Why: fields and bindings need each scope's element state classes and declared callback signatures.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { ComponentCtx, callbackSignature } from './element';
+// import { ComponentCtx, ScopeKind, callbackSignature } from './element';
 // ```
 use super::element::{
     ComponentCtx,
+    ScopeKind,
     callback_signature,
 };
 
@@ -111,18 +112,23 @@ impl Writer {
     ) {
         // The Kotlin object name from the written global name.
         let object_name = names::type_name(&component.id);
-        // Build the component's field table; globals have only their root field.
+        // Build the component's scope table; globals have only their root scope.
         let ctx = ComponentCtx::new(component, self);
+        // Globals write their bindings inside their root state class, not inside compose.
+        self.current_scope = 0;
+        self.in_composable = false;
         // Set the refusal location to the global's written line.
         self.current_location = location_of_element(&component.root_element.borrow());
         // Open the object declaration.
         writeln!(out, "@Stable\nobject {object_name} {{")
             .expect("writing into a String cannot fail");
         // Declare every written property and callback of the global.
-        self.emit_declared_fields(component, &mut *out, "    ");
+        self.emit_declared_fields(&component.root_element.borrow(), &mut *out, "    ");
         // Install the written bindings once when the object is made.
         out.push_str("    init {\n");
-        self.emit_bindings_for_field(&ctx, 0, out, "        ");
+        for field_index in 0..ctx.scopes[0].fields.len() {
+            self.emit_bindings_for_field(&ctx, 0, field_index, out, "        ");
+        }
         out.push_str("    }\n");
         // Close the object.
         out.push_str("}\n\n");
@@ -140,8 +146,11 @@ impl Writer {
         component: &Rc<Component>,
         out: &mut String,
     ) {
-        // Collect the component's fields and element lookup table.
+        // Collect the component's scopes and element lookup table.
         let ctx = ComponentCtx::new(component, self);
+        // Component declarations and the root view use the root scope.
+        self.current_scope = 0;
+        self.in_composable = false;
         // Refusal location for component-level declarations.
         self.current_location = location_of_element(&component.root_element.borrow());
         // The composable name from the written component name.
@@ -154,20 +163,20 @@ impl Writer {
         writeln!(
             out,
             "@Stable\nopen class {state_class} : {}() {{",
-            ctx.base_class
+            ctx.scopes[0].base_class
         )
         .expect("writing into a String cannot fail");
         // Declare the component's own written properties and callbacks.
-        self.emit_declared_fields(component, &mut *out, "    ");
-        // Declare one state field per written child element.
-        for field in ctx.fields.iter().skip(1) {
+        self.emit_declared_fields(&component.root_element.borrow(), &mut *out, "    ");
+        // Declare one state field per written child element of this scope.
+        for field in ctx.scopes[0].fields.iter().skip(1) {
             writeln!(out, "    val {} = {}()", field.field, field.state_class)
                 .expect("writing into a String cannot fail");
         }
         // Install every written binding once when the state is made.
         out.push_str("\n    init {\n");
-        for index in 0..ctx.fields.len() {
-            self.emit_bindings_for_field(&ctx, index, out, "        ");
+        for index in 0..ctx.scopes[0].fields.len() {
+            self.emit_bindings_for_field(&ctx, 0, index, out, "        ");
         }
         out.push_str("    }\n");
         // Close the state class.
@@ -187,7 +196,9 @@ impl Writer {
             }
             // A drawn root draws its background and every written child inside SlintComponent.
             _ => {
+                self.in_composable = true;
                 let children = self.render_children(&component.root_element, &ctx);
+                self.in_composable = false;
                 writeln!(
                     out,
                     "    SlintComponent(state = state, modifier = modifier) {{\n{children}\n    }}"
@@ -197,6 +208,113 @@ impl Writer {
         }
         // Close the composable.
         out.push_str("}\n\n");
+        // Emit one state class and one view composable for each nested `if` or `for` scope.
+        for scope_index in 1..ctx.scopes.len() {
+            self.emit_scope(&ctx, scope_index, out);
+        }
+        // Leave the component at its root scope for the next component.
+        self.current_scope = 0;
+        self.in_composable = false;
+    }
+
+    // What: `emit_scope(ctx, scope_index, out)` writes one nested scope's state class and view composable.
+    // Why: an `if` or `for` element owns its state and its view separately from the component that uses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // emitScope(ctx: ComponentCtx, scopeIndex: number, out: string): void
+    // ```
+    fn emit_scope(
+        &mut self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+        out: &mut String,
+    ) {
+        // The scope data is cloned so no borrow of ctx spans the writer calls.
+        let scope = &ctx.scopes[scope_index];
+        let owner = scope.owner_element.clone();
+        let state_class = scope.state_class.clone();
+        let view_name = scope.view_name.clone();
+        let base_class = scope.base_class.clone();
+        let outer_field = scope.outer_field.clone();
+        let model_field = scope.model_field.clone();
+        let index_field = scope.index_field.clone();
+        let item_type = scope.item_type.clone();
+        let kind = scope.kind;
+        let parent = scope.parent.expect("a nested scope has a parent scope");
+        let parent_state_class = ctx.scopes[parent].state_class.clone();
+        let child_fields: Vec<(String, String)> = ctx.scopes[scope_index]
+            .fields
+            .iter()
+            .skip(1)
+            .map(|field| return (field.field.clone(), field.state_class.clone()))
+            .collect();
+        let field_count = ctx.scopes[scope_index].fields.len();
+        // Bindings in this scope are installed in its class, not while compose runs.
+        self.current_scope = scope_index;
+        self.in_composable = false;
+        // Refusal location for this scope's declarations is the element's own line.
+        self.current_location = location_of_element(&owner.borrow());
+        // The item and index Kotlin types of a repeated row.
+        let item_type_text = match &item_type {
+            Some(item) => self.ty(item),
+            None if kind == ScopeKind::Repeater => "Any?".to_string(),
+            None => String::new(),
+        };
+        // Open the state class with its outer state and, for a row, its first item and index.
+        writeln!(out, "@Stable\nclass {state_class}(")
+            .expect("writing into a String cannot fail");
+        writeln!(out, "    val {outer_field}: {parent_state_class},")
+            .expect("writing into a String cannot fail");
+        if kind == ScopeKind::Repeater {
+            let item_parameter = names::pascal(&model_field);
+            let index_parameter = names::pascal(&index_field);
+            writeln!(out, "    initial{item_parameter}: {item_type_text},")
+                .expect("writing into a String cannot fail");
+            writeln!(out, "    initial{index_parameter}: Int,")
+                .expect("writing into a String cannot fail");
+        }
+        writeln!(out, ") : {base_class}() {{").expect("writing into a String cannot fail");
+        // Declare the inline properties written on the scope's root element.
+        self.emit_declared_fields(&owner.borrow(), &mut *out, "    ");
+        // Declare the row's item and index as ordinary generated state properties.
+        if kind == ScopeKind::Repeater {
+            let item_parameter = names::pascal(&model_field);
+            let index_parameter = names::pascal(&index_field);
+            writeln!(
+                out,
+                "    val {model_field} = Prop<{item_type_text}>(initial{item_parameter})"
+            )
+            .expect("writing into a String cannot fail");
+            writeln!(out, "    val {index_field} = Prop<Int>(initial{index_parameter})")
+                .expect("writing into a String cannot fail");
+        }
+        // Declare one state field per child element owned by this scope.
+        for (field_name, field_state_class) in child_fields {
+            writeln!(out, "    val {field_name} = {field_state_class}()")
+                .expect("writing into a String cannot fail");
+        }
+        // Install every binding of this scope once when the row or conditional element exists.
+        out.push_str("\n    init {\n");
+        for index in 0..field_count {
+            self.emit_bindings_for_field(ctx, scope_index, index, out, "        ");
+        }
+        out.push_str("    }\n");
+        out.push_str("}\n\n");
+        // Write the view composable that draws the scope's root element and its children.
+        writeln!(
+            out,
+            "@Composable\nprivate fun {view_name}(state: {state_class}) {{"
+        )
+        .expect("writing into a String cannot fail");
+        self.in_composable = true;
+        let root_field = ctx.scopes[scope_index].fields[0].clone();
+        let root_view = self.render_view_call(&root_field, ctx);
+        self.in_composable = false;
+        writeln!(out, "    {root_view}").expect("writing into a String cannot fail");
+        out.push_str("}\n\n");
+        // Return to the component root scope for any further emission.
+        self.current_scope = 0;
     }
 
     // What: `emit_declared_fields(component, out, indent)` writes one `Prop` or `Cb` field per written member.
@@ -208,23 +326,19 @@ impl Writer {
     // ```
     fn emit_declared_fields(
         &mut self,
-        component: &Rc<Component>,
+        element: &i_slint_compiler::object_tree::Element,
         out: &mut String,
         indent: &str,
     ) {
-        // Read declarations from the root element.
-        let declarations = component
-            .root_element
-            .borrow()
-            .property_declarations
-            .clone();
+        // Read declarations from the element.
+        let declarations = element.property_declarations.clone();
         for (name, declaration) in declarations {
             // Skip compiler-internal layout-info properties.
             if name.contains("layoutinfo") || name.contains("layout-info") {
                 continue;
             }
-            // Set the refusal location to the component's written line.
-            self.current_location = location_of_element(&component.root_element.borrow());
+            // Set the refusal location to the element's written line.
+            self.current_location = location_of_element(element);
             // Kotlin field name of this written member.
             let field = names::property_field(&name);
             match &declaration.property_type {
@@ -259,12 +373,13 @@ impl Writer {
     fn emit_bindings_for_field(
         &mut self,
         ctx: &ComponentCtx,
+        scope_index: usize,
         index: usize,
         out: &mut String,
         indent: &str,
     ) {
         // Clone the field and its source bindings so no borrow spans writer calls.
-        let Some(field) = ctx.fields.get(index).cloned() else {
+        let Some(field) = ctx.scopes[scope_index].fields.get(index).cloned() else {
             return;
         };
         let element = field.element.clone();

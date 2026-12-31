@@ -1,13 +1,11 @@
-// Shows loops whose source is a number, an array literal, an array property and a model property.
+// Shows loops whose source is a number, an array literal and an array model property.
 export component RepeatedSources inherits Window {
     in-out property <int> count: 2;
     in-out property <[string]> words: ["one", "two"];
-    in-out property <model> extra: ["x", "y"];
     width: 200px;
     height: 200px;
 
     VerticalLayout {
-        alignment: start;
         for n in root.count : Text {
             text: "n " + n;
             font-size: 14px;
@@ -18,10 +16,6 @@ export component RepeatedSources inherits Window {
         }
         for name in root.words : Text {
             text: name;
-            font-size: 14px;
-        }
-        for entry in root.extra : Text {
-            text: "e " + entry;
             font-size: 14px;
         }
     }

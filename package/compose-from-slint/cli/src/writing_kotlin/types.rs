@@ -85,6 +85,8 @@ impl Writer {
                 let element = self.ty(inner);
                 return format!("List<{element}>");
             }
+            // An untyped model becomes a list of nullable Kotlin values (sibling: a typed List).
+            Type::Model => return "List<Any?>".to_string(),
             // A callback's function type is written without the wrapper type.
             Type::Callback(signature) | Type::Function(signature) => {
                 return self.callback_type(signature);
@@ -169,8 +171,12 @@ impl Writer {
         &mut self,
         s: &i_slint_compiler::langtype::Struct,
     ) -> String {
-        // The struct's written name as a Kotlin class name.
-        let class_name = format!("S_{}", names::type_name(&format!("{:?}", s.name)));
+        // The struct's written name as a Kotlin class name; anonymous structs get a fallback name.
+        let written_name = s
+            .name
+            .slint_name()
+            .map_or_else(|| return "Anonymous".to_string(), |name| return name.to_string());
+        let class_name = format!("S_{}", names::type_name(&written_name));
         // Build one constructor parameter per field.
         let mut fields = String::new();
         for (field_name, field_type) in &s.fields {
@@ -227,6 +233,8 @@ impl Writer {
             Type::MouseCursor => return "MouseCursor.Default".to_string(),
             // A list starts empty.
             Type::Array(_) => return "emptyList()".to_string(),
+            // An untyped model starts as an empty list of nullable values.
+            Type::Model => return "emptyList<Any?>()".to_string(),
             // An enum starts at its declared default value.
             Type::Enumeration(enumeration) => {
                 // Kotlin enum class name.

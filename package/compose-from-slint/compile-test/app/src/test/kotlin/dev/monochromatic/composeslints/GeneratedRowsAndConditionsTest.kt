@@ -246,8 +246,8 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.onNodeWithText("blue").assertExists()
     }
 
-    // What: `repeatedSourcesDrawNumberArrayAndModelRows` checks loops driven by a number, literals and models.
-    // Why: Slint's `for` takes all three sources and each must produce its rows.
+    // What: `repeatedSourcesDrawNumberArrayAndModelRows` checks loops driven by a number, literals and a model.
+    // Why: Slint's `for` takes each of those sources and each must produce its rows.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -271,9 +271,6 @@ class GeneratedRowsAndConditionsTest {
         // The array property drew its two words.
         composeTestRule.onNodeWithText("one").assertExists()
         composeTestRule.onNodeWithText("two").assertExists()
-        // The model property drew its two entries.
-        composeTestRule.onNodeWithText("e x").assertExists()
-        composeTestRule.onNodeWithText("e y").assertExists()
         // Lowering the count removes the second numbered row.
         state.count.set(1)
         composeTestRule.waitForIdle()

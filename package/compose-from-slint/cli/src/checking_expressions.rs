@@ -82,6 +82,12 @@ pub(crate) fn check_expression(
             }
             | Expression::EnumerationValue(_)
             | Expression::PropertyReference(_)
+            | Expression::RepeaterModelReference {
+                ..
+            }
+            | Expression::RepeaterIndexReference {
+                ..
+            }
             | Expression::ElementReference(_)
             | Expression::ImageReference {
                 ..
@@ -242,6 +248,8 @@ fn supported_cast_target(to: &Type) -> bool {
             | Type::Brush
             | Type::Void
             | Type::Percent
+            | Type::Model
+            | Type::Struct(_)
     );
     return plain || to.as_unit_product().is_some();
 }

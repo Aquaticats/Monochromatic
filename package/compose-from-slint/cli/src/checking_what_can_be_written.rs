@@ -378,18 +378,7 @@ fn check_element(
         // Walk the binding's expression tree.
         check_expression(&binding.expression, &binding, element, refusals);
     }
-    // A repeated or conditional element is not written yet.
-    if let Some(repeated) = &element.repeated {
-        let what = if repeated.is_conditional_element {
-            "an `if` element"
-        } else {
-            "a `for` repeater"
-        };
-        refusals.push(format!(
-            "{}: {what} can't be written as Compose yet",
-            location_of_element(element)
-        ));
-    }
+    // A repeated or conditional element is written as a scope of its own, so no element refusal applies here.
     // Transitions on an element are not written yet.
     for _transition in &element.transitions {
         refusals.push(format!(

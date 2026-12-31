@@ -158,6 +158,10 @@ pub(super) struct Writer {
     pub(super) global_objects: BTreeMap<usize, String>,
     // The `.slint` location the code being written came from.
     pub(super) current_location: String,
+    // The scope whose state class or composable is being written now.
+    pub(super) current_scope: usize,
+    // Whether expressions are being written inside a composable rather than a state class init.
+    pub(super) in_composable: bool,
 }
 
 // What: `pub(super) fn element_ptr(element)` is the address of an element cell, used as a map key.
@@ -201,6 +205,8 @@ pub fn write(
             "{}: the component's default value",
             options.slint_file.display()
         ),
+        current_scope: 0,
+        in_composable: false,
     };
     // Record the Kotlin object name of every selected global before rendering any expression.
     for component in components {
@@ -231,7 +237,10 @@ pub fn write(
     source.push_str(&format!("package {}\n\n", options.kotlin_package));
     source.push_str(
         "import androidx.compose.runtime.Composable\n\
+         import androidx.compose.runtime.SideEffect\n\
          import androidx.compose.runtime.Stable\n\
+         import androidx.compose.runtime.key\n\
+         import androidx.compose.runtime.remember\n\
          import androidx.compose.ui.Modifier\n\
          import androidx.compose.ui.graphics.Brush\n\
          import androidx.compose.ui.graphics.Color\n\

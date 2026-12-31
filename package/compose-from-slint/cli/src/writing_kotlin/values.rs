@@ -150,23 +150,51 @@ impl Writer {
         if let Some(object_name) = self.global_objects.get(&element_ptr(&element)) {
             return format!("{object_name}.{}.value", names::property_field(&name));
         }
-        // A component element property reads from its state field.
-        let Some(prefix) = self.element_prefix(&element, ctx) else {
+        // A component element property reads from its state field, possibly through enclosing scopes.
+        let Some((prefix, is_root)) = self.resolved_element_prefix(&element, ctx) else {
             self.refuse(format!(
                 "property `{name}` on an element outside this component can't be written as Compose yet"
             ));
             return "0f".to_string();
         };
-        // A read of the component root's own width or height uses the size Compose assigned to this call.
-        if prefix.is_empty() {
+        // A read of a scope root's own width or height uses the size Compose assigned to this call.
+        if is_root {
             if name == "width" {
-                return "assignedWidth".to_string();
+                return format!("{prefix}assignedWidth");
             }
             if name == "height" {
-                return "assignedHeight".to_string();
+                return format!("{prefix}assignedHeight");
             }
         }
         return format!("{prefix}{}.value", names::property_field(&name));
+    }
+
+    // What: `scope_value_path(outer_chain, field)` reads one row model or index Prop from an enclosing scope.
+    // Why: a nested `if` reads the item and index of the `for` scope that encloses it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // scopeValuePath(outerChain: string[], field: string): string
+    // ```
+    pub(super) fn scope_value_path(
+        &self,
+        outer_chain: &[String],
+        field: &str,
+    ) -> String {
+        // The composable names its own state `state`; the state class names it directly.
+        let mut path = String::new();
+        if self.in_composable {
+            path.push_str("state.");
+        }
+        // Each skipped scope is read through its `outer` property.
+        for hop in outer_chain {
+            path.push_str(hop);
+            path.push('.');
+        }
+        // Finish with the row's model or index Prop read.
+        path.push_str(field);
+        path.push_str(".value");
+        return path;
     }
 
     // What: `property_path(reference, ctx)` names the Kotlin property field without `.value`.
@@ -199,8 +227,9 @@ impl Writer {
         return format!("{prefix}{}", names::property_field(&name));
     }
 
-    // What: `element_prefix(element, ctx)` returns the Kotlin receiver prefix of an element's fields.
-    // Why: root properties are fields of the state class itself, child properties sit on the child's field.
+    // What: `element_prefix(element, ctx)` returns the Kotlin path prefix to an element's state object.
+    // Why: root properties are fields of the scope class itself and child properties sit on the child's field,
+    // while an enclosing scope is reached through its `outer` property.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -215,11 +244,38 @@ impl Writer {
         if let Some(object_name) = self.global_objects.get(&element_ptr(element)) {
             return Some(format!("{object_name}."));
         }
-        // A component element's prefix is empty for the root and `field.` for a child.
-        let field = ctx.lookup(element)?;
-        if field.is_root {
-            return Some(String::new());
+        return Some(self.resolved_element_prefix(element, ctx)?.0);
+    }
+
+    // What: `resolved_element_prefix(element, ctx)` builds the access path and says whether it is a scope root.
+    // Why: a scope root's width and height read the size Compose assigned rather than a Prop binding.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // resolvedElementPrefix(element: ElementRc, ctx: ComponentCtx): [string, boolean] | undefined
+    // ```
+    fn resolved_element_prefix(
+        &self,
+        element: &i_slint_compiler::object_tree::ElementRc,
+        ctx: &ComponentCtx,
+    ) -> Option<(String, bool)> {
+        // Find the element from the scope whose code is being written, walking up enclosing scopes.
+        let resolved = ctx.resolve_element(self.current_scope, element_ptr(element))?;
+        // The composable names its own state `state`; the state class names it directly.
+        let mut prefix = String::new();
+        if self.in_composable {
+            prefix.push_str("state.");
         }
-        return Some(format!("{}.", field.field));
+        // Each enclosing scope is read through its `outer` property.
+        for hop in &resolved.outer_chain {
+            prefix.push_str(hop);
+            prefix.push('.');
+        }
+        // A child field sits on the state object; a scope root's properties sit on the state class itself.
+        if !resolved.is_root {
+            prefix.push_str(&resolved.field);
+            prefix.push('.');
+        }
+        return Some((prefix, resolved.is_root));
     }
 }
