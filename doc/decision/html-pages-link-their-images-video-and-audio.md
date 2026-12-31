@@ -52,6 +52,8 @@ Each page was compared with its embedded form:
 same markup,
 and the same bytes behind every picture,
 in the same places.
+Committing then gave each new SVG file a final newline,
+which draws nothing.
 The exception is `package-deprecated/audit/oph-common-look-and-feel`,
 whose screenshots were reduced copies;
 it now shows the originals from its `screenshot/` folder.
