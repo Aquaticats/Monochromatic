@@ -1,5 +1,5 @@
-// What:     `package dev.monochromatic.musicplayer.core` places this test beside the derivation it checks.
-// Why:      The test reaches the internal pure functions in the same package as the code under test.
+// What:     `package dev.monochromatic.musicplayer.core` places this test beside the Android theme helpers.
+// Why:      The test checks the roles Android receives from the shared crate against the committed vector.
 //
 // In TS you'd write (pseudocode):
 // ```ts
@@ -8,34 +8,37 @@
 package dev.monochromatic.musicplayer.core
 
 // What:     Imports from JUnit and `kotlin.math` bring in the assertions and the absolute value.
-// Why:      Each role is compared with the Rust value channel by channel, and the largest difference is reported.
+// Why:      Each role is compared with the stored value channel by channel, and the largest difference is reported.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { expect, test } from "test";
 // ```
+import dev.monochromatic.musicplayer.loadPlayerLibrary
+import dev.monochromatic.musicplayer.theme.RoleSet
+import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.ThemePalette
+import dev.monochromatic.musicplayer.theme.deriveRoles
+import dev.monochromatic.musicplayer.theme.fromRgbInt
+import dev.monochromatic.musicplayer.theme.toHex
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
-// What:     `class ThemeRolesVectorTest` compares the Kotlin roles with the roles the desktop's Rust code derived.
+// What:     `class ThemeRolesVectorTest` compares the shared crate's roles with the committed vector.
 // Why:      D108 and A3 want the same root to give the same theme on both platforms. The file
-//           `src/test/resources/theme-roles-vector.txt` was written by the shared theme-roles crate's `src/lib.rs` (see
-//           its header for the source hashes), and this test recomputes every line.
+//           `src/test/resources/theme-roles-vector.txt` was written by the shared theme-roles crate (see its header),
+//           and this test asks the generated UniFFI bindings for every line's roles.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// describe("shared theme vector", () => { test("kotlin equals rust", () => { ... }); });
+// describe("shared theme vector", () => { test("native roles equal rust", () => { ... }); });
 // ```
 /**
- * Verifies that `deriveRoles` reproduces the Rust roles for every root of the vector, in both schemes.
- *
- * The tolerance is zero: every channel of every role equals the Rust value. The two implementations evaluate the same
- * formulas in 64-bit floats, but `Math.cbrt` and `Math.pow` on the JVM and `f64::cbrt` and `f64::powf` in Rust's system
- * math library could differ in the last bit and round one channel to the neighbouring step; the measured maximum is
- * printed by `everyRoleMatchesRustExactly` and asserted below. The desktop crate has the other half of the check: its
- * test `theme_roles::fixture_tests` requires every line of the same file to equal what `derive_roles` computes.
+ * Verifies that the shared crate's `derive_roles`, called through UniFFI, reproduces every root of the vector in
+ * both schemes.
  */
 class ThemeRolesVectorTest {
     /** One line of the vector: a root and the 18 role values of one scheme. */
@@ -44,11 +47,17 @@ class ThemeRolesVectorTest {
         val rootName: String,
         /** The root color. */
         val root: Srgb8,
-        /** Scheme of this line. */
-        val scheme: ThemeScheme,
+        /** Scheme of this line, `dark` or `light`. */
+        val scheme: String,
         /** Role values by name, in vector order. */
         val roles: List<Pair<String, Srgb8>>,
     )
+
+    /** Loads the host native library copy before any generated binding is called. */
+    @Before
+    fun loadLibrary() {
+        loadPlayerLibrary()
+    }
 
     /** Parses the resource into lines, failing loudly if the resource is missing. */
     private fun readVector(): List<VectorLine> {
@@ -61,7 +70,7 @@ class ThemeRolesVectorTest {
                 VectorLine(
                     rootName = parts[0],
                     root = Srgb8.fromRgbInt(parts[1].toInt(HEX_RADIX)),
-                    scheme = if (parts[2] == "dark") ThemeScheme.DARK else ThemeScheme.LIGHT,
+                    scheme = parts[2],
                     roles = parts.drop(FIRST_ROLE_PART).map { pair ->
                         val (name, hex) = pair.split("=")
                         name to Srgb8.fromRgbInt(hex.toInt(HEX_RADIX))
@@ -70,9 +79,35 @@ class ThemeRolesVectorTest {
             }
     }
 
+    /** Lists the roles of one scheme in the vector's field-name order. */
+    private fun namedRoles(set: RoleSet): List<Pair<String, Srgb8>> = listOf(
+        "canvas" to set.canvas,
+        "deck" to set.deck,
+        "currentRow" to set.currentRow,
+        "surfaceHigh" to set.surfaceHigh,
+        "onSurface" to set.onSurface,
+        "onSurfaceVariant" to set.onSurfaceVariant,
+        "outline" to set.outline,
+        "outlineVariant" to set.outlineVariant,
+        "primary" to set.primary,
+        "onPrimary" to set.onPrimary,
+        "secondaryContainer" to set.secondaryContainer,
+        "secondaryContainerHovered" to set.secondaryContainerHovered,
+        "secondaryContainerPressed" to set.secondaryContainerPressed,
+        "onSecondaryContainer" to set.onSecondaryContainer,
+        "matchFill" to set.matchFill,
+        "error" to set.error,
+        "errorContainer" to set.errorContainer,
+        "onErrorContainer" to set.onErrorContainer,
+    )
+
     /** Largest absolute channel difference between two colors. */
     private fun channelDistance(first: Srgb8, second: Srgb8): Int =
-        maxOf(abs(first.red - second.red), abs(first.green - second.green), abs(first.blue - second.blue))
+        maxOf(
+            abs(first.red.toInt() - second.red.toInt()),
+            abs(first.green.toInt() - second.green.toInt()),
+            abs(first.blue.toInt() - second.blue.toInt()),
+        )
 
     /** Confirms the vector covers at least 52 roots in both schemes and every named case of the task. */
     @Test
@@ -80,8 +115,8 @@ class ThemeRolesVectorTest {
         val lines: List<VectorLine> = readVector()
         val names: Set<String> = lines.map { line -> line.rootName }.toSet()
         assertTrue("only ${names.size} roots", names.size >= MINIMUM_ROOTS)
-        assertEquals(names.size, lines.count { line -> line.scheme == ThemeScheme.DARK })
-        assertEquals(names.size, lines.count { line -> line.scheme == ThemeScheme.LIGHT })
+        assertEquals(names.size, lines.count { line -> line.scheme == "dark" })
+        assertEquals(names.size, lines.count { line -> line.scheme == "light" })
         for (required in listOf("baseline", "periwinkle", "red", "yellow", "green", "blue", "black", "white")) {
             assertTrue("missing root $required", required in names)
         }
@@ -97,14 +132,16 @@ class ThemeRolesVectorTest {
         assertTrue(lines.all { line -> line.roles.size == EXPECTED_ROLE_COUNT })
     }
 
-    /** Confirms every role of every line equals the Rust value exactly and reports the largest difference. */
-    @Test
+    /** Confirms every role of every line equals the shared crate's value exactly and reports the largest difference. */
+    @Test(timeout = NATIVE_CALL_TIMEOUT_MS)
     fun everyRoleMatchesRustExactly() {
         var largest = 0
         var exact = 0
         var total = 0
         for (line in readVector()) {
-            val derived: List<Pair<String, Srgb8>> = deriveScheme(rootTerms(line.root), line.scheme).toNamedList()
+            val palette: ThemePalette = deriveRoles(line.root)
+            val roleSet: RoleSet = if (line.scheme == "dark") palette.dark else palette.light
+            val derived: List<Pair<String, Srgb8>> = namedRoles(roleSet)
             assertEquals(line.roles.map { pair -> pair.first }, derived.map { pair -> pair.first })
             for ((expected, actual) in line.roles.zip(derived)) {
                 val distance: Int = channelDistance(expected.second, actual.second)
@@ -115,7 +152,7 @@ class ThemeRolesVectorTest {
                 }
                 assertTrue(
                     "${line.rootName} ${line.scheme} ${expected.first}: rust ${expected.second.toHex()} " +
-                        "kotlin ${actual.second.toHex()}",
+                        "native ${actual.second.toHex()}",
                     distance <= TOLERANCE,
                 )
             }
@@ -125,9 +162,9 @@ class ThemeRolesVectorTest {
     }
 
     /** Confirms the baseline root (the 4E5E8B line) and the absent-accent call derive the same palette. */
-    @Test
+    @Test(timeout = NATIVE_CALL_TIMEOUT_MS)
     fun noAccentIsTheBaselineLine() {
-        assertEquals(deriveRoles(null), deriveRoles(BASELINE_ROOT))
+        assertEquals(deriveRoles(null), deriveRoles(Srgb8.fromRgbInt(0x4E5E8B)))
     }
 
     private companion object {
@@ -146,6 +183,12 @@ class ThemeRolesVectorTest {
         /** Fewest roots the vector must hold, each in both schemes. */
         const val MINIMUM_ROOTS: Int = 52
 
+        /** Accepted difference per channel, in 8-bit steps. */
+        const val TOLERANCE: Int = 0
+
+        /** Longest a native call in this case may take before JUnit interrupts it. */
+        const val NATIVE_CALL_TIMEOUT_MS: Long = 60_000L
+
         /**
          * Roots D118 draws its line with: the first six have unequal channels and must still tint every gray, the
          * last four have equal channels and must give true grays; each with its color.
@@ -155,8 +198,5 @@ class ThemeRolesVectorTest {
             "weak-8A8B8A" to 0x8A8B8A, "weak-808081" to 0x808081, "weak-FEFFFF" to 0xFEFFFF,
             "neutral-8A8A8A" to 0x8A8A8A, "gray-mid" to 0x808080, "black" to 0x000000, "white" to 0xFFFFFF,
         )
-
-        /** Accepted difference per channel, in 8-bit steps. */
-        const val TOLERANCE: Int = 0
     }
 }
