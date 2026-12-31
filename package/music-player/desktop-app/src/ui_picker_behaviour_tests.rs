@@ -1,5 +1,6 @@
 //! What a person meets in the folder picker when only the rows in view are built.
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use i_slint_backend_testing::ElementHandle;
@@ -336,4 +337,132 @@ fn showing_the_same_list_again_does_not_put_off_making_it() {
         "a projection of the same list does not start the wait again"
     );
     wait(&app);
+}
+
+/// A list of invented folders whose names begin with accented Latin letters,
+/// their plain twins and a distinct Latin letter with a stroke.
+fn accented_latin_library() -> [Update; 2] {
+    let folders = [
+        "Echo",
+        "Émilie Simon",
+        "Ếmilie",
+        "Oscar",
+        "Örjan",
+        "Øystein",
+        "Zebra",
+    ];
+    let names: Vec<String> = folders
+        .iter()
+        .map(|folder| return format!("{folder}/01 Song.flac"))
+        .collect();
+    let paths: Vec<PathBuf> = names
+        .iter()
+        .map(|name| return PathBuf::from("/invented-library").join(name))
+        .collect();
+    return [Update::Library(paths.into()), Update::Queue(names.into())];
+}
+
+#[test]
+fn accented_latin_folder_names_stand_under_their_plain_letters() {
+    let (app, _host) = fresh_window_at(1280.0, 800.0);
+    send(&app, &accented_latin_library());
+    wait(&app);
+    let cells: BTreeSet<String> = ElementHandle::find_by_element_id(
+        &app,
+        "FolderPickerPane::cell-touch",
+    )
+    .filter_map(|cell| return cell.accessible_label().map(|label| return label.to_string()))
+    .collect();
+    assert_eq!(
+        cells,
+        BTreeSet::from(["E".to_string(), "O".to_string(), "Ø".to_string(), "Z".to_string()]),
+        "the rail shows one cell for E, one for O, Ø for a distinct letter and Z",
+    );
+    let headings: Vec<(String, f32)> = ElementHandle::find_by_element_id(
+        &app,
+        "FolderPickerPane::heading-label",
+    )
+    .filter_map(|heading| {
+        return heading
+            .accessible_label()
+            .map(|label| return (label.to_string(), heading.absolute_position().y));
+    })
+    .collect();
+    let heading_labels: BTreeSet<String> = headings
+        .iter()
+        .map(|(label, _top)| return label.clone())
+        .collect();
+    assert_eq!(
+        heading_labels,
+        BTreeSet::from(["E".to_string(), "O".to_string(), "Ø".to_string(), "Z".to_string()]),
+        "each letter heads its folder names once",
+    );
+    let e_headings: Vec<f32> = headings
+        .iter()
+        .filter(|(label, _top)| return label == "E")
+        .map(|(_label, top)| return *top)
+        .collect();
+    assert_eq!(e_headings.len(), 1, "the E heading appears once");
+    let e_top: f32 = e_headings[0];
+    let next_top: f32 = headings
+        .iter()
+        .map(|(_label, top)| return *top)
+        .filter(|top| return *top > e_top)
+        .fold(f32::INFINITY, f32::min);
+    let names = built(&app);
+    let e_names: Vec<String> = names
+        .iter()
+        .filter(|name| return name.1 > e_top && name.1 < next_top)
+        .map(|name| return name.0.clone())
+        .collect();
+    assert_eq!(
+        e_names,
+        vec!["Echo".to_string(), "Émilie Simon".to_string(), "Ếmilie".to_string()],
+        "the accented and composed Vietnamese E names sit under E once in their order",
+    );
+    let o_top: f32 = headings
+        .iter()
+        .find(|(label, _top)| return label == "O")
+        .map(|(_label, top)| return *top)
+        .expect("the O heading");
+    let o_next_top: f32 = headings
+        .iter()
+        .map(|(_label, top)| return *top)
+        .filter(|top| return *top > o_top)
+        .fold(f32::INFINITY, f32::min);
+    let o_names: Vec<String> = names_under_from(&names, o_top, o_next_top);
+    assert_eq!(
+        o_names,
+        vec!["Oscar".to_string(), "Örjan".to_string()],
+        "an accented O sits under O",
+    );
+    let stroke_top: f32 = headings
+        .iter()
+        .find(|(label, _top)| return label == "Ø")
+        .map(|(_label, top)| return *top)
+        .expect("the Ø heading");
+    let stroke_next_top: f32 = headings
+        .iter()
+        .map(|(_label, top)| return *top)
+        .filter(|top| return *top > stroke_top)
+        .fold(f32::INFINITY, f32::min);
+    assert_eq!(
+        names_under_from(&names, stroke_top, stroke_next_top),
+        vec!["Øystein".to_string()],
+        "Ø is a distinct letter and keeps its own cell",
+    );
+}
+
+/// The names from `names` drawn between two heading tops,
+/// in screen order.
+fn names_under_from(
+    names: &[(String, f32, Option<usize>, Option<usize>)],
+    top: f32,
+    next_top: f32,
+) -> Vec<String> {
+    return names
+        .iter()
+        .filter(|name| return name.1 > top && name.1 < next_top)
+        .map(|name| return name.0.clone())
+        .collect();
 }
