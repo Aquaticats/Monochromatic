@@ -5,7 +5,9 @@
  @module
  */
 
+import { randomUUID, } from 'node:crypto';
 import {
+  mkdir,
   mkdtemp,
   rm,
 } from 'node:fs/promises';
@@ -15,6 +17,7 @@ import {
   comparisonCommitsOf,
   gitOutput,
 } from './land-a-branch-main-tree.ts';
+import { mainCheckoutOf, } from './land-a-branch-questions-to-git.ts';
 import { run, } from './land-a-branch-running-a-program.ts';
 import {
   quickCheckFindingsOf,
@@ -39,6 +42,7 @@ type QuickChecksRunner = (request: {
   readonly environment: NodeJS.ProcessEnv;
   readonly base?: string;
   readonly onlyChecks?: readonly string[];
+  readonly scriptWorktree?: string;
 }) => Promise<QuickChecksOutcome>;
 
 /**
@@ -66,13 +70,11 @@ export type MainComparison = {
 
  @param output - what the branch's quick-checks run printed
 
- @param scratchFolder - folder under which the disposable worktree is made
-
  @returns whether every branch finding stands on `origin/main`, with those findings, or why it cannot tell
 
  @example
  ```ts
- await acceptRedFindingsOnMain({ worktree, quickChecks, environment, output, scratchFolder });
+ await acceptRedFindingsOnMain({ worktree, quickChecks, environment, output });
  ```
  */
 export async function acceptRedFindingsOnMain({
@@ -80,13 +82,11 @@ export async function acceptRedFindingsOnMain({
   quickChecks,
   environment,
   output,
-  scratchFolder,
 }: {
   readonly worktree: string;
   readonly quickChecks: QuickChecksRunner;
   readonly environment: NodeJS.ProcessEnv;
   readonly output: string;
-  readonly scratchFolder: string;
 },): Promise<MainComparison> {
   /**
    Every check result of the branch's run.
@@ -133,7 +133,38 @@ export async function acceptRedFindingsOnMain({
     environment,
   },)).trim();
   /**
-   The disposable folder holding the comparison worktree and its synthetic index.
+   The main checkout of this repository.
+   */
+  const mainCheckout = await mainCheckoutOf({
+    worktree,
+    environment,
+  },);
+  /**
+   The folder in the main checkout's cache that holds the disposable comparison worktree.
+   */
+  const scratchFolder = join(
+    mainCheckout,
+    '.cache',
+    'land-a-branch-on-main',
+  );
+  await mkdir(
+    scratchFolder,
+    { recursive: true, },
+  );
+  /**
+   The folder in the main checkout that holds the repository's linked worktrees.
+   */
+  const worktreesFolder = join(
+    mainCheckout,
+    '.claude',
+    'worktrees',
+  );
+  await mkdir(
+    worktreesFolder,
+    { recursive: true, },
+  );
+  /**
+   The disposable folder holding the synthetic index.
    */
   const temporaryParent = await mkdtemp(join(
     scratchFolder,
@@ -143,8 +174,8 @@ export async function acceptRedFindingsOnMain({
    The comparison worktree's path; it must not exist before `git worktree add`.
    */
   const comparisonWorktree = join(
-    temporaryParent,
-    'tree',
+    worktreesFolder,
+    `origin-main-quick-checks-${randomUUID()}`,
   );
   /**
    Removes the comparison worktree and its disposable folder when the comparison ends.
@@ -222,6 +253,7 @@ export async function acceptRedFindingsOnMain({
     onlyChecks: redChecks.map(function nameOf(check,): string {
       return check.name;
     },),
+    scriptWorktree: worktree,
   },);
   /**
    Every check result of the run on `origin/main`.

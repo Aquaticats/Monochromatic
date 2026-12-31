@@ -6,7 +6,10 @@
  */
 
 import { writeFile, } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  join,
+  resolve,
+} from 'node:path';
 
 import { acceptRedFindingsOnMain, } from './land-a-branch-main-comparison.ts';
 import { run, } from './land-a-branch-running-a-program.ts';
@@ -29,6 +32,7 @@ export type QuickChecksRunner = (request: {
   readonly environment: NodeJS.ProcessEnv;
   readonly base?: string;
   readonly onlyChecks?: readonly string[];
+  readonly scriptWorktree?: string;
 }) => Promise<QuickChecksOutcome>;
 
 //endregion The shapes
@@ -61,6 +65,8 @@ const BEFORE_LANDING_LOG = 'before-landing.log';
 
  @param onlyChecks - the only check names to run, when given
 
+ @param scriptWorktree - the worktree holding the quick-checks program, when it is not the one the checks run in
+
  @returns the exit status and both output streams
 
  @example
@@ -73,16 +79,25 @@ export async function runQuickChecksBeforeMain({
   environment,
   base,
   onlyChecks,
+  scriptWorktree,
 }: {
   readonly worktree: string;
   readonly environment: NodeJS.ProcessEnv;
   readonly base?: string;
   readonly onlyChecks?: readonly string[];
+  readonly scriptWorktree?: string;
 },): Promise<QuickChecksOutcome> {
+  /**
+   The quick-checks program's path.
+   */
+  const script = resolve(
+    scriptWorktree ?? worktree,
+    QUICK_CHECKS_SCRIPT,
+  );
   /**
    The arguments after the quick-checks program's name.
    */
-  const args = [QUICK_CHECKS_SCRIPT,];
+  const args = [script,];
   if (base !== undefined) {
     args.push(
       '--base',
@@ -180,7 +195,6 @@ export async function runChecks({
       quickChecks,
       environment,
       output: quick.output,
-      scratchFolder: logFolder,
     },);
     if (!comparison.accepted) {
       /**
