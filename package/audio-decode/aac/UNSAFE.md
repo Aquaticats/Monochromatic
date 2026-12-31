@@ -58,15 +58,20 @@ and how they are discharged:
   `imdct_rotations_sse_match_scalar` and
   `dct4_and_imdct_half_match_reference`.
 
-### `src/decode/synth.rs`
+### `src/decode/synth_window_overlap.rs`
 
-- `fmul_window_sse` and `fmul_window_neon` are the IMDCT overlap window.
+- `fmul_window_sse` and `fmul_window_neon` are the IMDCT overlap window
+  (moved here from `src/decode/synth.rs` when that file was split into one file per responsibility).
   All four slices are re-sliced to `len` and `2 * len`.
   The NEON helper `rev4` is register-only.
   Oracle test:
   `fmul_window_matches_reference`.
 
-### `src/sbr/qmf.rs`
+### `src/sbr/qmf.rs`, `src/sbr/qmf/x86_64.rs` and `src/sbr/qmf/aarch64.rs`
+
+The safe dispatch and the `unsafe` call blocks stay in `src/sbr/qmf.rs`;
+the kernels they call live in `src/sbr/qmf/x86_64.rs` (SSE and AVX)
+and `src/sbr/qmf/aarch64.rs` (NEON).
 
 - `ana_fold_avx` is the analysis window,
   fold and pre-twiddle;

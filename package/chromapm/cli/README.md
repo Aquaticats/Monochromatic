@@ -37,6 +37,9 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
   a line whose `chromapm` a new terminal cannot find,
   or a start-file block that loads an old `.cache/path` file.
 - `setup` writes the two user units that start one store's cleanup pass.
+- `catalog-specifiers --folder <folder> [<manifest>...]` judges the manifest bytes a caller sends on standard
+  input against the `pnpm-workspace.yaml` bytes it sends there too,
+  and prints one JSON object per finding.
 - `leaves-out` prints the NUL-terminated relative paths of package and build state a copy may leave out,
   with no network and no Git command.
 
@@ -1852,6 +1855,45 @@ llama-cpu-cli \
   `pathDirs`
   and `bins` as JSON for the IDE launcher.
   It reads only the plan and the file system.
+- `chromapm catalog-specifiers --folder <folder> [<manifest>...]`:
+  judges each manifest path against the catalog-specifier rule with the workspace bytes the caller supplies,
+  and prints one JSON object on each line for every finding.
+  It exits 0 also when it finds some,
+  and exits 1 with one `chromapm catalog-specifiers: <reason>` line on standard error when the workspace bytes
+  or the input frames cannot be read,
+  or when the report did not reach standard output whole.
+  It starts no program,
+  uses no network and writes no file.
+  It reads no file under `<folder>`:
+  the folder is the workspace root relative manifest paths are named from,
+  and an absolute path under it is named by its relative part in the finding.
+  The bytes come on standard input because the Git wrapper judges a commit snapshot,
+  which can differ from the files in the folder.
+  The standard input is a sequence of frames:
+  first one presence byte,
+  `0` when the snapshot has no `pnpm-workspace.yaml` and `1` when a big-endian 64-bit byte count and that
+  many bytes follow it;
+  then for each manifest path on the command line,
+  in the same order,
+  one big-endian 64-bit byte count and that many bytes.
+  Each finding is a JSON object with `kind`,
+  `path` (with undecodable path bytes shown as the replacement character),
+  `pathBytes` (the exact path bytes as an array of numbers),
+  the optional `section`,
+  `name`,
+  `specifier`,
+  `detail` and `catalog` fields where the rule carries them,
+  `overridden` and `message` (the rule's sentence and the same text the wrapper's policy shows).
+  A file whose last path segment is not `package.json` is judged by its name alone,
+  so `package.json5`,
+  `package.yaml` and `package.yml` are reported and any other file is ignored,
+  as in the wrapper's policy.
+  A caller that judges a push passes `0` for the workspace presence byte,
+  which checks specifiers by spelling only.
+  Deleted candidates and submodule entries are not sent,
+  as the wrapper's policy does not look at them,
+  and a caller whose workspace file changed sends every tracked manifest,
+  as that policy does.
 - `chromapm setup [--global] [--no-enable] [--unit-directory <folder>]`:
   writes the two systemd user units that start one store's cleanup pass when an install leaves the marker in that
   store,
