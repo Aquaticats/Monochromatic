@@ -8,6 +8,8 @@
 //! expect(mostOpen).toBe(1); expect(open).toBe(0);
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "gate_slot_support/gate_slot_counting_watch.rs"]
 mod gate_slot_counting_watch;
 #[path = "gate_slot_support/gate_slot_tree.rs"]

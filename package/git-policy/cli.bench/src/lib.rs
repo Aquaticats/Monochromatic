@@ -4,6 +4,10 @@
 //! The program name and service words come from the linked wrapper.
 //! See the accepted comparison and removal protocol in `doc/planning/git-policy-cli-typescript-to-rust.md`.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  The pure order statistics and paired-round calculations of one scenario.
 /// Why:

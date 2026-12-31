@@ -11,6 +11,8 @@
 //! // for (const testCase of fixture.cases) assert.deepEqual(await run(testCase), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Baseline gate proof cases.
 #[path = "run_git_container_campaign_cases/run_git_container_campaign_baseline_cases.rs"]
 mod run_git_container_campaign_baseline_cases;

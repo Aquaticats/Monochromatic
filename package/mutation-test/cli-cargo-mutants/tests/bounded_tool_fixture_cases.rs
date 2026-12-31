@@ -8,6 +8,8 @@
 //! for (const row of fixture.cases) assert.deepEqual(run(row), row.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Replay of the process-group fixture corpus.
 #[path = "bounded_tool_fixture_cases/bounded_tool_process_group.rs"]
 mod process_group;

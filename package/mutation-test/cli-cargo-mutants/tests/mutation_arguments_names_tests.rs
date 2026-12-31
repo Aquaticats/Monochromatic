@@ -1,6 +1,8 @@
 //! Fixture controls for unit names,
 //! log paths and image tags.
 
+use monochromatic_empty_home as _;
+
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_error::CargoMutantsToolingError;
 use monochromatic_mutation_test_cli_cargo_mutants::mutation_arguments_names::{
     build_image_tag,

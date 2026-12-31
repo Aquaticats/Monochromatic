@@ -36,6 +36,10 @@
 //!   Deciding whether a campaign skips,
 //!   defers or runs and records its planted controls.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Verdict of one planted guard removal read from nextest output.
 ///
 /// In TS you'd write (pseudocode):

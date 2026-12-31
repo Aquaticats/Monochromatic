@@ -11,6 +11,8 @@
 //! // replay every captured runtime case against the Rust port
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the rendered before-build context helper.
 #[path = "campaign_runtime_support/campaign_runtime_context_value.rs"]
 mod campaign_runtime_context_value;

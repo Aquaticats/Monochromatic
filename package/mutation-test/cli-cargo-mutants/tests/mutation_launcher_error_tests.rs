@@ -9,6 +9,8 @@
 //! // runLauncherMain({ main }) over CargoMutantsToolingError, TypeError and Error
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "mutation_launcher_support/flow_standins.rs"]
 mod flow_standins;
 #[path = "mutation_units_support/scripted_command_runner.rs"]

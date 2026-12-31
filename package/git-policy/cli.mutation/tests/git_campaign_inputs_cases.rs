@@ -9,6 +9,8 @@
 //! // for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the shared gate image tag constants and reader.
 use git_policy_cli_container_tests::gate_manifest_image_tag as shared_gate_image_tag;
 /// Import the gate image launcher arguments under test.

@@ -5,6 +5,8 @@
 //!  launcher-owned entries,
 //!  runtime directory handling and late tag override.
 
+use monochromatic_empty_home as _;
+
 #[path = "mutation_units_support/fixture_basics.rs"]
 mod fixture_basics;
 #[path = "mutation_units_support/options_reader.rs"]

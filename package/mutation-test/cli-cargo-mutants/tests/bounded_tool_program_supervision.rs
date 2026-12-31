@@ -14,6 +14,8 @@
 //! await runCaptured({ program: 'node', args: ['-e', script] });
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the typed request and runner under test.
 use monochromatic_mutation_test_cli_cargo_mutants::bounded_tool_command_request::BoundedToolRequest;
 /// Import the fixture directory layout.

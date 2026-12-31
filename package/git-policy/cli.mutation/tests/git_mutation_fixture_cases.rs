@@ -8,6 +8,8 @@
 //! // for (const testCase of fixture.cases) assert.deepEqual(run(testCase), testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Replay of the container campaign preparation.
 #[path = "git_mutation_fixture_cases/container.rs"]
 mod container;

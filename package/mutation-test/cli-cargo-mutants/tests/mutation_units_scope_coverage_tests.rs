@@ -5,6 +5,8 @@
 //!  evidence files,
 //!  printed lines and exact mismatch refusals without starting a campaign.
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::future::Future;
 use std::path::{

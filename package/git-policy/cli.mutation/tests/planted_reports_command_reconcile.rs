@@ -7,6 +7,8 @@
 //! Why:
 //!  The captured TypeScript behavior is the durable oracle for the port.
 
+use monochromatic_empty_home as _;
+
 /// Import the shared fixture readers and disposable-tree helpers.
 #[path = "planted_reports_command_support/planted_reports_command_fixture.rs"]
 mod planted_reports_command_fixture;
