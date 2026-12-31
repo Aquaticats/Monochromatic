@@ -295,9 +295,9 @@ export function windowsNativeArgumentText(word: string,): string {
 
 /**
  Builds the PowerShell script the caller's words become, matching the Windows
- machines on the other backends: one word is the whole line, several words are
- literal arguments to the first, a cmd command becomes `cmd.exe /c`, output is
- UTF-8, and an uncaught error prints on standard error and exits 1.
+ machines on the other backends: one word is the whole PowerShell line, also
+ when it starts with cmd, several words are literal arguments to the first,
+ output is UTF-8, and an uncaught error prints on standard error and exits 1.
 
  When the first word names a native program, its arguments are handed to
  PowerShell as text the program reads unchanged, including double quotes,
@@ -324,23 +324,10 @@ export function windowsMachineCommandBody({ words, }: { readonly words: readonly
     throw new Error('mvm exec needs a command: give one word, the whole PowerShell line, as in `mvm exec <name> -- \'Write-Output hi\'`',);
   }
   /**
-   Whole line when only one word was given.
-   */
-  const line = only;
-  /**
-   Whether the line names cmd directly.
-   */
-  // oxlint-disable-next-line no-restricted-syntax/no-regex -- anchored parse of one caller command line naming cmd; the input is one line of words
-  const cmdMatch = /^cmd(?:\.exe)?\s+(?:\/[ck]\s+)?(?<rest>.*)$/isu.exec(line,);
-  /**
    Body PowerShell runs.
    */
   const body = (rest.length === 0)
-    ? ((cmdMatch === null)
-      ? line
-      : `& 'cmd.exe' '/c' ${powerShellSingleQuoted((cmdMatch.groups
-        ?.rest
-        ?? ''),)}`)
+    ? only
     : [
       `$mvmCommandName = ${powerShellSingleQuoted(only,)}`,
       `$mvmArguments = @(${rest.map(function quoted(word,) {
