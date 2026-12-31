@@ -120,11 +120,11 @@ fn seeking_continued_packets_preserves_offsets_durations_trims_and_byte_ranges()
 #[test]
 fn failed_probe_and_successful_reader_both_give_back_the_source() {
     let other = b"this is not an Ogg stream";
-    let Err((source, error)) = OpusReader::try_open(Cursor::new(other)) else {
+    let Err((recovered, error)) = OpusReader::try_open(Cursor::new(other)) else {
         panic!("unexpected Ogg input");
     };
     assert_eq!(error.kind(), ErrorKind::UnexpectedEof);
-    assert_eq!(source.into_inner(), other);
+    assert_eq!(recovered.into_inner(), other);
     let prefix = b"non-audio prefix";
     let mut data = prefix.to_vec();
     data.extend(continued_file(4));
@@ -190,7 +190,9 @@ fn held_prefix_opens_rewinds_and_seeks_locally_without_consulting_the_tail() {
     let mut reader = OpusReader::open(held).expect("only reads headers");
     assert_eq!(reader.bytes_read(), before_audio);
     assert_eq!(reader.known_duration_frames(), None);
-    reader.seek_to_frame(u64::from(DURATION)).expect("second packet");
+    reader
+        .seek_to_frame(u64::from(DURATION))
+        .expect("second packet");
     assert_eq!(packet(&mut reader).start_frame, u64::from(DURATION));
     reader.seek_to_frame(1).expect("back into first packet");
     assert_eq!(packet(&mut reader).start_frame, 0);
@@ -225,6 +227,6 @@ fn duration_rejects_chaining_and_serial_changes_and_preserves_the_next_packet() 
     chained.extend(one(END, end, FIRST_AUDIO, SILENCE));
     chained.extend(one(BEGIN, 0, 0, b"another stream"));
     let mut reader = OpusReader::open(Cursor::new(chained)).expect("headers");
-    let error = reader.duration_frames().expect_err("trailing stream");
-    assert_eq!(error.kind(), ErrorKind::Unsupported);
+    let trailing = reader.duration_frames().expect_err("trailing stream");
+    assert_eq!(trailing.kind(), ErrorKind::Unsupported);
 }

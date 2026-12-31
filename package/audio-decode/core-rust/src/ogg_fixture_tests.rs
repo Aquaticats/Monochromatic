@@ -7,8 +7,8 @@
 use super::OpusReader;
 use crate::opus::RATE;
 use ::opus as reference;
-use std::io::ErrorKind;
 use std::io::Cursor;
+use std::io::ErrorKind;
 use std::time::Instant;
 
 /// What:
@@ -87,7 +87,10 @@ fn seeking_returns_the_reference_packet_suffix_for_each_player_fixture() {
         let mut reader = OpusReader::open(Cursor::new(source)).expect("seekable headers");
         assert_eq!(reader.known_duration_frames(), None);
         assert_eq!(reader.duration_frames().expect("metadata"), Some(duration));
-        assert_eq!(reader.next_packet().expect("first").as_ref(), packets.first());
+        assert_eq!(
+            reader.next_packet().expect("first").as_ref(),
+            packets.first()
+        );
         for target in [duration / 2, duration - 1, 0, 1] {
             reader.seek_to_frame(target).expect("accurate packet");
             let goal = packets[0].start_frame + target;
@@ -97,7 +100,10 @@ fn seeking_returns_the_reference_packet_suffix_for_each_player_fixture() {
                 packets.partition_point(|packet| return packet.start_frame <= goal) - 1
             };
             for expected in &packets[index..] {
-                assert_eq!(reader.next_packet().expect("seek read").as_ref(), Some(expected));
+                assert_eq!(
+                    reader.next_packet().expect("seek read").as_ref(),
+                    Some(expected)
+                );
             }
             assert!(reader.next_packet().expect("end").is_none());
         }

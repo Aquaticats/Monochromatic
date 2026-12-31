@@ -21,8 +21,8 @@ mod seek;
 use crate::opus::RATE;
 pub use header::OpusHeader;
 use oxideav_opus::{
-    MAX_FRAME_BYTES,
     MAX_AUDIO_PACKET_BYTES_PER_STREAM,
+    MAX_FRAME_BYTES,
     OpusPacket,
     OpusTocByte,
 };
@@ -83,8 +83,8 @@ impl Packet {
                 u32::from(OpusTocByte::from_byte(toc).frame_size_tenths_ms)
             }
             _ => {
-                let parsed = OpusPacket::parse(&data)
-                    .map_err(|_| return invalid("Invalid Opus packet"))?;
+                let parsed =
+                    OpusPacket::parse(&data).map_err(|_| return invalid("Invalid Opus packet"))?;
                 u32::from(parsed.toc.frame_size_tenths_ms) * parsed.frame_count() as u32
             }
         };

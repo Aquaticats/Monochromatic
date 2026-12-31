@@ -251,7 +251,8 @@ impl<R: Read + Seek> OpusReader<R> {
             let span = upper - lower.byte;
             let (offset, width) = if let Some(duration) = estimate.take() {
                 // The quotient fits u64 since relative is strictly less than duration.
-                let guess = ((u128::from(span) * u128::from(relative)) / u128::from(duration)) as u64;
+                let guess =
+                    ((u128::from(span) * u128::from(relative)) / u128::from(duration)) as u64;
                 // Start before the guessed position so the probe can end before
                 // the target. Only the checksum and granule authorize a jump.
                 let width = self.first_page_bytes * 2;
