@@ -4487,7 +4487,8 @@ fn assert_the_same_worktree_files(
         let right_names: Vec<std::ffi::OsString> =
             entry_names_in(right.join(&relative).as_path(), top);
         assert_eq!(
-            left_names, right_names,
+            left_names,
+            right_names,
             "the entries below `{}` match",
             relative.display()
         );
@@ -4598,13 +4599,20 @@ fn an_add_accepts_plain_lfs_files_its_clean_filter_reports_modified() {
     let plain_text: String = plain.display().to_string();
     let _ = std::fs::remove_dir_all(plain.as_path());
     fixture.git(&["worktree", "prune"]);
-    fixture.git(&["worktree", "add", "--detach", plain_text.as_str(), target.as_str()]);
-    let plain_status: String =
-        fixture.git(&["-C", plain_text.as_str(), "status", "--porcelain"]);
+    fixture.git(&[
+        "worktree",
+        "add",
+        "--detach",
+        plain_text.as_str(),
+        target.as_str(),
+    ]);
+    let plain_status: String = fixture.git(&["-C", plain_text.as_str(), "status", "--porcelain"]);
     for (name, _bytes) in plain_files {
         let wanted: String = format!(" M {name}");
         assert!(
-            plain_status.lines().any(|line| return line == wanted.as_str()),
+            plain_status
+                .lines()
+                .any(|line| return line == wanted.as_str()),
             "plain Git calls {name} modified: {plain_status:?}"
         );
     }

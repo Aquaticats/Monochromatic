@@ -314,18 +314,23 @@ fn the_proof_accepts_what_gits_checkout_leaves_and_names_what_it_does_not() {
 #[test]
 fn the_proof_accepts_commit_caused_filter_differences_and_refuses_edits_and_modes() {
     let root: PathBuf = fixture("restore-proof-commit-filter");
-    let repo: PathBuf = std::fs::canonicalize(repository(root.as_path(), "restored"))
-        .expect("canonical");
+    let repo: PathBuf =
+        std::fs::canonicalize(repository(root.as_path(), "restored")).expect("canonical");
     std::fs::write(repo.join("clip.dat"), b"plain bytes\n").expect("file");
     git(repo.as_path(), &["add", "--", "clip.dat"]);
     git(repo.as_path(), &["commit", "--quiet", "--message=plain"]);
-    git(repo.as_path(), &["config", "filter.shift.clean", "sed s/^/clean:/"]);
+    git(
+        repo.as_path(),
+        &["config", "filter.shift.clean", "sed s/^/clean:/"],
+    );
     git(repo.as_path(), &["config", "filter.shift.smudge", "cat"]);
     git(repo.as_path(), &["config", "filter.shift.required", "true"]);
-    std::fs::write(repo.join(".gitattributes"), b"*.dat filter=shift\n")
-        .expect("attributes");
+    std::fs::write(repo.join(".gitattributes"), b"*.dat filter=shift\n").expect("attributes");
     git(repo.as_path(), &["add", "--", ".gitattributes"]);
-    git(repo.as_path(), &["commit", "--quiet", "--message=attributes"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=attributes"],
+    );
     let target: Target = target_of(repo.as_path());
     std::fs::remove_file(repo.join("clip.dat")).expect("remove for a fresh stat");
     std::fs::write(repo.join("clip.dat"), b"plain bytes\n").expect("rewrite same bytes");
@@ -347,8 +352,11 @@ fn the_proof_accepts_commit_caused_filter_differences_and_refuses_edits_and_mode
         "an edit of the filtered path is refused"
     );
     std::fs::write(repo.join("clip.dat"), b"plain bytes\n").expect("restore bytes");
-    std::fs::set_permissions(repo.join("clip.dat"), std::fs::Permissions::from_mode(0o755))
-        .expect("executable bit");
+    std::fs::set_permissions(
+        repo.join("clip.dat"),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .expect("executable bit");
     assert!(
         prove_restored(&git_context(), &target, repo.as_path(), &[])
             .expect_err("a changed mode")
