@@ -2,6 +2,16 @@
 
 Unapproved and non-final.
 This is **written by Claude**.
+Owner acceptance,
+rejection or edits:
+none recorded yet.
+
+In one sentence for a listener:
+the desktop lets you set the sizes of four kinds of text and keeps the track-level memory setting on its own page,
+while Android follows the phone's text size and keeps memory controls in the Settings row,
+and both apps show the same file details,
+notices and permissions with different spoken labels,
+keyboard steps and spacing.
 The record checks the code of branch
 `docs/music-player-what-the-two-apps-settings-do-differently`
 at commit `bc53160ff75716d23ac30f4dcc7d9269ef5c6fbd`
