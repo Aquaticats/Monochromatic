@@ -46,12 +46,10 @@ use crate::concurrent_process_active_groups::{
     remove_active_group,
 };
 
-/// Import the captured result,
-/// settlement state and signal naming helper.
+/// Import the captured result and settlement state.
 /// What:
 ///     `CapturedProcess`,
-/// `new_settlement`,
-/// `signal_name` and `SettlementState` hold the one result.
+/// `new_settlement` and `SettlementState` hold the one result.
 /// Why:
 ///     Settling happens in a background task while callers poll and await the state.
 ///
@@ -64,7 +62,6 @@ use crate::concurrent_process_settlement::{
     SettlementPublisher,
     SettlementState,
     new_settlement,
-    signal_name,
 };
 
 /// Import the shared outcome record returned by the running handle.
@@ -120,6 +117,17 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
     ChildOutcome,
     outcome_of,
 };
+/// Import the shared signal name table.
+/// What:
+///     `signal_name` turns a terminating signal number into Node's `SIGTERM`-style name.
+/// Why:
+///     The captured outcome stores the same word Node reports.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
 
 /// Import the owning descriptor and the Unix process group configuration.
 /// What:
@@ -521,7 +529,7 @@ async fn collect_process(
     let (exit_code, signal): (i32, Option<String>) = match waited {
         Ok(status) => match outcome_of(status) {
             ChildOutcome::Exited(code) => (code, None),
-            ChildOutcome::Signaled(number) => (-1, signal_name(number)),
+            ChildOutcome::Signaled(number) => (-1, signal_name(number).map(String::from)),
         },
         Err(error) => {
             tracing::warn!(

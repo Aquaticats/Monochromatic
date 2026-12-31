@@ -601,7 +601,8 @@ fn a_worktree_holding_a_nested_worktree(root: &Path) -> (PathBuf, PathBuf, PathB
 /// const pool = aSnapshotAhead(admin); // the pool folder, with one member holding one file
 /// ```
 fn a_snapshot_ahead(admin: &Path) -> PathBuf {
-    let pool: PathBuf = crate::extra_working_folders_for_one_project::the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over::worktree_snapshot_ahead::pool_folder(admin);
+    let pool: PathBuf =
+        crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_clears_the_ahead_pool::pool_folder(admin);
     std::fs::create_dir_all(pool.as_path()).expect("the folder of the pool");
     let member: PathBuf = pool.join(".cli-git-worktree-ahead-0123456789abcdef-000001a1cae683dc-0123456789abcdef0123456789abcdef");
     subvolume_create_at(member.as_path()).expect("a snapshot the wrapper made ahead of an add");

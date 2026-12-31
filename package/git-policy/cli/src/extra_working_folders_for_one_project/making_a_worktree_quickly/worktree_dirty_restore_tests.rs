@@ -1116,7 +1116,6 @@ fn a_restore_replaces_an_edit_that_keeps_its_files_size_and_times() {
         &held,
         Some(seed.as_slice()),
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
-        None,
         &std::collections::HashSet::new(),
     )
     .expect("the index installs");
@@ -1166,7 +1165,6 @@ fn a_restore_replaces_a_hidden_edit_when_the_index_recorded_no_nanoseconds() {
         &held,
         Some(without_nanoseconds.as_slice()),
         &crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::fixture_content_decision::content_environment(),
-        None,
         &std::collections::HashSet::new(),
     )
     .expect("the index installs");

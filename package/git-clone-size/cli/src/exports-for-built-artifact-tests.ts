@@ -54,6 +54,22 @@ export {
   UNMEASURED,
 } from './measure.ts';
 export { dirSize, } from './objects-size.ts';
+export {
+  countCommits,
+  NO_DEEPEN,
+  probeDeepen,
+} from './probe-deepen.ts';
+export {
+  countPathObjects,
+  NO_CHURN,
+  NO_TREE0,
+  partialChurn,
+  partialCommitCount,
+} from './probe-partial.ts';
+export {
+  gitRevList,
+  NO_REV_LIST,
+} from './rev-list.ts';
 export { serializeSnapshot, } from './serialize.ts';
 export {
   detectSource,

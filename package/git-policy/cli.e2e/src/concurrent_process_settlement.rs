@@ -65,18 +65,6 @@ use std::sync::{
 /// ```
 use tokio::sync::watch;
 
-/// Import the signal constants that name a terminating signal as Node does.
-/// What:
-///     `Signal::from_named_raw` turns the raw number into a named signal value.
-/// Why:
-///     Node reports `signalCode` as words like `SIGTERM` and `SIGKILL`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// child.signalCode // 'SIGTERM' | 'SIGKILL' | null
-/// ```
-use rustix::process::Signal;
-
 /// What:
 ///  The exact bytes and exit facts one child produced.
 /// Why:
@@ -250,52 +238,4 @@ impl SettlementState {
             }
         }
     }
-}
-
-/// What:
-///  Name one terminating signal as Node reports `signalCode`.
-/// Why:
-///  The captured process outcomes store words such as `SIGTERM`,
-///  while Unix exit statuses hold signal numbers.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// os.constants.signals.SIGTERM === 15; // reverse lookup gives 'SIGTERM'
-/// ```
-pub(crate) fn signal_name(signal_number: i32) -> Option<String> {
-    let signal: Signal = Signal::from_named_raw(signal_number)?;
-    let name: &'static str = match signal {
-        Signal::HUP => "SIGHUP",
-        Signal::INT => "SIGINT",
-        Signal::QUIT => "SIGQUIT",
-        Signal::ILL => "SIGILL",
-        Signal::TRAP => "SIGTRAP",
-        Signal::ABORT => "SIGABRT",
-        Signal::BUS => "SIGBUS",
-        Signal::FPE => "SIGFPE",
-        Signal::KILL => "SIGKILL",
-        Signal::USR1 => "SIGUSR1",
-        Signal::SEGV => "SIGSEGV",
-        Signal::USR2 => "SIGUSR2",
-        Signal::PIPE => "SIGPIPE",
-        Signal::ALARM => "SIGALRM",
-        Signal::TERM => "SIGTERM",
-        Signal::CHILD => "SIGCHLD",
-        Signal::CONT => "SIGCONT",
-        Signal::STOP => "SIGSTOP",
-        Signal::TSTP => "SIGTSTP",
-        Signal::TTIN => "SIGTTIN",
-        Signal::TTOU => "SIGTTOU",
-        Signal::URG => "SIGURG",
-        Signal::XCPU => "SIGXCPU",
-        Signal::XFSZ => "SIGXFSZ",
-        Signal::VTALARM => "SIGVTALRM",
-        Signal::PROF => "SIGPROF",
-        Signal::WINCH => "SIGWINCH",
-        Signal::IO => "SIGIO",
-        Signal::POWER => "SIGPWR",
-        Signal::SYS => "SIGSYS",
-        _ => return None,
-    };
-    return Some(String::from(name));
 }

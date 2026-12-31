@@ -2168,9 +2168,10 @@ he answered "Fresh snapshot every add".
 So no add claims a copy from the pool,
 no add asks the service for one,
 and nothing of the pool is filled by an add.
-The pool's modules (`src/extra_working_folders_for_one_project/the_pool_of_copies_made_ahead_and_handing_the_stale_ones_over/worktree_snapshot_ahead.rs` and its claim and job) are still in the tree,
-so a `snapshot-ahead` record an earlier release queued is still drained by the service;
-no add reads what it holds.
+The modules that made, kept and handed out those copies are gone.
+A `snapshot-ahead` record an earlier release queued is still recognised by the work queue,
+and the service drains it as upkeep and settles it done without an error;
+no path of this release queues such a record or takes such a copy.
 The ignored files the new worktree carries are the source's as of the instant this add's snapshot was taken,
 which is what a snapshot has always meant,
 the source keeps every file written after it,
@@ -4034,7 +4035,7 @@ the record is written before the wake,
 and a person removing a worktree waits for none of what the service does with it,
 so a service that greets nothing costs the record one look or one later wake and never the removal.
 
-The snapshots the wrapper made ahead of an add are taken before that hand-over,
+The pools of snapshots an earlier release made ahead of an add are cleared before that hand-over,
 with everything else this program keeps in that registration
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_clears_the_ahead_pool.rs`).
 A worktree that was the source of one `git worktree add` holds them in `<admin>/monochromatic-git-policy-cli/ahead`,
@@ -4045,7 +4046,7 @@ and the sweep
 after a merge reported that state as a worktree left in place.
 The pool is this program's own cache of the worktree being removed:
 a member is one copy of it,
-and an add that finds no pool makes its own,
+and clearing it loses nothing the worktree does not still hold,
 exactly as with the shadow pool of a removed worktree (`worktree_removal_clears_the_pool.rs`).
 What is taken from that registration is what this program wrote there,
 never a guess about what a volume is:
@@ -5316,7 +5317,7 @@ a registration no back-pointer points at is the state this command's own removal
 and then cannot remove its directory,
 so finishing it discards nothing.
 Every wrapped command then finishes a marked record:
-the snapshots this program made ahead of an add go first
+the pools of snapshots an earlier release made ahead of an add go first
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_clears_the_ahead_pool.rs`),
 because they are its own and the walk below refuses every nested subvolume,
 the registration is emptied and removed through descriptors opened below `worktrees`,
@@ -25741,7 +25742,7 @@ and starts one look per wake so no housekeeping item and no other relink stands 
 and the other slow lane claims `OTHER_SLOW_KINDS` (`maintenance`,
 `subvolume delete`,
 `trash`,
-`snapshot ahead`,
+the retired `snapshot ahead` whose old record ends as upkeep,
 `review`,
 `landed sweep`).
 Together the three lists are exactly `SLOW_KINDS`,
@@ -25752,7 +25753,6 @@ The three tasks share one turn per worktree
 a prewarm,
 relink,
 trash,
-snapshot ahead,
 landed sweep and subvolume delete of the same worktree never run beside each other,
 while different worktrees run beside each other.
 The map of turns keeps a weak entry for each active worktree and removes it when its last holder or waiter drops its guard,
@@ -25763,8 +25763,7 @@ The push's own steps never queue behind slow work either:
 one place of the process's bound on blocking jobs stays free of every slow kind
 (`SLOW_WORK_RESERVE`,
 `run_a_slow_job_within_the_budget` in `blocking_jobs_within_the_budget.rs`):
-the trash's removals and its two lookups,
-the snapshot ahead,
+the trash's removals and its two lookups
 and the prewarm's tree clone (`clone_tree_awaiting` in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_tree_clone.rs`),
 so a queue of trashes or a wave of prewarm clones cannot hold the read of a push's child,
 which is the shape of the wait measured on the installed `0.6.1-alpha.10` at 2026-11-11T10:38:00-05:00.
@@ -25783,7 +25782,6 @@ Filling a new worktree's Cargo build directories writes inside that worktree
 (the trees it clones and the Cargo children it starts),
 so it must not run beside the relink of the same worktree,
 nor beside that worktree's trash emptying,
-its snapshot ahead,
 or the delete of its subvolume.
 A filling whose worktree has a relink record pending,
 claimed or being recovered stays pending without spending a try;
@@ -25797,7 +25795,6 @@ The prewarm of another worktree runs beside it.
 The filling holds its worktree's turn for its whole run,
 and the relink,
 trash,
-snapshot ahead,
 landed sweep and subvolume delete of that worktree take the same turn.
 A landed sweep's item names the main checkout,
 so the sweep takes each candidate worktree's turn inside `examine_and_remove` before it reads the worktree's creation record or removes it.
@@ -25814,7 +25811,7 @@ and the filling waits on that hold before every package folder,
 so the copy starts no further folder and holds no file open there while the removal waits.
 The clone of its build directories asks through the gate that keeps a place free of slow work
 (`run_a_slow_job_or_in_turn` in `blocking_jobs_within_the_budget.rs`),
-as the trash's removals and the snapshot ahead do,
+as the trash's removals do,
 so a wave of prewarm clones never stands between a person's push and the read its steps need.
 
 ##### Relink
@@ -25844,16 +25841,12 @@ Destroying a removed worktree's subvolume is one kernel call on a directory noth
 but the record names the pool it is removed from as its worktree,
 so the deletes of one pool run one at a time and different pools' run beside each other.
 
-##### Snapshot ahead
+##### Retired snapshot ahead
 
-A snapshot ahead copies one worktree's tree,
-which an add is waiting for,
-and it runs before the upkeep and before every kind that frees space in the same round.
-It holds its worktree alone:
-a trash emptied,
-a prewarm filling or a relink writing inside that tree would be captured halfway.
-Its record names the source worktree,
-so that is the key it takes.
+A `snapshot-ahead` record an earlier release queued is still recognised and claimed,
+and the drain has no step for that kind:
+it goes to upkeep with the automatic maintenance and is settled done.
+No path of this release queues one or takes a snapshot made ahead.
 
 ##### Review
 
@@ -30763,8 +30756,7 @@ named `git <subcommand>`),
 `finishRung` (its parts `bindRegistration`,
 `recordBinding`,
 `prepareTarget`,
-`takeSnapshot` with `snapshotAhead` (its part `snapshotAheadProof`),
-`snapshotAheadWait` and `snapshotIoctl`,
+`takeSnapshot` with `snapshotIoctl`,
 `readOwnIndex`,
 `prune`,
 `removeStubs`,
@@ -30794,13 +30786,7 @@ threads overlap,
 so `work` is not part of the sum rule,
 and a name whose sum exceeds the step that waited for it is work that ran side by side.
 `notes` names the rung taken (`route`),
-the cause when the add was not a snapshot (`slowRoute`),
-and how the snapshot was found (`snapshotAhead`:
-`claimed`,
-`waited`,
-`timed-out`,
-`given-up`,
-`not-for-a-source-with-changes` or `no-service`).
+and the cause when the add was not a snapshot (`slowRoute`).
 
 The completion marker (`markCompleteFile`) is written by rename without a flush to disk,
 by the owner's decision of 2026-11-03 ("Drop the fsync (Recommended)").

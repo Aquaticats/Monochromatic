@@ -91,6 +91,18 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 /// ```
 use std::os::unix::process::ExitStatusExt;
 /// What:
+///  Imports the shared signal name table.
+///  `signal_name` maps a signal number to the name Node reports;
+///  the sibling numeric spelling is this caller's fallback for a number it does not name.
+/// Why:
+///  A signal-ended run compares against the captured `SIGTERM` ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { signalName } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::naming_a_signal_from_its_number::signal_name::signal_name;
+/// What:
 ///  Imports the process builder and standard stream choices.
 ///  `Command` starts `pants` without a shell;
 ///  `Stdio::null` closes standard input for the batch task.
@@ -194,44 +206,6 @@ const FINAL_STATUS_LEVEL_NAME: &str = "NEXTEST_FINAL_STATUS_LEVEL";
 /// NEXTEST_STATUS_LEVEL='pass'
 /// ```
 const REQUESTED_STATUS_LEVEL: &str = "pass";
-
-/// What:
-///  `signal_name_of` maps a Unix signal number to the name Node reports.
-///  `i32` matches `ExitStatusExt::signal`'s width;
-///  the sibling `u32` would need a conversion.
-/// Why:
-///  A signal-ended run compares against the captured `SIGTERM` ending.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const signal = child.signalCode ?? 'an unknown signal';
-/// ```
-fn signal_name_of(signal: i32) -> String {
-    // `match` names the common terminating signals Node prints.
-    let known: Option<&'static str> = match signal {
-        1 => Some("SIGHUP"),
-        2 => Some("SIGINT"),
-        3 => Some("SIGQUIT"),
-        4 => Some("SIGILL"),
-        6 => Some("SIGABRT"),
-        9 => Some("SIGKILL"),
-        11 => Some("SIGSEGV"),
-        13 => Some("SIGPIPE"),
-        14 => Some("SIGALRM"),
-        15 => Some("SIGTERM"),
-        _ => None,
-    };
-    match known {
-        Some(name) => {
-            // `.to_owned()` owns the static signal name in the ending record.
-            return name.to_owned();
-        }
-        None => {
-            // `format!` names an unlisted signal number rather than losing it.
-            return format!("signal {signal}");
-        }
-    }
-}
 
 /// What:
 ///  `tee_output_to_parent` copies the captured output to the parent's standard streams.
@@ -346,9 +320,12 @@ pub fn run_host_controls_with_program(
                 None => {
                     // `signal` reads the terminating signal number when one ended the child.
                     let signal_number: Option<i32> = output.status.signal();
-                    // `signal_name_of` names the signal or records an unknown one.
+                    // `match` names the signal, keeping `signal <number>` for a number no constant names.
                     let signal_text: String = match signal_number {
-                        Some(number) => signal_name_of(number),
+                        Some(number) => match signal_name(number) {
+                            Some(name) => String::from(name),
+                            None => format!("signal {number}"),
+                        },
                         None => String::from("an unknown signal"),
                     };
                     // `Stopped` reports the signal that cut the run short.

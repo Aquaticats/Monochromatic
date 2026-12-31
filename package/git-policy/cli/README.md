@@ -3018,15 +3018,11 @@ removing it alone frees little,
 and removing all of them frees the generations they pinned.
 That is why the wrapper now removes them when their branches land.
 
-The copies a repository keeps ahead of an add.
-No add takes one.
 An earlier release kept up to three snapshots of a worktree waiting in
-`<git-dir>/monochromatic-git-policy-cli/ahead` and installed one,
-so that the person's thread skipped the btrfs commit of the whole filesystem;
-the owner answered a request to keep that with "Fresh snapshot every add" (2026-11-11),
-and every add now forces that commit itself.
-A folder left by an earlier release still holds what earlier adds did not claim,
-and a removal of the worktree clears it as it always did.
+`<git-dir>/monochromatic-git-policy-cli/ahead` for the next add.
+This release makes none and takes none:
+every add takes its own snapshot.
+A folder such a release left goes with the removal of its worktree.
 To see one:
 
 ```sh
@@ -3035,17 +3031,7 @@ ls --almost-all .git/monochromatic-git-policy-cli/ahead
 # what one of them holds, and what only it holds
 btrfs filesystem du --summarize .git/monochromatic-git-policy-cli/ahead/<name>
 ```
-An add that takes one says so on standard error,
-with the copy's age,
-how many ignored files the source wrote after it,
-and the first three of them,
-and it lists every one of them,
-one path per line,
-in `.git/worktrees/<name>/monochromatic-git-policy-cli-ignored-state-after-the-copy.txt`.
-The source keeps all of them,
-so a package that is missing in the new worktree is one its own package install or build makes again there:
-nothing was deleted,
-and the copy was only older.
+
 Removing one by hand is safe:
 it is a copy,
 and `btrfs subvolume delete` on it takes nothing of the source away.
