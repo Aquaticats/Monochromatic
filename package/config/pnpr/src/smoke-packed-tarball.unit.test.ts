@@ -7,6 +7,7 @@ import {
 import {
   dirname,
   join,
+  win32,
 } from 'node:path';
 
 import nanoSpawn from 'nano-spawn';
@@ -16,10 +17,15 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import {
+  replacePropertyValue,
+  withEnvironmentVariables,
+} from '@monochromatic-dev/test-harness-core/ts/process-state.ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   PackedTarballSmokeError,
+  smokeParent,
   smokeTestPackedTarballs,
 } from '../dist/final/node/index.mjs';
 
@@ -394,6 +400,111 @@ await describe({
                 expect(output,).toContain('command import failure',);
               },
             },);
+          },
+        },),
+      ],
+    },),
+
+    describe({
+      name: smokeParent.name,
+      concurrency: 1,
+      children: [
+        it({
+          name: 'keeps the Linux user cache path under home .cache monochromatic-dev',
+          fn: () => {
+            using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
+            using _env = withEnvironmentVariables({
+              changes: [
+                { name: 'HOME', value: '/fixture/home', },
+                { name: 'XDG_CACHE_HOME', },
+                { name: 'RUNNER_TEMP', },
+              ],
+            },);
+            expect(smokeParent(),).toBe('/fixture/home/.cache/monochromatic-dev/pnpr-smoke',);
+          },
+        },),
+        it({
+          name: 'keeps the macOS user cache path under home .cache monochromatic-dev',
+          fn: () => {
+            using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'darwin', },);
+            using _env = withEnvironmentVariables({
+              changes: [
+                { name: 'HOME', value: '/fixture/home', },
+                { name: 'XDG_CACHE_HOME', },
+                { name: 'RUNNER_TEMP', },
+              ],
+            },);
+            expect(smokeParent(),).toBe('/fixture/home/.cache/monochromatic-dev/pnpr-smoke',);
+          },
+        },),
+        it({
+          name: 'uses an absolute XDG_CACHE_HOME under monochromatic-dev',
+          fn: () => {
+            using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
+            using _env = withEnvironmentVariables({
+              changes: [
+                { name: 'HOME', value: '/fixture/home', },
+                { name: 'XDG_CACHE_HOME', value: '/fixture/cache', },
+                { name: 'RUNNER_TEMP', },
+              ],
+            },);
+            expect(smokeParent(),).toBe('/fixture/cache/monochromatic-dev/pnpr-smoke',);
+          },
+        },),
+        it({
+          name: 'ignores a relative XDG_CACHE_HOME, as the XDG base directory rules say',
+          fn: () => {
+            using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
+            using _env = withEnvironmentVariables({
+              changes: [
+                { name: 'HOME', value: '/fixture/home', },
+                { name: 'XDG_CACHE_HOME', value: 'relative-cache', },
+                { name: 'RUNNER_TEMP', },
+              ],
+            },);
+            expect(smokeParent(),).toBe('/fixture/home/.cache/monochromatic-dev/pnpr-smoke',);
+          },
+        },),
+        it({
+          name: 'puts the Windows user cache path under LOCALAPPDATA monochromatic-dev',
+          fn: () => {
+            /**
+             Whether the test process itself runs on Windows, so the fixture path is already a Windows path.
+             */
+            const hostIsWindows = process.platform === 'win32';
+            /**
+             Windows home folder the case gives the process on a host whose paths are not Windows.
+             */
+            const windowsHome = String.raw`C:\Users\example`;
+            /**
+             Local application data folder Windows names, kept inside the fixture on a Windows host.
+             */
+            const localAppData = hostIsWindows
+              ? join(scratchRoot(), 'pnpr-smoke-local-app-data',)
+              : win32.join(windowsHome, 'AppData', 'Local',);
+            using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'win32', },);
+            using _env = withEnvironmentVariables({
+              changes: [
+                { name: 'HOME', value: hostIsWindows ? scratchRoot() : windowsHome, },
+                { name: 'LOCALAPPDATA', value: localAppData, },
+                { name: 'XDG_CACHE_HOME', },
+                { name: 'RUNNER_TEMP', },
+              ],
+            },);
+            expect(smokeParent(),).toBe(win32.join(localAppData, 'monochromatic-dev', 'pnpr-smoke',),);
+          },
+        },),
+        it({
+          name: 'keeps RUNNER_TEMP as the parent in Actions',
+          fn: () => {
+            using _platform = replacePropertyValue({ target: process, name: 'platform', value: 'linux', },);
+            using _env = withEnvironmentVariables({
+              changes: [
+                { name: 'RUNNER_TEMP', value: '/fixture/runner', },
+                { name: 'XDG_CACHE_HOME', value: '/fixture/cache', },
+              ],
+            },);
+            expect(smokeParent(),).toBe('/fixture/runner/monochromatic-pnpr-smoke',);
           },
         },),
       ],

@@ -130,7 +130,7 @@ function outputOfError(error: unknown,): string {
 
  @returns Existing or creatable parent directory outside any workspace.
  */
-function smokeParent(): string {
+export function smokeParent(): string {
   /**
    Explicit runner temporary directory used by Actions.
    */
