@@ -198,14 +198,33 @@ such as `ssh`,
 `beam`,
 `podman` and `virsh`.
 
+## How a change reaches its users
+
+A change to `mvm` works as soon as it is on `main` today,
+because every checkout runs the source beside it.
+A built program can keep that:
+it does not need a release for each change,
+as the owner pointed out on 2026-12-31.
+
+The repository has this already.
+The `install` task of `package/browser-selector/desktop-app` builds the program from the checkout
+and puts it in place,
+and it carried a repair from `main` to the owner's computer on 2026-12-31 without a release.
+
+Which way `mvm` takes is settled with the second step of the order,
+when there is a program to build and its build time can be measured:
+
+- a task builds and installs it from the checkout,
+  as the Browser Selector does
+- the command builds itself when the source beside it changed,
+  so each checkout still runs its own source
+- GitHub builds each change on `main`,
+  and the command fetches the build that fits the source beside it
+
+Releases stay for people who have no checkout.
+
 ## Not known yet
 
-- How a change to `mvm` reaches its users once it is a built program.
-  Today every checkout runs the source beside it,
-  so a repair works as soon as it is on `main`.
-  A built program needs a release,
-  and releases other than urgent alpha ones need the owner's yes.
-  To be asked before the first part takes over real work.
 - How long it takes.
   No rate is measured;
   the first parts will give one.
