@@ -1273,8 +1273,17 @@ const MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS: readonly string[] = [
 ];
 
 /**
- The desktop player's keyboard end-to-end check, in a job of its own: it builds the program and runs the whole keyboard
- suite in a nested compositor with PipeWire and software rendering, which no other job installs.
+ What builds or runs the desktop player's sound-output check, beside the shared inputs above: its own step program.
+ */
+const MUSIC_PLAYER_DESKTOP_SOUND_SHARED_INPUTS: readonly string[] = [
+  ...MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS,
+  'package/monorepo-task/core-exec/src/music-player-desktop-sound-*',
+];
+
+/**
+ The desktop player's keyboard end-to-end and sound-output checks, in one job: both install the same desktop player
+ packages and build the same program, while the keyboard suite runs in a nested compositor with software rendering and
+ the sound tests start their own private sound servers.
  */
 const MUSIC_PLAYER_DESKTOP_E2E_CHECKS: readonly PushCheck[] = [
   {
@@ -1289,6 +1298,19 @@ const MUSIC_PLAYER_DESKTOP_E2E_CHECKS: readonly PushCheck[] = [
     alwaysRun: false,
     task: '//package/music-player/desktop-app:test:e2e',
     sharedInputs: MUSIC_PLAYER_DESKTOP_E2E_SHARED_INPUTS,
+  },
+  {
+    id: 'music-player-desktop-sound',
+    title: 'run the desktop player\'s sound-output tests against a private sound server',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'music-player-desktop-e2e',
+    marker: `${MARKER_MASTHEAD}-music-player-desktop-sound-v1`,
+    reads: MUSIC_PLAYER_DESKTOP_E2E_READS,
+    wholeTree: false,
+    alwaysRun: false,
+    task: '//package/music-player/desktop-app:test:sound',
+    sharedInputs: MUSIC_PLAYER_DESKTOP_SOUND_SHARED_INPUTS,
   },
 ];
 

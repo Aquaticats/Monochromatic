@@ -5864,6 +5864,19 @@ The release workflow's `desktop-e2e` job still runs the same suite against the p
 The push check runs the suite for every change to the player,
 where the release runs it only before a release is built.
 
+#### The sound-output check
+
+`music-player-desktop-sound` runs `//package/music-player/desktop-app:test:sound`
+in the same job as the keyboard suite,
+so it reuses the runner's installed packages and toolchain without installing them twice.
+Its step `src/music-player-desktop-sound-push-check.ts` installs the same build libraries and suite packages,
+gives the tests a short folder under `RUNNER_TEMP` in `TMPDIR` for their private servers' sockets,
+and runs the ignored sound tests of the desktop player:
+they start their own PipeWire,
+WirePlumber and PulseAudio servers and never reach a person's session.
+A red task ends the step with a `FAILED music-player-desktop-sound:` line and keeps its log in
+`${{ runner.temp }}/desktop-sound-out`.
+
 ### The Kotlin linter's tests
 
 Status:

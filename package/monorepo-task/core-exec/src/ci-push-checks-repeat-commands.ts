@@ -164,6 +164,10 @@ export const WRITTEN_REPEAT_COMMANDS: ReadonlyMap<string, string> = new Map([
     `${RUN_OWN_PROGRAM}music-player-desktop-e2e-push-check.ts`,
   ],
   [
+    'music-player-desktop-sound',
+    `${RUN_OWN_PROGRAM}music-player-desktop-sound-push-check.ts`,
+  ],
+  [
     'linter-kotlin',
     'pants --no-pantsd export-codegen //package/linter/kotlin:test',
   ],

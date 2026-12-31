@@ -113,7 +113,7 @@ mod private_sound_server {
     }
 
     #[test]
-    #[ignore = "starts a private sound server of its own and takes it apart: the desktop sound tests job runs it"]
+    #[ignore = "starts a private sound server of its own and takes it apart: the desktop sound check runs it"]
     fn plays_while_the_sound_server_is_taken_apart() {
         in_a_private_server_taken_apart(
             module_path!(),

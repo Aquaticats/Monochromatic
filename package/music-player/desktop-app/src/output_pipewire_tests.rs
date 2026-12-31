@@ -54,7 +54,7 @@ fn a_small_request_still_gets_the_fill_floor_when_the_buffer_has_room() {
 /// A stream's error callback runs,
 /// and a load or a seek asks for a new stream before the engine's loop looked at the flag.
 #[test]
-#[ignore = "starts a private sound server of its own: the desktop sound tests job runs it"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it"]
 fn an_output_that_was_lost_opens_no_further_stream() {
     in_a_private_server(
         module_path!(),

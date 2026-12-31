@@ -50,7 +50,7 @@ fn own_props(kind: &str) -> serde_json::Value {
 }
 
 #[test]
-#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
 fn the_stream_and_its_connection_carry_the_players_names() {
     in_a_private_server(
         module_path!(),
@@ -234,7 +234,7 @@ impl Recording {
 }
 
 #[test]
-#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
 fn a_sink_taken_away_is_a_pull_out_and_nothing_reaches_the_other_sink() {
     in_a_private_server(
         module_path!(),
@@ -265,7 +265,7 @@ fn a_sink_taken_away_is_a_pull_out_and_nothing_reaches_the_other_sink() {
 }
 
 #[test]
-#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
 fn a_stream_moved_to_another_sink_goes_on_there() {
     in_a_private_server(
         module_path!(),
@@ -292,7 +292,7 @@ fn a_stream_moved_to_another_sink_goes_on_there() {
 }
 
 #[test]
-#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
 fn a_session_manager_stopped_with_its_sinks_is_no_pull_out() {
     in_a_private_server(
         module_path!(),
@@ -317,7 +317,7 @@ fn a_session_manager_stopped_with_its_sinks_is_no_pull_out() {
 }
 
 #[test]
-#[ignore = "starts a private sound server of its own: needs PipeWire's programs"]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
 fn the_only_sink_taken_away_is_a_pull_out_and_never_reads_as_nowhere_to_play() {
     in_a_private_server(
         module_path!(),
