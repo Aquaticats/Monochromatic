@@ -523,7 +523,9 @@ async function main(): Promise<void> {
   const workDirectory = resolve(args.work ?? join(root, '.unit-tests-internet-work'));
   mkdirSync(workDirectory, { recursive: true });
   const packages = (args.packages ?? '').split(',').map(function trim(part) { return part.trim(); }).filter(Boolean);
-  const files = listTestFiles(root, packages);
+  const files = args['files-file'] === undefined
+    ? listTestFiles(root, packages)
+    : readFileSync(resolve(args['files-file']), 'utf8').split('\n').filter(Boolean);
   const positiveControl = args['positive-control'];
   const testFiles = [...files];
   let temporaryControl: string | undefined;
