@@ -77,6 +77,14 @@ fn aac_bytes(bytes: &[u8]) -> io::Result<Option<&[u8]>> {
     let body = bytes
         .strip_prefix(&[0; 4])
         .ok_or_else(|| return unsupported("unknown MP4 ES version"))?;
+    return aac_descriptor(body);
+}
+
+/// Parse an ES descriptor without the ISO FullBox word.
+/// CAF uses the same
+/// descriptor in an AAC cookie.
+/// MPEG audio carries no AudioSpecificConfig.
+pub(crate) fn aac_descriptor(body: &[u8]) -> io::Result<Option<&[u8]>> {
     let stream = descriptor(body, 0x03)?;
     let [_, _, flags, rest @ ..] = stream else {
         return Err(invalid("short MP4 stream descriptor"));

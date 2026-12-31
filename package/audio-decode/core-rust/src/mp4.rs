@@ -31,6 +31,7 @@ mod sound;
 #[path = "mp4_track.rs"]
 mod track;
 
+pub(crate) use description::aac_descriptor;
 pub use description::{
     Codec,
     Description,
