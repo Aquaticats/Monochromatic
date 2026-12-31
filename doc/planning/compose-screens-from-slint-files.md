@@ -303,6 +303,19 @@ Where one has to change,
 because a word or a name for tests differs,
 the change says why.
 
+Before a screen moves,
+its `.slint` file lets layouts place things.
+On 2026-12-31 the files held 759 typed positions,
+212 typed heights and 61 layouts,
+and the owner asked:
+"Are we not using flexbox correctly?"
+A row or column of Slint becomes a `Row` or `Column` of Compose,
+which grows with its text by itself;
+a typed position stays one,
+and that is what kept the trial's output from looking like ordinary Compose.
+The long lists are the exception on their outside,
+because a row out of view does not exist and its height has to be known.
+
 Before the generator takes a screen over,
 its known faults in the `.slint` files are mended,
 because Android would get them too:

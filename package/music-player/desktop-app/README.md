@@ -1602,6 +1602,12 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    The switch is an explicit width breakpoint,
    because the breakpointless wrapping `FlexboxLayout` root created a Slint `Flickable` layout-info loop on Slint 1.17;
    see `../../../doc/troubleshooting/slint-flickable-flexbox-layout-loop.md`.
+   That speaks only against this pair.
+   Everywhere else texts,
+   icons and buttons are placed by layouts,
+   so a larger text makes its row taller by itself;
+   only the rows of the long lists get their height from Rust,
+   because a row out of view does not exist.
    Each scroll region except the folder picker is driven by a prominent custom scrollbar in a right-hand gutter,
    since the default std-widgets scrollbar is a near-invisible hairline.
    The folder picker has no scrollbar on either input (D125):
