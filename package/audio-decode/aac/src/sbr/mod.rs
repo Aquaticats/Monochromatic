@@ -104,9 +104,9 @@ impl SbrConfig {
     #[must_use]
     pub fn support(&self) -> SbrSupport {
         match (self.sbr_present, self.core_object_type) {
-            (false, _) => SbrSupport::NotPresent,
-            (true, crate::config::aot::ER_AAC_ELD) => SbrSupport::CoreOnly,
-            (true, _) => SbrSupport::Full,
+            (false, _) => return SbrSupport::NotPresent,
+            (true, crate::config::aot::ER_AAC_ELD) => return SbrSupport::CoreOnly,
+            (true, _) => return SbrSupport::Full,
         }
     }
 }
@@ -125,7 +125,7 @@ impl SbrConfig {
 /// Returns [`Error::InvalidData`] for a truncated or malformed config.
 pub fn parse_sbr_config(data: &[u8]) -> Result<SbrConfig> {
     let c = crate::config::parse(data)?;
-    Ok(SbrConfig {
+    return Ok(SbrConfig {
         sbr_present: c.sbr,
         ps_present: c.ps,
         core_sample_rate: c.sample_rate,
@@ -135,7 +135,7 @@ pub fn parse_sbr_config(data: &[u8]) -> Result<SbrConfig> {
             c.sample_rate
         },
         core_object_type: c.object_type,
-    })
+    });
 }
 
 /// Does this `fill_element` payload carry SBR data?
@@ -153,7 +153,7 @@ pub fn fil_payload_is_sbr(payload: &[u8]) -> bool {
         return false;
     }
     let ext = u32::from(payload[0] >> 4);
-    ext == EXT_SBR_DATA || ext == EXT_SBR_DATA_CRC
+    return ext == EXT_SBR_DATA || ext == EXT_SBR_DATA_CRC;
 }
 
 #[cfg(test)]
@@ -168,7 +168,7 @@ mod tests {
     fn plain_aac_lc_has_no_sbr() {
         // AOT 2, sfIndex 4 (44100), 2 channels, GASpecificConfig zeros.
         let cfg = crate::audio_specific_config_bytes(44100, 2);
-        let s = parse_sbr_config(&cfg).unwrap();
+        let s = parse_sbr_config(&cfg).expect("fixture config parses");
         assert!(!s.sbr_present);
         assert!(!s.ps_present);
         assert_eq!(s.core_sample_rate, 44100);
@@ -194,7 +194,7 @@ mod tests {
         w.write(0, 3); // GASpecificConfig
         let bytes = w.into_bytes();
 
-        let s = parse_sbr_config(&bytes).unwrap();
+        let s = parse_sbr_config(&bytes).expect("fixture config parses");
         assert!(s.sbr_present, "AOT 5 must signal SBR");
         assert!(!s.ps_present);
         assert_eq!(
@@ -216,7 +216,7 @@ mod tests {
         w.write(3, 4); // 48000 output
         w.write(u32::from(AOT_AAC_LC), 5);
         w.write(0, 3);
-        let s = parse_sbr_config(&w.into_bytes()).unwrap();
+        let s = parse_sbr_config(&w.into_bytes()).expect("fixture config parses");
         assert!(s.sbr_present && s.ps_present, "AOT 29 implies SBR + PS");
         assert_eq!(s.output_sample_rate, 48000);
         assert_eq!(s.core_sample_rate, 24000);
@@ -237,7 +237,7 @@ mod tests {
         w.write(u32::from(AOT_SBR), 5);
         w.write_bool(true); // sbrPresentFlag
         w.write(3, 4); // extension sfIndex = 48000
-        let s = parse_sbr_config(&w.into_bytes()).unwrap();
+        let s = parse_sbr_config(&w.into_bytes()).expect("fixture config parses");
         assert!(s.sbr_present);
         assert!(!s.ps_present);
         assert_eq!(s.core_sample_rate, 24000);
@@ -258,7 +258,7 @@ mod tests {
         w.write(3, 4); // 48000
         w.write(SYNC_EXT_PS, 11);
         w.write_bool(true); // psPresentFlag
-        let s = parse_sbr_config(&w.into_bytes()).unwrap();
+        let s = parse_sbr_config(&w.into_bytes()).expect("fixture config parses");
         assert!(s.sbr_present && s.ps_present);
         assert_eq!(s.output_sample_rate, 48000);
     }
@@ -274,7 +274,7 @@ mod tests {
         w.write(SYNC_EXT_SBR, 11);
         w.write(u32::from(AOT_SBR), 5);
         w.write_bool(false); // sbrPresentFlag = 0
-        let s = parse_sbr_config(&w.into_bytes()).unwrap();
+        let s = parse_sbr_config(&w.into_bytes()).expect("fixture config parses");
         assert!(!s.sbr_present, "an explicit 0 must not turn SBR on");
         assert_eq!(s.output_sample_rate, 24000);
     }
@@ -330,17 +330,20 @@ mod tests {
     #[test]
     #[cfg_attr(miri, ignore = "too slow to interpret: over 2 minutes under Miri")]
     fn plain_aac_still_decodes_through_the_new_path() {
-        use crate::{AacEncoder, AacEncoderConfig};
+        use crate::{
+            AacEncoder,
+            AacEncoderConfig,
+        };
         let sr = 44100u32;
         let n = 6 * 1024;
         let pcm: Vec<f32> = (0..n)
             .map(|i| {
                 let t = i as f32 / sr as f32;
-                0.3 * (2.0 * std::f32::consts::PI * 440.0 * t).sin()
+                return 0.3 * (2.0 * std::f32::consts::PI * 440.0 * t).sin();
             })
             .collect();
         let mut enc = AacEncoder::new(AacEncoderConfig::default());
-        enc.push_pcm(&pcm, 1, sr).unwrap();
+        enc.push_pcm(&pcm, 1, sr).expect("fixture tone encodes");
         enc.finish();
 
         let asc = crate::audio_specific_config_bytes(sr, 1);

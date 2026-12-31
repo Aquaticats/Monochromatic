@@ -22,7 +22,10 @@
     clippy::cast_possible_wrap
 )]
 
-use crate::{Error, Result};
+use crate::{
+    Error,
+    Result,
+};
 
 use crate::bits::BitReader;
 
@@ -59,7 +62,10 @@ const SUB: u32 = 1 << 31;
 const LUT_BITS: u32 = 11;
 
 impl HuffBook {
-    pub const fn new(codes: &'static [u32], lens: &'static [u8]) -> Self {
+    pub const fn new(
+        codes: &'static [u32],
+        lens: &'static [u8],
+    ) -> Self {
         let mut max = 0u8;
         let mut i = 0;
         while i < lens.len() {
@@ -68,22 +74,25 @@ impl HuffBook {
             }
             i += 1;
         }
-        Self {
+        return Self {
             codes,
             lens,
             max_len: max,
             lut: std::sync::OnceLock::new(),
-        }
+        };
     }
 
     #[cfg(test)]
     pub fn count(&self) -> usize {
-        self.codes.len()
+        return self.codes.len();
     }
 
     /// The `(codeword, bit-length)` for symbol index `i` — the encoder side.
-    pub fn code(&self, i: usize) -> (u32, u8) {
-        (self.codes[i], self.lens[i])
+    pub fn code(
+        &self,
+        i: usize,
+    ) -> (u32, u8) {
+        return (self.codes[i], self.lens[i]);
     }
 
     fn build_lut(&self) -> Lut {
@@ -91,8 +100,8 @@ impl HuffBook {
         let mut prim = vec![0u32; 1 << bits];
         // Longest code under each primary prefix that overflows the table.
         let mut deepest = vec![0u32; 1 << bits];
-        for (i, (&c, &l)) in self.codes.iter().zip(self.lens).enumerate() {
-            let l = u32::from(l);
+        for (i, (&c, &raw_len)) in self.codes.iter().zip(self.lens).enumerate() {
+            let l = u32::from(raw_len);
             if l == 0 {
                 continue;
             }
@@ -123,8 +132,8 @@ impl HuffBook {
                 sub.resize(sub.len() + (1 << sb), 0);
             }
         }
-        for (i, (&c, &l)) in self.codes.iter().zip(self.lens).enumerate() {
-            let l = u32::from(l);
+        for (i, (&c, &raw_len)) in self.codes.iter().zip(self.lens).enumerate() {
+            let l = u32::from(raw_len);
             if l <= bits {
                 continue;
             }
@@ -141,7 +150,11 @@ impl HuffBook {
                 *x = v;
             }
         }
-        Lut { prim, sub, bits }
+        return Lut {
+            prim,
+            sub,
+            bits,
+        };
     }
 
     /// Decode the next codeword,
@@ -151,8 +164,11 @@ impl HuffBook {
     /// the scan below (the original decoder,
     /// kept as the oracle) for the rare longer ones.
     #[inline]
-    pub fn decode(&self, r: &mut BitReader) -> Result<u16> {
-        let lut = self.lut.get_or_init(|| self.build_lut());
+    pub fn decode(
+        &self,
+        r: &mut BitReader,
+    ) -> Result<u16> {
+        let lut = self.lut.get_or_init(|| return self.build_lut());
         let mut e = lut.prim[r.peek_bits(lut.bits) as usize];
         if e & SUB != 0 {
             // A long code: index the second level with the bits after the prefix.
@@ -169,11 +185,14 @@ impl HuffBook {
             let v = (e >> 8) as u16;
             return Ok(v);
         }
-        self.decode_scan(r)
+        return self.decode_scan(r);
     }
 
     /// The bit-serial scan decoder (test oracle and long-code fallback).
-    pub fn decode_scan(&self, r: &mut BitReader) -> Result<u16> {
+    pub fn decode_scan(
+        &self,
+        r: &mut BitReader,
+    ) -> Result<u16> {
         let mut code = 0u32;
         for len in 1..=self.max_len {
             code = (code << 1) | r.read_bit()?;
@@ -188,14 +207,18 @@ impl HuffBook {
                 }
             }
         }
-        Err(Error::invalid("aac: invalid Huffman codeword"))
+        return Err(Error::invalid("aac: invalid Huffman codeword"));
     }
 
     /// Kraft sum Σ 2^-len — 1.0 for a complete code,
     /// slightly less if incomplete.
     #[cfg(test)]
     pub fn kraft_sum(&self) -> f64 {
-        self.lens.iter().map(|&l| 2f64.powi(-i32::from(l))).sum()
+        return self
+            .lens
+            .iter()
+            .map(|&l| return 2f64.powi(-i32::from(l)))
+            .sum();
     }
 
     /// True if no codeword is a prefix of another.
@@ -215,7 +238,7 @@ impl HuffBook {
                 }
             }
         }
-        true
+        return true;
     }
 }
 
@@ -234,7 +257,9 @@ mod tests {
         // Stream 0 10 110 111 0 → indices 0 1 2 3 0
         // bits: 0 10 110 111 0 → 0101 1011 10.. = 0x5B 0x80
         let mut r = BitReader::new(&[0x5B, 0x80]);
-        let got: Vec<u16> = (0..5).map(|_| book.decode(&mut r).unwrap()).collect();
+        let got: Vec<u16> = (0..5)
+            .map(|_| return book.decode(&mut r).expect("fixture codeword decodes"))
+            .collect();
         assert_eq!(got, vec![0, 1, 2, 3, 0]);
     }
 
@@ -252,16 +277,25 @@ mod tests {
             for i in 0..book.count() {
                 let (code, len) = book.code(i);
                 // codeword, then a tail of alternating bits, MSB-first into bytes.
-                let mut bitsv: Vec<u8> = (0..len).rev().map(|b| ((code >> b) & 1) as u8).collect();
-                bitsv.extend((0..23).map(|k| u8::from(k % 3 == 0)));
+                let mut bitsv: Vec<u8> = (0..len)
+                    .rev()
+                    .map(|b| return ((code >> b) & 1) as u8)
+                    .collect();
+                bitsv.extend((0..23).map(|k| return u8::from(k % 3 == 0)));
                 let mut bytes = vec![0u8; bitsv.len().div_ceil(8) + 1];
                 for (k, &b) in bitsv.iter().enumerate() {
                     bytes[k / 8] |= b << (7 - k % 8);
                 }
                 let mut a = BitReader::new(&bytes);
                 let mut b = BitReader::new(&bytes);
-                assert_eq!(book.decode(&mut a).unwrap(), i as u16);
-                assert_eq!(book.decode_scan(&mut b).unwrap(), i as u16);
+                assert_eq!(
+                    book.decode(&mut a).expect("fixture codeword decodes"),
+                    i as u16
+                );
+                assert_eq!(
+                    book.decode_scan(&mut b).expect("fixture codeword decodes"),
+                    i as u16
+                );
                 assert_eq!(a.position(), b.position());
             }
         }

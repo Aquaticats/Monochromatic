@@ -34,7 +34,10 @@
 )]
 
 use crate::bits::BitReader;
-use crate::{Error, Result};
+use crate::{
+    Error,
+    Result,
+};
 
 /// Audio object types this crate distinguishes (ISO 14496-3 Table 1.17).
 pub mod aot {
@@ -68,7 +71,7 @@ pub fn sf_index_for_any_rate(rate: u32) -> u8 {
     const EDGES: [u32; 11] = [
         92017, 75132, 55426, 46009, 37566, 27713, 23004, 18783, 13856, 11502, 9391,
     ];
-    if let Some(i) = SAMPLE_RATES.iter().position(|&r| r == rate) {
+    if let Some(i) = SAMPLE_RATES.iter().position(|&r| return r == rate) {
         #[allow(
             clippy::cast_possible_truncation,
             reason = "an index into the 13-entry rate table"
@@ -80,8 +83,8 @@ pub fn sf_index_for_any_rate(rate: u32) -> u8 {
         clippy::cast_possible_truncation,
         reason = "an index into the 11-entry edge table, or 11"
     )]
-    let idx = EDGES.iter().position(|&e| rate >= e).unwrap_or(11) as u8;
-    idx
+    let idx = EDGES.iter().position(|&e| return rate >= e).unwrap_or(11) as u8;
+    return idx;
 }
 
 /// One element slot of a program configuration:
@@ -129,8 +132,13 @@ impl Pce {
     /// Total output channels the program describes.
     #[must_use]
     pub fn channels(&self) -> usize {
-        let pairs = |v: &[PceElement]| v.iter().map(|e| 1 + usize::from(e.is_cpe)).sum::<usize>();
-        pairs(&self.front) + pairs(&self.side) + pairs(&self.back) + self.lfe.len()
+        let pairs = |v: &[PceElement]| {
+            return v
+                .iter()
+                .map(|e| return 1 + usize::from(e.is_cpe))
+                .sum::<usize>();
+        };
+        return pairs(&self.front) + pairs(&self.side) + pairs(&self.back) + self.lfe.len();
     }
 
     /// Parse a PCE.
@@ -140,9 +148,12 @@ impl Pce {
     /// # Errors
     ///
     /// Returns [`Error::InvalidData`] if the element is truncated or malformed.
-    pub fn parse(r: &mut BitReader, align_base: usize) -> Result<Self> {
+    pub fn parse(
+        r: &mut BitReader,
+        align_base: usize,
+    ) -> Result<Self> {
         let tag = r.read_u8(4)?;
-        Self::parse_after_tag(r, tag, align_base)
+        return Self::parse_after_tag(r, tag, align_base);
     }
 
     /// Parse a PCE whose `element_instance_tag` was already read (the in-band
@@ -152,7 +163,11 @@ impl Pce {
     /// # Errors
     ///
     /// Returns [`Error::InvalidData`] if the element is truncated or malformed.
-    pub fn parse_after_tag(r: &mut BitReader, tag: u8, align_base: usize) -> Result<Self> {
+    pub fn parse_after_tag(
+        r: &mut BitReader,
+        tag: u8,
+        align_base: usize,
+    ) -> Result<Self> {
         let mut p = Self {
             element_instance_tag: tag,
             object_type: r.read_u8(2)?,
@@ -175,15 +190,15 @@ impl Pce {
             let idx = r.read_u8(2)?;
             p.matrix_mixdown = Some((idx, r.read_bool()?));
         }
-        let list = |r: &mut BitReader, n: usize| -> Result<Vec<PceElement>> {
-            (0..n)
+        let list = |reader: &mut BitReader, n: usize| -> Result<Vec<PceElement>> {
+            return (0..n)
                 .map(|_| {
-                    Ok(PceElement {
-                        is_cpe: r.read_bool()?,
-                        tag: r.read_u8(4)?,
-                    })
+                    return Ok(PceElement {
+                        is_cpe: reader.read_bool()?,
+                        tag: reader.read_u8(4)?,
+                    });
                 })
-                .collect()
+                .collect();
         };
         p.front = list(r, nf)?;
         p.side = list(r, ns)?;
@@ -207,7 +222,7 @@ impl Pce {
         for _ in 0..n {
             p.comment.push(r.read_u8(8)?);
         }
-        Ok(p)
+        return Ok(p);
     }
 }
 
@@ -258,13 +273,13 @@ impl SbrHeader {
             h.bs_interpol_freq = r.read_u8(1)?;
             h.bs_smoothing_mode = r.read_u8(1)?;
         }
-        Ok(h)
+        return Ok(h);
     }
 
     /// Defaults the spec assigns when `bs_header_extra_1/2` are 0.
     #[must_use]
     pub fn defaults() -> Self {
-        Self {
+        return Self {
             bs_amp_res: 1,
             bs_freq_scale: 2,
             bs_alter_scale: 1,
@@ -274,7 +289,7 @@ impl SbrHeader {
             bs_interpol_freq: 1,
             bs_smoothing_mode: 1,
             ..Default::default()
-        }
+        };
     }
 }
 
@@ -340,8 +355,12 @@ impl StreamConfig {
     /// A plain AAC-LC configuration (what an ADTS header or the simple
     /// `AudioSpecificConfig` describes).
     #[must_use]
-    pub fn lc(object_type: u8, sample_rate: u32, channel_config: u8) -> Self {
-        Self {
+    pub fn lc(
+        object_type: u8,
+        sample_rate: u32,
+        channel_config: u8,
+    ) -> Self {
+        return Self {
             object_type,
             sf_index: sf_index_for_any_rate(sample_rate),
             sample_rate,
@@ -360,17 +379,17 @@ impl StreamConfig {
             ext_sample_rate: sample_rate,
             ext_rate_signalled: false,
             eld: None,
-        }
+        };
     }
 
     /// Is this an error-resilient (ER) object type,
     /// i.e. `er_raw_data_block`?
     #[must_use]
     pub fn is_er(&self) -> bool {
-        matches!(
+        return matches!(
             self.object_type,
             17 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27 | 39
-        )
+        );
     }
 
     /// Channels described by the configuration (0 if unknown).
@@ -379,7 +398,7 @@ impl StreamConfig {
         if let Some(p) = &self.pce {
             return p.channels();
         }
-        channels_for_config(self.channel_config)
+        return channels_for_config(self.channel_config);
     }
 }
 
@@ -389,18 +408,18 @@ impl StreamConfig {
 #[must_use]
 pub fn channels_for_config(cc: u8) -> usize {
     match cc {
-        1..=6 => cc as usize,
-        7 => 8,
-        11 => 7,
-        12 | 14 => 8,
-        13 => 24,
-        _ => 0,
+        1..=6 => return cc as usize,
+        7 => return 8,
+        11 => return 7,
+        12 | 14 => return 8,
+        13 => return 24,
+        _ => return 0,
     }
 }
 
 fn read_aot(r: &mut BitReader) -> Result<u8> {
     let ot = r.read_u8(5)?;
-    Ok(if ot == 31 { 32 + r.read_u8(6)? } else { ot })
+    return Ok(if ot == 31 { 32 + r.read_u8(6)? } else { ot });
 }
 
 fn read_rate(r: &mut BitReader) -> Result<(u8, u32)> {
@@ -410,25 +429,25 @@ fn read_rate(r: &mut BitReader) -> Result<(u8, u32)> {
         if rate == 0 {
             return Err(Error::invalid("aac config: zero explicit sampling rate"));
         }
-        Ok((sf_index_for_any_rate(rate), rate))
+        return Ok((sf_index_for_any_rate(rate), rate));
     } else if (idx as usize) < SAMPLE_RATES.len() {
-        Ok((idx, SAMPLE_RATES[idx as usize]))
+        return Ok((idx, SAMPLE_RATES[idx as usize]));
     } else {
-        Err(Error::invalid(
+        return Err(Error::invalid(
             "aac config: reserved sampling frequency index",
-        ))
+        ));
     }
 }
 
 /// Number of SBR elements (hence `ld_sbr_header`s) a channel configuration implies.
 fn sbr_elements_for_config(cc: u8) -> usize {
     match cc {
-        1 | 2 => 1,
-        3 => 2,
-        4 => 3,
-        5 | 6 => 3,
-        7 => 4,
-        _ => 0,
+        1 | 2 => return 1,
+        3 => return 2,
+        4 => return 3,
+        5 | 6 => return 3,
+        7 => return 4,
+        _ => return 0,
     }
 }
 
@@ -441,7 +460,7 @@ fn sbr_elements_for_config(cc: u8) -> usize {
 /// (e.g. USAC).
 pub fn parse(data: &[u8]) -> Result<StreamConfig> {
     let mut r = BitReader::new(data);
-    parse_from(&mut r, 0)
+    return parse_from(&mut r, 0);
 }
 
 /// Parse from a reader positioned at an `AudioSpecificConfig` (e.g. inside a LATM
@@ -451,8 +470,11 @@ pub fn parse(data: &[u8]) -> Result<StreamConfig> {
 /// # Errors
 ///
 /// As [`parse`].
-pub fn parse_from(r: &mut BitReader, align_base: usize) -> Result<StreamConfig> {
-    parse_from_opts(r, align_base, true)
+pub fn parse_from(
+    r: &mut BitReader,
+    align_base: usize,
+) -> Result<StreamConfig> {
+    return parse_from_opts(r, align_base, true);
 }
 
 /// As [`parse_from`],
@@ -500,12 +522,12 @@ pub fn parse_from_opts(
         aot::USAC => {
             return Err(Error::unsupported(
                 "aac config: USAC (xHE-AAC) is a separate codec (ISO 23003-3)",
-            ))
+            ));
         }
         other => {
             return Err(Error::unsupported(format!(
                 "aac config: audio object type {other} is not an AAC-family type"
-            )))
+            )));
         }
     }
 
@@ -555,20 +577,24 @@ pub fn parse_from_opts(
     if c.sbr_explicitly_absent {
         c.ps = false;
     }
-    if let Some(e) = &c.eld {
-        if e.ld_sbr {
-            c.sbr = true;
-            c.ext_sample_rate = if e.ld_sbr_dual_rate {
-                c.sample_rate * 2
-            } else {
-                c.sample_rate
-            };
-        }
+    if let Some(e) = &c.eld
+        && e.ld_sbr
+    {
+        c.sbr = true;
+        c.ext_sample_rate = if e.ld_sbr_dual_rate {
+            c.sample_rate * 2
+        } else {
+            c.sample_rate
+        };
     }
-    Ok(c)
+    return Ok(c);
 }
 
-fn ga_specific_config(r: &mut BitReader, c: &mut StreamConfig, align_base: usize) -> Result<()> {
+fn ga_specific_config(
+    r: &mut BitReader,
+    c: &mut StreamConfig,
+    align_base: usize,
+) -> Result<()> {
     let frame_length_flag = r.read_bool()?;
     c.frame_length = match (c.object_type, frame_length_flag) {
         (aot::ER_AAC_LD, false) => 512,
@@ -599,10 +625,13 @@ fn ga_specific_config(r: &mut BitReader, c: &mut StreamConfig, align_base: usize
         }
         let _extension_flag3 = r.read_bool()?;
     }
-    Ok(())
+    return Ok(());
 }
 
-fn eld_specific_config(r: &mut BitReader, c: &mut StreamConfig) -> Result<()> {
+fn eld_specific_config(
+    r: &mut BitReader,
+    c: &mut StreamConfig,
+) -> Result<()> {
     c.frame_length = if r.read_bool()? { 480 } else { 512 };
     c.section_data_resilience = r.read_bool()?;
     c.scalefactor_data_resilience = r.read_bool()?;
@@ -633,7 +662,7 @@ fn eld_specific_config(r: &mut BitReader, c: &mut StreamConfig) -> Result<()> {
         r.skip(8 * len)?;
     }
     c.eld = Some(e);
-    Ok(())
+    return Ok(());
 }
 
 #[cfg(test)]
@@ -642,7 +671,7 @@ mod tests {
 
     #[test]
     fn plain_lc_stereo_44100() {
-        let c = parse(&[0x12, 0x10]).unwrap();
+        let c = parse(&[0x12, 0x10]).expect("fixture config parses");
         assert_eq!(
             (c.object_type, c.sample_rate, c.channel_config),
             (2, 44100, 2)
@@ -663,7 +692,7 @@ mod tests {
     /// 11025 for the core — and then parsed the `GASpecificConfig` 4 bits early.
     #[test]
     fn hierarchical_ps_core_rate_comes_first() {
-        let c = parse(&[0xEB, 0x8A, 0x08, 0x00]).unwrap();
+        let c = parse(&[0xEB, 0x8A, 0x08, 0x00]).expect("fixture config parses");
         assert_eq!(c.object_type, aot::AAC_LC);
         assert_eq!(c.sample_rate, 22050);
         assert_eq!(c.ext_sample_rate, 44100);
@@ -676,7 +705,7 @@ mod tests {
     #[test]
     fn frame_length_flag_selects_960() {
         // AOT 2, sf 3 (48000), cc 1, frameLengthFlag 1, 0, 0 → 00010 0011 0001 100
-        let c = parse(&[0b0001_0001, 0b1000_1100]).unwrap();
+        let c = parse(&[0b0001_0001, 0b1000_1100]).expect("fixture config parses");
         assert_eq!(c.sample_rate, 48000);
         assert_eq!(c.frame_length, 960);
     }
@@ -687,9 +716,9 @@ mod tests {
         let c = parse(&[
             0x10, 0x00, 0x04, 0x08, 0x05, 0x02, 0x01, 0x08, 0x80, 0x00, 0x00,
         ])
-        .unwrap();
+        .expect("fixture config parses");
         assert_eq!(c.channel_config, 0);
-        let p = c.pce.as_ref().unwrap();
+        let p = c.pce.as_ref().expect("fixture config carries a PCE");
         assert_eq!(c.channels(), 6, "{p:?}");
         assert_eq!(c.sample_rate, 96000);
     }
