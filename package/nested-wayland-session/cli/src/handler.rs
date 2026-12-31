@@ -47,6 +47,10 @@ pub mod dmabuf;
 /// Nested-only clipboard manager protocols share the existing seat selection.
 pub mod clipboard;
 
+/// Text-input-v3,
+/// input-method-v2 and virtual-keyboard for an input method session.
+pub mod input_method;
+
 /// Fractional-scale and viewporter handlers tell new surfaces the output scale.
 pub mod scale;
 
