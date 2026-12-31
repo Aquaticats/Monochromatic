@@ -8,6 +8,8 @@
 //!  The Rust guards read every production guest source and check the discovery
 //!  finds the propagation and forced-act drivers.
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::path::{
     Path,

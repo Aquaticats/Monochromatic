@@ -24,6 +24,8 @@
 //! // e2e/the-container-suite-imports-nothing-it-does-not-mount.unit.test.ts
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the private guard and recording layers.
 /// What:
 ///     `find_unavailable_image_inputs` classifies missing,

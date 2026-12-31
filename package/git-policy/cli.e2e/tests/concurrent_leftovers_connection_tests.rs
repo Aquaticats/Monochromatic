@@ -9,6 +9,8 @@
 //! // client-connection-fixture.ts live socket, plain, exited and timeout cases
 //! ```
 
+use monochromatic_empty_home as _;
+
 use git_policy_cli_e2e::concurrent_leftovers_connection::{
     ConnectionWait,
     RunningProcessState,

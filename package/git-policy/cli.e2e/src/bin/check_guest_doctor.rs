@@ -1,5 +1,9 @@
 //! Executable entry point of the ZFS doctor guest driver.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import clap's parser derive.
 ///
 /// What:

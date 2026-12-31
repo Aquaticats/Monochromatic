@@ -10,6 +10,10 @@
 //! process.stdout.write('ready\n');
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the command line parser.
 /// What:
 ///     `Parser` builds the option struct from command line arguments.

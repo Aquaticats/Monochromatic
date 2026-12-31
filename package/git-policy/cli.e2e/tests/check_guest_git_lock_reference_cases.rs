@@ -13,6 +13,8 @@
 //! for (const testCase of document.cases) expect(actual).toEqual(testCase.expected);
 //! ```
 
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_git_lock_test_support/mod.rs"]
 mod check_guest_git_lock_test_support;
 

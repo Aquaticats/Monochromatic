@@ -5,6 +5,9 @@
 //!  and the pure tests check injected defaults,
 //!  environment defaults,
 //!  CHECK_HOME and provider record resolution.
+
+use monochromatic_empty_home as _;
+
 #[path = "check_guest_cancel_and_settle_parts/check_guest_cancel_and_settle_support.rs"]
 mod support;
 

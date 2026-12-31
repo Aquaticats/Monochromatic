@@ -3,6 +3,10 @@
 //! Git hooks and editors are sibling binaries.
 //! Report lines go to stdout and launch errors to stderr.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the path the run's trace file is written to.
 ///
 /// What:

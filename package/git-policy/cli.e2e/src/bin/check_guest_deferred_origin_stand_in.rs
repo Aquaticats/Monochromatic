@@ -15,6 +15,10 @@
 //! const answer = answers[Math.min(index, queue.length - 1)] ?? { status: 0 };
 //! ```
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the JSON derive and value types for its config and answers.
 use serde::Deserialize;
 /// Import the sorted map that keeps the stand-in's state in a fixed order.

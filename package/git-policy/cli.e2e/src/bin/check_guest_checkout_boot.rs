@@ -6,6 +6,10 @@
 //!  defaults,
 //!  backend resolution and output while running the shared program supervisor.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// Import the runner that starts each child command through the shared supervisor.
 ///
 /// What:

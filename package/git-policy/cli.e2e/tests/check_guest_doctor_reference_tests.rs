@@ -1,5 +1,7 @@
 //! Corpus and term controls for the ported ZFS doctor guest driver.
 
+use monochromatic_empty_home as _;
+
 mod check_guest_doctor_support;
 
 use check_guest_doctor_support as support;

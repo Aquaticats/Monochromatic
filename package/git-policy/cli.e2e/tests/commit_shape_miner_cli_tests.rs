@@ -9,6 +9,8 @@
 //! // node e2e/commit-shape-trace-generator.ts --repository toy --limit 4000
 //! ```
 
+use monochromatic_empty_home as _;
+
 use std::fs;
 use std::os::unix::fs::{
     PermissionsExt,

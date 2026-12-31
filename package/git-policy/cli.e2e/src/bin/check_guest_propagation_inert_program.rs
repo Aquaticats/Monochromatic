@@ -10,6 +10,10 @@
 //!  container service,
 //!  ZFS tool or network.
 
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
+
 /// What:
 ///  `basename` takes the last component of a path as Node's `path.posix.basename` does.
 /// Why:

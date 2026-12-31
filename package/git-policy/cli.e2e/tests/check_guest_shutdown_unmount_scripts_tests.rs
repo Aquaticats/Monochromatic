@@ -9,6 +9,8 @@
 //! expect(buildScript()).toBe(captured.buildScript);
 //! ```
 
+use monochromatic_empty_home as _;
+
 /// Import the script functions and constants under test.
 ///
 /// In TS you'd write (pseudocode):
