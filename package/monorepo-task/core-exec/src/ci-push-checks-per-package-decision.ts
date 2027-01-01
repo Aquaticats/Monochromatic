@@ -259,7 +259,7 @@ async function requestDecision({
         .length,)} ${countedOf(check.words,)}(s) the request changed`,
     packages: selection.packages
       .join(' ',),
-    ...(selection.testFiles === undefined ? {} : { testFiles: encodeTestFileSelections({ selections: selection.testFiles, }), }),
+    ...(selection.testFiles === undefined ? {} : { testFiles: await encodeTestFileSelections({ selections: selection.testFiles, }), }),
   };
 }
 
@@ -437,7 +437,7 @@ export async function decidePackageCheck({
     record: 'on-success',
     packages: selection.packages
       .join(' ',),
-    ...(selection.testFiles === undefined ? {} : { testFiles: encodeTestFileSelections({ selections: selection.testFiles, }), }),
+    ...(selection.testFiles === undefined ? {} : { testFiles: await encodeTestFileSelections({ selections: selection.testFiles, }), }),
     fail: false,
   };
 }
