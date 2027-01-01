@@ -17,7 +17,11 @@
 //! expect(merged.code).toBe(0); expect(read('plugin/built.txt')).toBe('topic source\\n');
 //! ```
 
-use super::support_fixture_directories::fixture;
+use super::support_fixture_directories::{
+    chromapm_package_links_calls,
+    fixture,
+    remove,
+};
 use super::support_fixture_service::Fixture;
 use super::support_running_a_command_and_reading_the_answer::{
     git,
@@ -25,7 +29,11 @@ use super::support_running_a_command_and_reading_the_answer::{
     run_wrapped,
     stderr_of,
 };
-use std::path::PathBuf;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The source text a successful task copies into the built file.
 const TOPIC_SOURCE: &str = "topic source\n";
@@ -416,4 +424,305 @@ fn a_task_that_rewrites_a_file_of_the_same_length_parks_the_merge() {
         "base source\n",
         "the main checkout's source file is unchanged"
     );
+}
+
+/// The package value the main checkout holds,
+/// so a build that read it instead of chromapm's link is noticed.
+const MAIN_CHECKOUT_PACKAGE: &str = "from main checkout\n";
+
+/// The package value the stand-in chromapm writes into the build folder.
+const CHROMAPM_PACKAGE: &str = "from chromapm\n";
+
+/// Put a package under the main checkout's root `node_modules`.
+fn put_a_package_in_the_main_checkout(repo: &Path) {
+    let package: PathBuf = repo.join("node_modules/dep");
+    std::fs::create_dir_all(package.as_path()).expect("the main checkout's package folder");
+    std::fs::write(package.join("value.txt"), MAIN_CHECKOUT_PACKAGE.as_bytes())
+        .expect("the main checkout's package file");
+}
+
+/// Write the action the fixture's stand-in chromapm runs for `package-links`,
+/// after it records the call.
+/// This is a stand-in,
+/// and no claim about the real chromapm rests on it.
+fn write_package_links_action(
+    fixture: &Fixture,
+    script: &str,
+) {
+    executable(
+        fixture.root.join("bin/chromapm-package-links").as_path(),
+        script.as_bytes(),
+    );
+}
+
+/// The build folders left in the merge's scratch directory.
+fn build_folders_left_in_scratch(fixture: &Fixture) -> Vec<String> {
+    let scratch: PathBuf = fixture
+        .root
+        .join("home/.local/state/monochromatic-git-policy-cli/scratch");
+    return std::fs::read_dir(scratch.as_path())
+        .map(|entries| {
+            return entries
+                .flatten()
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+                .filter(|name| return name.starts_with("built-files-"))
+                .collect();
+        })
+        .unwrap_or_default();
+}
+
+/// A conflicted built file that reads a package gets it from the one `chromapm package-links` call,
+/// with the build folder and the main checkout as its two folders,
+/// and not from the main checkout's own package copied by the wrapper.
+#[test]
+fn a_conflict_built_file_gets_its_package_links_from_chromapm_once() {
+    let fixture: Fixture = fixture("built-files-package-links");
+    let repo: PathBuf = conflicting_built_file_repository(
+        &fixture,
+        "cat node_modules/dep/value.txt > plugin/built.txt",
+        false,
+    );
+    put_a_package_in_the_main_checkout(repo.as_path());
+    write_package_links_action(
+        &fixture,
+        "#!/bin/sh\nmkdir -p \"$3/node_modules/dep\"\nprintf 'from chromapm\\n' > \"$3/node_modules/dep/value.txt\"\nprintf 'chromapm package-links: noisy standard output\\n'\nprintf 'chromapm package-links: noisy standard error\\n' >&2\nexit 0\n",
+    );
+    let merged = run_wrapped(&fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
+    let said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(0), "the merge lands: {said}");
+    assert_eq!(
+        std::fs::read_to_string(repo.join("plugin/built.txt")).expect("built file"),
+        CHROMAPM_PACKAGE,
+        "the built file read the package chromapm linked, not the main checkout's copy"
+    );
+    assert!(
+        !said.contains("noisy standard"),
+        "nothing of chromapm's own output reaches the person when it succeeded: {said}"
+    );
+    let calls: Vec<String> = chromapm_package_links_calls(&fixture);
+    assert_eq!(
+        calls.len(),
+        1,
+        "chromapm package-links was called once: {calls:?}"
+    );
+    let words: Vec<&str> = calls[0].split_whitespace().collect();
+    assert_eq!(words.first(), Some(&"package-links"), "{calls:?}");
+    let folder_at: usize = words
+        .iter()
+        .position(|word| return *word == "--folder")
+        .expect("the call names the folder flag");
+    let from_at: usize = words
+        .iter()
+        .position(|word| return *word == "--from")
+        .expect("the call names the from flag");
+    let folder: PathBuf = PathBuf::from(words[folder_at + 1]);
+    let from: PathBuf = PathBuf::from(words[from_at + 1]);
+    assert_eq!(
+        std::fs::canonicalize(from.as_path()).expect("the from folder exists"),
+        std::fs::canonicalize(repo.as_path()).expect("the repository exists"),
+        "the from folder is the main checkout: {calls:?}"
+    );
+    let scratch: PathBuf = fixture
+        .root
+        .join("home/.local/state/monochromatic-git-policy-cli/scratch");
+    assert!(
+        folder.starts_with(scratch.as_path()),
+        "the folder is the merge's build folder: {calls:?}"
+    );
+    assert!(
+        folder
+            .file_name()
+            .and_then(|name| return name.to_str())
+            .is_some_and(|name| return name.starts_with("built-files-")),
+        "the folder is a merge build folder: {calls:?}"
+    );
+    assert!(
+        !folder.exists(),
+        "the build folder is gone once the merge ends: {calls:?}"
+    );
+    assert!(
+        !words.contains(&"--leave-out"),
+        "the wrapper asks for no leave-out of its own: {calls:?}"
+    );
+    remove(&fixture);
+}
+
+/// The task a conflict whose built file needs no package runs.
+const NO_PACKAGE_TASK: &str = "cp plugin/src.txt plugin/built.txt";
+
+/// The task a conflict whose built file needs a package runs.
+const NEEDS_A_PACKAGE_TASK: &str = "cat node_modules/dep/value.txt > plugin/built.txt";
+
+/// Write the stand-in chromapm that knows no `package-links`.
+fn write_old_chromapm_action(fixture: &Fixture) {
+    write_package_links_action(
+        fixture,
+        "#!/bin/sh\nprintf \"error: unrecognized subcommand 'package-links'\\n\" >&2\nexit 2\n",
+    );
+}
+
+/// Write the stand-in chromapm that makes a partial folder,
+/// removes it again,
+/// and fails.
+fn write_halfway_chromapm_action(fixture: &Fixture) {
+    write_package_links_action(
+        fixture,
+        "#!/bin/sh\nmkdir -p \"$3/node_modules\"\nprintf 'partial\\n' > \"$3/node_modules/partial.txt\"\nrm -f \"$3/node_modules/partial.txt\"\nrmdir \"$3/node_modules\"\nprintf 'chromapm package-links: the copy failed halfway; nothing was left\\n' >&2\nexit 1\n",
+    );
+}
+
+/// One merge over a built file with the named task.
+fn merge_with_task(
+    fixture: &Fixture,
+    task: &str,
+) -> (PathBuf, super::support_observation::Observed) {
+    let repo: PathBuf = conflicting_built_file_repository(fixture, task, false);
+    let merged = run_wrapped(fixture, repo.as_path(), &["merge", "--no-edit", "topic"]);
+    return (repo, merged);
+}
+
+/// A merge without chromapm builds a built file that needs no package quietly.
+#[test]
+fn a_merge_without_chromapm_builds_a_file_that_needs_no_package_quietly() {
+    let fixture: Fixture = fixture("built-files-no-chromapm-succeeds");
+    remove_file_the_stand_in(&fixture);
+    let (repo, merged) = merge_with_task(&fixture, NO_PACKAGE_TASK);
+    let said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(0), "the merge lands: {said}");
+    assert!(
+        !said.contains("chromapm"),
+        "nothing is said about chromapm when the task needed no packages: {said}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("plugin/built.txt")).expect("built file"),
+        TOPIC_SOURCE,
+        "the task built the file from the merged source"
+    );
+    remove(&fixture);
+}
+
+/// A merge without chromapm parks a built file that needs a package and names both reasons.
+#[test]
+fn a_merge_without_chromapm_parks_a_file_that_needs_a_package_and_names_both_reasons() {
+    let fixture: Fixture = fixture("built-files-no-chromapm-parked");
+    remove_file_the_stand_in(&fixture);
+    let (repo, merged) = merge_with_task(&fixture, NEEDS_A_PACKAGE_TASK);
+    let said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(1), "the merge is parked: {said}");
+    assert!(
+        said.contains("chromapm was not found") && said.contains("task demo failed"),
+        "the reason names the missing chromapm and the failed task: {said}"
+    );
+    assert!(
+        said.contains("parked on refs/cli-git/kept/"),
+        "the merge takes its ordinary conflict path: {said}"
+    );
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the parked merge leaves no open merge in the checkout"
+    );
+    remove(&fixture);
+}
+
+/// A chromapm too old to know `package-links` builds a file that needs no package quietly.
+#[test]
+fn an_old_chromapm_builds_a_file_that_needs_no_package_quietly() {
+    let fixture: Fixture = fixture("built-files-old-chromapm-succeeds");
+    write_old_chromapm_action(&fixture);
+    let (repo, merged) = merge_with_task(&fixture, NO_PACKAGE_TASK);
+    let said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(0), "the merge lands: {said}");
+    assert!(
+        !said.contains("chromapm"),
+        "nothing is said about chromapm when the task needed no packages: {said}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("plugin/built.txt")).expect("built file"),
+        TOPIC_SOURCE,
+        "the task built the file from the merged source"
+    );
+    remove(&fixture);
+}
+
+/// A chromapm too old to know `package-links` parks a file that needs a package and names both reasons.
+#[test]
+fn an_old_chromapm_parks_a_file_that_needs_a_package_and_names_both_reasons() {
+    let fixture: Fixture = fixture("built-files-old-chromapm-parked");
+    write_old_chromapm_action(&fixture);
+    let (repo, merged) = merge_with_task(&fixture, NEEDS_A_PACKAGE_TASK);
+    let said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(1), "the merge is parked: {said}");
+    assert!(
+        said.contains("chromapm is too old to answer package-links")
+            && said.contains("task demo failed"),
+        "the reason names the old chromapm and the failed task: {said}"
+    );
+    assert!(
+        said.contains("parked on refs/cli-git/kept/"),
+        "the merge takes its ordinary conflict path: {said}"
+    );
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the parked merge leaves no open merge in the checkout"
+    );
+    remove(&fixture);
+}
+
+/// A chromapm that fails halfway builds a file that needs no package and sees no partial folder.
+#[test]
+fn a_chromapm_that_fails_halfway_builds_a_file_that_sees_no_partial_folder_quietly() {
+    let fixture: Fixture = fixture("built-files-chromapm-halfway-succeeds");
+    write_halfway_chromapm_action(&fixture);
+    let (repo, merged) = merge_with_task(
+        &fixture,
+        "if [ -e node_modules/partial.txt ]; then exit 7; fi; cp plugin/src.txt plugin/built.txt",
+    );
+    let said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(0), "the merge lands: {said}");
+    assert!(
+        !said.contains("chromapm"),
+        "nothing is said about chromapm when the task needed no packages: {said}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(repo.join("plugin/built.txt")).expect("built file"),
+        TOPIC_SOURCE,
+        "the task built the file and saw no partial folder"
+    );
+    remove(&fixture);
+}
+
+/// A chromapm that fails halfway parks a file that needs a package and names both reasons.
+#[test]
+fn a_chromapm_that_fails_halfway_parks_a_file_that_needs_a_package_and_names_both_reasons() {
+    let fixture: Fixture = fixture("built-files-chromapm-halfway-parked");
+    write_halfway_chromapm_action(&fixture);
+    let (repo, merged) = merge_with_task(&fixture, NEEDS_A_PACKAGE_TASK);
+    let said: String = stderr_of(&merged);
+    assert_eq!(merged.code, Some(1), "the merge is parked: {said}");
+    assert!(
+        said.contains("chromapm package-links --folder")
+            && said.contains("failed (1):")
+            && said.contains("the copy failed halfway")
+            && said.contains("task demo failed"),
+        "the reason names chromapm, its failure and the failed task: {said}"
+    );
+    assert!(
+        said.contains("parked on refs/cli-git/kept/"),
+        "the merge takes its ordinary conflict path: {said}"
+    );
+    assert!(
+        !repo.join(".git/MERGE_HEAD").exists(),
+        "the parked merge leaves no open merge in the checkout"
+    );
+    assert!(
+        build_folders_left_in_scratch(&fixture).is_empty(),
+        "the build folder is removed: {:?}",
+        build_folders_left_in_scratch(&fixture)
+    );
+    remove(&fixture);
+}
+
+/// Remove the fixture's stand-in chromapm.
+fn remove_file_the_stand_in(fixture: &Fixture) {
+    std::fs::remove_file(fixture.root.join("bin/chromapm")).expect("the stand-in chromapm");
 }

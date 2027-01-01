@@ -6849,6 +6849,10 @@ waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_g
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits const WARM_REQUEST_CONNECT_CEILING
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits const WARM_SCAN_CEILING
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits const WARNING_WRITE_CEILING
+# `SIGNAL_END_WRITE_CEILING` joined here in commit `2f92e550c1a`, which added the constant beside `WARNING_WRITE_CEILING`
+#       and the control that reads it: it is the bound a commit that ends by a signal waits for its stop line,
+#       published beside the other ceilings of this file for the binary controls that read it from outside the crate.
+waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits const SIGNAL_END_WRITE_CEILING
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits const WITHDRAW_CEILING
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits fn add_standing_notice_after
 waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits fn notice_after_from
