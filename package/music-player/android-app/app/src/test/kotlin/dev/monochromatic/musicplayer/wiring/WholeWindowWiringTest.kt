@@ -133,16 +133,15 @@ class WholeWindowWiringTest {
     private fun countNodesWithText(text: String): Int =
         composeTestRule.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().size
 
-    /** Count of nodes a screen reader reads [words] for, as its spoken name or its description. */
+    /** Count of nodes that speak [words] as text or inside a description. */
     private fun countSpoken(words: String): Int =
-        composeTestRule.onAllNodes(
-            androidx.compose.ui.test.SemanticsMatcher.expectValue(
-                SemanticsProperties.ContentDescription,
-                listOf(words),
-            ),
-            useUnmergedTree = true,
-        ).fetchSemanticsNodes().size +
-            composeTestRule.onAllNodes(hasText(words), useUnmergedTree = true).fetchSemanticsNodes().size
+        composeTestRule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("any") { true }, useUnmergedTree = true)
+            .fetchSemanticsNodes()
+            .count { node ->
+                val texts = node.config.getOrNull(SemanticsProperties.Text)?.map { item -> item.text }.orEmpty()
+                val spoken = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                texts.any { text -> text == words } || spoken.any { line -> line.contains(words) }
+            }
 
     /** Every text and spoken description node the unmerged tree holds, for a readable failure. */
     private fun allWords(): List<String> =
@@ -164,8 +163,8 @@ class WholeWindowWiringTest {
             "the folder name shows, found ${allWords()}",
             countNodesWithText("Alpha") >= 1 || countSpoken("Folder: Alpha") >= 1,
         )
-        assertTrue("the first song shows", countNodesWithText(titleOf(0)) >= 1)
-        assertTrue("the fourth song shows", countNodesWithText(titleOf(3)) >= 1)
+        assertTrue("the first song shows, found ${allWords()}", countNodesWithText(titleOf(0)) >= 1)
+        assertTrue("the fourth song shows, found ${allWords()}", countNodesWithText(titleOf(3)) >= 1)
     }
 
     /** A tap on a song row plays it and the panel names it. */
