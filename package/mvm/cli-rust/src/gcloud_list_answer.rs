@@ -238,6 +238,7 @@ fn rows_of(
             provider: None,
             owner: None,
             identifier: None,
+            template_name: None,
         });
     }
     return rows;
