@@ -176,6 +176,24 @@ await describe({
             expect(await readFile(config, 'utf8',),).toBe('[build]\nrustflags = ["-Zunstable-options", "--jobs-frontend=8"]\nbuild-dir = "x"\n[unstable]\nchecksum-freshness = true\n',);
           },
         },),
+        it({
+          name: 'leaves the file as it is when a second run on the same machine brings the same build lines',
+          fn: async () => {
+            await using scratch = await usingTempDirectory({ prefix: 'runner-workspace-cargo-settings-', },);
+            const runnerWorkspace = join(scratch.path, 'runner-workspace',);
+            const buildLines = ['rustflags = ["-Zunstable-options", "--jobs-frontend=4"]',];
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace,
+              buildLines,
+            },);
+            await appendRunnerWorkspaceCargoSettings({
+              runnerWorkspace,
+              buildLines,
+            },);
+            expect(await readFile(join(runnerWorkspace, '.cargo', 'config.toml',), 'utf8',),)
+              .toBe('[build]\nrustflags = ["-Zunstable-options", "--jobs-frontend=4"]\n',);
+          },
+        },),
       ],
     },),
   ],
