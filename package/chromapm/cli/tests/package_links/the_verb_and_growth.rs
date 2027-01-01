@@ -58,6 +58,14 @@ fn the_help_names_the_verb_and_says_in_two_lines_what_it_is_for() {
 
 /// Runs one fixture with `packages` package folders and answers its destination entries and strace lines.
 fn copied_with_packages(packages: usize) -> (usize, usize) {
+    return copied_fixture(packages, 0);
+}
+
+/// Runs one fixture with `packages` package folders and `unreachable` folders no pattern reaches.
+fn copied_fixture(
+    packages: usize,
+    unreachable: usize,
+) -> (usize, usize) {
     let fixture: Fixture = Fixture::new();
     fixture.workspace(&["package-*"]);
     for index in 0..packages {
@@ -65,6 +73,10 @@ fn copied_with_packages(packages: usize) -> (usize, usize) {
         fixture.write_source(manifest.as_str(), b"{}\n");
         let relative: String = format!("package-{index}/node_modules/entry.txt");
         fixture.write_source(relative.as_str(), b"entry\n");
+    }
+    for index in 0..unreachable {
+        let relative: String = format!("ignored-{index}/inside/file.txt");
+        fixture.write_source(relative.as_str(), b"ignored\n");
     }
     let log: PathBuf = fixture.directory.path().join("strace.log");
     let traced: Output = std::process::Command::new("strace")
@@ -110,4 +122,15 @@ fn twice_as_many_packages_copy_twice_as_many_entries_and_calls_and_no_more() {
         two.1 <= one.1 * 2,
         "the calls grew faster than the packages: one {one:?}, two {two:?}"
     );
+}
+
+#[test]
+fn folders_no_workspace_pattern_reaches_add_no_calls() {
+    let without: (usize, usize) = copied_fixture(2, 0);
+    let with: (usize, usize) = copied_fixture(2, 20);
+    assert_eq!(
+        with.1, without.1,
+        "unreachable folders added calls: without {without:?}, with {with:?}"
+    );
+    assert_eq!(with.0, without.0);
 }

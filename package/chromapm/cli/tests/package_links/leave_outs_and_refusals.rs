@@ -195,7 +195,7 @@ fn a_destination_holding_node_modules_is_refused_untouched() {
 }
 
 #[test]
-fn a_symlink_in_the_destination_is_not_followed_and_a_failure_names_what_it_wrote() {
+fn a_symlink_in_the_destination_is_not_followed_and_a_failure_says_nothing_was_left() {
     let fixture: Fixture = Fixture::new();
     fixture.workspace(&["apps/*"]);
     fixture.write_source("apps/one/package.json", b"{}\n");
@@ -211,14 +211,14 @@ fn a_symlink_in_the_destination_is_not_followed_and_a_failure_names_what_it_wrot
 
     let output: Output = fixture.run(&[]);
     let line: String = refusal_line(&output);
-    assert!(line.contains("wrote"), "{line}");
-    assert!(line.contains("node_modules/first.txt"), "{line}");
+    assert!(line.contains("nothing was left"), "{line}");
     assert!(
-        !fixture
-            .destination()
-            .join("node_modules/first.txt")
-            .exists(),
-        "the run removed what it wrote"
+        !line.contains("node_modules/first.txt"),
+        "the sentence lists the paths it made: {line}"
+    );
+    assert!(
+        !fixture.destination().join("node_modules").exists(),
+        "the run removed the folder it made whole"
     );
     assert_eq!(
         fs::read(kept_file.as_path()).expect("read kept file"),
