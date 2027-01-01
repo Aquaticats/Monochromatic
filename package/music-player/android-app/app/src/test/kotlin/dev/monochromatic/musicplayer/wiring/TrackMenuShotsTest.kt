@@ -115,7 +115,7 @@ class TrackMenuShotsTest {
     fun wide100() = shoot("old-wide-100")
 
     @Test
-    @Config(qualifiers = "$COVER_LIGHT-ldrtl")
+    @Config(qualifiers = "ar-w411dp-h891dp-xxhdpi")
     fun rtl100() = shoot("old-rtl-100")
 
     @Test
