@@ -242,10 +242,11 @@ export component FeedbackOverlay inherits Rectangle {
 
                 // The controls stay together as one cell so a wrap moves both under the text, never one between the
                 // other and the text.
+                // Under the text they take the whole line and stand at its end, so the cross keeps its side of the card.
                 controls := HorizontalLayout {
-                    horizontal-stretch: 0;
+                    horizontal-stretch: card.controls-below ? 1 : 0;
                     spacing: 12px;
-                    alignment: center;
+                    alignment: end;
                     cross-axis-alignment: center;
 
                     // Action button, at least one Theme.touch-target square, only when the item carries a label. The label's

@@ -62,7 +62,7 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
             spacing-horizontal: 8px;
             spacing-vertical: 8px;
             // While the button stays beside the text the pair keeps its centred place as it always had; when the
-            // button stands under the text the text fills the line and the button starts at the line's start padding.
+            // button stands under the text the text fills the line and the button stands at the line's end.
             alignment: root.button-below ? stretch : center;
             cross-axis-alignment: center;
 
@@ -84,59 +84,66 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
                 vertical-alignment: center;
             }
 
-            learn-button := Rectangle {
-                // Least 48 px touch target; the label's 16 px side padding sizes its width and its line sets its height.
-                min-width: Theme.touch-target;
-                min-height: Theme.touch-target;
-                preferred-width: line-learn-content.preferred-width;
-                preferred-height: line-learn-content.preferred-height;
-                // Hover and pressed pill one 4 px inset inside the button.
-                StateLayer {
-                    y: 4px;
-                    width: parent.width;
-                    height: parent.height - 8px;
-                    radius: (parent.height - 8px) / 2;
-                    tint: Theme.on-surface;
-                    hovered: line-learn-touch.has-hover;
-                    pressed: line-learn-touch.pressed;
-                }
-                line-learn-content := HorizontalLayout {
-                    padding-left: 16px;
-                    padding-right: 16px;
-                    alignment: center;
-                    cross-axis-alignment: center;
-                    // The Learn more button speaks its own name, so the drawn label adds no accessible text.
-                    line-learn-text := Text {
-                        font-variations: Theme.variations(self.font-size, 0);
-                        text: "Learn more";
-                        accessible-role: none;
-                        font-size: Theme.label-large;
-                        font-weight: 700;
-                        color: Theme.primary;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                        // The label keeps at least the 48 px touch target and grows with its line at a larger text size.
-                        min-height: max(Theme.touch-target, Theme.label-large-line);
+            // The button's place: beside the text it is as wide as the button; under the text it takes the whole line and
+            // the button stands at its end, the side it has beside the text.
+            HorizontalLayout {
+                horizontal-stretch: root.button-below ? 1 : 0;
+                alignment: end;
+                cross-axis-alignment: center;
+                learn-button := Rectangle {
+                    // Least 48 px touch target; the label's 16 px side padding sizes its width and its line sets its height.
+                    min-width: Theme.touch-target;
+                    min-height: Theme.touch-target;
+                    preferred-width: line-learn-content.preferred-width;
+                    preferred-height: line-learn-content.preferred-height;
+                    // Hover and pressed pill one 4 px inset inside the button.
+                    StateLayer {
+                        y: 4px;
+                        width: parent.width;
+                        height: parent.height - 8px;
+                        radius: (parent.height - 8px) / 2;
+                        tint: Theme.on-surface;
+                        hovered: line-learn-touch.has-hover;
+                        pressed: line-learn-touch.pressed;
                     }
-                }
-                line-learn-touch := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        Focus.ring-visible = false;
-                        root.learn-more(root.help-url);
+                    line-learn-content := HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        alignment: center;
+                        cross-axis-alignment: center;
+                        // The Learn more button speaks its own name, so the drawn label adds no accessible text.
+                        line-learn-text := Text {
+                            font-variations: Theme.variations(self.font-size, 0);
+                            text: "Learn more";
+                            accessible-role: none;
+                            font-size: Theme.label-large;
+                            font-weight: 700;
+                            color: Theme.primary;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            // The label keeps at least the 48 px touch target and grows with its line at a larger text size.
+                            min-height: max(Theme.touch-target, Theme.label-large-line);
+                        }
                     }
-                }
-                line-learn-stop := FocusStop {
-                    label: "settings-folder-write-learn-more";
-                    spoken-name: "Learn more";
-                    activated => { root.learn-more(root.help-url); }
-                }
-                FocusRing {
-                    // The ring hugs the pill, one 4 px inset inside the button.
-                    y: 4px;
-                    height: parent.height - 8px;
-                    round: true;
-                    active: line-learn-stop.ring;
+                    line-learn-touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Focus.ring-visible = false;
+                            root.learn-more(root.help-url);
+                        }
+                    }
+                    line-learn-stop := FocusStop {
+                        label: "settings-folder-write-learn-more";
+                        spoken-name: "Learn more";
+                        activated => { root.learn-more(root.help-url); }
+                    }
+                    FocusRing {
+                        // The ring hugs the pill, one 4 px inset inside the button.
+                        y: 4px;
+                        height: parent.height - 8px;
+                        round: true;
+                        active: line-learn-stop.ring;
+                    }
                 }
             }
         }

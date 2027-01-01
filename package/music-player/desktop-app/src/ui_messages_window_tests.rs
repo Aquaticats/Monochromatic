@@ -442,6 +442,14 @@ fn the_folder_line_keeps_its_text_wide_before_the_button_moves_below_it() {
                     "at 850 px and 200 percent the Learn more button stands under the folder line text"
                 );
             }
+            if below {
+                let text_end = text.0 + text.2;
+                let learn_end = learn.0 + learn.2;
+                assert!(
+                    (text_end - learn_end).abs() <= 1.0,
+                    "at {width} px and {scale} scale the Learn more button under the text ends at x {learn_end}, the line at {text_end}"
+                );
+            }
         }
     }
 }
@@ -451,8 +459,22 @@ fn the_folder_line_keeps_its_text_wide_before_the_button_moves_below_it() {
 #[test]
 fn the_feedback_controls_move_below_a_message_text_that_would_be_squeezed() {
     for width in WIDTHS {
+        // How far the cross stays from the end of its card beside the text, which it keeps under the text.
+        let end_gap_beside = {
+            let app = player_with_undo_message(width, 900.0, 1.0);
+            let card = box_of(&only(&app, "FeedbackOverlay::card"));
+            let dismiss = box_of(&only(&app, "FeedbackOverlay::dismiss-target"));
+            card.0 + card.2 - dismiss.0 - dismiss.2
+        };
         for scale in SCALES {
             let app = player_with_undo_message(width, 900.0, scale);
+            let card = box_of(&only(&app, "FeedbackOverlay::card"));
+            let cross = box_of(&only(&app, "FeedbackOverlay::dismiss-target"));
+            let end_gap = card.0 + card.2 - cross.0 - cross.2;
+            assert!(
+                (end_gap - end_gap_beside).abs() <= 1.0,
+                "at {width} px and {scale} scale the cross stands {end_gap} px from the end of its card, {end_gap_beside} px at 100 percent"
+            );
             let text = box_of(&only(&app, "FeedbackOverlay::message-text"));
             let action = box_of(&only(&app, "FeedbackOverlay::action-target"));
             let dismiss = box_of(&only(&app, "FeedbackOverlay::dismiss-target"));
