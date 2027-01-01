@@ -1,6 +1,9 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
   "compilerOptions": {
+    // DOM and WebWorker declare the same names differently, so with skipLibCheck off
+    // this stub package keeps only the DOM lib its workspace dependencies reference.
+    "lib": ["ESNext", "DOM"],
     "skipLibCheck": false
   },
   "include": ["index.d.cts", "index.unit.test.ts"],
