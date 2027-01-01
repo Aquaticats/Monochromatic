@@ -112,7 +112,7 @@ internal object SlintPropTracking {
         listener.slintDependencies = dependencies
         for (dependency in dependencies) {
             val list = listenersByDependency.getOrPut(dependency) { ArrayList() }
-            if (list.none { return it.get() === listener }) list.add(WeakReference(listener))
+            if (list.none { it.get() === listener }) list.add(WeakReference(listener))
         }
     }
 
@@ -126,9 +126,9 @@ internal object SlintPropTracking {
     fun notifyChanged(dependency: Any) {
         val list = listenersByDependency[dependency] ?: return
         // Drop dead weak references and sort state selectors before animations.
-        val snapshot = list.mapNotNull { return it.get() }
-            .filter { return it.slintDependencies.contains(dependency) }
-            .sortedBy { return it.slintListenerPriority }
+        val snapshot = list.mapNotNull { it.get() }
+            .filter { it.slintDependencies.contains(dependency) }
+            .sortedBy { it.slintListenerPriority }
         val now = SlintMotionRuntime.nowNanos
         for (listener in snapshot) listener.slintDependencyChanged(now)
     }
@@ -159,7 +159,7 @@ internal class SlintAnimatedProp<T>(
     init {
         // The engine asks back into this listener when it learns which props its computation read.
         engine = SlintAnimatedValue(
-            trackCompute = { computation -> return SlintPropTracking.track(computation) },
+            trackCompute = { computation -> SlintPropTracking.track(computation) },
             spec = spec,
             registerDependencies = { dependencies ->
                 SlintPropTracking.register(this, dependencies)

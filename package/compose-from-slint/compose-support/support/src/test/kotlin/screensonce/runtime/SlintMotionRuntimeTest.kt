@@ -86,7 +86,7 @@ private fun motionMeasurements(): JSONObject {
 // ```ts
 // function csvFloats(text: string): number[] { return text.split(',').map(Number); }
 // ```
-private fun csvFloats(text: String): List<Float> = text.split(',').map { return it.toFloat() }
+private fun csvFloats(text: String): List<Float> = text.split(',').map { it.toFloat() }
 
 // What: `fun csvInts(text)` parses a quoted comma-separated integer list.
 // Why: timer counts and frame times are stored as whole numbers.
@@ -95,7 +95,7 @@ private fun csvFloats(text: String): List<Float> = text.split(',').map { return 
 // ```ts
 // function csvInts(text: string): number[] { return text.split(',').map(Number); }
 // ```
-private fun csvInts(text: String): List<Int> = text.split(',').map { return it.toInt() }
+private fun csvInts(text: String): List<Int> = text.split(',').map { it.toInt() }
 
 // What: `fun assertClose(label, actual, expected)` compares one measured value with a small tolerance.
 // Why: easing arithmetic may differ by a thousandth while the listener sees the same frame.
@@ -126,7 +126,7 @@ private fun <T> newTrack(
     spec: () -> SlintAnimationSpec,
 ): SlintAnimatedValue<T> {
     return SlintAnimatedValue(
-        trackCompute = { computation -> return SlintTrackedValue(computation(), emptySet()) },
+        trackCompute = { computation -> SlintTrackedValue(computation(), emptySet()) },
         spec = spec,
         registerDependencies = { },
     )
@@ -213,10 +213,10 @@ class SlintMotionRuntimeTest {
         // Linear: moved 0 -> 100 over 1000 ms.
         val linearTarget = mutableStateOf(0f)
         val linear = newTrack(
-            compute = { return linearTarget.value },
-            spec = { return SlintAnimationSpec(duration = 1000f, easing = SlintEasing.Linear) },
+            compute = { linearTarget.value },
+            spec = { SlintAnimationSpec(duration = 1000f, easing = SlintEasing.Linear) },
         )
-        linear.initialize { return linearTarget.value }
+        linear.initialize { linearTarget.value }
         hostScreen {
             // Nothing is drawn; the test reads the track at the test clock's times.
         }
@@ -224,7 +224,7 @@ class SlintMotionRuntimeTest {
         val forward = rule.runOnIdle { return@runOnIdle linear.read() }
         assertClose("linear start", forward, 0f)
         val linearJson = json.getJSONObject("motion_linear.slint")
-        val forwardValues = sampleSeries(csvInts(linearJson.getString("times")), { return linear.read() })
+        val forwardValues = sampleSeries(csvInts(linearJson.getString("times")), { linear.read() })
         val expectedForward = csvFloats(linearJson.getString("forward"))
         for (index in forwardValues.indices) {
             assertClose("linear forward ${index}", forwardValues[index], expectedForward[index])
@@ -232,7 +232,7 @@ class SlintMotionRuntimeTest {
         // Back: 100 -> 0 over the same 1000 ms.
         linearTarget.value = 0f
         rule.runOnIdle { linear.read() }
-        val backValues = sampleSeries(csvInts(linearJson.getString("back_times")), { return linear.read() })
+        val backValues = sampleSeries(csvInts(linearJson.getString("back_times")), { linear.read() })
         val expectedBack = csvFloats(linearJson.getString("back"))
         for (index in backValues.indices) {
             assertClose("linear back ${index}", backValues[index], expectedBack[index])
@@ -241,24 +241,24 @@ class SlintMotionRuntimeTest {
         // Delayed, graduated and reversed animations use the same track class with different specs.
         val delayedTarget = mutableStateOf(0f)
         val delayed = newTrack(
-            compute = { return delayedTarget.value },
-            spec = { return SlintAnimationSpec(duration = 400f, delay = 100f, easing = SlintEasing.Linear) },
+            compute = { delayedTarget.value },
+            spec = { SlintAnimationSpec(duration = 400f, delay = 100f, easing = SlintEasing.Linear) },
         )
-        delayed.initialize { return delayedTarget.value }
+        delayed.initialize { delayedTarget.value }
         delayedTarget.value = 100f
         run {
             rule.runOnIdle { delayed.read() }
             val expected = csvFloats(json.getJSONObject("motion_delayed.slint").getString("values"))
             val times = csvInts(json.getJSONObject("motion_delayed.slint").getString("times"))
-            val actual = sampleSeries(times, { return delayed.read() })
+            val actual = sampleSeries(times, { delayed.read() })
             for (index in actual.indices) assertClose("delayed $index", actual[index], expected[index])
         }
 
         val iterTarget = mutableStateOf(0f)
         val iterations = newTrack(
-            compute = { return iterTarget.value },
+            compute = { iterTarget.value },
             spec = {
-                return SlintAnimationSpec(
+                SlintAnimationSpec(
                     duration = 200f,
                     easing = SlintEasing.Linear,
                     iterationCount = 3f,
@@ -266,19 +266,19 @@ class SlintMotionRuntimeTest {
                 )
             },
         )
-        iterations.initialize { return iterTarget.value }
+        iterations.initialize { iterTarget.value }
         iterTarget.value = 100f
         rule.runOnIdle { iterations.read() }
         val iterExpected = csvFloats(json.getJSONObject("motion_iterations.slint").getString("values"))
         val iterTimes = csvInts(json.getJSONObject("motion_iterations.slint").getString("times"))
-        val iterActual = sampleSeries(iterTimes, { return iterations.read() })
+        val iterActual = sampleSeries(iterTimes, { iterations.read() })
         for (index in iterActual.indices) assertClose("iterations $index", iterActual[index], iterExpected[index])
 
         val reverseTarget = mutableStateOf(0f)
         val reverse = newTrack(
-            compute = { return reverseTarget.value },
+            compute = { reverseTarget.value },
             spec = {
-                return SlintAnimationSpec(
+                SlintAnimationSpec(
                     duration = 400f,
                     delay = 100f,
                     easing = SlintEasing.Linear,
@@ -286,41 +286,41 @@ class SlintMotionRuntimeTest {
                 )
             },
         )
-        reverse.initialize { return reverseTarget.value }
+        reverse.initialize { reverseTarget.value }
         reverseTarget.value = 100f
         rule.runOnIdle { reverse.read() }
         val reverseExpected = csvFloats(json.getJSONObject("motion_reverse.slint").getString("values"))
         val reverseTimes = csvInts(json.getJSONObject("motion_reverse.slint").getString("times"))
-        val reverseActual = sampleSeries(reverseTimes, { return reverse.read() })
+        val reverseActual = sampleSeries(reverseTimes, { reverse.read() })
         for (index in reverseActual.indices) assertClose("reverse $index", reverseActual[index], reverseExpected[index])
 
         val easingTarget = mutableStateOf(1f)
         val easing = newTrack(
-            compute = { return easingTarget.value },
-            spec = { return SlintAnimationSpec(duration = 1000f, easing = SlintEasing.EaseOut) },
+            compute = { easingTarget.value },
+            spec = { SlintAnimationSpec(duration = 1000f, easing = SlintEasing.EaseOut) },
         )
-        easing.initialize { return easingTarget.value }
+        easing.initialize { easingTarget.value }
         easingTarget.value = 0f
         rule.runOnIdle { easing.read() }
         val easingExpected = csvFloats(json.getJSONObject("motion_easing.slint").getString("values"))
         val easingTimes = csvInts(json.getJSONObject("motion_easing.slint").getString("times"))
-        val easingActual = sampleSeries(easingTimes, { return easing.read() })
+        val easingActual = sampleSeries(easingTimes, { easing.read() })
         for (index in easingActual.indices) assertClose("easing $index", easingActual[index], easingExpected[index])
 
         // Colour channels interpolate in Slint's 8-bit steps.
         val colorTarget = mutableStateOf(Color.Blue)
         val color = newTrack(
-            compute = { return colorTarget.value },
-            spec = { return SlintAnimationSpec(duration = 1000f, easing = SlintEasing.Linear) },
+            compute = { colorTarget.value },
+            spec = { SlintAnimationSpec(duration = 1000f, easing = SlintEasing.Linear) },
         )
-        color.initialize { return colorTarget.value }
+        color.initialize { colorTarget.value }
         colorTarget.value = Color.Red
         rule.runOnIdle { color.read() }
         val colorTimes = csvInts(json.getJSONObject("motion_color.slint").getString("times"))
         val rgbaText = json.getJSONObject("motion_color.slint").getString("rgbas")
         val expectedChannels = rgbaText.split("],[")
-            .map { return it.trim('[', ']').split(',').map { value -> return value.toInt() } }
-        val colorActual = sampleSeries(colorTimes, { return color.read() })
+            .map { it.trim('[', ']').split(',').map { value -> value.toInt() } }
+        val colorActual = sampleSeries(colorTimes, { color.read() })
         for (index in colorTimes.indices) {
             val colorValue = colorActual[index] as Color
             val expected = expectedChannels[index]
@@ -342,16 +342,16 @@ class SlintMotionRuntimeTest {
     fun reducedMotionShowsTheTargetAtOnce() {
         val target = mutableStateOf(0f)
         val track = newTrack(
-            compute = { return target.value },
+            compute = { target.value },
             spec = {
-                return SlintAnimationSpec(
+                SlintAnimationSpec(
                     duration = 1000f,
                     easing = SlintEasing.Linear,
                     enabled = !SlintMotionRuntime.reducedMotion,
                 )
             },
         )
-        track.initialize { return target.value }
+        track.initialize { target.value }
         hostScreen(reducedMotion = true) {}
         target.value = 100f
         rule.runOnIdle { track.read() }
@@ -373,16 +373,16 @@ class SlintMotionRuntimeTest {
         val machine = SlintStateMachine()
         val on = mutableStateOf(false)
         val target = newTrack(
-            compute = { return if (machine.currentState == 1) 100f else 0f },
+            compute = { if (machine.currentState == 1) 100f else 0f },
             spec = {
-                return when {
+                when {
                     machine.currentState == 1 -> SlintAnimationSpec(duration = 400f, easing = SlintEasing.Linear)
                     machine.previousState == 1 -> SlintAnimationSpec(duration = 200f, easing = SlintEasing.Linear)
                     else -> SlintAnimationSpec()
                 }
             },
         )
-        target.initialize { return if (machine.currentState == 1) 100f else 0f }
+        target.initialize { if (machine.currentState == 1) 100f else 0f }
         hostScreen {}
         // Turn the state on at time zero and let the transition run.
         on.value = true
@@ -393,7 +393,7 @@ class SlintMotionRuntimeTest {
         rule.runOnIdle { target.read() }
         val inTimes = csvInts(json.getString("in_times"))
         val inExpected = csvFloats(json.getString("in_values"))
-        val inActual = sampleSeries(inTimes, { return target.read() })
+        val inActual = sampleSeries(inTimes, { target.read() })
         for (index in inActual.indices) assertClose("state in $index", inActual[index], inExpected[index])
         // Turn the state off and let the out transition run.
         on.value = false
@@ -404,7 +404,7 @@ class SlintMotionRuntimeTest {
         rule.runOnIdle { target.read() }
         val outTimes = csvInts(json.getString("out_times"))
         val outExpected = csvFloats(json.getString("out_values"))
-        val outActual = sampleSeries(outTimes, { return target.read() })
+        val outActual = sampleSeries(outTimes, { target.read() })
         for (index in outActual.indices) assertClose("state out $index", outActual[index], outExpected[index])
     }
 
@@ -429,8 +429,8 @@ class SlintMotionRuntimeTest {
             SlintMotionHost {
                 if (shown.value) {
                     SlintTimerEffect(
-                        intervalMs = { return 20f },
-                        running = { return running.value },
+                        intervalMs = { 20f },
+                        running = { running.value },
                         controller = controller,
                         onTriggered = { count += 1 },
                     )
@@ -480,8 +480,8 @@ class SlintMotionRuntimeTest {
         rule.setContent {
             SlintMotionHost {
                 SlintTimerEffect(
-                    intervalMs = { return 100f },
-                    running = { return running.value },
+                    intervalMs = { 100f },
+                    running = { running.value },
                     controller = controller,
                     onTriggered = { count += 1 },
                 )
@@ -538,10 +538,10 @@ class SlintMotionRuntimeTest {
     fun runningAnimationRecomposesNothing() {
         val target = mutableStateOf(0f)
         val track = newTrack(
-            compute = { return target.value },
-            spec = { return SlintAnimationSpec(duration = 1000f, easing = SlintEasing.Linear) },
+            compute = { target.value },
+            spec = { SlintAnimationSpec(duration = 1000f, easing = SlintEasing.Linear) },
         )
-        track.initialize { return target.value }
+        track.initialize { target.value }
         var compositions = 0
         rule.mainClock.autoAdvance = false
         rule.setContent {

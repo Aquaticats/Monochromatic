@@ -82,8 +82,8 @@ open class TimerState : ItemState() {
 @Composable
 fun TimerEffect(state: TimerState) {
     SlintTimerEffect(
-        intervalMs = { return state.interval.value },
-        running = { return state.running.value },
+        intervalMs = { state.interval.value },
+        running = { state.running.value },
         controller = state.timerController(),
         onTriggered = { state.triggered.f?.invoke() },
     )

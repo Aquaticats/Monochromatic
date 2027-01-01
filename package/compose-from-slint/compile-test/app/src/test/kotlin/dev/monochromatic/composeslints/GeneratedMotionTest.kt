@@ -55,7 +55,7 @@ private fun motionJson(): JSONObject {
 // ```ts
 // function floatsOf(text: string): number[] { return text.split(',').map(Number); }
 // ```
-private fun floatsOf(text: String): List<Float> = text.split(',').map { return it.toFloat() }
+private fun floatsOf(text: String): List<Float> = text.split(',').map { it.toFloat() }
 
 // What: `fun intsOf(text)` parses a quoted comma-separated integer list.
 // Why: sample times and timer counts are whole numbers.
@@ -64,7 +64,7 @@ private fun floatsOf(text: String): List<Float> = text.split(',').map { return i
 // ```ts
 // function intsOf(text: string): number[] { return text.split(',').map(Number); }
 // ```
-private fun intsOf(text: String): List<Int> = text.split(',').map { return it.toInt() }
+private fun intsOf(text: String): List<Int> = text.split(',').map { it.toInt() }
 
 // What: `fun assertMatching(label, actual, expected)` fails when a value differs from Slint's by more than a small
 // drawing tolerance.

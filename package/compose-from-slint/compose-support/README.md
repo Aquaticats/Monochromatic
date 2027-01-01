@@ -251,4 +251,52 @@ Kotlin 2.5.0,
 Compose BOM 2026.12.00 and Robolectric 4.18.1,
 the versions the music player's Android app uses.
 
+## Motion, states and timers
+
+`SlintMotion.kt` and `SlintTimerRuntime.kt` run Slint's `animate` blocks,
+states and `Timer` elements on
+Compose's frame clock.
+`SlintMotionHost` runs one `withFrameNanos` loop while an animation needs frames,
+and `SlintMotionRuntime`
+carries the current frame time as Compose state so a value read in a placement or draw lambda invalidates only
+that phase.
+`SlintAnimationState` evaluates duration,
+delay,
+easing,
+direction and iteration count at an instant;
+`SlintEasing` holds linear,
+cubic-bezier,
+elastic and bounce curves and `slintInterpolate` handles floats,
+lengths,
+ints,
+colours (rounded in 8-bit channels) and solid brushes.
+`SlintStateMachine` remembers the selected and previous state for transition selection.
+`SlintTimerEffect` waits on `withFrameNanos`,
+so a timer stops when its screen leaves composition and pauses
+when the device draws no frames (screen off).
+Animation and state spec expressions disable themselves while `SlintMotionRuntime.reducedMotion` is true,
+which generated screens fill from `HostAnswers.reducedMotion`;
+the player's `.slint` files keep their
+`reduced-motion` input as the big-motion switch.
+
+`SlintMotionRuntimeTest` compares the runtime's values at Slint's sampled times from
+`slint_motion_measurements.json` (written by Slint's testing backend with its mock clock) for linear,
+delayed,
+graduated,
+eased,
+alternating,
+reversed and colour animations,
+state transitions,
+reduced motion,
+timer intervals and restarts,
+and `animation-tick()`.
+It also counts a running animation's composable lambdas at zero and checks that a stopped or disposed timer
+does not fire.
+`GeneratedMotionTest` in `compile-test` drives the generated screens through the same measurement file and
+clicks the generated timer controls as TalkBack finds them.
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2026-12-31;
+no reviewer from another vendor has read it.
+
 [slint-list-offset]: ../../../doc/troubleshooting/slint-listview-random-seek-offset.md

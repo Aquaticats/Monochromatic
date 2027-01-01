@@ -72,6 +72,19 @@ The supported subset of this piece:
   wrap and overflow,
   picture source and fit,
   touch `enabled` and `pressed`
+- animations and state overrides:
+  `animate` with `duration`,
+  `delay`,
+  `easing`,
+  `iteration-count` and `direction`,
+  `states` with `when`,
+  `in`,
+  `out` and `in-out` transitions,
+  `Timer` with `interval`,
+  `running`,
+  `triggered` and its `start()`,
+  `stop()` and `restart()` controls,
+  and `animation-tick()`
 - bindings,
   constants,
   conditions,
@@ -90,11 +103,10 @@ never skipped:
   `GridLayout`,
   `ListView`,
   `Flickable`,
-  `Timer`,
   `TextInput` and `PopupWindow`
-- states,
-  transitions and animations,
-  two-way bindings and change callbacks
+- two-way bindings and change callbacks,
+  spring easings,
+  angle interpolation and states that change another element's property
 - popups,
   menus,
   focus scopes,
@@ -160,6 +172,49 @@ cd ../compile-test
 ```
 
 ## Status
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2026-12-31;
+no reviewer from another vendor has read it.
+
+
+## Animations, states and timers
+
+`animate` blocks become `bindAnimated` on the written property with a `SlintAnimationSpec` built from the
+evaluated `duration`,
+`delay`,
+`easing`,
+`iteration-count` and `direction`,
+and every animation is disabled
+while `SlintMotionRuntime.reducedMotion` is true.
+`states` write a `SlintStateSelection` from their `when` conditions and each overridden property keeps one
+binding whose `in`,
+`out` and `in-out` transitions select their animation from the selected and previous state.
+A `Timer` becomes a `TimerState` field and a `TimerEffect` call in the tree,
+and `animation-tick()` reads the
+shared frame clock.
+`ReducedMotion()` reads the host answer (`HostAnswers.reducedMotion` through `LocalSlintContext`) instead of a
+constant.
+The player's files use 21 `animate` blocks (properties `x`,
+`width`,
+`opacity`,
+`background`,
+`content-y`,
+floats and `duration`/`delay`/`easing` with `linear`,
+`ease-out`,
+`ease-in-out` and `cubic-bezier`) and 10
+`Timer` elements with `interval`,
+`running`,
+`triggered`,
+`start()`,
+`stop()` and `restart()`.
+What the player's files do not use is either written and tested (`direction`,
+`iteration-count`,
+`states`,
+`animation-tick()`) or left refused with its line (spring easings,
+angle interpolation,
+cross-element state
+changes).
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
