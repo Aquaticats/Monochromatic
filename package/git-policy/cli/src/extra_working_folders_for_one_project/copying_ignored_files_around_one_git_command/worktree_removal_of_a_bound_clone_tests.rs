@@ -4289,6 +4289,7 @@ fn a_mounted_clean_clone_removal_asks_about_its_files_once() {
             clone.slot.as_path(),
             clone.slot.as_os_str(),
             false,
+            true,
         );
         let (seam, bound) = mounted_clone_removal_answers(&clone, &context);
         let mut outcome: String = format!("seam={}\n", seam.is_some());
