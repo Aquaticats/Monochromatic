@@ -51,9 +51,7 @@ pub(crate) fn candidate_of_entry(name: &str) -> Option<(String, bool)> {
     if let Some(slot) = slot_of_claim_name(name) {
         return Some((slot, false));
     }
-    let Some(slot) = name.strip_suffix(RETIRED_MOUNT_SUFFIX) else {
-        return None;
-    };
+    let slot: &str = name.strip_suffix(RETIRED_MOUNT_SUFFIX)?;
     if slot_name_refusal(slot).is_some() {
         return None;
     }
@@ -106,15 +104,12 @@ pub(crate) fn receipt_question_ended(
         || digest.len() != DIGEST_HEX_DIGITS
         || !digest
             .bytes()
-            .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            .all(|byte| return byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
     {
         return false;
     }
-    let Some(current_boot): Option<&str> = current_boot else {
-        return false;
+    return match (current_boot, current_checkout) {
+        (Some(boot_now), Some(checkout_now)) => boot != boot_now || checkout_mount != checkout_now,
+        _ => false,
     };
-    let Some(current_checkout): Option<u64> = current_checkout else {
-        return false;
-    };
-    return boot != current_boot || checkout_mount != current_checkout;
 }

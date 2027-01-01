@@ -220,7 +220,7 @@ pub(crate) fn read_record_snapshot(
 /// or nothing when the file is gone,
 /// or an error when it is not a claim of this command.
 pub(crate) fn read_record(path: &Path) -> Result<Option<ClaimRecord>, MigrateError> {
-    return Ok(read_record_snapshot(path)?.map(|(record, _bytes)| record));
+    return Ok(read_record_snapshot(path)?.map(|(record, _bytes)| return record));
 }
 
 /// What:
