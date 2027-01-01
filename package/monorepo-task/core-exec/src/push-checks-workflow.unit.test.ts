@@ -341,8 +341,13 @@ function stepsOf({ job, }: { readonly job: WorkflowJob; },): readonly WorkflowSt
    Where each step begins, in the order the job declares them.
    */
   const opens: number[] = [];
-  for (let at = 0; at < job.lines.length; at += 1) {
-    if ((job.lines[at] ?? '').startsWith(STEP_LEAD,)) opens.push(at,);
+  /**
+   Where the steps begin. A list before that line, as the jobs under `needs:`, looks like steps and holds none.
+   */
+  const stepsAt = job.lines.indexOf('    steps:',);
+  for (const [at, line,] of job.lines
+    .entries()) {
+    if ((stepsAt !== (-1)) && (at > stepsAt) && line.startsWith(STEP_LEAD,)) opens.push(at,);
   }
   return opens.map(function stepAt(open: number,): WorkflowStep {
     /**
@@ -725,6 +730,14 @@ const HEAVY_JOB_IDS: readonly string[] = [...new Set(HEAVY_CHECKS.map(function j
 },);
 
 //endregion Reading the workflow as the runner does
+
+/**
+ The jobs that call a workflow for a check, by the check's own job, which waits for them and takes over their result.
+ */
+const CALLED_JOB_OF: ReadonlyMap<string, readonly string[]> = new Map([
+  ['music-player-desktop-tests', ['music-player-desktop-tests-run',],],
+  ['rust-tests', ['rust-tests-rented-run',],],
+],);
 
 await describe({
   name: 'push-checks workflow',
@@ -2465,12 +2478,13 @@ await describe({
               ...HEAVY_JOB_IDS.map(function planOnly(id: string,): readonly [string, readonly string[]] {
                 return [
                   id,
-                  id === 'music-player-desktop-tests'
-                    ? ['choose-checks', 'music-player-desktop-tests-run',]
-                    : ['choose-checks',],
+                  ['choose-checks', ...(CALLED_JOB_OF.get(id,) ?? []),],
                 ];
               },),
-              ['music-player-desktop-tests-run', ['choose-checks',],],
+              ...[...CALLED_JOB_OF.values(),].flat()
+                .map(function planAlone(id: string,): readonly [string, readonly string[]] {
+                  return [id, ['choose-checks',],];
+                },),
               ['start-publish-after-package-tests', ['choose-checks', 'quick', 'package-tests', 'browser-tests',],],
               ['start-publish-after-the-other-package-checks', [
                 'choose-checks', 'quick', 'package-tests', 'browser-tests', 'heavy-linux', 'host-evidence-linux',
