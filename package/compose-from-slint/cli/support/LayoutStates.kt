@@ -136,14 +136,14 @@ open class SlintBoxLayoutState : ItemState() {
 
 // What: `class HorizontalLayoutState : SlintBoxLayoutState()` is a generated `HorizontalLayout` element's state.
 // Why: the generator names this class for a written horizontal box.
-class HorizontalLayoutState : SlintBoxLayoutState() {
+open class HorizontalLayoutState : SlintBoxLayoutState() {
     // A horizontal box lays its cells out along the horizontal axis.
     override val horizontal: Boolean get() = true
 }
 
 // What: `class VerticalLayoutState : SlintBoxLayoutState()` is a generated `VerticalLayout` element's state.
 // Why: the generator names this class for a written vertical box.
-class VerticalLayoutState : SlintBoxLayoutState()
+open class VerticalLayoutState : SlintBoxLayoutState()
 
 // What: `open class FlexboxLayoutState : ItemState()` holds one generated `FlexboxLayout` element's properties.
 // Why: a flexbox's direction, wrap, gaps, padding and alignments can be bound from the `.slint` file and feed

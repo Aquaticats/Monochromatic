@@ -108,7 +108,7 @@ class GeneratedRowsAndConditionsTest {
             ConditionalRow(state)
         }
         composeTestRule.waitForIdle()
-        // Slint's numbers for the three stretched 64 px cells at 200 by 200 with 4 px spacing.
+        // Slint 1.19.1 element-tree numbers for three stretched 64 px cells at 200 by 200 with 4 px spacing.
         assertTopLeft(composeTestRule.onNodeWithText("first").fetchSemanticsNode(), 0f, 0f, "first")
         assertTopLeft(composeTestRule.onNodeWithText("middle").fetchSemanticsNode(), 0f, 68f, "middle")
         assertTopLeft(composeTestRule.onNodeWithText("last").fetchSemanticsNode(), 0f, 136f, "last")
@@ -117,7 +117,7 @@ class GeneratedRowsAndConditionsTest {
             state.show.set(false)
         }
         composeTestRule.waitForIdle()
-        // The middle text is gone and no gap remains: Slint stretches the remaining two texts to 98 px,
+        // The middle text is gone and no gap remains: Slint 1.19.1 stretches the remaining two texts to 98 px,
         // putting the last one at y 102 rather than leaving the middle cell's place or spacing.
         composeTestRule.onNodeWithText("middle").assertDoesNotExist()
         assertTopLeft(composeTestRule.onNodeWithText("first").fetchSemanticsNode(), 0f, 0f, "first hidden")
@@ -154,7 +154,7 @@ class GeneratedRowsAndConditionsTest {
         composeTestRule.waitForIdle()
         // The first draw made exactly the five rows.
         assertEquals(5, rowStatesMade)
-        // Slint places the five fixed 24 px rows in a vertical layout with 2 px spacing.
+        // Slint 1.19.1 places the five fixed 24 px rows in a vertical layout with 2 px spacing.
         assertPlace(composeTestRule.onNodeWithContentDescription("Alpha off").fetchSemanticsNode(), 0f, 0f, 140f, 24f, "Alpha row")
         assertPlace(composeTestRule.onNodeWithContentDescription("Beta off").fetchSemanticsNode(), 0f, 26f, 140f, 24f, "Beta row")
         assertPlace(composeTestRule.onNodeWithContentDescription("Gamma off").fetchSemanticsNode(), 0f, 52f, 140f, 24f, "Gamma row")
@@ -233,7 +233,7 @@ class GeneratedRowsAndConditionsTest {
             FlexRows(state)
         }
         composeTestRule.waitForIdle()
-        // Slint's numbers for the wrapped row: 8 px padding, 10 px column gap, 6 px row gap.
+        // Slint 1.19.1 element-tree numbers for the wrapped row: 8 px padding, 10 px column gap, 6 px row gap.
         assertPlace(composeTestRule.onNodeWithContentDescription("first").fetchSemanticsNode(), 8f, 8f, 40f, 20f, "first")
         assertPlace(composeTestRule.onNodeWithContentDescription("middle").fetchSemanticsNode(), 58f, 8f, 40f, 20f, "middle")
         assertPlace(composeTestRule.onNodeWithContentDescription("red").fetchSemanticsNode(), 108f, 8f, 40f, 20f, "red")
