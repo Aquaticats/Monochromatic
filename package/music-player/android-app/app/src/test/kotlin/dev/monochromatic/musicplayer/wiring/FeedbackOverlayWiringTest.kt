@@ -167,15 +167,6 @@ import androidx.compose.ui.test.isFocused
 // ```
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 
-// What:     `import androidx.compose.ui.test.onAllNodes` finds every node matching a predicate.
-// Why:      Bounding a Tab walk needs the count of all focus targets on the screen.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// // document.querySelectorAll("*").
-// ```
-import androidx.compose.ui.test.onAllNodes
-
 // What:     `import androidx.compose.ui.test.onAllNodesWithTag` finds every node carrying a written id.
 // Why:      The message text is located by its part tag even though several nodes share the card.
 //
