@@ -158,16 +158,17 @@ export async function askOffers({
    */
   const kinds: ProviderRefusalKind[] = [];
   /**
-   Offers still to ask, and what the last refusal threw.
+   Offers still to ask, what the last refusal threw, and whether every refusal
+   so far left no machine to rent.
    */
   const state: {
     queue: readonly RunCommitAttempt[];
     lastError?: unknown;
-  } = { queue: attempts, };
-  /**
-   Whether every refusal so far left no machine to rent.
-   */
-  let everyRefusalHadNoMachine = true;
+    allNoMachine: boolean;
+  } = {
+    allNoMachine: true,
+    queue: attempts,
+  };
   while (state.queue
     .length
     > 0) {
@@ -229,7 +230,7 @@ export async function askOffers({
         },);
       return {
         ended: false,
-        everyRefusalHadNoMachine,
+        everyRefusalHadNoMachine: state.allNoMachine,
         made: {
           attempt: {
             ...attempt,
@@ -270,7 +271,7 @@ export async function askOffers({
         kind,
         provider: attempt.provider,
       },);
-      everyRefusalHadNoMachine &&= runCommitRefusedForNoMachine({
+      state.allNoMachine &&= runCommitRefusedForNoMachine({
         error,
         provider: attempt.provider,
       },);
@@ -304,7 +305,7 @@ export async function askOffers({
         }
         return {
           ended: true,
-          everyRefusalHadNoMachine: (kinds.length > 0) && everyRefusalHadNoMachine,
+          everyRefusalHadNoMachine: (kinds.length > 0) && state.allNoMachine,
           kinds,
           lastError: error,
           quotaRefused,
@@ -325,7 +326,7 @@ export async function askOffers({
   }
   return {
     ended: false,
-    everyRefusalHadNoMachine: (kinds.length > 0) && everyRefusalHadNoMachine,
+    everyRefusalHadNoMachine: (kinds.length > 0) && state.allNoMachine,
     kinds,
     lastError: state.lastError,
     quotaRefused,

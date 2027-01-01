@@ -367,7 +367,10 @@ export async function attemptWithRoom({
           cause: pass.lastError,
           message,
         },)
-        : new Error(message, { cause: pass.lastError, },);
+        : new Error(
+          message,
+          { cause: pass.lastError, },
+        );
     }
     /**
      Report state of this wait, shared with the other passes.

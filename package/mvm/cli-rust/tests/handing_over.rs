@@ -1443,7 +1443,7 @@ process.exit(result.status ?? 1);
 
 /// The status today's `mvm run-commit` answers when no machine could be rented.
 /// What:
-///     `124` is the exit status the TypeScript program gives when it gives up
+///     `120` is the exit status the TypeScript program gives when it gives up
 ///     because no machine could be had,
 /// before the command started.
 ///     Its siblings are `121` for a gone machine and `125` for a guest setup failure.
@@ -1453,18 +1453,16 @@ process.exit(result.status ?? 1);
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const NO_MACHINE_EXIT_STATUS = 124;
+/// const NO_MACHINE_EXIT_STATUS = 120;
 /// ```
-const NO_MACHINE_EXIT_STATUS: i32 = 124;
+const NO_MACHINE_EXIT_STATUS: i32 = 120;
 
 /// `mvm --backend beam run-commit` hands the no-machine status over unchanged.
 /// What:
-///     Spawns the copied `mvm` with a `run-commit` command line whose stand-in
-///     exits with `124`,
-/// and checks the caller receives `124`.
+///     Spawns the copied `mvm` with a `run-commit` command line whose stand-in exits with `120`,
+/// and checks the caller receives `120`.
 /// Why:
-///     The wrapper's promise for `run-commit` is that a status from today's
-///     program reaches the caller unchanged.
+///     The wrapper's promise for `run-commit` is that a status from today's program reaches the caller unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1494,7 +1492,7 @@ fn hands_a_run_commit_no_machine_status_over() {
     // Why:      the wrapper resolves `node` on PATH exactly as the shell shim does.
     command.env("PATH", binary_folder.as_os_str());
     // What:     ask the stand-in to exit with the no-machine status.
-    // Why:      only the stand-in's own status can put 124 on the caller's status.
+    // Why:      only the stand-in's own status can put 120 on the caller's status.
     command.env(
         "MVM_FIXTURE_EXIT_CODE",
         NO_MACHINE_EXIT_STATUS.to_string().as_str(),

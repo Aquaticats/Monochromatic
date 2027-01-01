@@ -23,8 +23,10 @@ import spawn from 'nano-spawn';
 
 import type { DesktopNotification, } from '@monochromatic-dev/desktop-notification-core/ts';
 
-import type { GcloudPricedOffer, } from '../../../dist/final/node/index.mjs';
-import { RUN_COMMIT_NO_MACHINE_EXIT_STATUS, } from '../../../dist/final/node/index.mjs';
+import {
+  RUN_COMMIT_NO_MACHINE_EXIT_STATUS,
+  type GcloudPricedOffer,
+} from '../../../dist/final/node/index.mjs';
 import {
   checkedSandboxEnvironment,
   createSandbox,

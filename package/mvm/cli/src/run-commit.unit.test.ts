@@ -4321,7 +4321,7 @@ await describe({
           },
         },),
         it({
-          name: 'returns the command\'s own status 124 as it is',
+          name: 'returns the command\'s own status 120 as it is',
           fn: async () => {
             await using sandbox = await createSandbox({},);
             const fixture = await gitFixture({ sandbox, },);

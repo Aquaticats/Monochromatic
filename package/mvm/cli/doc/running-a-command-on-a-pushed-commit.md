@@ -77,7 +77,7 @@ also when that status is 121 by chance,
 where the port reports a lost connection apart from an exit status;
 a provider port that answers only an exit status cannot tell the command's own 121 apart from a gone machine,
 so there its 121 counts as gone and runs again.
-A run that gives up because no machine could be had ends with status 124 and a sentence naming the refusal:
+A run that gives up because no machine could be had ends with status 120 and a sentence naming the refusal:
 the quota was still full at its `--quota-wait-seconds` deadline,
 no zone or machine type had room,
 every place `--backend auto` asked refused for lack of machines,
@@ -88,7 +88,7 @@ Wrong options,
 a missing sign-in,
 an unpushed commit,
 a setup failure and a signal keep their own statuses.
-A command whose own exit status is 124 is returned as it is,
+A command whose own exit status is 120 is returned as it is,
 and the refusal sentence on standard error tells that apart from a run that rented no machine,
 as the gone sentence does for 121.
 `SIGINT` and `SIGTERM` between two machines end the run,
@@ -441,8 +441,7 @@ no iocost (`CONFIG_BLK_CGROUP_IOCOST`),
 no BFQ (`CONFIG_IOSCHED_BFQ`) and no I/O priority cgroup support,
 and `workload.slice` enables only the `memory` controller;
 a systemd `IOWeight=` property would be recorded without kernel enforcement.
-[What disk weight a Beam machine's work carries](what-disk-weight-a-beam-machines-work-carries.md)
-records the probe,
+[What disk weight a Beam machine's work carries](what-disk-weight-a-beam-machines-work-carries.md) records the probe,
 the readings and what would change that:
 a kernel with iocost or BFQ and the `io` controller enabled.
 Each `--pull PATH` names a guest file to copy to the caller's working folder under its file name before the machine is destroyed;
@@ -641,6 +640,5 @@ while a name or an age alone keeps neither.
 The background sweep after a cut-off run and the next `run-commit` of the template
 remove a backing link a run killed between linking it and defining its machine left.
 A `destroy` given a template's name says it is a template and names that command.
-[What a local run-commit keeps between runs](what-a-local-run-commit-keeps-between-runs.md)
-records the template file,
+[What a local run-commit keeps between runs](what-a-local-run-commit-keeps-between-runs.md) records the template file,
 the hidden backing link and the cleanup.

@@ -280,9 +280,9 @@ so no provider is waited for while another has room.
   Beam and Google Cloud are all full sends the owner's notification,
   once for the run.
 - When every offer it asked refused for lack of machines,
-  the run ends with status 124 and started no command;
+  the run ends with status 120 and started no command;
   a refusal about something other than room keeps status 1,
-  and a command whose own status is 124 is returned as it is.
+  and a command whose own status is 120 is returned as it is.
 
 `create` does not ask again in this way:
 it walks its offers once,

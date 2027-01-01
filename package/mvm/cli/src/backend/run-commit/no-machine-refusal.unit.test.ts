@@ -171,7 +171,7 @@ await describe({
   children: CASES.map(function oneCase(testCase,) {
     return it({
       name: `${testCase.provider}: ${testCase.what}`,
-      fn: function classify() {
+      fn: async function classify() {
         expect(
           runCommitRefusedForNoMachine({
             error: testCase.error,

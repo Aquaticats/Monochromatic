@@ -25,13 +25,20 @@ import { ContainerRouteFailureError, } from '../route-failure.ts';
 export class RunCommitNoMachineError extends Error {
   /**
    @param message - what refused and why, in words a person reads
+
    @param cause - provider error the refusal was made from, when there was one
    */
-  constructor({ cause, message, }: {
+  constructor({
+    cause,
+    message,
+  }: {
     readonly cause?: unknown;
     readonly message: string;
   },) {
-    super(message, cause === undefined ? undefined : { cause, },);
+    super(
+      message,
+      cause === undefined ? undefined : { cause, },
+    );
     this.name = 'RunCommitNoMachineError';
   }
 }

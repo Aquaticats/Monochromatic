@@ -33,11 +33,15 @@ export const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS = 121;
 
  `121` says a machine is gone, `122` and `123` say a connection to the machine
  carried no record, and `125` says the guest failed before the command started.
- `124` is unused by the package and by the shells' own conventions, so a caller
+ `120` is unused by the package and by the shells' own conventions, so a caller
  such as a GitHub job can tell a run that rented no machine from a command that
- ran and failed.
+ ran and failed. It is neither `122`, which `RUN_COMMIT_NO_RECORD_EXIT_STATUS`
+ already means, nor `124`, which coreutils `timeout` returns when it ended a
+ command, so a run-commit whose command ran under timeout would look as if no
+ machine had been rented and a caller would rent again instead of showing the
+ red command.
  */
-export const RUN_COMMIT_NO_MACHINE_EXIT_STATUS = 124;
+export const RUN_COMMIT_NO_MACHINE_EXIT_STATUS = 120;
 
 /**
  Sentinel a provider answers when it was asked whether its machine still
