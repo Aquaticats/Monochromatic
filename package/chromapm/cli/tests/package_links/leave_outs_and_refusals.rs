@@ -69,7 +69,7 @@ fn caches_named_by_leaves_out_are_left_out() {
     assert!(output.stderr.is_empty(), "{:?}", output.stderr);
     let destination: PathBuf = fixture.destination();
     let mut checked: usize = 0;
-    for relative in named {
+    for relative in &named {
         let under_dependencies: bool = relative.starts_with("node_modules")
             || relative.starts_with("apps/one/node_modules");
         if !under_dependencies {

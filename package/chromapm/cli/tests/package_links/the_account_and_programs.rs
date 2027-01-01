@@ -80,12 +80,14 @@ fn it_starts_no_program_and_opens_no_connection() {
         permissions.set_mode(0o755);
         fs::set_permissions(path.as_path(), permissions).expect("stand-in mode");
     }
+    let destination: PathBuf = fixture.destination();
+    let source: PathBuf = fixture.source();
     let arguments: [&str; 5] = [
         "package-links",
         "--folder",
-        fixture.destination().to_str().expect("utf-8 destination"),
+        destination.to_str().expect("utf-8 destination"),
         "--from",
-        fixture.source().to_str().expect("utf-8 source"),
+        source.to_str().expect("utf-8 source"),
     ];
     let output: Output = fixture
         .command()
@@ -103,6 +105,8 @@ fn it_starts_no_program_and_opens_no_connection() {
     let fresh: Fixture = Fixture::new();
     fresh.workspace(&["apps/*"]);
     fresh.write_source("node_modules/root.txt", b"root\n");
+    let fresh_destination: PathBuf = fresh.destination();
+    let fresh_source: PathBuf = fresh.source();
     let log: PathBuf = fixture.directory.path().join("strace.log");
     let traced: Output = Command::new("strace")
         .args(["-f", "-e", "trace=execve,connect", "-o"])
@@ -111,9 +115,9 @@ fn it_starts_no_program_and_opens_no_connection() {
         .args([
             "package-links",
             "--folder",
-            fresh.destination().to_str().expect("utf-8 destination"),
+            fresh_destination.to_str().expect("utf-8 destination"),
             "--from",
-            fresh.source().to_str().expect("utf-8 source"),
+            fresh_source.to_str().expect("utf-8 source"),
         ])
         .env_clear()
         .env("HOME", fresh.account().join("home"))
