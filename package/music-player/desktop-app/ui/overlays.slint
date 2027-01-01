@@ -180,7 +180,9 @@ export component FeedbackOverlay inherits Rectangle {
             // and the controls move under the text when it would be squeezed (D214).
             row := FlexboxLayout {
                 flex-direction: row;
-                flex-wrap: wrap;
+                // Beside the text the row never wraps, so its preferred width is the content width it always had;
+                // when the controls stand below the text the row wraps them onto their own line (D214).
+                flex-wrap: root.controls-below ? wrap : no-wrap;
                 padding-left: 16px;
                 padding-right: 8px;
                 spacing-horizontal: 12px;

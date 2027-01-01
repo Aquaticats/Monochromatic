@@ -53,6 +53,8 @@ export component FolderWriteNoticeSettingsLine inherits Rectangle {
 
         // Flexbox because the button may wrap under the text when it would squeeze it (D214).
         row := FlexboxLayout {
+            // The row fills the line's width so its wrap and height follow that width.
+            width: parent.width;
             flex-direction: row;
             flex-wrap: wrap;
             padding-left: 16px;
