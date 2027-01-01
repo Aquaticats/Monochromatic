@@ -27,7 +27,8 @@ the same package the generator copies its
 other support files into.
 
 - `LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)` holds Slint's six layout fields,
-  and `mergeLayoutInfo(first, second)` merges two budgets field by field as Slint merges an element with a child it sizes from.
+  and `mergeLayoutInfo(first, second)` merges two budgets field by field
+  as Slint merges an element with a child it sizes from.
 - `BoxAlignment` (`Start`,
   `Center`,
   `End`,
