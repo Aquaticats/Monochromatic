@@ -72,16 +72,14 @@ pub fn clone_tree_with_filter(
 ) -> Result<Cloned, String> {
     let walked: Result<TheWalk, String> =
         walk_and_make_of((source.to_path_buf(), destination.to_path_buf(), not_cloned));
+    // What: `?` hands the walk's refusal on to this function's caller.
+    // Why:  the walk named the entry it could not read, and nothing of the clone was made.
     let TheWalk {
         entries,
         mut left_out,
         directories,
         root_mode,
-    }: TheWalk = match walked {
-        Ok(found) => found,
-        // The walk itself failed and named the entry it could not read; nothing of the clone was made.
-        Err(reason) => return Err(reason),
-    };
+    }: TheWalk = walked?;
     let mut leaves: Vec<usize> = Vec::new();
     for (index, entry) in entries.iter().enumerate() {
         if entry.kind != Kind::Directory {
@@ -118,11 +116,9 @@ pub fn clone_tree_with_filter(
         directories,
         root_mode,
     ));
-    match modes {
-        Ok(()) => {}
-        // A directory or the destination could not take its mode, and the message names which.
-        Err(reason) => return Err(reason),
-    }
+    // What: `?` hands the mode's refusal on to this function's caller.
+    // Why:  a directory or the destination could not take its mode, and the message names which.
+    modes?;
     let mut skipped_files: usize = 0;
     for entry in shared.iter() {
         if entry.kind != Kind::Directory && left_out.contains(&entry.relative) {
