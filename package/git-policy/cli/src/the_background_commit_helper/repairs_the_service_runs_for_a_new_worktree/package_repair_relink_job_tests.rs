@@ -1541,6 +1541,31 @@ fn a_new_worktrees_record_with_an_old_chromapm_tells_the_person_once() {
 }
 
 /// What:
+///  The new worktree's install hands chromapm the add's search path.
+/// Why:
+///  Chromapm's background worker starts pnpm from its own process's `PATH`,
+///  and the service is a resident process of another session whose path may hold another pnpm.
+#[test]
+fn a_new_worktrees_install_gives_chromapm_the_adds_search_path() {
+    let scene: Scene = scene("relink-job-new-worktree-path");
+    let source: PathBuf = scene.root.join("source-checkout");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    executable(
+        scene.bin.join("chromapm").as_path(),
+        recording_tool(&scene, "chromapm", 0).as_bytes(),
+    );
+    let item: WorkItem = new_worktree_item(&scene, source.as_path());
+    let verdict: Verdict = relink(&scene, &item);
+    assert_eq!(verdict, Verdict::Done, "{verdict:?}");
+    assert_eq!(
+        paths(&scene).trim(),
+        scene.bin.to_str().expect("utf8"),
+        "chromapm ran with the service's path instead of the add's"
+    );
+    remove(scene.root.as_path());
+}
+
+/// What:
 ///  A failing chromapm gives its own reason in one notice naming the chromapm command.
 /// Why:
 ///  The person reads why the folder was not repaired and which command repairs it,
