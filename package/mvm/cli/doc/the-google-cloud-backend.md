@@ -256,7 +256,9 @@ every other backend refuses it,
 saying its provider has no such setting.
 The machines of `run` and `run-commit` get an end without it
 (see [A machine made for one command has an end](running-commands-in-a-machine.md#a-machine-made-for-one-command-has-an-end)).
-The default image family is `ubuntu-2404-lts-amd64` in `ubuntu-os-cloud`,
+The default image family is `ubuntu-2604-lts-amd64` in `ubuntu-os-cloud`,
+Ubuntu 26.04 LTS (`https://docs.cloud.google.com/compute/docs/images/os-details`,
+read 2026-12-31),
 with a 50 GiB boot disk,
 the size a guest on this host gets too,
 whose type follows the machine family:
@@ -282,8 +284,11 @@ A create with no `--image` also reads one
 started beside its machine-type plan,
 and boots the newest mvm-labelled dev-tools image under 24 hours old when its disk fits the 50 GiB boot disk;
 a dev-tools image carries `mvm=true`,
-`mvm-image-made-at` and `mvm-image-digest`.
-Otherwise it boots the plain `ubuntu-2404-lts-amd64` family,
+`mvm-image-made-at`,
+`mvm-image-base` and `mvm-image-digest`,
+and only one whose `mvm-image-base` is the default family is chosen,
+so a stored image baked from another Ubuntu release is left out.
+Otherwise it boots the plain `ubuntu-2604-lts-amd64` family,
 says so in one line,
 and starts a bake in the detached user unit `mvm-gcloud-stored-image-bake`;
 an unreadable listing or a refused stored image falls back to the plain family with a line saying why.

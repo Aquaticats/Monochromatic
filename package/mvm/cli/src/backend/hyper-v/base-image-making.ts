@@ -358,7 +358,7 @@ export async function clearHalfMade({
  ```ts
  await removeOldBases({
    alias: 'x13-win',
-   fresh: 'ubuntu-24.04-amd64-20260102T030405Z.vhdx',
+   fresh: 'ubuntu-26.04-amd64-20260102T030405Z.vhdx',
    freshIsPlain: true,
    older: [],
    onLine: function say(line) { console.log(line); },

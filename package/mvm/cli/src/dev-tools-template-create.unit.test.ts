@@ -315,7 +315,7 @@ await describe({
   children: [
     it({
       name: 'uses the Ubuntu 26.04 cloud image for local machines',
-      fn: () => {
+      fn: async () => {
         for (const name of ['ubuntu', 'ubuntu-plain',] as const) {
           const spec = IMAGES[name];
           if ((spec === undefined) || (spec.osFamily !== 'linux'))

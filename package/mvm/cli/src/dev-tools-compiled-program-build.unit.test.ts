@@ -460,7 +460,7 @@ await describe({
     },),
     it({
       name: 'names the Ubuntu 26.04 base and build image',
-      fn: () => {
+      fn: async () => {
         expect(devToolsCompiledBaseOf({ system: 'ubuntu', },),).toBe('ubuntu-26.04',);
         expect(compiledProgramBuildImageOf('ubuntu-26.04',),).toBe('docker.io/library/ubuntu:26.04',);
       },

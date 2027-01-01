@@ -161,8 +161,8 @@ export const NOT_BASE_MAKING_RECORD: unique symbol = Symbol('the making record t
 
  @example
  ```ts
- hostPath({ parts: ['base', 'ubuntu-24.04-amd64.vhdx'], root: 'C:\\ProgramData\\mvm' });
- // 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx'
+ hostPath({ parts: ['base', 'ubuntu-26.04-amd64.vhdx'], root: 'C:\\ProgramData\\mvm' });
+ // 'C:\\ProgramData\\mvm\\base\\ubuntu-26.04-amd64.vhdx'
  ```
  */
 export function hostPath({
@@ -231,8 +231,8 @@ export function baseFolderOf(root: string,): string {
 
  @example
  ```ts
- recordPathOf('C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx');
- // 'C:\\ProgramData\\mvm\\base\\ubuntu-24.04-amd64.vhdx.json'
+ recordPathOf('C:\\ProgramData\\mvm\\base\\ubuntu-26.04-amd64.vhdx');
+ // 'C:\\ProgramData\\mvm\\base\\ubuntu-26.04-amd64.vhdx.json'
  ```
  */
 export function recordPathOf(file: string,): string {
@@ -271,7 +271,7 @@ export function makingPathOf(folder: string,): string {
  @example
  ```ts
  baseFileNameAt({ madeAt: new Date('2026-01-02T03:04:05.000Z') });
- // 'ubuntu-24.04-amd64-20260102T030405Z.vhdx'
+ // 'ubuntu-26.04-amd64-20260102T030405Z.vhdx'
  ```
  */
 export function baseFileNameAt({
@@ -543,8 +543,8 @@ function optionalMakingString({
 
  @example
  ```ts
- inspectPartsOf('BASE 4096\n{"fileName":"ubuntu-24.04-amd64.vhdx"}');
- // { header: 'BASE 4096', rest: '{"fileName":"ubuntu-24.04-amd64.vhdx"}' }
+ inspectPartsOf('BASE 4096\n{"fileName":"ubuntu-26.04-amd64.vhdx"}');
+ // { header: 'BASE 4096', rest: '{"fileName":"ubuntu-26.04-amd64.vhdx"}' }
  ```
  */
 export function inspectPartsOf(stdout: string,): {
