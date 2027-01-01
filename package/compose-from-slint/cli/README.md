@@ -661,6 +661,13 @@ and a percent width in a preferred-height lookup resolves against the size the p
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
+A non-layout element with unplaced children merges their layout info into its own,
+as Slint does:
+its minimum and preferred size take the largest child values,
+its maximum and stretch take the smallest child values,
+and its written constraints merge first while a parent layout still overrides them as a cell.
+A layout element's own layout info is its cells' result,
+and its written constraints apply only when a parent layout reads it as a cell.
 
 Slint also allows a percentage `preferred-width` or `preferred-height`;
 the generator refuses it by property name and line because the layout support has only absolute preferred overrides.
