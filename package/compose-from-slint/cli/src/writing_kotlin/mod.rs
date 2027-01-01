@@ -363,6 +363,7 @@ pub fn write(
         current_scope: 0,
         in_composable: false,
         deferred_places: false,
+        layout_place_readers: std::collections::BTreeSet::new(),
         root_component: components.first().map(|component| {
             return Rc::as_ptr(component) as usize;
         }),

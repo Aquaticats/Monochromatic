@@ -96,6 +96,27 @@ class Img(
     }
 }
 
+// What: `private class SlintLayoutPlace(initialX, initialY)` holds the place one layout child last received.
+// Why: only an element whose x or y is read allocates this state and its Compose state, so an unread element
+// writes nothing and allocates no place state at all.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class SlintLayoutPlace {
+//   lastX: number; lastY: number; position: MutableState<{ x: number; y: number }>;
+//   constructor(x: number, y: number) { this.lastX = x; this.lastY = y; this.position = mutableStateOf({ x, y }); }
+// }
+// ```
+private class SlintLayoutPlace(
+    // The last x written to the state, so an unchanged place writes nothing.
+    var lastX: Float,
+    // The last y written to the state, so an unchanged place writes nothing.
+    var lastY: Float,
+) {
+    // The Compose state holding the place both x and y reads observe.
+    val position = mutableStateOf(LogicalPosition(lastX, lastY))
+}
+
 // What: `open class ItemState` holds the properties every Slint element has: place, size, visibility,
 // opacity, accessibility and the assigned Compose size.
 // Why: every element state extends it, so the drawing helpers read those properties uniformly.
@@ -234,6 +255,90 @@ open class ItemState : SlintLayoutInfoSource {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // What: `private var layoutPlace` holds the place state once a layout places this element, or null while none
+    // has.
+    // Why: one nullable reference costs an unread element no state allocation, and a read element gets one shared
+    // state for both coordinates.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let layoutPlace: SlintLayoutPlace | undefined = undefined;
+    // ```
+    private var layoutPlace: SlintLayoutPlace? = null
+    // What: `fun readPlace()` allocates the one place state for an element whose bindings read its x or y.
+    // Why: a getter that read a plain null field would not recompose when the layout first wrote a place,
+    // so a reader allocates its state before composition and an unread element allocates nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function readPlace(): void { if (!layoutPlace) layoutPlace = new SlintLayoutPlace(NaN, NaN); }
+    // ```
+    fun readPlace() {
+        if (layoutPlace == null) {
+            layoutPlace = SlintLayoutPlace(Float.NaN, Float.NaN)
+        }
+    }
+    // What: `val placedX` reads the x the layout gave this element, or its written x before a layout places it.
+    // Why: generated expressions reading `x` use this one read, so a layout child and a free element both read right.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get placedX(): number {
+    //   const place = layoutPlace; if (!place) return this.x.value;
+    //   const position = place.position.value; return Number.isNaN(position.x) ? this.x.value : position.x;
+    // }
+    // ```
+    val placedX: Float
+        get() {
+            val place = layoutPlace ?: return x.value
+            val position = place.position.value
+            return if (position.x.isNaN()) x.value else position.x
+        }
+    // What: `val placedY` reads the y the layout gave this element, or its written y before a layout places it.
+    // Why: generated expressions reading `y` use this one read, so a layout child and a free element both read right.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get placedY(): number {
+    //   const place = layoutPlace; if (!place) return this.y.value;
+    //   const position = place.position.value; return Number.isNaN(position.y) ? this.y.value : position.y;
+    // }
+    // ```
+    val placedY: Float
+        get() {
+            val place = layoutPlace ?: return y.value
+            val position = place.position.value
+            return if (position.y.isNaN()) y.value else position.y
+        }
+    // What: `fun placeFromLayout(newX, newY)` records the place a layout gave this element, writing only when the
+    // place changed.
+    // Why: a layout child's x and y read the layout's place, and a still layout writes no state again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function placeFromLayout(newX: number, newY: number): void {
+    //   const place = layoutPlace;
+    //   if (!place) { layoutPlace = new SlintLayoutPlace(newX, newY); return; }
+    //   if (place.lastX === newX && place.lastY === newY) return;
+    //   place.lastX = newX; place.lastY = newY; place.position.value = { x: newX, y: newY };
+    // }
+    // ```
+    fun placeFromLayout(newX: Float, newY: Float) {
+        // The first placement allocates the state one time for a reader element.
+        val existing = layoutPlace
+        if (existing == null) {
+            layoutPlace = SlintLayoutPlace(newX, newY)
+            return
+        }
+        // An unchanged place writes nothing, so a still layout invalidates no reader.
+        if (newX == existing.lastX && newY == existing.lastY) {
+            return
+        }
+        // Record both axes in one state write so x and y readers see the same place.
+        existing.lastX = newX
+        existing.lastY = newY
+        existing.position.value = LogicalPosition(newX, newY)
+    }
     // What: `val absoluteX` is this element's left edge in the window in logical pixels.
     // Why: Slint's `absolute-position.x` places a menu at a touch area's pointer in the window.
     val absoluteX = Prop(0f)

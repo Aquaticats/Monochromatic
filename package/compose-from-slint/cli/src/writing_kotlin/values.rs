@@ -247,6 +247,11 @@ impl Writer {
             ));
             return "0f".to_string();
         };
+        // A layout child's x and y read the place the layout gave it, or the written place when no layout placed it.
+        if name == "x" || name == "y" {
+            let read_field = if name == "x" { "placedX" } else { "placedY" };
+            return format!("{prefix}{read_field}");
+        }
         // Width and height are either an authored length or the size Compose assigned to the element.
         if name == "width" || name == "height" {
             let assigned = if name == "width" {
@@ -268,6 +273,49 @@ impl Writer {
             return format!("{prefix}{}.value", names::property_field(&name));
         }
         return format!("{prefix}{}.value", names::property_field(&name));
+    }
+
+    /// What:
+    /// `use_deferred_place(element)` says whether an element's place reads in Compose's layout phase.
+    /// Why:
+    /// a place binding that reads a layout child's x or y must not recompose the whole screen when the layout
+    /// writes that place;
+    /// an animated component already places every element this way.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// useDeferredPlace(element: ElementRc): boolean { return this.deferredPlaces || elementPlaceBindingsReadLayoutPlace(element); }
+    /// ```
+    pub(crate) fn use_deferred_place(
+        &self,
+        element: &i_slint_compiler::object_tree::ElementRc,
+    ) -> bool {
+        if self.deferred_places {
+            return true;
+        }
+        return super::element_sizes_and_addresses::element_place_bindings_read_layout_place(
+            element,
+        );
+    }
+
+    /// What:
+    /// `place_read(element)` says whether any binding in this component reads the element's `x` or `y`.
+    /// Why:
+    /// a layout cell updates an element's place only when some read can see it;
+    /// everyone else passes no callback.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// placeRead(element: ElementRc): boolean { return elementReadsLayoutPlace(element, this.layoutPlaceReaders); }
+    /// ```
+    pub(crate) fn place_read(
+        &self,
+        element: &i_slint_compiler::object_tree::ElementRc,
+    ) -> bool {
+        return super::element_sizes_and_addresses::element_reads_layout_place(
+            element,
+            &self.layout_place_readers,
+        );
     }
 
     /// What:
