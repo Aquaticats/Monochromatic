@@ -141,6 +141,33 @@ private const val CARD_WINDOW_MARGIN_DP: Float = 8f
 // ```
 private const val ROW_PADDING_DP: Float = 16f
 
+// What: `TEXT_SCALES` are the system text sizes the drawn menu words are checked at: 100, 130 and 200 percent.
+// Why: a listener can set any of them, and each must keep every word in the middle of its row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const TEXT_SCALES = [1, 1.3, 2];
+// ```
+private val TEXT_SCALES: List<Float> = listOf(1f, 1.3f, 2f)
+
+// What: `WORD_CENTRE_TOLERANCE_DP` is the one dp the words may stand from the middle of their row.
+// Why: text metrics round to whole pixels, while a word in the row middle is a visible fact.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const WORD_CENTRE_TOLERANCE_DP = 1;
+// ```
+private const val WORD_CENTRE_TOLERANCE_DP: Float = 1f
+
+// What: `WORD_INSIDE_TOLERANCE_DP` is the half dp a word may pass its row edge before it counts as outside.
+// Why: whole-pixel rounding of cells must not hide a word that leaves its row.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const WORD_INSIDE_TOLERANCE_DP = 0.5;
+// ```
+private const val WORD_INSIDE_TOLERANCE_DP: Float = 0.5f
+
 // What: `class DrawnBounds` holds one drawn node's bounds in logical pixels.
 // Why: the test compares row, label, shortcut and card edges in dp rather than device pixels.
 //
@@ -268,6 +295,92 @@ class GeneratedMenuCardChildrenTest {
             "row $rowIndex shortcut right ${shortcut.right} was not at row end $expectedRight",
             kotlin.math.abs(shortcut.right - expectedRight) < 1.5f,
         )
+    }
+
+    // What: `assertWordsStandInTheirRows(scaleLabel)` checks every label, value and shortcut lies inside its row
+    // and stands at the row's middle, or in the middle of the wrapped text group when a shortcut is under its label.
+    // Why: a listener reads every word inside its own entry, and an upper or lower cell box of the wrong height
+    // pushes the word off the row middle or out of the row altogether.
+    private fun assertWordsStandInTheirRows(scaleLabel: String) {
+        for (rowIndex in 0 until 3) {
+            // The drawn row whose middle and edges all its words must respect.
+            val row = tagBounds("row-card", rowIndex)
+            // The words in this row, each with its tag name for the failure message.
+            val words = ArrayList<Pair<String, DrawnBounds>>()
+            words.add("label" to tagBounds("row-label", rowIndex))
+            if (rowIndex == 2) {
+                words.add("value" to tagBounds("row-value", 0))
+            }
+            if (rowIndex < 2) {
+                words.add("shortcut" to tagBounds("row-shortcut", rowIndex))
+            }
+            for ((name, word) in words) {
+                assertTrue(
+                    "$scaleLabel row $rowIndex $name top ${word.top} or bottom ${word.bottom} left row " +
+                        "[${row.top}, ${row.bottom}]",
+                    word.top >= row.top - WORD_INSIDE_TOLERANCE_DP && word.bottom <= row.bottom + WORD_INSIDE_TOLERANCE_DP,
+                )
+                assertTrue(
+                    "$scaleLabel row $rowIndex $name left ${word.left} or right ${word.right} left row " +
+                        "[${row.left}, ${row.right}]",
+                    word.left >= row.left - WORD_INSIDE_TOLERANCE_DP && word.right <= row.right + WORD_INSIDE_TOLERANCE_DP,
+                )
+            }
+            // The vertical middle of every word's drawn box.
+            val centers = words.map { pair -> (pair.second.top + pair.second.bottom) / 2f }
+            // The vertical middle of the action row.
+            val rowMiddle = (row.top + row.bottom) / 2f
+            // The words share one line when all their vertical middles agree.
+            val oneLine = centers.all { center -> kotlin.math.abs(center - centers.first()) <= WORD_CENTRE_TOLERANCE_DP }
+            if (oneLine) {
+                for ((index, pair) in words.withIndex()) {
+                    assertTrue(
+                        "$scaleLabel row $rowIndex ${pair.first} centre ${centers[index]} was not within one dp of " +
+                            "row middle $rowMiddle",
+                        kotlin.math.abs(centers[index] - rowMiddle) <= WORD_CENTRE_TOLERANCE_DP,
+                    )
+                }
+            } else {
+                // A wrapped shortcut puts the label and shortcut on two lines; their whole block stays centred.
+                val top = words.minOf { pair -> pair.second.top }
+                val bottom = words.maxOf { pair -> pair.second.bottom }
+                assertTrue(
+                    "$scaleLabel row $rowIndex wrapped words span [$top, $bottom] were not centred in row " +
+                        "[${row.top}, ${row.bottom}]",
+                    kotlin.math.abs((top + bottom) / 2f - rowMiddle) <= WORD_CENTRE_TOLERANCE_DP,
+                )
+            }
+        }
+    }
+
+    // What: `wordsStandInTheirRowsAtEveryTextSize` draws the card at 100, 130 and 200 percent text and checks
+    // every label, value and shortcut stands inside its row at the row's middle.
+    // Why: the same row must keep its words centred as the system text size changes.
+    @Test
+    fun wordsStandInTheirRowsAtEveryTextSize() {
+        // The generated state whose rows are measured at each text size.
+        val screenState = MenuCardChildrenState()
+        // The text scale the density carries, starting at 100 percent.
+        val fontScale = mutableStateOf(1f)
+        // Draw the generated window at the current text scale.
+        composeTestRule.setContent {
+            val inherited = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(inherited.density, fontScale.value),
+            ) {
+                MaterialTheme {
+                    Box(Modifier.requiredSize(411.dp, 891.dp)) {
+                        MenuCardChildren(screenState)
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        for (scale in TEXT_SCALES) {
+            composeTestRule.runOnIdle { fontScale.value = scale }
+            composeTestRule.waitForIdle()
+            assertWordsStandInTheirRows("${scale}x")
+        }
     }
 
     // What: `cardGrowsToItsRowOnOneLine` draws the card at 100 percent and checks width, height, rows and click.
