@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -242,11 +243,11 @@ class DeckCompareShotsTest {
         val root = composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
         fun walk(node: SemanticsNode, depth: Int) {
             val config = node.config
-            val text = config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString("") { it.text }
-            val description = config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }.joinToString(" ")
-            val role = config.getOrElse(SemanticsProperties.Role) { null }?.toString().orEmpty()
-            val selected = config.getOrElse(SemanticsProperties.Selected) { null }?.toString().orEmpty()
-            val tag = config.getOrElse(SemanticsProperties.TestTag) { "" }
+            val text = config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty()
+            val description = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
+            val role = config.getOrNull(SemanticsProperties.Role)?.toString().orEmpty()
+            val selected = config.getOrNull(SemanticsProperties.Selected)?.toString().orEmpty()
+            val tag = config.getOrNull(SemanticsProperties.TestTag).orEmpty()
             if (text.isNotEmpty() || description.isNotEmpty() || tag.isNotEmpty()) {
                 val b = node.boundsInRoot
                 measurements.add(
