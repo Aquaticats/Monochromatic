@@ -47,6 +47,10 @@ export component TransportButton inherits Rectangle {
 
     // The target is a least 48 by 48 px, never a typed height, and the controls row does not stretch it.
     horizontal-stretch: 0;
+    // The circle sets the preferred width; the least 48 px target raises it.
+    preferred-width: root.circle;
+    // The circle sets the preferred height; the least 48 px target raises it.
+    preferred-height: root.circle;
     min-width: root.target;
     min-height: root.target;
     // The centering row fills the target's width so the circle is centered without a typed place.

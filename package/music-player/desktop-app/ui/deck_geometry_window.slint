@@ -23,6 +23,9 @@ export component DeckGeometryWindow inherits Window {
 
     // The deck under test, at the window's whole width.
     deck := TransportDeck {
+        // The deck starts at the window's top edge, so the fixture's fold band and
+        // the deck's own window top are the same coordinates.
+        y: 0px;
         width: root.width;
         folder: root.playing-folder;
         title: root.playing-title;

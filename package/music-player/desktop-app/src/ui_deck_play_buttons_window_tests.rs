@@ -376,6 +376,11 @@ fn no_play_button_overlaps_another_control() {
             }
             for first in 0..all.len() {
                 for second in first + 1..all.len() {
+                    // Mode segments share one 1 px hairline by design (D135, D136); only the play buttons may not
+                    // overlap another control.
+                    if first >= buttons.len() && second >= buttons.len() {
+                        continue;
+                    }
                     assert!(
                         !boxes_overlap(all[first], all[second]),
                         "at {width} px and {scale} scale controls {first} at {:?} and {second} at {:?} overlap",
