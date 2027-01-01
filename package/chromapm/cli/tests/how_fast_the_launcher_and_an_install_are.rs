@@ -246,7 +246,8 @@ const MOST_CONTROL_SPREAD: f64 = 2.0;
 /// 3.011 with a one-row lock (0.48 ms against 0.16 ms)
 /// and 3.310 with a lock as large as a checkout's (0.58 ms against 0.18 ms),
 /// with the control against itself at most 1.033.
-/// 6.0 lies well above both and still fails when the launcher sleeps 50 ms.
+/// A machine of GitHub's gave 2.931 that day (1.48 ms against 0.51 ms).
+/// 6.0 lies well above them and still fails when the launcher sleeps 50 ms.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -259,7 +260,8 @@ const MOST_TIMES_THROUGH_A_LAUNCHER: f64 = 6.0;
 /// Measured on rented 4-processor machines on 2026-12-31 over 73 in-sync rows:
 /// 52.782 (21.87 ms against 0.41 ms) and 46.409 (22.39 ms against 0.48 ms),
 /// with the control against itself at most 1.038.
-/// 100.0 lies about twice above both.
+/// A machine of GitHub's gave 15.089 that day (13.09 ms against 0.87 ms).
+/// 100.0 lies about twice above the largest.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

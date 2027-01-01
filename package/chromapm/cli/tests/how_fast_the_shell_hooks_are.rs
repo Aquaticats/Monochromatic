@@ -147,6 +147,12 @@ const ROUNDS: usize = 5;
 /// 273.154 ms control,
 /// 274.176 ms hook,
 /// 10.2 us more per prompt.
+/// On a machine of GitHub's that day,
+/// which has all four shells,
+/// the same control gave bash 2.66,
+/// zsh 2.16,
+/// fish 1.00
+/// and pwsh 1.01 times.
 /// 8 leaves room for a loaded machine while catching a hook that starts a program.
 ///
 /// In TS you'd write (pseudocode):
