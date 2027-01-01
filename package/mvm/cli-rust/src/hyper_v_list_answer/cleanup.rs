@@ -36,19 +36,28 @@ use std::collections::HashMap;
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
-/// Import the PowerShell quoting helper.
+/// Import the PowerShell quoting helper and the shared host files.
 /// What:
-///     `power_shell_quote` doubles single quotes inside outer quotes.
-///     Its sibling is today's `powerShellSingleQuoted`.
+///     `power_shell_quote` doubles single quotes inside outer quotes,
+///     `remove_host_file` removes a file when it stands,
+///     `note_file_path` names one attempt's note file,
+///     and `remove_deadline_task_script` unregisters its deadline task.
+///     Their sibling is today's `powerShellSingleQuoted`,
+/// `removeHostFile` and `hostNotePath`.
 /// Why:
-///     Folder and machine identifiers are embedded in the clean-up scripts.
+///     Folder and machine identifiers are embedded in the clean-up scripts,
+///     and the ended note and task are removed at the same paths the destroy uses.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
 /// ```
-use super::host_files::{
+use crate::hyper_v_host_files_and_notes::{
+    HostNote,
+    NoteState,
+    note_file_path,
     power_shell_quote,
+    remove_deadline_task_script,
     remove_host_file,
 };
 
@@ -71,22 +80,6 @@ use crate::ssh_to_a_host::{
     run_on_host_power_shell,
 };
 
-/// Import the note type and its state.
-/// What:
-///     `HostNote` holds the folder and machine identifier,
-/// and `NoteState` tells ready from making.
-///     Their sibling is today's `HostNote`.
-/// Why:
-///     Clean-up names the machine identifier only for a ready note.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { HostNote } from './host-note-json.ts';
-/// ```
-use super::note_json::{
-    HostNote,
-    NoteState,
-};
 /// Import the state answer type and state lookup.
 /// What:
 ///     `StateAnswer` holds one attempt's state.
@@ -185,24 +178,6 @@ fn end_maker_process_script(
         String::from("Write-Output 'MAKER_GONE'"),
     ]
     .join("\n");
-}
-
-/// PowerShell that removes one machine's deadline task.
-/// What:
-///     `fn remove_deadline_task_script(machine_id: &str) -> String` unregisters `mvm-deadline-<id>` quietly.
-///     Its sibling is today's `removeDeadlineTaskScript`.
-/// Why:
-///     Ending a machine takes its scheduled deadline task along.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const removeDeadlineTaskScript = ({ machineId }) => `Unregister-ScheduledTask -TaskName 'mvm-deadline-${machineId}' ...`;
-/// ```
-fn remove_deadline_task_script(machine_id: &str) -> String {
-    let task_name: String = power_shell_quote(format!("mvm-deadline-{machine_id}").as_str());
-    return format!(
-        "Unregister-ScheduledTask -TaskName {task_name} -Confirm:$false -ErrorAction SilentlyContinue | Out-Null"
-    );
 }
 
 /// PowerShell that ends what a cut-off create left and removes its folder.
@@ -410,7 +385,7 @@ pub(super) fn clear_gone_notes(
         if !gone {
             continue;
         }
-        let path: String = note_path_for_remove(note.attempt.as_str());
+        let path: String = note_file_path(note.attempt.as_str());
         remove_host_file(host, alias, path.as_str())?;
         removed.push(note.attempt.clone());
     }
@@ -421,21 +396,4 @@ pub(super) fn clear_gone_notes(
         }
     }
     return Ok(kept);
-}
-
-/// Path of one note file to remove after clean-up proved its machine gone.
-/// What:
-///     `fn note_path_for_remove(attempt: &str) -> String` joins the attempt's file onto today's notes folder.
-///     Its sibling is today's `hostNotePath`.
-/// Why:
-///     Only the ended attempt's own file is removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// hostNotePath({ attempt, os: 'windows' });
-/// ```
-fn note_path_for_remove(attempt: &str) -> String {
-    let root: String = super::host_files::host_root_folder();
-    let folder: String = super::host_files::notes_folder_path(root.as_str());
-    return super::host_files::note_path(folder.as_str(), attempt);
 }

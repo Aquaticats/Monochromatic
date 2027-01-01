@@ -198,6 +198,23 @@ pub(super) fn note_path(
     return host_folder_child_path(format!("{attempt}.json").as_str(), folder);
 }
 
+/// Path of one attempt's note file under today's notes folder.
+/// What:
+///     `pub(crate) fn note_file_path(attempt: &str) -> String` joins the attempt's file onto the notes folder under the host root.
+///     Its sibling is today's `hostNotePath` with `os: 'windows'`.
+/// Why:
+///     An ended machine's note is removed at this path by both the listing clean-up and the destroy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// hostNotePath({ attempt, os: 'windows' });
+/// ```
+pub(crate) fn note_file_path(attempt: &str) -> String {
+    let root: String = host_root_folder();
+    let folder: String = notes_folder_path(root.as_str());
+    return note_path(folder.as_str(), attempt);
+}
+
 /// Quote text as one PowerShell single-quoted string.
 /// What:
 ///     `pub(super) fn power_shell_quote(text: &str) -> String` doubles each single quote inside outer quotes.
@@ -209,7 +226,7 @@ pub(super) fn note_path(
 /// ```ts
 /// const powerShellQuote = (text) => `'${text.replaceAll("'", "''")}'`;
 /// ```
-pub(super) fn power_shell_quote(text: &str) -> String {
+pub(crate) fn power_shell_quote(text: &str) -> String {
     let doubled: String = text.replace('\'', "''");
     return format!("'{doubled}'");
 }
@@ -340,7 +357,7 @@ pub(super) fn create_host_file_exclusively(
 /// ```ts
 /// async function removeHostFile({ alias, os, path }) { ... }
 /// ```
-pub(super) fn remove_host_file(
+pub(crate) fn remove_host_file(
     host: &mut HostSsh,
     alias: &str,
     path: &str,

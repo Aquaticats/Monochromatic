@@ -14,12 +14,6 @@
 
 /// Declare the ended-machine clean-up.
 mod cleanup;
-/// Declare the host file paths and PowerShell helpers.
-mod host_files;
-/// Declare the note JSON checks and warnings.
-mod note_json;
-/// Declare the note read and legacy move.
-mod notes;
 /// Declare the machine state question and parser.
 mod states;
 
@@ -124,18 +118,6 @@ use crate::ssh_to_a_host::{
     socket_folder,
 };
 
-/// Import the ended-machine clean-up.
-/// What:
-///     `clear_gone_notes` cleans ended ready notes and removes the notes whose clean-up proved gone.
-///     Its sibling is today's `clearGoneNotes`.
-/// Why:
-///     The listing prints only notes that stay after clean-up.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { clearGoneNotes } from './backend/hosts/host-list.ts';
-/// ```
-use cleanup::clear_gone_notes;
 /// Import the note read and state question.
 /// What:
 ///     `read_host_notes`,
@@ -148,7 +130,23 @@ use cleanup::clear_gone_notes;
 /// ```ts
 /// import { readHostNotes } from './backend/hosts/host-note.ts';
 /// ```
-use notes::read_host_notes;
+use crate::hyper_v_host_files_and_notes::{
+    HYPER_V_PROVIDER,
+    NoteState,
+    read_host_notes,
+};
+/// Import the ended-machine clean-up.
+/// What:
+///     `clear_gone_notes` cleans ended ready notes and removes the notes whose clean-up proved gone.
+///     Its sibling is today's `clearGoneNotes`.
+/// Why:
+///     The listing prints only notes that stay after clean-up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { clearGoneNotes } from './backend/hosts/host-list.ts';
+/// ```
+use cleanup::clear_gone_notes;
 /// Import the state question and its answer type.
 /// What:
 ///     `ask_machine_states` asks one host for every noted machine's state and `StateAnswer` holds one answer.
@@ -164,15 +162,6 @@ use states::{
     StateAnswer,
     ask_machine_states,
 };
-
-/// Provider word this listing's sweep belongs to,
-/// the backend kind word `hyper-v` in `package/mvm/cli/src/backend/background-sweeps-for-a-command.ts:117`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const HYPER_V_PROVIDER = 'hyper-v';
-/// ```
-const HYPER_V_PROVIDER: &str = "hyper-v";
 
 /// Read the last `--host` value before the `--` boundary.
 /// What:
@@ -273,7 +262,7 @@ fn list_machines_on_host(
     }
     let mut machines: Vec<Machine> = Vec::with_capacity(kept.len());
     for note in kept.iter() {
-        let fallback: &str = if note.state == note_json::NoteState::Ready {
+        let fallback: &str = if note.state == NoteState::Ready {
             "recorded"
         } else {
             "making"

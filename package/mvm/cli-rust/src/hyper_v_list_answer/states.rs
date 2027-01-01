@@ -41,12 +41,14 @@ use crate::ssh_to_a_host::{
     run_on_host_power_shell,
 };
 
-/// Import the note type and its states.
+/// Import the note type,
+/// its states and the PowerShell quoting helper.
 /// What:
 ///     `HostNote` holds the attempt,
 /// folder and machine identifier,
-/// and `NoteState` tells ready from making.
-///     Their sibling is today's `HostNote`.
+///     `NoteState` tells ready from making,
+///     and `power_shell_quote` doubles single quotes inside outer quotes.
+///     Their sibling is today's `HostNote` and `powerShellSingleQuoted`.
 /// Why:
 ///     Ready notes are asked by identifier and making notes by folder.
 ///
@@ -54,23 +56,11 @@ use crate::ssh_to_a_host::{
 /// ```ts
 /// import type { HostNote } from './host-note-json.ts';
 /// ```
-use super::note_json::{
+use crate::hyper_v_host_files_and_notes::{
     HostNote,
     NoteState,
+    power_shell_quote,
 };
-
-/// Import the PowerShell string quoting helper.
-/// What:
-///     `power_shell_quote` doubles single quotes inside outer quotes.
-///     Its sibling is today's `powerShellSingleQuoted`.
-/// Why:
-///     Attempt identifiers and machine identifiers are embedded in the script.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
-/// ```
-use super::host_files::power_shell_quote;
 
 /// One machine's state answer matched to its note's attempt.
 /// What:

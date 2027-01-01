@@ -495,6 +495,35 @@ mod ssh_to_a_host;
 mod hyper_v_list_answer;
 
 /// What:
+///     Holds what Hyper-V commands share with a Windows host:
+///     its files,
+///     PowerShell quoting,
+///     notes and deadline task script.
+/// Why:
+///     The Hyper-V listing and destroy both read notes and quote PowerShell the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readHostNotes } from './backend/hosts/host-note.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_host_files_and_notes;
+
+/// What:
+///     Answers `mvm --backend hyper-v destroy <name>` from notes read over SSH
+///     and today's destroy script.
+/// Why:
+///     One named Hyper-V machine ends without starting Node,
+///     and every other case is handed over before a changing command goes out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyHyperVMachine } from './backend/hyper-v/destroy.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_destroy_answer;
+
+/// What:
 ///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.
 /// Why:
 ///     One named libvirt machine is removed without starting Node,

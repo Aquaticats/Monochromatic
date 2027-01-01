@@ -263,6 +263,18 @@ use crate::libvirt_list_answer::answer as libvirt_list_answer;
 /// ```
 use crate::libvirt_exec_answer::answer as libvirt_exec_answer;
 
+/// Import the Hyper-V destroy answer.
+/// What:
+///     `answer` answers `mvm --backend hyper-v destroy <name>` from notes read over SSH and today's host script.
+///     Its sibling is the TypeScript destroy that stays for every case this program hands over.
+/// Why:
+///     The command ends one named machine without Node while the note and host script are the plain cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { destroyHyperVMachine } from './backend/hyper-v/destroy.ts';
+/// ```
+use crate::hyper_v_destroy_answer::answer as hyper_v_destroy_answer;
 /// Import the Hyper-V list answer.
 /// What:
 ///     `answer` answers `mvm --backend hyper-v list` from the notes and states read over SSH.
@@ -624,6 +636,8 @@ fn command_answer_of(
             podman_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "hyper-v" {
+            hyper_v_destroy_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

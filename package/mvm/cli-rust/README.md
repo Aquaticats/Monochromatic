@@ -289,6 +289,31 @@ several hosts offer the backend,
 an SSH setting is malformed,
 or the socket folder is unusable.
 
+### `hyper-v destroy`
+
+`--backend hyper-v destroy <name>` and its hidden `rm` alias are answered here for one named machine:
+the hosts file's entries for the backend are read,
+every offering host's notes are read over the kept SSH connection as the listing reads them,
+a note matches only its exact name,
+and the machine is ended only when every matched note says its backend is `hyper-v` and its computer is this computer's mark,
+by today's destroy script over the host's standard input with its two-minute deadline,
+which stops and removes machines by the note's identifier and attempt folder and unregisters the deadline task,
+and the note is removed only after the script prints `GONE`,
+with today's info line,
+failure sentences,
+exit status and the same calls in the same order as today's program.
+Today's destroy ignores `--host`,
+so this program asks every offering host like it.
+
+Before any host is asked the call is handed over whole for `--all`,
+`--verbose`,
+`--by id`,
+another logger level or destination,
+a malformed SSH setting,
+unusable socket folder or a hosts file damaged in a way this reader does not word.
+When a matched note names another backend or another computer,
+the call is handed over before any command that changes anything goes out.
+
 ### `gcloud list`
 
 `--backend gcloud list` and its `ls` alias are answered here from Compute Engine's HTTPS API,

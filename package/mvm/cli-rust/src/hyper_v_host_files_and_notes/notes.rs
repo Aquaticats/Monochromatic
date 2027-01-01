@@ -291,7 +291,7 @@ fn warn_legacy_damage(
 /// ```ts
 /// async function readHostNotes({ alias, os }) { ... }
 /// ```
-pub(super) fn read_host_notes(
+pub(crate) fn read_host_notes(
     host: &mut HostSsh,
     alias: &str,
 ) -> Result<Vec<HostNote>, String> {
