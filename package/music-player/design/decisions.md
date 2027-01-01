@@ -7908,6 +7908,9 @@ and the status in regular weight.
 The words stand 12 px beside the circle and their lines on each other,
 as in every row of Settings in both apps;
 the desktop's page alone had 16 and 4.
+The Android app shows it since 2027-01-01T07:51:31-05:00 (`e05c5006ac1`),
+the first of its screens that is written from the desktop's file;
+the hand-written page is gone.
 So on Windows and macOS that row changes a little.
 Android changes in two places nobody is likely to notice:
 the title stands 2 dp further right,
