@@ -87,6 +87,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -1507,6 +1508,7 @@ fun SlintTextInput(
             backgroundColor = selectionBackground,
         ),
     ) {
+        key(density.fontScale) {
         if (state.inputType == InputType.Password) {
             BasicSecureTextField(
                 state = fieldState,
@@ -1541,6 +1543,7 @@ fun SlintTextInput(
                 outputTransformation = outputTransformation,
                 decorator = decorator,
             )
+        }
         }
     }
 }
