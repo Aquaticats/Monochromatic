@@ -839,6 +839,61 @@ When Google has no machine for one of the parts later on,
 the run is red and says so.
 A release asks for machines that Google does not take back (`rental: on-demand`).
 
+### A rented machine ends with the job that rented it
+
+**Written by Claude** on 2027-01-01.
+The owner has not accepted or rejected it.
+
+Two runs for a branch were cancelled that day,
+and six machines of 32 processors stood idle behind them for more than an hour and a half,
+until another session saw them.
+Google would have kept each for a day.
+They held 192 of the 512 processors,
+and at twice the spot price of 16 processors,
+$0.15 an hour each,
+the day would have cost $22.
+
+`mvm` gives its machine back when it is interrupted,
+but it never heard of the cancel.
+GitHub interrupts only the shell a step runs in,
+and ten seconds later it kills that shell with all it started
+([step 4 of a cancellation][cancel-steps]):
+the log of job 164637530197 names three `node` and one `ssh` under "Terminate orphan process".
+
+So a job that signs in at Google ends its machines in two ways:
+
+- Its last step ends every machine made under the one name the job gives them,
+  unless the job is green,
+  because a green one has given them back.
+- `MVM_GCLOUD_ONE_COMMAND_DELETE_AFTER` is the time limit of the job itself.
+  Google ends the machine then,
+  also when the GitHub machine dies and no step runs any more.
+  Left out,
+  `mvm` asks for a day.
+
+`rented-machines-end-with-their-job.unit.test.ts` holds every job that runs `ci-google-sign-in.ts` to both.
+
+Tried the same day:
+run 53188617281 was cancelled while its machine worked,
+74 seconds later the machine was gone,
+and `mvm` listed none of that run.
+
+The ZFS worktree tests have a program of their own for that step,
+`ci-zfs-suite-ends-its-machines.ts`:
+their guests are made with `mvm create`,
+and `mvm destroy --by run-name` ends only what `mvm run-commit` made.
+Run 53189163048 was cancelled with 16 guests,
+and none was left when the run had ended,
+2 minutes and 53 seconds later.
+
+A cancelled job has five minutes for such a step.
+
+[cancel-steps]: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation#:~:text=For%20steps%20that%20need%20to%20be%20canceled
+
+Handing the interrupt on from the shell (`exec node …`) was not chosen:
+ten seconds are less than Google takes to end a machine,
+which was between 33 and 53 seconds for these six.
+
 ## Kept open: GitHub self-hosted runners for ubuntu x86
 
 If the repo ever deliberately wants heavy per-push jobs

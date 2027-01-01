@@ -437,6 +437,7 @@ version = "0.1.0"
 dependencies = [
  "base64",
  "clap",
+ "getrandom 0.4.4",
  "hmac",
  "jiff",
  "libc",
@@ -444,6 +445,7 @@ dependencies = [
  "monochromatic-javascript-text",
  "monochromatic-jsonc-edit",
  "monochromatic-machine-traces-in-text",
+ "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
  "percent-encoding",
@@ -469,6 +471,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-quoting-a-word-for-every-shell"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-speed-comparison-in-turns"

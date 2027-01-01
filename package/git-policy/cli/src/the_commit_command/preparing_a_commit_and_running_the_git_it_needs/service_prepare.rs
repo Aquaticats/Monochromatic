@@ -36,7 +36,7 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::TransactionMode;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_conclusion::events_with_changed_summary;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_selection::{IndexSelection, prepare_interactive_selection};
-use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::{list_changed_index_paths, list_unmerged_index_paths, write_private_tree};
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::{list_changed_index_paths, write_private_tree};
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::the_private_index_or_refuse;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_named_worktree_entries::StagedNamedFiles;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_prepare_part_durations::PreparePartClock;
@@ -53,7 +53,6 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 };
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_prepare_own_git_steps::{
     base_tree_of,
-    stage_the_unmerged_files,
 };
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::ReadyShape;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::service_prepare_ready_shapes::Prepared;
@@ -234,9 +233,8 @@ pub(crate) fn prepare<F: RepositoryFacts>(
     //  (2026-11-03), so the working copy of each unmerged file is staged in the commit's private index, exactly as `git add` stages
     //  it, and the commit that follows is the one Git would have built for a resolved merge. The files are named in the warning.
     part.next("unmergedFiles");
-    let unmerged_files: Vec<Vec<u8>> =
-        list_unmerged_index_paths(context, cwd, setup.indexes.commit_index.as_path())?;
-    stage_the_unmerged_files(context, cwd, &setup.indexes, unmerged_files.as_slice())?;
+    let (unmerged_files, left_out_deletions): (Vec<Vec<u8>>, Vec<Vec<u8>>) =
+        setup.stage_unmerged_and_note_deletions(context, cwd)?;
     part.next("changedPaths");
     // A test removes the private index here, between the staging's own question and the change list below.
     reach_service_phase(Phase::ServiceChangedPathsRead)?;
@@ -277,6 +275,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
             setup.scratch,
         );
         empty_ready.named_paths = named_paths;
+        empty_ready.left_out_deletions = left_out_deletions;
         return Ok(Prepared::Ready(empty_ready));
     }
     part.next("policies");
@@ -407,6 +406,7 @@ pub(crate) fn prepare<F: RepositoryFacts>(
         }
     }
     ready.committed_conflicted.extend(unmerged_files);
+    ready.left_out_deletions = left_out_deletions;
     ready.leaves_open = leaves_open;
     return Ok(Prepared::Ready(ready));
 }

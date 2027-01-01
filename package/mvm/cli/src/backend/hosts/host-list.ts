@@ -87,6 +87,7 @@ async function clearGoneNotes({
       alias: entry.alias,
       note,
       os,
+      tidy: true,
     },);
     if (!outcome.gone)
       continue;

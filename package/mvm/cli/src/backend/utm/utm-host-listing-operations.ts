@@ -208,6 +208,7 @@ async function listOneMac({
       alias,
       note,
       os: 'macos',
+      tidy: true,
     },);
     if (outcome.gone) {
       // oxlint-disable-next-line no-await-in-loop -- one note removed at a time
