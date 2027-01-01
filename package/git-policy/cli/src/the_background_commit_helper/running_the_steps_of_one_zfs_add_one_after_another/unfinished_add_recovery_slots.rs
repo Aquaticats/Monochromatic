@@ -6,6 +6,8 @@
 //!  The recovery scan needs each slot and record before it takes a claim,
 //!  and a command started inside a copied slot resolves to its real repository
 //!  rather than to the copied administration.
+//!  An ordinary command asks only about the slots it stands in or names,
+//!  so it reads neither a folder listing nor another worktree's record.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -239,12 +241,18 @@ pub(super) fn the_slot_stood_in<'a>(
 ///  and `stood_in` is a list this function adds their records to,
 ///  whatever their phase,
 ///  so no caller reads a record twice.
+///  `named_slots` names the only slots a command asks about,
+///  and nothing when it asks about every slot in the folder:
+///  a named slot's record is opened at its own name,
+///  so an ordinary command costs neither a listing of the folder
+///  nor a read of another worktree's record.
 ///  A record whose binding cannot be read is left for `doctor`,
 ///  because nothing here can prove which object a damaged record names.
 pub(super) fn meetings_for(
     common_dirs: &[PathBuf],
     targeted: &[(PathBuf, PathBuf)],
     stood_in: &mut Vec<(PathBuf, String, BindingRecord)>,
+    named_slots: Option<&[String]>,
 ) -> Result<Vec<(PathBuf, String, BindingRecord)>, String> {
     let mut found: Vec<(PathBuf, String, BindingRecord)> = Vec::new();
     for common in common_dirs {
@@ -252,7 +260,11 @@ pub(super) fn meetings_for(
         if !home_path.is_dir() {
             continue;
         }
-        for slot in slots_in(home_path.as_path())? {
+        let slots: Vec<String> = match named_slots {
+            Some(named) => named.to_vec(),
+            None => slots_in(home_path.as_path())?,
+        };
+        for slot in slots {
             let record: BindingRecord = match read_binding(home_path.as_path(), slot.as_str()) {
                 Ok(record) => record,
                 Err(RecordRefusalAtTheFile::Missing) => continue,
@@ -287,6 +299,9 @@ pub(super) fn add_the_kept_set_aside_lines(
     targeted: &[(PathBuf, PathBuf)],
 ) {
     let stood_slots: Vec<String> = slot_names_this_command_hears(targeted, directory);
+    if !a_worktree_command && stood_slots.is_empty() {
+        return;
+    }
     lines.extend(
         crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::set_aside_clone_report::the_lines_of_kept_set_aside_clones_heard_of(
             directory,

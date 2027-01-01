@@ -1,6 +1,5 @@
 //! What:
-//!  One draw of a finished shadow,
-//!  with the trees nothing renewed swept beside it.
+//!  One draw of a finished shadow.
 //! Why:
 //!   The service's stock calls this draw;
 //!  `service_shadow_draw.rs` keeps the stock and the start that calls it.
@@ -13,10 +12,7 @@
 /// What a creation is made from.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_create_template::ShadowTemplate;
 /// The finished shadows the service draws out of the pool ahead of the commits that ask for one.
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::{
-    draw,
-    sweep_drawn,
-};
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_drawn::draw;
 /// Where the pool holds what a draw moves out of it.
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool::{
     members,
@@ -31,7 +27,6 @@ use std::path::{
     Path,
     PathBuf,
 };
-use std::time::SystemTime;
 
 /// What:
 ///  The stock one draw hands its finished tree to.
@@ -53,15 +48,12 @@ pub(super) trait DrawnTreeStock {
 
 /// What:
 ///  One draw,
-/// from the facts of the repository the request names,
-/// with the trees nothing renewed swept beside it.
+/// from the facts of the repository the request names.
 /// Why:
 ///   The facts are read here rather than in the request,
 ///  because a request carries what a landing needs and not what a creation does;
 ///  a fact this derivation gets wrong makes a tree the commit refuses and hands back,
 ///  never a wrong commit.
-///  The sweep runs here because a draft of a tree is the service's own work,
-///  and an idle repository whose trees nobody collected is exactly what it is for.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -75,7 +67,6 @@ pub(super) fn draw_one(
     stock: &impl DrawnTreeStock,
 ) -> Result<(), GitFailure> {
     let template: ShadowTemplate = crate::the_background_commit_helper::what_the_commit_service_keeps_while_it_lands_and_what_it_leaves_when_it_ends::service_shadow_pool_fill::template_of(context, common_dir, git_dir, repository)?;
-    let _swept: Vec<PathBuf> = sweep_drawn(common_dir, SystemTime::now());
     // A pool with no member yet is the fill's work, and this thread does that work too: a draw that found the pool empty
     //  at the moment the landing started its fill drew nothing, which is every commit after the first on a repository
     //  whose commits each take the one member the pool holds.

@@ -4,6 +4,11 @@
 //!  GitHub's Rust lint job runs each crate's `format.rust.check` and `lint.clippy` targets,
 //!  and a try that checks only the wrapper misses findings in the library and test packages it touches.
 
+/// Import the Git questions a `BUILD` file of the named commit is read through.
+use crate::rented_commit_git_query::{
+    GitQueries,
+    GitQueryOutcome,
+};
 /// Import the sorted maps and sets of target names and commands.
 ///
 /// In TS you'd write (pseudocode):
@@ -14,17 +19,6 @@ use std::collections::{
     BTreeMap,
     BTreeSet,
 };
-/// Import the borrowed path of one package folder.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import { join } from 'node:path';
-/// ```
-use std::path::{
-    Path,
-    PathBuf,
-};
-
 /// The wrapper package folder a try always checks itself.
 pub const WRAPPER_PACKAGE: &str = "package/git-policy/cli";
 /// The file one package declares its Pants targets in.
@@ -74,15 +68,22 @@ struct BuildTarget {
 /// ```ts
 /// function packageChecksOf(root: string, packages: string[]): PackageCheck[] | Error
 /// ```
-pub fn package_checks_of(
+pub fn package_checks_of<G: GitQueries + ?Sized>(
+    git: &G,
     worktree_root: &str,
+    commit: &str,
     packages: &[String],
 ) -> Result<Vec<PackageCheck>, String> {
     // What: the check plans in the order asked.
     // Why:  the guest script runs them in one stable order.
     let mut checks: Vec<PackageCheck> = Vec::new();
     for package in packages {
-        checks.push(package_check_of(worktree_root, package.as_str())?);
+        checks.push(package_check_of(
+            git,
+            worktree_root,
+            commit,
+            package.as_str(),
+        )?);
     }
     // In TS: `return checks;`
     return Ok(checks);
@@ -94,24 +95,23 @@ pub fn package_checks_of(
 /// ```ts
 /// function packageCheckOf(root: string, package: string): PackageCheck | Error
 /// ```
-fn package_check_of(
+fn package_check_of<G: GitQueries + ?Sized>(
+    git: &G,
     worktree_root: &str,
+    commit: &str,
     package: &str,
 ) -> Result<PackageCheck, String> {
-    // What: the package's `BUILD` file.
-    // Why:  its `lint.clippy` and `lint.types` targets name the Clippy commands.
-    let build_path: PathBuf = Path::new(worktree_root).join(package).join(BUILD_FILE);
-    // What: the file's text.
-    // Why:  the target reader reads its targets without starting Pants.
-    let text: String = match std::fs::read_to_string(build_path.as_path()) {
-        Ok(text) => text,
-        Err(error) => {
-            return Err(format!(
-                "could not read the BUILD file of {package} at {}: {error}",
-                build_path.display()
-            ));
-        }
-    };
+    // What: the package BUILD file in the tested commit.
+    // Why:  its lint targets name the Clippy commands.
+    let spec: String = format!("{commit}:{package}/{BUILD_FILE}");
+    let outcome: GitQueryOutcome = git.query(worktree_root, &["show", spec.as_str()]);
+    if outcome.status != 0 {
+        return Err(format!(
+            "could not read the BUILD file of {package} at {spec}: git show exited {}",
+            outcome.status
+        ));
+    }
+    let text: String = outcome.stdout;
     // What: the target records keyed by name.
     // Why:  dependencies name other targets of the same file.
     let targets: BTreeMap<String, BuildTarget> = build_targets_of(text.as_str());

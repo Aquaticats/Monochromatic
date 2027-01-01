@@ -10,6 +10,7 @@
 //! ```
 
 use super::a_filling_waits_for_a_relink_of_its_worktree::filling_waits_for_relink;
+use super::claim_owners_one_look_reads_once::ClaimOwnersOfOneLook;
 use super::landed_sweep_one_per_repository::{
     LandedSweepWaiting,
     waiting_landed_sweep,
@@ -49,12 +50,13 @@ use std::time::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function unfinishedAddWait(workDir: string, id: string, queued: number): number | undefined;
+/// function unfinishedAddWait(workDir: string, id: string, queued: number, owners: ClaimOwnersOfOneLook): number | undefined;
 /// ```
 pub(crate) fn unfinished_add_wait(
     work_dir: &Path,
     id: &str,
     queued: SystemTime,
+    owners: &mut ClaimOwnersOfOneLook,
 ) -> Option<Duration> {
     if !id.starts_with(format!("{}-", WorkKind::Maintenance.name()).as_str()) {
         return None;
@@ -74,22 +76,13 @@ pub(crate) fn unfinished_add_wait(
     }
     let home = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(item.git_dir.as_path());
     let prefix = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::claim_prefix(item.parent.as_str());
-    let slot_claim_lives: bool = matches!(
-        crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
-            home.as_path(),
-            prefix.as_os_str(),
-        ),
-        Ok(Some(_))
-    );
+    let slot_claim_lives: bool = owners.a_live_command_holds(home.as_path(), prefix.as_os_str());
     let give_way: PathBuf = home.join(format!("{}.give-way", item.parent));
     let ask_lives: bool = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::a_word_asks_a_live_process(give_way.as_path());
     let pass_folder = crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::given_up_clone_records::given_up_folder(item.git_dir.as_path());
-    let pass_lives: bool = matches!(
-        crate::converting_the_main_checkout::single_owner_claim::live_owner_of(
-            pass_folder.as_path(),
-            std::ffi::OsStr::new(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::UNFINISHED_ADD_PASS_CLAIM),
-        ),
-        Ok(Some(_))
+    let pass_lives: bool = owners.a_live_command_holds(
+        pass_folder.as_path(),
+        std::ffi::OsStr::new(crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::UNFINISHED_ADD_PASS_CLAIM),
     );
     if !slot_claim_lives && !ask_lives && !pass_lives {
         return None;
@@ -126,8 +119,9 @@ pub(crate) fn unfinished_add_waits_for_slot_claim(
     work_dir: &Path,
     id: &str,
     queued: SystemTime,
+    owners: &mut ClaimOwnersOfOneLook,
 ) -> bool {
-    return unfinished_add_wait(work_dir, id, queued).is_some();
+    return unfinished_add_wait(work_dir, id, queued, owners).is_some();
 }
 
 /// What:
@@ -144,8 +138,9 @@ pub(crate) fn unfinished_add_waits_for_slot_claim(
 /// ```
 pub(crate) fn unfinished_add_wait_in_pending(work_dir: &Path) -> Option<Duration> {
     let mut earliest: Option<Duration> = None;
+    let mut owners: ClaimOwnersOfOneLook = ClaimOwnersOfOneLook::before_any_question();
     for (id, queued) in entries_oldest_first(work_dir, PENDING) {
-        if let Some(wait) = unfinished_add_wait(work_dir, id.as_str(), queued) {
+        if let Some(wait) = unfinished_add_wait(work_dir, id.as_str(), queued, &mut owners) {
             earliest = Some(match earliest {
                 Some(known) => known.min(wait),
                 None => wait,
@@ -187,6 +182,10 @@ pub(crate) fn claim_batch_of(
     let mut waiting_for_sweep: Vec<LandedSweepWaiting> = Vec::new();
     let mut waiting_for_relink: Vec<String> = Vec::new();
     let mut waiting_for_slot: Vec<String> = Vec::new();
+    // What: the claims this look has read, each folder of them once.
+    // Why:  every waiting unfinished add asks about its own claim, and a listing per question is every record times every name.
+    // In TS: `const owners = new ClaimOwnersOfOneLook();`
+    let mut owners: ClaimOwnersOfOneLook = ClaimOwnersOfOneLook::before_any_question();
     // What: whether this look already claimed a landed sweep of this directory.
     // Why:  one sweep at a time per repository, and the running registry covers sweeps another look started.
     // In TS: `let claimedSweep = false;`
@@ -244,7 +243,7 @@ pub(crate) fn claim_batch_of(
                 waiting_for_relink.push(String::from(id));
                 continue;
             }
-            if unfinished_add_waits_for_slot_claim(work_dir, id.as_str(), *queued) {
+            if unfinished_add_waits_for_slot_claim(work_dir, id.as_str(), *queued, &mut owners) {
                 waiting_for_slot.push(String::from(id));
                 continue;
             }

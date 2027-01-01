@@ -6,6 +6,11 @@
 
 /// Import the reading of every Rust package a changed file belongs to.
 use crate::remote_try_changed_source_files::changed_packages_of;
+/// Import the questions about the commit before a machine is rented.
+use crate::remote_try_commit_to_test::{
+    check_request,
+    wait_for_origin,
+};
 /// Import the reading of a log into its steps,
 /// red tests and their messages.
 use crate::remote_try_log::{
@@ -37,11 +42,8 @@ use crate::remote_try_reds::{
     RedEntry,
     TryStep,
     entry_of,
-    name_refusal,
     red_entries_of,
     try_step_of,
-    uncommitted_names_of,
-    uncommitted_refusal,
 };
 /// Import the selection of the tests a tests try adds for changed source files,
 /// and its short printed lines.
@@ -55,37 +57,15 @@ use crate::remote_try_verdict::{
     TryVerdict,
     try_verdict_of,
 };
-/// Import the Git questions the rented gate asks too.
-use crate::rented_commit_git_query::{
-    GitQueries,
-    PlainGit,
-};
-/// Import the check that origin already has the commit,
-/// because the machine fetches it from there.
-use crate::rented_commit_published::{
-    RemoteRefsAnswer,
-    head_commit_of,
-    is_published_at_remote_of,
-    remote_refs_of,
-};
+/// Import the plain Git the package and test questions go through.
+use crate::rented_commit_git_query::PlainGit;
 /// Import the borrowed path of the log folder.
 use std::path::Path;
-/// Import the clock:
-/// the deadline of the wait for origin,
-/// and the seconds in a log's name.
+/// Import the clock for the seconds in a log's name.
 use std::time::{
-    Duration,
-    Instant,
     SystemTime,
     UNIX_EPOCH,
 };
-
-/// Seconds the call waits for the pushed commit to reach origin;
-/// the scratch script waited ten minutes for the push.
-const ORIGIN_WAIT_SECONDS: u64 = 600;
-/// Seconds between two origin questions;
-/// the scratch script asked every four seconds.
-const ORIGIN_POLL_SECONDS: u64 = 4;
 
 /// The step word and filters,
 /// printed as the request.
@@ -127,58 +107,6 @@ fn log_path_of(
         .join(format!("try-{step_word}-{seconds}-{process_id}.log"))
         .to_string_lossy()
         .into_owned();
-}
-
-/// Refuse an unclean worktree or a too-long name before any provider is asked.
-fn check_request(
-    worktree: &str,
-    name: &str,
-) -> Result<(), String> {
-    if let Some(refusal) = name_refusal(name) {
-        return Err(refusal);
-    }
-    let git: PlainGit = PlainGit::new();
-    let status = git.query(
-        worktree,
-        &["status", "--porcelain=v1", "--untracked-files=normal"],
-    );
-    if status.status != 0 {
-        return Err(format!(
-            "could not read the worktree status of {worktree}: git status exited {}",
-            status.status
-        ));
-    }
-    let clean_names: Vec<String> = uncommitted_names_of(status.stdout.as_str());
-    if let Some(refusal) = uncommitted_refusal(clean_names.as_slice()) {
-        return Err(refusal);
-    }
-    return Ok(());
-}
-
-/// Wait until origin lists the worktree's commit,
-/// or refuse at the deadline.
-fn wait_for_origin(worktree: &str) -> Result<String, String> {
-    let git: PlainGit = PlainGit::new();
-    let text: String = worktree.to_owned();
-    let commit: String =
-        head_commit_of(&git, text.as_str()).map_err(|error| return error.message().to_owned())?;
-    let deadline: Instant = Instant::now() + Duration::from_secs(ORIGIN_WAIT_SECONDS);
-    loop {
-        let refs: RemoteRefsAnswer = remote_refs_of(&git, text.as_str(), "origin");
-        if let RemoteRefsAnswer::Read {
-            shas,
-        } = &refs
-            && is_published_at_remote_of(&git, text.as_str(), "origin", commit.as_str(), shas)
-        {
-            return Ok(commit);
-        }
-        if Instant::now() >= deadline {
-            return Err(format!(
-                "origin did not list the commit {commit} within {ORIGIN_WAIT_SECONDS} seconds; push the branch and run this call again"
-            ));
-        }
-        std::thread::sleep(Duration::from_secs(ORIGIN_POLL_SECONDS));
-    }
 }
 
 /// Print one step line from the log,
@@ -253,23 +181,25 @@ fn print_what_asked_for_btrfs(report: &LogReport) {
 /// ```
 pub fn run_try(
     worktree: &str,
+    commit_revision: Option<&str>,
     name: &str,
     log_dir: &Path,
     words: &[String],
 ) -> Result<i32, String> {
     let mut step: TryStep = try_step_of(words)?;
     let requested: String = request_words_of(&step);
-    check_request(worktree, name)?;
+    check_request(worktree, name, commit_revision)?;
     std::fs::create_dir_all(log_dir).map_err(|error| {
         return format!(
             "could not make the log folder {}: {error}",
             log_dir.display()
         );
     })?;
-    let commit: String = wait_for_origin(worktree)?;
+    let commit: String = wait_for_origin(worktree, commit_revision)?;
     let absolute_worktree = std::fs::canonicalize(worktree)
         .map_err(|error| return format!("could not resolve the worktree {worktree}: {error}"))?;
     let mut selection_problem: Option<String> = None;
+    let mut log_notice: Option<String> = None;
     let mut added_lines: Vec<String> = Vec::new();
     let mut package_checks: Vec<PackageCheck> = Vec::new();
     if let TryStep::Tests(test_words) = &step {
@@ -277,9 +207,15 @@ pub fn run_try(
         let selected: SelectedTests = selected_tests_for_commit(
             &git,
             absolute_worktree.to_string_lossy().as_ref(),
+            absolute_worktree.to_string_lossy().as_ref(),
             commit.as_str(),
             test_words.as_slice(),
         );
+        if commit_revision.is_some() {
+            log_notice = Some(String::from(
+                "added test names read the worktree module files, not the named commit",
+            ));
+        }
         selection_problem = selected.problem.clone();
         added_lines = added_lines_of(&selected);
         step = TryStep::Tests(selected.words.clone());
@@ -288,6 +224,7 @@ pub fn run_try(
         let git: PlainGit = PlainGit::new();
         match changed_packages_of(
             &git,
+            absolute_worktree.to_string_lossy().as_ref(),
             absolute_worktree.to_string_lossy().as_ref(),
             commit.as_str(),
         ) {
@@ -299,7 +236,9 @@ pub fn run_try(
                     }
                 }
                 match package_checks_of(
+                    &git,
                     absolute_worktree.to_string_lossy().as_ref(),
+                    commit.as_str(),
                     changed.as_slice(),
                 ) {
                     Ok(checks) => package_checks = checks,
@@ -318,8 +257,19 @@ pub fn run_try(
     for line in &added_lines {
         println!("{}", mask_line(line.as_str()));
     }
-    let outcome: ProviderOutcome =
-        rent_through_providers(&step, package_checks.as_slice(), name, log_path.as_str())?;
+    if let Some(ref notice) = log_notice {
+        println!("notice: {}", mask_line(notice.as_str()));
+    }
+    let commit_option: Option<&str> = commit_revision.map(|_revision| return commit.as_str());
+    let outcome: ProviderOutcome = rent_through_providers(
+        &step,
+        package_checks.as_slice(),
+        name,
+        log_path.as_str(),
+        commit.as_str(),
+        commit_option,
+        log_notice.as_deref(),
+    )?;
     println!("provider: {}", outcome.backend);
     let report: LogReport = log_report_of(outcome.log_text.as_str());
     for record in &report.steps {
