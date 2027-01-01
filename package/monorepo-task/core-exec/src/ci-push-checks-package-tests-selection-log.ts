@@ -43,9 +43,7 @@ export function selectionLogLinesOf({
    The count of active unit test files of this package.
    */
   const total = String(files.length,);
-  if (work.selection === undefined) return [
-    `unit test files ${folder}${partLabel}: running all ${total} active unit test files, leaving out 0`,
-  ];
+  if (work.selection === undefined) return [];
   /**
    The package's narrowed file selection.
    */
