@@ -300,8 +300,7 @@ the owner has not read these choices:
   Without that,
   a command that reads `~/.bashrc` itself was checked again and again without end
   when a rule changed it
-  (found and reproduced on 2027-01-01,
-  before any program of the owner met it),
+  (reproduced on 2027-01-01 in a scratch home),
   and `bash -lc` told each warning twice.
 - `sh -c` stays unchecked:
   a shell started under that name reads no file before the command.
