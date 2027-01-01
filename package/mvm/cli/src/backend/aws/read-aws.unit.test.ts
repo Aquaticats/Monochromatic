@@ -9,6 +9,12 @@
  */
 
 import {
+  mkdir,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
@@ -26,6 +32,98 @@ await describe({
   name: 'how an Amazon read goes',
   concurrency: 1,
   children: [
+    //region Direct Amazon reads
+
+    it({
+      name: 'pairs each launch template by its own id and name and drops an entry missing one',
+      fn: async () => {
+        await using testCase = await directCase({
+          answerOverride: function launchTemplates(request,) {
+            return (request.action === 'DescribeLaunchTemplates')
+              ? {
+                body: '<?xml version="1.0" encoding="UTF-8"?><DescribeLaunchTemplatesResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/"><launchTemplates><item><launchTemplateName>mvm-dev-left</launchTemplateName></item><item><launchTemplateId>lt-made-up-foreign</launchTemplateId></item><item><launchTemplateId>lt-made-up-good</launchTemplateId><launchTemplateName>mvm-dev-good</launchTemplateName></item></launchTemplates></DescribeLaunchTemplatesResponse>',
+                headers: { 'content-type': 'text/xml', },
+              }
+              : NO_ANSWER_OVERRIDE;
+          },
+        },);
+        await mkdir(
+          join(
+            testCase.state,
+            'groups',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            testCase.state,
+            'groups',
+            'us-east-1',
+          ),
+          '{}',
+        );
+        /**
+         What `leftovers` answered.
+         */
+        const result = await testCase.mvm(['leftovers',],);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stdout,).toContain('launch template mvm-dev-good in us-east-1',);
+        expect(result.stdout,).not.toContain('mvm-dev-left',);
+      },
+    },),
+
+    it({
+      name: 'lists schedules over HTTPS with a GET that carries no body and starts no scheduler aws program',
+      fn: async () => {
+        await using testCase = await directCase();
+        await mkdir(
+          join(
+            testCase.state,
+            'groups',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            testCase.state,
+            'groups',
+            'us-east-1',
+          ),
+          '{}',
+        );
+        /**
+         What `leftovers` answered.
+         */
+        const result = await testCase.mvm(
+          ['leftovers',],
+          {
+            MVM_AWS_CALL_DEADLINE_MS: '5000',
+            MVM_AWS_RETRY_MS: '1',
+          },
+        );
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).not.toContain('scheduler list-schedules',);
+        /**
+         The scheduler list requests the server recorded.
+         */
+        const listed = testCase.server.requests.filter(function isList(request,) {
+          return request.action === 'ListSchedules';
+        },);
+        expect(listed,).toHaveLength(1,);
+        const [request] = listed;
+        expect(request?.method,).toBe('GET',);
+        expect(request?.body,).toBe('',);
+        expect(request?.query,).toBe('NamePrefix=mvm-',);
+        expect(
+          (await testCase.programs()).some(function isScheduler(args,) {
+            return args[0] === 'scheduler';
+          },),
+        ).toBe(false,);
+      },
+    },),
+
+    //endregion Direct Amazon reads
+
     //region Falling back to the program
 
     it({

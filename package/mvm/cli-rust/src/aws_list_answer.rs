@@ -30,25 +30,25 @@ use crate::beam_list_command::{
 use crate::reading_provider_records_for_a_listing::worktrees_for_listing;
 
 /// Import the Amazon profile and cached role-credential readers.
-use crate::aws_list_answer::aws_credentials::{
+use crate::aws_requests::aws_credentials::{
     aws_command_is_stand_in,
     aws_profile,
     read_cached_credentials,
 };
 /// Import the Amazon HTTP context builder.
-use crate::aws_list_answer::aws_http_requests::{
+use crate::aws_requests::aws_http_requests::{
     AwsHttpContext,
     build_context,
 };
 /// Import the Amazon machine shape and XML readers.
-use crate::aws_list_answer::aws_list_reading::AwsInstance;
+use crate::aws_requests::aws_list_reading::AwsInstance;
 /// Import the region and machine requests.
-use crate::aws_list_answer::aws_list_requests::{
+use crate::aws_requests::aws_list_requests::{
     read_regions,
     search_regions,
 };
 /// Import the local machine records.
-use crate::aws_list_answer::aws_local_records::{
+use crate::aws_requests::aws_local_records::{
     LocalRecord,
     read_machine_records,
 };
@@ -71,28 +71,6 @@ use crate::beam_list_reading::{
 };
 /// Import the map of local records by machine name.
 use std::collections::HashMap;
-
-/// The credential-cache reader.
-mod aws_credentials;
-/// The `aws` command fallback reads.
-mod aws_fallback_reads;
-/// The failure wording and retry classification.
-mod aws_http_failures;
-/// The signed HTTP requests,
-/// retries and error mapping.
-mod aws_http_requests;
-/// The region and instance XML readers and local records.
-mod aws_list_reading;
-/// The region requests and concurrent fan-out.
-mod aws_list_requests;
-/// The local machine record reader.
-mod aws_local_records;
-/// The Amazon signature module.
-mod aws_signature;
-/// The masking and profile wording module.
-mod aws_text_masking;
-/// The XML tree and refusal reader.
-mod aws_xml_reading;
 
 /// Provider word this listing's sweep belongs to.
 const AWS_PROVIDER: &str = "aws";
@@ -182,7 +160,7 @@ pub(crate) fn answer(
         Ok(found) => found,
         Err(message) => return refusal(message),
     };
-    let (found, unread) = search_regions(&context, profile.as_str(), regions.as_slice());
+    let (found, unread) = search_regions(&context, profile.as_str(), regions.as_slice(), None);
     let mut rows: Vec<Machine> = Vec::with_capacity(found.len());
     for machine in found.iter() {
         rows.push(row_of(machine, &records));

@@ -1,4 +1,4 @@
-use crate::aws_list_answer::aws_signature::{
+use crate::aws_requests::aws_signature::{
     SignedRequest,
     SigningInput,
     sign_request,

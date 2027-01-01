@@ -101,6 +101,7 @@ use crate::ssh_to_a_host::HostSsh;
 /// import { readHostNotes } from './backend/hosts/host-note.ts';
 /// ```
 use crate::notes_on_a_host::{
+    HostOs,
     NoteState,
     StateAnswer,
     read_host_notes,
@@ -156,7 +157,7 @@ fn list_machines_on_host(
     host: &mut HostSsh,
     alias: &str,
 ) -> Result<Vec<Machine>, String> {
-    let notes = read_host_notes(host, alias)?;
+    let notes = read_host_notes(host, alias, HostOs::Windows)?;
     let states: Vec<StateAnswer> = ask_machine_states(host, alias, notes.as_slice())?;
     let kept = clear_gone_notes(host, alias, notes.as_slice(), states.as_slice())?;
     let mut by_attempt: std::collections::HashMap<String, String> =
