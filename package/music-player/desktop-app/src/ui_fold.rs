@@ -60,7 +60,9 @@ pub(crate) fn apply_answer(
             fold.set_bottom(bounds.bottom);
             fold.set_upright(known.orientation == music_player::fold::FoldOrientation::Upright);
             fold.set_separating(known.separating);
-            fold.set_occluding(known.occluding);
+            fold.set_occluding(
+                known.occlusion == music_player::fold::FoldOcclusion::Hides,
+            );
             fold.set_known(true);
         }
     }
@@ -78,7 +80,7 @@ pub(crate) fn apply_answer(
 /// function answerOf(app: AppWindow): FoldAnswer {
 ///   const fold = app.fold;
 ///   return fold.known ? { fold: { bounds: { left: fold.left, ... }, orientation: fold.upright ? "upright" : "lying",
-///     separating: fold.separating, occluding: fold.occluding } } : { fold: null };
+///     separating: fold.separating, occlusion: fold.occluding ? "hides" : "bends" } } : { fold: null };
 /// }
 /// ```
 pub(crate) fn answer_of(app: &AppWindow) -> FoldAnswer {
@@ -99,6 +101,10 @@ pub(crate) fn answer_of(app: &AppWindow) -> FoldAnswer {
             music_player::fold::FoldOrientation::Lying
         },
         separating: fold.get_separating(),
-        occluding: fold.get_occluding(),
+        occlusion: if fold.get_occluding() {
+            music_player::fold::FoldOcclusion::Hides
+        } else {
+            music_player::fold::FoldOcclusion::Bends
+        },
     });
 }

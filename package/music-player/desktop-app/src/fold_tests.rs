@@ -18,7 +18,7 @@ fn upright(
         },
         orientation: FoldOrientation::Upright,
         separating: true,
-        occluding: true,
+        occlusion: FoldOcclusion::Hides,
     });
 }
 
@@ -39,7 +39,7 @@ fn lying(
         },
         orientation: FoldOrientation::Lying,
         separating,
-        occluding: true,
+        occlusion: FoldOcclusion::Hides,
     });
 }
 
@@ -83,7 +83,7 @@ fn a_fold_outside_the_window_is_no_fold() {
         },
         orientation: FoldOrientation::Upright,
         separating: true,
-        occluding: true,
+        occlusion: FoldOcclusion::Hides,
     });
     assert_eq!(upright_crease(&outside, 1000.0, 900.0), None);
     assert_eq!(pane_split_x(&outside, 1000.0, 900.0, 500.0), 500.0);

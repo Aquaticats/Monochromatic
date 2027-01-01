@@ -122,16 +122,34 @@ pub enum FoldOrientation {
 }
 
 /// What:
+/// `FoldOcclusion` says whether a fold hides what lies under it or only bends the picture.
+/// Why:
+/// Android's `FoldingFeature.OcclusionType` tells a full occluding hinge from a bend of the glass;
+/// the answer carries that distinction so a screen can use it when one needs it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type FoldOcclusion = "bends" | "hides";
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FoldOcclusion {
+    /// The fold bends the picture and hides no pixels (Android's `NONE`).
+    Bends,
+    /// The fold hides the pixels under it (Android's `FULL`).
+    Hides,
+}
+
+/// What:
 /// `Fold` is one reported fold with the facts the window uses.
 /// Why:
 /// its fields are the same ones Android's `FoldReading` carries where they fit:
 /// the window-space rectangle,
 /// the direction,
-/// the separating flag and whether the fold occludes its pixels.
+/// the separating flag and whether the fold hides or only bends its pixels.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Fold = { bounds: FoldBounds; orientation: FoldOrientation; separating: boolean; occluding: boolean };
+/// type Fold = { bounds: FoldBounds; orientation: FoldOrientation; separating: boolean; occlusion: FoldOcclusion };
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Fold {
@@ -142,8 +160,8 @@ pub struct Fold {
     /// The platform's separating flag:
     /// whether the fold splits the window into two logical areas.
     pub separating: bool,
-    /// Whether the fold hides what lies under it (`FULL` occlusion) rather than only bending the picture.
-    pub occluding: bool,
+    /// Whether the fold hides what lies under it or only bends the picture.
+    pub occlusion: FoldOcclusion,
 }
 
 /// What:

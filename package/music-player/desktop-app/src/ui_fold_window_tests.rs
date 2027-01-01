@@ -14,7 +14,6 @@
 //! so a pure test of the fold rule alone would not show what a person sees.
 
 use i_slint_backend_testing::ElementHandle;
-use music_player::command::Update;
 use music_player::fold::{
     Fold,
     FoldAnswer,
@@ -26,7 +25,6 @@ use slint::ComponentHandle;
 
 use crate::AppWindow;
 use crate::ui_render_support::Rendered;
-use crate::ui_screen::project;
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
     fresh_window_at,
@@ -115,17 +113,19 @@ fn right_track_pane(app: &AppWindow) -> ElementHandle {
 
 /// Gives every track title box of the right-pane track list.
 fn right_track_title_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
+    let (pane_x, _y, pane_width, _height) = box_of(&right_track_pane(app));
     return ElementHandle::find_by_element_id(app, "TrackListPane::title-text")
         .map(|element| return box_of(&element))
-        .filter(|(x, _y, _width, _height)| return *x > 1.0)
+        .filter(|(x, _y, _width, _height)| return *x >= pane_x - 0.5 && *x < pane_x + pane_width)
         .collect();
 }
 
 /// Gives every track supporting line box of the right-pane track list.
 fn right_track_supporting_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
+    let (pane_x, _y, pane_width, _height) = box_of(&right_track_pane(app));
     return ElementHandle::find_by_element_id(app, "TrackListPane::supporting-text")
         .map(|element| return box_of(&element))
-        .filter(|(x, _y, _width, _height)| return *x > 1.0)
+        .filter(|(x, _y, _width, _height)| return *x >= pane_x - 0.5 && *x < pane_x + pane_width)
         .collect();
 }
 
@@ -370,29 +370,4 @@ fn without_a_fold_and_with_a_fold_outside_or_not_separating_every_pixel_stays_as
         None,
         "no fold draws the pixels the window drew before any fold was known"
     );
-}
-
-/// Loads a two-row library through the same engine updates the app uses,
-/// so a chosen lying band crosses a known row.
-fn load_test_library(app: &AppWindow) {
-    let names: Vec<String> = ["Camellia/Another Xronixle.mp3", "Camellia/Burning Aquamarine.mp3"]
-        .into_iter()
-        .map(str::to_owned)
-        .collect();
-    let paths: Vec<std::path::PathBuf> = names
-        .iter()
-        .map(|name| return std::path::PathBuf::from("/nonexistent-library").join(name))
-        .collect();
-    crate::ui_screen::apply_update(app, &Update::Library(paths.into()));
-    crate::ui_screen::apply_update(app, &Update::Queue(names.into()));
-    crate::ui_screen::apply_update(
-        app,
-        &Update::NowPlaying {
-            index: Some(0),
-            name: "Camellia/Another Xronixle.mp3".to_owned(),
-            duration: 200.0,
-        },
-    );
-    project(app);
-    settle();
 }
