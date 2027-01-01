@@ -277,6 +277,39 @@ class GeneratedTextScaleHostTest {
         assertEquals(listOf(table), read)
     }
 
+    /** The table is written once for each change, and a standing area comes to rest instead of composing without end. */
+    @Test
+    fun theTableIsWrittenOnceForEachChange() {
+        val at100 = slintSpAt(densityAt(1.0f), Sp.from.value)
+        val at200 = slintSpAt(densityAt(2.0f), Sp.from.value)
+        val table = mutableStateOf(at100)
+        val unrelated = mutableStateOf(false)
+        val written = mutableListOf<List<Float>>()
+        rule.setContent {
+            val description = if (unrelated.value) "after an unrelated change" else "before it"
+            SlintTextScaleArea(
+                density = densityAt(1.0f),
+                table = table.value.toList(),
+                applyTable = { given ->
+                    written.add(given)
+                    Sp.to.value = given
+                },
+            ) {
+                Box(Modifier.requiredSize(Sp.to.value.first().dp).testTag(description))
+            }
+        }
+        rule.waitForIdle()
+        assertEquals(listOf(at100), written)
+        unrelated.value = true
+        rule.waitForIdle()
+        rule.onNodeWithTag("after an unrelated change").fetchSemanticsNode()
+        assertEquals(listOf(at100), written)
+        table.value = at200
+        rule.waitForIdle()
+        assertEquals(listOf(at100, at200), written)
+        assertEquals(at200, Sp.to.value)
+    }
+
     /** Shows the generated Settings page with one short template row and checks the stated facts. */
     @Test
     fun linesRowsAndLettersFollowTheSystemTextSize() {
