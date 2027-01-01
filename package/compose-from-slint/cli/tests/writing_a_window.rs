@@ -1103,3 +1103,201 @@ fn flickable_scroll_to_is_refused_by_name() {
         "refusal: {refusal}"
     );
 }
+
+// What: a row of focusable stops writes the real focus support calls, key event types and every focus callback.
+// Why: a listener tabs, activates and clears focus through the generated calls, never through a stand-in.
+#[test]
+fn focus_row_is_written_as_the_focus_support() {
+    // Generated window text and support files of the focus row example.
+    let (text, support, name) = generate("focus_row.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "FocusRow.kt");
+    // The focus scope state class uses the real support state.
+    assert!(
+        text.contains("SlintFocusScopeElementState"),
+        "text: {text}"
+    );
+    // The component root creates a focus host and each scope draws through the support wrapper.
+    assert!(text.contains("SlintFocusHost"), "text: {text}");
+    assert!(
+        text.contains("SlintFocusScopeElement(state = state"),
+        "text: {text}"
+    );
+    // Focus calls from init, a handler and a function are written as calls on the state object.
+    assert!(text.contains("alpha.focus()"), "text: {text}");
+    assert!(text.contains("gamma.focus()"), "text: {text}");
+    assert!(text.contains("alpha.clearFocus()"), "text: {text}");
+    // Forward focus binds an element reference and the base state keeps it.
+    assert!(text.contains("forwardFocus.bind {"), "text: {text}");
+    // Focus callbacks take Slint's reason and key event types.
+    assert!(text.contains("SlintFocusReason"), "text: {text}");
+    assert!(text.contains("SlintKeyEvent"), "text: {text}");
+    assert!(text.contains("focusGained.f = {"), "text: {text}");
+    assert!(text.contains("focusChanged.f = {"), "text: {text}");
+    assert!(text.contains("keyPressed.f = {"), "text: {text}");
+    // The support files carry the real focus and key support.
+    for file in [
+        "support/SlintFocusScope.kt",
+        "support/SlintFocusHost.kt",
+        "support/SlintKeyEvents.kt",
+    ] {
+        assert!(
+            support.iter().any(|(path, _)| return path == file),
+            "missing support file {file}"
+        );
+    }
+}
+
+// What: a root focus scope hears Ctrl+F through its capture handler and keeps the key event fields.
+// Why: Slint's root key scope sees every key before the focused field and reads text, modifiers and repeat.
+#[test]
+fn root_key_scope_writes_capture_and_normal_key_callbacks() {
+    // Generated window text of the root key scope example.
+    let (text, _support, name) = generate("root_key_scope.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "RootKeyScope.kt");
+    // Capture and normal key callbacks are both written.
+    assert!(text.contains("captureKeyPressed.f = {"), "text: {text}");
+    assert!(text.contains("captureKeyReleased.f = {"), "text: {text}");
+    assert!(text.contains("keyPressed.f = {"), "text: {text}");
+    assert!(text.contains("keyReleased.f = {"), "text: {text}");
+    // Key constants arrive as their Slint text and modifiers and repeat are read from the event.
+    assert!(text.contains("\"f\""), "text: {text}");
+    assert!(text.contains("modifiers).control"), "text: {text}");
+    assert!(text.contains("repeat"), "text: {text}");
+    // Accept and reject map to the support EventResult enum.
+    assert!(text.contains("SlintEventResult.Accept"), "text: {text}");
+    assert!(text.contains("SlintEventResult.Reject"), "text: {text}");
+}
+
+// What: a focus scope inside an if and inside a list row keeps its state at its place in the model.
+// Why: the ringed row moves with the arrow keys and opens with Enter, and a conditional scope exists only while true.
+#[test]
+fn focus_list_writes_scopes_inside_if_and_for_rows() {
+    // Generated window text of the focus list example.
+    let (text, _support, name) = generate("focus_list.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "FocusList.kt");
+    // The list scope and the row scope draw through the focus support wrapper.
+    assert!(text.contains("SlintFocusScopeElement(state = state"), "text: {text}");
+    // The conditional scope state is remembered inside the branch.
+    assert!(text.contains("remember {"), "text: {text}");
+    assert!(text.contains("SlintFocusScopeElementState()"), "text: {text}");
+    // Arrow keys and Return are handled in the list scope's key handler.
+    assert!(text.contains("keyPressed.f = {"), "text: {text}");
+    // The condition and the model stay one expression, not copied rows.
+    assert!(text.contains("forEachIndexed"), "text: {text}");
+}
+
+// What: a touch area writes pointer events, movement, wheel events, hover, pressed and mouse coordinates.
+// Why: a listener's press, move, wheel, hover and press coordinates reach the generated callbacks and state.
+#[test]
+fn touch_area_is_written_as_the_touch_support() {
+    // Generated window text and support files of the touch events example.
+    let (text, support, name) = generate("touch_events.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "TouchEvents.kt");
+    // The touch area state class uses the real support state and wrapper.
+    assert!(
+        text.contains("SlintTouchAreaElementState"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("SlintTouchAreaElement(state."),
+        "text: {text}"
+    );
+    // All callbacks and properties are written under the support field names.
+    assert!(text.contains("pointerEvent.f = {"), "text: {text}");
+    assert!(text.contains("moved.f = {"), "text: {text}");
+    assert!(text.contains("scrollEvent.f = {"), "text: {text}");
+    assert!(text.contains("clicked.f = {"), "text: {text}");
+    assert!(text.contains("mouseX.value"), "text: {text}");
+    assert!(text.contains("pressedY.value"), "text: {text}");
+    assert!(text.contains("absoluteY.value"), "text: {text}");
+    assert!(text.contains("hasHover.onChanged {"), "text: {text}");
+    assert!(text.contains("pressed.onChanged {"), "text: {text}");
+    // The support files carry the real touch, key and scroll-container support.
+    for file in [
+        "support/SlintTouchInput.kt",
+        "support/SlintScrollContainer.kt",
+        "support/SlintListView.kt",
+    ] {
+        assert!(
+            support.iter().any(|(path, _)| return path == file),
+            "missing support file {file}"
+        );
+    }
+    // The generator's old touch stand-in is gone from the copied support.
+    let items = support
+        .iter()
+        .find(|(path, _)| return path == "support/Items.kt")
+        .map(|(_path, text)| return text);
+    let items_text = items.expect("Items.kt support file");
+    assert!(
+        !items_text.contains("class TouchAreaState"),
+        "Items.kt: {items_text}"
+    );
+}
+
+// What: the long press example writes pointer events and changed pressed through the real touch support.
+// Why: a hold opens the menu and a release after opening plays no row.
+#[test]
+fn touch_long_press_is_written_as_the_touch_support() {
+    // Generated window text of the long press example.
+    let (text, _support, name) = generate("touch_long_press.slint");
+    // The window file keeps the written component name.
+    assert_eq!(name, "TouchLongPress.kt");
+    // The row touch area uses the real touch support.
+    assert!(text.contains("SlintTouchAreaElementState"), "text: {text}");
+    assert!(text.contains("pointerEvent.f = {"), "text: {text}");
+    // The row's clicked handler reads the suppress property.
+    assert!(text.contains("clicked.f = {"), "text: {text}");
+}
+
+// What: Slint's double-clicked callback on TouchArea is refused by its name and line.
+// Why: this piece writes click, movement, pointer and wheel events; double click stays left out and refused.
+#[test]
+fn touch_double_clicked_is_refused_by_name_and_line() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture inside it.
+    let fixture = folder.path().join("double_click.slint");
+    // The unsupported callback stands on line 4.
+    let source = "export component DoubleClick inherits Window {\n    width: 100px;\n    TouchArea {\n        double-clicked => { }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let result = window_to_kotlin(&options_for(fixture));
+    // It must be refused.
+    let refusal = result.expect_err("double-clicked must be refused");
+    // The refusal names the callback and its line.
+    assert!(refusal.contains("double-clicked"), "refusal: {refusal}");
+    assert!(
+        refusal.contains("double_click.slint:4"),
+        "refusal: {refusal}"
+    );
+}
+
+// What: Slint's KeyBinding element is refused by its name and line.
+// Why: the player does not use KeyBinding; its shortcuts travel through focus scope key handlers and shared Rust.
+#[test]
+fn key_binding_is_refused_by_name_and_line() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture inside it.
+    let fixture = folder.path().join("key_binding.slint");
+    // The unsupported element stands on line 4.
+    let source = "export component Shortcut inherits Window {\n    width: 100px;\n    FocusScope {\n        KeyBinding { keys: @keys(Control + F); }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let result = window_to_kotlin(&options_for(fixture));
+    // It must be refused.
+    let refusal = result.expect_err("KeyBinding must be refused");
+    // The refusal names KeyBinding and its line.
+    assert!(refusal.contains("KeyBinding"), "refusal: {refusal}");
+    assert!(
+        refusal.contains("key_binding.slint:4"),
+        "refusal: {refusal}"
+    );
+}
