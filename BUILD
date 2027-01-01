@@ -582,6 +582,7 @@ files(
         "package/installing-a-user-unit/core-rust/**",
         "package/old-leftover-removal/core-rust/**",
         "package/parallel-work-within-a-budget/core-rust/**",
+        "package/quoting-a-word-for-every-shell/core-rust/**",
     ],
 )
 

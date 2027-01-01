@@ -62,13 +62,11 @@ use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::wor
     prove_restored,
     prove_restored_without_tracked_questions,
 };
-use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_reset_questions::{
-    the_index_forces_the_reset,
-    tracked_questions_agree,
-};
+use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_reset_questions::the_index_forces_the_reset;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_dirty_restore_stage_git_questions::{
+    StageQuestions,
     arguments_in_stage,
-    listed_ignored,
+    stage_status_questions,
 };
 use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_ladder_target::{
     Target,
@@ -264,7 +262,7 @@ pub fn restore_dirty(
     );
 }
 
-/// Restore the stage with ignored paths already listed by the caller.
+/// Restore the stage with its questions already asked by the caller.
 ///
 /// # Errors
 /// As `restore_dirty`.
@@ -275,7 +273,7 @@ pub(crate) fn restore_dirty_carrying(
     run_git_step: &mut dyn GitRunner,
     context: &GitContext,
     conversion: &ConversionEnvironment,
-    carried_before: Option<&[Vec<u8>]>,
+    questions_before: Option<&StageQuestions>,
 ) -> Result<(), String> {
     if stage == source.root.as_path()
         || target.admin == source.git_dir
@@ -290,13 +288,25 @@ pub(crate) fn restore_dirty_carrying(
         (target.admin.as_path(), stage),
         Some(target.index_file().as_path()),
     );
-    // The ignored paths are listed, and the clean runs, while the stage still carries the source's ignore rules: an
-    //  untracked file the source ignores is the person's, and a rule the new commit removed must not turn it into one the
-    //  clean removes.
-    let carried: Vec<Vec<u8>> = match carried_before {
-        Some(found) => found.to_vec(),
-        None => listed_ignored(context, target, stage)?,
+    // The untracked paths, ignored paths and tracked-file answer are read, and the clean runs, while the stage still
+    //  carries the source's ignore rules: an untracked file the source ignores is the person's, and a rule the new commit
+    //  removed must not turn it into one the clean removes.
+    let freshly_asked: StageQuestions;
+    let questions: &StageQuestions = match questions_before {
+        Some(found) => found,
+        None => {
+            let (ignored, tracked_agrees): (Vec<Vec<u8>>, bool) =
+                stage_status_questions(context, target, stage)?;
+            freshly_asked = StageQuestions {
+                untracked: Vec::new(),
+                ignored,
+                tracked_agrees,
+            };
+            &freshly_asked
+        }
     };
+    let carried: Vec<Vec<u8>> = questions.ignored.clone();
+    let tracked_agrees: bool = questions.tracked_agrees;
     // The `clean` carries no `--quiet`, and what it says ("Removing notes.txt" for each untracked file of the stage) is about
     //  the stage, which the person's command never names, so Git's words are kept in the journal and not printed. It is run
     //  captured, like the proof that follows, in the same stage under the same Git directory.
@@ -328,9 +338,10 @@ pub(crate) fn restore_dirty_carrying(
     let (removed, index_forces_reset): (usize, bool) =
         remove_the_files_the_reset_cannot_see(source, target, stage, conversion)?;
     // The reset is left out only when it would write nothing and would leave the same index: the clean and the content
-    //  settle removed nothing, no entry or index extension forces it, and both tracked questions the proof asks answer 0.
-    let reset_ran: bool =
-        removed > 0 || index_forces_reset || !tracked_questions_agree(context, target, stage);
+    //  settle removed nothing, no entry or index extension forces it, and the status run agreed on the index and the files.
+    //  The status ran before the clean, and the clean removes only untracked files and empty folders and leaves every
+    //  tracked file and the index as they were, so its answer still holds here; a removal of tracked files forces the reset.
+    let reset_ran: bool = removed > 0 || index_forces_reset || !tracked_agrees;
     if reset_ran {
         let reset = run_step(
             run_git_step,

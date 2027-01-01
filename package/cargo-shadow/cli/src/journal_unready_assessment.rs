@@ -55,6 +55,18 @@ use crate::journal_unready_verdict::{
     launcher_verdict_of,
     note_uncertain,
 };
+/// What:
+/// `use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;`
+/// imports the shared spelling of a word inside a printed shell command.
+/// Why:
+/// The acknowledgement command is copied into a shell,
+/// and the shared quoter spells its path for all four shells and pwsh alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shell_quote } from '@monochromatic-dev/monochromatic-quoting-a-word-for-every-shell/ts';
+/// ```
+use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;
 #[cfg(test)]
 thread_local! {
     /// A hook that runs inside `assess` after every record was queried and before the unsettled scopes are judged,
@@ -91,7 +103,7 @@ pub(crate) fn after_query_for_test(hook: Option<std::rc::Rc<dyn Fn()>>) {
 /// function acknowledgeHint(directory: string): string
 /// ```
 fn acknowledge_hint(directory: &Path) -> String {
-    let quoted: String = crate::arrival::shell_quote(&directory.display().to_string());
+    let quoted: String = shell_quote(directory.as_os_str().as_encoded_bytes());
     return format!(
         "the journal {} was kept. When every process or worker of that run that can modify the workspace has stopped, run: cargo-shadow acknowledge {}",
         directory.display(),
