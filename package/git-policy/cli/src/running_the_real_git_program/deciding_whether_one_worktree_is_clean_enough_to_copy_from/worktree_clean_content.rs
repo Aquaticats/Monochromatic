@@ -16,6 +16,9 @@
 //! so a path such an attribute applies to,
 //! and a file with a carriage return,
 //! are refused with that reason instead of guessed.
+//! A path whose only conversion is `filter=lfs` is the exception:
+//! its committed blob is a pointer that names the size and SHA-256 of the content,
+//! so the file is compared with those.
 //! The file is read through a handle opened below the worktree root without following a link,
 //! its type and mode are judged on that handle,
 //! and its state is compared before and after the read,

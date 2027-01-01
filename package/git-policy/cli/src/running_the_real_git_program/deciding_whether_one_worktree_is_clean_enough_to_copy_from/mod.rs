@@ -27,6 +27,7 @@
 //!   the decision,
 //!   by content and without a Git process,
 //!   whether a tracked file that its index entry's stat data cannot vouch for (a racily clean entry,
+//!   a stale stat) still equals the committed blob.
 //! - `worktree_clean_content_stable_reading.rs`:
 //!   the guarded read of one tracked file,
 //!   and the large-file pointer comparison.
