@@ -73,7 +73,7 @@ export component SeekRow inherits HorizontalLayout {
     // Length the screen reader's time shows. It moves with spoken-position in a changed callback, so a new song's
     // elapsed time and total time land together and TalkBack hears the new time once instead of an old time with the
     // new length first.
-    property <float> spoken-duration: root.duration-seconds;
+    property <float> spoken-duration: 0;
     // Numeric position the TalkBack slider range exposes; it stays clear of both ends so both steps are offered.
     property <float> range-position: 0;
     // Position before the last change, which tells a jump from a song that plays on.
