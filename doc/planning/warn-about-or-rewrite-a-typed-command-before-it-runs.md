@@ -241,6 +241,32 @@ Tried on 2027-01-01 with a stand-in for the program and a scratch home:
   and fish reads `config.fish` for `fish -c` too.
   Holding a line there was not tried.
 
+The owner on putting the variable into the login settings,
+2027-01-01T07:11:17-05:00:
+"Be careful with environment.d".
+A variable there reaches every program of the next login,
+the start of the desktop included,
+and a fault in the hook could then keep the owner from logging in.
+An early hook ran a wrong command for an empty `bash -c ''`.
+So these come first,
+in this order,
+and the file is written only after the owner's yes:
+
+1.  The tests of the package pass,
+    with a hook that lets the command run whenever before-enter is missing,
+    fails or takes too long.
+2.  A virtual machine with Plasma logs in with the variable set,
+    with a working hook,
+    with a broken one and with a missing one.
+3.  A trial on the owner's computer with `systemctl --user set-environment`.
+    It writes no file,
+    reaches only services started after it,
+    and is gone after the next login.
+
+Plasma also replaces the `PATH` from `environment.d`
+([record](../troubleshooting/plasma-overwrites-environment-d-path.md)),
+so the hook has to find before-enter without it.
+
 Suggested by Claude and not decided by the owner:
 each refusal names the program that ran the command and the rule,
 in a place that can be read later,
