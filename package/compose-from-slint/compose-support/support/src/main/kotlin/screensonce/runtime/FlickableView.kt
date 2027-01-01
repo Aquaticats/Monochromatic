@@ -37,17 +37,17 @@ import androidx.compose.foundation.verticalScroll
 // ```
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-// What: `Box`, `fillMaxSize`, `requiredHeight` and `requiredWidth` lay out viewport and content.
-// Why: the viewport clips the content and the content box takes the written or measured content size.
+// What: `Box`, `fillMaxSize`, `fillMaxWidth` and `wrapContentHeight` lay out viewport and content.
+// Why: the viewport clips the content and the content box takes the written or measured content size while its layout child keeps its own preferred height.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { Box, fillMaxSize, requiredHeight, requiredWidth } from '@compose/foundation/layout';
+// import { Box, fillMaxSize, fillMaxWidth, wrapContentHeight } from '@compose/foundation/layout';
 // ```
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentHeight
 // What: the bring-into-view relocation API reveals a focused child inside the scroll viewport.
 // Why: a focused element scrolls into view even when it is below the visible content.
 //
@@ -89,6 +89,7 @@ import androidx.compose.runtime.snapshotFlow
 // ```ts
 // import { Modifier } from '@compose/ui';
 // ```
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 // What: `clipToBounds` clips the content at the viewport edge.
 // Why: Slint's Flickable clips its content to its own rectangle.
@@ -136,13 +137,14 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
-// What: `onSizeChanged` reports assigned viewport and content pixel sizes.
-// Why: content height and viewport size decide the scroll range and bar geometry.
+// What: `layout` builds a modifier that measures and places its child, and `onSizeChanged` reports assigned pixel sizes.
+// Why: the content box reads its live content size while measuring, and content height and viewport size decide the scroll range and bar geometry.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { onSizeChanged } from '@compose/ui/layout';
+// import { layout, onSizeChanged } from '@compose/ui/layout';
 // ```
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 // What: `LocalDensity` converts between device pixels and logical pixels.
 // Why: ScrollState stores pixels while Slint offsets are logical units.
@@ -165,13 +167,14 @@ import androidx.compose.ui.semantics.horizontalScrollAxisRange
 import androidx.compose.ui.semantics.scrollBy
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.verticalScrollAxisRange
-// What: `dp` converts logical lengths to Compose density pixels.
-// Why: content sizes are logical units.
+// What: `Constraints`, `LayoutDirection` and `dp` size the content and name the reading direction.
+// Why: content sizes are logical units and the content box builds its measured bounds from Constraints.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { dp } from '@compose/ui/unit';
+// import { Constraints, LayoutDirection, dp } from '@compose/ui/unit';
 // ```
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 // What: `launch` starts a coroutine for the suspend bringIntoView call.
@@ -463,21 +466,66 @@ private fun SlintFlickableSurface(
                     }
                     .onKeyEvent { event -> runtime.handleKey(event) },
             ) {
-                // The content box takes the written or measured content size so the scroll range matches Slint.
-                var contentModifier: Modifier = Modifier
-                if (contentWidth > 0f) contentModifier = contentModifier.requiredWidth(contentWidth.dp)
-                if (contentHeight > 0f) contentModifier = contentModifier.requiredHeight(contentHeight.dp)
-                contentModifier = contentModifier.onSizeChanged { size ->
+                // What: `contentModifier` measures the content at the written content size, reading content-width and
+                // content-height while it measures rather than from an earlier composition.
+                // Why: a content height bound to a layout's preferred height changes after composition when a row grows,
+                // and a fixed size read before that change stretched or shrank the layout's children for a frame, which
+                // moved every fold row in turn.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // const contentModifier = Modifier.layout((measurable, constraints) => {
+                //   const width = element.contentWidth.value > 0 ? round(element.contentWidth.value * density) : undefined;
+                //   const height = element.contentHeight.value > 0 ? round(element.contentHeight.value * density) : undefined;
+                //   const placeable = measurable.measure(Constraints(width ?? constraints.minWidth, width ?? constraints.maxWidth, height ?? constraints.minHeight, height ?? constraints.maxHeight));
+                //   return layout(placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth), placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight)) { placeable.place(0, 0); };
+                // });
+                // ```
+                val contentModifier = Modifier.layout { measurable, constraints ->
+                    val liveWidth = element.contentWidth.value
+                    val liveHeight = element.contentHeight.value
+                    val widthPx = if (liveWidth > 0f) (liveWidth * density.density).roundToInt() else -1
+                    val heightPx = if (liveHeight > 0f) (liveHeight * density.density).roundToInt() else -1
+                    val contentConstraints = Constraints(
+                        minWidth = if (widthPx >= 0) widthPx else constraints.minWidth,
+                        maxWidth = if (widthPx >= 0) widthPx else constraints.maxWidth,
+                        minHeight = if (heightPx >= 0) heightPx else constraints.minHeight,
+                        maxHeight = if (heightPx >= 0) heightPx else constraints.maxHeight,
+                    )
+                    val placeable = measurable.measure(contentConstraints)
+                    layout(
+                        placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
+                        placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
+                    ) {
+                        placeable.place(0, 0)
+                    }
+                }.onSizeChanged { size ->
                     runtime.recordContent(size.width / density.density, size.height / density.density)
                 }
                 Box(modifier = contentModifier) {
                     // Count the local this content restores while an opening is measured.
                     SlintMeasurement.recordCompositionLocals(1)
                     CompositionLocalProvider(LocalLayoutDirection provides deviceLayoutDirection) {
-                        CompositionLocalProvider(
-                            LocalSlintFlickableViewportChangeCount provides viewportChangeCount.value,
+                        // What: The wrapping `Box` fills the content width and measures the Slint content unbounded in
+                        // height, so a layout child takes its own preferred height instead of being stretched to the
+                        // content box.
+                        // Why: a Flickable's content height decides the scroll extent, and stretching a layout child to a
+                        // written content-height that came one frame late moved every fold row below it.
+                        //
+                        // In TS you'd write (pseudocode):
+                        // ```ts
+                        // <Box modifier={Modifier.fillMaxWidth().wrapContentHeight(unbounded = true, align = Alignment.Top)}>{content()}</Box>
+                        // ```
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .wrapContentHeight(unbounded = true, align = Alignment.Top),
                         ) {
-                            content()
+                            CompositionLocalProvider(
+                                LocalSlintFlickableViewportChangeCount provides viewportChangeCount.value,
+                            ) {
+                                content()
+                            }
                         }
                     }
                 }

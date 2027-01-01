@@ -611,7 +611,8 @@ class SlintFlickableNumericTest {
                     SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
                         Box(
                             Modifier
-                                .fillMaxSize()
+                                .width(200.dp)
+                                .height(400.dp)
                                 .testTag("tall")
                                 .focusRequester(targetRequester)
                                 .focusable(),
@@ -777,6 +778,53 @@ class SlintFlickableNumericTest {
         assertFlickableClose("contentY after shrink", state.contentY.value, -50f, 1f)
     }
 
+    // What: `aLayoutChildKeepsItsPreferredHeightBesideATallerContentHeight` lays a layout child in a Flickable whose
+    // content height is taller than the child.
+    // Why: content height sets the scroll extent, not the size of a layout child; stretching the child to that height
+    // moved every fold row in the template editor while the height caught up.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('layout child keeps preferred height', () => { ... });
+    // ```
+    @Test
+    fun aLayoutChildKeepsItsPreferredHeightBesideATallerContentHeight() {
+        // The content height the Flickable reads through its binding.
+        val wantedHeight = mutableStateOf(100f)
+        // The state being scrolled.
+        lateinit var state: FlickableElementState
+        rule.setContent {
+            MaterialTheme {
+                val remembered = remember { FlickableElementState() }
+                remembered.contentWidth.bind { 200f }
+                remembered.contentHeight.bind { wantedHeight.value }
+                remembered.attach(rememberSlintFlickableState())
+                state = remembered
+                Box(Modifier.requiredSize(200.dp, 300.dp).background(Color.White).testTag("root")) {
+                    SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
+                        // A vertical layout child whose height is its own preferred height.
+                        SlintVerticalLayout(modifier = Modifier.testTag("body")) {
+                            // One cell that prefers 200 by 50 px and accepts more height, so a bounded box would stretch it.
+                            Cell(
+                                infoH = { LayoutInfo(preferred = 200f) },
+                                infoV = { LayoutInfo(preferred = 50f) },
+                            ) {
+                                Box(Modifier.fillMaxSize().testTag("filler"))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val before = rule.onNodeWithTag("filler", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertFlickableClose("filler height beside a 100 px content", before.height, 50f, 1f)
+        rule.runOnIdle { wantedHeight.value = 200f }
+        rule.waitForIdle()
+        val after = rule.onNodeWithTag("filler", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertFlickableClose("filler height beside a 200 px content", after.height, 50f, 1f)
+    }
+
     // What: `contentIsClippedAtTheViewportAndKeepsItsPlaceAcrossRestoration` checks clipping and saved scroll place.
     // Why: Slint clips content at the Flickable edges and a recreated screen restores the same scroll position.
     //
@@ -800,7 +848,7 @@ class SlintFlickableNumericTest {
                 Box(Modifier.requiredSize(200.dp, 150.dp).background(Color.White).testTag("root")) {
                     Box(Modifier.offset(0.dp, 20.dp).width(200.dp).height(100.dp)) {
                         SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
-                            Box(Modifier.fillMaxSize().background(Color.Red))
+                            Box(Modifier.width(200.dp).height(400.dp).background(Color.Red))
                         }
                     }
                 }
@@ -973,7 +1021,7 @@ class SlintFlickableNumericTest {
                     state.attach(rememberSlintFlickableState())
                     Box(Modifier.requiredSize(200.dp, 100.dp).background(Color.White).testTag("root")) {
                         SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
-                            Row(Modifier.fillMaxSize()) {
+                            Row(Modifier.size(200.dp, 100.dp)) {
                                 // The first row cell reads right to left at the mirrored end of the row.
                                 Box(Modifier.size(20.dp).testTag("marker"))
                                 Box(Modifier.size(20.dp))
