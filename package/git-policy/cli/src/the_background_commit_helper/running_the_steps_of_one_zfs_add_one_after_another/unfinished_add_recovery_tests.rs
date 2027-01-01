@@ -109,7 +109,7 @@ fn standing_records(common: &Path) -> usize {
 fn a_work_drain_leaves_one_unfinished_add_record_waiting_while_its_slot_claim_lives() {
     let (root, common, _slot) =
         a_repository_beside_an_add_that_cannot_finish("unfinished-add-waits-for-slot-claim");
-    let _said: String = what_a_command_says(root.as_path(), false);
+    let _said: String = what_a_command_says(root.as_path(), true);
     let work: PathBuf = work_directory(common.as_path());
     let home: PathBuf = home_folder(common.as_path());
     let mut claim = match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
@@ -266,7 +266,7 @@ fn a_give_way_word_of_a_reused_number_does_not_hold_the_record() {
         a_repository_beside_an_add_that_cannot_finish("unfinished-add-give-way-reused");
     let home: PathBuf = home_folder(common.as_path());
     let work: PathBuf = work_directory(common.as_path());
-    let _said: String = what_a_command_says(root.as_path(), false);
+    let _said: String = what_a_command_says(root.as_path(), true);
     ask_to_give_way(home.as_path(), "topic").expect("the fresh word writes");
     let held = claim_all_of(work.as_path(), &[WorkKind::Maintenance])
         .expect("the look lists the queue with a fresh word");
@@ -378,7 +378,7 @@ fn an_ordinary_command_elsewhere_asks_nothing_and_a_worktree_command_asks_once()
     );
     let said: String = what_a_command_says(root.as_path(), true);
     assert_eq!(said.lines().count(), 1, "{said}");
-    assert!(said.contains("asked the commit service"), "{said}");
+    assert!(said.contains("the unfinished ZFS add at `topic`"), "{said}");
     assert_eq!(claims_taken(home.as_path()), 0, "no claim is taken");
     assert_eq!(waiting_records(common.as_path()), 1, "one record waits");
     assert_eq!(what_a_command_says(root.as_path(), false), "");

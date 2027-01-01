@@ -141,7 +141,11 @@ fn land_one_commit(
 ) {
     std::fs::write(repo.join("landing.txt"), b"landing\n").expect("a file to commit");
     git(fixture, repo, &["add", "--", "landing.txt"]);
-    let landed: Observed = run_commit(fixture, repo, &["commit", "--quiet", "--message=landing"]);
+    let landed: Observed = run_commit(
+        fixture,
+        repo,
+        &["commit", "--quiet", "--message=landing", "--", "landing.txt"],
+    );
     assert_eq!(
         landed.code,
         Some(0),
