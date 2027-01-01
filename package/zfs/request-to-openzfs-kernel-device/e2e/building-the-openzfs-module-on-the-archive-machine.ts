@@ -36,12 +36,12 @@ import {
 /**
  Where the archive machine writes the stored module tar.
  */
-export const ARCHIVE_MODULE_TAR_PATH = `/root/${ZFS_MODULE_ARCHIVE_FILE_NAME}`;
+export const ARCHIVE_MODULE_TAR_PATH: string = `/root/${ZFS_MODULE_ARCHIVE_FILE_NAME}`;
 
 /**
  Where the archive machine writes the stored module info file.
  */
-export const ARCHIVE_MODULE_INFO_PATH = `/root/${ZFS_MODULE_INFO_FILE_NAME}`;
+export const ARCHIVE_MODULE_INFO_PATH: string = `/root/${ZFS_MODULE_INFO_FILE_NAME}`;
 
 /**
  The archive machine's own build log for the module build.
