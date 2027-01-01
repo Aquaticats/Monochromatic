@@ -221,7 +221,8 @@ export component DeckAsAButton inherits Rectangle {
         // A circle's height equals its width.
         height: self.width;
         border-radius: root.circle-radius;
-        clip: true;
+        // The open card ends square like the tall deck's, so the circle clips only while it travels or is pulled back.
+        clip: root.movement < 1 || root.grow < 1;
 
         Rectangle {
             // The card travels with the circle, relative to the circle's box.
