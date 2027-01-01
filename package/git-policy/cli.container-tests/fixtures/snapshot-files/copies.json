@@ -49,6 +49,39 @@
           "kind": "symlink",
           "path": "folder/uses/target",
           "target": "../target"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
         }
       ],
       "linkResolvesInside": true,
@@ -71,6 +104,39 @@
           "mode": "755",
           "path": "bin/run.sh",
           "text": "#!/bin/sh\nexit 0\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
         }
       ],
       "name": "single-executable-file",
@@ -103,6 +169,39 @@
           "mode": "600",
           "path": "d/old.txt",
           "text": "old-dir\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
         }
       ],
       "name": "overwrites-existing-file-and-merges-existing-directory",
@@ -129,6 +228,39 @@
           "kind": "dir",
           "mode": "755",
           "path": "a"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
         }
       ],
       "name": "file-onto-existing-directory-refusal",
@@ -153,6 +285,39 @@
           "kind": "dir",
           "mode": "755",
           "path": "package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
         },
         {
           "kind": "dir",
@@ -662,6 +827,12 @@
     {
       "copiedPaths": [
         "package",
+        "package/cargo-build-folder-copy",
+        "package/cargo-build-folder-copy/core-rust",
+        "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+        "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+        "package/cargo-build-folder-copy/core-rust/src",
+        "package/cargo-build-folder-copy/core-rust/src/inside.txt",
         "package/catalog-specifier",
         "package/catalog-specifier/core-rust",
         "package/catalog-specifier/core-rust/Cargo.lock",
@@ -766,6 +937,12 @@
     {
       "copiedPaths": [
         "package",
+        "package/cargo-build-folder-copy",
+        "package/cargo-build-folder-copy/core-rust",
+        "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+        "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+        "package/cargo-build-folder-copy/core-rust/src",
+        "package/cargo-build-folder-copy/core-rust/src/inside.txt",
         "package/catalog-specifier",
         "package/catalog-specifier/core-rust",
         "package/catalog-specifier/core-rust/Cargo.lock",
@@ -872,6 +1049,39 @@
           "kind": "dir",
           "mode": "755",
           "path": "package"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
         },
         {
           "kind": "dir",
@@ -1421,6 +1631,39 @@
         {
           "kind": "dir",
           "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
           "path": "package/catalog-specifier"
         },
         {
@@ -1966,6 +2209,39 @@
         {
           "kind": "dir",
           "mode": "755",
+          "path": "package/cargo-build-folder-copy"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust"
+        },
+        {
+          "kind": "file",
+          "mode": "600",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+          "text": "# lock cargo-build-folder-copy/core-rust\n"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+          "text": "[package]\nname = \"fixture-cargo-build-folder-copy-core-rust\"\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
+          "path": "package/cargo-build-folder-copy/core-rust/src"
+        },
+        {
+          "kind": "file",
+          "mode": "644",
+          "path": "package/cargo-build-folder-copy/core-rust/src/inside.txt",
+          "text": "inside cargo-build-folder-copy/core-rust/src\n"
+        },
+        {
+          "kind": "dir",
+          "mode": "755",
           "path": "package/catalog-specifier"
         },
         {
@@ -2476,6 +2752,12 @@
         "image-root/doc/planning",
         "image-root/doc/planning/cli-git-source-layout-groups.json",
         "package",
+        "package/cargo-build-folder-copy",
+        "package/cargo-build-folder-copy/core-rust",
+        "package/cargo-build-folder-copy/core-rust/Cargo.lock",
+        "package/cargo-build-folder-copy/core-rust/Cargo.toml",
+        "package/cargo-build-folder-copy/core-rust/src",
+        "package/cargo-build-folder-copy/core-rust/src/inside.txt",
         "package/catalog-specifier",
         "package/catalog-specifier/core-rust",
         "package/catalog-specifier/core-rust/Cargo.lock",

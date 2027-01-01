@@ -197,8 +197,8 @@
   "fixtureFiles": [
     {
       "path": "cases.json",
-      "bytes": 128803,
-      "sha256": "7e690df1fa5fb235a7a77e1279fc0c7851244f9154aa270682dc74e5e1a16dd3"
+      "bytes": 130763,
+      "sha256": "e1c9ab58505d31ba782b1e19f78e9ba37cc28b28281c2444919cfee92e69d20e"
     },
     {
       "path": "inputs/browserslist-data-download.py",
