@@ -168,9 +168,11 @@ impl ReadSlint {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export function read(options: GeneratorOptions): ReadSlint {
-///   const [diagnostics, loader, raw] = loadRootFileWithRawTypeLoader(source, text, {}, config);
+///   const diagnostics = new BuildDiagnostics();
+///   const loader = new TypeLoader(config, diagnostics);
+///   await loader.loadFile(source, text, false, diagnostics);
 ///   if (diagnostics.hasErrors) throw joinedErrors;
-///   return { loader: raw, rootPath: source };
+///   return { loader, rootPath: source };
 /// }
 /// ```
 pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
@@ -228,20 +230,14 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     configuration.experimental_features =
         slint_compiler::ExperimentalFeatures::parse_list("internal-types,testable").0;
     // What: `read_to_string` reads the whole `.slint` file into memory; `?` returns the operating system's error.
-    // Why: `load_root_file_with_raw_type_loader` takes the text beside its path.
+    // Why: `TypeLoader::load_file` takes the text beside its path.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const text = fs.readFileSync(options.slintFile, 'utf8');
     // ```
-    let profile_started = std::time::Instant::now();
-    let profiling = std::env::var_os("COMPOSE_FROM_SLINT_PROFILE").is_some();
     let text = std::fs::read_to_string(&options.slint_file)
         .map_err(|error| format!("{}: {error}", options.slint_file.display()))?;
-    if profiling {
-        eprintln!("PROFILE read-file {:?} bytes {}", profile_started.elapsed(), text.len());
-    }
-    let profile_started = std::time::Instant::now();
     // What: `SourcePath::new(...)` builds the compiler's path from the option's UTF-8 text.
     // Why: diagnostics and imported files resolve relative to this value.
     //
@@ -254,21 +250,20 @@ pub fn read(options: &GeneratorOptions) -> Result<ReadSlint, String> {
     })?;
     // The compiler's path record for the root file.
     let source = SourcePath::new(path_text);
-    // What: `spin_on::spin_on(...)` blocks on the async loader and returns diagnostics, the lowered loader and
-    // the raw loader that keeps the early document.
-    // Why: the generator is synchronous and only the early document is walked; the last argument `true` keeps
-    // that raw loader beside the lowered one.
+    // What: `TypeLoader::new` builds the compiler's loader and `load_file` parses the file,
+    // resolves its imports and runs only the import passes.
+    // Why: the generator walks the early document and never reads the lowered form,
+    // so `load_root_file` would run every lowering pass after the snapshot for no use.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const [diagnostics, loader, raw] = await loadRootFile(source, text, {}, configuration, true);
+    // const diagnostics = new BuildDiagnostics();
+    // const loader = new TypeLoader(configuration, diagnostics);
+    // await loader.loadFile(source, text, false, diagnostics);
     // ```
     let mut diagnostics = Default::default();
     let mut loader = slint_compiler::typeloader::TypeLoader::new(configuration, &mut diagnostics);
     spin_on::spin_on(loader.load_file(&source, text, false, &mut diagnostics));
-    if profiling {
-        eprintln!("PROFILE compiler-load-file {:?}", profile_started.elapsed());
-    }
     // What: when diagnostics hold errors, join each error as `file:line:column: message` and return it.
     // Why: a `.slint` file the compiler itself refuses must stop with the same file-and-line shape.
     //

@@ -210,13 +210,7 @@ pub fn window_to_kotlin(options: &GeneratorOptions) -> Result<Vec<(String, Strin
     // ```ts
     // const file = readSlintFile(options); // throws joined refusal text
     // ```
-    let profiling = std::env::var_os("COMPOSE_FROM_SLINT_PROFILE").is_some();
-    let phase_started = std::time::Instant::now();
     let file = reading_a_slint_file::read(options)?;
-    if profiling {
-        eprintln!("PROFILE read {:?}", phase_started.elapsed());
-    }
-    let phase_started = std::time::Instant::now();
     // What: `select` chooses the requested roots and every component and global they reach.
     // Why: one output file holds exactly the composables and objects those components need.
     //
@@ -225,10 +219,6 @@ pub fn window_to_kotlin(options: &GeneratorOptions) -> Result<Vec<(String, Strin
     // const components = select(file, options); // throws missing component text
     // ```
     let components = selection::select(&file, options)?;
-    if profiling {
-        eprintln!("PROFILE select {:?} components {}", phase_started.elapsed(), components.len());
-    }
-    let phase_started = std::time::Instant::now();
     // What: `app_drawn_ids` names the components whose bodies the app draws itself.
     // Why: the checker and writer leave those unwritten bodies alone.
     //
@@ -246,10 +236,6 @@ pub fn window_to_kotlin(options: &GeneratorOptions) -> Result<Vec<(String, Strin
     // checkComponentsWithAppDrawn(components, appDrawnIds); // throws joined refusal text
     // ```
     checking_what_can_be_written::check_components_with_app_drawn(&components, &app_drawn_ids)?;
-    if profiling {
-        eprintln!("PROFILE check {:?}", phase_started.elapsed());
-    }
-    let phase_started = std::time::Instant::now();
     // What: the writer emits one file plus support files for the selected components.
     // Why: the command line saves each pair into the output folder.
     //
@@ -257,11 +243,7 @@ pub fn window_to_kotlin(options: &GeneratorOptions) -> Result<Vec<(String, Strin
     // ```ts
     // return writeKotlin(components, options);
     // ```
-    let result = writing_kotlin::write(&components, options);
-    if profiling {
-        eprintln!("PROFILE write {:?}", phase_started.elapsed());
-    }
-    return result;
+    return writing_kotlin::write(&components, options);
 }
 
 /// What:
