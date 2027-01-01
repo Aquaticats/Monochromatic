@@ -56,7 +56,12 @@ export const awsBackend: Backend = {
   bakeDevToolsTemplate: notBuilt('update',),
   bakeStoredImage: notBuilt('update',),
   clone: notBuilt('create --from',),
-  create: awsCreate,
+  create: async function createWithStoredDevToolsImage(args,) {
+    return await awsCreate({
+      ...args,
+      storedDevToolsImage: true,
+    },);
+  },
   destroy: awsDestroy,
   destroyAll: awsDestroyAll,
   exec: awsExec,

@@ -144,6 +144,7 @@ export async function askForOne({
   progress,
   publicKey,
   requestWord,
+  storedDevToolsDigest,
   storedDevToolsImage = false,
   templates,
   onStoredImageChoice,
@@ -158,9 +159,11 @@ export async function askForOne({
   readonly progress: Progress;
   readonly publicKey: string;
   readonly requestWord: string;
+  readonly storedDevToolsDigest?: string;
   readonly storedDevToolsImage?: boolean;
   readonly templates: Map<string, string>;
   readonly onStoredImageChoice?: (choice: {
+    readonly startBake: boolean;
     readonly used: boolean;
     readonly region: string
   }) => void;
@@ -216,6 +219,7 @@ export async function askForOne({
         region,
         requestWord,
         roles,
+        ...((storedDevToolsDigest === undefined) ? {} : { storedDevToolsDigest, }),
         storedDevToolsImage,
         templates,
       },);
