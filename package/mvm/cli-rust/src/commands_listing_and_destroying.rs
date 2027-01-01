@@ -49,7 +49,9 @@ use clap::{
 use crate::command_options::{
     all_option,
     by_option,
+    destroy_prefix_option,
     flag_option,
+    no_enforce_one_round_option,
     optional_argument,
     prefix_option,
     subcommand,
@@ -219,8 +221,10 @@ pub(crate) fn destroy_command() -> Command {
     // return command('destroy', ...);
     // ```
     return subcommand("destroy")
-        .about("Stop and delete the machines one word names: on OVHcloud --by name ends every machine the listing holds under the name and --by id ends the one machine with that identifier; on Google Cloud --by run-name ends every machine a run-commit of that name made; --all ends every managed VM")
+        .about("Stop and delete the machines one word names: on OVHcloud --by name ends every machine the listing holds under the name and --by id ends the one machine with that identifier; on Google Cloud --by run-name ends every machine a run-commit of that name made; --all ends nothing without --prefix, which ends one round's machines, or --no-enforce-one-round, which ends every managed VM")
         .arg(all_option())
+        .arg(destroy_prefix_option())
+        .arg(no_enforce_one_round_option())
         .arg(by_option())
         .arg(optional_argument("name", "NAME"))
         // What: the group makes clap require exactly one of `--all` and the name word.
@@ -255,6 +259,8 @@ pub(crate) fn rm_command() -> Command {
     return subcommand("rm")
         .hide(true)
         .arg(all_option())
+        .arg(destroy_prefix_option())
+        .arg(no_enforce_one_round_option())
         .arg(by_option())
         .arg(optional_argument("name", "NAME"))
         // What: the same exclusive group as `destroy` makes `rm` take exactly one of name and `--all`.

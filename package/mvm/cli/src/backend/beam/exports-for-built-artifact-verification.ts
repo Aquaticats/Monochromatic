@@ -205,6 +205,10 @@ export { lockRootOf, } from '../run-commit/run-commit-work-needs.ts';
 export { runCommitNeedsOf, } from '../run-commit/run-commit-work-needs.ts';
 export { linesOfMachineCarries, } from '../run-commit/what-a-run-commit-machine-carries.ts';
 export {
+  keepMachineAskDifferenceOf,
+  keepMachineAskOf,
+} from '../run-commit/keep-machine-ask.ts';
+export {
   CONNECTION_LOST_EXIT_STATUS,
   guestCommandOutcomeOf,
 } from '../run-commit/connection-lost.ts';
