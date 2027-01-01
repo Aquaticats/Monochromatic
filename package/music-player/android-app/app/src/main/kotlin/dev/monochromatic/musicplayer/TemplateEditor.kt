@@ -130,8 +130,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
@@ -807,24 +807,28 @@ private fun templateEditorErrorLines(lines: List<String>) {
 }
 
 // What:     `@Composable private fun templateEditorHelpLines(...)` draws the signature and the argument's sentence.
-// Why:      The argument the caret is in is set bold in the signature, so the weight shows it as well as the sentence.
+// Why:      The argument the caret is in takes the grade in the signature, so the emphasis moves no letter's width.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // function HelpLines(props: { help: TemplateHelp }): UIElement;
 // ```
-/** Draws the call's signature with the current argument in bold, and that argument's sentence under it. */
+/** Draws the call's signature with the current argument emphasised by grade, and that argument's sentence under it. */
 @Composable
 private fun templateEditorHelpLines(help: TemplateHelp) {
     /** The character range of the current argument inside the signature, or null when it is not named there. */
     val span: IntRange? = templateEditorParameterSpan(help)
-    /** The signature text with the current argument set bold. */
+    /** Body small role the signature and its sentence draw in. */
+    val signatureStyle: TextStyle = MaterialTheme.typography.bodySmall
+    /** Graded style of the current argument, keeping the signature's text size and width. */
+    val emphasis: TextStyle = emphasisedTextStyle(signatureStyle)
+    /** The signature text with the current argument emphasised by grade. */
     val signature = buildAnnotatedString {
         if (span == null) {
             append(help.signature)
         } else {
             append(help.signature.substring(0, span.first))
-            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+            withStyle(SpanStyle(fontWeight = emphasis.fontWeight, fontFamily = emphasis.fontFamily)) {
                 append(help.parameter)
             }
             append(help.signature.substring(span.last + 1))
@@ -834,7 +838,7 @@ private fun templateEditorHelpLines(help: TemplateHelp) {
         Text(
             text = signature,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall,
+            style = signatureStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

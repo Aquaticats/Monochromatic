@@ -345,6 +345,9 @@ and the fixed unit name and the host hold let only one base be made at a time.
 `mvm --backend utm run-commit` prepares its guest with the Arm recipe so it skips the install when the base's manifest matches.
 
 The recipe's Git stands at `/usr/local/bin/git` and at `/usr/bin/git`.
+It reads its system settings where Ubuntu's own Git does,
+in `/etc/gitconfig`,
+so `git config --system` and packages that call it work.
 On Ubuntu the recipe diverts `/usr/bin/git` locally with `dpkg-divert` to `/usr/bin/git.distrib`,
 then links `/usr/bin/git` to `/opt/mvm-dev-tools/git/bin/git`.
 The diversion survives an upgrade or reinstall of Ubuntu's `git` package,

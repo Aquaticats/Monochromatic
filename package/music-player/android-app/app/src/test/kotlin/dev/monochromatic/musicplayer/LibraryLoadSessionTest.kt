@@ -9,6 +9,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import dev.monochromatic.musicplayer.core.Session
 import kotlinx.coroutines.runBlocking
@@ -44,7 +45,7 @@ class LibraryLoadSessionTest {
     private val otherTrack: Track = Track(uri = "content://invented/beta/4", displayPath = "Beta/Four.mp3")
 
     /** Saved session plain values: the saved second. */
-    private val plainSession: Session = Session(positionSecs = 7.25)
+    private val plainSession: Session = playSession(positionSecs = 7.25)
 
     /** Plaintext bytes the sealed selection opens to. */
     private val openedBytes: ByteArray = "$savedUri\n$savedDisplay".toByteArray(Charsets.UTF_8)

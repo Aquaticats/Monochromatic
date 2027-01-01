@@ -11,6 +11,7 @@ import { recordSpotMachineEnd, } from '../run-report/spot-machine-log.ts';
 import {
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   type RunCommitMachineGoneReason,
+  runCommitMachineGoneSentence,
 } from './machine-gone.ts';
 import { keepCleaningUpThroughSignals, } from './keep-cleaning-up-through-signals.ts';
 import type { RunCommitOutcome, } from './run-commit-outcome.ts';
@@ -210,26 +211,51 @@ export async function runOnChosenPort({
    */
   const commandExitCode = command.code;
   commandEnd.exitCode = commandExitCode;
-  if (command.goneReason !== undefined)
-    commandEnd.goneReason = command.goneReason;
   /**
-   Whether the command did not finish cleanly because its machine or its
-   connection was lost, so nothing is left to pull or save.
+   Why the provider said its machine is gone when the command stream ended.
    */
-  const commandWasLost = command.lost;
-  commandEnd.machineTakenAway = commandWasLost
-    && (commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS);
+  const {
+    goneReason: commandGoneReason,
+    lost: commandLost,
+  } = command;
+  if (commandGoneReason !== undefined)
+    commandEnd.goneReason = commandGoneReason;
   /**
    What the finished command left on its machine, read while that still stands.
    */
   const left = await readWhatTheCommandLeft({
-    commandWasLost,
+    commandWasLost: commandLost,
     interrupted: interrupted.flag,
     machineName,
     port,
     quietReport,
     results,
   },);
+  /**
+   Why the provider says the machine is gone after a named file failed to come
+   back, or nothing when the command was lost before that or the machine stands.
+   */
+  const goneAfterPull = commandLost
+    ? undefined
+    : left.machineGoneReason;
+  /**
+   Whether the command did not finish cleanly because its machine or its
+   connection was lost, so nothing is left to pull or save.
+   */
+  const commandWasLost = commandLost || (goneAfterPull !== undefined);
+  if (goneAfterPull !== undefined) {
+    commandEnd.goneReason = goneAfterPull;
+    if (commandExitCode !== 0)
+      rl.error(`mvm: the command ended with status ${String(commandExitCode,)}`,);
+    process.stderr
+      .write(`${runCommitMachineGoneSentence({
+      fullName,
+      provider,
+      reason: goneAfterPull,
+    })}\n`,);
+  }
+  commandEnd.machineTakenAway = (goneAfterPull !== undefined)
+    || (commandWasLost && (commandExitCode === RUN_COMMIT_MACHINE_GONE_EXIT_STATUS));
   if ((!interrupted.flag) && (!commandWasLost)) {
     await saveRunCommitTemplateAfterCommand({
       commandExitCode,
@@ -246,11 +272,13 @@ export async function runOnChosenPort({
   /**
    The command's status, or 1 when it succeeded but a named file did not come back.
    */
-  const exitCode = exitStatusWithWhatCameBack({
-    commandExitCode,
-    failures: left.failures,
-    rl,
-  },);
+  const exitCode = (goneAfterPull === undefined)
+    ? exitStatusWithWhatCameBack({
+      commandExitCode,
+      failures: left.failures,
+      rl,
+    },)
+    : RUN_COMMIT_MACHINE_GONE_EXIT_STATUS;
   await teardownOnce();
   await reportRunCommit({
     created: chosen.created,
@@ -261,10 +289,14 @@ export async function runOnChosenPort({
       .provider,
     status: exitCode,
   },);
+  /**
+   Why the machine is gone, when the command stream or the lost pull said.
+   */
+  const reasonGone = goneAfterPull ?? commandGoneReason;
   return {
     exitCode,
     machineGone: teardown.failure === undefined,
-    ...((command.goneReason === undefined) ? {} : { goneReason: command.goneReason, }),
+    ...((reasonGone === undefined) ? {} : { goneReason: reasonGone, }),
     provider: chosen.attempt
       .provider,
   };

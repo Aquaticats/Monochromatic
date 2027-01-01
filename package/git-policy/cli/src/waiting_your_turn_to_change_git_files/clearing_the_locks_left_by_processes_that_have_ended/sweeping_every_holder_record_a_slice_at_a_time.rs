@@ -110,7 +110,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 /// ```ts
 /// import { DISPLACED_DIRECTORY } from 'fix-packages-after-copying-a-folder';
 /// ```
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_names::DISPLACED_DIRECTORY;
 /// Import the note that says who sweeps and when.
 /// What:
 ///  `hold_of_the_sweep` takes the one hold,

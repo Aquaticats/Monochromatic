@@ -26,6 +26,8 @@
 /// so the geometry of the whole list crosses to the window as plain numbers,
 /// apart from the ring keys below.
 mod track_layout;
+/// `mod track_layout_fold;` the fold's text insets and lying band in the track list (`src/ui_lists/track_layout_fold.rs`).
+mod track_layout_fold;
 /// `mod track_layout_geometry;` the stored row offsets and the pane width change (`src/ui_lists/track_layout_geometry.rs`).
 mod track_layout_geometry;
 /// `mod track_layout_refresh;` the wrapped markers and tooltip cut flags of rows in view (`src/ui_lists/track_layout_refresh.rs`).
@@ -451,7 +453,7 @@ pub(crate) fn sync_rings(window: &AppWindow) {
     let picker_shown: bool = crate::ui_picker::on_screen(window);
     let (track, folder, track_place, folder_place) = {
         let mut state = write_screen();
-        let track_place = track_position_of(&state.shown_rows, state.ring_track);
+        let track_place = state.shown_track_position(state.ring_track);
         if track_place.is_none() {
             state.ring_track = None;
         }

@@ -61,10 +61,10 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Clock;
 /// Import the patience of a run that ends on a stall.
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::measuring_progress_of_a_program_and_what_it_started::Patience;
-use crate::repairing_installed_packages::package_repair_command_answers::ToolCommand;
-use crate::repairing_installed_packages::package_repair_command_answers::ToolEnd;
-use crate::repairing_installed_packages::package_repair_command_answers::ToolLimits;
-use crate::repairing_installed_packages::package_repair_command_answers::ToolRun;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolCommand;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolEnd;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolLimits;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolRun;
 /// Import the wait that reads whether a child came within the poll interval,
 /// and the reaping of a stopped leader within the push stop grace.
 use crate::repairing_installed_packages::package_repair_command_the_childs_end::{

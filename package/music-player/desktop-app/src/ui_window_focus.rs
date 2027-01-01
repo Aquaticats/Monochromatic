@@ -63,7 +63,7 @@ pub(crate) fn front_change(event: &winit::event::WindowEvent) -> Option<Front> {
 /// a touch or a turn of the wheel that `event` reports,
 /// else `None`.
 /// `cursor` is where the pointer was last seen:
-/// a press and a wheel turn carry no place of their own,
+/// a wheel turn carries no place of its own,
 /// so every move is noted in it.
 ///
 /// Slint's own markup cannot see a press and let it go on to what it hits,
@@ -85,35 +85,33 @@ pub(crate) fn pointer_seen(
     // switch (event.type) { case 'move': ...; case 'press': ...; }
     // ```
     match event {
-        winit::event::WindowEvent::CursorMoved {
+        winit::event::WindowEvent::PointerMoved {
             position,
+            source,
             ..
         } => {
             // What:     `as f32` narrows the window system's `f64` to Slint's `f32`; `*cursor` writes through the reference.
-            // Why:      Slint places things in `f32`; a screen coordinate fits it.
+            // Why:      Slint places things in `f32`; a screen coordinate fits it. A touch move is not the mouse cursor's place.
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // cursor = [position.x / scale, position.y / scale];
+            // if (!(source.kind === 'touch')) cursor = [position.x / scale, position.y / scale];
             // ```
-            *cursor = (position.x as f32 / scale, position.y as f32 / scale);
+            if !matches!(*source, winit::event::PointerSource::Touch { .. }) {
+                *cursor = (position.x as f32 / scale, position.y as f32 / scale);
+            }
             return None;
         }
-        winit::event::WindowEvent::MouseInput {
+        winit::event::WindowEvent::PointerButton {
             state: winit::event::ElementState::Pressed,
+            position,
             ..
+        } => {
+            return Some((position.x as f32 / scale, position.y as f32 / scale));
         }
-        | winit::event::WindowEvent::MouseWheel {
+        winit::event::WindowEvent::MouseWheel {
             ..
         } => return Some(*cursor),
-        winit::event::WindowEvent::Touch(touch)
-            if touch.phase == winit::event::TouchPhase::Started =>
-        {
-            return Some((
-                touch.location.x as f32 / scale,
-                touch.location.y as f32 / scale,
-            ));
-        }
         _ => return None,
     }
 }
@@ -189,13 +187,15 @@ thread_local! {
 
 /// Asks for user attention on winit's window;
 /// a named function because `with_winit_window` keeps no closure.
-fn ask_for_attention(window: &winit::window::Window) {
+fn ask_for_attention(window: &dyn winit::window::Window) {
     window.request_user_attention(Some(winit::window::UserAttentionType::Informational));
 }
 
-/// Gives focus to winit's window where the window system allows it on non-Windows systems.
-#[cfg(not(windows))]
-fn focus_window_now(window: &winit::window::Window) {
+/// Gives focus to winit's window on the systems where winit's `focus_window` raises it.
+/// Wayland has no such call,
+/// so its window is not asked here.
+#[cfg(all(not(windows), not(target_os = "linux")))]
+fn focus_window_now(window: &dyn winit::window::Window) {
     window.focus_window();
 }
 
@@ -255,7 +255,7 @@ fn raised_on_wayland(
     });
     return match attempt {
         Some(Ok(())) => true,
-        // An X11 window is told here too, so this is no warning.
+        // A window whose compositor refused activation is told here too, so this is no warning.
         Some(Err(reason)) => {
             tracing::debug!(%reason, "the window was not raised through Wayland");
             false
@@ -274,7 +274,7 @@ fn raised_on_wayland(
 }
 
 /// Brings the window forward for songs a later start handed over,
-/// using `token` on Wayland and winit's `focus_window` where that works.
+/// using `token` on Wayland and winit's `focus_window` on the systems where that raises it.
 /// When no focus event arrives shortly after,
 /// the window asks for attention.
 /// `Option<String>` is the caller's token,
@@ -350,7 +350,7 @@ pub(crate) fn front_for_a_later_start(
             let _ = app.window().with_winit_window(ask_for_attention);
         }
         // What:     Ends the Windows bring-forward after its immediate outcome.
-        // Why:      The Windows path does not use the Wayland/X11 token logic or the focus timer.
+        // Why:      The Windows path does not use the Wayland token logic or the focus timer.
         //
         // In TS you'd write (pseudocode):
         // ```ts
@@ -367,22 +367,37 @@ pub(crate) fn front_for_a_later_start(
     // ```
     #[cfg(not(windows))]
     let way = way_for_token(token.as_deref());
-    // What:     `wayland_raised` is true when a Wayland activation was sent.
-    // Why:      Only then must the X11 unminimize and focus_window calls be skipped.
+    // What:     On Linux the window asks its Wayland compositor to activate it with the token when there is one.
+    // Why:      Wayland has no `focus_window` call; when activation does not arrive, the attention wait asks for it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const waylandRaised = way.kind === 'withToken' && raisedOnWayland(app, way.token);
+    // if (way.kind === 'withToken') raisedOnWayland(app, way.token);
     // ```
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    if let Way::WithToken(text) = way {
+        let raised = raised_on_wayland(&app, text);
+        tracing::debug!(
+            raised,
+            "the standing window asked the compositor to activate it"
+        );
+    }
+    // What:     Other non-Windows systems use winit's `focus_window` when Wayland activation was not sent.
+    // Why:      Windows and macOS raise a standing window through their own calls; Wayland has no such call.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (wasWaylandActivated) { /* Wayland handles it */ } else { app.setMinimized(false); focusWindow(); }
+    // ```
+    #[cfg(all(not(windows), not(target_os = "linux")))]
     let wayland_raised: bool = match way {
         Way::WithToken(text) => raised_on_wayland(&app, text),
         Way::Attention => false,
     };
-    // X11 and other platforms use winit's focus_window; Wayland has no such call.
-    #[cfg(not(windows))]
+    // Windows and macOS use winit's focus_window; Wayland has no such call.
+    #[cfg(all(not(windows), not(target_os = "linux")))]
     if !wayland_raised {
-        // On X11 an iconic window must be restored before it can take focus.
+        // On those systems an iconic window must be restored before it can take focus.
         app.window().set_minimized(false);
         let _ = app.window().with_winit_window(focus_window_now);
     }
@@ -463,6 +478,7 @@ pub(crate) fn wire_notification_clicks(app: &AppWindow) {
 /// as far as the system lets an app do that to itself.
 /// The window comes by value because the event loop hands it over that way.
 pub(crate) fn bring_to_front(app: AppWindow) {
+    #[cfg(not(target_os = "linux"))]
     app.window().set_minimized(false);
     // `if let Err` runs only when showing failed.
     if let Err(error) = app.window().show() {
@@ -474,7 +490,8 @@ pub(crate) fn bring_to_front(app: AppWindow) {
 /// Wayland gives no focus without a token winit cannot use on a window that exists,
 /// so there the compositor is asked for attention,
 /// which Plasma shows in the task bar.
-fn ask_for_the_front(window: &winit::window::Window) {
+fn ask_for_the_front(window: &dyn winit::window::Window) {
+    #[cfg(not(target_os = "linux"))]
     window.focus_window();
     if cfg!(target_os = "linux") {
         // `Some` names the kind of attention asked for.

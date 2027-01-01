@@ -1,6 +1,7 @@
 // Every saved value survives two restores and the saves those restores make.
 
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -80,7 +81,7 @@ class RestoredSecondSurvivesRestartTest {
     fun everySavedValueSurvivesTwoRestoresAndTheirSaves() {
         SessionStore.save(
             context = context,
-            session = Session(
+            session = playSession(
                 selected = TRACK_URI,
                 selectedDisplay = TRACK_DISPLAY,
                 positionSecs = SAVED_SECOND,

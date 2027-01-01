@@ -35,28 +35,11 @@ use music_player::text_size::{
 };
 
 use crate::AppWindow;
+use crate::MessageHeightProbe;
 use crate::ui_render_support::{
     Rendered,
     box_of,
 };
-
-// The height a message's words take when they are wrapped at a width, asked of a text with nothing holding its height.
-slint::slint! {
-    #[edition = "1.19"]
-    export component MessageHeightProbe inherits Window {
-        in property <string> message;
-        in property <length> text-width;
-        in property <length> font-size;
-        default-font-family: "Inter Variable";
-        out property <length> needed: probe.preferred-height;
-        probe := Text {
-            width: root.text-width;
-            text: root.message;
-            font-size: root.font-size;
-            wrap: word-wrap;
-        }
-    }
-}
 
 /// The wide window,
 /// the narrow window and the smallest window.

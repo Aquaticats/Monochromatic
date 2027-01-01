@@ -113,9 +113,11 @@ export function gitBuildLinesOf({
       .release,
   },);
   /**
-   Make arguments shared by build and install.
+   Make arguments shared by build and install. Without `sysconfdir`, Git reads its system settings below its own
+   prefix, in a folder nobody makes: `/etc/gitconfig` is not read, and `git config --system`, which Ubuntu's
+   `git-lfs` package runs when it is installed, fails.
    */
-  const makeWords = `make --jobs="$(nproc)" prefix=${DEV_TOOLS_GIT_PREFIX} NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_RUST=1`;
+  const makeWords = `make --jobs="$(nproc)" prefix=${DEV_TOOLS_GIT_PREFIX} sysconfdir=/etc NO_TCLTK=1 NO_GETTEXT=1 NO_PERL=1 NO_PYTHON=1 NO_RUST=1`;
   return [
     `echo ${quotedWord(`mvm dev tools: building git ${pins.git
       .release}`,)}`,

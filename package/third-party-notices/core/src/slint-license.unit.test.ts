@@ -180,7 +180,7 @@ await describe({
               licenses: [],
               crates: [{
                 package: { name: 'slint', version: '1.19.1', manifest_path: join(crateFolder, 'Cargo.toml',), },
-                license: '(GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0)',
+                license: '(GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-4.0)',
               },],
             },
             coveredByAbout: new Set(),

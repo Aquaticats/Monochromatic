@@ -10,6 +10,11 @@ import { SPOT_PROVIDER_NAUGHTY_WINDOW_MS, } from './backend/run-report/spot-mach
 import { spotProviderSummaries, } from './backend/run-report/spot-provider-summaries.ts';
 
 /**
+ Variable fixing the moment a test judges the log at, in milliseconds since 1970.
+ */
+const TEST_CLOCK_MS_ENV = 'MVM_TEST_CLOCK_MS';
+
+/**
  Prints every provider the spot-machine log names.
 
  @example
@@ -19,9 +24,19 @@ import { spotProviderSummaries, } from './backend/run-report/spot-provider-summa
  */
 export async function printSpotProviders(): Promise<void> {
   /**
+   Value of the test clock variable, or nothing when unset or empty.
+   */
+  const clockMs = process.env[TEST_CLOCK_MS_ENV];
+  /**
+   Moment the summaries are judged at: the test's fixed moment when it named one, else now.
+   */
+  const at = ((clockMs === undefined) || (clockMs === ''))
+    ? new Date()
+    : new Date(Number(clockMs,),);
+  /**
    One summary per provider named by a log line.
    */
-  const summaries = await spotProviderSummaries({},);
+  const summaries = await spotProviderSummaries({ at, },);
   if (summaries.length === 0) {
     console.log('no spot provider is in the spot-machine log yet',);
     return;

@@ -401,6 +401,12 @@
       "reason": "its cost is the caller's: the speed test of package/oxlint-plugin/prefer-readonly-parameter-type runs through it."
     }
   },
+  "package/cargo-build-folder-copy/core-rust": {
+    "covered-by": {
+      "package": "package/git-policy/cli",
+      "reason": "its cost is the caller's: the speed test of package/git-policy/cli runs through it, and cargo-shadow calls the same copy door at a first build."
+    }
+  },
   "package/parallel-work-within-a-budget/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",

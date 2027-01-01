@@ -1,0 +1,72 @@
+// The fold the system reports for this window, in the window's own logical pixels.
+// The answer is either known with a rectangle, direction, separating flag and occlusion, or not known;
+// "known: false" takes the fold part away and leaves the rest of the screen whole, as D210 and the
+// compose-from-slint plan ask. Rust sets these from music_player::fold::FoldAnswer (src/ui_fold.rs) and a
+// preview sets them by hand.
+export global Fold {
+    // False when the system says no fold crosses this window.
+    in-out property <bool> known: false;
+    // Left edge of the fold's rectangle in the window's own logical pixels.
+    in-out property <length> left: 0px;
+    // Top edge of the fold's rectangle.
+    in-out property <length> top: 0px;
+    // Right edge of the fold's rectangle.
+    in-out property <length> right: 0px;
+    // Bottom edge of the fold's rectangle.
+    in-out property <length> bottom: 0px;
+    // True for an upright fold (Android's VERTICAL), false for a lying fold (HORIZONTAL).
+    in-out property <bool> upright: true;
+    // True when the fold splits the window into two logical areas.
+    in-out property <bool> separating: false;
+    // True when the fold hides the pixels under it rather than only bending the picture.
+    in-out property <bool> occluding: false;
+    // E2's least total gap across a fold, 7.5 mm. Slint's mm unit converts at 96 logical pixels per inch, the same
+    // floor music_player::fold::crease_floor_px computes.
+    property <length> crease-floor: 7.5mm;
+
+    // True when a known fold crosses the window rectangle.
+    public pure function crosses(width: length, height: length) -> bool {
+        return root.known && root.right > 0px && root.left < width && root.bottom > 0px && root.top < height;
+    }
+    // True when the crossing fold stands upright.
+    public pure function upright-crossing(width: length, height: length) -> bool {
+        return root.upright && root.crosses(width, height);
+    }
+    // X where the two panes meet: the centre of an upright crossing fold, or the caller's fallback.
+    public pure function split-x(width: length, height: length, fallback: length) -> length {
+        if (!root.upright-crossing(width, height)) {
+            return fallback;
+        }
+        let centre = (root.left + root.right) / 2;
+        return Math.round(max(0px, min(width, centre)) / 1px) * 1px;
+    }
+    // Distance each pane keeps from the fold centre: half of max(7.5 mm, fold width), E2.
+    public pure function crease-half(width: length, height: length) -> length {
+        if (!root.upright-crossing(width, height)) {
+            return 0px;
+        }
+        return max(root.crease-floor, max(0px, root.right - root.left)) / 2;
+    }
+    // True when a lying separate fold crosses the window and puts a hinge band across it.
+    public pure function lying-band(width: length, height: length) -> bool {
+        return root.known && !root.upright && root.separating && root.crosses(width, height);
+    }
+    // Top of the widened tabletop band, or 0 when no lying band is here.
+    public pure function band-top(width: length, height: length) -> length {
+        if (!root.lying-band(width, height)) {
+            return 0px;
+        }
+        let centre = (root.top + root.bottom) / 2;
+        let half = max(root.crease-floor, max(0px, root.bottom - root.top)) / 2;
+        return floor((centre - half) / 1px) * 1px;
+    }
+    // Bottom of the widened tabletop band, or 0 when no lying band is here.
+    public pure function band-bottom(width: length, height: length) -> length {
+        if (!root.lying-band(width, height)) {
+            return 0px;
+        }
+        let centre = (root.top + root.bottom) / 2;
+        let half = max(root.crease-floor, max(0px, root.bottom - root.top)) / 2;
+        return ceil((centre + half) / 1px) * 1px;
+    }
+}
