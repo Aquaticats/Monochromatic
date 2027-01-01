@@ -16,6 +16,7 @@ import { posix, } from 'node:path';
 import { tokenizeSource, } from './import-specifier-tokenizer.ts';
 import {
   builtEntrySourcesOfPackage,
+  ROLLDOWN_BROWSER_CONFIG_NAME,
   ROLLDOWN_NODE_CONFIG_NAME,
   type BuiltEntrySources,
 } from './ci-push-checks-package-tests-built-entries.ts';
@@ -445,12 +446,22 @@ export function builtEntriesByFolderOf({
      */
     const configText = texts.get(`${folder}/${ROLLDOWN_NODE_CONFIG_NAME}`,)
       ?? '';
+    /**
+     The package's neutral browser build configuration text.
+     */
+    const browserConfigText = texts.get(`${folder}/${ROLLDOWN_BROWSER_CONFIG_NAME}`,)
+      ?? '';
+    /**
+     The package's manifest, when the tree's manifests declare one.
+     */
+    const workspacePackage = workspacePackageOf(folder,);
     result.set(
       folder,
       builtEntrySourcesOfPackage({
         folder,
         configText,
-        workspacePackage: workspacePackageOf(folder,),
+        browserConfigText,
+        ...(workspacePackage === undefined ? {} : { workspacePackage, }),
       },),
     );
   }

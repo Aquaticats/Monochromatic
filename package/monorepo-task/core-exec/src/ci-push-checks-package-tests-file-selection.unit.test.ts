@@ -345,6 +345,11 @@ await describe({
               folder: A,
               configText: TEXTS.get(`${A}/rolldown.node.config.ts`,) ?? '',
             },).sources.get(`${A}/dist/final/node/index.mjs`,),).toBe(`${A}/src/index.ts`,);
+            expect(builtEntrySourcesOfPackage({
+              folder: A,
+              configText: TEXTS.get(`${A}/rolldown.node.config.ts`,) ?? '',
+              browserConfigText: "const config = { ...neutralConfig, input: ['./src/helper.ts'] };\n",
+            },).sources.get(`${A}/dist/final/neutral/helper.mjs`,),).toBe(`${A}/src/helper.ts`,);
             /**
              * What a change of the helper that only the built entry imports selects.
              */
@@ -645,6 +650,9 @@ await describe({
               timeJudgingTestPackagesOf: async function none() {
                 return [];
               },
+              reportMeasuredTime: function quiet() {
+                // The time line goes to the job's log.
+              },
               print: function line(text: string,) {
                 lines.push(text,);
               },
@@ -742,7 +750,7 @@ await describe({
                   output: '',
                 };
               },
-              runTestTask: async function other({ task, }) {
+              runTestTask: async function other({ task, }: { readonly task: string; }) {
                 ran.push(`other ${task}`,);
                 return {
                   status: 0,

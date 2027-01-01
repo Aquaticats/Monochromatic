@@ -30,9 +30,19 @@ import {
 export const ROLLDOWN_NODE_CONFIG_NAME = 'rolldown.node.config.ts';
 
 /**
+ The configuration file of a package's neutral browser build.
+ */
+export const ROLLDOWN_BROWSER_CONFIG_NAME = 'rolldown.browser.config.ts';
+
+/**
  The output folder a Node build writes to when its configuration names none.
  */
 export const DEFAULT_NODE_OUTPUT_DIR = 'dist/final/node';
+
+/**
+ The output folder a neutral browser build writes to.
+ */
+export const NEUTRAL_OUTPUT_DIR = 'dist/final/neutral';
 
 /**
  The built code extension every entry carries.
@@ -476,10 +486,12 @@ function exportedBuiltPathsOf({
 export function builtEntrySourcesOfPackage({
   folder,
   configText,
+  browserConfigText = '',
   workspacePackage,
 }: {
   readonly folder: string;
   readonly configText: string;
+  readonly browserConfigText?: string;
   readonly workspacePackage?: WorkspacePackage;
 }): BuiltEntrySources {
   /**
@@ -520,6 +532,46 @@ export function builtEntrySourcesOfPackage({
     if (built.endsWith(BUILT_ENTRY_EXTENSION,)) {
       sources.set(
         `${built.slice(0, -BUILT_ENTRY_EXTENSION.length)}${PUBLISHED_SUFFIX}`,
+        source,
+      );
+    }
+  }
+  // A neutral browser build writes its entries under dist/final/neutral from its own configuration.
+  if (browserConfigText.trim() !== '') {
+    /**
+     The browser configuration's tokens.
+     */
+    const browserTokens = tokenizeSource({ sourceText: browserConfigText, },);
+    /**
+     The inputs the browser configuration names.
+     */
+    const browserInputs = inputsOfTokens({ tokens: browserTokens, },);
+    if (!browserInputs.complete) return {
+      sources,
+      complete: false,
+    };
+    for (const entry of browserInputs.entries) {
+      /**
+       The source path the entry names.
+       */
+      const source = sourcePathOf({
+        folder,
+        source: entry.source,
+      },);
+      if ((source === undefined) || (!source.startsWith(`${folder}/${SOURCE_FOLDER}/`))) return {
+        sources,
+        complete: false,
+      };
+      /**
+       The built neutral file path.
+       */
+      const built = posix.normalize(posix.join(
+        folder,
+        NEUTRAL_OUTPUT_DIR,
+        `${entry.name}${BUILT_ENTRY_EXTENSION}`,
+      ),);
+      sources.set(
+        built,
         source,
       );
     }
