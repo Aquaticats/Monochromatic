@@ -6,7 +6,8 @@
  publish workflow's speed step calls.
 
  Reads `PACKAGES` as the selection step writes it: space-separated crate folders. A red speed task ends the step red, so
- the tests job fails and nothing of the release is attested, tagged or published.
+ the tests job fails and nothing of the release is attested, tagged or published. A release none of whose crates has a
+ speed task is not held back; the step says that nothing was timed.
 
  @example
  ```bash
@@ -14,7 +15,10 @@
  ```
  */
 
-import { speedTasksRedReasonOf, } from './crate-publish-speed-tasks.ts';
+import {
+  speedTasksOf,
+  speedTasksRedReasonOf,
+} from './crate-publish-speed-tasks.ts';
 import {
   failWith,
   requiredEnvironment,
@@ -42,6 +46,19 @@ await runStep(async function productReleaseSpeedTasks(): Promise<void> {
       message: '::error::PACKAGES names no crate of the release, so no speed task would run; the selection step writes the list.',
       status: 1,
     },);
+  }
+  /**
+   The speed tasks of all the release's crates.
+   */
+  const tasks = (await Promise.all(folders.map(async function tasksOf(folder: string,) {
+    return await speedTasksOf({
+      folder,
+      cwd,
+    },);
+  },),)).flat();
+  if (tasks.length === 0) {
+    say(`::warning::None of the release's crates has a speed task, so nothing of this release was timed: ${folders.join(' ',)}`,);
+    return;
   }
   /* oxlint-disable eslint/no-await-in-loop -- the crates' speed tasks run one after another so no two heavy steps share the machine. */
   for (const folder of folders) {

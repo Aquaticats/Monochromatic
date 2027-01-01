@@ -198,6 +198,32 @@ await describe({
       },
     },),
     it({
+      name: 'says that nothing was timed, and does not claim a pass, when no crate of the release has a speed task',
+      fn: async () => {
+        await using fixture = await createStepFixture();
+        await fixture.writeProgram({
+          name: 'pants',
+          source: pantsAnswering({},),
+        },);
+        await writeBuild({
+          fixture,
+          folder: 'package/a/cli',
+          names: ['test',],
+          nextest: function runsNextest() {
+            return true;
+          },
+        },);
+        const run = await runSpeedTasks({
+          fixture,
+          packages: 'package/a/cli',
+        },);
+        expect(run.status,).toBe(0,);
+        expect(run.stdout,).toContain('::warning::None of the release\'s crates has a speed task, so nothing of this release was timed: package/a/cli',);
+        expect(run.stdout,).not.toContain('passed',);
+        expect(await pantsRunsOf({ fixture, },),).toEqual([],);
+      },
+    },),
+    it({
       name: 'stops at a red speed task, names its folder and task, and runs no later task',
       fn: async () => {
         await using fixture = await createStepFixture();
