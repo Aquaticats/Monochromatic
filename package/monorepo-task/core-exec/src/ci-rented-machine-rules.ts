@@ -20,12 +20,12 @@ export const MOST_MACHINES = 3;
 /**
  What a package list or shard may hold, since both go into a command line.
  */
-const SAFE_WORDS = /^[\w./ -]+$/u;
+const SAFE_CHARACTERS: ReadonlySet<string> = new Set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./ -',);
 
 /**
- The first line of a value over several lines in one of the runner's files.
+ What stands between the name and the end mark of a value over several lines in one of the runner's files.
  */
-const SEVERAL_LINES = /^[\w-]+<</u;
+const SEVERAL_LINES = '<<';
 
 /**
  Whether a value holds nothing but package folders, spaces and a shard, so a shell reads it as words.
@@ -40,7 +40,10 @@ const SEVERAL_LINES = /^[\w-]+<</u;
  ```
  */
 export function isSafeInACommandLine(value: string,): boolean {
-  return SAFE_WORDS.test(value,);
+  for (const character of value) {
+    if (!SAFE_CHARACTERS.has(character,)) return false;
+  }
+  return value !== '';
 }
 
 /**
@@ -88,15 +91,22 @@ export function valuesOfRunnerFile(text: string,): Readonly<Record<string, strin
    */
   const values = new Map<string, string>();
   for (const line of text.split('\n',)) {
-    if (SEVERAL_LINES.test(line,))
-      throw new Error(`A step wrote a value over several lines, which a rented machine cannot hand on yet: ${line}`,);
     /**
-     Where the name ends.
+     Where the name ends, or minus one.
      */
     const end = line.indexOf('=',);
+    /**
+     Where a value over several lines would begin.
+     */
+    const several = line.indexOf(SEVERAL_LINES,);
+    if ((several > 0) && ((end === -1) || (several < end)))
+      throw new Error(`A step wrote a value over several lines, which a rented machine cannot hand on yet: ${line}`,);
     if (end > 0)
       values.set(
-        line.slice(0, end,),
+        line.slice(
+          0,
+          end,
+        ),
         line.slice(end + 1,),
       );
   }

@@ -165,25 +165,6 @@ async function becomeTheRunnerUser(): Promise<void> {
 }
 
 /**
- Reads the lines `name=value` a step appended to one of the runner's files.
-
- @param path - the file
-
- @returns the values by name
-
- @example
- ```ts
- await valuesIn('/home/ci/runner-temp/output');
- ```
- */
-async function valuesIn(path: string,): Promise<Readonly<Record<string, string>>> {
-  return valuesOfRunnerFile(await readFile(
-    path,
-    'utf8',
-  ),);
-}
-
-/**
  Ends the leg when the machine carries an account of ours at Google, because the tests, and every package they install,
  could then act with its rights. `mvm` makes its machines without one.
 
@@ -213,6 +194,184 @@ async function refuseAMachineWithRights(): Promise<void> {
 }
 
 /**
+ The runner's files a step may append to.
+ */
+const RUNNER_FILES = [
+  'GITHUB_ENV',
+  'GITHUB_OUTPUT',
+  'GITHUB_PATH',
+  'GITHUB_STEP_SUMMARY',
+] as const;
+
+/**
+ The step programs in their order on GitHub.
+ */
+const STEPS = [
+  'ci-push-checks-rust-tests-prepare-runner.ts',
+  'ci-push-checks-system-libraries-install.ts',
+  'rust-toolchain-setup.ts',
+  'repo-tools-setup.ts',
+  'ci-push-checks-rust-tests-changed.ts',
+] as const;
+
+/**
+ The milliseconds of one second.
+ */
+const SECOND = 1_000;
+
+/**
+ Environment variables by name.
+ */
+type Variables = Readonly<Record<string, string>>;
+
+/**
+ The environment the first step sees, as a runner of GitHub gives it.
+
+ @param temporary - the folder for what the steps keep
+
+ @returns the variables to add to this process's own
+
+ @example
+ ```ts
+ firstEnvironment('/home/ci/runner-temp').RUNNER_OS; // 'Linux'
+ ```
+ */
+function firstEnvironment(temporary: string,): Variables {
+  /**
+   The user's own Cargo folder.
+   */
+  const cargoHome = join(
+    homedir(),
+    '.cargo',
+  );
+  /**
+   Number of the user, which names its runtime folder.
+   */
+  const { uid, } = userInfo();
+  return {
+    CARGO_HOME: cargoHome,
+    CI: 'true',
+    CONTAINER_LIMIT_DISK_WEIGHT: 'off',
+    GITHUB_ACTIONS: 'true',
+    GITHUB_WORKSPACE: process.cwd(),
+    PATH: `${join(
+      cargoHome,
+      'bin',
+    )}${delimiter}${requiredEnvironment('PATH',)}`,
+    RUNNER_ARCH: 'X64',
+    RUNNER_OS: 'Linux',
+    RUNNER_PLATFORM: 'Linux-X64',
+    RUNNER_TEMP: temporary,
+    RUSTUP_HOME: join(
+      PREPARED_TOOLS,
+      'rustup',
+    ),
+    RUST_COMPONENTS,
+    START_LIMIT_MINUTES: '50',
+    XDG_RUNTIME_DIR: `/run/user/${String(uid,)}`,
+  };
+}
+
+/**
+ Runs one step and reads what it hands to the ones after it, as the runner of GitHub does.
+
+ @param step - the step's program
+
+ @param temporary - the folder for what the steps keep
+
+ @param environment - what the steps before it left
+
+ @returns the environment for the next step
+
+ @example
+ ```ts
+ await runOneStep({ step: 'rust-toolchain-setup.ts', temporary: '/home/ci/runner-temp', environment: {} });
+ ```
+ */
+async function runOneStep({
+  step,
+  temporary,
+  environment,
+}: {
+  readonly step: string;
+  readonly temporary: string;
+  readonly environment: Variables;
+},): Promise<Variables> {
+  /**
+   Where each of the runner's files is.
+   */
+  const files: Variables = Object.fromEntries(RUNNER_FILES.map(function inTemporary(name,) {
+    return [
+      name,
+      join(
+        temporary,
+        name,
+      ),
+    ];
+  },),);
+  await Promise.all(Object.values(files,)
+    .map(async function emptied(path,) {
+      await writeFile(
+        path,
+        '',
+      );
+    },),);
+  /**
+   When the step began.
+   */
+  const began = Date.now();
+  await runProgramOrEnd({
+    file: process.execPath,
+    args: [join(
+      STEP_FOLDER,
+      step,
+    ),],
+    cwd: process.cwd(),
+    env: {
+      ...environment,
+      ...files,
+    },
+  },);
+  say(`rented machine: ${step} took ${String(Math.round((Date.now() - began) / SECOND,),)} s`,);
+  /**
+   What the step wrote into each file, in the order of their names.
+   */
+  const [
+    variables = '',
+    output = '',
+    folders = '',
+  ] = await Promise.all(RUNNER_FILES.map(async function textOf(name,) {
+    return await readFile(
+      join(
+        temporary,
+        name,
+      ),
+      'utf8',
+    );
+  },),);
+  /**
+   The step's outputs by name.
+   */
+  const {
+    libraries,
+    tools,
+  } = valuesOfRunnerFile(output,);
+  return {
+    ...environment,
+    ...valuesOfRunnerFile(variables,),
+    ...(libraries === undefined ? {} : { LIBRARIES: libraries, }),
+    ...(tools === undefined ? {} : { TOOLS: tools, }),
+    // A folder added later stands in front of those added before it.
+    PATH: [
+      ...folders.split('\n',)
+        .filter(Boolean,)
+        .toReversed(),
+      environment.PATH ?? '',
+    ].join(delimiter,),
+  };
+}
+
+/**
  Runs the steps one after another, each seeing what the ones before it gave the runner.
 
  @example
@@ -233,84 +392,20 @@ async function runLeg(): Promise<void> {
     temporary,
     { recursive: true, },
   );
-  Object.assign(
-    process.env,
-    {
-      CARGO_HOME: join(homedir(), '.cargo',),
-      CI: 'true',
-      CONTAINER_LIMIT_DISK_WEIGHT: 'off',
-      GITHUB_ACTIONS: 'true',
-      GITHUB_WORKSPACE: process.cwd(),
-      PATH: [join(homedir(), '.cargo', 'bin',), requiredEnvironment('PATH',),].join(delimiter,),
-      RUNNER_ARCH: 'X64',
-      RUNNER_OS: 'Linux',
-      RUNNER_PLATFORM: 'Linux-X64',
-      RUNNER_TEMP: temporary,
-      RUSTUP_HOME: join(PREPARED_TOOLS, 'rustup',),
-      RUST_COMPONENTS,
-      START_LIMIT_MINUTES: '50',
-      XDG_RUNTIME_DIR: `/run/user/${String(userInfo().uid,)}`,
+  // One after another: each step needs what the one before it left on the machine.
+  await STEPS.reduce(
+    async function afterTheOneBefore(
+      before: Promise<Variables>,
+      step,
+    ): Promise<Variables> {
+      return await runOneStep({
+        step,
+        temporary,
+        environment: await before,
+      },);
     },
+    Promise.resolve(firstEnvironment(temporary,),),
   );
-  /**
-   The step programs in their order on GitHub.
-   */
-  const steps = [
-    'ci-push-checks-rust-tests-prepare-runner.ts',
-    'ci-push-checks-system-libraries-install.ts',
-    'rust-toolchain-setup.ts',
-    'repo-tools-setup.ts',
-    'ci-push-checks-rust-tests-changed.ts',
-  ];
-  for (const step of steps) {
-    /**
-     The files this step may append to.
-     */
-    const files = Object.fromEntries([
-      'GITHUB_ENV',
-      'GITHUB_OUTPUT',
-      'GITHUB_PATH',
-      'GITHUB_STEP_SUMMARY',
-    ].map(function inTemporary(name,) {
-      return [
-        name,
-        join(temporary, name,),
-      ];
-    },),);
-    for (const path of Object.values(files,)) {
-      await writeFile(
-        path,
-        '',
-      );
-    }
-    Object.assign(process.env, files,);
-    /**
-     When the step began.
-     */
-    const began = Date.now();
-    await runProgramOrEnd({
-      file: process.execPath,
-      args: [join(STEP_FOLDER, step,),],
-      cwd: process.cwd(),
-    },);
-    say(`rented machine: ${step} took ${String(Math.round((Date.now() - began) / 1000,),)} s`,);
-    /**
-     What the step handed to the ones after it.
-     */
-    const output = await valuesIn(join(temporary, 'GITHUB_OUTPUT',),);
-    Object.assign(
-      process.env,
-      await valuesIn(join(temporary, 'GITHUB_ENV',),),
-      output.libraries === undefined ? {} : { LIBRARIES: output.libraries, },
-      output.tools === undefined ? {} : { TOOLS: output.tools, },
-    );
-    process.env.PATH = [
-      ...(await readFile(join(temporary, 'GITHUB_PATH',), 'utf8',)).split('\n',)
-        .filter(Boolean,)
-        .reverse(),
-      requiredEnvironment('PATH',),
-    ].join(delimiter,);
-  }
 }
 
 await runStep(process.getuid?.() === 0 ? becomeTheRunnerUser : runLeg,);

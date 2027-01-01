@@ -59,10 +59,11 @@ export function googleSignInConfigurationOf({
    Where GitHub hands out the note, asked for a note that names Google as its reader.
    */
   const url = new URL(requestUrl,);
-  url.searchParams.set(
+  url.searchParams
+    .set(
     'audience',
     `https://iam.googleapis.com/${provider}`,
-  );
+    );
   return {
     type: 'external_account',
     audience: `//iam.googleapis.com/${provider}`,

@@ -52,11 +52,22 @@ async function gcloud(args: readonly string[],): Promise<void> {
  */
 async function signIn(): Promise<void> {
   /**
+   The provider's full name at Google.
+   */
+  const provider = requiredEnvironment('GOOGLE_SIGN_IN_PROVIDER',);
+  /**
+   The project's number, the second part of that name.
+   */
+  const [
+    ,
+    projectNumber = '',
+  ] = provider.split('/',);
+  /**
    The names in the owner's Google account, which the public log of the job has no need to show.
    */
   const names = [
-    requiredEnvironment('GOOGLE_SIGN_IN_PROVIDER',),
-    requiredEnvironment('GOOGLE_SIGN_IN_PROVIDER',).split('/',)[1] ?? '',
+    provider,
+    projectNumber,
     requiredEnvironment('GOOGLE_SIGN_IN_ACCOUNT',),
     requiredEnvironment('GOOGLE_PROJECT',),
   ].filter(Boolean,);
@@ -72,7 +83,7 @@ async function signIn(): Promise<void> {
   await writeFile(
     path,
     JSON.stringify(googleSignInConfigurationOf({
-      provider: requiredEnvironment('GOOGLE_SIGN_IN_PROVIDER',),
+      provider,
       account: requiredEnvironment('GOOGLE_SIGN_IN_ACCOUNT',),
       requestUrl: requiredEnvironment('ACTIONS_ID_TOKEN_REQUEST_URL',),
       requestToken: requiredEnvironment('ACTIONS_ID_TOKEN_REQUEST_TOKEN',),

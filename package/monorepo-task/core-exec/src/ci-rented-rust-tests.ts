@@ -63,6 +63,7 @@ async function testOnARentedMachine(): Promise<void> {
    What the machine runs in its checkout.
    */
   const command = `PACKAGES='${wordsOf('PACKAGES',)}' SHARD='${wordsOf('SHARD',)}' node package/monorepo-task/core-exec/src/ci-rented-machine-leg.ts`;
+  /* oxlint-disable eslint/no-await-in-loop -- the next machine is rented only when this one is gone. */
   for (let machine = 1; machine <= MOST_MACHINES; machine += 1) {
     /**
      How the leg ended on this machine.
@@ -92,6 +93,7 @@ async function testOnARentedMachine(): Promise<void> {
     },) === 'ended') throw new StepExitError(run.status,);
     say(`::notice::Rented machine ${String(machine,)} of at most ${String(MOST_MACHINES,)} was taken back before the tests ended.`,);
   }
+  /* oxlint-enable eslint/no-await-in-loop */
   failWith({
     message: `::error::${String(MOST_MACHINES,)} rented machines in a row were taken back before the tests ended.`,
     status: MACHINE_GONE_STATUS,
