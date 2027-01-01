@@ -247,6 +247,8 @@ export component FeedbackOverlay inherits Rectangle {
                     padding-bottom: root.message-text-inset;
                     message-text := Text {
                         font-variations: Theme.variations(self.font-size, 0);
+                        // Android's Material body line height; the desktop leaves the factor at one, the font's own.
+                        line-height-factor: Theme.body-medium-line-factor;
                         horizontal-stretch: 1;
                         // A name with no place to break breaks inside itself; without this its width is the least the row
                         // may take, and the controls are pushed out of the card.
@@ -303,6 +305,8 @@ export component FeedbackOverlay inherits Rectangle {
                                 // The action button speaks its own name, so the drawn label adds no accessible text.
                                 action-text := Text {
                                     font-variations: Theme.variations(self.font-size, 0);
+                                    // Android's Material label line height; the desktop leaves the factor at one.
+                                    line-height-factor: Theme.label-large-line-factor;
                                     text: item.action-label;
                                     accessible-role: none;
                                     font-size: Theme.label-large;

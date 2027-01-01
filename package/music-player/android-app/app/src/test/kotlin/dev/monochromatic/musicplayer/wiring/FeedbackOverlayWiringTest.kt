@@ -913,20 +913,21 @@ class FeedbackOverlayWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeBy(FADE_SETTLE_MS)
         composeTestRule.waitForIdle()
-        /** Card nodes in display order, Undo first and the error second. */
+        /** Every card node on screen. */
         val cards = composeTestRule
             .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)
             .fetchSemanticsNodes()
-            .sortedBy { node -> node.boundsInRoot.top }
         assertEquals("both message cards are drawn", 2, cards.size)
+        /** Card indices from the top of the window down, Undo first and the error second. */
+        val topFirst: List<Int> = cards.indices.sortedBy { index -> cards[index].boundsInRoot.top }
         /** Painted pixels of the Undo card. */
         val pillPixels = composeTestRule
-            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)[0]
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)[topFirst[0]]
             .captureToImage()
             .toPixelMap()
         /** Painted pixels of the error card. */
         val errorPixels = composeTestRule
-            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)[1]
+            .onAllNodesWithTag(FEEDBACK_MESSAGE_TAG, useUnmergedTree = true)[topFirst[1]]
             .captureToImage()
             .toPixelMap()
         /** A fill pixel inside the rounded Undo pill. */
