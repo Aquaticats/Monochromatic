@@ -53,6 +53,17 @@ impl Writer {
     ) -> String {
         // The written property name.
         let name = reference.declared_name().to_string();
+        // Slint's standard Palette global's color-scheme asks the host's system appearance instead of an emitted object.
+        let palette_scheme = {
+            let owner = reference.element().borrow().enclosing_component.upgrade();
+            name == "color-scheme"
+                && owner.is_some_and(|component| {
+                    return component.is_global() && component.id == "Palette";
+                })
+        };
+        if palette_scheme {
+            return "(if (SlintPlatform.systemDark) E_ColorScheme.Dark else E_ColorScheme.Light)".to_string();
+        }
         // A Platform global property reads the host's answer instead of a screen property.
         let platform_element = reference.element();
         let is_platform = matches!(

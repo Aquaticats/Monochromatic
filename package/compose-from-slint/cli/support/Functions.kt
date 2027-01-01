@@ -112,6 +112,16 @@ fun enumText(value: Enum<*>): String = value.name
 // ```
 fun colorWithAlpha(color: Color, alpha: Float): Color = color.copy(alpha = alpha)
 
+// What: `fun colorWithAlpha(brush: Brush, alpha: Float): Brush` returns a solid brush at a new opacity.
+// Why: Slint writes `tint.with-alpha(0.12)` on a brush expression, and the cast wraps the colour in a solid brush.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function colorWithAlpha(brush: Brush, alpha: number): Brush { return brush instanceof SolidColor ? new SolidColor({ ...brush.color, alpha }) : brush; }
+// ```
+fun colorWithAlpha(brush: Brush, alpha: Float): Brush =
+    if (brush is SolidColor) SolidColor(brush.value.copy(alpha = alpha)) else brush
+
 // What: `fun colorBrighter(color: Color, factor: Float): Color` lightens a color.
 // Why: Slint's `color.brighter(1.2)` becomes this helper.
 //

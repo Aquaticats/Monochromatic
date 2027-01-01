@@ -293,6 +293,75 @@ pub(super) fn source_binding_is_length(
     return false;
 }
 
+// What: `fills_parent_cross_axis(element, property)` says whether a layout child only fills its parent on the cross axis.
+// Why: a child written `width: parent.width` in a vertical layout reads the parent size the layout is still solving;
+// passing that as a fixed Cell width makes the child's zero first reading cap the parent at zero.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function fillsParentCrossAxis(element: ElementRc, property: string): boolean {
+//   const root = element.enclosingComponent.rootElement;
+//   const cross = root.baseType === "VerticalLayout" ? "width" : root.baseType === "HorizontalLayout" ? "height" : "";
+//   return property === cross && bindingIsRootProperty(element, property);
+// }
+// ```
+fn fills_parent_cross_axis(
+    element: &ElementRc,
+    property: &str,
+) -> bool {
+    // The property name each parent layout owns on its cross axis.
+    let borrowed = element.borrow();
+    for (name, cell) in borrowed.real_bindings() {
+        if name.as_str() != property {
+            continue;
+        }
+        let binding = cell.borrow();
+        if !binding.from_source {
+            continue;
+        }
+        // Follow any cast the compiler wrapped around the property reference.
+        let mut expression = &binding.expression;
+        while let i_slint_compiler::expression_tree::Expression::Cast { from, .. } = expression {
+            expression = from;
+        }
+        if let i_slint_compiler::expression_tree::Expression::PropertyReference(reference) =
+            expression
+            && reference.declared_name() == property
+        {
+            let target = reference.element();
+            if std::rc::Rc::ptr_eq(&target, element) {
+                continue;
+            }
+            let target_base = target.borrow().base_type.clone();
+            let target_root_base = match &target_base {
+                i_slint_compiler::element_type::ElementType::Component(component) => {
+                    Some(component.root_element.borrow().base_type.clone())
+                }
+                _ => None,
+            };
+            let is_cross_layout = |base: &i_slint_compiler::element_type::ElementType| match base {
+                i_slint_compiler::element_type::ElementType::Builtin(builtin)
+                    if builtin.name == "VerticalLayout" && property == "width" =>
+                {
+                    true
+                }
+                i_slint_compiler::element_type::ElementType::Builtin(builtin)
+                    if builtin.name == "HorizontalLayout" && property == "height" =>
+                {
+                    true
+                }
+                _ => false,
+            };
+            if is_cross_layout(&target_base)
+                || target_root_base.as_ref().is_some_and(is_cross_layout)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 // What: `layout_cell(field, element)` spells one child of a layout as the cell its pure info functions read.
 // Why: a layout's own children and the contents a caller hands to its slot carry the same sizes.
 //
@@ -331,11 +400,11 @@ pub(super) fn cell_constraint_arguments(
     // One named argument per written constraint, read from the child's state.
     let mut arguments: Vec<String> = Vec::new();
     // A written fixed width or height is an explicit override, never a zero default.
-    if source_binding_is_length(element, "width") {
-        arguments.push(format!("width = {receiver}.width.value"));
+    if source_binding_is_length(element, "width") && !fills_parent_cross_axis(element, "width") {
+        arguments.push(format!("width = {receiver}.width.value"))
     }
-    if source_binding_is_length(element, "height") {
-        arguments.push(format!("height = {receiver}.height.value"));
+    if source_binding_is_length(element, "height") && !fills_parent_cross_axis(element, "height") {
+        arguments.push(format!("height = {receiver}.height.value"))
     }
     // Every stretch, bound and alignment property reaches the cell from its state.
     for field in [

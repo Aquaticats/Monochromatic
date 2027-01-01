@@ -368,8 +368,8 @@ open class SlintRootState : RectangleState() {
 open class RectangleState : ItemState() {
     // Fill brush of the rectangle.
     val background = Prop<Brush>(SolidColor(Color.Transparent))
-    // Border colour.
-    val borderColor = Prop<Color>(Color.Transparent)
+    // Border brush, SolidColor for every written colour.
+    val borderColor = Prop<Brush>(SolidColor(Color.Transparent))
     // Border width in logical pixels.
     val borderWidth = Prop(0f)
     // Corner radius of all four corners.
