@@ -30,7 +30,7 @@ use std::sync::Arc;
 /// `FontInfoOverride` replaces the family name written inside the font file,
 /// and `Blob` carries the font bytes.
 /// Why:
-/// the test builds a collection from the bundled Inter font under the real Chinese family names,
+/// the test builds a collection from the bundled Roboto Flex font under the real Chinese family names,
 /// so it never depends on which fonts the host has.
 ///
 /// In TS you'd write (pseudocode):

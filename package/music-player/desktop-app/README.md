@@ -3303,8 +3303,8 @@ The window draws its text in Roboto Flex,
 bundled from `package/font/roboto-flex/android-res/font/roboto_flex.ttf`
 and registered by the `import` at the top of `ui/app_window.slint`,
 so Latin text looks the same on every machine.
-Every text sets its optical size (`opsz`) to the size it is drawn at and keeps letter spacing 0 and kerning on,
-so both players draw the same text equally wide.
+Every text sets its optical size (`opsz`) to the size it is drawn at and keeps letter spacing 0 and kerning on;
+with the same settings both players draw the same text equally wide.
 A text that turns bold while it stands on screen (the playing song,
 a match in Search,
 the chosen folder or the chosen Settings row) keeps weight 400 and sets `GRAD` 150,

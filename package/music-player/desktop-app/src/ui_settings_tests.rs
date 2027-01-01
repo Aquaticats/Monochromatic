@@ -457,8 +457,8 @@ fn selecting_by_keyboard_changes_only_the_selection_and_shifts_nothing() {
 }
 
 #[test]
-fn the_selected_title_box_is_reserved_at_the_bold_width() {
-    // The title's width comes from the bold copy, so it is the same for a selected row and for an unselected one.
+fn the_selected_title_keeps_its_width_when_its_row_is_chosen() {
+    // The chosen row takes the font's grade, which changes no glyph's width, so selecting keeps the title's width.
     let app = open_settings_at(850.0);
     let widths_before: Vec<f32> = elements(&app, "SettingsPage::row-title")
         .iter()

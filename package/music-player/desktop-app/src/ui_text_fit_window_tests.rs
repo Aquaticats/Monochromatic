@@ -105,7 +105,7 @@ const OVERLAP_TOLERANCE_PX: f32 = 2.0;
 // Why:
 // the height and width a text needs at the width it was given cannot be read from its box, so the
 // page tests measure the same string in this window.
-// It loads the font the player brings along: without it a computer that has no Inter of its own measures another font.
+// It loads the font the player brings along: without it a computer measures another system font.
 slint::slint! {
     // The edition has to be the first item.
     #[edition = "1.19"]
@@ -258,8 +258,8 @@ fn measure_texts(requests: Vec<MeasureRequest>) -> Vec<MeasureResult> {
 /// What:
 /// `load_japanese_library` fills the window with invented Japanese folder and track names.
 /// Why:
-/// the fallback font of Japanese has a taller line than Inter,
-/// so a box that fits Inter can still
+/// the fallback font of Japanese has a taller line than Roboto Flex,
+/// so a box that fits Roboto Flex can still
 /// cut a Japanese line.
 fn load_japanese_library(app: &AppWindow) {
     let names: Vec<String> = vec![

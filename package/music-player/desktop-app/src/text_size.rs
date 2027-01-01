@@ -19,7 +19,7 @@ use serde::Serialize;
 /// What:
 /// `MIN_TEXT_SIZE_PX` is the smallest size a stepper reaches.
 /// Why:
-/// under 10 px the Inter glyphs stop being legible at scale 1.
+/// under 10 px Roboto Flex glyphs stop being legible at scale 1.
 pub const MIN_TEXT_SIZE_PX: u16 = 10;
 
 /// What:

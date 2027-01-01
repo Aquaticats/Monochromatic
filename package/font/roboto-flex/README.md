@@ -66,13 +66,19 @@ Add `../../font/roboto-flex/**` to `workspace_invalidation_sources` in
 ## Status
 
 Unapproved and non-final;
-written by Claude on 2026-12-31.
+written by Claude on 2026-12-31,
+amended for the desktop player on 2027-01-01.
 What is done:
 the font and its license stand here for every program,
 the system monitor includes the font from here,
-and its license notice and README name this path.
+the Android app takes it from here,
+and the desktop player imports it from here in `ui/app_window.slint`
+and gives every text its drawn size as the optical size
+and `GRAD` 150 where it turns bold while it stands there (D218);
+their license notices and READMEs name this path.
 What is checked:
-the system monitor's tests pass and its window looks the same before and after the move.
+the system monitor's tests pass and its window looks the same before and after the move;
+the desktop player's tests and Clippy pass.
 What is open:
-the two music players take the font in their own work;
-they are not changed here.
+Android's Compose typography still sets the font's axes through Material's type roles
+until the conformance settings are applied there.

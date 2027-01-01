@@ -160,7 +160,7 @@ export component FolderPickerPane inherits Rectangle {
     property <length> line-width: max(0px, names-flick.width - 28px);
     // Height of a heading line without the gap above it. 38 px at the default letter size (8 px above the letter and
     // 30 px for it), and it grows with a larger letter so the letter never runs into the first name of its cell.
-    // 1.5 is the tallest line of the heading's fallback fonts (Japanese heading letters are taller than Inter).
+    // 1.5 is the tallest line of the heading's fallback fonts (Japanese heading letters are taller than Roboto Flex).
     property <length> heading-height: 8px + max(30px, Sp.of(TextSize.group-heading / 1px) * 1.5);
     // Height of one line of a folder name: 24 px at the default name size, and it grows with a larger folder name so
     // two lines keep their room. Flow in src/ui_picker/flow.rs turns it into the one-line and two-line row heights.
