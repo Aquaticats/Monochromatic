@@ -159,7 +159,6 @@ async function installMainBuildStandIns({
       '  exit 128',
       'fi',
       'if test "$1" = -C && test "$3" = rev-parse; then printf "%s\\n" "$FAKE_COMMIT"; exit 0; fi',
-      'if test "$1" = -C && test "$3" = show; then printf "%s\\n" "$FAKE_COMMIT_TIME"; exit 0; fi',
       'exit 0',
       '',
     ].join('\n',),
@@ -276,20 +275,6 @@ async function linkTargetOf(path: string,): Promise<string> {
       throw error;
     return '';
   }
-}
-
-/**
- Whole seconds since the Unix epoch, for a stand-in commit timestamp.
-
- @returns seconds since 1970-01-01T00:00:00Z
-
- @example
- ```ts
-dateNowSeconds();
- ```
- */
-function dateNowSeconds(): number {
-  return Math.floor(Date.now() / 1000,);
 }
 
 /**
@@ -472,7 +457,6 @@ await describe({
         const run = runLines({
           environment: {
             FAKE_COMMIT: commit,
-            FAKE_COMMIT_TIME: String(dateNowSeconds(),),
             PATH: `${standIns.bin}:${process.env.PATH ?? ''}`,
           },
           home,
@@ -520,7 +504,6 @@ await describe({
             environment: {
               [failing]: '1',
               FAKE_COMMIT: 'b'.repeat(40,),
-              FAKE_COMMIT_TIME: String(dateNowSeconds(),),
               PATH: `${standIns.bin}:${process.env.PATH ?? ''}`,
             },
             home,
