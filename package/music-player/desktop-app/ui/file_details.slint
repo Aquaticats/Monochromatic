@@ -325,9 +325,11 @@ export component FileDetailsDialog inherits Rectangle {
             // Consume presses on the panel itself, including the gaps around labels.
             TouchArea { }
             content := PageBodyPadding {
-                // The content fills the card from its top-left corner at the card's width.
+                // The content fills the card from its top-left corner at the card's width and height.
                 x: 0px;
                 y: 0px;
+                width: parent.width;
+                height: parent.height;
                 side-margin: 24px;
                 spacing: 0px;
                 alignment: start;
