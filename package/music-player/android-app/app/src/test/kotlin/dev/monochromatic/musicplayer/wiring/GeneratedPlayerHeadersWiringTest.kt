@@ -4,6 +4,7 @@
 package dev.monochromatic.musicplayer.wiring
 
 import android.content.Context
+import android.provider.Settings
 import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,7 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.Role
@@ -24,6 +29,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -34,6 +40,9 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -42,6 +51,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
+import dev.monochromatic.musicplayer.LocalAppTextSizes
 import dev.monochromatic.musicplayer.LocalTabletopBand
 import dev.monochromatic.musicplayer.NotificationQuestion
 import dev.monochromatic.musicplayer.PlayerController
@@ -51,6 +61,8 @@ import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.coverTopRow
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.TextSizeElement
+import dev.monochromatic.musicplayer.core.TextSizes
 import dev.monochromatic.musicplayer.folderTriggerContentDescription
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
@@ -90,6 +102,9 @@ private const val FOLDER_NAME: String = "Aster Vale"
 /** Bottom edge of the invented lying-fold band in pixels, across the first row of a header. */
 private const val LYING_BAND_BOTTOM_PX: Int = 40
 
+/** Largest pane-title size in sp the Text size setting allows. */
+private const val MAXIMUM_SP: Int = 32
+
 /** Spoken name of the shared Open action. */
 private const val OPEN_ACTION_SPOKEN: String = "Open folder"
 
@@ -114,6 +129,9 @@ class GeneratedPlayerHeadersWiringTest {
     /** Count of folder chooser openings the host reported. */
     private var chooseCount: Int = 0
 
+    /** Input mode manager of the composition, which the keyboard cases switch. */
+    private lateinit var inputModes: InputModeManager
+
     /** Saves the track-row template so the host reads rows, and clears any waiting notification question. */
     @Before
     fun saveTemplate() {
@@ -121,11 +139,14 @@ class GeneratedPlayerHeadersWiringTest {
         /** Application context that holds the saved settings. */
         val context: Context = ApplicationProvider.getApplicationContext()
         SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(ext)\$")
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f)
     }
 
     /** Shows the real player host over a small invented library. */
     private fun showPlayerHost() {
         composeTestRule.setContent {
+            inputModes = LocalInputModeManager.current
             playerTheme {
                 playerHost(
                     controller = controller,
@@ -318,6 +339,122 @@ class GeneratedPlayerHeadersWiringTest {
                 top >= LYING_BAND_BOTTOM_PX - EDGE_SLACK_DP,
             )
         }
+    }
+
+    /** The header controls activate from the keyboard with Enter and Space. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theHeaderControlsActivateFromTheKeyboard() {
+        showPlayerHost()
+        composeTestRule.runOnUiThread { inputModes.requestInputMode(InputMode.Keyboard) }
+        composeTestRule.waitForIdle()
+        /** Spoken name of the folder trigger. */
+        val triggerSpoken: String = folderTriggerContentDescription(FOLDER_NAME)
+        /** The folder trigger node. */
+        val trigger = composeTestRule.onNodeWithContentDescription(triggerSpoken)
+        trigger.requestFocus()
+        trigger.assertIsFocused()
+        trigger.performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.waitForIdle()
+        trigger.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+        /** The shared Open action node. */
+        val open = composeTestRule.onNodeWithContentDescription(OPEN_ACTION_SPOKEN)
+        open.requestFocus()
+        open.assertIsFocused()
+        open.performKeyInput { pressKey(Key.Spacebar) }
+        composeTestRule.waitForIdle()
+        assertEquals("folder chooser openings", 1, chooseCount)
+    }
+
+    /** In a right-to-left window the header mirrors: the trigger stands at the right and Settings at the left. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theHeaderMirrorsRightToLeft() {
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = 1f, fontScale = 1f),
+                    LocalLayoutDirection provides LayoutDirection.Rtl,
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        coverTopRow(
+                            folderTitle = FOLDER_NAME,
+                            pickerOpen = false,
+                            onToggleFolderPicker = { },
+                            onOpen = { },
+                            onSettings = { },
+                            onSearch = { },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Centre of the folder trigger in root pixels. */
+        val triggerCentre: Float = composeTestRule
+            .onNodeWithContentDescription(folderTriggerContentDescription(FOLDER_NAME))
+            .getUnclippedBoundsInRoot().let { bounds -> (bounds.left.value + bounds.right.value) / 2f }
+        /** Centre of the Settings action in root pixels. */
+        val settingsCentre: Float = composeTestRule
+            .onNodeWithContentDescription(SETTINGS_SPOKEN)
+            .getUnclippedBoundsInRoot().let { bounds -> (bounds.left.value + bounds.right.value) / 2f }
+        assertTrue(
+            "the trigger centre $triggerCentre px is not right of the Settings centre $settingsCentre px",
+            triggerCentre > settingsCentre,
+        )
+    }
+
+    /** With animator animations switched off the trigger still toggles the picker at once. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun theHeaderStillOpensThePickerWithReducedMotion() {
+        /** Application context that holds the global animation scales. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        showPlayerHost()
+        /** Spoken name of the folder trigger. */
+        val triggerSpoken: String = folderTriggerContentDescription(FOLDER_NAME)
+        /** The folder trigger node. */
+        val trigger = composeTestRule.onNodeWithContentDescription(triggerSpoken)
+        trigger.performClick()
+        composeTestRule.waitForIdle()
+        trigger.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+    }
+
+    /** The unfolded pane title follows the saved pane-title text size while the header stands. */
+    @Test(timeout = CASE_LIMIT_MS)
+    @Config(qualifiers = UNFOLDED_QUALIFIERS)
+    fun theUnfoldedPaneTitleFollowsTheSavedTextSize() {
+        /** Text sizes in force, changed while the header stands. */
+        val sizes = mutableStateOf(TextSizes.Default)
+        composeTestRule.setContent {
+            playerTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = 1f, fontScale = 1f),
+                    LocalLayoutDirection provides LayoutDirection.Ltr,
+                    LocalAppTextSizes provides sizes.value,
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        unfoldedTrackHeader(folderTitle = FOLDER_NAME, onSettings = { }, onSearch = { })
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        /** Height in dp of the pane title at the default size. */
+        val defaultHeight: Float = composeTestRule
+            .onNode(hasText(FOLDER_NAME), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().height.value
+        composeTestRule.runOnIdle {
+            sizes.value = TextSizes.Default.with(TextSizeElement.PANE_TITLE, MAXIMUM_SP)
+        }
+        composeTestRule.waitForIdle()
+        /** Height in dp of the pane title at the larger saved size. */
+        val largerHeight: Float = composeTestRule
+            .onNode(hasText(FOLDER_NAME), useUnmergedTree = true)
+            .getUnclippedBoundsInRoot().height.value
+        assertTrue(
+            "the pane title height $largerHeight dp at $MAXIMUM_SP sp is not larger than $defaultHeight dp at its default",
+            largerHeight > defaultHeight,
+        )
     }
 
     /** The unfolded right pane header keeps no empty heading while no folder is named. */

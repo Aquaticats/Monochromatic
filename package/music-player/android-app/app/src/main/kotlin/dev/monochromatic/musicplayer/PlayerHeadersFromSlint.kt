@@ -285,7 +285,7 @@ private fun tabletopBandDp(): Pair<Float, Float> {
  * @param fold the window's fold report, which the generated screen host answers with
  */
 @Composable
-fun coverTopRow(
+internal fun coverTopRow(
     folderTitle: String?,
     pickerOpen: Boolean,
     onToggleFolderPicker: () -> Unit,
@@ -322,7 +322,7 @@ fun coverTopRow(
     /** The generated Search and Settings row's state, kept across redraws. */
     val actions: HeaderActionsState = remember {
         HeaderActionsState().apply {
-            showSearch.value = showSearch
+            this.showSearch.value = showSearch
             searchSpacer.bind { state.searchSpacer.value }
             search.f = { onSearch?.invoke() }
             settings.f = { onSettings() }
@@ -375,7 +375,7 @@ fun coverTopRow(
  * @param fold the window's fold report, which the generated screen host answers with
  */
 @Composable
-fun unfoldedFoldersHeader(
+internal fun unfoldedFoldersHeader(
     title: String,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
@@ -430,7 +430,7 @@ fun unfoldedFoldersHeader(
  * @param fold the window's fold report, which the generated screen host answers with
  */
 @Composable
-fun unfoldedTrackHeader(
+internal fun unfoldedTrackHeader(
     folderTitle: String,
     onSettings: () -> Unit,
     onSearch: (() -> Unit)?,
@@ -464,7 +464,7 @@ fun unfoldedTrackHeader(
     /** The generated Search and Settings row's state, kept across redraws. */
     val actions: HeaderActionsState = remember {
         HeaderActionsState().apply {
-            showSearch.value = showSearch
+            this.showSearch.value = showSearch
             search.f = { onSearch?.invoke() }
             settings.f = { onSettings() }
         }

@@ -255,7 +255,7 @@ internal fun isCoverLayout(widthDp: Float): Boolean = widthDp < COVER_LAYOUT_MAX
  * @param placeholder what stands where the tracks would be while there are none, or null to draw the track list.
  */
 @Composable
-fun playerContent(
+internal fun playerContent(
     model: PlayerContentModel,
     pickerOpen: Boolean,
     actions: PlayerContentActions,
