@@ -115,10 +115,7 @@ fn a_component_with_contents_in_a_popup_keeps_its_slot_and_child_sizes() {
         "text: {text}"
     );
     // The layout cells under the popup's child carry minimum sizes, stretch and percent sizes as layout_cell writes.
-    assert!(
-        text.contains("rowText.minWidth.init(80f)"),
-        "text: {text}"
-    );
+    assert!(text.contains("rowText.minWidth.init(80f)"), "text: {text}");
     assert!(
         text.contains("rowText.horizontalStretch.init(1f)"),
         "text: {text}"

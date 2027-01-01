@@ -114,18 +114,9 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
     // Generated window text.
     let text = generate("layout_constraints.slint");
     // Direct limits and stretch on a text element.
-    assert!(
-        text.contains("heading.minWidth.init(140f)"),
-        "text: {text}"
-    );
-    assert!(
-        text.contains("heading.maxWidth.init(140f)"),
-        "text: {text}"
-    );
-    assert!(
-        text.contains("heading.minHeight.init(24f)"),
-        "text: {text}"
-    );
+    assert!(text.contains("heading.minWidth.init(140f)"), "text: {text}");
+    assert!(text.contains("heading.maxWidth.init(140f)"), "text: {text}");
+    assert!(text.contains("heading.minHeight.init(24f)"), "text: {text}");
     assert!(
         text.contains("heading.horizontalStretch.init(1f)"),
         "text: {text}"
@@ -135,10 +126,7 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
         text.contains("capped.preferredWidth.init(30f)"),
         "text: {text}"
     );
-    assert!(
-        text.contains("capped.maxWidth.init(50f)"),
-        "text: {text}"
-    );
+    assert!(text.contains("capped.maxWidth.init(50f)"), "text: {text}");
     // A binding that depends on the window's properties.
     assert!(
         text.contains("wordsColumn.minWidth.bind { maxOf(0f,"),
@@ -149,10 +137,7 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
     // A component root's own constraints and its inherited use.
     assert!(text.contains("preferredWidth.init(50f)"), "text: {text}");
     assert!(text.contains("minWidth.init(30f)"), "text: {text}");
-    assert!(
-        text.contains("horizontalStretch.init(1f)"),
-        "text: {text}"
-    );
+    assert!(text.contains("horizontalStretch.init(1f)"), "text: {text}");
     // 100 percent width and height become percent bindings, not fixed lengths.
     assert!(
         text.contains("column.widthPercent.init(100f)"),

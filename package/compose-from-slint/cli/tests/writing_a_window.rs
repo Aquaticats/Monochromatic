@@ -1028,9 +1028,7 @@ fn all_accessible_role_values_are_written() {
     // Each written role becomes its Kotlin constant.
     for (_written, constant) in roles {
         assert!(
-            text.contains(&format!(
-                "accessibleRole.init(AccessibleRole.{constant})"
-            )),
+            text.contains(&format!("accessibleRole.init(AccessibleRole.{constant})")),
             "missing role {constant}: {text}"
         );
     }
@@ -1181,10 +1179,7 @@ fn drop_shadow_example_binds_all_four_properties() {
         text.contains("card.dropShadowColor.init(Color(0x66000000))"),
         "text: {text}"
     );
-    assert!(
-        text.contains("card.borderRadius.init(12f)"),
-        "text: {text}"
-    );
+    assert!(text.contains("card.borderRadius.init(12f)"), "text: {text}");
 }
 
 // What: Slint parts of Path and drop-shadow that this piece does not write are refused by name and line.

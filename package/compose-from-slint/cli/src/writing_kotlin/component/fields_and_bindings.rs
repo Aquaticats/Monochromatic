@@ -247,10 +247,9 @@ impl Writer {
     ) {
         for field in &ctx.scopes[scope_index].fields {
             // Leave elements no written expression reads at their default zero place.
-            if !self
-                .absolute_position_readers
-                .contains(&super::super::element_sizes_and_addresses::element_ptr(&field.element))
-            {
+            if !self.absolute_position_readers.contains(
+                &super::super::element_sizes_and_addresses::element_ptr(&field.element),
+            ) {
                 continue;
             }
             // The state path whose flag the layout modifier reads.

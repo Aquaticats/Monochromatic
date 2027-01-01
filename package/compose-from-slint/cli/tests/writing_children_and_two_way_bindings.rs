@@ -193,9 +193,7 @@ fn two_way_bindings_link_child_component_and_global_properties() {
         "text: {text}"
     );
     // The right-hand binding still installs normally, after the link, so its value starts the shared property.
-    let link_position = text
-        .find("panel.contentY.init(7f)")
-        .expect("panel binding");
+    let link_position = text.find("panel.contentY.init(7f)").expect("panel binding");
     let scroller_state_start = text
         .find("open class ScrollerState")
         .expect("Scroller state");

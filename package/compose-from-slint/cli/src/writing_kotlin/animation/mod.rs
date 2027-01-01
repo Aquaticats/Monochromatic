@@ -616,7 +616,9 @@ fn mapped_scroll_field_is_not_prop(
                 | "viewport-height"
         ),
         // A ListView's offsets and visible size are live list projections.
-        _ if crate::checking_what_can_be_written::list_view_delegate(&element.borrow()).is_some() => {
+        _ if crate::checking_what_can_be_written::list_view_delegate(&element.borrow())
+            .is_some() =>
+        {
             matches!(
                 name,
                 "content-x"
