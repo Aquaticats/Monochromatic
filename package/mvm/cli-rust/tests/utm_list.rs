@@ -24,6 +24,8 @@ use monochromatic_empty_home::real_home_path;
 
 /// Import the JSON value type that writes the stand-in's world.
 use serde_json::Value;
+/// Import the shared cell for process handles started by a test.
+use std::cell::RefCell;
 /// Import the filesystem calls that build the sandbox and its files.
 use std::fs;
 /// Import the file times used to age an orphan key folder.
@@ -39,7 +41,10 @@ use std::path::{
 use std::process::{
     Command,
     Output,
+    Stdio,
 };
+/// Import the thread pause between looks at the stand-in's pause gate.
+use std::thread;
 /// Import the clock that bounds a hanging listing and ages an orphan folder.
 use std::time::{
     Duration,
@@ -176,8 +181,16 @@ fn make_sandbox(
     fs::write(
         utmctl_script.as_path(),
         format!(
-            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nif [ \"$1\" = list ]; then\n  cat '{}'\nelse\n  printf 'unexpected utmctl call: %s\\n' \"$*\" >&2\n  exit 1\nfi\n",
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nif [ \"$1\" = list ]; then\n  cat '{}'\nelif [ \"$1\" = stop ]; then\n  awk -v id=\"$2\" '$1 == id {{ $2 = \"stopped\" }} {{ print }}' '{}' > '{}.tmp' && mv '{}.tmp' '{}'\nelif [ \"$1\" = delete ]; then\n  awk -v id=\"$2\" '$1 != id {{ print }}' '{}' > '{}.tmp' && mv '{}.tmp' '{}'\nelse\n  printf 'unexpected utmctl call: %s\\n' \"$*\" >&2\n  exit 1\nfi\n",
             utm_calls.display(),
+            utm_rows.display(),
+            utm_rows.display(),
+            utm_rows.display(),
+            utm_rows.display(),
+            utm_rows.display(),
+            utm_rows.display(),
+            utm_rows.display(),
+            utm_rows.display(),
             utm_rows.display()
         ),
     )
@@ -327,6 +340,38 @@ fn write_world(
         .expect("the host world file must be writable");
 }
 
+/// Write the stand-in host's world file pausing the first call carrying the given text.
+fn write_world_pause(
+    sandbox: &Sandbox,
+    pause_contains: &str,
+) {
+    let path: PathBuf = sandbox.state.join(format!("{HOST_ALIAS}.json"));
+    let mut object = serde_json::Map::new();
+    object.insert("pauseContains".to_owned(), Value::from(pause_contains));
+    object.insert(
+        "pauseReached".to_owned(),
+        Value::from(
+            sandbox
+                .state
+                .join("pause-reached")
+                .to_string_lossy()
+                .into_owned(),
+        ),
+    );
+    object.insert(
+        "pauseRelease".to_owned(),
+        Value::from(
+            sandbox
+                .state
+                .join("pause-release")
+                .to_string_lossy()
+                .into_owned(),
+        ),
+    );
+    fs::write(path.as_path(), Value::Object(object).to_string())
+        .expect("the host world file must be writable");
+}
+
 /// Make one local machine key folder under the sandbox's UTM data folder.
 fn write_machine_key_folder(
     sandbox: &Sandbox,
@@ -456,6 +501,148 @@ fn check_both<F: Fn(&Sandbox)>(
         String::from_utf8_lossy(ts_output.stderr.as_slice()),
     );
     return (rust_output, rust_sandbox, ts_output, ts_sandbox);
+}
+
+/// Run one program until its stand-in pauses,
+/// call the given change and release it.
+fn run_program_paused<F: FnOnce()>(
+    program: &Path,
+    words: &[&str],
+    args: &[&str],
+    sandbox: &Sandbox,
+    extra_env: &[(&str, &str)],
+    during_pause: F,
+) -> Output {
+    let mut child = program_command(program, words, args, sandbox, extra_env)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program must start");
+    let reached: PathBuf = sandbox.state.join("pause-reached");
+    let release: PathBuf = sandbox.state.join("pause-release");
+    let deadline: Instant = Instant::now() + Duration::from_secs(20);
+    loop {
+        if reached.exists() {
+            break;
+        }
+        if child
+            .try_wait()
+            .expect("the program state must be readable")
+            .is_some()
+        {
+            return child
+                .wait_with_output()
+                .expect("the program answer must be readable");
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            panic!("the stand-in pause was not reached for {args:?}");
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    during_pause();
+    fs::write(release.as_path(), "go").expect("the pause release must be writable");
+    return child
+        .wait_with_output()
+        .expect("the program answer must be readable");
+}
+
+/// Compare both programs over two fresh sandboxes whose stand-in pauses once.
+fn check_both_paused<F: Fn(&Sandbox), G: Fn(&Sandbox)>(
+    name: &str,
+    prefix: &str,
+    args: &[&str],
+    setup: F,
+    during_pause: G,
+    extra_env: &[(&str, &str)],
+) -> (Output, Sandbox, Output, Sandbox) {
+    let node: PathBuf = node_on_path();
+    let rust_sandbox: Sandbox = make_sandbox(prefix, node.as_path());
+    setup(&rust_sandbox);
+    let rust_output: Output =
+        run_program_paused(Path::new(BIN), &[], args, &rust_sandbox, extra_env, || {
+            during_pause(&rust_sandbox)
+        });
+    assert!(!rust_sandbox.node_marker.exists());
+    let ts_sandbox: Sandbox = make_sandbox(prefix, node.as_path());
+    setup(&ts_sandbox);
+    let cli_path: PathBuf =
+        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .expect("the checkout's TypeScript program must resolve");
+    let cli_text: String = cli_path.to_string_lossy().into_owned();
+    let ts_output: Output = run_program_paused(
+        node.as_path(),
+        &[cli_text.as_str()],
+        args,
+        &ts_sandbox,
+        extra_env,
+        || during_pause(&ts_sandbox),
+    );
+    assert_eq!(
+        (
+            rust_output.status.code(),
+            rust_output.stdout.as_slice(),
+            rust_output.stderr.as_slice()
+        ),
+        (
+            ts_output.status.code(),
+            ts_output.stdout.as_slice(),
+            ts_output.stderr.as_slice()
+        ),
+        "the two programs must answer {name} alike; rust stdout={:?} stderr={:?} ts stdout={:?} stderr={:?}",
+        String::from_utf8_lossy(rust_output.stdout.as_slice()),
+        String::from_utf8_lossy(rust_output.stderr.as_slice()),
+        String::from_utf8_lossy(ts_output.stdout.as_slice()),
+        String::from_utf8_lossy(ts_output.stderr.as_slice()),
+    );
+    return (rust_output, rust_sandbox, ts_output, ts_sandbox);
+}
+
+/// Sleep processes a test starts,
+/// which are alive after the run and killed on drop even after a panic.
+struct RunningSleeps {
+    children: RefCell<Vec<std::process::Child>>,
+}
+
+impl RunningSleeps {
+    fn new() -> RunningSleeps {
+        return RunningSleeps {
+            children: RefCell::new(Vec::new()),
+        };
+    }
+
+    fn spawn(&self) -> (u32, String) {
+        let child = Command::new("/bin/sleep")
+            .arg("30")
+            .spawn()
+            .expect("the sleep process must start");
+        let pid: u32 = child.id();
+        let started_at: String = process_start_of(pid);
+        self.children.borrow_mut().push(child);
+        return (pid, started_at);
+    }
+
+    fn all_running(&mut self) -> bool {
+        for child in self.children.get_mut().iter_mut() {
+            if child
+                .try_wait()
+                .expect("the sleep state must be readable")
+                .is_some()
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
+impl Drop for RunningSleeps {
+    fn drop(&mut self) {
+        for child in self.children.get_mut().iter_mut() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
 }
 
 /// Calls the stand-in `utmctl` recorded.
@@ -811,6 +998,131 @@ fn clears_ended_machine_notes() {
             .join("uuid-kept")
             .is_dir()
     );
+}
+
+/// A machine UTM names only on the second answer stays standing,
+/// with its folder,
+/// note and key folder.
+#[test]
+fn leaves_a_machine_utm_names_on_its_second_answer() {
+    let setup = |sandbox: &Sandbox| {
+        write_note(
+            sandbox,
+            &Note {
+                attempt: "attempt-gone",
+                name: "yd-gone",
+                computer: "computer-one",
+                state: "ready",
+                machine_id: Some("uuid-gone"),
+            },
+        );
+        fs::create_dir_all(sandbox.host_root.join("attempt-gone").as_path())
+            .expect("the attempt folder must be creatable");
+        write_machine_key_folder(sandbox, "uuid-gone");
+        write_utm_rows(sandbox, &[]);
+        write_world_pause(sandbox, "attempt-gone/maker-process");
+    };
+    let during_pause = |sandbox: &Sandbox| {
+        write_utm_rows(sandbox, &[("uuid-gone", "started", "mvm-yd-gone")]);
+    };
+    let (rust_output, rust_sandbox, _ts_output, ts_sandbox) = check_both_paused(
+        "second answer lists the machine",
+        "mvm-utm-list-second-answer-",
+        &["list"],
+        setup,
+        during_pause,
+        &[],
+    );
+    let stdout: String = String::from_utf8_lossy(rust_output.stdout.as_slice()).into_owned();
+    assert_eq!(rust_output.status.code(), Some(0));
+    assert!(stdout.contains("yd-gone"));
+    for sandbox in [&rust_sandbox, &ts_sandbox] {
+        assert!(
+            sandbox
+                .host_root
+                .join("notes")
+                .join("attempt-gone.json")
+                .is_file()
+        );
+        assert!(sandbox.host_root.join("attempt-gone").is_dir());
+        assert!(sandbox.utm_data.join("keys").join("uuid-gone").is_dir());
+        let calls: Vec<String> = recorded_utm_calls(sandbox);
+        assert!(
+            calls.iter().all(|call| return call.starts_with("list")),
+            "a list must stop or delete no machine UTM names: {calls:?}"
+        );
+    }
+}
+
+/// A starter machine whose process lives at the second look stays standing,
+/// with its folder,
+/// note and key folder.
+#[test]
+fn leaves_a_starter_machine_whose_process_lives_at_the_second_look() {
+    let mut sleeps: RunningSleeps = RunningSleeps::new();
+    let setup = |sandbox: &Sandbox| {
+        let folder: String = write_starter_note(
+            sandbox,
+            &Note {
+                attempt: "attempt-starter",
+                name: "yd-starter",
+                computer: "computer-one",
+                state: "ready",
+                machine_id: Some("uuid-starter"),
+            },
+        );
+        let folder_path: PathBuf = PathBuf::from(folder.as_str());
+        fs::create_dir_all(folder_path.as_path()).expect("the starter folder must be creatable");
+        fs::write(
+            folder_path.join("guest-process"),
+            "999999\tlong-gone-start\n",
+        )
+        .expect("the starter process record must be writable");
+        write_machine_key_folder(sandbox, "uuid-starter");
+        write_world_pause(sandbox, "999999");
+    };
+    let (rust_output, rust_sandbox, _ts_output, ts_sandbox) = check_both_paused(
+        "starter lives at the second look",
+        "mvm-utm-list-starter-second-",
+        &["list"],
+        setup,
+        |sandbox: &Sandbox| {
+            let (starter_pid, starter_started_at) = sleeps.spawn();
+            let (maker_pid, maker_started_at) = sleeps.spawn();
+            let folder: PathBuf = sandbox.host_root.join("macos-yd-starter-attempt-starter");
+            fs::write(
+                folder.join("guest-process"),
+                format!("{starter_pid}\t{starter_started_at}\n"),
+            )
+            .expect("the starter process record must be writable");
+            fs::write(
+                folder.join("maker-process"),
+                format!("{maker_pid}\t{maker_started_at}\n"),
+            )
+            .expect("the maker process record must be writable");
+        },
+        &[("MVM_UTM_MACOS_SHUTDOWN_WAIT_MS", "50")],
+    );
+    let stdout: String = String::from_utf8_lossy(rust_output.stdout.as_slice()).into_owned();
+    assert_eq!(rust_output.status.code(), Some(0));
+    assert!(stdout.contains("yd-starter"));
+    for sandbox in [&rust_sandbox, &ts_sandbox] {
+        assert!(
+            sandbox
+                .host_root
+                .join("notes")
+                .join("attempt-starter.json")
+                .is_file()
+        );
+        assert!(
+            sandbox
+                .host_root
+                .join("macos-yd-starter-attempt-starter")
+                .is_dir()
+        );
+        assert!(sandbox.utm_data.join("keys").join("uuid-starter").is_dir());
+    }
+    assert!(sleeps.all_running());
 }
 
 /// A failed host read keeps today's wrapped words and status.

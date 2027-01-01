@@ -54,6 +54,15 @@ pub(super) fn end_mac_machine(
     note: &HostNote,
 ) -> Result<bool, String> {
     let folder: String = assert_attempt_folder(note.folder.as_str())?;
+    let starter: Option<super::mac_process::MakerProcess> =
+        read_mac_starter_process(host, alias, folder.as_str())?;
+    if let Some(record) = starter.as_ref() {
+        let alive: bool =
+            recorded_process_alive(host, alias, record.pid, record.started_at.as_str())?;
+        if alive {
+            return Ok(false);
+        }
+    }
     let maker: Option<super::mac_process::MakerProcess> =
         read_maker_process(host, alias, folder.as_str())?;
     if let Some(record) = maker {
@@ -65,15 +74,6 @@ pub(super) fn end_mac_machine(
             50,
         )?;
         if !gone {
-            return Ok(false);
-        }
-    }
-    let starter: Option<super::mac_process::MakerProcess> =
-        read_mac_starter_process(host, alias, folder.as_str())?;
-    if let Some(record) = starter.as_ref() {
-        let alive: bool =
-            recorded_process_alive(host, alias, record.pid, record.started_at.as_str())?;
-        if alive {
             return Ok(false);
         }
     }

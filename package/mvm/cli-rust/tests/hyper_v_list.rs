@@ -37,9 +37,15 @@ use std::path::{
 use std::process::{
     Command,
     Output,
+    Stdio,
 };
+/// Import the thread pause between looks at the stand-in's pause gate.
+use std::thread;
 /// Import the clock that bounds a hanging listing.
-use std::time::Instant;
+use std::time::{
+    Duration,
+    Instant,
+};
 /// Import the disposable folder builder.
 use tempfile::{
     Builder,
@@ -276,6 +282,38 @@ fn write_world(
         .expect("the host world file must be writable");
 }
 
+/// Write the stand-in host's world file pausing the first call carrying the given text.
+fn write_world_pause(
+    sandbox: &Sandbox,
+    pause_contains: &str,
+) {
+    let path: PathBuf = sandbox.state.join(format!("{HOST_ALIAS}.json"));
+    let mut object = serde_json::Map::new();
+    object.insert("pauseContains".to_owned(), Value::from(pause_contains));
+    object.insert(
+        "pauseReached".to_owned(),
+        Value::from(
+            sandbox
+                .state
+                .join("pause-reached")
+                .to_string_lossy()
+                .into_owned(),
+        ),
+    );
+    object.insert(
+        "pauseRelease".to_owned(),
+        Value::from(
+            sandbox
+                .state
+                .join("pause-release")
+                .to_string_lossy()
+                .into_owned(),
+        ),
+    );
+    fs::write(path.as_path(), Value::Object(object).to_string())
+        .expect("the host world file must be writable");
+}
+
 /// Build the command that runs one of the two programs.
 fn program_command(
     program: &Path,
@@ -346,6 +384,101 @@ fn run_typescript(
     )
     .output()
     .expect("the TypeScript program must start");
+}
+
+/// Run one program until its stand-in pauses,
+/// call the given change and release it.
+fn run_program_paused<F: FnOnce()>(
+    program: &Path,
+    words: &[&str],
+    args: &[&str],
+    sandbox: &Sandbox,
+    extra_env: &[(&str, &str)],
+    during_pause: F,
+) -> Output {
+    let mut child = program_command(program, words, args, sandbox, extra_env)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("the program must start");
+    let reached: PathBuf = sandbox.state.join("pause-reached");
+    let release: PathBuf = sandbox.state.join("pause-release");
+    let deadline: Instant = Instant::now() + Duration::from_secs(20);
+    loop {
+        if reached.exists() {
+            break;
+        }
+        if child
+            .try_wait()
+            .expect("the program state must be readable")
+            .is_some()
+        {
+            return child
+                .wait_with_output()
+                .expect("the program answer must be readable");
+        }
+        if Instant::now() > deadline {
+            let _ = child.kill();
+            panic!("the stand-in pause was not reached for {args:?}");
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    during_pause();
+    fs::write(release.as_path(), "go").expect("the pause release must be writable");
+    return child
+        .wait_with_output()
+        .expect("the program answer must be readable");
+}
+
+/// Compare both programs over two fresh sandboxes whose stand-in pauses once.
+fn check_both_paused<F: Fn(&Sandbox), G: Fn(&Sandbox)>(
+    name: &str,
+    prefix: &str,
+    args: &[&str],
+    setup: F,
+    during_pause: G,
+    extra_env: &[(&str, &str)],
+) -> (Output, Sandbox, Output, Sandbox) {
+    let node: PathBuf = node_on_path();
+    let rust_sandbox: Sandbox = make_sandbox(prefix, node.as_path());
+    setup(&rust_sandbox);
+    let rust_output: Output =
+        run_program_paused(Path::new(BIN), &[], args, &rust_sandbox, extra_env, || {
+            during_pause(&rust_sandbox)
+        });
+    assert!(!rust_sandbox.node_marker.exists());
+    let ts_sandbox: Sandbox = make_sandbox(prefix, node.as_path());
+    setup(&ts_sandbox);
+    let cli_path: PathBuf =
+        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+            .expect("the checkout's TypeScript program must resolve");
+    let cli_text: String = cli_path.to_string_lossy().into_owned();
+    let ts_output: Output = run_program_paused(
+        node.as_path(),
+        &[cli_text.as_str()],
+        args,
+        &ts_sandbox,
+        extra_env,
+        || during_pause(&ts_sandbox),
+    );
+    assert_eq!(
+        (
+            rust_output.status.code(),
+            rust_output.stdout.as_slice(),
+            rust_output.stderr.as_slice()
+        ),
+        (
+            ts_output.status.code(),
+            ts_output.stdout.as_slice(),
+            ts_output.stderr.as_slice()
+        ),
+        "the two programs must answer {name} alike; rust stdout={:?} stderr={:?} ts stdout={:?} stderr={:?}",
+        String::from_utf8_lossy(rust_output.stdout.as_slice()),
+        String::from_utf8_lossy(rust_output.stderr.as_slice()),
+        String::from_utf8_lossy(ts_output.stdout.as_slice()),
+        String::from_utf8_lossy(ts_output.stderr.as_slice()),
+    );
+    return (rust_output, rust_sandbox, ts_output, ts_sandbox);
 }
 
 /// Compare both programs over two identical fresh sandboxes.
@@ -441,6 +574,56 @@ fn answers_notes_and_states() {
     assert!(stdout.contains("made by computer-one"));
     assert!(stdout.contains("yd-02"));
     assert!(stdout.contains("stopped"));
+}
+
+/// A machine the clean-up look finds is left standing with its folder and note.
+#[test]
+fn leaves_a_machine_found_on_the_clean_up_look() {
+    let setup = |sandbox: &Sandbox| {
+        let folder: String = write_note(
+            sandbox,
+            "attempt-1",
+            "yd-01",
+            "computer-one",
+            "ready",
+            Some("id-1"),
+        );
+        fs::create_dir_all(Path::new(folder.as_str()))
+            .expect("the attempt folder must be creatable");
+        write_world_pause(sandbox, "FOLDER_GONE");
+    };
+    let during_pause = |sandbox: &Sandbox| {
+        let folder: String = format!("{}/attempt-1", sandbox.host_root.display());
+        write_vm(sandbox, "id-1", folder.as_str(), "Running");
+    };
+    let (rust_output, rust_sandbox, _ts_output, ts_sandbox) = check_both_paused(
+        "clean-up finds a standing machine",
+        "mvm-hyper-v-list-cleanup-machine-",
+        &["list"],
+        setup,
+        during_pause,
+        &[],
+    );
+    let stdout: String = String::from_utf8_lossy(rust_output.stdout.as_slice()).into_owned();
+    assert_eq!(rust_output.status.code(), Some(0));
+    assert!(stdout.contains("yd-01"));
+    for sandbox in [&rust_sandbox, &ts_sandbox] {
+        assert!(
+            sandbox
+                .host_root
+                .join("notes")
+                .join("attempt-1.json")
+                .is_file()
+        );
+        assert!(sandbox.host_root.join("attempt-1").is_dir());
+        let vms_text: String =
+            fs::read_to_string(sandbox.state.join(HOST_ALIAS).join("hyperv-vms.json"))
+                .unwrap_or_default();
+        assert!(
+            vms_text.contains("id-1"),
+            "the machine must still stand: {vms_text}"
+        );
+    }
 }
 
 /// `--prefix` shows one round's machines and counts the rest,

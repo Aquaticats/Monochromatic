@@ -47,9 +47,8 @@ use crate::notes_on_a_host::{
     posix_quote,
 };
 
-/// Import the host caller and its call answer.
+/// Import the host caller.
 use crate::ssh_to_a_host::{
-    HostCommandAnswer,
     HostSsh,
     base64_encode,
 };
@@ -64,8 +63,6 @@ use super::mac_process::{
 use super::utm_list::utm_list;
 /// Import the UTM settings reader.
 use super::utm_settings::UtmSettings;
-/// Import one raw `utmctl` call.
-use super::utmctl::run_utmctl;
 
 /// Minutes a create may take between making a key folder and writing its note,
 /// copied from `KEY_FOLDER_GRACE_MINUTES` in `package/mvm/cli/src/backend/utm/utm-ssh-keys.ts:40`.
@@ -195,9 +192,8 @@ pub(super) fn assert_attempt_folder(folder: &str) -> Result<String, String> {
 fn end_maker_process(
     host: &mut HostSsh,
     alias: &str,
-    folder: &str,
+    maker: Option<super::mac_process::MakerProcess>,
 ) -> Result<bool, String> {
-    let maker: Option<super::mac_process::MakerProcess> = read_maker_process(host, alias, folder)?;
     let Some(record) = maker else {
         return Ok(true);
     };
@@ -259,25 +255,17 @@ pub(super) fn end_utm_machine(
     note: &HostNote,
 ) -> Result<bool, String> {
     let folder: String = assert_attempt_folder(note.folder.as_str())?;
-    if !end_maker_process(host, alias, folder.as_str())? {
-        return Ok(false);
-    }
     let uuid: Option<&str> = note.machine_id.as_deref();
+    let maker: Option<super::mac_process::MakerProcess> =
+        read_maker_process(host, alias, folder.as_str())?;
     if let Some(id) = uuid {
         let rows = utm_list(host, alias, settings)?;
-        let entry = rows.iter().find(|row| return row.uuid == id);
-        if let Some(row) = entry {
-            if row.status != "stopped" {
-                let answer: HostCommandAnswer = run_utmctl(host, alias, settings, &["stop", id])?;
-                if answer.status != 0 {
-                    return Ok(false);
-                }
-            }
-            let answer: HostCommandAnswer = run_utmctl(host, alias, settings, &["delete", id])?;
-            if answer.status != 0 {
-                return Ok(false);
-            }
+        if rows.iter().any(|row| return row.uuid == id) {
+            return Ok(false);
         }
+    }
+    if !end_maker_process(host, alias, maker)? {
+        return Ok(false);
     }
     if folder_stands(host, alias, folder.as_str())? {
         let script: String = format!("rm -rf -- {}", posix_quote(folder.as_str()));
