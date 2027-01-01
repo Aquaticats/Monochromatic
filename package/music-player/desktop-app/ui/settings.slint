@@ -2,6 +2,7 @@
 // Playback and Appearance switches toggle in place. Text size opens its own page and marks its row as selected.
 // The leading icon pairs are fixed by group. Selection adds the theme's container fill and a bold label.
 import { Theme } from "theme.slint";
+import { Sp } from "sp.slint";
 import { HeadingText } from "heading_text.slint";
 import { Fold } from "fold.slint";
 import { StateLayer } from "state_layer.slint";
@@ -14,6 +15,7 @@ import { FolderWriteNoticeSettingsLine } from "folder_write_failure_notice.slint
 import { SettingsVolumeRow } from "settings_volume_row.slint";
 import { SettingsSwitchRow } from "settings_switch_row.slint";
 import { SettingsListRow } from "settings_list_row.slint";
+import { SettingsMemoryRow } from "settings_memory_row.slint";
 
 // One row of the Templates section: the template's name, the line it currently yields and its leading icon.
 export struct SettingsTemplateRow {
@@ -50,6 +52,51 @@ export component SettingsPage inherits Rectangle {
     in property <[SettingsTemplateRow]> rows: [];
     // True in the two-pane form: the selected row is drawn as a pill with a bold title (two channels, not color alone).
     in property <bool> wide: false;
+    // Spoken name of the Back target: Back on the desktop, Back to player on Android.
+    in property <string> back-spoken-name: "Back";
+    // Supporting line of the Permissions row: desktop's sentence, or Android's two words.
+    in property <string> permissions-supporting: "What the player may access";
+    // Supporting line of the Licenses row: desktop's sentence, or Android's platform wording (D132).
+    in property <string> licenses-supporting: "Third-party notices";
+    // Spoken value of the Volume slider: the number alone on the desktop, the percentage words on Android.
+    in property <string> volume-spoken: "\{root.app-volume-percent}";
+    // Width of the left and right end of the Volume track that count as 0% and 100%.
+    in property <length> volume-left-end: Theme.touch-target / 4;
+    in property <length> volume-right-end: 0px;
+    // Step in whole percent the Left and Right arrow keys move the Volume by; the desktop moves by 5, Android by 1.
+    in property <int> volume-arrow-step: 5;
+    // True when the reading direction is right to left, so the Volume arrow keys follow the mirrored bar.
+    in property <bool> right-to-left: false;
+    // True when the system text size is larger than 100 percent, so rows wrap instead of ending in dots.
+    in property <bool> enlarged-text: Sp.to[0] > Sp.from[0];
+    // True when the Memory for track levels row holds Android's controls in the row instead of opening a page.
+    in property <bool> memory-in-row: false;
+    // Whole megabytes the Memory row shows and the range its controls allow.
+    in property <int> memory-value: 0;
+    in property <int> memory-minimum: 1;
+    in property <int> memory-maximum: 100;
+    in property <int> memory-step: 1;
+    // Unit beside the Memory number and the unit spoken in its accessible name.
+    in property <string> memory-unit: "MB";
+    in property <string> memory-spoken-unit: "megabytes";
+    // Spoken descriptions of the Memory step buttons and whether each can move.
+    in property <string> memory-decrease-description: "";
+    in property <string> memory-increase-description: "";
+    in property <bool> memory-can-decrease: true;
+    in property <bool> memory-can-increase: true;
+    // True when a size was chosen, which enables Reset to Automatic in the row.
+    in property <bool> memory-chosen: false;
+    // True so Tab onto the Memory number starts typing at once; false leaves it at rest until a key opens it.
+    in property <bool> memory-tab-starts-editing: true;
+    // Fires with a step of -1 or 1 when the Memory row's minus or plus button is pressed.
+    callback memory-decrease();
+    callback memory-increase();
+    // Fires with a typed whole number inside the limits when typing applies a size.
+    callback memory-edited(int);
+    // Fires when the Memory row's Reset to Automatic is pressed.
+    callback memory-reset();
+    // Fires when the Memory row's number starts or ends being typed in.
+    callback memory-editing-changed(bool);
     // Distance row text and controls keep from the pane's end edge: the fold clearance when an upright fold crosses here (E2).
     in property <length> end-clearance: 0px;
     // Distance an occluding hinge hides at the pane's end edge: half the reported fold width when it hides, zero otherwise.
@@ -339,6 +386,7 @@ export component SettingsPage inherits Rectangle {
             title: "Settings";
             end-padding: root.full-end-padding;
             back-label: "settings-back";
+            back-spoken-name: root.back-spoken-name;
             back => { root.back(); }
         }
 
@@ -377,11 +425,14 @@ export component SettingsPage inherits Rectangle {
                     if (root.focus-index == root.volume-index
                         && (event.text == Key.LeftArrow || event.text == Key.RightArrow || event.text == Key.PageUp || event.text == Key.PageDown || event.text == Key.Home || event.text == Key.End)) {
                         let current = root.app-volume-percent;
+                        let arrow-step = root.right-to-left
+                            ? (event.text == Key.LeftArrow ? root.volume-arrow-step : -root.volume-arrow-step)
+                            : (event.text == Key.LeftArrow ? -root.volume-arrow-step : root.volume-arrow-step);
                         let next = event.text == Key.Home ? 0
                             : event.text == Key.End ? 100
                             : event.text == Key.PageUp ? min(100, current + 10)
                             : event.text == Key.PageDown ? max(0, current - 10)
-                            : max(0, min(100, current + (event.text == Key.LeftArrow ? -5 : 5)));
+                            : max(0, min(100, current + arrow-step));
                         if (next != current) {
                             root.app-volume-percent = next;
                             root.volume-changed(next);
@@ -619,6 +670,7 @@ export component SettingsPage inherits Rectangle {
                                 row-box := SettingsListRow {
                                     label: row.label;
                                     supporting: row.line;
+                                    enlarged: root.enlarged-text;
                                     icon-path: row.icon == "queue_music" ? root.queue-music-path : root.play-circle-path;
                                     icon-background: SettingsColors.templates;
                                     icon-color: SettingsColors.on-templates;
@@ -745,6 +797,10 @@ export component SettingsPage inherits Rectangle {
                                 volume-row := SettingsVolumeRow {
                                     percent: root.app-volume-percent;
                                     volume-text: root.volume-text;
+                                    volume-spoken: root.volume-spoken;
+                                    left-end: root.volume-left-end;
+                                    right-end: root.volume-right-end;
+                                    enlarged: root.enlarged-text;
                                     keyboard-focused: list-focus.ring && root.focus-index == root.volume-index;
                                     item-index: root.volume-index;
                                     item-count: root.stop-count;
@@ -848,6 +904,7 @@ export component SettingsPage inherits Rectangle {
                                 size-toggle := SettingsListRow {
                                     label: "Text size";
                                     supporting: root.text-size-summary;
+                                    enlarged: root.enlarged-text;
                                     icon-text: "Aa";
                                     icon-background: SettingsColors.appearance;
                                     icon-color: SettingsColors.on-appearance;
@@ -925,7 +982,8 @@ export component SettingsPage inherits Rectangle {
                         end-padding: root.row-box-end;
                         inner-start-padding: 0px;
                         memory-group := VerticalLayout {
-                            memory-fold := RowClearOfLyingFold {
+                            // The desktop opens MemoryPage from the Memory row; Android draws the controls in the row itself.
+                            if !root.memory-in-row : memory-fold := RowClearOfLyingFold {
                                 at-layout-place: true;
                                 band-top: Fold.band-top(root.width, root.height);
                                 band-bottom: Fold.band-bottom(root.width, root.height);
@@ -935,6 +993,7 @@ export component SettingsPage inherits Rectangle {
                                 memory-row := SettingsListRow {
                                     label: "Memory for track levels";
                                     supporting: root.memory-summary;
+                                    enlarged: root.enlarged-text;
                                     // The wide form keeps the full Automatic line inside the narrower list pane (README).
                                     supporting-size: root.wide ? Theme.body-small : Theme.body-medium;
                                     supporting-min-height: max(20px, root.wide ? Theme.body-small-line : Theme.body-medium-line);
@@ -977,6 +1036,50 @@ export component SettingsPage inherits Rectangle {
                                             root.activate(root.memory-index);
                                         }
                                     }
+                                }
+                            }
+                            if root.memory-in-row : memory-inline-fold := RowClearOfLyingFold {
+                                at-layout-place: true;
+                                band-top: Fold.band-top(root.width, root.height);
+                                band-bottom: Fold.band-bottom(root.width, root.height);
+                                // The Memory row's whole text block starts below the row's top edge.
+                                text-inset: memory-inline-row.text-top;
+                                text-height: memory-inline-row.text-height;
+                                memory-inline-row := SettingsMemoryRow {
+                                    label: "Memory for track levels";
+                                    supporting: root.memory-summary;
+                                    value: root.memory-value;
+                                    minimum: root.memory-minimum;
+                                    maximum: root.memory-maximum;
+                                    step: root.memory-step;
+                                    unit: root.memory-unit;
+                                    spoken-unit: root.memory-spoken-unit;
+                                    decrease-description: root.memory-decrease-description;
+                                    increase-description: root.memory-increase-description;
+                                    can-decrease: root.memory-can-decrease;
+                                    can-increase: root.memory-can-increase;
+                                    chosen: root.memory-chosen;
+                                    tab-starts-editing: root.memory-tab-starts-editing;
+                                    icon-path: root.memory-path;
+                                    icon-fill-rule: FillRule.evenodd;
+                                    icon-background: SettingsColors.memory;
+                                    icon-color: SettingsColors.on-memory;
+                                    least-height: root.row-height;
+                                    icon-circle: root.icon-circle;
+                                    icon-x: root.icon-x;
+                                    end-padding: root.row-end-padding;
+                                    radius-top: root.group-radius;
+                                    radius-bottom: root.group-radius;
+                                    reveal => {
+                                        root.reveal(memory-pad.y + memory-group.y + memory-inline-fold.y + self.y,
+                                            self.height);
+                                    }
+                                    touched => { root.focus-index = root.memory-index; }
+                                    decrease => { root.memory-decrease(); }
+                                    increase => { root.memory-increase(); }
+                                    edited(value) => { root.memory-edited(value); }
+                                    reset => { root.memory-reset(); }
+                                    editing-changed(editing) => { root.memory-editing-changed(editing); }
                                 }
                             }
                         }
@@ -1027,7 +1130,8 @@ export component SettingsPage inherits Rectangle {
                                 text-height: permissions-row.text-height;
                                 permissions-row := SettingsListRow {
                                     label: "Permissions";
-                                    supporting: "What the player may access";
+                                    supporting: root.permissions-supporting;
+                                    enlarged: root.enlarged-text;
                                     icon-path: root.shield-path;
                                     icon-background: SettingsColors.about;
                                     icon-color: SettingsColors.on-about;
@@ -1054,7 +1158,7 @@ export component SettingsPage inherits Rectangle {
                                         mouse-cursor: pointer;
                                         accessible-role: button;
                                         accessible-label: "Permissions";
-                                        accessible-description: root.wide && root.permissions-selected ? "Current page. What the player may access" : "What the player may access";
+                                        accessible-description: root.wide && root.permissions-selected ? "Current page. " + root.permissions-supporting : root.permissions-supporting;
                                         accessible-item-index: root.permissions-index;
                                         accessible-item-count: root.stop-count;
                                         accessible-action-default => { root.activate(root.permissions-index); }
@@ -1078,7 +1182,8 @@ export component SettingsPage inherits Rectangle {
                                 text-height: licenses-row.text-height;
                                 licenses-row := SettingsListRow {
                                     label: "Licenses";
-                                    supporting: "Third-party notices";
+                                    supporting: root.licenses-supporting;
+                                    enlarged: root.enlarged-text;
                                     icon-path: root.license-path;
                                     icon-background: SettingsColors.about;
                                     icon-color: SettingsColors.on-about;
@@ -1105,7 +1210,7 @@ export component SettingsPage inherits Rectangle {
                                         mouse-cursor: pointer;
                                         accessible-role: button;
                                         accessible-label: "Licenses";
-                                        accessible-description: root.wide && root.licenses-selected ? "Current page. Third-party notices" : "Third-party notices";
+                                        accessible-description: root.wide && root.licenses-selected ? "Current page. " + root.licenses-supporting : root.licenses-supporting;
                                         accessible-item-index: root.licenses-index;
                                         accessible-item-count: root.stop-count;
                                         accessible-action-default => { root.open-licenses(); }

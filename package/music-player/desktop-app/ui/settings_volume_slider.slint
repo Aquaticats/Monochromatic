@@ -21,7 +21,11 @@ export component SettingsVolumeSlider inherits Rectangle {
     // The value this drag last reported, committed when the pointer lifts.
     property <int> dragging-value: 0;
     // The first quarter of a touch target counts as the left end, 12 px.
-    property <length> left-end: Theme.touch-target / 4;
+    in property <length> left-end: Theme.touch-target / 4;
+    // Width of the right end that counts as 100%; zero on the desktop, where only the right edge counts.
+    in property <length> right-end: 0px;
+    // Spoken value of the slider, such as 100 or 100% or 0%, silent.
+    in property <string> spoken-value: "\{root.percent}";
     // Height of the visual track.
     property <length> track-height: 16px;
     // Width of the vertical handle bar.
@@ -34,8 +38,13 @@ export component SettingsVolumeSlider inherits Rectangle {
     out property <bool> hovered: touch.has-hover;
     // True while the pointer holds the slider.
     out property <bool> pressed: touch.pressed;
+    // True when the track has a right end zone too, so the handle follows the even percentages between both ends.
+    property <bool> even-ends: root.right-end > 0px;
     // The current percentage as a fraction from 0 to 1.
-    property <float> fraction: max(0, min(1, root.percent * 0.01));
+    property <float> fraction: root.even-ends
+        ? (root.percent <= 0 ? 0 : root.percent >= 100 ? 1
+            : (root.left-end + root.percent * 0.01 * (root.width - root.left-end - root.right-end)) / root.width)
+        : max(0, min(1, root.percent * 0.01));
     // Center of the handle across the track, kept half a handle inside each end.
     property <length> handle-center: root.handle-width / 2 + (root.width - root.handle-width) * root.fraction;
     // Left edge of the handle, never past either end of the track.
@@ -50,7 +59,7 @@ export component SettingsVolumeSlider inherits Rectangle {
     // Converts a pointer x in this touch area into a whole percentage. Within the first 12 px the value is 0%; above
     // that it runs evenly from 0% at 12 px to 100% at the right end.
     pure function percent-at(touch-x: length) -> int {
-        let usable = root.width - root.left-end;
+        let usable = root.width - root.left-end - root.right-end;
         if (usable <= 0px) {
             return 0;
         }
@@ -58,7 +67,7 @@ export component SettingsVolumeSlider inherits Rectangle {
         if (track-x <= 0px) {
             return 0;
         }
-        if (track-x >= usable) {
+        if (touch-x >= root.width - root.right-end) {
             return 100;
         }
         return Math.round(max(0, min(1, track-x / usable)) * 100);
@@ -151,7 +160,7 @@ export component SettingsVolumeSlider inherits Rectangle {
         mouse-cursor: pointer;
         accessible-role: slider;
         accessible-label: "Volume";
-        accessible-value: "\{root.percent}";
+        accessible-value: root.spoken-value;
         accessible-value-minimum: 0;
         accessible-value-maximum: 100;
         accessible-value-step: 5;

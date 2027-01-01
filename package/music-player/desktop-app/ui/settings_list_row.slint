@@ -53,7 +53,7 @@ export component SettingsListRow inherits Rectangle {
     callback reveal();
     // True when the system text size is larger than the ordinary 100 percent: the title and line then wrap onto the
     // lines they need instead of ending in dots.
-    property <bool> enlarged: Sp.to[0] > Sp.from[0];
+    in property <bool> enlarged: Sp.to[0] > Sp.from[0];
     // Top of the title text below the row's top edge and the bottom of the text block, as the layout placed them, for
     // the row's lying fold strip (E3).
     out property <length> text-top: row-content.y + row-text-column.y + row-title.y;
