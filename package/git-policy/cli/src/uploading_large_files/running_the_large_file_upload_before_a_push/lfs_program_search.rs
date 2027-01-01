@@ -20,8 +20,20 @@
 /// The program the upload runs,
 /// named in the refusal.
 use crate::uploading_large_files::deciding_when_a_push_uploads_and_reading_a_host_key_refusal::lfs_pre_push::LFS_PROGRAM;
+/// The bounded query a stopped upload starts to read the program's version.
+use crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_query::{
+    query_window,
+    run_bounded_query,
+    run_bounded_query_awaiting,
+};
+/// The grace a stopped child gets.
+use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::watch_clock_marks_and_stopping::STOP_GRACE;
 /// Owned operating-system text for the arguments.
 use std::ffi::OsString;
+/// A borrowed filesystem path.
+use std::path::Path;
+/// A program and its arguments.
+use std::process::Command;
 
 /// The variable the commit service marks the environment of a push it runs with,
 /// so the refusal says whose list was searched.
@@ -176,6 +188,106 @@ impl ProgramSearch {
             ),
         };
     }
+}
+
+/// What:
+///  The version `git-lfs` reports for `version`,
+///  read with the push's quiet window and grace,
+///  or nothing when it printed none or could not start.
+/// Why:
+///  A stopped upload names the version that was stopped,
+///  and only the stop path starts this extra query,
+///  so a working push never pays for it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = await runBoundedQuery([program, 'version'], queryWindow(env)); return versionInOutput(answer)
+/// ```
+pub(crate) fn git_lfs_version(
+    program: &Path,
+    directory: &Path,
+    environment: &[(OsString, OsString)],
+) -> Option<String> {
+    let mut command: Command = Command::new(program);
+    command.current_dir(directory).arg("version");
+    let output = match run_bounded_query(
+        command,
+        "version",
+        query_window(environment),
+        STOP_GRACE,
+        environment,
+    ) {
+        Ok(answer) => answer,
+        Err(_) => return None,
+    };
+    return version_in_output(output.code, output.stdout.as_slice());
+}
+
+/// What:
+///  The same version query when the caller is itself a task of the runtime.
+/// Why:
+///  The auto-push's awaiting face runs the upload as a task,
+///  and the synchronous query would be refused from inside the runtime.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const answer = await runBoundedQueryAwaiting([program, 'version'], queryWindow(env)); return versionInOutput(answer)
+/// ```
+pub(crate) async fn git_lfs_version_awaiting(
+    program: &Path,
+    directory: &Path,
+    environment: &[(OsString, OsString)],
+) -> Option<String> {
+    let mut command: Command = Command::new(program);
+    command.current_dir(directory).arg("version");
+    let output = match run_bounded_query_awaiting(
+        command,
+        "version",
+        query_window(environment),
+        STOP_GRACE,
+        environment,
+    )
+    .await
+    {
+        Ok(answer) => answer,
+        Err(_) => return None,
+    };
+    return version_in_output(output.code, output.stdout.as_slice());
+}
+
+/// Whether a character belongs to a version number such as `3.8.1`.
+fn belongs_to_a_version_number(character: char) -> bool {
+    return character.is_ascii_digit() || character == '.';
+}
+
+/// What:
+///  The version in a successful `git-lfs version` answer.
+/// Why:
+///  `git-lfs` prints its version in `git-lfs/<version> (...)`,
+///  and a program that failed or printed none gives no version to name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const line = stdout.split('\n').map((l) => l.trim()).find((l) => l.startsWith('git-lfs/')); return line?.slice(8).split(' ')[0];
+/// ```
+fn version_in_output(
+    code: Option<i32>,
+    stdout: &[u8],
+) -> Option<String> {
+    if code != Some(0) {
+        return None;
+    }
+    let text: String = String::from_utf8_lossy(stdout).into_owned();
+    for line in text.lines() {
+        let Some(rest) = line.trim().strip_prefix("git-lfs/") else {
+            continue;
+        };
+        let version: &str = rest.split_whitespace().next().unwrap_or_default();
+        if !version.is_empty() && version.chars().all(belongs_to_a_version_number) {
+            return Some(version.to_owned());
+        }
+    }
+    return None;
 }
 
 /// What:
