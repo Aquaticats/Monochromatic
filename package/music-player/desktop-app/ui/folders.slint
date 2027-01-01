@@ -198,6 +198,13 @@ export component FolderPickerPane inherits Rectangle {
         }
     }
 
+    // Takes the list to a cell's folders, for a tap on the letter and for a screen reader's action alike.
+    function choose-cell(key: string) {
+        root.tapped-cell = key;
+        root.request-scroll(key);
+        root.follow-rail();
+    }
+
     // Moves the rail in the shortest way that shows every letter in view whole, or expects to catch up after a held pointer.
     function follow-rail() {
         if (!root.active) {
@@ -400,6 +407,7 @@ export component FolderPickerPane inherits Rectangle {
                     accessible-label: cell.label;
                     accessible-checkable: true;
                     accessible-checked: cell.key == root.shown-cell;
+                    accessible-action-default => { root.choose-cell(cell.key); }
                     mouse-cursor: pointer;
                     pointer-event(event) => {
                         let held-button = event.button == PointerEventButton.left || event.touch-finger-id != 0;
@@ -430,9 +438,7 @@ export component FolderPickerPane inherits Rectangle {
                         if (root.rail-dragged) {
                             return;
                         }
-                        root.tapped-cell = cell.key;
-                        root.request-scroll(cell.key);
-                        root.follow-rail();
+                        root.choose-cell(cell.key);
                     }
                 }
             }
