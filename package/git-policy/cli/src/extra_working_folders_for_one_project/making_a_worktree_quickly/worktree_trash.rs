@@ -171,56 +171,6 @@ pub fn prune_snapshot(
 }
 
 /// What:
-///  The same leave-out for one add whose destination is `destination`.
-/// Why:
-///   A stage container stands beside the destination of the add it serves,
-/// so the folders a source's copied worktrees can hold one in are the parents of
-///  this add's destination and of every registered worktree inside the source.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const { count, trash } = await pruneSnapshotBesideDestination({ stage, source, destination });
-/// ```
-pub(crate) fn prune_snapshot_beside_destination(
-    stage: &Path,
-    source: &SnapshotSource,
-    destination: &Path,
-) -> Result<Pruned, String> {
-    return prune_snapshot_with(
-        stage,
-        source,
-        destination,
-        None,
-        source.left_out_candidates.as_deref(),
-    );
-}
-
-/// What:
-///  The same leave-out with chromapm's answer for this source's package and build state.
-/// Why:
-///  A snapshot route asks chromapm before it prunes,
-///  and a test without an answer leaves out only what the wrapper names itself.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const { count, trash } = pruneSnapshotBesideDestinationWith({ stage, source, destination, packageLeaveOuts });
-/// ```
-pub(crate) fn prune_snapshot_beside_destination_with(
-    stage: &Path,
-    source: &SnapshotSource,
-    destination: &Path,
-    package_leave_outs: Option<Arc<PackageLeaveOuts>>,
-) -> Result<Pruned, String> {
-    return prune_snapshot_with(
-        stage,
-        source,
-        destination,
-        package_leave_outs,
-        source.left_out_candidates.as_deref(),
-    );
-}
-
-/// What:
 ///  The leave-out with the folders the walk may begin at named by the caller.
 /// Why:
 ///   The clone or snapshot holds what Git names now,
