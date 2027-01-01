@@ -72,6 +72,9 @@ pub(super) struct Writer {
     /// The component whose elements are written with the heading semantics,
     /// named by `--heading` when the app supplies one.
     pub(super) heading_component: Option<String>,
+    /// Element addresses whose written code reads or watches `absolute-position`.
+    /// Only those states record their place during layout.
+    pub(super) absolute_position_readers: std::collections::BTreeSet<usize>,
 }
 
 /// What:

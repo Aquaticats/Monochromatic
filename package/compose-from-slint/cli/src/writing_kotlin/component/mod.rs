@@ -166,6 +166,17 @@ use super::writer_state::Writer;
 use super::element::ComponentCtx;
 
 /// What:
+/// `use super::element_sizes_and_addresses::absolute_position_reader_elements;` imports the place-reader scan.
+/// Why:
+/// only elements whose written code reads or watches `absolute-position` record their place.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { absolutePositionReaderElements } from './element_sizes_and_addresses';
+/// ```
+use super::element_sizes_and_addresses::absolute_position_reader_elements;
+
+/// What:
 /// `use crate::checking_what_can_be_written::location_of_element;` formats an element's written line.
 /// Why:
 /// component and global refusals name the written `.slint` file and line.
@@ -248,6 +259,8 @@ impl Writer {
         let object_name = names::type_name(&component.id);
         // Build the component's scope table; globals have only their root scope.
         let ctx = ComponentCtx::new(component);
+        // Note which elements' written code reads absolute-position.
+        self.absolute_position_readers = absolute_position_reader_elements(&ctx);
         // Globals need no app-drawn interfaces.
         self.current_component_uses = std::collections::BTreeSet::new();
         // Globals write their bindings inside their root state class, not inside compose.
@@ -272,6 +285,7 @@ impl Writer {
         // Register changed callbacks after the bindings and run any init bodies.
         self.emit_change_callbacks_for_scope(&ctx, 0, out, "        ");
         self.emit_init_callbacks_for_scope(&ctx, 0, out, "        ");
+        self.emit_absolute_position_readers(&ctx, 0, out, "        ");
         out.push_str("    }\n");
         // Close the object.
         out.push_str("}\n\n");
@@ -293,6 +307,8 @@ impl Writer {
     ) {
         // Collect the component's scopes and element lookup table.
         let ctx = ComponentCtx::new(component);
+        // Note which elements' written code reads absolute-position.
+        self.absolute_position_readers = absolute_position_reader_elements(&ctx);
         // The app-drawn interfaces every state class of this component hands down.
         self.current_component_uses = self
             .component_app_drawn_uses
@@ -380,6 +396,7 @@ impl Writer {
         // Register changed callbacks after the bindings and run init callbacks inside out.
         self.emit_change_callbacks_for_scope(&ctx, 0, out, "        ");
         self.emit_init_callbacks_for_scope(&ctx, 0, out, "        ");
+        self.emit_absolute_position_readers(&ctx, 0, out, "        ");
         out.push_str("    }\n");
         // Close the state class.
         out.push_str("}\n\n");

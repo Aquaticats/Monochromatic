@@ -230,6 +230,41 @@ impl Writer {
     }
 
     /// What:
+    /// `emit_absolute_position_readers(ctx, scope_index, out, indent)` marks the states that record their window place.
+    /// Why:
+    /// only an element whose written code reads or watches `absolute-position` needs its place on every layout pass.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitAbsolutePositionReaders(ctx, scopeIndex, out, indent): void { ... }
+    /// ```
+    pub(crate) fn emit_absolute_position_readers(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+        out: &mut String,
+        indent: &str,
+    ) {
+        for field in &ctx.scopes[scope_index].fields {
+            // Leave elements no written expression reads at their default zero place.
+            if !self
+                .absolute_position_readers
+                .contains(&super::super::element_sizes_and_addresses::element_ptr(&field.element))
+            {
+                continue;
+            }
+            // The state path whose flag the layout modifier reads.
+            let prefix = if field.is_root {
+                String::new()
+            } else {
+                format!("{}.", field.field)
+            };
+            writeln!(out, "{indent}{prefix}tracksAbsolutePosition = true")
+                .expect("writing into a String cannot fail");
+        }
+    }
+
+    /// What:
     /// `emit_bindings_for_field(ctx, index, out, indent)` writes every source binding of one element.
     /// Why:
     /// a binding becomes a `Prop.bind { ... }` or a callback handler assignment on the target state.

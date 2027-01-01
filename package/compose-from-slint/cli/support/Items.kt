@@ -236,6 +236,14 @@ open class ItemState : SlintLayoutInfoSource {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // What: `var tracksAbsolutePosition: Boolean = false` says whether this element's written code reads its window place.
+    // Why: recording every element's place on every layout pass cost work that no screen without `absolute-position` uses.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let tracksAbsolutePosition = false;
+    // ```
+    var tracksAbsolutePosition: Boolean = false
     // What: `val absoluteX` is this element's left edge in the window in logical pixels.
     // Why: Slint's `absolute-position.x` places a menu at a touch area's pointer in the window.
     val absoluteX = Prop(0f)

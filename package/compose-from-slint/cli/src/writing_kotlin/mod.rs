@@ -375,6 +375,7 @@ pub fn write(
         component_app_drawn_uses,
         current_component_uses: std::collections::BTreeSet::new(),
         heading_component: options.heading_component.clone(),
+        absolute_position_readers: std::collections::BTreeSet::new(),
     };
     // Record the Kotlin object name of every selected global before rendering any expression.
     for component in components {

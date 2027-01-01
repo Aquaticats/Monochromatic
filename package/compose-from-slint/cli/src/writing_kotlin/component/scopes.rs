@@ -251,6 +251,7 @@ impl Writer {
         }
         self.emit_change_callbacks_for_scope(ctx, scope_index, out, "        ");
         self.emit_init_callbacks_for_scope(ctx, scope_index, out, "        ");
+        self.emit_absolute_position_readers(ctx, scope_index, out, "        ");
         if kind == ScopeKind::PopupContent && is_popup_window(&owner) {
             self.emit_popup_element_init_callback(&owner, ctx, out, "        ");
         }
@@ -407,6 +408,7 @@ impl Writer {
         // Register changed callbacks after the bindings and run init callbacks inside out.
         self.emit_change_callbacks_for_scope(ctx, scope_index, out, "        ");
         self.emit_init_callbacks_for_scope(ctx, scope_index, out, "        ");
+        self.emit_absolute_position_readers(ctx, scope_index, out, "        ");
         out.push_str("    }\n");
         out.push_str("}\n\n");
         // Write the view composable that draws the scope's root element and its children.

@@ -201,6 +201,8 @@ impl Writer {
     ) {
         // The app-drawn component keeps only its root scope, without its written body.
         let ctx = ComponentCtx::new_root_only(component);
+        // The app's own drawing records no generated absolute-position reads.
+        self.absolute_position_readers = std::collections::BTreeSet::new();
         // The component's own interface is the only one its state carries.
         self.current_component_uses = std::collections::BTreeSet::from([component.id.to_string()]);
         self.deferred_places = false;
@@ -235,6 +237,7 @@ impl Writer {
         out.push_str("\n    init {\n");
         self.emit_two_way_links_for_scope(&ctx, 0, out, "        ", true);
         self.emit_app_drawn_root_bindings(&ctx, out, "        ");
+        self.emit_absolute_position_readers(&ctx, 0, out, "        ");
         out.push_str("    }\n");
         out.push_str("}\n\n");
         // The wrapper keeps the content parameter the written component shape uses.
