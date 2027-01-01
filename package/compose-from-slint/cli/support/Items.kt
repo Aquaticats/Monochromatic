@@ -240,6 +240,14 @@ open class ItemState : SlintLayoutInfoSource {
     // What: `var slintTextMetrics: SlintTextMetrics?` is the measurer the composable installed for this state and its rows.
     // Why: a layout size read outside the row's own composable needs the same font metrics the row draws with.
     internal var slintTextMetrics: SlintTextMetrics? = null
+    // What: `private val layoutInfoCache = LayoutInfoCache()` remembers this element's budgets for one pass.
+    // Why: a layout asks this element for the same budget many times inside one pass, and each answer walked the nested tree.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const layoutInfoCache = new LayoutInfoCache();
+    // ```
+    private val layoutInfoCache = LayoutInfoCache()
 
     // What: `open fun applyTextMetrics` installs the composition's text measurer on this state and everything below it.
     // Why: the generated state classes override it to reach their child states and row states before a layout asks sizes.
@@ -336,18 +344,20 @@ open class ItemState : SlintLayoutInfoSource {
     //   return info;
     // }
     // ```
-    fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo {
-        var info = if (layoutInfoAppliesOwnConstraints) {
-            withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
-        } else {
-            baseInfoH(ownHeight)
-        }
-        for (supplier in layoutChildrenHSuppliers) {
-            for (child in supplier()) {
-                info = mergeLayoutInfo(info, child.layoutInfoH(ownHeight))
+    fun layoutInfoH(ownHeight: Float = Float.NaN): LayoutInfo = SlintLayoutPass.run {
+        layoutInfoCache.layoutHorizontal(SlintLayoutPass.currentId, ownHeight) {
+            var info = if (layoutInfoAppliesOwnConstraints) {
+                withHorizontalConstraints(baseInfoH(ownHeight), includeFixedSize = false)
+            } else {
+                baseInfoH(ownHeight)
             }
+            for (supplier in layoutChildrenHSuppliers) {
+                for (child in supplier()) {
+                    info = mergeLayoutInfo(info, child.layoutInfoH(ownHeight))
+                }
+            }
+            info
         }
-        return info
     }
 
     // What: `fun layoutInfoV(assignedWidth)` answers Slint's vertical layout-info value of this element.
@@ -361,18 +371,20 @@ open class ItemState : SlintLayoutInfoSource {
     //   return info;
     // }
     // ```
-    fun layoutInfoV(assignedWidth: Float): LayoutInfo {
-        var info = if (layoutInfoAppliesOwnConstraints) {
-            withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)
-        } else {
-            baseInfoV(assignedWidth)
-        }
-        for (supplier in layoutChildrenVSuppliers) {
-            for (child in supplier()) {
-                info = mergeLayoutInfo(info, child.layoutInfoV(assignedWidth))
+    fun layoutInfoV(assignedWidth: Float): LayoutInfo = SlintLayoutPass.run {
+        layoutInfoCache.layoutVertical(SlintLayoutPass.currentId, assignedWidth) {
+            var info = if (layoutInfoAppliesOwnConstraints) {
+                withVerticalConstraints(baseInfoV(assignedWidth), includeFixedSize = false)
+            } else {
+                baseInfoV(assignedWidth)
             }
+            for (supplier in layoutChildrenVSuppliers) {
+                for (child in supplier()) {
+                    info = mergeLayoutInfo(info, child.layoutInfoV(assignedWidth))
+                }
+            }
+            info
         }
-        return info
     }
 
     // What: `override fun infoH(ownHeight)` merges the written horizontal constraints over this element's layout info.
@@ -382,8 +394,11 @@ open class ItemState : SlintLayoutInfoSource {
     // ```ts
     // infoH(ownHeight = NaN): LayoutInfo { return withHorizontalConstraints(layoutInfoH(ownHeight), true); }
     // ```
-    override fun infoH(ownHeight: Float): LayoutInfo =
-        withHorizontalConstraints(layoutInfoH(ownHeight), includeFixedSize = true)
+    override fun infoH(ownHeight: Float): LayoutInfo = SlintLayoutPass.run {
+        layoutInfoCache.fixedHorizontal(SlintLayoutPass.currentId, ownHeight) {
+            withHorizontalConstraints(layoutInfoH(ownHeight), includeFixedSize = true)
+        }
+    }
 
     // What: `override fun infoV(assignedWidth)` merges the written vertical constraints over this element's layout info.
     // Why: a parent layout solves heights after widths, through this pure function.
@@ -392,8 +407,11 @@ open class ItemState : SlintLayoutInfoSource {
     // ```ts
     // infoV(assignedWidth: number): LayoutInfo { return withVerticalConstraints(layoutInfoV(assignedWidth), true); }
     // ```
-    override fun infoV(assignedWidth: Float): LayoutInfo =
-        withVerticalConstraints(layoutInfoV(assignedWidth), includeFixedSize = true)
+    override fun infoV(assignedWidth: Float): LayoutInfo = SlintLayoutPass.run {
+        layoutInfoCache.fixedVertical(SlintLayoutPass.currentId, assignedWidth) {
+            withVerticalConstraints(layoutInfoV(assignedWidth), includeFixedSize = true)
+        }
+    }
 
     // What: `fun intrinsicInfoH(ownHeight)` answers the element's horizontal budget without its own width binding.
     // Why: Slint's `preferred-width` is the content's preferred width, not the element's own written width, so a
