@@ -112,19 +112,19 @@ fn right_track_pane(app: &AppWindow) -> ElementHandle {
 
 /// Gives every track title box of the right-pane track list.
 fn right_track_title_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
-    let (pane_x, _y, pane_width, _height) = box_of(&right_track_pane(app));
+    let (pane_x, _, pane_width, _) = box_of(&right_track_pane(app));
     return ElementHandle::find_by_element_id(app, "TrackListPane::title-text")
         .map(|element| return box_of(&element))
-        .filter(|(x, _y, _width, _height)| return *x >= pane_x - 0.5 && *x < pane_x + pane_width)
+        .filter(|(x, ..)| return *x >= pane_x - 0.5 && *x < pane_x + pane_width)
         .collect();
 }
 
 /// Gives every track supporting line box of the right-pane track list.
 fn right_track_supporting_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
-    let (pane_x, _y, pane_width, _height) = box_of(&right_track_pane(app));
+    let (pane_x, _, pane_width, _) = box_of(&right_track_pane(app));
     return ElementHandle::find_by_element_id(app, "TrackListPane::supporting-text")
         .map(|element| return box_of(&element))
-        .filter(|(x, _y, _width, _height)| return *x >= pane_x - 0.5 && *x < pane_x + pane_width)
+        .filter(|(x, ..)| return *x >= pane_x - 0.5 && *x < pane_x + pane_width)
         .collect();
 }
 
