@@ -74,14 +74,12 @@ use crate::running_the_real_git_program::the_decisions_records_and_answer_of_one
 };
 /// `OsString` is owned operating-system text of raw bytes.
 use std::ffi::OsString;
-/// The child's streams,
-/// and the write of a redo's notice to standard error.
-use std::io::Write;
 /// `Path`/`PathBuf` are borrowed/owned filesystem paths.
 use std::path::{
     Path,
     PathBuf,
 };
+/// The child's streams.
 use std::process::{
     Command,
     Stdio,
