@@ -2794,6 +2794,23 @@ builds the two tracks it previews and no others.
 Two things on the window's thread still grow with the list:
 a new queue makes one name per track and builds the page index,
 and a new list frees the one it replaces.
+A song change in the shown folder rewrites only the row that stops and the row that starts,
+and the deck's title,
+folder and place line,
+so its cost does not grow with the list.
+Measured on a rented machine on 2026-12-31 and 2027-01-01 at 1200 by 800,
+one folder of invented names with a second line:
+at 1,000,
+10,000 and 100,000 songs one song change asked
+53,570,
+494,588 and 4,904,609 allocations before,
+and 3,641,
+3,645 and 3,654 after.
+In a release build the same changes took 3.6,
+17.6 and 201.3 ms before,
+and 1.7,
+1.4 and 1.6 ms after.
+Opening the same 100,000-song folder still builds its page and asked 5,006,157 allocations.
 The folder picker builds only the names in view.
 A screen reader is given the names in view,
 each with its place among all folders,
