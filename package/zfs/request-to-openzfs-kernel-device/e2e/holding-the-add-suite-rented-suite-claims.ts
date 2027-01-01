@@ -147,6 +147,30 @@ async function allShareLogsHeld(answer: SuiteWorldAnswer,): Promise<boolean> {
 
 //endregion Reading one share's log
 
+//region Counting the plan shares' guests
+
+/**
+ The guest create names of one run that are plan shares, leaving out prewarmed guests the plan did not use.
+
+ @param run - the stand-in suite run
+
+ @returns one create name per create of a plan share's guest
+ */
+function planShareCreatesOf(run: SuiteWorldAnswer,): readonly string[] {
+  /**
+   The names the plan's shares asked for.
+   */
+  const shareNames = run.shares.map(function nameOf(share: GuestShare,): string {
+    return share.name;
+  },);
+  return guestCreateNamesOf(run.calls,)
+    .filter(function isPlanShare(name: string,): boolean {
+      return shareNames.includes(name,);
+    },);
+}
+
+//endregion Counting the plan shares' guests
+
 //region The suite claims
 
 /**
@@ -171,25 +195,34 @@ export async function holdTheAddSuiteRentedSuiteClaims({
     folder,
     name: 'suite-manual-world',
     listJson: SAMPLE_LIST_JSON,
+    controls: {
+      'run-commit-sleep-ms': String(HELD_ARCHIVE_BUILD_MS,),
+    },
   },);
   /**
-   The guest names the manual run asked for.
+   The guest names the manual run asked for that are its plan shares.
    */
-  const manualGuestNames = guestCreateNamesOf(manualRun.calls,);
+  const manualGuestNames = planShareCreatesOf(manualRun,);
+  /**
+   Whether every part of the manual run claim held.
+   */
+  const manualHolds = (manualRun.status === '0')
+    && (manualGuestNames.length
+      === manualRun.shares
+        .length)
+    && (new Set(manualGuestNames,).size
+      === manualRun.shares
+        .length)
+    && manualRun.shares
+      .every(function created(share: GuestShare,): boolean {
+        return manualGuestNames.includes(share.name,);
+      },)
+    && await allShareLogsHeld(manualRun,);
   hold({
-    claim: 'the rented whole suite creates one guest per plan share, no two shares on one guest, and leaves every share log at suite-share-<index>/step10-suite.log',
-    holds: (manualRun.status === '0')
-      && (manualGuestNames.length
-        === manualRun.shares
-          .length)
-      && (new Set(manualGuestNames,).size
-        === manualRun.shares
-          .length)
-      && manualRun.shares
-        .every(function created(share: GuestShare,): boolean {
-          return manualGuestNames.includes(share.name,);
-        },)
-      && await allShareLogsHeld(manualRun,),
+    claim: manualHolds
+      ? 'the rented whole suite creates one guest per plan share, no two shares on one guest, and leaves every share log at suite-share-<index>/step10-suite.log'
+      : `the rented whole suite creates one guest per plan share, no two shares on one guest, and leaves every share log at suite-share-<index>/step10-suite.log: status=${manualRun.status}, shares=${String(manualRun.shares.length,)}, planCreates=${JSON.stringify(manualGuestNames,)}, creates=${JSON.stringify(guestCreateNamesOf(manualRun.calls,),)}, said=${JSON.stringify(manualRun.said,)}`,
+    holds: manualHolds,
   },);
   /**
    The joined-modules suite run against the stand-in.
@@ -263,7 +296,7 @@ export async function holdTheAddSuiteRentedSuiteClaims({
     && (joinedFlagRun.shares
       .length
       === WHOLE_JOINED_PLAN_SHARE_COUNT)
-    && (new Set(guestCreateNamesOf(joinedFlagRun.calls,),).size === WHOLE_JOINED_PLAN_SHARE_COUNT)
+    && (new Set(planShareCreatesOf(joinedFlagRun,),).size === WHOLE_JOINED_PLAN_SHARE_COUNT)
     && (flagJoinedShare !== undefined)
     && flagJoinedNames
       .includes(JOINED_TEST,)

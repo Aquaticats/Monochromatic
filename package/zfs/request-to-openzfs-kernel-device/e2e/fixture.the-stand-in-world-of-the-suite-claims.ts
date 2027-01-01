@@ -38,8 +38,10 @@ const RUN_FIXTURE = join(
 
 /**
  Milliseconds a child command may take before the check ends it.
+ The held-archive stand-in suite path measured 13.7 s here on 2027-01-01, and the old 30 s bound cut a busy run of it;
+ 180 s is about thirteen times that measurement and stays below the Pants step's 900 s timeout.
  */
-const CHILD_BOUND_MS = 30_000;
+const CHILD_BOUND_MS = 180_000;
 
 //endregion Constants
 
@@ -368,6 +370,10 @@ export async function runRecipeChild({
       .toString('utf8',);
   })();
   /**
+   The timer that ends the child at its bound, cleared when the child ends first.
+   */
+  let boundTimer: ReturnType<typeof setTimeout> | undefined;
+  /**
    What the child's close event carried: exit status first.
    */
   const closed = await Promise.race([
@@ -377,7 +383,7 @@ export async function runRecipeChild({
     ),
     // oxlint-disable-next-line promise/avoid-new -- bridges a timer without a promise API
     new Promise<readonly unknown[]>(function giveUp(resolve) {
-      setTimeout(
+      boundTimer = setTimeout(
         function late() {
           child.kill('SIGKILL',);
           resolve(['timed out',],);
@@ -386,6 +392,7 @@ export async function runRecipeChild({
       );
     },),
   ],);
+  clearTimeout(boundTimer,);
   return {
     said: await errorText,
     status: String(closed[0] ?? 'signal',),
