@@ -643,7 +643,7 @@ and a project id or sign-in this program cannot read.
 `--backend auto exec <name> -- <command…>` is answered here when this computer's record of the name is a plain `ready` record whose provider has an exec answer here:
 the call goes to that provider's own answer,
 after setting a Google Cloud record's project and zone as today's chain does.
-A record naming a host or carrying a `commandUser` (the account a `run-commit` command ran as) is handed over,
+A record naming a host or a command account (`commandUser`) is handed over,
 as are no record,
 a `creating` or `refused` record,
 a provider whose exec stays in today's program,

@@ -460,8 +460,7 @@ fn write_ready_record(
 /// const forAListingOfEveryProvider = (world) => { writeFileSync(world.hosts, '{"hosts":{}}'); world.env.push(['MVM_HOSTS_FILE', world.hosts], ['MONOCHROMATIC_WARN', 'false']); };
 /// ```
 fn for_a_listing_of_every_provider(world: &mut World) {
-    fs::write(world.hosts.as_path(), "{\"hosts\":{}}\n")
-        .expect("the hosts file must be writable");
+    fs::write(world.hosts.as_path(), "{\"hosts\":{}}\n").expect("the hosts file must be writable");
     world.env.push((
         String::from("MVM_HOSTS_FILE"),
         world.hosts.to_string_lossy().into_owned(),
@@ -1234,13 +1233,7 @@ fn answers_a_ready_utm_record_without_node() {
     );
     let mut ts_world: World = new_world("mvm-auto-utm-ts-");
     add_utm(&mut ts_world);
-    write_record_in(
-        ts_world.records.as_path(),
-        UTM_MACHINE,
-        "utm",
-        "ready",
-        &[],
-    );
+    write_record_in(ts_world.records.as_path(), UTM_MACHINE, "utm", "ready", &[]);
     let args: [&str; 5] = ["exec", UTM_MACHINE, "--", "uname", "-a"];
     let rust_output: Output = run_rust(&rust_world, args.as_slice());
     let ts_output: Output = run_typescript(&ts_world, args.as_slice());

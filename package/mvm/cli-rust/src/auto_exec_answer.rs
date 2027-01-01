@@ -259,8 +259,8 @@ pub(crate) fn answer(
         return SizesAnswer::HandOver;
     }
     // What: whether the record carries a `commandUser` field, whatever it holds.
-    // Why:  a machine a `run-commit` command made runs a typed command as that account in its checkout,
-    //       which today's program decides and this program does not copy.
+    // Why:  it names the account a `run-commit` command ran as,
+    //       and running a command as that account is not copied here, so today's program answers.
     if record_value.get("commandUser").is_some() {
         return SizesAnswer::HandOver;
     }
