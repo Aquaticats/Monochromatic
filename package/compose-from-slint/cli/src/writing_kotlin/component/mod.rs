@@ -4,6 +4,7 @@
 //! this top file emits the global object and component class and composable,
 //! `support.rs` names callback fields and finds focus scopes,
 //! `path_elements.rs` writes a Path's child command list,
+//! `layout_cells_and_counted_children.rs` writes layout cell and counted-child callbacks,
 //! `fields_and_bindings.rs` declares fields and installs bindings,
 //! `runtime_attachments.rs` attaches list and scroll runtimes,
 //! `popup_content.rs` installs popup bindings and init when it opens,
@@ -20,6 +21,7 @@
 //! - `path_elements.rs`
 //! - `runtime_attachments.rs`
 //! - `popup_content.rs`
+//! - `layout_cells_and_counted_children.rs`
 //! - `fields_and_bindings.rs`
 //! - `scopes.rs`
 //! - `app_drawn.rs`
@@ -85,6 +87,20 @@ mod runtime_attachments;
 /// // import './popup_content';
 /// ```
 mod popup_content;
+
+/// What:
+/// `mod layout_cells_and_counted_children;` declares the sibling file that writes layout cell
+/// and counted-child callbacks.
+/// Why:
+/// a layout's cells,
+/// a component slot's content cells,
+/// and a non-layout element's counted children are installed beside the bindings.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import './layout_cells_and_counted_children';
+/// ```
+mod layout_cells_and_counted_children;
 
 /// What:
 /// `mod fields_and_bindings;` declares the sibling file that declares fields and installs bindings.
@@ -341,7 +357,7 @@ impl Writer {
         self.deferred_places = super::animation::component_has_animation(component);
         // Remember which elements of this component read their layout place.
         self.layout_place_readers =
-            super::element_sizes_and_addresses::collect_layout_place_readers(component);
+            super::element_layout_place_reads::collect_layout_place_readers(component);
         // Component declarations and the root view use the root scope.
         self.current_scope = 0;
         self.in_composable = false;

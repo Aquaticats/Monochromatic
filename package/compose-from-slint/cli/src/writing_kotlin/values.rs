@@ -292,7 +292,7 @@ impl Writer {
         if self.deferred_places {
             return true;
         }
-        return super::element_sizes_and_addresses::element_place_bindings_read_layout_place(
+        return super::element_layout_place_reads::element_place_bindings_read_layout_place(
             element,
         );
     }
@@ -311,7 +311,7 @@ impl Writer {
         &self,
         element: &i_slint_compiler::object_tree::ElementRc,
     ) -> bool {
-        return super::element_sizes_and_addresses::element_reads_layout_place(
+        return super::element_layout_place_reads::element_reads_layout_place(
             element,
             &self.layout_place_readers,
         );
