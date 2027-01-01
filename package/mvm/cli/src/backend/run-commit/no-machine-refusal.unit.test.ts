@@ -137,6 +137,18 @@ const CASES: readonly {
   {
     error: new ContainerRouteFailureError({ kind: 'capacity', message: 'full', },),
     expected: true,
+    provider: 'beam-container',
+    what: 'Beam container capacity',
+  },
+  {
+    error: new ContainerRouteFailureError({ kind: 'quota', message: 'limit', },),
+    expected: true,
+    provider: 'gcloud-run',
+    what: 'Cloud Run quota',
+  },
+  {
+    error: new ContainerRouteFailureError({ kind: 'capacity', message: 'full', },),
+    expected: true,
     provider: 'podman',
     what: 'container route capacity',
   },

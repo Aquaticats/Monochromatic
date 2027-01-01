@@ -68,6 +68,8 @@ export function runCommitRefusedForNoMachine({
   readonly error: unknown;
   readonly provider: string;
 },): boolean {
+  if (error instanceof ContainerRouteFailureError)
+    return (error.kind === 'capacity') || (error.kind === 'quota');
   if (provider === 'beam') {
     /**
      Kind the Beam create gave its refusal.
@@ -90,11 +92,8 @@ export function runCommitRefusedForNoMachine({
     const kind = kindOfAwsRunCommitFailure(error,);
     return (kind === 'capacity') || (kind === 'quota');
   }
-  if ((provider === 'libvirt') || (provider === 'podman')) {
-    if (error instanceof ContainerRouteFailureError)
-      return (error.kind === 'capacity') || (error.kind === 'quota');
+  if ((provider === 'libvirt') || (provider === 'podman'))
     return isLocalCapacityFailure(error,) && (!(error instanceof ExecutableNotFoundError));
-  }
   return false;
 }
 
