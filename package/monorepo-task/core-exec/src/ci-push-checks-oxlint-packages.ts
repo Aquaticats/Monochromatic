@@ -1,10 +1,10 @@
 /**
  The Oxlint package check of `.github/workflows/push-checks.yml`: the changed TypeScript files of the check's range
- decide which packages get their Oxlint wrapper run once each.
+ decide which packages get Oxlint run once each.
 
- The check runs in the quick job after the dependencies are prepared, because the Oxlint wrapper reads the pnpm install.
+ The check runs in the quick job after the dependencies are prepared, because Oxlint reads the pnpm install.
  It maps every changed TypeScript file to the package folder that holds it, builds the JavaScript output the lint of those
- folders reads, runs the package's Oxlint wrapper once for each folder that declares an Oxlint task, several at once, and
+ folders reads, runs Oxlint once for each folder that declares an Oxlint task, several at once, and
  judges each run from its exit status and Oxlint's own summary line.
 
  Every package that is red at the end of a run is named in the failure list and carried in the state token the record
@@ -206,7 +206,7 @@ async function prepareNothing(): Promise<void> {
 }
 
 /**
- Runs the Oxlint wrapper once for each changed package that declares an Oxlint task and judges every run.
+ Runs Oxlint once for each changed package that declares an Oxlint task and judges every run.
 
  @param since - the check chooser's own range value for this check
 
@@ -214,7 +214,7 @@ async function prepareNothing(): Promise<void> {
 
  @param runGit - what runs `git`
 
- @param runTask - what runs one package's Oxlint wrapper
+ @param runTask - what runs Oxlint in one package
 
  @param hasTask - whether a package folder declares an Oxlint task
 

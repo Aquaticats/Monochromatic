@@ -1,0 +1,71 @@
+// What: a repeated row whose inner layout holds a padded text above a hairline written width: parent.width,
+// and below them a layout that places its children at the start and holds such a hairline too.
+// Why: Slint stretches each hairline across the whole page, so a Compose hairline cut short at its content width,
+// or left out because nothing stretches it, fails this example.
+component FoldRow inherits VerticalLayout {
+    in property <bool> at-layout-place: false;
+    @children
+}
+
+component PaddedContent inherits VerticalLayout {
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    alignment: start;
+    @children
+}
+
+export component CrossFillLine inherits Window {
+    width: 411px;
+    height: 160px;
+    background: white;
+
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        content-width: root.width;
+        content-height: body.preferred-height;
+
+        body := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            spacing: 0px;
+
+            for row in ["Bright Tide", "Paper Lantern"] : FoldRow {
+                at-layout-place: true;
+                inner := VerticalLayout {
+                    content := PaddedContent {
+                        Text {
+                            text: row;
+                            font-size: 16px;
+                            color: black;
+                        }
+                    }
+                    rule := Rectangle {
+                        width: parent.width;
+                        height: 1px;
+                        background: black;
+                    }
+                }
+            }
+        }
+    }
+
+    started := VerticalLayout {
+        x: 0px;
+        y: 140px;
+        width: root.width;
+        height: 12px;
+        alignment: start;
+        cross-axis-alignment: start;
+        Rectangle {
+            width: parent.width;
+            height: 1px;
+            background: black;
+        }
+    }
+}

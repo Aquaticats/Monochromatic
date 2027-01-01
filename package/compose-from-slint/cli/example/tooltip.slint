@@ -1,0 +1,53 @@
+// Shows a tip on a button and a conditional tip on a cut name, with invented words.
+component Tip inherits Rectangle {
+    in property <string> text;
+    width: 160px;
+    height: 32px;
+    background: #FF333333;
+    border-radius: 4px;
+    label := Text {
+        x: 8px;
+        y: 8px;
+        text: root.text;
+        font-size: 14px;
+        color: white;
+    }
+}
+
+export component TooltipSample inherits Window {
+    width: 240px;
+    height: 160px;
+    background: white;
+    in-out property <string> heading: "Long invented name";
+    in-out property <bool> cut: true;
+    callback tip-made();
+
+    title-text := Text {
+        x: 8px;
+        y: 8px;
+        width: 120px;
+        height: 24px;
+        text: root.heading;
+        font-size: 14px;
+        overflow: elide;
+        wrap: no-wrap;
+        if root.cut : Tooltip {
+            Tip {
+                text: root.heading;
+                init => { root.tip-made(); }
+            }
+        }
+    }
+
+    open-touch := TouchArea {
+        x: 8px;
+        y: 48px;
+        width: 140px;
+        height: 40px;
+        accessible-role: button;
+        accessible-label: "Open the folder";
+        Tooltip {
+            Tip { text: "Open the folder (Ctrl+O)"; }
+        }
+    }
+}

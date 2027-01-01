@@ -1,0 +1,26 @@
+// Right-to-left case: a padded column Slint draws physically left to right.
+import "../../../ide/app/asset/font/InterVariable.ttf";
+
+export component RtlColumn inherits Window {
+    width: 200px;
+    height: 120px;
+    background: white;
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 8px;
+        padding-right: 16px;
+        padding-top: 4px;
+        padding-bottom: 6px;
+        spacing: 10px;
+        alignment: start;
+        cross-axis-alignment: start;
+        label := Text {
+            text: "Left";
+            font-family: "Inter Variable";
+            font-size: 16px;
+            color: #000000;
+        }
+        swatch := Rectangle { width: 30px; height: 20px; background: #0000FF; }
+    }
+}

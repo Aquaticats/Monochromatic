@@ -21,7 +21,10 @@ import { fileURLToPath, } from 'node:url';
 
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-import { linterKotlinOutcomeIn, } from '../dist/final/node/ci-push-checks-testing.mjs';
+import {
+  composeFromSlintOutcomeIn,
+  linterKotlinOutcomeIn,
+} from '../dist/final/node/ci-push-checks-testing.mjs';
 
 /** The workflow whose jobs hand the outcome over. */
 const WORKFLOW = fileURLToPath(new URL('../../../../.github/workflows/push-checks.yml', import.meta.url,),);
@@ -38,6 +41,23 @@ await describe({
         await writeFile(path, 'success\n',);
         expect(await linterKotlinOutcomeIn({ path, },),).toBe('success',);
         expect(await linterKotlinOutcomeIn({ path: '', },),).toBe('',);
+      },
+    },),
+    it({
+      name: 'reads the compose-from-slint Kotlin tests outcome from the file the workflow names',
+      fn: async () => {
+        await using directory = await usingTempDirectory({ prefix: 'compose-from-slint-outcome-', },);
+        const path = join(directory.path, 'compose-from-slint-kotlin-tests-outcome.txt',);
+        expect(await composeFromSlintOutcomeIn({ path, },),).toBe('',);
+        await writeFile(path, 'success\n',);
+        expect(await composeFromSlintOutcomeIn({ path, },),).toBe('success',);
+        const text = await readFile(WORKFLOW, 'utf8',);
+        const file = 'compose-from-slint-kotlin-tests-outcome.txt';
+        const folder = 'compose-from-slint-kotlin-tests-outcome';
+        expect(text,).toContain(`"$OUTCOME" > ${file}\n`,);
+        expect(text,).toContain(`          name: ${folder}\n          path: ${file}\n`,);
+        expect(text,).toContain(`          name: ${folder}\n          path: ${folder}\n`,);
+        expect(text,).toContain(`          COMPOSE_FROM_SLINT_OUTCOME_FILE: ${folder}/${file}\n`,);
       },
     },),
     it({

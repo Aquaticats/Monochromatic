@@ -1,0 +1,90 @@
+// Shows what Slint gives an empty Text, StyledText and TextInput with and without wrap: their drawn boxes,
+// their preferred width and height, and the line boxes of a normal 12 px Roboto Flex notice line.
+import "../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+
+export component EmptyText inherits Window {
+    width: 300px;
+    height: 420px;
+    background: white;
+
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 300px;
+        height: 420px;
+        padding: 8px;
+        spacing: 4px;
+        alignment: start;
+
+        textNoWrap := Text {
+            text: "";
+            font-family: "Roboto Flex";
+            font-size: 12px;
+            wrap: no-wrap;
+        }
+        afterTextNoWrap := Rectangle { height: 2px; background: #FF0000; }
+        textNoWrapPw := Rectangle { width: textNoWrap.preferred-width; height: 1px; }
+        textNoWrapPh := Rectangle { width: textNoWrap.preferred-height; height: 1px; }
+
+        textWrap := Text {
+            text: "";
+            font-family: "Roboto Flex";
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+        afterTextWrap := Rectangle { height: 2px; background: #FF0000; }
+        textWrapPw := Rectangle { width: textWrap.preferred-width; height: 1px; }
+        textWrapPh := Rectangle { width: textWrap.preferred-height; height: 1px; }
+
+        styledEmpty := StyledText {
+            text: @markdown("");
+            default-font-family: "Roboto Flex";
+            default-font-size: 12px;
+        }
+        afterStyledEmpty := Rectangle { height: 2px; background: #FF0000; }
+        styledEmptyPw := Rectangle { width: styledEmpty.preferred-width; height: 1px; }
+        styledEmptyPh := Rectangle { width: styledEmpty.preferred-height; height: 1px; }
+
+        inputSingle := TextInput {
+            text: "";
+            font-family: "Roboto Flex";
+            font-size: 12px;
+            single-line: true;
+            wrap: no-wrap;
+        }
+        afterInputSingle := Rectangle { height: 2px; background: #FF0000; }
+        inputSinglePw := Rectangle { width: inputSingle.preferred-width; height: 1px; }
+        inputSinglePh := Rectangle { width: inputSingle.preferred-height; height: 1px; }
+
+        inputMultiNoWrap := TextInput {
+            text: "";
+            font-family: "Roboto Flex";
+            font-size: 12px;
+            single-line: false;
+            wrap: no-wrap;
+        }
+        afterInputMultiNoWrap := Rectangle { height: 2px; background: #FF0000; }
+        inputMultiNoWrapPw := Rectangle { width: inputMultiNoWrap.preferred-width; height: 1px; }
+        inputMultiNoWrapPh := Rectangle { width: inputMultiNoWrap.preferred-height; height: 1px; }
+
+        inputMultiWrap := TextInput {
+            text: "";
+            font-family: "Roboto Flex";
+            font-size: 12px;
+            single-line: false;
+            wrap: word-wrap;
+        }
+        afterInputMultiWrap := Rectangle { height: 2px; background: #FF0000; }
+        inputMultiWrapPw := Rectangle { width: inputMultiWrap.preferred-width; height: 1px; }
+        inputMultiWrapPh := Rectangle { width: inputMultiWrap.preferred-height; height: 1px; }
+
+        normalText := Text {
+            text: "Notices";
+            font-family: "Roboto Flex";
+            font-size: 12px;
+            wrap: no-wrap;
+        }
+        afterNormalText := Rectangle { height: 2px; background: #FF0000; }
+        normalTextPh := Rectangle { width: normalText.preferred-height; height: 1px; }
+    }
+}

@@ -50,7 +50,7 @@ use super::the_manager_answer::{
 use super::the_plan::{
     PlannedRemoval,
     ThisRun,
-    plan_the_retirement,
+    plan_the_retirement_with_evidence,
     reason_to_keep_before_removal,
     the_removal_of,
 };
@@ -239,7 +239,28 @@ pub fn retire_with(
     extra_locks: &[PathBuf],
 ) -> Result<Retirement, ToolchainError> {
     let held: Vec<HeldRecord> = held_records(ctx)?;
-    let plan = plan_the_retirement(ctx, &held, this_run, extra_locks)?;
+    return retire_with_held(ctx, held, None, dry_run, this_run, extra_locks);
+}
+
+/// What:
+/// Runs the plan for records this run already read,
+/// and with the folder record evidence it already read when it has it.
+/// Why:
+/// A full install reads the records once and both scans use them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function retireWithHeld(ctx, held, evidence, dryRun, thisRun, extraLocks): Retirement  // throws
+/// ```
+pub fn retire_with_held(
+    ctx: &Context,
+    held: Vec<HeldRecord>,
+    evidence: Option<&super::super::installed_folders::FolderEvidence>,
+    dry_run: bool,
+    this_run: Option<ThisRun<'_>>,
+    extra_locks: &[PathBuf],
+) -> Result<Retirement, ToolchainError> {
+    let plan = plan_the_retirement_with_evidence(ctx, &held, this_run, extra_locks, evidence)?;
     // What: the lines this run adds about what it could not record, then the plan's own lines for what stays.
     // Why: the record of locks read or written is what a later run reads a machine-wide lock's absence against, so a
     //  run that

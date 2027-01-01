@@ -37,16 +37,19 @@ use std::sync::atomic::{
 };
 
 /// What:
-///      `use crate::engine_worker::AudioOutput;`.
-///      The interface the worker opens its output through.
+///      `use crate::engine_worker::{AudioOutput, OutputStream};`.
+///      The interfaces the worker opens its output through and starts or pauses it through.
 /// Why:
-///      This stand-in implements it.
+///      This stand-in implements them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { AudioOutput } from "./engine_worker";
+/// import type { AudioOutput, OutputStream } from "./engine_worker";
 /// ```
-use crate::engine_worker::AudioOutput;
+use crate::engine_worker::{
+    AudioOutput,
+    OutputStream,
+};
 
 /// What:
 ///      `use crate::error::PlayerError;`.
@@ -83,6 +86,10 @@ struct Shared {
     hold: AtomicBool,
     /// Whether an opening is waiting now.
     waiting: AtomicBool,
+    /// Whether the open output was asked to play (its AAudio stream is started).
+    started: AtomicBool,
+    /// Whether the output came to rest by playing out what it had buffered.
+    finished: AtomicBool,
 }
 
 /// What:
@@ -158,6 +165,31 @@ impl FakeSpeaker {
         return self.shared.waiting.load(Ordering::Acquire);
     }
 
+    /// Whether the open output was asked to play;
+    /// `false` while no output is open or while it rests.
+    pub(crate) fn is_started(&self) -> bool {
+        return self.shared.started.load(Ordering::Acquire);
+    }
+
+    /// Whether the output rests because it was asked to play out what it had buffered;
+    /// `false` after a pause,
+    /// which freezes that.
+    pub(crate) fn has_finished(&self) -> bool {
+        return self.shared.finished.load(Ordering::Acquire);
+    }
+
+    /// Whether an output is open and its stream rests,
+    /// taking no callback.
+    pub(crate) fn is_resting(&self) -> bool {
+        let open = self
+            .shared
+            .render
+            .lock()
+            .expect("no test panics while holding this")
+            .is_some();
+        return open && !self.is_started();
+    }
+
     /// The rate and channel count of each output opened so far.
     pub(crate) fn opened(&self) -> Vec<(u32, u16)> {
         return self
@@ -180,6 +212,16 @@ impl FakeSpeaker {
             .lost_flag()
             .is_some_and(|lost| return lost.load(Ordering::Acquire))
         {
+            return None;
+        }
+        // What:     `if !self.is_started() { return None; }` makes a resting stream ask for no block.
+        // Why:      AAudio calls the data callback only while the stream is started.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (!this.isStarted()) return undefined;
+        // ```
+        if !self.is_started() {
             return None;
         }
         let mut render = self.render_slot();
@@ -244,9 +286,42 @@ impl AudioOutput for FakeSpeaker {
             .lock()
             .expect("no test panics while holding this") = Some(lost);
         *self.render_slot() = Some(Box::new(render));
+        // Opening leaves the stream resting until the worker starts it, as AAudio does.
+        self.shared.started.store(false, Ordering::Release);
         return Ok(FakeStream {
             speaker: self.clone(),
         });
+    }
+}
+
+/// What:
+///      `impl OutputStream for FakeStream` records the worker's start and pause asks.
+/// Why:
+///      A test can tell a started stream from a resting one and sees that no callback is asked while resting.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // FakeStream implements OutputStream
+/// ```
+impl OutputStream for FakeStream {
+    /// Marks the open output as started.
+    fn start(&self) -> Result<(), PlayerError> {
+        self.speaker.shared.finished.store(false, Ordering::Release);
+        self.speaker.shared.started.store(true, Ordering::Release);
+        return Ok(());
+    }
+
+    /// Marks the open output as resting.
+    fn pause(&self) -> Result<(), PlayerError> {
+        self.speaker.shared.started.store(false, Ordering::Release);
+        return Ok(());
+    }
+
+    /// Marks the open output as resting after what it had buffered.
+    fn finish(&self) -> Result<(), PlayerError> {
+        self.speaker.shared.finished.store(true, Ordering::Release);
+        self.speaker.shared.started.store(false, Ordering::Release);
+        return Ok(());
     }
 }
 
@@ -255,6 +330,7 @@ impl Drop for FakeStream {
     /// Runs when the worker lets go of the stream.
     fn drop(&mut self) {
         *self.speaker.render_slot() = None;
+        self.speaker.shared.started.store(false, Ordering::Release);
     }
 }
 

@@ -54,9 +54,10 @@ use crate::ssh_to_a_host::{
 /// ```ts
 /// import type { HostNote } from './host-note-json.ts';
 /// ```
-use crate::host_notes_and_files::note_json::{
+use crate::notes_on_a_host::{
     HostNote,
     NoteState,
+    StateAnswer,
 };
 
 /// Import the PowerShell string quoting helper.
@@ -70,19 +71,7 @@ use crate::host_notes_and_files::note_json::{
 /// ```ts
 /// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
 /// ```
-use crate::host_notes_and_files::host_files::power_shell_quote;
-/// Import the state answer type shared with the UTM listing.
-/// What:
-///     `StateAnswer` holds one attempt's state.
-///     Its sibling is today's `HostMachineStateAnswer`.
-/// Why:
-///     The listing prints the answer for a note by its attempt.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import type { HostMachineStateAnswer } from '../hosts/host-machine.ts';
-/// ```
-use crate::host_notes_and_files::state_answer::StateAnswer;
+use crate::notes_on_a_host::power_shell_quote;
 
 /// Build the PowerShell that asks every noted machine's state.
 /// What:

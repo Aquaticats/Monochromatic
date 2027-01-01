@@ -463,6 +463,18 @@ pub(super) fn install_explicit_backend() -> Result<InitialWindowHandle> {
         // slint.setXdgAppId(appId()); // throws PlatformError
         // ```
         slint::set_xdg_app_id(app_id())?;
+        // What:
+        // `put_remembered_families_first` reads the cache file of the last start and puts its
+        // still-installed families at the head of Slint's SystemUi generic family.
+        // Why:
+        // the window's first row measurement then tries those families before every installed one,
+        // and recalls the families today's order chose for the last visible names.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // musicPlayer.fallbackFamiliesForMissingCharacters.putRememberedFamiliesFirst();
+        // ```
+        music_player::fallback_families_for_missing_characters::put_remembered_families_first();
         // Slint asks Windows for one fallback family for every Han character and gets a
         // Japanese one (slint-ui/slint#14829); parley 0.12.0 through 0.14.0 still carry that fault
         // (fontique src/backend/dwrite.rs). Remove this call and the `unstable-fontique-013`

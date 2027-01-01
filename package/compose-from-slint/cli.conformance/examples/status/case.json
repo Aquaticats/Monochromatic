@@ -1,0 +1,8 @@
+{
+  "component": "Status",
+  "width": 320,
+  "height": 160,
+  "rtl": true,
+  "package": "examples.status",
+  "entry": "examples.status.ExampleContent"
+}

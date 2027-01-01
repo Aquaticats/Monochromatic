@@ -101,9 +101,15 @@ import dev.monochromatic.musicplayer.core.PlayingTrackFields
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation
 import dev.monochromatic.musicplayer.core.TEMPLATE_SAMPLE_TRACKS
 import dev.monochromatic.musicplayer.core.TemplateKind
+import dev.monochromatic.musicplayer.core.MAX_TEXT_SIZE_SP
+import dev.monochromatic.musicplayer.core.MIN_TEXT_SIZE_SP
+import dev.monochromatic.musicplayer.core.TextSizeElement
+import dev.monochromatic.musicplayer.core.TextSizes
 import dev.monochromatic.musicplayer.core.TrackFields
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.evaluateTemplateText
+import dev.monochromatic.musicplayer.core.storedTextSizeIsReadable
+import dev.monochromatic.musicplayer.core.storedTextSizeOr
 import java.util.concurrent.ConcurrentHashMap
 
 // What:     `object` creates one stateless singleton, unlike an instantiable `class`.
@@ -412,6 +418,20 @@ object SessionStore {
     // ```
     /** Preference key of the chosen memory limit for track levels, absent while Automatic holds. */
     private const val KEY_TRACK_LEVEL_MEMORY_LIMIT: String = "track_level_memory_limit"
+
+    // What:     `private val KEY_TEXT_SIZES` names the four preference keys of the Text size setting.
+    // Why:      They are the desktop session file's four flat keys, so one written value means the same in both apps
+    //           and a settings backup carries them to a new phone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const KEY_TEXT_SIZES = [
+    //   "text_size_pane_title_px", "text_size_group_heading_px",
+    //   "text_size_folder_name_px", "text_size_track_title_px",
+    // ];
+    // ```
+    /** The four preference keys of the Text size setting, in page row order. */
+    private val KEY_TEXT_SIZES: List<String> = TextSizeElement.entries.map { element -> element.key }
 
     // What:     `private val TEMPLATE_VALIDATION_TRACKS` are the stand-in tracks plus one track with no values.
     // Why:      A stored template must apply to a track whose duration and peak are unknown, which is every row
@@ -1265,6 +1285,59 @@ object SessionStore {
         }
     }
 
+    // What:     `fun loadTextSizes(context): TextSizes` reads the four text sizes from the settings file.
+    // Why:      A missing key is today's default and logs nothing; a corrupt or out-of-range value falls back to the
+    //           default of that text alone, with a warning naming the key and the value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function loadTextSizes(context: Context): TextSizes { /* each key through storedTextSizeOr */ }
+    // ```
+    /** Returns the four saved text sizes, each falling back to its default when absent or unreadable. */
+    fun loadTextSizes(context: Context): TextSizes {
+        /** Settings file the four keys live in. */
+        val values: Map<String, *> = settingsPrefs(context).all
+        /** The resolved size of each element, in page row order. */
+        val resolved: Map<TextSizeElement, Int> = TextSizeElement.entries.associateWith { element ->
+            /** Raw stored value of this key, or null when absent. */
+            val raw: Any? = values[element.key]
+            if (!storedTextSizeIsReadable(raw)) {
+                Log.w(
+                    LOG_TAG,
+                    "stored text size is unreadable; using ${element.defaultSp} key=${element.key} value=$raw",
+                )
+            }
+            storedTextSizeOr(element = element, raw = raw)
+        }
+        return TextSizes(
+            paneTitleSp = resolved.getValue(TextSizeElement.PANE_TITLE),
+            groupHeadingSp = resolved.getValue(TextSizeElement.GROUP_HEADING),
+            folderNameSp = resolved.getValue(TextSizeElement.FOLDER_NAME),
+            trackTitleSp = resolved.getValue(TextSizeElement.TRACK_TITLE),
+        )
+    }
+
+    // What:     `fun saveTextSizes(context, sizes)` writes all four sizes whole.
+    // Why:      Saving a size reads and writes the four flat keys together, so the settings file and its session
+    //           mirror carry one complete setting.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function saveTextSizes(context: Context, sizes: TextSizes): void {
+    //   saveSetting(context, (editor) => {
+    //     for (const e of TextSizeElement.values) editor.putInt(e.key, sizes.get(e));
+    //   });
+    // }
+    // ```
+    /** Persists the four text sizes under their shared keys, each held inside the limits. */
+    fun saveTextSizes(context: Context, sizes: TextSizes) {
+        saveSetting(context) {
+            for (element in TextSizeElement.entries) {
+                putInt(element.key, sizes.get(element).coerceIn(MIN_TEXT_SIZE_SP, MAX_TEXT_SIZE_SP))
+            }
+        }
+    }
+
     /** An absent preference keeps following the system theme. */
     fun loadInvertTheme(context: Context): Boolean =
         storedBoolean(settingsPrefs(context), KEY_INVERT_THEME, defaultInvertTheme())
@@ -1924,6 +1997,7 @@ object SessionStore {
     /** Whether [key] is a settings key that must move out of the session preference file. */
     private fun isSettingKey(key: String): Boolean =
         key.startsWith(KEY_TEMPLATE_PREFIX) ||
+            KEY_TEXT_SIZES.contains(key) ||
             key == KEY_AUTO_PLAY_ON_SELECT ||
             key == KEY_APP_VOLUME_PERCENT ||
             key == KEY_INVERT_THEME ||

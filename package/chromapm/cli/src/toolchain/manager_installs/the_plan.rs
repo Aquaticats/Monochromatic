@@ -42,6 +42,8 @@
 
 /// One entry a run judges by the locks and the manager.
 mod the_entries_it_judges;
+/// The held record whose root names an entry's scope.
+mod the_held_root_naming_scope;
 /// The host tuple this run compares a rustup channel with,
 /// and the line it prints when that answer could not be read.
 mod the_host_tuple_it_compares_with;
@@ -58,6 +60,11 @@ mod the_row_that_still_asks;
 /// the manager's own answer,
 /// and the list of the plan it fills.
 mod what_one_entry_no_lock_answered_becomes;
+/// Imports the held-root questions.
+use self::the_held_root_naming_scope::{
+    the_held_root_naming_scope,
+    the_held_roots,
+};
 /// What the plan is made of:
 /// why an entry is judged,
 /// the removal it plans,
@@ -120,6 +127,7 @@ use super::super::the_command_a_remedy_prints::the_command;
 use super::super::worktrees::{
     KnownLocks,
     known_locks,
+    known_locks_with_evidence,
 };
 /// Imports the predicate that leaves a dated nightly to `cargo-shadow lean`.
 use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
@@ -185,6 +193,27 @@ pub fn plan_the_retirement(
     this_run: Option<ThisRun<'_>>,
     extra_locks: &[PathBuf],
 ) -> Result<Plan, ToolchainError> {
+    return plan_the_retirement_with_evidence(ctx, held, this_run, extra_locks, None);
+}
+
+/// What:
+/// The plan for the records a run reads,
+/// using the folder record evidence it already read when it has it.
+/// Why:
+/// A full install read that evidence while finding the records,
+/// and reading it again costs a second walk of the folder record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function planTheRetirementWithEvidence(ctx, held, thisRun, extraLocks, evidence): Plan  // throws
+/// ```
+pub fn plan_the_retirement_with_evidence(
+    ctx: &Context,
+    held: &[HeldRecord],
+    this_run: Option<ThisRun<'_>>,
+    extra_locks: &[PathBuf],
+    evidence: Option<&super::super::installed_folders::FolderEvidence>,
+) -> Result<Plan, ToolchainError> {
     // What: every scope root whose record this run reads, resolved, so an entry of one of them is judged from
     //  that record's own file and a copy of it elsewhere is left alone.
     // Why: two worktrees that both hold a copy of one entry would otherwise judge it twice.
@@ -193,27 +222,22 @@ pub fn plan_the_retirement(
     // ```ts
     // const roots = held.map((record) => physicalPath(record.root));
     // ```
-    let roots: Vec<PathBuf> = held
-        .iter()
-        .map(|one| return physical_path(&one.root))
-        .collect();
+    let (roots, root_texts): (Vec<PathBuf>, Vec<String>) = the_held_roots(held);
     let own_root: PathBuf = physical_path(&ctx.scope.root);
     let mut plan: Plan = Plan::default();
     let mut judged: Vec<Judged> = Vec::new();
-    for one in held {
-        let is_own_record: bool = physical_path(&one.root) == own_root;
+    for (index, one) in held.iter().enumerate() {
+        let is_own_record: bool = roots[index] == own_root;
         let mut installs: BTreeMap<String, Entry> = BTreeMap::new();
         let mut superseded: Vec<Entry> = Vec::new();
         for (id, entry) in &one.record.installs {
-            if !this_scope(&entry.scope, &one.root) {
+            let naming = the_held_root_naming_scope(&entry.scope, &roots, &root_texts);
+            if !naming.is_some_and(|found| return roots[found] == roots[index]) {
                 // What: an entry another scope wrote is judged from that scope's record when this run reads it,
                 //  and carried through untouched otherwise.
                 // Why: a record copied into a new worktree still names the checkout's installs,
                 //  and erasing them would erase the only memory of those installs.
-                if roots
-                    .iter()
-                    .any(|root| return this_scope(&entry.scope, root))
-                {
+                if naming.is_some() {
                     installs.insert(id.clone(), entry.clone());
                 } else {
                     judged.push(Judged {
@@ -326,11 +350,9 @@ pub fn plan_the_retirement(
             });
         }
         for entry in &one.record.superseded {
-            if !this_scope(&entry.scope, &one.root) {
-                if roots
-                    .iter()
-                    .any(|root| return this_scope(&entry.scope, root))
-                {
+            let naming = the_held_root_naming_scope(&entry.scope, &roots, &root_texts);
+            if !naming.is_some_and(|found| return roots[found] == roots[index]) {
+                if naming.is_some() {
                     superseded.push(entry.clone());
                 } else {
                     judged.push(Judged {
@@ -373,11 +395,12 @@ pub fn plan_the_retirement(
     if judged.is_empty() {
         return Ok(plan);
     }
-    let locks: KnownLocks = known_locks(
+    let locks: KnownLocks = known_locks_with_evidence(
         ctx.scope,
         ctx.runner,
         extra_locks,
         &the_command(ctx.scope.kind, "prune", ""),
+        evidence,
     )?;
     // What: the host tuple rustup resolves a channel with, asked only when this run judges a rustup entry that is
     //  not a dated nightly.

@@ -47,7 +47,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
 /// ```
-use crate::host_notes_and_files::host_files::{
+use crate::notes_on_a_host::{
     HostOs,
     power_shell_quote,
     remove_host_file,
@@ -72,6 +72,18 @@ use crate::ssh_to_a_host::{
     run_on_host_power_shell,
 };
 
+/// Import the state answer type and state lookup.
+/// What:
+///     `StateAnswer` holds one attempt's state.
+///     Its sibling is today's `HostMachineStateAnswer`.
+/// Why:
+///     A ready note is cleared only when its state is `ended`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import type { HostMachineStateAnswer } from '../hosts/host-machine.ts';
+/// ```
+use crate::notes_on_a_host::StateAnswer;
 /// Import the note type and its state.
 /// What:
 ///     `HostNote` holds the folder and machine identifier,
@@ -84,22 +96,10 @@ use crate::ssh_to_a_host::{
 /// ```ts
 /// import type { HostNote } from './host-note-json.ts';
 /// ```
-use crate::host_notes_and_files::note_json::{
+use crate::notes_on_a_host::{
     HostNote,
     NoteState,
 };
-/// Import the state answer type and state lookup.
-/// What:
-///     `StateAnswer` holds one attempt's state.
-///     Its sibling is today's `HostMachineStateAnswer`.
-/// Why:
-///     A ready note is cleared only when its state is `ended`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // import type { HostMachineStateAnswer } from '../hosts/host-machine.ts';
-/// ```
-use crate::host_notes_and_files::state_answer::StateAnswer;
 
 /// Milliseconds clean-up waits for the maker process to end by default,
 /// copied from `DEFAULT_MAKER_WAIT_MILLISECONDS` in `package/mvm/cli/src/backend/hyper-v/cut-off-create.ts:35`.
@@ -300,6 +300,20 @@ struct CleanUpOutcome {
     machines: Vec<String>,
 }
 
+/// Whether one clean-up answer line is the maker-gone marker.
+/// What:
+///     `fn is_maker_gone_line(line: &String) -> bool` answers whether the line says `MAKER_GONE`.
+/// Why:
+///     Only that word proves the maker process ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isMakerGoneLine = (line: string) => line === 'MAKER_GONE';
+/// ```
+fn is_maker_gone_line(line: &String) -> bool {
+    return line == "MAKER_GONE";
+}
+
 /// Parse what the clean-up script printed.
 /// What:
 ///     `fn parse_clean_up_outcome(stdout: &str) -> CleanUpOutcome` reads trimmed non-empty lines for `MAKER_GONE`,
@@ -320,7 +334,7 @@ fn parse_clean_up_outcome(stdout: &str) -> CleanUpOutcome {
             lines.push(trimmed);
         }
     }
-    let maker_gone: bool = lines.iter().any(|line| return line == "MAKER_GONE");
+    let maker_gone: bool = lines.iter().any(is_maker_gone_line);
     let mut machines: Vec<String> = Vec::new();
     for line in lines.iter() {
         if line.starts_with("MACHINE ") {
@@ -436,7 +450,7 @@ pub(super) fn clear_gone_notes(
 /// hostNotePath({ attempt, os: 'windows' });
 /// ```
 fn note_path_for_remove(attempt: &str) -> String {
-    let root: String = crate::host_notes_and_files::host_files::host_root_folder(HostOs::Windows);
-    let folder: String = crate::host_notes_and_files::host_files::notes_folder_path(root.as_str());
-    return crate::host_notes_and_files::host_files::note_path(folder.as_str(), attempt);
+    let root: String = crate::notes_on_a_host::host_root_folder(HostOs::Windows);
+    let folder: String = crate::notes_on_a_host::notes_folder_path(root.as_str());
+    return crate::notes_on_a_host::note_path(folder.as_str(), attempt);
 }

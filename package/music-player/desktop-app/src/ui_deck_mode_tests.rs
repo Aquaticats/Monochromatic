@@ -424,6 +424,19 @@ fn box_one(
 }
 
 /// What:
+/// `first_transport_button` is the box of the Previous button,
+/// the leftmost play button of the deck.
+/// Why:
+/// the three play buttons share one component's id,
+/// so the tests find the first one by its place on the row.
+fn first_transport_button(deck: &DeckGeometryWindow) -> (f32, f32, f32, f32) {
+    let mut buttons = all(deck, "TransportButton::button-touch");
+    assert!(!buttons.is_empty(), "the deck draws its three play buttons");
+    buttons.sort_by(|left, right| return box_of(left).0.total_cmp(&box_of(right).0));
+    return box_of(&buttons[0]);
+}
+
+/// What:
 /// `segments` lists the four mode segments' boxes in mode order:
 /// Repeat,
 /// In order,
@@ -467,7 +480,7 @@ fn rows_of(deck: &DeckGeometryWindow) -> i32 {
 /// while comparing their top edges alone would read a shared line as two rows at a larger text scale,
 /// where a segment grows taller than the 48 px transport target.
 fn on_shared_line(deck: &DeckGeometryWindow) -> bool {
-    let prev = box_one(deck, "TransportDeck::prev-touch");
+    let prev = first_transport_button(deck);
     let control = box_one(deck, "TransportDeck::mode-control");
     return prev.1 < control.1 + control.3 && control.1 < prev.1 + prev.3;
 }
@@ -498,7 +511,7 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
     let frame = draw_frame(&window, width as usize, height as usize);
     assert!(!on_shared_line(&deck));
     let control = box_one(&deck, "TransportDeck::mode-control");
-    let seek = box_one(&deck, "TransportDeck::seek-touch");
+    let seek = box_one(&deck, "SeekRow::seek-touch");
     let rows = seek.1 as usize..(seek.1 + seek.3) as usize;
     let background = frame.at(0, rows.start);
     let painted = |x: &usize| return rows.clone().any(|y| return frame.at(*x, y) != background);
@@ -508,7 +521,7 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
         .expect("duration digits")
         + 1;
     // Allow the side bearing of a digit, never the empty places reserved for extra minutes.
-    let half_digit = box_one(&deck, "TransportDeck::m-time").2 / "3:35".len() as f32 / 2.0;
+    let half_digit = box_one(&deck, "SeekRow::m-time").2 / "3:35".len() as f32 / 2.0;
     assert!(
         (left as f32 - control.0).abs() <= half_digit
             && (right as f32 - control.0 - control.2).abs() <= half_digit,
@@ -516,7 +529,7 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
     );
     let slider = || {
         let _frame = draw_frame(&window, width as usize, height as usize);
-        return box_one(&deck, "TransportDeck::seek-touch");
+        return box_one(&deck, "SeekRow::seek-touch");
     };
     let mut previous = seek;
     // Changing digits must not move the slider. Adding a minute place to the duration must.
@@ -537,7 +550,7 @@ fn short_clock_digits_reach_the_mode_control_edges_without_moving_the_slider() {
             assert_eq!(current, slider(), "{elapsed} of {label}");
         }
         // Private-use digits belong to paint only, and the seek bar is the one element that speaks the time.
-        for id in ["TransportDeck::elapsed-text", "TransportDeck::total-text"] {
+        for id in ["SeekRow::elapsed-text", "SeekRow::total-text"] {
             let clock = one(&deck, id);
             assert_eq!(
                 clock.accessible_role(),
@@ -558,19 +571,19 @@ fn the_long_heading_and_its_hit_targets_obey_the_mode_control_edges() {
         // The host default can leave an entire word outside the tracking range.
         crate::ui_test_support::settle();
         let control = box_one(&deck, "TransportDeck::mode-control");
-        let short = box_one(&deck, "TransportDeck::title-text");
+        let short = box_one(&deck, "DeckHeading::title-text");
         assert!(near(short.0 + short.2 / 2.0, control.0 + control.2 / 2.0));
         deck.set_playing_folder(REFERENCE_FOLDER.into());
         deck.set_playing_title(LONG_FOLDER.repeat(REFERENCE_FOLDER.len()).into());
         crate::ui_test_support::settle();
-        for name in ["TransportDeck::folder-text", "TransportDeck::folder-touch"] {
+        for name in ["DeckHeading::folder-text", "DeckHeading::folder-touch"] {
             let folder = box_one(&deck, name);
             assert!(
                 near(folder.0, control.0),
                 "{name}: {folder:?} vs {control:?}"
             );
         }
-        for name in ["TransportDeck::title-text", "TransportDeck::title-touch"] {
+        for name in ["DeckHeading::title-text", "DeckHeading::title-touch"] {
             let title = box_one(&deck, name);
             assert!(
                 near(title.0 + title.2, control.0 + control.2),
@@ -1012,7 +1025,7 @@ fn shared_line_with_room() -> Placement {
             return false;
         }
         let control = box_one(&deck, "TransportDeck::mode-control");
-        let total = box_one(&deck, "TransportDeck::total-text");
+        let total = box_one(&deck, "SeekRow::total-text");
         return total.0 + total.2 - (control.0 + control.2) > EDGE_TOLERANCE_PX;
     });
     let window_px = match measured {
@@ -1112,7 +1125,7 @@ fn the_mode_control_starts_on_the_elapsed_labels_left_edge() {
             describe(placement)
         );
         let control = box_one(&deck, "TransportDeck::mode-control");
-        let elapsed = box_one(&deck, "TransportDeck::elapsed-text");
+        let elapsed = box_one(&deck, "SeekRow::elapsed-text");
         assert!(
             near(control.0, elapsed.0),
             "{}: the control starts at {}, the elapsed label at {}",
@@ -1131,7 +1144,7 @@ fn the_mode_control_ends_on_the_total_labels_right_edge() {
     for placement in [one_row(), two_by_two(), one_per_row()] {
         let deck = deck_at(placement, REFERENCE_FOLDER, 1);
         let control = box_one(&deck, "TransportDeck::mode-control");
-        let total = box_one(&deck, "TransportDeck::total-text");
+        let total = box_one(&deck, "SeekRow::total-text");
         assert!(
             near(control.0 + control.2, total.0 + total.2),
             "{}: the control ends at {}, the total label at {}",
@@ -1593,8 +1606,8 @@ fn the_shared_line_keeps_the_control_beside_the_transport_group() {
         describe(placement)
     );
     let control = box_one(&deck, "TransportDeck::mode-control");
-    let total = box_one(&deck, "TransportDeck::total-text");
-    let prev = box_one(&deck, "TransportDeck::prev-touch");
+    let total = box_one(&deck, "SeekRow::total-text");
+    let prev = first_transport_button(&deck);
     assert!(
         control.0 > prev.0,
         "the control starts right of the transport group, not at the seek row's left edge"

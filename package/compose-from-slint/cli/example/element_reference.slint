@@ -1,0 +1,22 @@
+// Shows an element handed on as a value to a timer's restart function.
+export component ElementReference inherits Window {
+    width: 80px;
+    height: 40px;
+    held := Timer {
+        interval: 20ms;
+    }
+
+    function poke() {
+        held.restart();
+    }
+
+    tick := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        clicked => {
+            root.poke();
+        }
+    }
+}

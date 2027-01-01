@@ -290,6 +290,20 @@ use crate::hyper_v_list_answer::answer as hyper_v_list_answer;
 /// ```
 use crate::utm_list_answer::answer as utm_list_answer;
 
+/// Import the Windows Sandbox list answer.
+/// What:
+///     `answer` answers `mvm --backend windows-sandbox list` from the notes and open sandboxes read over SSH.
+///     Its sibling is the TypeScript listing that stays for every case this program hands over.
+/// Why:
+///     The command answers without Node while the hosts file,
+/// socket folder and SSH call are the plain cases.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::windows_sandbox_list_answer::answer as windows_sandbox_list_answer;
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -629,6 +643,8 @@ fn command_answer_of(
             hyper_v_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "utm" {
             utm_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "windows-sandbox" {
+            windows_sandbox_list_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

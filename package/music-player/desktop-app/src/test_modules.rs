@@ -118,10 +118,50 @@ mod ui_licenses_window_tests;
 #[path = "ui_permissions_window_tests.rs"]
 mod ui_permissions_window_tests;
 
+/// Window tests of the song menu fitting every window and text size.
+#[cfg(test)]
+#[path = "ui_menu_window_tests.rs"]
+mod ui_menu_window_tests;
+
+/// Window tests of the main window layout:
+/// headers,
+/// panes,
+/// deck,
+/// fold split,
+/// targets,
+/// order and speech.
+#[cfg(test)]
+#[path = "ui_app_window_layout_tests.rs"]
+mod ui_app_window_layout_tests;
+
+/// Window tests of the Settings list rows:
+/// growth with the text,
+/// 48 by 48 targets,
+/// fold clearance,
+/// keyboard order and the screen reader's words.
+#[cfg(test)]
+#[path = "ui_settings_rows_window_tests.rs"]
+mod ui_settings_rows_window_tests;
+
+/// Window tests of the feedback card and the folder write Settings line:
+/// growth with text,
+/// 48 by 48 buttons,
+/// fold clearance,
+/// keyboard order and the screen reader's words.
+#[cfg(test)]
+#[path = "ui_messages_window_tests.rs"]
+mod ui_messages_window_tests;
+
 /// Window tests of the template editor's typeface and its fit at both ends of the text-size range.
 #[cfg(test)]
 #[path = "ui_template_editor_fit_window_tests.rs"]
 mod ui_template_editor_fit_window_tests;
+
+/// Window tests of the template editor placed by layouts,
+/// clear of a fold and growing with the text (D214).
+#[cfg(test)]
+#[path = "ui_template_editor_layout_window_tests.rs"]
+mod ui_template_editor_layout_window_tests;
 
 /// Window tests of the empty,
 /// reading and failure states.
@@ -143,6 +183,11 @@ mod ui_control_names_window_tests;
 #[cfg(test)]
 #[path = "ui_seek_bar_speech_window_tests.rs"]
 mod ui_seek_bar_speech_window_tests;
+
+/// Window tests of the seek row placed by layouts (D214).
+#[cfg(test)]
+#[path = "ui_seek_row_window_tests.rs"]
+mod ui_seek_row_window_tests;
 
 /// Window tests of the row the keyboard ring is on being the element a screen reader hears (D197).
 #[cfg(test)]
@@ -206,6 +251,15 @@ mod ui_lists_window_tests;
 #[path = "ui_picker_window_tests.rs"]
 mod ui_picker_window_tests;
 
+/// Window tests of the folder list and its strip of letters:
+/// growth with text,
+/// 48 by 48 controls,
+/// fold clearance,
+/// keyboard order and the screen reader's words.
+#[cfg(test)]
+#[path = "ui_folder_list_window_tests.rs"]
+mod ui_folder_list_window_tests;
+
 /// Window tests of the folded folder button:
 /// Return and Space open the folder names with the keyboard in them,
 /// and close them with the keyboard back on the button.
@@ -225,6 +279,11 @@ mod ui_lists_render_tests;
 #[cfg(test)]
 #[path = "ui_track_list_names_window_tests.rs"]
 mod ui_track_list_names_window_tests;
+
+/// Rendered tests of the song list's first frame after every kind of scroll and jump.
+#[cfg(test)]
+#[path = "ui_lists_scroll_render_tests.rs"]
+mod ui_lists_scroll_render_tests;
 
 /// Rendered tests of the desktop seek bar:
 /// no loose dot or square rest near the end,
@@ -265,6 +324,14 @@ mod ui_focus_ring_pages_tests;
 #[cfg(test)]
 #[path = "ui_search_restyle_tests.rs"]
 mod ui_search_restyle_tests;
+
+/// Window tests of the Search page placed by layouts (D214),
+/// its growth with text,
+/// its fold clearances,
+/// its scrollbar and its keyboard and screen-reader order.
+#[cfg(test)]
+#[path = "ui_search_layout_window_tests.rs"]
+mod ui_search_layout_window_tests;
 
 /// Rendered window tests of D207:
 /// names in Search and the folder picker take two lines at most.
@@ -321,6 +388,27 @@ mod ui_message_fit_window_tests;
 #[path = "ui_overlay_colours_tests.rs"]
 mod ui_overlay_colours_tests;
 
+/// Window tests of the deck's mode buttons and the line of states under the track title (D214,
+/// D150):
+/// their growth with the text,
+/// the 48 by 48 targets,
+/// the fold clearance,
+/// the keyboard order and what a screen reader hears.
+#[cfg(test)]
+#[path = "ui_deck_mode_and_state_line_window_tests.rs"]
+mod ui_deck_mode_and_state_line_window_tests;
+
+/// Window tests of the deck's play buttons and the controls row they share with the mode buttons (D214):
+/// their growth with the text,
+/// the 48 by 48 targets,
+/// no overlap,
+/// the fold clearances,
+/// a real click,
+/// the keyboard order and what a screen reader hears.
+#[cfg(test)]
+#[path = "ui_deck_play_buttons_window_tests.rs"]
+mod ui_deck_play_buttons_window_tests;
+
 /// Rendered tests of the colours of every tip and of selected text in Search and the template editor.
 #[cfg(test)]
 #[path = "ui_tip_and_selection_colours_tests.rs"]
@@ -334,6 +422,17 @@ mod ui_tip_and_selection_colours_tests;
 #[cfg(test)]
 #[path = "ui_deck_mode_tests.rs"]
 mod ui_deck_mode_tests;
+
+/// Window tests of the transport deck's heading (D150,
+/// D207,
+/// D214):
+/// its growth with text,
+/// its 48 by 48 press areas,
+/// its fold clearance,
+/// its keyboard order and the words a screen reader hears.
+#[cfg(test)]
+#[path = "ui_deck_heading_window_tests.rs"]
+mod ui_deck_heading_window_tests;
 
 /// Tests of the deck as a round button and its motion (D162):
 /// geometry,
@@ -360,6 +459,13 @@ mod ui_deck_as_a_button_render_tests;
 #[cfg(test)]
 #[path = "ui_settings_empty_field_tests.rs"]
 mod ui_settings_empty_field_tests;
+
+/// Window tests of the player's header rows:
+/// their growth with text,
+/// their fold clearance and their controls.
+#[cfg(test)]
+#[path = "ui_header_rows_window_tests.rs"]
+mod ui_header_rows_window_tests;
 
 /// Window tests of the narrow header's Open folder button:
 /// its label goes whenever the folder title is cut and gets more room without it
@@ -511,3 +617,8 @@ pub(crate) mod ui_text_fit;
 #[cfg(test)]
 #[path = "ui_text_fit_settings_window_tests.rs"]
 mod ui_text_fit_settings_window_tests;
+
+/// Window tests of the fallback font families the player remembers between starts.
+#[cfg(test)]
+#[path = "ui_remembered_fallback_families_window_tests.rs"]
+mod ui_remembered_fallback_families_window_tests;
