@@ -610,20 +610,20 @@ fn the_leave_out_moves_the_same_folders_in_the_same_order_from_git_folders_and_t
         differs: false,
         line: String::new(),
     };
-    let questions = stage_questions(&git_context(), &target, candidate_repo.as_path())
+    let questions = stage_questions(&git_context(), &target, candidate_stage.as_path())
         .expect("the clone's questions");
-    let candidates: Vec<Vec<u8>> = candidate_folders_of(&questions, candidate_repo.as_path());
+    let candidates: Vec<Vec<u8>> = candidate_folders_of(&questions, candidate_stage.as_path());
     let candidate_pruned: Pruned = prune_snapshot_beside_destination_with_candidates(
-        candidate_repo.as_path(),
+        candidate_stage.as_path(),
         &candidate_source,
-        candidate_repo.as_path(),
+        candidate_stage.as_path(),
         Some(candidate_leave_outs),
         Some(candidates.as_slice()),
     )
     .expect("the named folders' leave-out");
-    let full_kinds: Vec<String> = moved_marker_kinds(full_repo.as_path(), &full_pruned);
+    let full_kinds: Vec<String> = moved_marker_kinds(full_stage.as_path(), &full_pruned);
     let candidate_kinds: Vec<String> =
-        moved_marker_kinds(candidate_repo.as_path(), &candidate_pruned);
+        moved_marker_kinds(candidate_stage.as_path(), &candidate_pruned);
     assert_eq!(
         candidate_kinds, full_kinds,
         "both walks move the same folders in the same order"

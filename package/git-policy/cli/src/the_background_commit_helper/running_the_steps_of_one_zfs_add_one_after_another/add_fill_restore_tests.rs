@@ -1001,3 +1001,110 @@ fn the_restore_does_not_record_a_path_the_leave_outs_took() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A file,
+///  a folder and a file inside an untracked folder the earlier questions named,
+///  each written after those questions and before the clean,
+///  are set aside with their bytes and named.
+/// Why:
+///  The ZFS restore reuses the clone's earlier questions;
+///  a writer during the later restore step is still the person's work
+///  and must not be removed by the clean.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questions = cloneQuestions(input);
+/// holdAtRestore(() => {
+///   writeFileSync(join(slot, 'late-file.txt'), 'late file\n');
+///   mkdirSync(join(slot, 'late-folder'));
+///   writeFileSync(join(slot, 'late-folder/notes.txt'), 'folder file\n');
+///   writeFileSync(join(slot, 'inherited-folder/late.txt'), 'late inside\n');
+/// });
+/// const kept = restoreTheClone(input, questions);
+/// expect(kept.entries).toHaveLength(3);
+/// ```
+#[test]
+fn writes_after_the_clone_questions_are_set_aside_and_named() {
+    let root: PathBuf = fixture("fill-restore-late-writes");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let origin_file: PathBuf = f.source.root.join("inherited-folder/from-source.txt");
+    std::fs::create_dir_all(
+        origin_file
+            .parent()
+            .expect("the inherited folder's parent")
+    )
+    .expect("the origin inherited folder");
+    std::fs::write(origin_file.as_path(), b"from source\n").expect("the origin file");
+    std::fs::create_dir_all(f.slot.join("inherited-folder")).expect("the clone inherited folder");
+    std::fs::hard_link(
+        origin_file.as_path(),
+        f.slot.join("inherited-folder/from-source.txt"),
+    )
+    .expect("the inherited file shares its origin's inode");
+    let context: GitContext = git_context();
+    let release: PathBuf = root.join("restore-release");
+    let stops: Stops = Stops::holding("restore", release.as_path());
+    let inherited = [f.source.root.as_path()];
+    let mut input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
+    input.inherited_from = &inherited;
+    let questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
+    let restored: Result<Option<TrashManifest>, String> = std::thread::scope(|scope| {
+        let restore = scope.spawn(|| {
+            return restore_the_clone(&input, false, None, Some(questions));
+        });
+        let held: bool = wait_until(|| return release.with_extension("waiting").exists());
+        assert!(held, "the restore waits at its hold");
+        std::fs::write(f.slot.join("late-file.txt"), b"late file\n").expect("the late file");
+        std::fs::create_dir_all(f.slot.join("late-folder")).expect("the late folder");
+        std::fs::write(f.slot.join("late-folder/notes.txt"), b"folder file\n")
+            .expect("the late folder's file");
+        std::fs::write(f.slot.join("inherited-folder/late.txt"), b"late inside\n")
+            .expect("the late file in the listed folder");
+        std::fs::write(release.as_path(), b"release\n").expect("the release");
+        return restore.join().expect("the restore's thread ends");
+    });
+    let kept: TrashManifest = restored
+        .expect("the restore completes")
+        .expect("the three late paths are set aside");
+    assert_eq!(kept.entries.len(), 3, "three late paths are moved");
+    let trash: PathBuf = f.slot.join(".claude/cli-git-trash").join(kept.name.as_str());
+    fn kept_bytes(path: &Path, into: &mut Vec<Vec<u8>>) {
+        if path.is_dir() {
+            for listed in std::fs::read_dir(path).expect("a kept folder lists") {
+                kept_bytes(listed.expect("a kept entry").path().as_path(), into);
+            }
+        } else if path.is_file() {
+            into.push(std::fs::read(path).expect("a kept file reads"));
+        }
+    }
+    let mut bytes: Vec<Vec<u8>> = Vec::new();
+    for index in 0..kept.entries.len() {
+        kept_bytes(
+            trash
+                .join(
+                    crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::worktree_trash_manifest::entry_name(index),
+                )
+                .as_path(),
+            &mut bytes,
+        );
+    }
+    for expected in [b"late file\n".as_slice(), b"folder file\n".as_slice(), b"late inside\n".as_slice()] {
+        assert!(
+            bytes.iter().any(|found| return found.as_slice() == expected),
+            "the trash holds {:?}: {bytes:?}",
+            String::from_utf8_lossy(expected)
+        );
+    }
+    assert!(!f.slot.join("late-file.txt").exists(), "the late file is moved");
+    assert!(!f.slot.join("late-folder").exists(), "the late folder is moved");
+    assert!(
+        !f.slot.join("inherited-folder/late.txt").exists(),
+        "the late file in the listed folder is moved"
+    );
+    assert_eq!(
+        std::fs::read(origin_file.as_path()).expect("the source file stays"),
+        b"from source\n"
+    );
+    remove(root.as_path());
+}

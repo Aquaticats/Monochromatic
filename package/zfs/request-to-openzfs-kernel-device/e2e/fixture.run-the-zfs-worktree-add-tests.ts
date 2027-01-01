@@ -153,6 +153,7 @@ export const asRoot = [
   'kept_writers::an_ordinary_add_with_source_changes_prints_nothing_and_sets_nothing_aside',
   'kept_writers::a_folder_made_at_the_restore_holds_an_ignored_file_and_a_new_file',
   'kept_writers::a_write_below_an_inherited_untracked_folder_is_set_aside_and_named',
+  'kept_writers::a_file_a_folder_and_a_file_below_an_untracked_folder_written_after_the_leave_outs_are_set_aside_and_named',
   'kept_writers::an_untracked_file_written_after_the_listing_and_before_the_snapshot_is_not_set_aside',
   'an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot',
   'how_many_write_rounds_one_add_waits_for',
