@@ -78,7 +78,6 @@ class GeneratedFlickableParentHeightTest {
         // Advance the clock once so the first layout pass runs without waiting for the screen to come to rest.
         rule.mainClock.advanceTimeByFrame()
         // Wait for idle without advancing the clock, so a settling flickable cannot hold the first frame open.
-        rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         // The first invented row is drawn and speaks its label on that first frame.
         val firstRow = rule.onNodeWithContentDescription("First shelf row").fetchSemanticsNode().boundsInRoot
