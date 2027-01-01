@@ -316,7 +316,7 @@ private fun SlintFlickableSurface(
             }
         }
     }
-    // Build the viewport modifier: size, clip, scroll axes, wheel, keys, responder and semantics.
+    // Build the viewport modifier: size, clip, wheel, keys, responder and semantics.
     val viewportModifier = modifier
         .fillMaxSize()
         .clipToBounds()
@@ -324,27 +324,6 @@ private fun SlintFlickableSurface(
             runtime.recordViewport(size.width / density.density, size.height / density.density)
         }
         .bringIntoViewResponder(responder)
-        .verticalScroll(scrollY, enabled = element.interactive.value)
-        .horizontalScroll(scrollX, enabled = element.interactive.value)
-        .pointerInput(runtime) {
-            awaitPointerEventScope {
-                while (true) {
-                    val event = awaitPointerEvent()
-                    if (event.type == PointerEventType.Scroll) {
-                        var deltaX = 0f
-                        var deltaY = 0f
-                        for (change in event.changes) {
-                            deltaX += change.scrollDelta.x
-                            deltaY += change.scrollDelta.y
-                        }
-                        if (deltaX != 0f || deltaY != 0f) {
-                            runtime.scrollByLogical(deltaX, deltaY)
-                            for (change in event.changes) change.consume()
-                        }
-                    }
-                }
-            }
-        }
         .onKeyEvent { event -> runtime.handleKey(event) }
         .then(baseSemantics)
         .semantics {
@@ -364,17 +343,44 @@ private fun SlintFlickableSurface(
     // Slint's Flickable is physical left to right, so the reading direction never reverses its scroll axis;
     // generated layouts mirror themselves from the device answer.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        // Box around the viewport so content and bars share one frame.
+        // Box around the viewport so the finite viewport measures both the scrolling content and the bars.
         Box(modifier = viewportModifier) {
-            // The content box takes the written or measured content size so the scroll range matches Slint.
-            var contentModifier: Modifier = Modifier
-            if (contentWidth > 0f) contentModifier = contentModifier.requiredWidth(contentWidth.dp)
-            if (contentHeight > 0f) contentModifier = contentModifier.requiredHeight(contentHeight.dp)
-            contentModifier = contentModifier.onSizeChanged { size ->
-                runtime.recordContent(size.width / density.density, size.height / density.density)
-            }
-            Box(modifier = contentModifier) {
-                content()
+            // The inner box owns the two scroll axes and receives the viewport's finite size.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollY, enabled = element.interactive.value)
+                    .horizontalScroll(scrollX, enabled = element.interactive.value)
+                    .pointerInput(runtime) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                if (event.type == PointerEventType.Scroll) {
+                                    var deltaX = 0f
+                                    var deltaY = 0f
+                                    for (change in event.changes) {
+                                        deltaX += change.scrollDelta.x
+                                        deltaY += change.scrollDelta.y
+                                    }
+                                    if (deltaX != 0f || deltaY != 0f) {
+                                        runtime.scrollByLogical(deltaX, deltaY)
+                                        for (change in event.changes) change.consume()
+                                    }
+                                }
+                            }
+                        }
+                    },
+            ) {
+                // The content box takes the written or measured content size so the scroll range matches Slint.
+                var contentModifier: Modifier = Modifier
+                if (contentWidth > 0f) contentModifier = contentModifier.requiredWidth(contentWidth.dp)
+                if (contentHeight > 0f) contentModifier = contentModifier.requiredHeight(contentHeight.dp)
+                contentModifier = contentModifier.onSizeChanged { size ->
+                    runtime.recordContent(size.width / density.density, size.height / density.density)
+                }
+                Box(modifier = contentModifier) {
+                    content()
+                }
             }
             // ScrollView draws its two bars over the viewport.
             if (showScrollViewBars && element is ScrollViewElementState) {
