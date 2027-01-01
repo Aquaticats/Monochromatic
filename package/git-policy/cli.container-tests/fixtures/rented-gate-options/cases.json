@@ -43,7 +43,7 @@
         "memoryGib": 16,
         "gcloudMemoryGib": 32,
         "guestImage": "Ubuntu 26.04",
-        "gcloudGuestImage": "ubuntu-2404-lts-amd64",
+        "gcloudGuestImage": "ubuntu-2604-lts-amd64",
         "reportedStageNames": [
           "image build",
           "compile",
@@ -1621,7 +1621,7 @@
         "name": "zb-r1"
       },
       "expected": {
-        "value": "git-policy rented gate: 'zb-r1' is made from Google Cloud's ubuntu-2404-lts-amd64 Ubuntu 24.04 image family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
+        "value": "git-policy rented gate: 'zb-r1' is made from Google Cloud's ubuntu-2604-lts-amd64 Ubuntu 26.04 image family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
       }
     },
     {
@@ -1634,7 +1634,7 @@
         "name": "zb-r1"
       },
       "expected": {
-        "value": "git-policy rented gate: 'zb-r1' is made from the libvirt default Ubuntu 24.04 image, and its containers run on the guest kernel this call reads and prints below"
+        "value": "git-policy rented gate: 'zb-r1' is made from the libvirt default Ubuntu 26.04 image, and its containers run on the guest kernel this call reads and prints below"
       }
     },
     {
@@ -1647,7 +1647,7 @@
         "name": "zb-r1"
       },
       "expected": {
-        "value": "git-policy rented gate: 'zb-r1' is made from the Ubuntu 24.04 image of the provider the virtual provider chooses: libvirt's default, Beam's own default, or Google Cloud's ubuntu-2404-lts-amd64 family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
+        "value": "git-policy rented gate: 'zb-r1' is made from the Ubuntu image of the provider the virtual provider chooses: libvirt's default, Beam's own default, or Google Cloud's ubuntu-2604-lts-amd64 family, and its containers run on the guest kernel this call reads and prints below; controls that need a filesystem the kernel lacks are named as not run in the verdict (the measurements are in package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md)"
       }
     },
     {

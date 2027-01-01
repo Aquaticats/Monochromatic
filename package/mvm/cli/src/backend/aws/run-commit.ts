@@ -33,9 +33,14 @@ function awsAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[
   /**
    Effective arguments for this attempt.
    */
-  const { args: sizedArgs, } = input;
+  const {
+    args: sizedArgs,
+    lostPlace,
+  } = input;
   return [
     awsRunCommitAttempt({
+      ...((sizedArgs.diskGiB === undefined) ? {} : { diskGiB: sizedArgs.diskGiB, }),
+      ...((lostPlace === undefined) ? {} : { lostPlace, }),
       ...((sizedArgs.location === undefined) ? {} : { location: sizedArgs.location, }),
       ...((sizedArgs.memoryGiB === undefined) ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
       ...((sizedArgs.needs === undefined) ? {} : { needs: sizedArgs.needs, }),
@@ -79,8 +84,10 @@ function awsAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[
  ```
  */
 export async function awsRunCommit({
+  againWhenTakenAway,
   asNormalUser,
   commit,
+  diskGiB,
   location,
   memoryGiB,
   name,
@@ -93,8 +100,10 @@ export async function awsRunCommit({
   vcpus,
   words,
 }: {
+  readonly againWhenTakenAway?: boolean;
   readonly asNormalUser?: boolean;
   readonly commit?: string;
+  readonly diskGiB?: number;
   readonly location?: string;
   readonly memoryGiB?: number;
   readonly name?: string;
@@ -115,8 +124,10 @@ export async function awsRunCommit({
    */
   const outcome = await runCommitWithPorts({
     args: {
+      ...((againWhenTakenAway === undefined) ? {} : { againWhenTakenAway, }),
       ...((asNormalUser === undefined) ? {} : { asNormalUser, }),
       ...((commit === undefined) ? {} : { commit, }),
+      ...((diskGiB === undefined) ? {} : { diskGiB, }),
       ...((location === undefined) ? {} : { location, }),
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
       ...((name === undefined) ? {} : { name, }),

@@ -206,11 +206,12 @@ The module holds what each backend answers for the facts a guest step meets:
   shelves or resumes an instance on them.
 
 Each backend names the image a run that says nothing is made from:
-`libvirt` takes `mvm`'s own Ubuntu 24.04 template,
+`libvirt` takes `mvm`'s own Ubuntu 26.04 template,
 `ovh` takes the catalogue's `Ubuntu 24.04`,
-and `gcloud` and `auto` take the Ubuntu 24.04 image `mvm` defaults to for the provider they land on
-(Google Cloud's `ubuntu-2404-lts-amd64` family for the cloud step),
-which is the release the recipe's packages and kernel pin are written for
+the release the recipe was first written for,
+and `gcloud` and `auto` take the Ubuntu image `mvm` defaults to for the provider they land on
+(Google Cloud's `ubuntu-2604-lts-amd64` family for the cloud step),
+the release GitHub's machines run the suite on
 (the record's `defaultGuestImage`,
 read by a driver's `create` with no change of its own).
 `--guest-image <name>` names an image in a cloud backend's own catalogue,
@@ -667,7 +668,7 @@ with the kernel release and the module release the template answered.
 
 ## What the guest carries
 
-The guest is Ubuntu 24.04 LTS from `mvm`'s cached cloud image,
+The guest is Ubuntu 26.04 LTS from `mvm`'s cached cloud image,
 whose kernel is the image's own `linux-generic` release.
 `prepare` reads that release from the guest,
 prints it and builds against it,

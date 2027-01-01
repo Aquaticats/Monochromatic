@@ -16,6 +16,7 @@ import {
   removeContainerRouteRecord,
 } from '../container-routes/route-store.ts';
 import { refusingClone, } from '../container-routes/unsupported-clone.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import { waitUntilGone, } from '../container-routes/wait-until-gone.ts';
 import {
   beamPriceUsd,
@@ -353,6 +354,10 @@ export async function beamContainerDestroyAll(): Promise<void> {
  ```
  */
 export async function beamContainerSizes(args: SizesRequest,): Promise<SizesAnswer> {
+  refuseDiskSizeOnProvider({
+    ...((args.diskGiB === undefined) ? {} : { diskGiB: args.diskGiB, }),
+    provider: 'beam-container',
+  },);
   /**
    Numbers this sandbox would be made at.
    */

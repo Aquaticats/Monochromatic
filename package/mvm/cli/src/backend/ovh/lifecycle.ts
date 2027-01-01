@@ -26,6 +26,7 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import {
   describeFloors,
   memoryGiBArgument,
@@ -116,6 +117,7 @@ const l = tagged({ tag: 'mvm', },);
  ```
  */
 export async function ovhCreate({
+  diskGiB,
   image,
   location,
   memoryGiB,
@@ -129,6 +131,7 @@ export async function ovhCreate({
 }: {
   readonly name: string;
   readonly rental?: RentalKind;
+  readonly diskGiB?: number;
   readonly image?: string;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -140,6 +143,10 @@ export async function ovhCreate({
 },): Promise<CreatedMachine> {
   // Refused before the name is read or a key is used, so a call that cannot be
   // honoured makes nothing that would bill for it.
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'ovh',
+  },);
   refuseNetworkNoneOnRentedMachine({
     backend: 'ovh',
     ...(network === undefined ? {} : { network, }),
@@ -267,6 +274,7 @@ export async function ovhCreate({
  ```
  */
 export async function ovhSizes({
+  diskGiB,
   image,
   location,
   memoryGiB,
@@ -275,6 +283,10 @@ export async function ovhSizes({
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'ovh',
+  },);
   if (rental !== undefined)
     refuseSpotOnOnDemandBackend({
       backend: 'ovh',

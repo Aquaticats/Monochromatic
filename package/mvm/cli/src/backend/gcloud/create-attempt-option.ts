@@ -187,6 +187,7 @@ export async function tryGcloudCreateOption({
     const answer = await runGcloud({
       args: gcloudCreateArgs({
         attempt,
+        bootDiskGb: plan.bootDiskGb,
         ...((deleteAfter === undefined) ? {} : { deleteAfter, }),
         fullName,
         ...((bootImage.image === '') ? {} : { image: bootImage.image, }),

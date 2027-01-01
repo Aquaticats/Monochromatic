@@ -49,6 +49,10 @@ export type RunCommitCreateRequest = {
    */
   readonly memoryGiB?: number;
   /**
+   Least disk the machine may have, in gibibytes.
+   */
+  readonly diskGiB?: number;
+  /**
    Needs the job declared that only some of the provider's machines meet.
    */
   readonly needs?: readonly VirtualMachineNeed[];
@@ -73,6 +77,10 @@ export type RunCommitCreateRequest = {
    Zone or region an offer pinned.
    */
   readonly location?: string;
+  /**
+   Zone or region of the machine last taken away, to try after every other place.
+   */
+  readonly lostPlace?: string;
   /**
    Machine type an offer pinned.
    */

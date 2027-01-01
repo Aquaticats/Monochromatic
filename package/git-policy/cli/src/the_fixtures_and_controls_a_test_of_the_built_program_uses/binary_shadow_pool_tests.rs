@@ -105,6 +105,9 @@ fn a_landing_removes_the_pool_of_a_worktree_git_no_longer_lists() {
     let common: PathBuf = repo.join(".git");
     let gone: PathBuf = a_pool_folder(common.as_path(), "worktree-a-worktree-that-was-pruned");
     let main: PathBuf = a_pool_folder(common.as_path(), "main");
+    // The landing's own commit may take a member of this pool, so a file no commit takes shows whether the sweep came.
+    let kept: PathBuf = main.join("a-file-no-commit-takes");
+    std::fs::write(kept.as_path(), b"").expect("a file beside the members");
     let observed: Observed = run_wrapped(&fixture, repo.as_path(), &["status", "--short"]);
     assert_eq!(
         observed.code,
@@ -119,8 +122,8 @@ fn a_landing_removes_the_pool_of_a_worktree_git_no_longer_lists() {
     land_one_commit(&fixture, repo.as_path());
     wait_until_gone("the pool of the pruned worktree", gone.as_path());
     assert!(
-        main.join("member-a-finished-shadow").is_dir(),
-        "the main checkout's pool is untouched"
+        kept.is_file(),
+        "the sweep leaves the main checkout's pool alone"
     );
     assert!(
         std::fs::symlink_metadata(common.join("objects").as_path()).is_ok(),

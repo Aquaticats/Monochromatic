@@ -20,6 +20,7 @@ import {
 import {
   ContainerRouteFailureError,
 } from '../route-failure.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { runGcloud, } from '../gcloud-command-runner.ts';
 import { isRecord, } from '../plain-record.ts';
@@ -186,6 +187,7 @@ export function classifyCloudRunFailure(
  ```
  */
 export async function gcloudRunCreate({
+  diskGiB,
   image,
   location,
   memoryGiB,
@@ -194,12 +196,17 @@ export async function gcloudRunCreate({
   vcpus,
 }: {
   readonly name: string;
+  readonly diskGiB?: number;
   readonly rental?: RentalKind;
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'gcloud-run',
+  },);
   if (rental !== undefined)
     refuseSpotOnOnDemandBackend({
       backend: 'gcloud-run',

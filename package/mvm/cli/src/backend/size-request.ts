@@ -33,6 +33,11 @@ export const MINIMUM_VCPUS = 1;
 export const MINIMUM_MEMORY_GIB = 1;
 
 /**
+ Smallest disk a request may carry, in gibibytes.
+ */
+export const MINIMUM_DISK_GIB = 1;
+
+/**
  How the request is written when nothing was asked.
  */
 const NOTHING_ASKED = 'nothing';
@@ -75,6 +80,10 @@ export type SizeRequest = {
    Least memory the machine may have, in gibibytes.
    */
   readonly memoryGiB?: number;
+  /**
+   Least disk the machine may have, in gibibytes.
+   */
+  readonly diskGiB?: number;
 };
 
 /**
@@ -93,13 +102,16 @@ export type SizeRequest = {
  ```
  */
 export function sizeRequest({
+  diskGiB = NO_NUMBER,
   memoryGiB,
   vcpus,
 }: {
+  readonly diskGiB?: number | typeof NO_NUMBER;
   readonly memoryGiB: number | typeof NO_NUMBER;
   readonly vcpus: number | typeof NO_NUMBER;
 },): SizeRequest {
   return {
+    ...((diskGiB === NO_NUMBER) ? {} : { diskGiB, }),
     ...((memoryGiB === NO_NUMBER) ? {} : { memoryGiB, }),
     ...((vcpus === NO_NUMBER) ? {} : { vcpus, }),
   };
@@ -123,7 +135,8 @@ export function isEmptySizeRequest({
 }: {
   readonly request: SizeRequest;
 },): boolean {
-  return (request.vcpus === undefined) && (request.memoryGiB === undefined);
+  return (request.vcpus === undefined) && (request.memoryGiB === undefined)
+    && (request.diskGiB === undefined);
 }
 
 /**
@@ -153,6 +166,9 @@ export function describeSizeRequest({
   }
   if (request.memoryGiB !== undefined) {
     clauses.push(`at least ${String(request.memoryGiB,)} GiB of memory`,);
+  }
+  if (request.diskGiB !== undefined) {
+    clauses.push(`at least ${String(request.diskGiB,)} GiB of disk`,);
   }
   if (clauses.length === 0) {
     return NOTHING_ASKED;
@@ -343,7 +359,7 @@ export function floorsInEffect({
       request,
     };
   }
-  if (!isEmptySizeRequest({ request, },)) {
+  if ((request.vcpus !== undefined) || (request.memoryGiB !== undefined)) {
     /**
      Processors in effect for the memory ratio, defaulting when the caller named only memory.
      */
@@ -362,6 +378,7 @@ export function floorsInEffect({
   return {
     fromDefault: true,
     request: {
+      ...((request.diskGiB === undefined) ? {} : { diskGiB: request.diskGiB, }),
       memoryGiB: DEFAULT_FLOOR_MEMORY_GIB,
       vcpus: DEFAULT_FLOOR_VCPUS,
     },
@@ -392,9 +409,11 @@ export function describeFloors({
    The numbers themselves, in the words every backend already uses for a floor.
    */
   const asked = describeSizeRequest({ request, },);
-  return (fromDefault)
-    ? `the default's floors of ${asked} (the caller wrote no number)`
-    : asked;
+  if (!fromDefault)
+    return asked;
+  return `the default's floors of ${asked} (${
+    (request.diskGiB === undefined) ? 'the caller wrote no number' : 'the caller wrote no vCPUs or memory'
+  })`;
 }
 
 //endregion The floors a create that writes neither number is given
@@ -495,6 +514,33 @@ export function memoryGiBArgument(value: unknown,): number | typeof NO_NUMBER {
   return memoryGiB ?? NO_NUMBER;
 }
 
+/**
+ Reads the requested disk size, in gibibytes.
+
+ @param value - the value as it arrived, or `undefined` when it was not given
+
+ @returns the disk in gibibytes, or {@link NO_NUMBER}
+
+ @throws Error when the value is not a whole number of at least {@link MINIMUM_DISK_GIB}
+
+ @example
+ ```ts
+ diskGiBArgument(100); // 100
+ diskGiBArgument(0); // throws
+ ```
+ */
+export function diskGiBArgument(value: unknown,): number | typeof NO_NUMBER {
+  /**
+   The number the value carried, or none.
+   */
+  const [diskGiB,] = positiveWholeNumber({
+    minimum: MINIMUM_DISK_GIB,
+    name: 'disk-gib',
+    value,
+  },);
+  return diskGiB ?? NO_NUMBER;
+}
+
 //endregion Reading the numbers a caller gave
 
 //region Refusing a named size beside a number
@@ -529,9 +575,9 @@ export function refuseSizeAndOverride({
     return;
   }
   throw new Error(
-    `a size is named two ways at once: ${overrideOptions} names "${override}", and --vcpus or --memory asks for ${
+    `a size is named two ways at once: ${overrideOptions} names "${override}", and --vcpus, --memory or --disk-gib asks for ${
       describeSizeRequest({ request, },)
-    }; name a size with ${overrideOptions} alone, or set --vcpus and --memory and let the backend take the size that fits`,
+    }; name a size with ${overrideOptions} alone, or set --vcpus, --memory and --disk-gib and let the backend take the size that fits`,
   );
 }
 

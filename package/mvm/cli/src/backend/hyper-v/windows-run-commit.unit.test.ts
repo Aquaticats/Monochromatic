@@ -66,7 +66,10 @@ import {
   WINDOWS_RUN_COMMIT_GIT_CONFIG_TEXT,
   WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
 } from '../../../dist/final/node/index.mjs';
-import { copyGitRepository, } from '../../fixture.git-repository.ts';
+import {
+  copyGitRepository,
+  FIXTURE_REMOTE_URL,
+} from '../../fixture.git-repository.ts';
 import { STAND_IN_RUNTIME, } from '../../fixture.stand-in-runtime.ts';
 import { runtimeFolderOfThisTestFile, } from '../../fixture.runtime-folder-of-a-test-file.ts';
 
@@ -843,7 +846,11 @@ await describe({
             GIT_CONFIG_NOSYSTEM: '1',
           },
         },);
-        await withEnv(envOf(unpushedWorld,), async () => {
+        // The remote of the fixture is a folder behind a made-up address; the setting that leads there must hold in
+        // every repository, because the run asks the remote from an empty one of its own.
+        const remoteSettings = join(ROOT, 'unpushed-gitconfig',);
+        await writeFile(remoteSettings, `[url "${unpushed.bare}"]\n\tinsteadOf = ${FIXTURE_REMOTE_URL}\n`,);
+        await withEnv(envOf(unpushedWorld, { GIT_CONFIG_GLOBAL: remoteSettings, },), async () => {
           let refused: unknown;
           try {
             await runCommitWithPorts({
