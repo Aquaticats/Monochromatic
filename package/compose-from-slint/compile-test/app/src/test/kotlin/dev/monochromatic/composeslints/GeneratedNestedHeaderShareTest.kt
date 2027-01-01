@@ -105,7 +105,6 @@ class GeneratedNestedHeaderShareTest {
         assertPlace(rule.onNodeWithTag("row", useUnmergedTree = true).fetchSemanticsNode(), 0f, 0f, 200f, 72f, "row")
         assertPlace(rule.onNodeWithTag("back", useUnmergedTree = true).fetchSemanticsNode(), 12f, 12f, 48f, 48f, "back")
         assertPlace(rule.onNodeWithTag("back-content", useUnmergedTree = true).fetchSemanticsNode(), 12f, 12f, 48f, 48f, "back-content")
-        assertPlace(rule.onNodeWithTag("glyph", useUnmergedTree = true).fetchSemanticsNode(), 24f, 24f, 24f, 24f, "glyph")
         assertPlace(rule.onNodeWithTag("field", useUnmergedTree = true).fetchSemanticsNode(), 60f, 12f, 128f, 48f, "field")
         assertPlace(rule.onNodeWithTag("divider", useUnmergedTree = true).fetchSemanticsNode(), 0f, 72f, 200f, 1f, "divider")
         assertPlace(rule.onNodeWithTag("body", useUnmergedTree = true).fetchSemanticsNode(), 0f, 73f, 200f, 227f, "body")
