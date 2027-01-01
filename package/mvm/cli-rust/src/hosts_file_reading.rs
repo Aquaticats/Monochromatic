@@ -247,7 +247,7 @@ fn without_comments(text: &str) -> String {
                 }
                 index += 1;
             }
-            index += 1;
+            index += 2;
             continue;
         }
         out.push(character);

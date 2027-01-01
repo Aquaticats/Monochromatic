@@ -142,8 +142,9 @@ fn make_sandbox(
     .expect("the trap node must be writable");
     fs::set_permissions(node_script.as_path(), fs::Permissions::from_mode(0o700))
         .expect("the trap node must be executable");
-    let hosts_text: String =
-        format!("{{\"hosts\":{{\"{HOST_ALIAS}\":{{\"backends\":[\"hyper-v\"]}}}}}}");
+    let hosts_text: String = format!(
+        "{{\n  // made-up comment\n  \"hosts\":{{\"{HOST_ALIAS}\":{{\"backends\":[\"hyper-v\"]}}}}\n}}\n"
+    );
     fs::write(hosts.as_path(), hosts_text).expect("the hosts file must be writable");
     let stand_in: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../cli/src/backend/hosts/fixture.ssh-stand-in.ts");
@@ -478,6 +479,31 @@ fn answers_prefix_and_ls_alias() {
     let (rust_ls, _rust_ls_sandbox, _ts_ls, _ts_ls_sandbox) =
         check_both("ls alias", "mvm-hyper-v-list-ls-", &["ls"], setup, &[]);
     assert_eq!(rust_ls.status.code(), Some(0));
+}
+
+/// A named `--host` lists the same rows.
+#[test]
+fn answers_a_named_host() {
+    let setup = |sandbox: &Sandbox| {
+        let folder: String = write_note(
+            sandbox,
+            "attempt-1",
+            "yd-01",
+            "computer-one",
+            "ready",
+            Some("id-1"),
+        );
+        write_vm(sandbox, "id-1", folder.as_str(), "Running");
+    };
+    let (rust_output, _rust_sandbox, _ts_output, _ts_sandbox) = check_both(
+        "named host",
+        "mvm-hyper-v-list-host-",
+        &["list", "--host", HOST_ALIAS],
+        setup,
+        &[],
+    );
+    assert_eq!(rust_output.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(rust_output.stdout.as_slice()).contains("yd-01"));
 }
 
 /// An old single notes file is moved into per-attempt files in one listing.
