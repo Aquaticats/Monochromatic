@@ -382,13 +382,8 @@ fn a_running_record_of_a_reused_process_number_gets_the_service_try_made() {
     drop(file);
     let runtime: PathBuf = service_runtime(&fixture).expect("the fixture serves");
     let watch: OwnedFd = watching(&[slot.clone()]);
-    let (first, _read): (Output, bool) = a_command(
-        &fixture,
-        &repo,
-        &runtime,
-        &watch,
-        &["worktree", "list"],
-    );
+    let (first, _read): (Output, bool) =
+        a_command(&fixture, &repo, &runtime, &watch, &["worktree", "list"]);
     assert_eq!(first.status.code(), Some(0), "{}", stderr_of(&first));
     let said: String = stderr_of(&first);
     assert!(

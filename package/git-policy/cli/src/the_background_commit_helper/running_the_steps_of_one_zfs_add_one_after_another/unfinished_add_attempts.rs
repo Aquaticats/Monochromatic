@@ -368,7 +368,9 @@ fn try_one(
     }
     if let Some(attempt) = read_attempt(home.as_path(), slot, Some(nonce)) {
         // A try whose owner ended and whose number another process now holds is no try that stands.
-        if attempt.state == AttemptState::Running && the_named_owner_still_runs(home.as_path(), slot) {
+        if attempt.state == AttemptState::Running
+            && the_named_owner_still_runs(home.as_path(), slot)
+        {
             return;
         }
         if attempt.state == AttemptState::Stays

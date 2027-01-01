@@ -518,7 +518,10 @@ pub(crate) fn withdraw_the_word_to_give_way(
 ///   return aWordAsksALiveProcess(join(home, `${slot}.attempt`));
 /// }
 /// ```
-pub(crate) fn the_named_owner_still_runs(home: &Path, slot: &str) -> bool {
+pub(crate) fn the_named_owner_still_runs(
+    home: &Path,
+    slot: &str,
+) -> bool {
     return crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::a_word_asks_a_live_process(home.join(attempt_name(slot)).as_path());
 }
 
