@@ -229,10 +229,7 @@ fn parent_carries_fill_size(
     }
     // A touch area is the tap target whose content layout sizes the row.
     let base = parent.borrow().base_type.clone();
-    return match &base {
-        ElementType::Builtin(builtin) if builtin.name == "TouchArea" => true,
-        _ => false,
-    };
+    return matches!(&base, ElementType::Builtin(builtin) if builtin.name == "TouchArea");
 }
 
 /// `find_parent_in(parent, target)` searches `parent`'s children for `target`.
