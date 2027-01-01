@@ -170,7 +170,7 @@ use crate::libvirt_destroy_files::{
 /// What:
 ///     `run_virsh` runs one call with today's words and deadline,
 ///     `probe_daemon` asks whether the session daemon answers,
-///     `tool_for_destroy` chooses virsh,
+///     `tool_command` chooses virsh,
 ///     and `CallOutcome`,
 /// `ProbeOutcome` and `FailedStep` carry their answers.
 ///     Their sibling is today's `virshAnswer` and `libvirtTools`.
@@ -182,14 +182,27 @@ use crate::libvirt_destroy_files::{
 /// ```ts
 /// import { virshAnswer, destroyVmAnswer } from './virsh.ts';
 /// ```
-use crate::libvirt_destroy_virsh::{
+use crate::running_virsh_for_libvirt::{
     CallOutcome,
     FailedStep,
     ProbeOutcome,
     probe_daemon,
     run_virsh,
-    tool_for_destroy,
 };
+
+/// Import the resolver of the virsh command.
+/// What:
+///     `tool_command` resolves the command from the environment or the host,
+///     or nothing when a configured variable is malformed.
+///     Its sibling is today's `libvirtTools`.
+/// Why:
+///     A malformed variable is handed over before any program asks libvirt or changes a machine.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { libvirtTools } from './libvirt-tools.ts';
+/// ```
+use crate::libvirt_tool::tool_command;
 
 /// Import the record-folder finder and the provider-record removal.
 /// What:
@@ -352,7 +365,7 @@ pub(crate) fn answer(
     };
     // What: the virsh command this destroy runs.
     // Why:  a malformed configured command variable is handed over before any libvirt call.
-    let Some(tool) = tool_for_destroy() else {
+    let Some(tool) = tool_command() else {
         return SizesAnswer::HandOver;
     };
     // What: the folder holding this account's kept run-commit templates.

@@ -89,7 +89,7 @@ use crate::beam_list_reading::VM_PREFIX;
 /// ```ts
 /// import { virsh } from './virsh.ts';
 /// ```
-use crate::libvirt_destroy_virsh::{
+use crate::running_virsh_for_libvirt::{
     CallOutcome,
     failed_call_message,
     run_virsh,

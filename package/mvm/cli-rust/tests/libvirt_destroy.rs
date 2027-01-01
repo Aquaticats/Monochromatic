@@ -969,6 +969,50 @@ fn refuses_a_name_neither_defined_nor_on_disk() {
     );
 }
 
+/// A first question virsh refuses for a reason of its own stops the destroy with that reason,
+/// and nothing of the machine is touched.
+/// The stand-in is a shell script,
+/// because the shared virsh stand-in always answers this question.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('says why the first question failed', () => { checkBoth('a refused question', ['destroy', 'kept'], ...); });
+/// ```
+#[test]
+fn says_why_the_first_question_was_refused() {
+    let snapshot: Snapshot = check_both(
+        "a refused first question",
+        &["destroy", "kept"],
+        &scenario_with_domains(&[("mvm-kept", "running")]),
+        &|sandbox: &Sandbox| {
+            write_machine_folder(sandbox, "kept");
+        },
+        &[(
+            "MVM_VIRSH_COMMAND",
+            "[\"/bin/sh\",\"-c\",\"echo the-question-was-refused >&2; exit 3\",\"virsh\"]",
+        )],
+    );
+    assert_eq!(snapshot.status, Some(1));
+    assert!(
+        snapshot.stderr.contains("the-question-was-refused"),
+        "{}",
+        snapshot.stderr
+    );
+    assert_eq!(
+        snapshot.stderr.matches("--connect").count(),
+        1,
+        "the command line names the connection once: {}",
+        snapshot.stderr
+    );
+    assert!(
+        snapshot
+            .home
+            .iter()
+            .any(|(path, _, _)| return path == ".local/share/mvm/vms/kept/disk.qcow2"),
+        "the disk must remain"
+    );
+}
+
 /// A failed force-stop while libvirt still reports the domain running stops the destroy.
 ///
 /// In TS you'd write (pseudocode):

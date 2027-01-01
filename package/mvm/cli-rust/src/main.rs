@@ -446,9 +446,9 @@ mod libvirt_destroy_files;
 mod libvirt_destroy_texts;
 
 /// What:
-///     Runs one libvirt destroy virsh call and asks whether the session daemon answers.
+///     Runs one virsh call and asks whether the session daemon answers.
 /// Why:
-///     The destroy uses today's words,
+///     Listing and ending libvirt's machines use today's words,
 ///     environment,
 ///     deadline and failure sentences.
 ///
@@ -457,7 +457,7 @@ mod libvirt_destroy_texts;
 /// import { virshAnswer } from './virsh.ts';
 /// ```
 #[cfg(unix)]
-mod libvirt_destroy_virsh;
+mod running_virsh_for_libvirt;
 
 /// What:
 ///     Reads the provider records in the account's folder,

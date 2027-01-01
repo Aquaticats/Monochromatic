@@ -1,11 +1,10 @@
 //! What:
-//!     Chooses the virsh command for a libvirt destroy,
-//!     asks whether libvirt's session daemon answers,
+//!     Asks whether libvirt's session daemon answers,
 //!     and runs one virsh call with today's words,
 //!     environment and deadline,
 //!     classifying how the call ended.
 //! Why:
-//!     Today's `destroy` asks the daemon once through `ensureSessionDaemon`,
+//!     Today's program asks the daemon once per command through `ensureSessionDaemon`,
 //!     then runs each `virshAnswer` with `--connect qemu:///session`,
 //!     `LC_ALL=C`,
 //!     `LIBVIRT_AUTOSTART=0` and a 120-second deadline
@@ -63,24 +62,19 @@ use crate::libvirt_list_failure_texts::{
     unresponsive_message,
 };
 
-/// Import the chosen virsh tool and its resolver.
+/// Import the chosen virsh tool.
 /// What:
 ///     `VirshTool` holds the executable,
-/// leading words and origin,
-///     and `tool_command` resolves them,
-///     or nothing when a configured variable is malformed.
-///     Their sibling is today's `libvirtTools`.
+/// leading words and origin.
+///     Its sibling is today's `libvirtTools` answer.
 /// Why:
-///     Every call of one destroy uses the same command and a malformed variable hands the call over.
+///     Every call of one command uses the same tool.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { libvirtTools } from './libvirt-tools.ts';
+/// import type { LibvirtTools } from './libvirt-tools.ts';
 /// ```
-use crate::libvirt_tool::{
-    VirshTool,
-    tool_command,
-};
+use crate::libvirt_tool::VirshTool;
 
 /// Import one program run's answer and runner.
 /// What:
@@ -268,7 +262,8 @@ pub(crate) fn invoked_words(
 /// What:
 ///     `fn probe_deadline_ms` answers 60 seconds,
 ///     or a longer whole number of milliseconds named by today's environment variable.
-///     Its sibling is the libvirt listing's copy of the same reading.
+///     Its sibling is `VIRSH_DEADLINE_MS`,
+/// the bound of every other call.
 /// Why:
 ///     A host whose daemon answers slowly may raise the question's deadline.
 ///
@@ -301,26 +296,39 @@ fn probe_deadline_ms() -> u64 {
     return truncated as u64;
 }
 
-/// Choose the command that runs virsh for this destroy.
+/// Start virsh once with the environment every call gets.
 /// What:
-///     `pub(crate) fn tool_for_destroy` answers the chosen tool,
-///     or nothing when a configured variable is malformed or the host cannot choose.
-///     Its sibling is today's `libvirtTools`.
+///     `start_virsh` runs the chosen executable with all its words and one deadline.
+///     `LC_ALL=C` keeps libvirt's state words and errors in one language,
+///     and `LIBVIRT_AUTOSTART=0` keeps libvirt from starting its daemon inside this call.
 /// Why:
-///     A malformed variable is handed over before any program asks libvirt or changes a machine.
+///     The daemon question and every other call start virsh in the same way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const { virsh } = await libvirtTools();
+/// const startVirsh = (tool, words, deadlineMs) => spawn({ command: [tool.executable, ...words], env: libvirtEnv(), timeout: deadlineMs });
 /// ```
-pub(crate) fn tool_for_destroy() -> Option<VirshTool> {
-    return tool_command();
+fn start_virsh(
+    tool: &VirshTool,
+    words: &[String],
+    deadline_ms: u64,
+) -> std::io::Result<ProgramAnswer> {
+    let borrowed: Vec<&str> = words.iter().map(String::as_str).collect();
+    let env_entries: [(&str, &str); 2] = [("LC_ALL", "C"), ("LIBVIRT_AUTOSTART", "0")];
+    return run_program(
+        tool.executable.as_str(),
+        &[],
+        borrowed.as_slice(),
+        env_entries.as_slice(),
+        Some(deadline_ms),
+    );
 }
 
 /// Ask libvirt whether its session daemon answers.
 /// What:
 ///     `pub(crate) fn probe_daemon` runs `virsh list --all` with autostart off and classifies its answer as today's `daemonAnswers` does.
-///     Its sibling is the libvirt listing's probe.
+///     Its sibling is `run_virsh`,
+/// which runs the calls that follow.
 /// Why:
 ///     A call today's program answers only when a daemon is already there;
 ///     otherwise today's program starts one,
@@ -331,20 +339,11 @@ pub(crate) fn tool_for_destroy() -> Option<VirshTool> {
 /// async function daemonAnswers({ deadlineMs, virsh }) { ... }
 /// ```
 pub(crate) fn probe_daemon(tool: &VirshTool) -> ProbeOutcome {
-    // What: the daemon question's own virsh words.
+    // What: the daemon question's own words.
     // Why:  today's question asks for the whole listing table with autostart off.
-    let tool_args: [&str; 4] = ["--connect", LIBVIRT_URI, "list", "--all"];
-    // What: the two environment entries every question and destroy call gets.
-    // Why:  one language and no on-demand daemon start keep libvirt's words and placement deterministic.
-    let env_entries: [(&str, &str); 2] = [("LC_ALL", "C"), ("LIBVIRT_AUTOSTART", "0")];
-    let deadline_ms: u64 = probe_deadline_ms();
-    let answer = run_program(
-        tool.executable.as_str(),
-        tool.leading.as_slice(),
-        tool_args.as_slice(),
-        env_entries.as_slice(),
-        Some(deadline_ms),
-    );
+    let args: [&str; 2] = ["list", "--all"];
+    let words: Vec<String> = invoked_words(tool, args.as_slice());
+    let answer = start_virsh(tool, words.as_slice(), probe_deadline_ms());
     let finished = match answer {
         Ok(found) => found,
         Err(_cannot_start) => return ProbeOutcome::CannotStart,
@@ -358,11 +357,8 @@ pub(crate) fn probe_daemon(tool: &VirshTool) -> ProbeOutcome {
     if finished.stderr.contains(CANNOT_CONNECT_TEXT) {
         return ProbeOutcome::Absent;
     }
-    // What: the full command words a failure sentence names.
-    // Why:  today's daemon question failure message quotes them.
-    let invoked: Vec<String> = invoked_words(tool, tool_args.as_slice());
     return ProbeOutcome::Failed {
-        message: command_failed_message(tool, invoked.as_slice(), &finished),
+        message: command_failed_message(tool, words.as_slice(), &finished),
     };
 }
 
@@ -385,22 +381,10 @@ pub(crate) fn run_virsh(
     tool: &VirshTool,
     args: &[&str],
 ) -> CallOutcome {
-    // What: the complete words after the executable, with the connect pair first.
-    // Why:  both the child and the failure's command line use this exact list.
+    // What: every word after the executable, the connect pair included.
+    // Why:  the started call and the command line in a failure name the same words.
     let tool_args: Vec<String> = invoked_words(tool, args);
-    // What: the borrowed slice of those words for the runner and renderer.
-    // Why:  those functions take borrowed word slices.
-    let borrowed: Vec<&str> = tool_args.iter().map(String::as_str).collect();
-    // What: the two environment entries every destroy call gets.
-    // Why:  they match today's `libvirtEnv` with a daemon that answered.
-    let env_entries: [(&str, &str); 2] = [("LC_ALL", "C"), ("LIBVIRT_AUTOSTART", "0")];
-    let answer = run_program(
-        tool.executable.as_str(),
-        &[],
-        borrowed.as_slice(),
-        env_entries.as_slice(),
-        Some(VIRSH_DEADLINE_MS),
-    );
+    let answer = start_virsh(tool, tool_args.as_slice(), VIRSH_DEADLINE_MS);
     let finished = match answer {
         Ok(found) => found,
         Err(_cannot_start) => return CallOutcome::CannotStart,

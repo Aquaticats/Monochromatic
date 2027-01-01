@@ -38,7 +38,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// import type { FailedStep } from './destroy-errors.ts';
 /// ```
-use crate::libvirt_destroy_virsh::FailedStep;
+use crate::running_virsh_for_libvirt::FailedStep;
 
 /// Import the prefix mvm gives every libvirt domain name.
 /// What:
