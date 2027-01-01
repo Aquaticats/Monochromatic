@@ -18,6 +18,7 @@ import {
   storedImagesAt,
 } from '../stored-cloud-images/index.ts';
 import { AwsCallError, } from './failure.ts';
+import { AWS_UBUNTU_IMAGE_BASE, } from './machine-settings.ts';
 import { isRefusedWith, } from './aws-call-refusals.ts';
 import {
   AWS_IMAGE_NOT_MVMS,
@@ -497,9 +498,11 @@ export async function readAwsStoredImagesAt({
     }
   }
   /**
-   Newest fresh image, when one stands.
+   Newest fresh image of the current Ubuntu base, when one stands.
    */
-  const [usable,] = fresh;
+  const usable = fresh.find(function isCurrentBase(image,) {
+    return image.base === AWS_UBUNTU_IMAGE_BASE;
+  },);
   return {
     expired,
     failures,

@@ -255,7 +255,7 @@ export async function downloadIfMissing({
  @example
  ```ts
  const imagePath = await ensureImage(IMAGES['ubuntu']);
- // => ~/.cache/mvm/images/noble-server-cloudimg-amd64.img
+ // => ~/.cache/mvm/images/resolute-server-cloudimg-amd64.img
  
  const isoPath = await ensureImage(IMAGES['windows']);
  // => ~/.cache/mvm/images/windows-server-2025-eval.iso

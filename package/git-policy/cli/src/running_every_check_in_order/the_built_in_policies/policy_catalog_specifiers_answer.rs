@@ -17,9 +17,9 @@
 /// Import the outcome type of a check.
 use crate::running_every_check_in_order::running_the_policies_at_one_point_and_deciding_the_outcome::running_policies_in_order::PolicyOutcome;
 /// Import the command's ending.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolEnd;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolEnd;
 /// Import the command's run result.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolRun;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolRun;
 
 /// The outcome of skipping the check with one reason for the person.
 pub(super) fn not_checked(reason: String) -> PolicyOutcome {

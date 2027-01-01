@@ -525,6 +525,33 @@ pub(crate) fn location_option() -> Arg {
 }
 
 /// What:
+///     `fn disk_option() -> Arg` builds `--disk-gib` with its value name and sentence once,
+///     shared by `create` and `sizes`.
+/// Why:
+///     One declaration keeps the commands' words and value name from drifting apart;
+///     its sibling would repeat the same declaration in each command that takes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const diskOption = () => option('--disk-gib', string({ metavar: 'GIB' }), { description: message`...` });
+/// ```
+pub(crate) fn disk_option() -> Arg {
+    // What: The command builder returns the option this command's `.arg(...)` adds.
+    // Why:  the sentence and value name stay in this one function.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return ranged_integer_option("disk-gib", "GIB", "Least disk the machine may have, in gibibytes; machines on this computer, the Windows computer and the Mac, at Google Cloud and at Amazon get at least this much, and every other backend refuses it because it cannot choose a disk size", MINIMUM_COUNT);
+    // ```
+    return ranged_integer_option(
+        "disk-gib",
+        "GIB",
+        "Least disk the machine may have, in gibibytes; machines on this computer, the Windows computer and the Mac, at Google Cloud and at Amazon get at least this much, and every other backend refuses it because it cannot choose a disk size",
+        MINIMUM_COUNT,
+    );
+}
+
+/// What:
 ///     `fn memory_option() -> Arg` builds `--memory` with its value name and sentence once,
 ///     shared by `create`,
 ///     `run`,

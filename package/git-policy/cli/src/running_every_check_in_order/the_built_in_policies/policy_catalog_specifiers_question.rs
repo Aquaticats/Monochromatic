@@ -50,9 +50,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// Import the program's scratch place names.
 use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
 /// Import the command the repair tool runs.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolCommand;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolCommand;
 /// Import the command's bounds.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command_answers::ToolLimits;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolLimits;
 /// Import the repair's own two bounds.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_request::{
     REPAIR_TOOL_CEILING,

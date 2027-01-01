@@ -26,11 +26,17 @@ mvm --backend beam run-commit --prefix fix-lint -- pnpm test
 # Name the worktree's template explicitly
 mvm --backend beam run-commit --name build-box -- pnpm test
 
+# Ask for a 100 GiB disk on a provider that can choose one
+mvm --backend gcloud run-commit --disk-gib 100 -- pnpm test
+
 # Bring a named guest file back to the caller's working folder
 mvm --backend beam run-commit --pull logs/report.txt -- pants --no-pantsd export-codegen //package/logger/core:test.unit
 
 # Start the command again elsewhere when a spot machine is taken away
 mvm --backend auto run-commit --again-when-taken-away -- pnpm test
+
+# Start the command again on another zone or region of one named provider
+mvm --backend gcloud run-commit --again-when-taken-away -- pnpm test
 ```
 
 The command runs on `beam`,
@@ -40,20 +46,29 @@ The command runs on `beam`,
 `hyper-v` (Linux machines,
 through a host named in `~/.config/mvm/hosts.jsonc`,
 keeping no template so far) and `auto`.
-`--again-when-taken-away` is refused without `--backend auto`,
-in one sentence,
-because only the virtual provider keeps the chain of offers to ask after a loss
-and to take a non-spot machine from.
+`--again-when-taken-away` runs with `--backend auto`,
+`--backend gcloud`,
+`--backend aws`
+and `--backend beam`,
+and is refused on `--backend libvirt`,
+`--backend utm`
+and `--backend hyper-v`,
+whose machines run on computers of your own that nobody takes away.
 With the option,
 a run whose provider took the machine back,
 or whose machine went away for a reason that is not the command's own,
-runs the command again from the beginning on the next offer,
-with the provider that just lost a spot machine last in the spot order.
+runs the command again from the beginning,
+at `--backend auto` on the next offer with the provider that just lost a spot machine last in the spot order,
+and at one named provider on that provider in another zone or region than the lost machine when it offers one,
+putting the lost place last.
 After a second machine is taken away the next one is not spot,
 unless `--rental spot` was asked,
-so the chain ends by itself.
+so the run ends by itself,
+with status 121 when that one is lost too.
 Each new start prints one line naming the machine taken away,
-how long it ran and where the command runs now;
+its zone when known,
+how long it ran and where the command runs now,
+with the new machine's zone when known;
 what the command printed before stays printed,
 and `--pull` files come only from the run that ended.
 A command that ended with a status of its own is never run again,
@@ -80,6 +95,21 @@ When the kernel ended a process of the command because the machine ran out of me
 a line before them says so and names `--memory`.
 Pass `--no-run-report` to leave all of these off and skip the guest measurement and record for a caller that parses standard error or does not want the measuring cost;
 the record shape is in [what a run record holds](what-a-run-record-holds-and-how-a-backend-reads-it.md).
+`--disk-gib <GiB>` asks a fresh machine for a disk of at least that size.
+Google Cloud,
+Amazon,
+libvirt,
+Hyper-V and UTM Linux set it in their request;
+Beam,
+Beam container,
+Google Cloud Run,
+Podman and UTM macOS or Windows refuse it in one sentence naming the provider,
+and `auto` passes such a provider over with that sentence.
+An image that needs more than was asked gets what it needs.
+A kept disk or template (Google Cloud's kept boot disk and libvirt's kept qcow2)
+smaller than the size asked is not used:
+a larger one is made and one line says so.
+A kept disk or template at least that large is used.
 The Beam backend boots from a saved Beam template;
 Google Cloud attaches the worktree's kept boot disk,
 or creates a fresh one from the Ubuntu image on the first run;
@@ -108,7 +138,7 @@ When no offer can run the job,
 the refusal names every offer tried or passed over and says that
 `--needs-vm` allows a virtual machine when the job needs one.
 On `aws`,
-each run rents a fresh Ubuntu 24.04 machine,
+each run rents a fresh Ubuntu 26.04 machine,
 checks out the pushed commit,
 runs the command line as root,
 streams its output,

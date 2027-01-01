@@ -3251,7 +3251,7 @@ fn kept_lock_copies(repo: &Path) -> Vec<Vec<u8>> {
     let mut found: Vec<Vec<u8>> = Vec::new();
     let mut pending: Vec<PathBuf> = vec![
         repo.join(".git")
-            .join(monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY),
+            .join(monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_names::DISPLACED_DIRECTORY),
     ];
     while let Some(directory) = pending.pop() {
         let Ok(entries) = std::fs::read_dir(directory) else {

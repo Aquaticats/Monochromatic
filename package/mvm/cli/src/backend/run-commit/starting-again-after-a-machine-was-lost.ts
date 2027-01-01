@@ -22,6 +22,10 @@ export type LostMachine = {
    */
   readonly fullName: string;
   /**
+   Zone or region the machine stood in, when the provider named it.
+   */
+  readonly place?: string;
+  /**
    Provider word of the machine.
    */
   readonly provider: string;

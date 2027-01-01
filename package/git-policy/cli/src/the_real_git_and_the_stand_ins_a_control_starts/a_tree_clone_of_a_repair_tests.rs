@@ -6,12 +6,12 @@
 //! an existing destination refused,
 //! parallel and serial agree.
 
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone::clone_tree;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone::clone_tree_awaiting;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::place_one_file_for_a_control;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone::clone_tree;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone::clone_tree_awaiting;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_placing::place_one_file_for_a_control;
 use std::path::Path;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_entries_and_places::Cloned;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_entries_and_places::PARALLEL_MIN_ENTRIES;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_entries_and_places::Cloned;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_entries_and_places::PARALLEL_MIN_ENTRIES;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -39,7 +39,7 @@ const MANY_FILES: usize = 64;
 /// The copy of one file this program hands the tree placing,
 /// which is the program's own exclusive copy:
 /// a clone of this program's that made a destination an overwritable one would prove nothing of the repair.
-fn the_programs_copy() -> monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileExclusively{
+fn the_programs_copy() -> monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_placing::CopyFileExclusively{
     return crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive;
 }
 
@@ -505,7 +505,7 @@ fn a_named_pipe_at_the_source_is_refused_without_waiting() {
     let reader = std::thread::spawn(move || {
         let answer: Result<
             (),
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileFailure,
+            monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_placing::CopyFileFailure,
         > = crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive(
             from.as_path(),
             to.as_path(),
@@ -744,7 +744,7 @@ fn a_copy_still_short_gives_its_error_after_its_bound() {
     restore_limit(before);
     let failed = copied.expect_err("a copy that stays short of descriptors fails");
     assert!(
-        monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::is_out_of_open_files(&failed.error),
+        monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_open_files::is_out_of_open_files(&failed.error),
         "the error is the open-file limit: {}",
         failed.error
     );
@@ -796,7 +796,7 @@ fn several_fillings_hold_open_files_under_the_bound() {
     }
     let soft: u64 = 16;
     let before = set_soft_limit(soft);
-    let bound: usize = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::bound_from_soft_open_file_limit(soft);
+    let bound: usize = monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_open_files::bound_from_soft_open_file_limit(soft);
     let baseline: usize = open_descriptors();
     let peak: std::sync::Arc<std::sync::atomic::AtomicUsize> =
         std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));

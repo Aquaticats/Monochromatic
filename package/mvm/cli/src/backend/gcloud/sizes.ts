@@ -14,6 +14,7 @@
 
 import {
   describeFloors,
+  diskGiBArgument,
   floorsInEffect,
   memoryGiBArgument,
   overrideWords,
@@ -200,6 +201,7 @@ function keptTypesLine(readAt: string,): string {
  ```
  */
 export async function gcloudSizes({
+  diskGiB,
   image,
   location,
   memoryGiB,
@@ -213,6 +215,7 @@ export async function gcloudSizes({
    Floors this listing asks about, read exactly as a create reads them.
    */
   const request: SizeRequest = sizeRequest({
+    diskGiB: diskGiBArgument(diskGiB,),
     memoryGiB: memoryGiBArgument(memoryGiB,),
     vcpus: vcpusArgument(vcpus,),
   },);
