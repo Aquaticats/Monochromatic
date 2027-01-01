@@ -8,7 +8,10 @@ use super::*;
 /// which this control hands in.
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::session_runtime_directory_and_bus_address::RUNTIME_DIRECTORY_SWITCH;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
-use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::{
+    WorkItem,
+    work_directory,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     PENDING,
     state_directory,
@@ -187,6 +190,7 @@ fn a_trash_no_service_can_take_is_named_by_a_record_and_left_standing() {
                 pending_of(worktree.as_path(), common.as_path(), manifest.clone());
             let after: AfterLock = AfterLock {
                 source_root: None,
+                common_dir: common.clone(),
                 created: Vec::new(),
                 trash: Some(pending),
             };
@@ -245,6 +249,7 @@ fn an_add_that_set_nothing_aside_hands_nothing_over() {
     std::fs::create_dir_all(&common).expect("the common directory");
     let after: AfterLock = AfterLock {
         source_root: None,
+        common_dir: common.clone(),
         created: Vec::new(),
         trash: None,
     };
@@ -255,6 +260,49 @@ fn an_add_that_set_nothing_aside_hands_nothing_over() {
     assert!(
         !crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(common.as_path()).exists(),
         "no work directory is made for nothing"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  A copied worktree in a folder with a pnpm lockfile and no chromapm plan
+///  queues nothing and prints nothing about packages.
+/// Why:
+///  The owner decided the wrapper knows no package manager but chromapm,
+///  and chromapm refuses a folder without `chromapm.plan.jsonc`;
+///  this is the copy way of an add,
+///  beside the ZFS way's control.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_copy_add_in_a_folder_with_no_chromapm_plan_queues_nothing_and_says_nothing() {
+    let root: PathBuf = fixture("after-lock-no-plan");
+    let source: PathBuf = root.join("source");
+    let common: PathBuf = root.join("common");
+    let worktree: PathBuf = root.join("topic");
+    std::fs::create_dir_all(source.as_path()).expect("the source folder");
+    std::fs::create_dir_all(worktree.join("node_modules/dep").as_path())
+        .expect("the copied node_modules");
+    std::fs::write(worktree.join("pnpm-lock.yaml"), b"lockfileVersion: '9.0'\n")
+        .expect("the lockfile");
+    std::fs::create_dir_all(common.as_path()).expect("the common directory");
+    let after: AfterLock = AfterLock {
+        source_root: Some(source),
+        common_dir: common.clone(),
+        created: vec![worktree],
+        trash: None,
+    };
+    let invocation: Invocation = creating_invocation();
+    let mut stderr: Vec<u8> = Vec::new();
+    finish_trash_and_repair(&invocation, &after, &mut stderr);
+    assert_eq!(
+        stderr,
+        Vec::<u8>::new(),
+        "the add printed something about packages: {}",
+        String::from_utf8_lossy(stderr.as_slice())
+    );
+    assert!(
+        !work_directory(common.as_path()).exists(),
+        "a record was queued for a folder with no chromapm plan"
     );
     remove(root.as_path());
 }

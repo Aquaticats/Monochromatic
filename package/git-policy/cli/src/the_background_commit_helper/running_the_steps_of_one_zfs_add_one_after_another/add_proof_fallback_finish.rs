@@ -104,6 +104,7 @@ pub(super) fn finish_the_ignored_state_and_repair(
         return Ok(TheAddsRepair {
             queued: false,
             needs_a_step: false,
+            without_a_package_repair: true,
         });
     }
 }
@@ -131,7 +132,7 @@ pub(super) fn what_the_worktree_has_and_what_comes(
         );
     } else if repair.needs_a_step {
         sentence.push_str("; one package-manager step still needs running, named above");
-    } else {
+    } else if !repair.without_a_package_repair {
         sentence.push_str("; its package-manager state is already repaired");
     }
     if clone_left_for_service {
