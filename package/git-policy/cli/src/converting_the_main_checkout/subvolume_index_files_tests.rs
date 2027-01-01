@@ -1127,7 +1127,7 @@ fn a_named_pipe_where_the_index_belongs_is_skipped_at_once() {
     let root: PathBuf = make_checkout(parent.as_path(), "checkout");
     let index: PathBuf = root.join(".git/index");
     std::fs::remove_file(index.as_path()).expect("remove the index");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         index.as_path(),
         0o600,
     )
@@ -1158,7 +1158,7 @@ fn a_named_pipe_where_the_configuration_belongs_reads_as_none_at_once() {
     let root: PathBuf = make_checkout(parent.as_path(), "checkout");
     let config: PathBuf = root.join(".git/config");
     std::fs::remove_file(config.as_path()).expect("remove the configuration");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         config.as_path(),
         0o600,
     )
@@ -1191,7 +1191,7 @@ fn a_named_pipe_where_a_registration_gitdir_belongs_is_left_out_at_once() {
     );
     let recorded: PathBuf = root.join(".git/worktrees/wt/gitdir");
     std::fs::remove_file(recorded.as_path()).expect("remove the gitdir file");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         recorded.as_path(),
         0o600,
     )

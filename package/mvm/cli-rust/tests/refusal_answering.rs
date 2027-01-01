@@ -454,6 +454,10 @@ fn wrong_calls_are_refused_without_starting_node() {
             expected: "bad",
         },
         WrongCall {
+            args: &["--backend", "libvirt", "destroy", "--by", "id", "vm"],
+            expected: "no provider identifier",
+        },
+        WrongCall {
             args: &["bake-dev-tools-image", "--system", "bad"],
             expected: "bad",
         },
@@ -671,7 +675,6 @@ fn right_calls_still_reach_todays_program() {
         &["--backend", "libvirt", "create", "vm", "--network=none"],
         &["--backend", "libvirt", "destroy", "a"],
         &["--backend", "libvirt", "destroy", "--all", "--by", "id"],
-        &["--backend", "libvirt", "destroy", "--by", "id", "vm"],
         &[
             "--backend",
             "libvirt",
