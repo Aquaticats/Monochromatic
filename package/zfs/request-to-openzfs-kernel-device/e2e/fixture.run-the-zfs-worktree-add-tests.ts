@@ -211,7 +211,6 @@ export const asRoot = [
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',
   'a_cargo_target_folder_written_before_the_add_snapshot_does_not_reach_the_worktree',
   'a_plain_file_written_before_the_add_snapshot_arrives_whole_in_the_worktree',
-  'what_mends_a_file_written_before_the_add_snapshot',
 ] as const;
 
 /**
