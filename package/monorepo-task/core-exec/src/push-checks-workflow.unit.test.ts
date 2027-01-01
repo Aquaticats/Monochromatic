@@ -1729,6 +1729,53 @@ await describe({
       ],
     },),
     //endregion The heavy jobs' conditions
+    //region The desktop player tests judge
+    describe({
+      name: 'the desktop player tests judge',
+      children: [
+        it({
+          name: 'fails and records no pass when the Mac job was skipped for the night while PUSH_CHECKS_ON_GITHUB_MACHINES is true',
+          fn: async function skippedMacIsNoPass() {
+            /**
+             The job that carries the check's record.
+             */
+            const job = jobOf({ id: 'music-player-desktop-tests', },);
+            /**
+             The job's steps.
+             */
+            const steps = stepsOf({ job, },);
+            /**
+             The step that judges the called workflow's result.
+             */
+            const judge = steps.find(function isJudge(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'music-player-desktop-tests';
+            },);
+            expect(judge,).toBeDefined();
+            const judgeText = (judge?.lines ?? []).join('\n',);
+            expect(judgeText,).toContain("(vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule') && 'failure' || needs.music-player-desktop-tests-run.result");
+            /**
+             The step that says why no pass is written.
+             */
+            const notice = steps.find(function isNotice(step: WorkflowStep,): boolean {
+              return (step.fields.get('name',) ?? '') === 'Say why the desktop player tests did not run';
+            },);
+            expect(notice?.fields.get('if',),)
+              .toBe(`\${{ vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule' }}`,);
+            expect((notice?.fields.get('run',) ?? ''),).toContain('no pass is recorded');
+            /**
+             The record step of this check.
+             */
+            const record = recordStepsOf({ job, },)
+              .find(function isThisCheck(candidate,) {
+                return candidate.check.id === 'music-player-desktop-tests';
+              },);
+            expect(record?.step.fields.get('if',) ?? '',)
+              .toContain("!(vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule')",);
+          },
+        },),
+      ],
+    },),
+    //endregion The desktop player tests judge
     //region The small Linux host-evidence checks share one job
     describe({
       name: 'the four small Linux host-evidence checks',
