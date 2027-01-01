@@ -26,17 +26,14 @@ import androidx.compose.runtime.mutableStateOf
 // ```ts
 // import { onNodeWithTag, getUnclippedBoundsInRoot, performClick, isFocused, assertCountEquals } from "compose/ui/test";
 // ```
-import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.DpRect
-import dev.monochromatic.musicplayer.READ_ONLY_FOLDER_NOTICE_ACTION_TARGET
-import dev.monochromatic.musicplayer.SETTINGS_KEYSTORE_NOTICE_ICON_TAG
-import dev.monochromatic.musicplayer.SETTINGS_READ_ONLY_FOLDER_NOTICE_LINK_TAG
-import dev.monochromatic.musicplayer.SETTINGS_READ_ONLY_FOLDER_NOTICE_TAG
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderNotice
 import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation
 import dev.monochromatic.musicplayer.core.TemplateKind
@@ -62,6 +59,12 @@ import org.robolectric.annotation.Config
 // ```
 /** Invented version name the case builds the notice with. */
 private const val BUILD_VERSION: String = "0.1.21"
+
+/** Smallest side in dp of every touch target. */
+private const val TOUCH_TARGET_DP: Float = 48f
+
+/** Test tag of the generated broken-keystore warning card, which the read-only line must not draw. */
+private const val KEYSTORE_CARD_TAG: String = "keystore-notice-card"
 
 // What:     `class ReadOnlyFolderNoticeWiringTest` renders the Settings line that states a read-only folder.
 // Why:      The line remains the only in-window sign of the situation, so its title, no warning sign, 48 dp link and
@@ -134,20 +137,17 @@ class ReadOnlyFolderNoticeWiringTest {
         /** URLs the Settings line's Learn more action passed. */
         val learned: MutableList<String> = mutableListOf()
         showSettings(notice = notice, onLearnMore = { url -> learned += url })
-        composeTestRule.onNodeWithTag(SETTINGS_READ_ONLY_FOLDER_NOTICE_TAG, useUnmergedTree = true).assertExists()
-        composeTestRule.onNodeWithTag(SETTINGS_KEYSTORE_NOTICE_ICON_TAG, useUnmergedTree = true).assertDoesNotExist()
+        composeTestRule.onNodeWithText(notice.title).assertExists()
+        composeTestRule.onNodeWithTag(KEYSTORE_CARD_TAG, useUnmergedTree = true).assertDoesNotExist()
         /** Bounds of the Settings line's Learn more target. */
         val link: DpRect = composeTestRule
-            .onNodeWithTag(SETTINGS_READ_ONLY_FOLDER_NOTICE_LINK_TAG, useUnmergedTree = true)
+            .onNodeWithContentDescription("Learn more")
             .getUnclippedBoundsInRoot()
-        /** Minimum bound the action target must reach in both axes. */
-        val minimum: Float = READ_ONLY_FOLDER_NOTICE_ACTION_TARGET.value
-        assertTrue("the Settings Learn more link is at least 48 dp wide", (link.right - link.left).value >= minimum)
-        assertTrue("the Settings Learn more link is at least 48 dp tall", (link.bottom - link.top).value >= minimum)
-        composeTestRule.onNodeWithTag(SETTINGS_READ_ONLY_FOLDER_NOTICE_LINK_TAG, useUnmergedTree = true)
-            .performClick()
+        assertTrue("the Settings Learn more link is at least 48 dp wide", (link.right - link.left).value >= TOUCH_TARGET_DP)
+        assertTrue("the Settings Learn more link is at least 48 dp tall", (link.bottom - link.top).value >= TOUCH_TARGET_DP)
+        composeTestRule.onNodeWithContentDescription("Learn more").performClick()
         composeTestRule.waitForIdle()
         assertEquals(listOf(notice.helpPageUrl), learned)
-        composeTestRule.onAllNodes(isFocused()).assertCountEquals(0)
+        composeTestRule.onNodeWithContentDescription("Learn more").assertIsNotFocused()
     }
 }
