@@ -43,10 +43,10 @@ std::thread_local! {
     static LENGTHS_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Tells the next measurer made on this thread to return name lengths instead of shaping the fonts.
+/// Tells the next measurer made on this thread to estimate widths from name length instead of shaping the fonts.
 /// What:
 /// the picker cost test builds lists of ten thousand names and counts the allocations of the window's thread;
-/// shaping every name in a debug test takes minutes.
+/// shaping every name took 44 seconds for 100,000 names in a debug test.
 /// Why:
 /// width measurement runs on the picker's own thread and is not part of what the cost test counts.
 #[cfg(test)]
@@ -64,7 +64,9 @@ impl Measure for NameWidths {
     ) -> f32 {
         #[cfg(test)]
         if self.lengths_only {
-            return name.len() as f32;
+            // What: about half an em per character, the average of the window's proportional font.
+            // Why:  the lines wrap as they do with the fonts, so a screen holds the same number of names at any size.
+            return name.chars().count() as f32 * (self.size / 2.0);
         }
         let Some(fonts) = self.fonts.as_mut() else {
             return 0.0;

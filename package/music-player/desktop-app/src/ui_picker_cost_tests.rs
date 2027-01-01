@@ -63,8 +63,11 @@ fn updates(folders: usize) -> (Vec<PathBuf>, [Update; 2]) {
 /// A library of `folders` artists with one track each,
 /// every name ending in the number of folders,
 /// so a name on screen says which list it came from.
+/// Why:
+/// two letter cells each hold many names at both sizes,
+/// so a screen draws about the same number of rows at either size.
 fn tagged_library(folders: usize) -> Vec<PathBuf> {
-    let letters: [char; 26] = std::array::from_fn(|at| return char::from(b'A' + at as u8));
+    let letters: [char; 2] = ['A', 'M'];
     return (0..folders)
         .map(|folder| {
             let letter: char = letters[folder % letters.len()];
@@ -171,7 +174,7 @@ fn drawn_costs(folders: usize) -> Drawn {
             &wide,
             &Update::NowPlaying {
                 index: Some(1),
-                name: format!("B artist 000001 of {folders}/track.flac"),
+                name: format!("M artist 000001 of {folders}/track.flac"),
                 duration: 100.0,
             },
         );
@@ -204,7 +207,7 @@ fn drawn_costs(folders: usize) -> Drawn {
 #[test]
 fn the_drawn_picker_costs_the_same_at_any_number_of_folders() {
     // What: the test builds ten thousand names and counts allocations on the window's thread.
-    // Why:  shaping ten thousand names on the picker's own thread took minutes in a debug test and is not counted here.
+    // Why:  shaping every name on the picker's own thread takes seconds in a debug build and is not counted here.
     crate::ui_picker::measure_names_by_length_for_test();
     let _first: Drawn = drawn_costs(FEW_FOLDERS);
     let few: Drawn = drawn_costs(FEW_FOLDERS);
