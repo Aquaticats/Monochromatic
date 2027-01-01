@@ -1,6 +1,6 @@
 //! Desktop session persistence.
 //!  Current JSON stores one `playback_mode`.
-//! The record shapes and their defaults live in the sibling file `session_record.rs`,
+//! The shared record and its tolerant reader live in the `play-session` crate;
 //! and the atomic replacement of the file in `session_file_replacement.rs`,
 //! so that each file stays within the line budget;
 //! `Session` is re-exported here,
@@ -13,19 +13,11 @@ use std::path::{
     PathBuf,
 };
 
-/// Current four-state playback model.
-use crate::command::PlaybackMode;
-
 /// Shared application identity used to resolve the config directory.
 use crate::identity;
 
-/// The four text sizes the Settings page changes,
-/// and the rule that reads one stored field.
-use crate::text_size::{
-    TextElement,
-    TextSizes,
-    size_or_default,
-};
+/// The four text sizes the Settings page changes.
+use crate::text_size::TextSizes;
 
 /// What:
 ///      `#[path = "session_file_replacement.rs"] mod file_replacement;` declares a child module
@@ -93,17 +85,6 @@ pub use record::{
 /// import { replaceFile } from "./session_file_replacement";
 /// ```
 pub(crate) use file_replacement::replace_file;
-
-/// What:
-///      `use record::StoredSession;` brings the permissive read shape into this file.
-/// Why:
-///       Reading a stored file starts from that shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { StoredSession } from "./session_record";
-/// ```
-use record::StoredSession;
 
 /// The hash a session knows a track by,
 /// from its path below the opened folder.
@@ -196,89 +177,12 @@ fn set_app_volume_percent(
 
 /// Loads and saves sessions.
 impl Session {
-    /// Converts permissive input into current state.
-    fn from_stored(stored: StoredSession) -> Session {
-        let current_mode = stored.playback_mode.as_deref().unwrap_or("");
-        let playback_mode = PlaybackMode::from_stored_name(current_mode);
-        return Session {
-            last_place: stored.last_place,
-            source_root: stored.source_root,
-            selected_sealed: stored.selected_sealed,
-            visited_since_the_place: stored.visited_since_the_place,
-            position_secs: stored.position_secs,
-            position_written_at_nanos: stored.position_written_at_nanos,
-            playback_mode,
-            track_rows_template: stored.track_rows_template,
-            playing_template: stored.playing_template,
-            auto_play_on_select: stored.auto_play_on_select,
-            invert_theme: stored.invert_theme,
-            text_sizes: Session::text_sizes_from(&stored.text_sizes),
-            memory_limit_mb: crate::memory_limit::stored_or_automatic(
-                stored.memory_limit.as_ref(),
-                crate::memory_limit::largest_megabytes(),
-            ),
-            app_volume_percent: crate::app_volume::stored_or_full(stored.app_volume.as_ref()),
-        };
-    }
-
-    /// What:
-    /// `text_sizes_from` reads the four stored size fields,
-    /// each falling back to its own default.
-    /// Why:
-    /// a corrupt or out-of-range field costs only that element its size (and is logged),
-    /// never the other sizes and never the rest of the session.
-    fn text_sizes_from(stored: &[Option<serde_json::Value>; 4]) -> TextSizes {
-        let mut sizes = TextSizes::default();
-        for (element, field) in TextElement::ALL.iter().zip(stored) {
-            sizes = sizes.with(*element, size_or_default(*element, field.as_ref()));
-        }
-        return sizes;
-    }
-
-    /// Parses permissive input.
-    fn parse_stored(text: &str) -> Result<StoredSession, serde_json::Error> {
-        let value: serde_json::Value = serde_json::from_str(text)?;
-        let mut text_sizes: [Option<serde_json::Value>; 4] = Default::default();
-        for (position, element) in TextElement::ALL.iter().enumerate() {
-            text_sizes[position] = match value.as_object() {
-                Some(object) => object.get(element.session_key()).cloned(),
-                None => None,
-            };
-        }
-        // What:     Read the raw JSON of the memory limit field before serde builds the permissive record.
-        // Why:      One corrupt value then becomes Automatic without failing the whole session parse.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const memoryLimit = value?.memory_limit_mb;
-        // ```
-        let memory_limit: Option<serde_json::Value> = match value.as_object() {
-            Some(object) => object.get(crate::memory_limit::SESSION_KEY).cloned(),
-            None => None,
-        };
-        // What:     Read the raw JSON of the app volume field before serde builds the permissive record.
-        // Why:      One corrupt value then becomes full volume without failing the whole session parse.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const appVolume = value?.app_volume_percent;
-        // ```
-        let app_volume: Option<serde_json::Value> = match value.as_object() {
-            Some(object) => object.get(crate::app_volume::SESSION_KEY).cloned(),
-            None => None,
-        };
-        let mut stored: StoredSession = serde_json::from_value(value)?;
-        stored.text_sizes = text_sizes;
-        stored.memory_limit = memory_limit;
-        stored.app_volume = app_volume;
-        return Ok(stored);
-    }
-
-    /// Parses session JSON into the current record.
+    /// Parses session JSON into the current record through the shared tolerant reader.
     #[cfg(test)]
     fn from_json(text: &str) -> Result<Session, serde_json::Error> {
-        let stored = Session::parse_stored(text)?;
-        return Ok(Session::from_stored(stored));
+        let shared: play_session::desktop::Session =
+            play_session::desktop::parse_json(text, crate::memory_limit::largest_megabytes())?;
+        return Ok(Session::from(shared));
     }
 
     /// Reads the session file,
@@ -475,7 +379,8 @@ impl Session {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let json = serde_json::to_string_pretty(self).map_err(std::io::Error::other)?;
+        let shared: play_session::desktop::Session = self.into();
+        let json = serde_json::to_string_pretty(&shared).map_err(std::io::Error::other)?;
         return replace_file(path, json.as_bytes());
     }
 }

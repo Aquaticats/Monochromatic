@@ -9,6 +9,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `import android.content.Context` brings the context type the store takes.
 // Why:      `SessionStore` resolves its preference file from a context.
@@ -104,7 +105,7 @@ class SessionStoreDisplayPathTest {
         try {
             SessionStore.save(
                 context,
-                Session(
+                playSession(
                     selected = "content://invented/beta/3",
                     selectedDisplay = "Beta/Three.mp3",
                     positionSecs = 5.461,

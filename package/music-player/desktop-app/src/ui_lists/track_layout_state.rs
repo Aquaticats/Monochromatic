@@ -15,23 +15,25 @@ use slint::ComponentHandle;
 /// Imports the single-threaded cell that holds the published layout.
 use std::cell::RefCell;
 
+/// Imports the fold's text insets and lying band.
+use super::track_layout_fold::{
+    FoldLayout,
+    row_text_bounds,
+};
 /// Imports the width measurement,
 /// line comparison and cut-flag helpers.
 use super::track_line_measurer::{
     DEFAULT_ROW_LINE_FACTORS,
     RowLineFactors,
     TrackLineMeasurer,
-    measure_playing_title_width,
     measure_row_widths,
 };
 /// Imports the width types and line comparison.
 use super::track_lines::{
     LineStyle,
     RowTextWidths,
-    current_row_position,
     estimate_row_widths,
     row_lines_from_widths,
-    text_width_for_pane,
 };
 /// Imports the window whose layout global the callbacks are installed on.
 use crate::AppWindow;
@@ -72,24 +74,6 @@ pub(crate) const REFINEMENT_FIRST_DELAY_MS: u64 = 80;
 pub(crate) const REFINEMENT_NEXT_DELAY_MS: u64 = 8;
 
 /// What:
-/// `BoldTitleWidth` is the width of the playing row's bold title and which row it belongs to.
-/// Why:
-/// Inter's bold title is wider than the regular one (D218),
-/// so the playing row needs one extra number until the desktop has Roboto Flex's grade.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type BoldTitleWidth = { row: number; width: number };
-/// ```
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct BoldTitleWidth {
-    /// Position of the playing row in the shown rows.
-    pub(crate) row: usize,
-    /// One-line width of that row's title at weight 700.
-    pub(crate) width: f32,
-}
-
-/// What:
 /// `Published` holds the geometry of the whole track list that the window's callbacks answer from.
 /// Why:
 /// the pane builds only the rows on screen and asks for the row at a scroll offset,
@@ -104,6 +88,8 @@ pub(crate) struct Published {
     pub(crate) heights: Vec<f32>,
     /// The pane width in logical pixels the geometry was measured at.
     pub(crate) pane_width: f32,
+    /// The fold's text insets and lying band the geometry was computed with.
+    pub(crate) fold_layout: FoldLayout,
     /// The text sizes the stored widths were measured at,
     /// or None before any measurement.
     pub(crate) style: Option<LineStyle>,
@@ -121,9 +107,6 @@ pub(crate) struct Published {
     pub(crate) refinement_epoch: u64,
     /// Whether a refinement timer is already scheduled for this epoch.
     pub(crate) refinement_timer_running: bool,
-    /// The playing row's bold title width,
-    /// or None when no row plays.
-    pub(crate) bold_title: Option<BoldTitleWidth>,
 }
 
 /// What:
@@ -147,6 +130,7 @@ thread_local! {
         tops: Vec::new(),
         heights: Vec::new(),
         pane_width: 0.0,
+        fold_layout: FoldLayout::default(),
         style: None,
         factors: DEFAULT_ROW_LINE_FACTORS,
         widths: Vec::new(),
@@ -154,7 +138,6 @@ thread_local! {
         refinement: None,
         refinement_epoch: 0,
         refinement_timer_running: false,
-        bold_title: None,
     })));
 }
 
@@ -243,23 +226,45 @@ pub(crate) fn recompute_geometry(
     rows: &[ListRow],
     metrics: &TrackTextMetrics,
 ) {
-    let text_width: f32 = text_width_for_pane(stored.pane_width);
+    let text_width: f32 = stored.fold_layout.text_width(stored.pane_width);
     stored.heights.clear();
     stored.tops.clear();
     stored.tops.reserve(rows.len() + 1);
     let mut top: f32 = 0.0;
     stored.tops.push(top);
+    // What:
+    // `texts` holds each row's text top and bottom while a lying band needs the rows that touch it.
+    // Why:
+    // the hop measures glyphs,
+    // and moving rows without reshaping names keeps a fold that moves cheap on a long list.
+    // What:     `texts` holds one slot per row only while a lying band can need the row bounds.
+    // Why:      `with_capacity` avoids growing the list while the rows are measured.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let texts: [number, number][] | null = band !== null ? new Array(rows.length) : null;
+    // ```
+    let mut texts: Option<Vec<(f32, f32)>> = None;
+    if stored.fold_layout.band.is_some() {
+        texts = Some(Vec::with_capacity(rows.len()));
+    }
     for (index, row) in rows.iter().enumerate() {
         let widths: RowTextWidths = stored.widths[index];
-        let bold_title: Option<f32> = match stored.bold_title {
-            Some(bold) if bold.row == index && row.current => Some(bold.width),
-            _ => None,
-        };
-        let lines: RowLines = row_lines_from_widths(row, widths, bold_title, text_width);
+        let lines: RowLines = row_lines_from_widths(row, widths, text_width);
         let height: f32 = row_height_with_lines(row, lines, metrics);
+        if let Some(bounds) = texts.as_mut() {
+            bounds.push(row_text_bounds(row, lines, metrics, height, top));
+        }
         top += height;
         stored.heights.push(height);
         stored.tops.push(top);
+    }
+    if let (Some(band), Some(bounds)) = (stored.fold_layout.band, texts)
+        && let Some((insert_before, height)) = music_player::fold::tabletop_row_hop(&bounds, band)
+    {
+        for row_top in stored.tops.iter_mut().skip(insert_before) {
+            *row_top += height;
+        }
     }
 }
 
@@ -285,7 +290,6 @@ pub(crate) fn update_widths(
             measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
         stored.factors = measurer.line_factors(metrics);
         stored.style = Some(style);
-        stored.bold_title = None;
         stored.refinement = None;
         stored.refinement_epoch = stored.refinement_epoch.wrapping_add(1);
     }
@@ -354,37 +358,6 @@ pub(crate) fn update_widths(
                 measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
             stored.widths[index] = measure_row_widths(measurer, row, metrics);
             stored.exact_widths[index] = true;
-        }
-    }
-    let current_position: Option<usize> = current_row_position(rows);
-    match current_position {
-        Some(index) => {
-            let row: &ListRow = &rows[index];
-            let previous_row: Option<&ListRow> = match previous_rows {
-                Some(previous) => previous.get(index),
-                None => None,
-            };
-            let title_changed: bool = match previous_row {
-                Some(old_row) => old_row.kind != row.kind || old_row.title != row.title,
-                None => false,
-            };
-            let reusable: bool = stored.style == Some(style)
-                && !style_changed
-                && !length_changed
-                && !title_changed
-                && matches!(stored.bold_title, Some(bold) if bold.row == index);
-            if !reusable {
-                let measurer: &mut TrackLineMeasurer =
-                    measurer_slot.get_or_insert_with(TrackLineMeasurer::new);
-                let width: f32 = measure_playing_title_width(measurer, row.title.as_str(), metrics);
-                stored.bold_title = Some(BoldTitleWidth {
-                    row: index,
-                    width,
-                });
-            }
-        }
-        None => {
-            stored.bold_title = None;
         }
     }
     if defer {

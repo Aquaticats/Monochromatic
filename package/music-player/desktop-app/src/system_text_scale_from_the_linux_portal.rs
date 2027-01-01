@@ -225,7 +225,7 @@ fn factor_from_kde_general_font(value: &OwnedVariant) -> f64 {
     // What:     `&str::try_from(value)` borrows the font string out of the D-Bus variant,
     //           or returns an error when the value is another type.
     // Why:      The portal answers the font as a string like
-    //           `Inter Variable,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0`.
+    //           `Roboto Flex,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0`.
     //
     // In TS you'd write (pseudocode):
     // ```ts

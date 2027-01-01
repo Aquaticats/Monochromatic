@@ -274,6 +274,12 @@ pub struct ScreenState {
     /// Rows of the track list as the last projection showed them,
     /// for the list keys.
     pub shown_rows: Vec<ListRow>,
+    /// List position and track ordinal of each track row on the shown page,
+    /// keyed by its library index.
+    /// Why:
+    /// a song change,
+    /// the ring and the state line find one row without walking the shown rows.
+    pub shown_row_of_index: std::collections::HashMap<i32, (usize, usize)>,
     /// Name rows of the folder picker as it was last built,
     /// for the list keys.
     pub shown_names: Arc<crate::ui_picker::PickerData>,
@@ -366,6 +372,38 @@ impl ScreenState {
     pub fn details_measure(&self) -> Option<music_player::track_measure::TrackMeasure> {
         let path = self.details_target.as_deref()?;
         return self.measures.get(path);
+    }
+
+    /// What:
+    /// `shown_track_position` finds the list position of the track row with library index `library_index`
+    /// on the shown page.
+    /// Why:
+    /// the ring and the state line ask for one row without walking the shown rows;
+    /// a state built without the index falls back to the walk.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function shownTrackPosition(state: ScreenState, libraryIndex: number | null): number | null {
+    ///   if (libraryIndex === null) return null;
+    ///   const entry = state.shownRowOfIndex.get(libraryIndex);
+    ///   if (entry) return entry.position;
+    ///   return state.shownRows.findIndex((row) => row.kind === 0 && row.index === libraryIndex);
+    /// }
+    /// ```
+    pub fn shown_track_position(
+        &self,
+        library_index: Option<i32>,
+    ) -> Option<usize> {
+        let wanted: i32 = library_index?;
+        if let Some((position, _ordinal)) = self.shown_row_of_index.get(&wanted) {
+            return Some(*position);
+        }
+        for (position, row) in self.shown_rows.iter().enumerate() {
+            if row.kind == 0 && row.index == wanted {
+                return Some(position);
+            }
+        }
+        return None;
     }
 }
 

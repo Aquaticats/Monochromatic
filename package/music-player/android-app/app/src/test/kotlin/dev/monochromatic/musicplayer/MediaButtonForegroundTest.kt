@@ -11,6 +11,7 @@
 // // Module identity comes from the file path.
 // ```
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 // What:     `import android.app.Notification` is a notification as Android holds it.
 // Why:      the cases compare which one the service entered the foreground with.
@@ -349,7 +350,7 @@ class MediaButtonForegroundTest {
         /** Saved-session answer whose store holds nothing, so the request resumes nothing. */
         val resume: SavedSessionResume = SavedSessionResume(
             controller = PlayerController(ReportingAudioEngine()),
-            source = FixedSessionSource(savedSession = { Session() }),
+            source = FixedSessionSource(savedSession = { playSession() }),
             onNothingResumed = {
                 if (promoted) {
                     promoted = false

@@ -52,7 +52,7 @@ const WIDTHS: [usize; 2] = [NARROW_WIDTH, WIDE_WIDTH];
 /// What:
 /// `japanese_library` loads the window with invented Japanese folder and track names.
 /// Why:
-/// the Japanese fallback font has a taller line than Inter,
+/// the Japanese fallback font has a taller line than Roboto Flex,
 /// and a box sized only for Inter cuts it.
 fn japanese_library(app: &crate::AppWindow) {
     use music_player::command::Update;

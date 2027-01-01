@@ -1,0 +1,18 @@
+// The side padding shared by the Settings pages: a 16 px page margin, and an upright fold's clearance from the page's
+// start edge (E2). The rows inside keep their own 16 px inner start padding, so the outer padding gives way to the fold
+// clearance once that is the larger of the two.
+import { Theme } from "theme.slint";
+
+// A vertical page body whose content keeps the page's side margins and the fold clearance.
+export component PageBodyPadding inherits VerticalLayout {
+    // Distance the page texts keep from the page's start edge when an upright fold crosses here (E2).
+    in property <length> start-inset: 0px;
+    // Side margin of a page at no fold, and the end margin at every fold.
+    in property <length> side-margin: 16px;
+    // Start padding a row keeps inside its own box, which counts toward the fold clearance.
+    in property <length> inner-start-padding: 16px;
+
+    padding-left: max(root.side-margin, root.start-inset - root.inner-start-padding);
+    padding-right: root.side-margin;
+    @children
+}
