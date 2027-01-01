@@ -27,10 +27,11 @@ use music_player::fold::FoldAnswer;
 
 /// The three widths at which the messages are measured.
 const WIDTHS: [f32; 3] = [443.0, 850.0, 1100.0];
-/// The two system text sizes.
-const SCALES: [f32; 2] = [1.0, 2.0];
-/// The three system text sizes at which a message line's room and a row's wrap are checked.
-const TEXT_SCALES: [f32; 3] = [1.0, 1.5, 2.0];
+/// The three system text sizes at which message room,
+/// wrapping,
+/// folds,
+/// buttons and speech are checked.
+const SCALES: [f32; 3] = [1.0, 1.5, 2.0];
 /// The smallest side a hit area may have.
 const TARGET_SIZE: f32 = 48.0;
 /// An invented folder name long enough to wrap at every width and text size.
@@ -360,7 +361,7 @@ fn body_line_at(scale: f32) -> f32 {
 #[test]
 fn a_message_keeps_room_above_and_below_its_lines_from_one_to_five() {
     for width in WIDTHS {
-        for scale in TEXT_SCALES {
+        for scale in SCALES {
             for lines in 1..=5 {
                 // A made-up boundary input with one line per word group, so the line count is exact at every width.
                 let message: String = (1..=lines)
@@ -397,7 +398,7 @@ fn a_message_keeps_room_above_and_below_its_lines_from_one_to_five() {
 #[test]
 fn the_folder_line_keeps_its_text_wide_before_the_button_moves_below_it() {
     for width in WIDTHS {
-        for scale in TEXT_SCALES {
+        for scale in SCALES {
             let app = folder_line_app(width, 900.0, scale, None, FOLDER_LINE);
             let text = box_of(&only(&app, "FolderWriteNoticeSettingsLine::line-text"));
             let learn = box_of(&only(
@@ -450,7 +451,7 @@ fn the_folder_line_keeps_its_text_wide_before_the_button_moves_below_it() {
 #[test]
 fn the_feedback_controls_move_below_a_message_text_that_would_be_squeezed() {
     for width in WIDTHS {
-        for scale in TEXT_SCALES {
+        for scale in SCALES {
             let app = player_with_undo_message(width, 900.0, scale);
             let text = box_of(&only(&app, "FeedbackOverlay::message-text"));
             let action = box_of(&only(&app, "FeedbackOverlay::action-target"));
