@@ -52,6 +52,17 @@ async function gcloud(args: readonly string[],): Promise<void> {
  */
 async function signIn(): Promise<void> {
   /**
+   The names in the owner's Google account, which the public log of the job has no need to show.
+   */
+  const names = [
+    requiredEnvironment('GOOGLE_SIGN_IN_PROVIDER',),
+    requiredEnvironment('GOOGLE_SIGN_IN_PROVIDER',).split('/',)[1] ?? '',
+    requiredEnvironment('GOOGLE_SIGN_IN_ACCOUNT',),
+    requiredEnvironment('GOOGLE_PROJECT',),
+  ].filter(Boolean,);
+  for (const name of names)
+    say(`::add-mask::${name}`,);
+  /**
    The file `gcloud` reads now and whenever its access runs out.
    */
   const path = join(
