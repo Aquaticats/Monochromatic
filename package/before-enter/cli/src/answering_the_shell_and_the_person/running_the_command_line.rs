@@ -98,7 +98,10 @@ use crate::answering_the_shell_and_the_person::desktop_notification::POST_NOTIFI
 /// ```ts
 /// import { hookText } from './hook_text_for_each_shell.ts';
 /// ```
-use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_text;
+use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::{
+    hook_text,
+    hook_text_without_a_prompt,
+};
 
 /// What:
 /// The start line of the shells and the offer when no shell has it.
@@ -210,6 +213,14 @@ enum Task {
         /// Take every line out of every start file.
         #[arg(long, conflicts_with_all = ["shell", "every_shell"])]
         no_shell: bool,
+        /// Print the hook for a shell that is started for one command.
+        #[arg(
+            long,
+            requires = "shell",
+            help = "Print the hook for commands that run without a prompt, such as bash -c",
+            long_help = None
+        )]
+        without_a_prompt: bool,
     },
     /// Check a line and answer in the layout a hook reads.
     #[command(
@@ -277,6 +288,11 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
         say(&format!("before-enter: {problem}"));
     }
     let answer: Result<String, String> = match task {
+        Task::Init {
+            shell: Some(shell),
+            without_a_prompt: true,
+            ..
+        } => hook_text_without_a_prompt(shell),
         Task::Init {
             shell: Some(shell),
             ..

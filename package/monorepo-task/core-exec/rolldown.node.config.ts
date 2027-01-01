@@ -4,12 +4,12 @@ import {
 } from '@monochromatic-dev/config-rolldown/.node.ts';
 
 /**
- Node-side rolldown build for `dev-script-task-util`.
+ Node-side rolldown build for `monorepo-task-core-exec`.
  
- Sixteen entries: four internal testing seams plus one per declared `bin`
- (task-command, task-append, task-depends, task-oxlint, task-pnpm,
- task-tsrs, task-playwright-image, task-chromapm, task-daily-update,
- task-daily-update-status, task-daily-update-timer-install, task-take-plugin-bundles). The second seam
+ Its entries are one per declared `bin` (task-oxlint, task-tsrs,
+ task-playwright-image, task-chromapm, task-daily-update,
+ task-daily-update-status, task-daily-update-timer-install, task-take-plugin-bundles),
+ the internal testing seams and the other programs the tasks run. The second seam
  carries the build that runs before a package's check, because the first is at
  the file's line limit, the third carries the music-player release programs'
  platform table and selection rule, and the fourth carries the toolchain
@@ -34,11 +34,7 @@ import {
  */
 const config: NodeFlavorConfig = nodeConfig({
   input: [
-    './src/command.ts',
-    './src/append.ts',
-    './src/depends.ts',
     './src/oxlint-wrapper.ts',
-    './src/pnpm-filter.ts',
     './src/tsrs-filter.ts',
     './src/playwright-image.ts',
     './src/chromapm.ts',

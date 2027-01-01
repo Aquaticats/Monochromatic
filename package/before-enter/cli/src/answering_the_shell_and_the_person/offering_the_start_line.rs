@@ -50,6 +50,21 @@ use monochromatic_putting_a_hook_into_every_shell::{
 };
 
 /// What:
+/// Switches the check on and off for commands that run without a prompt.
+/// Why:
+/// Whoever wants every shell checked means those commands too,
+/// and whoever wants none wants nothing left behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { checkCommandsWithoutAPrompt, stopCheckingCommandsWithoutAPrompt } from './checking_commands_without_a_prompt.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::checking_commands_without_a_prompt::{
+    check_commands_without_a_prompt,
+    stop_checking_commands_without_a_prompt,
+};
+
+/// What:
 /// The comment above the line in every start file.
 /// Why:
 /// Whoever finds it later learns what it does and which command changes it.
@@ -155,7 +170,11 @@ pub fn offer_to_every_shell() -> Result<i32, String> {
 /// ```
 pub fn every_shell() -> Result<i32, String> {
     let home: PathBuf = home()?;
-    return package::every_shell(&tool(), &home, &variable);
+    let code: i32 = package::every_shell(&tool(), &home, &variable)?;
+    for line in check_commands_without_a_prompt()? {
+        println!("{line}");
+    }
+    return Ok(code);
 }
 
 /// What:
@@ -169,6 +188,11 @@ pub fn every_shell() -> Result<i32, String> {
 /// ```
 pub fn no_shell() -> Result<i32, String> {
     let home: PathBuf = home()?;
+    // This line stands right above the other one,
+    // whose removal looks at what is above it.
+    for line in stop_checking_commands_without_a_prompt()? {
+        println!("{line}");
+    }
     return package::no_shell(&tool(), &home, &variable);
 }
 
