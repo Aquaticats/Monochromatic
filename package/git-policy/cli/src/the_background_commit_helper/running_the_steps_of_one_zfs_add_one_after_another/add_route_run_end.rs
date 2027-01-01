@@ -12,7 +12,7 @@
 //!  (`doc/planning/cli-git-zfs-add-binding-record-design.md`,
 //!  A12).
 //!  The origin snapshot's mount is needed by neither,
-//!  so an ordinary add starts its unmount as soon as the capture is read,
+//!  so an ordinary add starts its unmount right after the fill's last snapshot read,
 //!  and this end only waits for its answer;
 //!  the repair stays on the calling thread,
 //!  where the add's timing record reads its steps,
@@ -122,7 +122,7 @@ fn repair_on_the_calling_thread(state: RepairOnTheCallingThread<'_, '_>) -> Resu
 }
 
 /// Repair the new worktree and hand its trash over,
-/// waiting for the unmount the capture read started beside the fill,
+/// waiting for the unmount the fill started after its last snapshot read,
 /// or asking a fallback unmount beside the repair when none ran;
 /// neither the repair nor the hand-over fails the add.
 pub(super) fn finish_the_add<'scope>(

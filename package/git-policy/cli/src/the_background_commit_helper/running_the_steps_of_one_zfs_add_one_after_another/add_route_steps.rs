@@ -138,6 +138,8 @@ pub fn step_mount(
 /// Why:
 ///  The phase follows the exchange and its verification,
 ///  so a reader never sees a usable record before the worktree it names is whole.
+///  The snapshot stays among the places the fill compares,
+///  and the callback starts its unmount right after the fill's last read of it.
 pub fn step_fill(
     steps: &Steps<'_>,
     record: &mut BindingRecord,

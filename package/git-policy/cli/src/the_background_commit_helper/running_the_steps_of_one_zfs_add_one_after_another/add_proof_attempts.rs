@@ -11,12 +11,12 @@
 //!  and prove again before it finishes with Git's own checkout.
 //!  Only the proof's own refusal retries;
 //!  every other step refusal keeps its records and its answer.
-//!  A capture read from the origin snapshot starts that snapshot's unmount on a thread of its own
-//!  before the mount and fill,
+//!  The fill prepares the origin snapshot unmount and starts it on a thread of its own
+//!  right after its last read of the snapshot,
 //!  and a filled attempt leaves that thread for the finish to wait for;
 //!  an error,
 //!  retry or fallback joins it before its own answer.
-//!  An add whose capture already stood or was read from the live checkout starts no such thread
+//!  An add whose fill has no writer set-aside starts no such thread
 //!  and keeps the unmount it asks at the finish.
 //!  The person sees each retry and the fallback as they start through lines on standard error.
 //!
@@ -40,7 +40,10 @@ use super::add_proof_settle::{
     RetrySettleEnd,
     settle_this_attempt_for_a_retry,
 };
-use super::add_route_report::end_step_with;
+use super::add_route_report::{
+    end_step_with,
+    say_while_running,
+};
 use super::add_route_steps::{
     step_fill,
     step_mount,
@@ -78,7 +81,6 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::side_by_side_threads::in_thread_scope;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::Started;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::start_or_run_with;
-use std::io::Write as _;
 
 /// What:
 ///  How the attempt loop ended.
@@ -102,13 +104,6 @@ pub(crate) enum AttemptEnd {
     },
     /// The clone was settled and Git's own checkout made the worktree.
     FellBack(Vec<String>),
-}
-
-/// Write one line to standard error as the add enters a long settle,
-/// so a person waiting sees the retry or fallback while it runs.
-fn say_while_running(line: &str) {
-    let mut error: std::io::Stderr = std::io::stderr();
-    let _written: std::io::Result<()> = error.write_all(line.as_bytes());
 }
 
 /// What:
@@ -217,36 +212,36 @@ pub(crate) fn run_proof_attempts<'scope, 'env>(
         steps.stops.hold("proof").map_err(StepRefusal::refused)?;
         let filled = match record.phase {
             Phase::Mounted => {
-                let prepared = if origin_snapshot_mount_path(record.nonce.as_str()).is_dir() {
-                    Some(prepare_origin_snapshot_unmount(
-                        steps.route.source_root.as_path(),
-                        record,
-                    )?)
-                } else {
-                    None
-                };
-                let mut prepared_for_start = prepared;
-                let mut start_unmount = || {
-                    if let Some(request) = prepared_for_start.take() {
-                        *unmount_started = Some(start_or_run_with(
-                            scope,
-                            UnmountOnItsOwnThread {
-                                device: steps.device,
-                                prepared: request,
-                                stops: steps.stops,
-                            },
-                            ask_the_unmount_on_its_own_thread,
-                        ));
-                    }
-                };
+                let mut prepared_for_start = origin_snapshot_mount_path(record.nonce.as_str())
+                    .is_dir()
+                    .then(|| {
+                        prepare_origin_snapshot_unmount(steps.route.source_root.as_path(), record)
+                    })
+                    .transpose()?;
                 Some(end_step_with(
                     begin_step("zfsFill"),
-                    step_fill(steps, record, Some(&mut start_unmount)),
+                    step_fill(
+                        steps,
+                        record,
+                        Some(&mut || {
+                            if let Some(request) = prepared_for_start.take() {
+                                *unmount_started = Some(start_or_run_with(
+                                    scope,
+                                    UnmountOnItsOwnThread {
+                                        device: steps.device,
+                                        prepared: request,
+                                        stops: steps.stops,
+                                    },
+                                    ask_the_unmount_on_its_own_thread,
+                                ));
+                            }
+                        }),
+                    ),
                 ))
             }
             _filled => None,
         };
-        // What: a filled attempt leaves the unmount it already started for the finish to wait for,
+        // What: a filled attempt leaves the unmount the fill started for the finish to wait for,
         //  while every other end joins that thread or asks the unmount here before its own retry, fallback or refusal.
         // Why:  the person waits for the unmount receipt and the package repair at once, and both settle before the answer;
         //  a failed or unanswered unmount is named in one line and never refuses the add.
@@ -354,7 +349,7 @@ pub(crate) fn run_proof_attempts<'scope, 'env>(
 ///  One add's attempts,
 ///  their scope and the finish that waits inside it.
 /// Why:
-///  The scoped thread the capture read starts borrows the opened device for as long as the finish waits,
+///  The scoped thread the fill starts borrows the opened device for as long as the finish waits,
 ///  so the attempts and the finish run inside one scope.
 struct AttemptsAndFinish<'steps, 'route> {
     /// The add's facts.

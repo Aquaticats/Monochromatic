@@ -421,10 +421,7 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
 /// the exchange refused,
 /// or the result is not the worktree the record names.
 pub fn fill_the_clone(input: &FillInput<'_>) -> Result<Filled, String> {
-    return match fill_the_clone_telling_a_proof_refusal(input, None) {
-        Ok(filled) => Ok(filled),
-        Err(refusal) => Err(refusal.message),
-    };
+    return fill_the_clone_telling_a_proof_refusal(input, None).map_err(|refusal| refusal.message);
 }
 
 /// Controls stay out of the release executable.

@@ -1112,7 +1112,7 @@ fn an_add_waits_for_one_folder_of_a_try_and_not_for_the_whole_try() {
 /// const mount = attempts.indexOf('step_mount(');
 /// const start = attempts.indexOf('start_or_run_with(');
 /// expect(mount).toBeLessThan(start);
-/// expect(attempts).toContain('step_fill(steps,record,Some(&mutstart_unmount))');
+/// expect(attempts).toContain('step_fill(steps,record,Some(&mut||');
 /// ```
 #[test]
 fn the_fill_starts_the_unmount_on_its_own_thread_after_the_last_snapshot_read() {
@@ -1130,13 +1130,13 @@ fn the_fill_starts_the_unmount_on_its_own_thread_after_the_last_snapshot_read() 
     assert!(
         attempts.contains("ask_the_unmount_on_its_own_thread")
             && attempts.contains("prepare_origin_snapshot_unmount(")
-            && attempts.contains("step_fill(steps,record,Some(&mutstart_unmount))"),
+            && attempts.contains("step_fill(steps,record,Some(&mut||"),
         "the fill hands the unmount thread its callback"
     );
 }
 
 /// What:
-///  A filled attempt keeps the unmount it already started after the capture,
+///  A filled attempt keeps the unmount the fill started after its last snapshot read,
 ///  and an error or retry joins that thread before its own answer.
 /// Why:
 ///  The finish waits for that answer instead of sending a second request,

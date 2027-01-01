@@ -292,10 +292,10 @@ fn the_finish_says_the_line_after_the_repair_and_never_fails_the_add_for_it() {
 }
 
 /// What:
-///  The finish waits for the unmount thread the capture read started,
+///  The finish waits for the unmount thread the fill started,
 ///  and prepares and asks a fallback unmount beside the repair only when no such thread ran.
 /// Why:
-///  The ordinary add starts the unmount as soon as the capture is read,
+///  The ordinary add starts the unmount after the fill's last snapshot read,
 ///  so the finish only joins that thread
 ///  after its repair;
 ///  a resumed add or an add that could not start the unmount still asks it beside the repair.
@@ -311,7 +311,7 @@ fn the_finish_waits_for_the_unmount_started_beside_the_fill() {
     let code: String = the_code_of_a_file(include_str!("add_route_run_end.rs"));
     let started: usize = code
         .find("unmount_started.take()")
-        .expect("the finish takes the unmount thread the capture read started");
+        .expect("the finish takes the unmount thread the fill started");
     let joined: usize = code
         .find("push_the_unmount_answer(steps,started.join())")
         .expect("the finish waits for that thread's answer and records its line");
@@ -330,7 +330,7 @@ fn the_finish_waits_for_the_unmount_started_beside_the_fill() {
     );
     assert!(
         code.contains("ask_the_unmount_on_its_own_thread"),
-        "the thread asks the helper for the unmount the capture read prepared"
+        "the thread asks the helper for the unmount the fill prepared"
     );
 }
 
@@ -339,7 +339,7 @@ fn the_finish_waits_for_the_unmount_started_beside_the_fill() {
 ///  asks it beside the repair,
 ///  and records the line before the filled phase.
 /// Why:
-///  An add that did not start the unmount as soon as its capture was read still runs it beside the repair,
+///  An add whose fill did not start the unmount still runs it beside the repair,
 ///  and a request the proofs refuse ends the add before any repair writes into the worktree.
 ///
 /// In TS you'd write (pseudocode):

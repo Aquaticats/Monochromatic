@@ -73,6 +73,13 @@ pub(super) fn end_step_with<T>(
     return result;
 }
 
+/// Write one line to standard error as the add enters a long settle,
+/// so a person waiting sees the retry or fallback while it runs.
+pub(super) fn say_while_running(line: &str) {
+    let mut error: std::io::Stderr = std::io::stderr();
+    let _written: std::io::Result<()> = error.write_all(line.as_bytes());
+}
+
 /// What:
 /// Run the candidate once and preserve its three possible answers.
 /// Why:
