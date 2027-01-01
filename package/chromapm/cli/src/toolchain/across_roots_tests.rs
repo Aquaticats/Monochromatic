@@ -1424,10 +1424,13 @@ fn a_release_archive_tools_older_copy_in_the_other_root_goes_with_its_downloads_
 fn the_hint_names_the_tool_as_one_shell_word_and_names_no_mise_task() {
     // What: each pair is an id and the one word a shell reads back as it.
     // Why: an apostrophe beside a semicolon takes the double-quoted form;
-    //  and a line break takes the printable `printf` run that keeps the sentence on one line.
+    //  and a line break takes one printable `printf` run of the whole word so no shell drops it.
     let cases: [(&str, &str); 2] = [
         ("odd id;'x", "\"odd id;'x\""),
-        ("a$b`c\nd", "'a$b`c'\"$(printf '\\012')\"'d'"),
+        (
+            "a$b`c\nd",
+            "\"$(printf '\\141\\044\\142\\140\\143\\012\\144')\"",
+        ),
     ];
     for (odd, quoted) in cases {
         let repository: String = older_lock_message_for(
