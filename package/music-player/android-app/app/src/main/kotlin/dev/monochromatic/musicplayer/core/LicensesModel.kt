@@ -20,9 +20,10 @@ const val LICENSES_LOADING_TEXT: String = "Loading licenses"
 const val LICENSES_FAILED_TEXT: String =
     "The license notices could not be read from this app. Every release also lists them in a file next to the app."
 
-// What:     `fun licenseNoticeLines(notices: String): List<String>` cuts the notice file at its newlines.
-// Why:      The shared page lists one source line per entry, so its blank lines become paragraph gaps and its final
-//           newline adds no empty row; this keeps the same lines the desktop page lists.
+/**
+ * Cuts the notice file at its newlines, as the shared page lists one source line per entry; its blank lines become
+ * paragraph gaps and its final newline adds no empty row.
+ */
 fun licenseNoticeLines(notices: String): List<String> {
     /** The notice text without the one final line break, as the desktop's line model drops it. */
     val text: String = notices.removeSuffix("\n")

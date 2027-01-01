@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import dev.monochromatic.musicplayer.licensesRoute
 import dev.monochromatic.musicplayer.core.LICENSES_FAILED_TEXT
+import dev.monochromatic.musicplayer.core.licenseNoticeLines
 import dev.monochromatic.musicplayer.playerTheme
 import java.io.File
 import java.io.IOException
@@ -37,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowLog
 
 /** Environment variable naming the folder that receives the pictures and timings. */
 private const val SHOTS_FOLDER_VARIABLE: String = "MUSIC_PLAYER_LICENSES_SHOTS"
@@ -241,6 +243,9 @@ class LicensesNewPageCaptureTest {
                 }
             }
         }
+        val splitStarted = System.nanoTime()
+        val splitLines = licenseNoticeLines(BIG_NOTICES)
+        val splitMs = (System.nanoTime() - splitStarted) / 1_000_000
         val times = mutableListOf<Long>()
         repeat(3) {
             composeTestRule.runOnIdle { mounted = false }
@@ -256,7 +261,11 @@ class LicensesNewPageCaptureTest {
             times.add((System.nanoTime() - started) / 1_000_000)
         }
         shotsFolder()?.let { folder ->
-            File(folder, "new-open-timing.txt").writeText("new page open ms with ${BIG_NOTICES.length} chars: $times\n")
+            val logs = ShadowLog.getLogs().filter { log -> log.tag == "LicensesPage" }
+                .joinToString(separator = "\n") { log -> "${log.msg}" }
+            File(folder, "new-open-timing.txt").writeText(
+                "new page open ms with ${BIG_NOTICES.length} chars: $times\nsplit ${splitLines.size} lines in $splitMs ms\n$logs\n",
+            )
         }
     }
 }
