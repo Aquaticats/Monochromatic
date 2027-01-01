@@ -481,9 +481,13 @@ fn only_an_exact_record_outside_the_indexes_clock_tick_can_settle_the_second() {
 /// const slot = anLfsSlot('name', attributes, indexed, working);
 /// ```
 struct LfsSlot {
+    /// The fixture folder removed when the control ends.
     root: PathBuf,
+    /// The repository's common Git directory.
     common: PathBuf,
+    /// The linked worktree holding the filtered file.
     worktree: PathBuf,
+    /// The registration directory Git made for the worktree.
     registration: PathBuf,
 }
 
@@ -556,7 +560,10 @@ fn an_lfs_slot(
     );
     std::fs::write(repository.join(".gitattributes"), attributes).expect("attributes");
     std::fs::write(repository.join("picture.png"), indexed).expect("the indexed file");
-    git(repository.as_path(), &["add", ".gitattributes", "picture.png"]);
+    git(
+        repository.as_path(),
+        &["add", ".gitattributes", "picture.png"],
+    );
     git(
         repository.as_path(),
         &["commit", "--quiet", "--message=one"],

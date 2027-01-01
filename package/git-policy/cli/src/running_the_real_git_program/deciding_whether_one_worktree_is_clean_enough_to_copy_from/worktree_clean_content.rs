@@ -33,6 +33,14 @@ use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::
     read_link_at,
 };
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::to_hex;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::reading_no_further_than_a_short_object::ShortObject;
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+use crate::uploading_large_files::reading_what_a_push_would_upload::is_a_blob_a_large_file_pointer::{
+    BLOB_SIZE_CUTOFF,
+    PlainPointer,
+    plain_pointer,
+};
 use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::{
     sha1,
     sha256,
@@ -63,6 +71,8 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// `Digest` gives a hasher its `update` and `finalize` methods.
+use sha2::Digest as _;
 
 /// The largest file read into memory to be hashed;
 /// a larger one is refused with that reason.
@@ -110,6 +120,58 @@ pub fn read_at_most(
     } else {
         Some(data)
     });
+}
+
+/// What:
+///  The SHA-256 digest of `size` bytes of the open file,
+/// or nothing when the file ends at another length.
+/// Why:
+///  A large file is hashed in pieces and never held whole in memory,
+/// and a file that grows under the read cannot make the read run past `size`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sha256OfOpenFile(file: File, size: number): Buffer | undefined;
+/// ```
+fn sha256_of_open_file(
+    file: &std::fs::File,
+    size: u64,
+) -> std::io::Result<Option<[u8; 32]>> {
+    // What: `Sha256::new()` is an empty streaming hasher.
+    // Why:  the file's bytes are hashed in pieces instead of all at once.
+    let mut hasher: sha2::Sha256 = sha2::Sha256::new();
+    // What: `.take(size + 1)` bounds the reader to one byte past the expected size.
+    // Why:  a file that grew cannot make the read unbounded.
+    let mut bounded: std::io::Take<&std::fs::File> = file.take(size.saturating_add(1));
+    // What: `[0; 64 * 1024]` is a fixed buffer of 64 KiB.
+    // Why:  the pieces are small enough to stay off the heap.
+    let mut buffer: [u8; 64 * 1024] = [0; 64 * 1024];
+    let mut total: u64 = 0;
+    loop {
+        let read: usize = match bounded.read(&mut buffer) {
+            Ok(read) => read,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(error) => return Err(error),
+        };
+        if read == 0 {
+            break;
+        }
+        // What: `.saturating_add` adds without wrapping.
+        // Why:  a huge length cannot turn the count negative.
+        total = total.saturating_add(read as u64);
+        if total > size {
+            // What: `Ok(None)` says the file did not hold exactly `size` bytes.
+            // Why:  the caller treats that as no digest.
+            return Ok(None);
+        }
+        hasher.update(&buffer[..read]);
+    }
+    if total != size {
+        return Ok(None);
+    }
+    // What: `.finalize().into()` finishes the hash and converts it to 32 bytes.
+    // Why:  the caller compares those bytes' hexadecimal spelling.
+    return Ok(Some(hasher.finalize().into()));
 }
 
 /// Whether two metadata describe one unchanged file:
@@ -224,6 +286,9 @@ pub struct ContentJudge<'a> {
     /// when it bounds what it reads (`CONTENT_LIMIT` shared with the landing),
     /// so the attributes read here are part of that bound.
     pub(crate) budget: Option<&'a std::cell::Cell<u64>>,
+    /// The object database,
+    /// opened when a large file's pointer blob is first read.
+    database: Option<ObjectDatabase>,
     /// The read an attributes file is taken with,
     /// or nothing for the operating system's own;
     /// a control sets one that hands over the bytes of a file that grew under the read.
@@ -272,6 +337,7 @@ impl<'a> ContentJudge<'a> {
             fixed: None,
             directories: HashMap::new(),
             budget: None,
+            database: None,
             attribute_read: None,
         };
     }
@@ -321,12 +387,18 @@ impl<'a> ContentJudge<'a> {
         parents: &[OsString],
     ) -> Result<(), String> {
         let shown: String = String::from_utf8_lossy(path).into_owned();
-        return match self.converting_attribute(path, parents)? {
-            None => Ok(()),
-            Some((token, label)) if token == "a quoted line" => Err(format!(
+        // What: the converting attributes that may apply to this path.
+        // Why:  any one of them may change the bytes Git stores.
+        let found: Vec<(String, String)> = self.converting_attributes(path, parents)?;
+        if found.is_empty() {
+            return Ok(());
+        }
+        let (token, label): &(String, String) = &found[0];
+        return match token.as_str() {
+            "a quoted line" => Err(format!(
                 "{shown} cannot be proven unconverted: {label} has a quoted line, whose pattern and attributes are not modelled"
             )),
-            Some((token, label)) => Err(format!(
+            _ => Err(format!(
                 "{shown} cannot be proven unconverted: the attribute {token} from {label} may change its bytes on the way into the index"
             )),
         };
@@ -384,6 +456,53 @@ impl<'a> ContentJudge<'a> {
             }
             return Ok(target.into_os_string().into_vec());
         }
+        return Self::stable_regular(
+            place,
+            entry,
+            index_seconds,
+            shown,
+            seams,
+            |file: &std::fs::File, held: &std::fs::Metadata| {
+                if held.len() > CONTENT_LIMIT {
+                    return Err(too_large_to_compare(shown));
+                }
+                let Some(data) =
+                    subject_failure(read_at_most(file, CONTENT_LIMIT), &shown, "cannot be read")?
+                else {
+                    return Err(too_large_to_compare(shown));
+                };
+                return Ok(data);
+            },
+        );
+    }
+
+    /// What:
+    ///  Runs `read` on the file at `place` after judging the entry's stat data and its open handle,
+    /// and checks the file's state again after the read.
+    /// Why:
+    ///   Both the whole-file comparison and the large-file comparison need the same proof
+    /// that the bytes read belong to the one file the entry describes.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function stableRegular<T>(place, entry, indexSeconds, read: (file, metadata) => T): T;
+    /// ```
+    fn stable_regular<T>(
+        place: &Place<'_>,
+        entry: &StatEntry,
+        index_seconds: u32,
+        shown: &str,
+        seams: &mut ReadSeams<'_>,
+        read: impl FnOnce(&std::fs::File, &std::fs::Metadata) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let named: std::fs::Metadata = subject_failure(
+            entry_metadata_at(place.directory, place.name),
+            &shown,
+            "cannot be examined",
+        )?;
+        if let StatVerdict::Differs(refusal) = metadata_verdict(entry, &named, index_seconds) {
+            return Err(refusal.reason);
+        }
         (seams.before_open)();
         let file: std::fs::File = subject_failure(
             open_file_at(place.directory, place.name),
@@ -398,15 +517,8 @@ impl<'a> ContentJudge<'a> {
         if let StatVerdict::Differs(refusal) = metadata_verdict(entry, &held, index_seconds) {
             return Err(refusal.reason);
         }
-        if held.len() > CONTENT_LIMIT {
-            return Err(too_large_to_compare(shown));
-        }
         (seams.before_read)();
-        let Some(data) =
-            subject_failure(read_at_most(&file, CONTENT_LIMIT), &shown, "cannot be read")?
-        else {
-            return Err(too_large_to_compare(shown));
-        };
+        let value: T = read(&file, &held)?;
         (seams.after_read)();
         let Ok(after) = file.metadata() else {
             return Err(changed_while_examined(shown));
@@ -417,7 +529,100 @@ impl<'a> ContentJudge<'a> {
         if !same_state(&held, &after) || !same_state(&held, &by_name) {
             return Err(changed_while_examined(shown));
         }
-        return Ok(data);
+        return Ok(value);
+    }
+
+    /// What:
+    ///  Whether the file at `place` equals the content its index's large-file pointer names,
+    /// refusing when the index blob is no plain pointer or the bytes differ.
+    /// Why:
+    ///  A `filter=lfs` file on disk holds the content the pointer blob names,
+    /// so its size and SHA-256 prove it without running any filter.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function agreesWithPointer(place, entry, id, indexSeconds, shown, label, seams): void;
+    /// ```
+    fn agrees_with_pointer(
+        &mut self,
+        place: &Place<'_>,
+        entry: &StatEntry,
+        id: &[u8],
+        index_seconds: u32,
+        shown: &str,
+        label: &str,
+        seams: &mut ReadSeams<'_>,
+    ) -> Result<(), CleanRefusal> {
+        if self.database.is_none() {
+            self.database =
+                ObjectDatabase::open_of_the_repository_alone(self.common_dir, None, self.format);
+        }
+        // What: the pointer and the blob bytes that hold it, when the index blob is a plain pointer.
+        // Why:  both the named size and digest and the pointer's own bytes settle an unchanged file.
+        let pointer: Option<(PlainPointer, Vec<u8>)> = match self.database.as_ref() {
+            None => None,
+            Some(database) => match database.read_no_longer_than(id, BLOB_SIZE_CUTOFF - 1) {
+                Some(ShortObject::Whole(object)) => match plain_pointer(object.bytes.as_slice()) {
+                    Some(pointer) => Some((pointer, object.bytes)),
+                    None => None,
+                },
+                _ => None,
+            },
+        };
+        let Some((pointer, blob)) = pointer else {
+            return Err(content_unproven(format!(
+                "{shown} cannot be compared by content: the attribute filter=lfs from {label} may change its bytes on the way into the index"
+            )));
+        };
+        // What: whether the file holds the content or the pointer text the index blob names.
+        // Why:  a file still holding the pointer text is the untouched checkout Git wrote.
+        let unchanged: bool = Self::stable_regular(
+            place,
+            entry,
+            index_seconds,
+            shown,
+            seams,
+            |file: &std::fs::File, held: &std::fs::Metadata| {
+                if held.len() == blob.len() as u64 {
+                    let Some(bytes) = subject_failure(
+                        read_at_most(file, blob.len() as u64),
+                        &shown,
+                        "cannot be read",
+                    )?
+                    else {
+                        return Ok(false);
+                    };
+                    if bytes == blob {
+                        return Ok(true);
+                    }
+                    if held.len() == pointer.size
+                        && to_hex(sha256(bytes.as_slice()).as_slice()) == pointer.oid
+                    {
+                        return Ok(true);
+                    }
+                    return Ok(false);
+                }
+                if held.len() != pointer.size {
+                    return Ok(false);
+                }
+                let Some(digest) = subject_failure(
+                    sha256_of_open_file(file, pointer.size),
+                    &shown,
+                    "cannot be read",
+                )?
+                else {
+                    return Ok(false);
+                };
+                return Ok(to_hex(digest.as_slice()) == pointer.oid);
+            },
+        )
+        .map_err(content_unproven)?;
+        if !unchanged {
+            return Err(file_changed(format!(
+                "{shown} differs from the committed content (its recorded size and times could not vouch for it, so its content was compared)"
+            )));
+        }
+        return Ok(());
     }
 
     /// What:
@@ -465,10 +670,25 @@ impl<'a> ContentJudge<'a> {
         // A filter can make a clean file differ from the stored bytes. Keep uncertainty
         // distinct from a confirmed edit all the way to the removal message.
         let shown: String = String::from_utf8_lossy(entry.path.as_slice()).into_owned();
-        if let Some((token, label)) = self
-            .converting_attribute(entry.path.as_slice(), place.parents)
-            .map_err(content_unproven)?
-        {
+        // What: every converting attribute that may apply to this path.
+        // Why:  only `filter=lfs` has a proof that needs no filter to run.
+        let found: Vec<(String, String)> = self
+            .converting_attributes(entry.path.as_slice(), place.parents)
+            .map_err(content_unproven)?;
+        if !found.is_empty() {
+            if found.iter().all(|(token, _label)| token == "filter=lfs") {
+                let label: &str = found[0].1.as_str();
+                return self.agrees_with_pointer(
+                    place,
+                    entry,
+                    id,
+                    index_seconds,
+                    shown.as_str(),
+                    label,
+                    seams,
+                );
+            }
+            let (token, label): &(String, String) = &found[0];
             return Err(content_unproven(if token == "a quoted line" {
                 format!(
                     "{shown} cannot be compared by content: {label} has a quoted line, whose pattern and attributes are not modelled, so what it sets cannot be ruled out"

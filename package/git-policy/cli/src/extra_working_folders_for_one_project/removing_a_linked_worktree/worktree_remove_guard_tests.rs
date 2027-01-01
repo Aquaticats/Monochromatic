@@ -3392,13 +3392,9 @@ fn a_filtered_large_file_named_by_its_pointer_is_proven_and_handed_aside() {
                 "*.png filter=lfs diff=lfs merge=lfs -text\n",
             )
             .expect("attributes");
-            std::fs::write(repo.join("picture.png"), pointer.as_bytes())
-                .expect("the pointer blob");
+            std::fs::write(repo.join("picture.png"), pointer.as_bytes()).expect("the pointer blob");
             git(repo.as_path(), &["add", ".gitattributes", "picture.png"]);
-            git(
-                repo.as_path(),
-                &["commit", "--quiet", "--message=pointer"],
-            );
+            git(repo.as_path(), &["commit", "--quiet", "--message=pointer"]);
             let worktree: PathBuf = root.join("wt");
             git(
                 repo.as_path(),
@@ -3411,8 +3407,7 @@ fn a_filtered_large_file_named_by_its_pointer_is_proven_and_handed_aside() {
                     worktree.to_str().expect("a UTF-8 fixture path"),
                 ],
             );
-            let canonical: PathBuf =
-                std::fs::canonicalize(worktree.as_path()).expect("canonical");
+            let canonical: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
             std::fs::write(canonical.join("picture.png"), content)
                 .expect("the downloaded content writes");
             set_ahead_of_the_index(canonical.join("picture.png").as_path());
