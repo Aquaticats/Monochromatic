@@ -360,7 +360,7 @@ class SearchPageInTheAppWiringTest {
         controller.openLibrary(listOf(longTrack, otherFolderTrack))
         showHost()
         openSearch()
-        typeQuery("invented")
+        typeQuery("song title")
         val row = awaitResultRow(LONG_RESULT_NAME)
         assertTrue(
             "the result name takes a second line",
