@@ -72,15 +72,6 @@ import androidx.compose.ui.graphics.Brush
 // ```
 import androidx.compose.ui.graphics.SolidColor
 
-// What: `import androidx.compose.ui.semantics.clearAndSetSemantics` removes this element from the accessibility tree.
-// Why: Slint's `accessible-role: none` keeps the parent's merged label alone.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { clearAndSetSemantics } from '@compose/ui/semantics';
-// ```
-import androidx.compose.ui.semantics.clearAndSetSemantics
-
 // What: `import androidx.compose.ui.text.AnnotatedString` is Compose's text with styled spans.
 // Why: Slint's `styled-text` type and `@markdown` map onto an AnnotatedString.
 //
@@ -299,12 +290,8 @@ fun StyledText(state: StyledTextState) {
         HorizontalAlignment.Center -> TextAlign.Center
         HorizontalAlignment.Right -> TextAlign.Right
     }
-    // An explicit none clears the text's own semantics; otherwise authored semantics apply.
-    val semantics = if (state.accessibleRole.value == AccessibleRole.None) {
-        Modifier.clearAndSetSemantics { }
-    } else {
-        Modifier.slintSemantics(state)
-    }
+    // An explicit none clears the text's own semantics; authored labels replace its drawn characters once.
+    val semantics = Modifier.slintTextSemantics(state)
     // Use the authored default colour, or Material 3's on-surface colour when none is set.
     val color = (state.defaultColor.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Slint lays text out at the font's natural line height with fractional advances.

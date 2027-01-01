@@ -45,8 +45,15 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
     ("Items.kt", include_str!("../support/Items.kt")),
     // The Compose drawing of each item kind and the screen-reader mapping.
     ("Drawing.kt", include_str!("../support/Drawing.kt")),
+    // The screen-reader semantics mapping of every Slint accessibility property and action.
+    (
+        "Accessibility.kt",
+        include_str!("../support/Accessibility.kt"),
+    ),
     // The helper functions Slint's builtin math, string and color functions become.
     ("Functions.kt", include_str!("../support/Functions.kt")),
+    // The queue that runs changed callbacks later, with the value at the previous run.
+    ("Changes.kt", include_str!("../support/Changes.kt")),
     // The enum classes the support item properties use.
     ("Enums.kt", include_str!("../support/Enums.kt")),
     // The color channel reads Slint's `.red`, `.green`, `.blue` and `.alpha` become.

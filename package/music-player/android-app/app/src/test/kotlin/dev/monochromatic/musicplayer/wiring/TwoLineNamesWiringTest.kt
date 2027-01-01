@@ -291,7 +291,7 @@ class TwoLineNamesWiringTest {
         val layout: TextLayoutResult = layoutOfTitle(LONG_FOLDER)
         assertEquals("long folder name lines", 2, layout.lineCount)
         assertTrue("long folder name ends in an ellipsis", layout.isLineEllipsized(1))
-        /** Drawn bounds of the name's target, which both its visible and transparent texts size. */
+        /** Drawn bounds of the name's target, which its visible text sizes. */
         val target = composeTestRule.onNode(hasText(LONG_FOLDER)).getUnclippedBoundsInRoot()
         /** Height in dp of the two lines the visible text occupies. */
         val twoLineHeightDp: Float = layout.size.height / composeTestRule.density.density

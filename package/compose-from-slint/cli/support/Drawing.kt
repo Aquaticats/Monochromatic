@@ -167,49 +167,6 @@ import androidx.compose.ui.layout.onSizeChanged
 // ```
 import androidx.compose.ui.platform.LocalDensity
 
-// What: `import androidx.compose.ui.semantics.*` brings the accessibility properties a screen reader reads.
-// Why: role, name, description, state and the default action come from the `.slint` accessibility properties.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { Role, clearAndSetSemantics, contentDescription, onClick, role, semantics, stateDescription } from '@compose/ui/semantics';
-// ```
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.getTextLayoutResult
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-
-// What: `import androidx.compose.ui.semantics.text` sets the words a screen reader reads for a text node.
-// Why: text drawn from a measured layout still carries its full characters into the semantics tree.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { text } from '@compose/ui/semantics';
-// ```
-import androidx.compose.ui.semantics.text
-
-// What: `import androidx.compose.ui.text.AnnotatedString` is Compose's text with spans.
-// Why: the elided text reports its whole characters as an AnnotatedString to a screen reader.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { AnnotatedString } from '@compose/ui/text';
-// ```
-import androidx.compose.ui.text.AnnotatedString
-
-// What: `import androidx.compose.ui.text.TextLayoutResult` is a text's measured layout result.
-// Why: accessibility services query the layout of elided text through this result.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import type { TextLayoutResult } from '@compose/ui/text';
-// ```
-import androidx.compose.ui.text.TextLayoutResult
-
 // What: `import androidx.compose.ui.text.font.FontWeight` types the weight of drawn text.
 // Why: Slint's `font-weight` number becomes a Compose font weight.
 //
@@ -275,84 +232,6 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// What: `fun accessibleRoleOf(role)` maps a Slint accessible role to Compose's subset.
-// Why: Compose's Role enum has fewer values than Slint's; unlisted roles still read their name.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function accessibleRoleOf(role?: AccessibleRole): Role | undefined
-// ```
-fun accessibleRoleOf(role: AccessibleRole?): Role? = when (role) {
-    // A button.
-    AccessibleRole.Button -> Role.Button
-    // A checkbox.
-    AccessibleRole.Checkbox -> Role.Checkbox
-    // A switch.
-    AccessibleRole.Switch -> Role.Switch
-    // A radio button.
-    AccessibleRole.RadioButton -> Role.RadioButton
-    // A tab.
-    AccessibleRole.Tab -> Role.Tab
-    // A picture.
-    AccessibleRole.Image -> Role.Image
-    // Any other role maps to no Compose role; the label still reads.
-    else -> null
-}
-
-// What: `fun Modifier.slintSemantics(state, fallbackAction, spokenText)` attaches what a screen reader hears.
-// Why: role, name, description, value, checked state and the default action come from the `.slint` file.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function slintSemantics(state: ItemState, fallbackAction?: () => void, spokenText?: AnnotatedString, textLayout?: () => TextLayoutResult): Modifier
-// ```
-fun Modifier.slintSemantics(
-    state: ItemState,
-    fallbackAction: (() -> Unit)? = null,
-    spokenText: AnnotatedString? = null,
-    textLayout: (() -> TextLayoutResult)? = null,
-): Modifier {
-    // An explicit none removes this element and its text from the accessibility tree.
-    val roleValue = state.accessibleRole.value
-    if (roleValue == AccessibleRole.None) {
-        return this.clearAndSetSemantics { }
-    }
-    // The default action is the authored action, or the touch area's click.
-    val action = state.actionDefault.f ?: fallbackAction
-    // Without any accessibility data this element adds no semantics node.
-    if (
-        roleValue == null && state.accessibleLabel.value == null &&
-        state.accessibleDescription.value == null && state.accessibleValue.value == null &&
-        state.accessibleChecked.value == null && action == null && spokenText == null &&
-        textLayout == null
-    ) {
-        return this
-    }
-    // Attach the authored semantics to the element.
-    return this.semantics {
-        spokenText?.let { spoken -> text = spoken }
-        textLayout?.let { layout ->
-            getTextLayoutResult(
-                action = { results ->
-                    results.add(layout())
-                    true
-                },
-            )
-        }
-        accessibleRoleOf(roleValue)?.let { role = it }
-        state.accessibleLabel.value?.let { contentDescription = it }
-        state.accessibleDescription.value?.let { contentDescription = it }
-        state.accessibleValue.value?.let { stateDescription = it }
-        state.accessibleChecked.value?.let { stateDescription = if (it) "checked" else "not checked" }
-        if (action != null) {
-            onClick(label = state.accessibleLabel.value ?: "Activate") {
-                action()
-                true
-            }
-        }
-    }
-}
-
 // What: `@Composable fun SlintComponent(state, modifier, content)` wraps a component's written children.
 // Why: it draws the root's background and border, tracks its assigned size and applies root semantics.
 //
@@ -368,6 +247,8 @@ fun SlintComponent(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // Subscribe to queued changed callbacks and run them after this composition completes.
+    FlushSlintChanges()
     // A hidden root draws nothing.
     if (!state.visible.value) {
         return
@@ -469,12 +350,8 @@ fun Text(state: TextState) {
         HorizontalAlignment.Center -> TextAlign.Center
         HorizontalAlignment.Right -> TextAlign.Right
     }
-    // An explicit none clears the text's own semantics; otherwise authored semantics apply.
-    val semantics = if (state.accessibleRole.value == AccessibleRole.None) {
-        Modifier.clearAndSetSemantics { }
-    } else {
-        Modifier.slintSemantics(state)
-    }
+    // An explicit none clears the text's own semantics; authored labels replace its drawn characters once.
+    val semantics = Modifier.slintTextSemantics(state)
     // Use the authored colour, or Material 3's on-surface colour when none is set.
     val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Wrapping follows Slint's wrap mode, whose default is no-wrap.
@@ -547,8 +424,8 @@ fun TouchArea(state: TouchAreaState) {
     if (!state.visible.value) {
         return
     }
-    // Authored semantics only when the source gave this touch area a role.
-    val semantics = if (state.accessibleRole.value != null && state.accessibleRole.value != AccessibleRole.None) {
+    // Authored semantics when the source gave this touch area a role, name, state or action.
+    val semantics = if (state.hasAccessibleSemantics()) {
         Modifier.slintSemantics(state, fallbackAction = { state.clicked.f?.invoke() })
     } else {
         Modifier
@@ -608,8 +485,8 @@ fun Empty(
     state: EmptyState,
     content: @Composable () -> Unit,
 ) {
-    // An empty element has no drawing of its own.
-    Box {
+    // An empty element has no drawing of its own but keeps its authored semantics.
+    Box(modifier = Modifier.slintSemantics(state)) {
         content()
     }
 }

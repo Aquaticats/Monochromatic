@@ -13,7 +13,7 @@ import type {
 } from '@earendil-works/pi-ai';
 import type { ModelRuntime, } from '@earendil-works/pi-coding-agent';
 import { estimateRequestTokens, } from '../dist/final/node/index.mjs';
-import { emberModelFromPiCatalog, } from './ember-model-fixture.ts';
+import { emberModelsFromPiCatalog, } from './ember-model-fixture.ts';
 import { WRITER_TARGETS, } from './member-order-fixture.ts';
 import {
   immediate,
@@ -219,7 +219,7 @@ export async function registerWriterProvider({
   const standIns: Model<Api>[] = [];
   for (const target of [
     ...WRITER_TARGETS,
-    emberModelFromPiCatalog(),
+    ...emberModelsFromPiCatalog(),
   ]) {
     standIns.push({
       ...target,

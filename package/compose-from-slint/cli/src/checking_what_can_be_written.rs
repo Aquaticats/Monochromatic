@@ -81,7 +81,7 @@ pub const SUPPORTED_FUNCTIONS: &str = "ColorWithAlpha ColorBrighter ColorDarker 
 // ```ts
 // const COMMON_PROPERTIES = 'x y width height visible opacity accessible-role ...';
 // ```
-const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step";
+const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step";
 
 // What: `RECTANGLE_PROPERTIES` adds fill, border and corner properties to the common ones.
 // Why: rectangles draw fills and outlines and clip their children.
@@ -90,7 +90,7 @@ const COMMON_PROPERTIES: &str = "x y width height visible opacity accessible-rol
 // ```ts
 // const RECTANGLE_PROPERTIES = COMMON + ' background border-color border-width border-radius ...';
 // ```
-const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip";
+const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step background border-color border-width border-radius border-top-left-radius border-top-right-radius border-bottom-left-radius border-bottom-right-radius clip";
 
 // What: `TEXT_PROPERTIES` adds the characters, font, colour, alignment and wrap to the common ones.
 // Why: those are what Compose's text draws and what a screen reader reads.
@@ -99,7 +99,7 @@ const RECTANGLE_PROPERTIES: &str = "x y width height visible opacity accessible-
 // ```ts
 // const TEXT_PROPERTIES = COMMON + ' text color font-size font-weight ...';
 // ```
-const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor max-lines";
+const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step text color font-size font-weight font-italic letter-spacing horizontal-alignment vertical-alignment wrap overflow line-height-factor max-lines";
 
 // What: `STYLED_TEXT_PROPERTIES` adds the styled characters, default colour, size and alignment to the common ones.
 // Why: those are what Slint's StyledText draws and what a screen reader reads.
@@ -108,7 +108,7 @@ const TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role 
 // ```ts
 // const STYLED_TEXT_PROPERTIES = COMMON + ' text default-color default-font-size horizontal-alignment vertical-alignment';
 // ```
-const STYLED_TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step text default-color default-font-size horizontal-alignment vertical-alignment";
+const STYLED_TEXT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step text default-color default-font-size horizontal-alignment vertical-alignment";
 
 // What: `IMAGE_PROPERTIES` adds picture source and fit to the common ones.
 // Why: those decide which picture is drawn and how it fills its cell.
@@ -117,7 +117,7 @@ const STYLED_TEXT_PROPERTIES: &str = "x y width height visible opacity accessibl
 // ```ts
 // const IMAGE_PROPERTIES = COMMON + ' source image-fit';
 // ```
-const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step source image-fit";
+const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step source image-fit";
 
 // What: `TOUCH_PROPERTIES` adds pointer state to the common ones.
 // Why: a touch area reports clicks, presses and hover.
@@ -126,7 +126,7 @@ const IMAGE_PROPERTIES: &str = "x y width height visible opacity accessible-role
 // ```ts
 // const TOUCH_PROPERTIES = COMMON + ' enabled pressed mouse-cursor has-hover';
 // ```
-const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step enabled pressed mouse-cursor has-hover";
+const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step enabled pressed mouse-cursor has-hover";
 
 // What: `LAYOUT_PROPERTIES` lists what a box layout may set.
 // Why: layout children and their alignment and padding are written by SlintHorizontalLayout and SlintVerticalLayout.
@@ -135,7 +135,7 @@ const TOUCH_PROPERTIES: &str = "x y width height visible opacity accessible-role
 // ```ts
 // const LAYOUT_PROPERTIES = COMMON + ' padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment';
 // ```
-const LAYOUT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment";
+const LAYOUT_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step padding padding-left padding-right padding-top padding-bottom spacing alignment cross-axis-alignment";
 
 // What: `WINDOW_PROPERTIES` adds window settings to the common ones.
 // Why: a window's size, title and background are Compose window settings and root fills.
@@ -144,7 +144,7 @@ const LAYOUT_PROPERTIES: &str = "x y width height visible opacity accessible-rol
 // ```ts
 // const WINDOW_PROPERTIES = COMMON + ' background clip title preferred-width preferred-height default-font-size';
 // ```
-const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-checkable accessible-checked accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step background clip title preferred-width preferred-height default-font-size";
+const WINDOW_PROPERTIES: &str = "x y width height visible opacity accessible-role accessible-label accessible-description accessible-action-default accessible-action-increment accessible-action-decrement accessible-action-set-value accessible-action-expand accessible-checkable accessible-checked accessible-enabled accessible-expanded accessible-expandable accessible-item-index accessible-item-count accessible-item-selected accessible-item-selectable accessible-delegate-focus accessible-live-region accessible-read-only accessible-placeholder-text accessible-value accessible-value-minimum accessible-value-maximum accessible-value-step background clip title preferred-width preferred-height default-font-size";
 
 // What: `use crate::checking_expressions::check_expression;` imports the expression check.
 // Why: check_element sends each binding expression to the sibling module that knows expression shapes.
@@ -377,6 +377,7 @@ fn check_element(
             Some(list) => {
                 has_name(list, name_text)
                     || is_callback_name(&class_name, name_text)
+                    || name_text == "init"
                     || element.property_declarations.contains_key(name_text)
             }
         };

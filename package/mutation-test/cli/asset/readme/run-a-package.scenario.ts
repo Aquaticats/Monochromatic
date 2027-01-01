@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell in the invented project folder.
- */
-const PROMPT = 'recorder@recording:~/Projects/ring-size$ ';
-
-/**
  Source of the invented package under mutation.
  */
 const CLASSIFY_SOURCE = [
@@ -59,7 +54,6 @@ function bashrcText(): string {
     'git init -q -b main',
     'git config user.name demo',
     'git config user.email demo@example.invalid',
-    'git config color.ui false',
     'git config core.pager cat',
     "export GIT_AUTHOR_DATE='2020-01-01T00:00:00 +0000'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
@@ -137,27 +131,24 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat package/demo/core/src/classify.ts',
+      text: 'bat package/demo/core/src/classify.ts',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the source',
       readingPauseMs: 1_500,
     },
     {
       kind: 'type',
-      text: 'cat package/demo/core/src/classify.unit.test.ts',
+      text: 'bat package/demo/core/src/classify.unit.test.ts',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the test',
       readingPauseMs: 1_500,
     },
@@ -172,8 +163,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the summary',
       readingPauseMs: 300,
     },

@@ -192,38 +192,42 @@ fun colorMix(a: Color, b: Color, t: Float): Color {
 // ```
 fun absValue(value: Float): Float = abs(value)
 
-// What: `fun ceilValue(value: Float): Float` is `ceil(x)` in a `.slint` file.
-// Why: Kotlin's `ceil` returns a `Double`; a float helper keeps Slint's float type.
+// What: `fun ceilValue(value: Float): Int` is `ceil(x)` in a `.slint` file.
+// Why: Slint's ceil returns an int; Kotlin's ceil returns a Double, so the helper converts to Int.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function ceilValue(value: number): number { return Math.ceil(value); }
+// function ceilValue(value: number): number { return Math.trunc(Math.ceil(value)); }
 // ```
-fun ceilValue(value: Float): Float =
-    // `kotlin.math.ceil` works on a Double and returns a Double, so it converts back to Float.
-    kotlin.math.ceil(value.toDouble()).toFloat()
+fun ceilValue(value: Float): Int =
+    // `kotlin.math.ceil` works on a Double, and toInt truncates toward zero after rounding up.
+    kotlin.math.ceil(value.toDouble()).toInt()
 
-// What: `fun floorValue(value: Float): Float` is `floor(x)` in a `.slint` file.
-// Why: Kotlin's `floor` returns a `Double`; a float helper keeps Slint's float type.
+// What: `fun floorValue(value: Float): Int` is `floor(x)` in a `.slint` file.
+// Why: Slint's floor returns an int; Kotlin's floor returns a Double, so the helper converts to Int.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function floorValue(value: number): number { return Math.floor(value); }
+// function floorValue(value: number): number { return Math.trunc(Math.floor(value)); }
 // ```
-fun floorValue(value: Float): Float =
-    // `kotlin.math.floor` works on a Double and returns a Double, so it converts back to Float.
-    kotlin.math.floor(value.toDouble()).toFloat()
+fun floorValue(value: Float): Int =
+    // `kotlin.math.floor` works on a Double, and toInt keeps the integer value floor produces.
+    kotlin.math.floor(value.toDouble()).toInt()
 
-// What: `fun roundValue(value: Float): Float` is `round(x)` in a `.slint` file.
-// Why: Kotlin's `round` returns a `Double`; a float helper keeps Slint's float type.
+// What: `fun roundValue(value: Float): Int` is `round(x)` in a `.slint` file.
+// Why: Slint rounds halfway away from zero and returns an int; Kotlin's round rounds half to even.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function roundValue(value: number): number { return Math.round(value); }
+// function roundValue(value: number): number { return value >= 0 ? Math.floor(value + 0.5) : Math.ceil(value - 0.5); }
 // ```
-fun roundValue(value: Float): Float =
-    // `kotlin.math.round` rounds half to even and returns a Double, so it converts back to Float.
-    kotlin.math.round(value.toDouble()).toFloat()
+fun roundValue(value: Float): Int =
+    // Positive halves round up and negative halves round down, matching Slint's round away from zero.
+    if (value >= 0f) {
+        kotlin.math.floor(value + 0.5f).toInt()
+    } else {
+        kotlin.math.ceil(value - 0.5f).toInt()
+    }
 
 // What: `fun modValue(a: Float, b: Float): Float` is `mod(a, b)` in a `.slint` file.
 // Why: Kotlin's `%` keeps the sign of the dividend, while Slint's `mod` keeps the sign of the divisor.

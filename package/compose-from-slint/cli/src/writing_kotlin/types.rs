@@ -93,6 +93,8 @@ impl Writer {
             Type::Callback(signature) | Type::Function(signature) => {
                 return self.callback_type(signature);
             }
+            // An element reference is any element's state object.
+            Type::ElementReference => return "ItemState".to_string(),
             // Any other type is refused.
             other => {
                 // Every length, angle, duration and unit product is a Kotlin Float.
@@ -135,6 +137,7 @@ impl Writer {
         // Builtin enums keep the names the support Enums.kt declares.
         let support_name = match e.name.as_str() {
             "AccessibleRole" => Some("AccessibleRole"),
+            "AccessibleLiveness" => Some("AccessibleLiveness"),
             "TextHorizontalAlignment" => Some("HorizontalAlignment"),
             "TextVerticalAlignment" => Some("VerticalAlignment"),
             "TextWrap" => Some("TextWrap"),
@@ -253,6 +256,8 @@ impl Writer {
                     );
                 return format!("{class_name}.{value}");
             }
+            // An element reference starts as a plain item state for the rare default value.
+            Type::ElementReference => return "ItemState()".to_string(),
             // A struct starts with all fields at their defaults.
             Type::Struct(structure) => {
                 // Kotlin data class name.

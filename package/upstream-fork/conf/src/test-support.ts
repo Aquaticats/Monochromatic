@@ -482,6 +482,10 @@ export function decryptConfigFile({
  
  @param serialized - Serialized store text to protect.
  
+ @param initializationVector - Initialization vector to reuse instead of a random one.
+ 
+ @param encryptionAlgorithm - Unauthenticated algorithm the older releases wrote with.
+ 
  @example
  ```ts
  writeLegacyEncryptedConfigFile({
@@ -495,23 +499,23 @@ export function writeLegacyEncryptedConfigFile({
   filePath,
   encryptionKey,
   serialized,
+  initializationVector = randomBytes(INITIALIZATION_VECTOR_LENGTH,),
+  encryptionAlgorithm = 'aes-256-cbc',
 }: {
   readonly filePath: string;
   readonly encryptionKey: string;
   readonly serialized: string;
+  readonly initializationVector?: Uint8Array;
+  readonly encryptionAlgorithm?: 'aes-256-cbc' | 'aes-256-ctr';
 },): void {
-  /**
-   Random initialization vector doubling as the legacy salt.
-   */
-  const initializationVector = randomBytes(INITIALIZATION_VECTOR_LENGTH,);
   /**
    Cipher keyed by the legacy text-form salt.
    */
   const cipher = createCipheriv(
-    'aes-256-cbc',
+    encryptionAlgorithm,
     pbkdf2Sync(
       encryptionKey,
-      initializationVector.toString(),
+      bytesToString(initializationVector,),
       PBKDF2_ITERATIONS,
       DERIVED_KEY_LENGTH,
       PBKDF2_DIGEST,

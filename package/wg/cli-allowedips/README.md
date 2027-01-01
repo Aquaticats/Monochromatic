@@ -15,14 +15,52 @@ It does not infer a full-tunnel universe from disallowed entries.
 `wg-allowedips` subtracts the disallowed `10.0.0.0/9` and `2001:db8::/127`
 from the allowed `10.0.0.0/8` and `2001:db8::/126`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/subtract-disallowed.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/subtract-disallowed-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/subtract-disallowed-still-light.svg">
-<img src="asset/readme/subtract-disallowed-animated-light.svg" width="924" height="376" alt="Terminal recording: head shows allowed.txt and disallowed.txt, then wg-allowedips subtracts 10.0.0.0/9 and 2001:db8::/127 from 10.0.0.0/8 and 2001:db8::/126 and prints 10.128.0.0/9, 2001:db8::2/127.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/subtract-disallowed-in-zsh-still-light.svg">
+<img src="asset/readme/subtract-disallowed-in-zsh-animated-light.svg" width="924" alt="Terminal recording: head shows allowed.txt and disallowed.txt, then wg-allowedips subtracts 10.0.0.0/9 and 2001:db8::/127 from 10.0.0.0/8 and 2001:db8::/126 and prints 10.128.0.0/9, 2001:db8::2/127.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/subtract-disallowed-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/subtract-disallowed-in-bash-still-light.svg">
+<img src="asset/readme/subtract-disallowed-in-bash-animated-light.svg" width="924" alt="Terminal recording in bash: head shows allowed.txt and disallowed.txt, then wg-allowedips subtracts 10.0.0.0/9 and 2001:db8::/127 from 10.0.0.0/8 and 2001:db8::/126 and prints 10.128.0.0/9, 2001:db8::2/127.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/subtract-disallowed-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/subtract-disallowed-in-fish-still-light.svg">
+<img src="asset/readme/subtract-disallowed-in-fish-animated-light.svg" width="924" alt="Terminal recording in fish: head shows allowed.txt and disallowed.txt, then wg-allowedips subtracts 10.0.0.0/9 and 2001:db8::/127 from 10.0.0.0/8 and 2001:db8::/126 and prints 10.128.0.0/9, 2001:db8::2/127.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/subtract-disallowed-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/subtract-disallowed-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/subtract-disallowed-in-pwsh-still-light.svg">
+<img src="asset/readme/subtract-disallowed-in-pwsh-animated-light.svg" width="924" alt="Terminal recording in PowerShell: head shows allowed.txt and disallowed.txt, then wg-allowedips subtracts 10.0.0.0/9 and 2001:db8::/127 from 10.0.0.0/8 and 2001:db8::/126 and prints 10.128.0.0/9, 2001:db8::2/127.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -31,26 +69,102 @@ seek and copy the text.
 because loopback is not covered,
 it warns on standard error and still prints the value:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/uncovered-loopback.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/uncovered-loopback-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/uncovered-loopback-still-light.svg">
-<img src="asset/readme/uncovered-loopback-animated-light.svg" width="1124" height="332" alt="Terminal recording: head shows allowed.txt with 192.0.2.0/24 and disallowed.txt with 192.0.2.128/25, then wg-allowedips prints 192.0.2.0/25 and warns that 127.0.0.0/8 and ::1/128 are uncovered.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/uncovered-loopback-in-zsh-still-light.svg">
+<img src="asset/readme/uncovered-loopback-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: head shows allowed.txt with 192.0.2.0/24 and disallowed.txt with 192.0.2.128/25, then wg-allowedips prints 192.0.2.0/25 and warns that 127.0.0.0/8 and ::1/128 are uncovered.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/uncovered-loopback-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/uncovered-loopback-in-bash-still-light.svg">
+<img src="asset/readme/uncovered-loopback-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: head shows allowed.txt with 192.0.2.0/24 and disallowed.txt with 192.0.2.128/25, then wg-allowedips prints 192.0.2.0/25 and warns that 127.0.0.0/8 and ::1/128 are uncovered.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/uncovered-loopback-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/uncovered-loopback-in-fish-still-light.svg">
+<img src="asset/readme/uncovered-loopback-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: head shows allowed.txt with 192.0.2.0/24 and disallowed.txt with 192.0.2.128/25, then wg-allowedips prints 192.0.2.0/25 and warns that 127.0.0.0/8 and ::1/128 are uncovered.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/uncovered-loopback-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/uncovered-loopback-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/uncovered-loopback-in-pwsh-still-light.svg">
+<img src="asset/readme/uncovered-loopback-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: head shows allowed.txt with 192.0.2.0/24 and disallowed.txt with 192.0.2.128/25, then wg-allowedips prints 192.0.2.0/25 and warns that 127.0.0.0/8 and ::1/128 are uncovered.">
+</picture>
+</a>
+
+</details>
 
 `head allowed.txt` shows the mistyped address;
 it is refused before any DNS lookup:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/mistyped-address.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/mistyped-address-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-address-still-light.svg">
-<img src="asset/readme/mistyped-address-animated-light.svg" width="1124" height="684" alt="Terminal recording: head shows allowed.txt with 192.0.2.256, then wg-allowedips refuses it after printing part of its minified source and a stack trace.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-address-in-zsh-still-light.svg">
+<img src="asset/readme/mistyped-address-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: head shows allowed.txt with 192.0.2.256, then wg-allowedips refuses it after printing part of its minified source and a stack trace.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/mistyped-address-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-address-in-bash-still-light.svg">
+<img src="asset/readme/mistyped-address-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: head shows allowed.txt with 192.0.2.256, then wg-allowedips refuses it after printing part of its minified source and a stack trace.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/mistyped-address-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-address-in-fish-still-light.svg">
+<img src="asset/readme/mistyped-address-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: head shows allowed.txt with 192.0.2.256, then wg-allowedips refuses it after printing part of its minified source and a stack trace.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-allowedips/asset/readme/mistyped-address-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-address-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-address-in-pwsh-still-light.svg">
+<img src="asset/readme/mistyped-address-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: head shows allowed.txt with 192.0.2.256, then wg-allowedips refuses it after printing part of its minified source and a stack trace.">
+</picture>
+</a>
+
+</details>
 
 Known issue:
 the minified source before the message and the stack trace are

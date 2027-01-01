@@ -2,9 +2,10 @@
  Removing color and text-style changes from terminal output as it arrives, so
  a scenario waits for the words a viewer reads, whatever color they have.
 
- Only color and style changes go. Cursor moves and other control sequences
- stay, because text on both sides of a cursor move need not stand together
- on the screen.
+ Only color and style changes go, and erasing within the row, which leaves the
+ cursor where it is: `grep` writes both around a match. Cursor moves and other
+ control sequences stay, because text on both sides of a cursor move need not
+ stand together on the screen.
  */
 
 /**
@@ -21,6 +22,11 @@ const SEQUENCE_OPEN = '[';
  Character that ends a color or style change.
  */
 const COLOR_CHANGE_END = 'm';
+
+/**
+ Character that ends an erase within the row.
+ */
+const ROW_ERASE_END = 'K';
 
 /**
  Whether a character may stand between the opening and the end of a color or
@@ -78,7 +84,7 @@ export function createColorChangeRemover(): (data: string) => string {
           continue;
         }
       }
-      else if (character === COLOR_CHANGE_END) {
+      else if ((character === COLOR_CHANGE_END) || (character === ROW_ERASE_END)) {
         held.text = '';
         continue;
       }

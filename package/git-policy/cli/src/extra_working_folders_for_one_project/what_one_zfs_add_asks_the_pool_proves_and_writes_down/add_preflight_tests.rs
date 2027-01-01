@@ -8,8 +8,8 @@
 //!  so the add takes the ladder and nothing of the route's is written,
 //!  the clone container is refused before any write for each property the design does not serve,
 //!  a checkout with an ordinary uncommitted change is served,
-//!  and a sparse checkout,
-//!  a worktree-scope configuration and an unfinished merge still fail the add.
+//!  a changed `.gitattributes` file and another state of the main checkout decline to the ladder,
+//!  and a sparse checkout and a worktree-scope configuration still fail the add.
 //!
 //! Why the source's answers are driven on fixtures:
 //!  the source check and the slot's parent stand before the device is opened,
@@ -459,14 +459,28 @@ fn the_preflight_starts_no_listing_beyond_the_source_checks_own() {
             .expect("the untracked attributes file");
         }
         let (context, log) = recording_context(root.as_path());
-        let refusal: StepRefusal = match preflight_the_add(&route, &plan, &context, &no_device()) {
-            Ok(_) => panic!("this fixture has no pool, so the preflight cannot serve it"),
-            Err(refusal) => refusal,
+        let said: String = match preflight_the_add(&route, &plan, &context, &no_device()) {
+            Ok(Answered::Declined(decline)) if attributes_file => decline.line(),
+            Err(refusal) if !attributes_file => refusal.message,
+            Ok(Answered::Declined(decline)) => {
+                panic!("a clean checkout must not decline: {}", decline.line())
+            }
+            Ok(Answered::Served(_)) => {
+                panic!("this fixture has no pool, so a served source cannot be proved")
+            }
+            Err(refusal) => panic!(
+                "the preflight did not {} the add: {}",
+                if attributes_file {
+                    "decline"
+                } else {
+                    "refuse for the device source"
+                },
+                refusal.message
+            ),
         };
         assert!(
-            refusal.message.contains(sentence),
-            "the preflight decided as expected: {}",
-            refusal.message
+            said.contains(sentence),
+            "the preflight decided as expected: {said}"
         );
         let listings: Vec<String> = recorded_starts(log.as_path())
             .into_iter()
@@ -751,6 +765,194 @@ fn an_unfinished_merge_declines_the_route_to_the_ladder() {
         "the slot stays empty when the route declines"
     );
     remove(root.as_path());
+}
+
+/// What:
+///  A tracked `.gitattributes` file changed in the main checkout makes the route decline the add to the ladder,
+///  in one line naming the check and the route the slot takes,
+///  and the change itself stays untouched.
+/// Why:
+///  Another session's uncommitted `.gitattributes` rules must not decide the new worktree's bytes,
+///  and Git's own checkout writes the commit's bytes from the commit's attributes instead;
+///  ending the add made another session's edit block everybody's worktree add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const declined = preflight(changedAttributes);
+/// expect(declined.kind).toBe('declined');
+/// expect(declined.line()).toContain('a .gitattributes file is among the uncommitted changes');
+/// expect(readFile('.gitattributes')).toBe('*.txt text eol=lf\n');
+/// ```
+#[test]
+fn a_changed_attributes_file_declines_the_route_to_the_ladder() {
+    let (root, route, plan) = a_checkout_the_route_serves("preflight-changed-attributes");
+    let attributes: PathBuf = route.source_root.join(".gitattributes");
+    std::fs::write(attributes.as_path(), b"*.txt text eol=crlf\n")
+        .expect("the commit's attributes");
+    git(
+        route.source_root.as_path(),
+        &["add", "--", ".gitattributes"],
+    );
+    git(
+        route.source_root.as_path(),
+        &["commit", "--quiet", "--message=attributes"],
+    );
+    let changed: &[u8] = b"*.txt text eol=lf\n";
+    std::fs::write(attributes.as_path(), changed).expect("the changed attributes");
+    let answered: Answered<Preflight> =
+        match preflight_the_add(&route, &plan, &git_context(), &no_device()) {
+            Ok(answered) => answered,
+            Err(refusal) => panic!(
+                "a changed .gitattributes must decline to the ladder, not fail the add: {}",
+                refusal.message
+            ),
+        };
+    let decline: Decline = match answered {
+        Answered::Declined(decline) => decline,
+        Answered::Served(_) => panic!(
+            "this fixture has no pool, so a served source would be stopped by the pool's read"
+        ),
+    };
+    let line: String = decline.line();
+    assert!(
+        line.contains("the source has a changed .gitattributes"),
+        "the line names the check: {line}"
+    );
+    assert!(
+        line.contains("a .gitattributes file is among the uncommitted changes"),
+        "the line names the change found: {line}"
+    );
+    assert!(
+        line.ends_with("this slot takes the reflink or ordinary Git route.\n"),
+        "the line names the route the slot takes instead: {line}"
+    );
+    assert!(
+        !home_folder(route.common_dir.as_path()).exists(),
+        "the claim is not taken when the route declines"
+    );
+    assert!(
+        !route.destination.exists(),
+        "the slot stays empty when the route declines"
+    );
+    assert_eq!(
+        std::fs::read(attributes.as_path()).expect("the changed attributes"),
+        changed,
+        "the changed .gitattributes file stays untouched"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  An operation in progress other than a merge and an index state somebody left
+///  make the route decline the add to the ladder,
+///  in one line naming the check and the route the slot takes.
+/// Why:
+///  These belong to the checkout somebody works in,
+///  not to the commit Git's own checkout writes,
+///  so they block no add and the ladder finishes it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const marker of ['CHERRY_PICK_HEAD', 'revert', 'skip-worktree']) expect(preflight(marker).kind).toBe('declined');
+/// ```
+#[test]
+fn another_state_of_the_main_checkout_declines_the_route_to_the_ladder() {
+    for marker in [
+        "CHERRY_PICK_HEAD",
+        "REVERT_HEAD",
+        "BISECT_START",
+        "BISECT_LOG",
+        "rebase-merge",
+        "rebase-apply",
+        "sequencer",
+    ] {
+        let (root, route, plan) = a_checkout_the_route_serves("preflight-operation-marker");
+        std::fs::write(
+            route.common_dir.join(marker),
+            b"0000000000000000000000000000000000000000\n",
+        )
+        .expect("the operation's mark");
+        let line: String = declined_line(&route, &plan, marker);
+        assert!(
+            line.contains(marker),
+            "the line names the mark found: {line}"
+        );
+        remove(root.as_path());
+    }
+    for (name, arguments) in [
+        (
+            "skip-worktree",
+            vec!["update-index", "--skip-worktree", "tracked.txt"],
+        ),
+        (
+            "assume-unchanged",
+            vec!["update-index", "--assume-unchanged", "tracked.txt"],
+        ),
+    ] {
+        let (root, route, plan) = a_checkout_the_route_serves("preflight-index-state");
+        std::fs::write(route.source_root.join("tracked.txt"), b"one\n").expect("the tracked file");
+        git(route.source_root.as_path(), &["add", "--", "tracked.txt"]);
+        git(
+            route.source_root.as_path(),
+            &["commit", "--quiet", "--message=tracked"],
+        );
+        git(route.source_root.as_path(), &arguments);
+        let line: String = declined_line(&route, &plan, name);
+        assert!(
+            line.contains(name),
+            "the line names the index state found: {line}"
+        );
+        remove(root.as_path());
+    }
+    let (root, route, plan) = a_checkout_the_route_serves("preflight-intent-to-add");
+    std::fs::write(route.source_root.join("new.txt"), b"new\n").expect("the new file");
+    git(
+        route.source_root.as_path(),
+        &["add", "--intent-to-add", "--", "new.txt"],
+    );
+    let line: String = declined_line(&route, &plan, "intent-to-add");
+    assert!(
+        line.contains("intent-to-add"),
+        "the line names the index state found: {line}"
+    );
+    remove(root.as_path());
+}
+
+/// The one line a route's decline prints for `route` and `plan`,
+/// requiring that it is a decline rather than a failure or a served add.
+fn declined_line(
+    route: &RouteFacts,
+    plan: &AddPlan,
+    name: &str,
+) -> String {
+    let answered: Answered<Preflight> =
+        match preflight_the_add(route, plan, &git_context(), &no_device()) {
+            Ok(answered) => answered,
+            Err(refusal) => panic!(
+                "{name} must decline to the ladder, not fail the add: {}",
+                refusal.message
+            ),
+        };
+    let decline: Decline = match answered {
+        Answered::Declined(decline) => decline,
+        Answered::Served(_) => panic!(
+            "{name}: this fixture has no pool, so a served source would be stopped by the pool's read"
+        ),
+    };
+    let line: String = decline.line();
+    assert!(
+        line.ends_with("this slot takes the reflink or ordinary Git route.\n"),
+        "{name}: the line names the route the slot takes instead: {line}"
+    );
+    assert!(
+        !home_folder(route.common_dir.as_path()).exists(),
+        "{name}: the claim is not taken when the route declines"
+    );
+    assert!(
+        !route.destination.exists(),
+        "{name}: the slot stays empty when the route declines"
+    );
+    return line;
 }
 
 /// What:

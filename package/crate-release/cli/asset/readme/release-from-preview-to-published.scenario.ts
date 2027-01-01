@@ -12,11 +12,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Package folder under the invented home's node_modules.
  */
 const INSTALLED_PACKAGE = 'node_modules/@monochromatic-dev/crate-release-cli';
@@ -34,7 +29,6 @@ function sampleBashrc(): string {
     'git config user.name "Example Author"',
     'git config user.email "author@example.invalid"',
     'git config commit.gpgsign false',
-    'git config color.ui false',
     'git config core.pager cat',
     "export GIT_AUTHOR_DATE='2026-01-02T00:00:00+00:00'",
     'export GIT_COMMITTER_DATE="$GIT_AUTHOR_DATE"',
@@ -48,12 +42,12 @@ function sampleBashrc(): string {
     'ln --symbolic --force -- "$HOME/stand-in/gh.ts" "$HOME/Projects/example/.cache/chromapm-bin/gh"',
     'ln --symbolic --force -- "$HOME/stand-in/curl.ts" "$HOME/Projects/example/.cache/chromapm-bin/curl"',
     'ln --symbolic --force -- "$HOME/stand-in/cargo.ts" "$HOME/Projects/example/.cache/chromapm-bin/cargo"',
-    'crate-release-dispatch() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" "$@"',
-    '}',
-    'crate-release-await() {',
-    '  node "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-await.mjs" "$@"',
-    '}',
+    // A command file, and no function, so that every recorded shell finds it.
+    'mkdir --parents "$HOME/.local/bin" && export PATH="$HOME/.local/bin:$PATH"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-dispatch.mjs" > "$HOME/.local/bin/crate-release-dispatch"`,
+    'chmod +x "$HOME/.local/bin/crate-release-dispatch"',
+    String.raw`printf '#!/bin/sh\nexec node "%s" "$@"\n' "$HOME/node_modules/@monochromatic-dev/crate-release-cli/dist/readme-await.mjs" > "$HOME/.local/bin/crate-release-await"`,
+    'chmod +x "$HOME/.local/bin/crate-release-await"',
     'cd "$HOME"',
     '',
   ].join('\n',);
@@ -103,13 +97,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat Projects/example/package/example-tool/cli/Cargo.toml',
+      text: 'bat Projects/example/package/example-tool/cli/Cargo.toml',
     },
     {
       kind: 'waitFor',
@@ -118,14 +111,13 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the manifest',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
-      text: `cat ${INSTALLED_PACKAGE}/releasable-crates.json`,
+      text: `bat ${INSTALLED_PACKAGE}/releasable-crates.json`,
     },
     {
       kind: 'waitFor',
@@ -134,18 +126,23 @@ const scenario: Scenario = {
       readingPauseMs: 700,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the registry',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
       text: 'crate-release-dispatch --crate example-tool --root Projects/example \\',
+      inShell: {
+        pwsh: "crate-release-dispatch --crate example-tool --root Projects/example `",
+      },
     },
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt of the dry-run command',
       readingPauseMs: 200,
     },
@@ -160,18 +157,23 @@ const scenario: Scenario = {
       readingPauseMs: 1_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the dry run',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
       text: 'crate-release-dispatch --crate example-tool --root Projects/example \\',
+      inShell: {
+        pwsh: "crate-release-dispatch --crate example-tool --root Projects/example `",
+      },
     },
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt of the release command',
       readingPauseMs: 200,
     },
@@ -186,18 +188,23 @@ const scenario: Scenario = {
       readingPauseMs: 1_200,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the release',
       readingPauseMs: 300,
     },
     {
       kind: 'type',
       text: 'crate-release-await --crate example-tool --root Projects/example \\',
+      inShell: {
+        pwsh: "crate-release-await --crate example-tool --root Projects/example `",
+      },
     },
     {
       kind: 'waitFor',
       text: '> ',
+      inShell: {
+        fish: '\n',
+      },
       label: 'continuation prompt of the await command',
       readingPauseMs: 200,
     },
@@ -212,8 +219,7 @@ const scenario: Scenario = {
       readingPauseMs: 2_500,
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the publish check',
       readingPauseMs: 300,
     },

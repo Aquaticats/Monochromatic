@@ -15,48 +15,83 @@ import {
 } from 'node:fs/promises';
 import { once, } from 'node:events';
 import {
-  basename,
   dirname,
   join,
+  parse,
 } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
+import {
+  elementFromJson,
+  type RawElement,
+} from './compose_json.ts';
 import type {
-  ElementMeasurement,
   SideMeasurement,
 } from './measurement.ts';
 import type {
   Variant,
 } from './variants.ts';
 
-/** Package folder holding `renderer/` and the examples. */
-const PACKAGE_ROOT = dirname(dirname(fileURLToPath(import.meta.url,),),);
+/**
+ Package folder holding `renderer/` and the examples.
+ */
+const PACKAGE_ROOT = dirname(
+  import.meta.dirname,
+);
 
-/** One case requested from the Compose renderer. */
+/**
+ Characters of Gradle output kept in a failure message.
+ */
+const GRADLE_OUTPUT_TAIL_LENGTH = 4_000;
+
+/**
+ One case requested from the Compose renderer.
+ */
 export type ComposeCase = {
-  /** Example folder name. */
+  /**
+   Example folder name.
+   */
   readonly example: string;
-  /** Variant to draw. */
+  /**
+   Variant to draw.
+   */
   readonly variant: Variant;
-  /** Registry entry name that draws this example. */
+  /**
+   Registry entry name that draws this example.
+   */
   readonly entry: string;
-  /** Width of the window in logical pixels. */
+  /**
+   Width of the window in logical pixels.
+   */
   readonly width: number;
-  /** Height of the window in logical pixels. */
+  /**
+   Height of the window in logical pixels.
+   */
   readonly height: number;
-  /** Compose file holding this example's screen. */
+  /**
+   Compose file holding this example's screen.
+   */
   readonly kotlinFile: string;
-  /** State the example asks for, if any. */
-  readonly state?: { readonly kind: 'pressed' | 'hovered' | 'focused'; readonly element: string };
+  /**
+   State the example asks for, if any.
+   */
+  readonly state?: {
+    readonly kind: 'pressed' | 'hovered' | 'focused';
+    readonly element: string
+  };
 };
 
 /**
  What one Compose drawing left: its measurement and its picture's path.
  */
 export type ComposeResult = {
-  /** The element measurement in logical pixels. */
+  /**
+   The element measurement in logical pixels.
+   */
   readonly measurement: SideMeasurement;
-  /** Where the picture was written. */
+  /**
+   Where the picture was written.
+   */
   readonly picturePath: string;
 };
 
@@ -74,14 +109,26 @@ export type ComposeResult = {
  composeOutputName('right', 'text-100-light-ltr'); // 'right/text-100-light-ltr'
  ```
  */
-function composeOutputName(example: string, variant: string,): string {
+function composeOutputName({
+  example,
+  variant,
+}: {
+  readonly example: string;
+  readonly variant: string;
+},): string {
   return `${example}/${variant}`;
 }
 
 /**
  Runs one Gradle build and one Robolectric test that draws every case.
 
- @param input - cases, work directory and whether Gradle must use only cached dependencies
+ @param cases - cases the renderer draws
+
+ @param workDir - work folder holding case inputs and outputs
+
+ @param offline - whether Gradle must use only cached dependencies
+
+ @param fontPath - Roboto Flex file both sides draw with
 
  @returns results keyed by `${example}/${variant}`, and the Gradle wall time
 
@@ -89,7 +136,7 @@ function composeOutputName(example: string, variant: string,): string {
 
  @example
  ```ts
- await runCompose({ cases, workDir, offline: true });
+ await runCompose({ cases, workDir, offline: true, fontPath });
  ```
  */
 export async function runCompose({
@@ -102,48 +149,107 @@ export async function runCompose({
   readonly workDir: string;
   readonly offline: boolean;
   readonly fontPath: string;
-},): Promise<{ readonly results: Map<string, ComposeResult>; readonly gradleMs: number }> {
-  const kotlinDir = join(workDir, 'kotlin',);
-  await mkdir(kotlinDir, { recursive: true, },);
-  /** Kotlin files copied once per example. */
+},): Promise<{
+  readonly results: Map<string, ComposeResult>;
+  readonly gradleMs: number
+}> {
+  /**
+   Folder holding the case Kotlin files and the generated registry.
+   */
+  const kotlinDir = join(
+    workDir,
+    'kotlin',
+  );
+  await mkdir(
+    kotlinDir,
+    { recursive: true, },
+  );
+  /**
+   Kotlin files copied once per example.
+   */
   const copied = new Set<string>();
-  /** Registry entries already named, so one branch per entry. */
+  /**
+   Registry entries already named, so one branch per entry.
+   */
   const entries = new Set<string>();
+  /* oxlint-disable eslint/no-await-in-loop -- each example is copied once in case order before Gradle starts. */
   for (const benchCase of cases) {
     entries.add(benchCase.entry,);
     if (copied.has(benchCase.example,)) continue;
     copied.add(benchCase.example,);
-    await cp(benchCase.kotlinFile, join(kotlinDir, `${benchCase.example}.kt`,),);
+    await cp(
+      benchCase.kotlinFile,
+      join(
+        kotlinDir,
+        `${benchCase.example}.kt`,
+      ),
+    );
   }
-  /** Generated registry: one branch calling each example's fully named Compose function. */
+  /* oxlint-enable eslint/no-await-in-loop */
+  /**
+   Generated registry: one branch calling each example's fully named Compose function.
+   */
   const branches = [...entries,].map(function branchOf(entry,) {
     return `        "${entry}" -> ${entry}(dark, rtl)`;
-  },).join('\n',);
+  },)
+    .join('\n',);
   await writeFile(
-    join(kotlinDir, 'GeneratedExamples.kt',),
-    `// Generated by compose-from-slint conformance: calls each example's Compose screen.\npackage dev.monochromatic.conformance\n\nimport androidx.compose.runtime.Composable\n\n@Composable\nfun drawExample(entry: String, dark: Boolean, rtl: Boolean) {\n    when (entry) {\n${branches}\n        else -> error("no Compose example is registered for \$entry")\n    }\n}\n`,
+    join(
+      kotlinDir,
+      'GeneratedExamples.kt',
+    ),
+    `// Generated by compose-from-slint conformance: calls each example's Compose screen.\npackage dev.monochromatic.conformance\n\nimport androidx.compose.runtime.Composable\n\n@Composable\nfun drawExample(entry: String, dark: Boolean, rtl: Boolean) {\n    when (entry) {\n${branches}\n        else -> error("no Compose example is registered for $entry")\n    }\n}\n`,
     'utf8',
   );
+  /**
+   Case list handed to the Robolectric test.
+   */
   const casesJson = cases.map(function toJson(benchCase,) {
     return {
-      id: composeOutputName(benchCase.example, benchCase.variant.name,),
+      id: composeOutputName({
+        example: benchCase.example,
+        variant: benchCase.variant
+          .name,
+      },),
       example: benchCase.example,
-      variant: benchCase.variant.name,
+      variant: benchCase.variant
+        .name,
       entry: benchCase.entry,
-      textScale: benchCase.variant.textScale,
-      dark: benchCase.variant.dark,
-      rtl: benchCase.variant.rtl,
+      textScale: benchCase.variant
+        .textScale,
+      dark: benchCase.variant
+        .dark,
+      rtl: benchCase.variant
+        .rtl,
       width: benchCase.width,
       height: benchCase.height,
       font: fontPath,
       ...(benchCase.state === undefined ? {} : {
-        stateKind: benchCase.state.kind,
-        stateElement: benchCase.state.element,
+        stateKind: benchCase.state
+          .kind,
+        stateElement: benchCase.state
+          .element,
       }),
     };
   },);
-  await writeFile(join(workDir, 'cases.json',), JSON.stringify(casesJson,), 'utf8',);
-  const renderer = join(PACKAGE_ROOT, 'renderer',);
+  await writeFile(
+    join(
+      workDir,
+      'cases.json',
+    ),
+    JSON.stringify(casesJson,),
+    'utf8',
+  );
+  /**
+   Gradle project folder holding the renderer.
+   */
+  const renderer = join(
+    PACKAGE_ROOT,
+    'renderer',
+  );
+  /**
+   Arguments to the Android app's Gradle wrapper for this bench run.
+   */
   const args = [
     ':app:testDebugUnitTest',
     '--tests',
@@ -154,52 +260,157 @@ export async function runCompose({
     `-PconformanceKotlinDir=${kotlinDir}`,
     ...(offline ? ['--offline',] : []),
   ];
+  /**
+   When the Gradle build started.
+   */
   const startedAt = performance.now();
   // The Android app's wrapper jar is one of the repository's three allowed Java archives; its wrapper starts Gradle
   // with this folder as the project, so the bench keeps no fourth jar.
-  const gradlew = join(PACKAGE_ROOT, '..', '..', 'music-player', 'android-app', 'gradlew',);
-  const gradle = spawn(gradlew, args, {
-    cwd: renderer,
-    env: process.env,
-    stdio: ['ignore', 'pipe', 'pipe',],
-  },);
-  let output = '';
-  gradle.stdout.on('data', (chunk: Buffer,) => {
-    output += chunk.toString();
-  },);
-  gradle.stderr.on('data', (chunk: Buffer,) => {
-    output += chunk.toString();
-  },);
-  const [code,] = await once(gradle, 'close',) as [number | null];
+  /**
+   Gradle wrapper script in the Android app package.
+   */
+  const gradlew = join(
+    PACKAGE_ROOT,
+    '..',
+    '..',
+    'music-player',
+    'android-app',
+    'gradlew',
+  );
+  /**
+   The Gradle process drawing every case.
+   */
+  const gradle = spawn(
+    gradlew,
+    args,
+    {
+      cwd: renderer,
+      env: process.env,
+      stdio: [
+        'ignore',
+        'pipe',
+        'pipe',
+      ],
+    },
+  );
+  /**
+   Collected Gradle output for error messages.
+   */
+  const output = { text: '', };
+  /**
+   Collects one stdout chunk of Gradle's output.
+
+   @param chunk - one stdout chunk
+   */
+  function collectStdout(chunk: Buffer,): void {
+    output.text += chunk.toString();
+  }
+  /**
+   Collects one stderr chunk of Gradle's output.
+
+   @param chunk - one stderr chunk
+   */
+  function collectStderr(chunk: Buffer,): void {
+    output.text += chunk.toString();
+  }
+  gradle.stdout
+    .on(
+    'data',
+    collectStdout,
+    );
+  gradle.stderr
+    .on(
+    'data',
+    collectStderr,
+    );
+  /**
+   Arguments of Node's ChildProcess close event.
+   */
+  const closed = await once(
+    gradle,
+    'close',
+  );
+  /* oxlint-disable typescript/no-unsafe-type-assertion, no-restricted-syntax/no-nullish-union -- Node's ChildProcess close event reports a null code when the process ended on a signal; once() returns any[]. */
+  /**
+   Exit status of the Gradle process, null when it ended on a signal.
+   */
+  const code = closed[0] as number | null;
+  /* oxlint-enable typescript/no-unsafe-type-assertion, no-restricted-syntax/no-nullish-union */
+  /**
+   How long Gradle took.
+   */
   const gradleMs = performance.now() - startedAt;
   if (code !== 0) {
-    throw new Error(`Gradle Compose renderer failed with status ${String(code)}:\n${output.slice(-4000,)}`,);
+    throw new Error(`Gradle Compose renderer failed with status ${String(code)}:\n${output.text
+      .slice(-GRADLE_OUTPUT_TAIL_LENGTH,)}`,);
   }
-  /** Results keyed by example and variant, ready for comparison. */
+  /**
+   Results keyed by example and variant, ready for comparison.
+   */
   const results = new Map<string, ComposeResult>();
+  /* oxlint-disable eslint/no-await-in-loop -- each case is read in case order so failures name the first missing one. */
   for (const benchCase of cases) {
-    const folder = join(workDir, 'compose', composeOutputName(benchCase.example, benchCase.variant.name,),);
-    const raw = JSON.parse(await readFile(join(folder, 'compose.json',), 'utf8',),) as {
+    /**
+     Output folder Compose wrote for this case.
+     */
+    const folder = join(
+      workDir,
+      'compose',
+      composeOutputName({
+        example: benchCase.example,
+        variant: benchCase.variant
+          .name,
+      },),
+    );
+    /* oxlint-disable typescript/no-unsafe-type-assertion -- JSON.parse returns any; compose.json is written by the bench's own Kotlin test. */
+    /**
+     Compose's written measurement.
+     */
+    const raw = JSON.parse(await readFile(
+      join(
+        folder,
+        'compose.json',
+      ),
+      'utf8',
+    ),) as {
       readonly example: string;
       readonly variant: string;
       readonly width: number;
       readonly height: number;
       readonly elapsedMs: number;
-      readonly elements: readonly ElementMeasurement[];
+      readonly elements: readonly RawElement[];
     };
-    results.set(composeOutputName(benchCase.example, benchCase.variant.name,), {
-      measurement: {
-        example: raw.example,
-        variant: raw.variant,
-        width: raw.width,
-        height: raw.height,
-        elements: raw.elements,
-        elapsedMs: raw.elapsedMs,
+    /* oxlint-enable typescript/no-unsafe-type-assertion */
+    results.set(
+      composeOutputName({
+        example: benchCase.example,
+        variant: benchCase.variant
+          .name,
+      },),
+      {
+        measurement: {
+          example: raw.example,
+          variant: raw.variant,
+          width: raw.width,
+          height: raw.height,
+          elements: raw.elements
+            .map(function fromRaw(element,) {
+              return elementFromJson(element,);
+            },),
+          elapsedMs: raw.elapsedMs,
+        },
+        picturePath: join(
+          folder,
+          'compose.png',
+        ),
       },
-      picturePath: join(folder, 'compose.png',),
-    },);
+    );
   }
-  return { results, gradleMs, };
+  /* oxlint-enable eslint/no-await-in-loop */
+  return {
+    results,
+    gradleMs,
+  };
 }
 
 /**
@@ -215,5 +426,6 @@ export async function runCompose({
  ```
  */
 export function fileStem(path: string,): string {
-  return basename(path,).replace(/\.[^.]+$/u, '',);
+  return parse(path,)
+    .name;
 }

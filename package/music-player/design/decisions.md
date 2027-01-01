@@ -7914,6 +7914,35 @@ letter spacing,
 a changed font file,
 waiting for Slint.
 
+#### Our own accesskit_winit too (2026-12-31T16:51:00-05:00)
+
+Slint's main branch draws its windows with winit 0.31 since 2026-12-10,
+which is a beta,
+and AccessKit has no version for it.
+So Slint switched AccessKit off there (`enable_accesskit: { false }` in `internal/backends/winit/build.rs`),
+and a player built on it would be silent to a screen reader.
+Told that this was found,
+the owner decided:
+"We're forking accesskit_winit too."
+
+- The fork is `Aquaticat/accesskit`.
+  Its crate `accesskit_winit` learns winit 0.31,
+  and our copy of Slint switches AccessKit on again with it.
+- The port goes forward
+  ("Fix forward.
+  If you don't note that agents might just re-introduce EventLoopProxy<T> or the like."):
+  winit 0.31 has no generic user event,
+  so neither fork nor the player brings `EventLoopProxy<T>` back,
+  imitates it,
+  or keeps code for winit 0.30 alive beside the new one.
+  A request goes into a queue of our own and the loop is woken.
+- When AccessKit brings a version for winit 0.31 and Slint uses it,
+  our copy of it goes.
+
+Rejected with it:
+the setting `font-variations` on the released Slint 1.19.1,
+and a player that is silent to a screen reader until Slint repairs it.
+
 ### D219. What the review of 2026-12-31 settled in small things (2026-12-31T14:47:50-05:00)
 
 The owner handed over the review page with "Do this.

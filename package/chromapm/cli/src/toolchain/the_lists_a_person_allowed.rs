@@ -31,11 +31,12 @@ use super::error::ToolchainError;
 /// Imports `EnvMap` from `super::scope`,
 /// which names the person's state folder.
 use super::scope::EnvMap;
-/// Imports the mark of a forbidden worktree,
-/// which `forbid` leaves there and `allow` takes away.
-use super::the_worktrees_a_person_forbade::{
-    record_worktree_forbidden,
-    remove_worktree_forbidden,
+/// Imports the folder's no-borrow marker and the borrowed-allowance record,
+/// which `forbid` writes or removes and `allow` takes away.
+use super::the_borrowed_allowance_of_a_folder::{
+    record_forbidden,
+    remove_forbidden,
+    remove_same_allowance_as,
 };
 /// Imports `write_atomically_with_mode` from `super::util`,
 /// the temporary-beside-and-rename write that makes the copy private and changes it in one step.
@@ -73,14 +74,14 @@ pub struct AllowWrite {
 
 /// What:
 /// What one `chromapm forbid` removal did:
-/// the allowed copy's path and whether a copy was removed.
+/// the allowed copy's path and whether the copy or a borrowed record was removed.
 /// Why:
-/// `forbid` takes back the checkout's allowance,
-/// and a checkout with none is told so rather than silently treated as changed.
+/// `forbid` takes back the checkout's allowance and any borrowed one,
+/// and a checkout with neither is told so rather than silently treated as changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ForbidWrite = { file: string; removed: boolean }
+/// type ForbidWrite = { file: string; removed: boolean; borrowRemoved: boolean }
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ForbidWrite {
@@ -88,6 +89,8 @@ pub struct ForbidWrite {
     pub file: PathBuf,
     /// Whether a copy was there and was removed.
     pub removed: bool,
+    /// Whether a borrowed-allowance record was there and was removed.
+    pub borrow_removed: bool,
 }
 
 /// What:
@@ -156,9 +159,10 @@ pub fn allow_list(
     // ```
     match fs::read(&file) {
         Ok(existing) if existing.as_slice() == list_bytes => {
-            // What: `?` returns the failure when the old forbid marker cannot be removed.
-            // Why: an allowance restored here must not leave the marker that stopped rule 2.
-            remove_worktree_forbidden(env, home, checkout)?;
+            // What: `?` returns the failure when the old forbid marker or borrowed record cannot be removed.
+            // Why: an allowance restored here is the folder's own, and no earlier forbid or borrow may keep it away.
+            remove_forbidden(env, home, checkout)?;
+            remove_same_allowance_as(env, home, checkout)?;
             return Ok(AllowWrite {
                 file,
                 changed: false,
@@ -188,16 +192,18 @@ pub fn allow_list(
     };
     make_private_folders(base, parent)?;
     write_atomically_with_mode(&file, list_bytes, Some(PRIVATE_FILE_MODE))?;
-    // What: allowing a worktree's list again clears the marker an earlier `forbid` there left.
-    // Why: the new allowance is the worktree's own, and the marker must not make rule 2 stop holding.
+    // What: allowing a folder's list again clears the marker and borrowed record an earlier `forbid` left.
+    // Why: the new allowance is the folder's own, and no older borrow or marker may override it.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // removeWorktreeForbidden(env, home, checkout)
+    // removeForbidden(env, home, checkout)
+    // removeSameAllowanceAs(env, home, checkout)
     // ```
-    // What: `?` returns a failure to remove the old forbid marker.
-    // Why: the worktree's new allowance needs no marker against its own list.
-    remove_worktree_forbidden(env, home, checkout)?;
+    // What: `?` returns a failure to remove the old forbid marker or borrowed record.
+    // Why: the folder's own allowance needs neither beside it.
+    remove_forbidden(env, home, checkout)?;
+    remove_same_allowance_as(env, home, checkout)?;
     return Ok(AllowWrite {
         file,
         changed: true,
@@ -240,22 +246,27 @@ pub fn forbid_list(
             )));
         }
     };
-    // What: a linked worktree also gets the marker that stops rules 3 and 4 from using the main checkout's allowance.
-    // Why: removing only the worktree's own copy would leave the main checkout's allowed list applying there.
+    // What: removes any borrowed-allowance record this folder has.
+    // Why: taking the folder's allowance back must also end what it borrowed from another folder.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (linkedWorktreeOf(checkout) !== undefined) recordWorktreeForbidden(env, home, checkout)
+    // const borrowRemoved = removeSameAllowanceAs(env, home, checkout)
     // ```
-    if super::the_linked_worktree_of_a_checkout::linked_worktree_of(checkout).is_some() {
-        // What: `?` returns a failure to write the forbid marker.
-        // Why: a forbid that could not be recorded must not read as done.
-        record_worktree_forbidden(env, home, checkout)?;
-    }
+    let borrow_removed: bool = remove_same_allowance_as(env, home, checkout)?;
+    // What: writes the no-borrow marker for this folder.
+    // Why: a later record must not take effect until `allow` clears this marker.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // recordForbidden(env, home, checkout)
+    // ```
+    record_forbidden(env, home, checkout)?;
     if !removed {
         return Ok(ForbidWrite {
             file,
             removed: false,
+            borrow_removed,
         });
     }
     let root: PathBuf = allowed_lists_root(env, home);
@@ -288,5 +299,6 @@ pub fn forbid_list(
     return Ok(ForbidWrite {
         file,
         removed: true,
+        borrow_removed,
     });
 }

@@ -12,6 +12,10 @@
 import { createHash, } from 'node:crypto';
 
 import {
+  giveTheSdkGithubsNdk,
+  highestNdkIn,
+} from './android-ndk-highest-on-github.ts';
+import {
   annotationDataOf,
   appendToRunnerFile,
   failWith,
@@ -200,16 +204,61 @@ export async function writeCacheKeyParts(): Promise<void> {
   const packages = androidPackagesOf(lock,);
   if (packages.length === 0)
     refuseOnStandardOutput('::error::Could not read the Android components from chromapm.lock.json.',);
+  /**
+   The machine's own SDK, which the names stand for until this job exports the one it installs.
+   */
+  const { ANDROID_HOME: machineSdk = '', } = process.env;
+  /**
+   The NDK this job will link with: no lock row names it, and what was built with another one must not be restored.
+   */
+  const ndk = await highestNdkIn(machineSdk,);
+  /**
+   Everything the app's native part is built with.
+   */
+  const components = [
+    ...packages,
+    ...(ndk.present ? [`ndk/${ndk.value}`,] : []),
+  ];
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
-    text: `toolchain=${toolchain}\ncomponents=${androidComponentsDigest(packages,)}\n`,
+    text: `toolchain=${toolchain}\ncomponents=${androidComponentsDigest(components,)}\n`,
   },);
+}
+
+/**
+ The Android SDK `chromapm install` made, from what it declared.
+
+ @returns the SDK's folder
+
+ @throws {@link StepExitError} With status 1 when the declaration names none
+
+ @example
+ ```ts
+ await declaredAndroidSdk(); // '/home/me/.local/share/monochromatic-dev/toolchain/android-sdk/24.0'
+ ```
+ */
+export async function declaredAndroidSdk(): Promise<string> {
+  /**
+   The value the declaration holds.
+   */
+  const value: unknown = jsonAt({
+    value: await readJsonFile(ENV_DECLARATION_PATH,),
+    keys: ['ANDROID_HOME',],
+  },);
+  if (((typeof value) !== 'string') || (value === '')) {
+    failWith({
+      message: `::error::${ENV_DECLARATION_PATH} names no ANDROID_HOME. Run chromapm install --frozen-lockfile first.`,
+      status: 1,
+    },);
+  }
+  return value;
 }
 
 /**
  The "Export the Android SDK the toolchain installed" step: hands `ANDROID_HOME` and `ANDROID_SDK_ROOT` of
  `.cache/chromapm.env.json` to the later steps of the job. Without it Gradle and cargo-ndk find the runner image's own
- SDK instead of the locked one.
+ SDK instead of the locked one. The one thing taken from the image's SDK is its highest NDK, which this step links into the
+ installed one.
 
  @throws {@link StepExitError} With status 1 when the declaration names no value for one of the two
 
@@ -241,6 +290,10 @@ export async function exportAndroidSdk(): Promise<void> {
       },);
     }
     return `${name}=${value}\n`;
+  },);
+  await giveTheSdkGithubsNdk({
+    sdk: await declaredAndroidSdk(),
+    environment: process.env,
   },);
   await appendToRunnerFile({
     variable: 'GITHUB_ENV',

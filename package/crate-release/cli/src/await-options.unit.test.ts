@@ -123,6 +123,31 @@ await describe({
           },
         }),
         it({
+          name: 'reads --build-and-test-only as a rehearsal wait that expects no checks, and refuses it without --dry-run',
+          fn: async () => {
+            const parsed = await parse([
+              '--crate',
+              'forbidden-strings',
+              '--dry-run',
+              '--build-and-test-only',
+              '123456789',
+              '0.6.1',
+            ]);
+            expect(parsed.rehearsal).toBe(true);
+            expect(parsed.buildAndTestOnly).toBe(true);
+            await expectRefusal({
+              argv: [
+                '--crate',
+                'forbidden-strings',
+                '--build-and-test-only',
+                '123456789',
+                '0.6.1',
+              ],
+              mention: 'published version keeps all its checks',
+            });
+          },
+        }),
+        it({
           name: 'reads --no-wait-for-checks and --dry-run for a rehearsal wait',
           fn: async () => {
             const parsed = await parse([

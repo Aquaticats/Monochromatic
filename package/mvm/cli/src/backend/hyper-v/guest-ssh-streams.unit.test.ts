@@ -13,6 +13,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
+  HOST_SSH_COMMAND_ENV,
   HYPER_V_GUEST_SSH_COMMAND_ENV,
   runGuestSsh,
 } from '../../../dist/final/node/index.mjs';
@@ -66,12 +67,23 @@ async function answered(sinks: {
     `process.stdout.write(${JSON.stringify(PRINTED,)});process.stderr.write(${JSON.stringify(COMPLAINED,)});`,
     '--',
   ],);
+  const priorHost = process.env[HOST_SSH_COMMAND_ENV] ?? '';
+  process.env[HOST_SSH_COMMAND_ENV] = JSON.stringify([
+    process.execPath,
+    '--eval',
+    'process.exit(1)',
+    '--',
+  ],);
   using _restore = {
     [Symbol.dispose](): void {
       if (prior === '')
         Reflect.deleteProperty(process.env, HYPER_V_GUEST_SSH_COMMAND_ENV,);
       else
         process.env[HYPER_V_GUEST_SSH_COMMAND_ENV] = prior;
+      if (priorHost === '')
+        Reflect.deleteProperty(process.env, HOST_SSH_COMMAND_ENV,);
+      else
+        process.env[HOST_SSH_COMMAND_ENV] = priorHost;
     },
   };
   return await runGuestSsh({

@@ -23,7 +23,7 @@ import type { Checkout, } from './what-each-pants-target-writes-and-runs-fixture
 /**
  Name, folder and exports of one workspace package manifest.
  */
-type PackageManifest = {
+export type PackageManifest = {
   readonly folder: string;
   readonly name: string;
   readonly exports: Readonly<Record<string, unknown>>;
@@ -66,8 +66,13 @@ function typeTargetsOf(entry: unknown,): readonly string[] {
  @param root - checkout folder
 
  @returns the manifests
+
+ @example
+ ```ts
+ await packageManifestsOf({ root: process.cwd(), });
+ ```
  */
-async function packageManifestsOf({ root, }: { readonly root: string; },): Promise<readonly PackageManifest[]> {
+export async function packageManifestsOf({ root, }: { readonly root: string; },): Promise<readonly PackageManifest[]> {
   /**
    Folder holding every package category.
    */
@@ -167,8 +172,13 @@ async function packageManifestsOf({ root, }: { readonly root: string; },): Promi
  @param specifier - bare workspace package specifier
 
  @returns repository-relative built paths
+
+ @example
+ ```ts
+ builtPathsOfImport({ manifest, specifier: '@scope/name', });
+ ```
  */
-function builtPathsOfImport({
+export function builtPathsOfImport({
   manifest,
   specifier,
 }: {
@@ -227,8 +237,13 @@ function builtPathsOfImport({
  @param path - repository-relative path
 
  @returns its package folder
+
+ @example
+ ```ts
+ packageFolderOf('package/a/b/src/c.ts',); // 'package/a/b'
+ ```
  */
-function packageFolderOf(path: string,): string {
+export function packageFolderOf(path: string,): string {
   return path.split('/',)
     .slice(
     0,
@@ -247,8 +262,13 @@ function packageFolderOf(path: string,): string {
  @param builtPath - repository-relative built path
 
  @returns whether a step writes the path
+
+ @example
+ ```ts
+ taskBuildsPath({ checkout, taskAddress: 'package/a/b:test.unit', builtPath: 'package/a/b/dist/final/node/index.mjs', });
+ ```
  */
-function taskBuildsPath({
+export function taskBuildsPath({
   checkout,
   taskAddress,
   builtPath,

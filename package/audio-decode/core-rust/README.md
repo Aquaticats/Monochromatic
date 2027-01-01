@@ -5,7 +5,7 @@ Playback and peak measurement use the same sample data.
 This crate forbids unsafe Rust.
 It calls safe APIs in `opus1`,
 [the adapted MP3 decoder](src/vendor/rusty-mp3-decoder/README.md),
-`rusty_vorbis` and the [adapted AAC decoder](src/vendor/rusty-aac-decoder/README.md).
+`rusty_vorbis` and the [adapted AAC decoder](../aac/README.md).
 Those dependencies contain internal unsafe code for initialization or CPU-specific vector instructions.
 [The migration decision](../../music-player/design/decisions.md) sets the scope.
 
@@ -222,11 +222,11 @@ It compares packets in order and again after reverse seeks.
 
 ## AAC source and verification
 
-The [local AAC decoder](src/vendor/rusty-aac-decoder/README.md) adapts `rusty_aac` 2.3.1.
+The [local AAC decoder](../aac/README.md) adapts `rusty_aac` 2.3.1.
 It uses shared immutable transform windows and signed Huffman lookup tables.
 The original decoder in the [benchmark lockfile](../core-rust.bench/Cargo.lock) supplies the unoptimized reference.
 The previous HE implementation from `aac-decoder` 0.0.3 remains a test control.
-Run `pants --no-pantsd export-codegen //package/audio-decode/core-rust:test.aac` for its tests.
+Run `pants --no-pantsd export-codegen //package/audio-decode/aac:test` for its tests.
 
 ## Verification
 

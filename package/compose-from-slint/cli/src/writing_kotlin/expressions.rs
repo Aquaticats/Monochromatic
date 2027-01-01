@@ -36,6 +36,7 @@ use super::element::ComponentCtx;
 // ```
 use super::{
     Writer,
+    bodies::local_variable_name,
     literals::{
         binary_operator,
         float_literal,
@@ -97,11 +98,22 @@ impl Writer {
                 }
                 return "false".to_string();
             }
-            // A parameter reference names the callback lambda's Kotlin parameter.
+            // A parameter reference names the function's or handler lambda's Kotlin parameter.
             Expression::FunctionParameterReference {
                 index,
                 ..
-            } => return format!("a{index}"),
+            } => {
+                let parameter = self.current_parameters.get(*index).cloned();
+                if let Some(parameter_name) = parameter {
+                    return parameter_name;
+                }
+                return format!("a{index}");
+            }
+            // A local variable reads its Kotlin val under the written name.
+            Expression::ReadLocalVariable {
+                name,
+                ..
+            } => return local_variable_name(name),
             // A property reference reads the property's `Prop` value.
             Expression::PropertyReference(reference) => {
                 return self.property_value(reference, ctx);
@@ -300,13 +312,26 @@ impl Writer {
                 let name = format!("{resource_ref:?}");
                 return format!("Img(\"{}\")", kotlin_escape(&name));
             }
-            // A code block used as a value is not written as an expression.
-            Expression::CodeBlock(_) => {
-                self.refuse(
-                    "a code block used as a value can't be written as Compose yet".to_string(),
-                );
-                return "Unit".to_string();
+            // An element handed on as a value names its Kotlin state object.
+            Expression::ElementReference(element) => {
+                let Some(owner) = element.upgrade() else {
+                    self.refuse(
+                        "an element reference outside this component can't be written as Compose yet"
+                            .to_string(),
+                    );
+                    return "Unit".to_string();
+                };
+                let Some(path) = self.element_state_path(&owner, ctx) else {
+                    self.refuse(
+                        "an element reference outside this component can't be written as Compose yet"
+                            .to_string(),
+                    );
+                    return "Unit".to_string();
+                };
+                return path;
             }
+            // A code block used as a value runs its statements and yields the last expression.
+            Expression::CodeBlock(statements) => return self.block_value(statements, ctx),
             // Any other expression is refused by its variant name.
             other => {
                 let variant = variant_name(other);
@@ -404,6 +429,36 @@ impl Writer {
         }
     }
 
+    // What: `function_path(reference, ctx)` names the Kotlin method of a Slint function declaration.
+    // Why: a function may live on the component's own state class, a child component instance or a global object.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // functionPath(reference: NamedReference, ctx: ComponentCtx): string
+    // ```
+    fn function_path(
+        &mut self,
+        reference: &i_slint_compiler::namedreference::NamedReference,
+        ctx: &ComponentCtx,
+    ) -> String {
+        // The written function name becomes a Kotlin method name.
+        let name = reference.declared_name().to_string();
+        // The element declaring the function decides its receiver.
+        let element = reference.element();
+        // A global function lives on its singleton object.
+        if let Some(object_name) = self.global_object_for(&element) {
+            return format!("{object_name}.{}", names::property_field(&name));
+        }
+        // A component element's function lives on its state object.
+        let Some(prefix) = self.element_prefix(&element, ctx) else {
+            self.refuse(format!(
+                "function `{name}` on an element outside this component can't be written as Compose yet"
+            ));
+            return "Unit".to_string();
+        };
+        return format!("{prefix}{}", names::property_field(&name));
+    }
+
     // What: `call_expression(function, arguments, ctx)` renders a callback, user function or builtin call.
     // Why: callbacks become handler invocations and builtins become support helper calls.
     //
@@ -425,15 +480,25 @@ impl Writer {
         let args = rendered.join(", ");
         // Match what kind of function is being called.
         match function {
-            // A callback calls its installed handler when there is one.
+            // A callback calls its installed handler, or returns the result type's default when no handler is set.
             Callable::Callback(reference) => {
                 let path = self.property_path(reference, ctx);
-                return format!("{path}.f?.invoke({args})");
+                let callback_return = match reference.ty() {
+                    i_slint_compiler::langtype::Type::Callback(signature) => {
+                        signature.return_type.clone()
+                    }
+                    _ => i_slint_compiler::langtype::Type::Void,
+                };
+                if callback_return == i_slint_compiler::langtype::Type::Void {
+                    return format!("{path}.f?.invoke({args})");
+                }
+                let default = self.default_value(&callback_return);
+                return format!("({path}.f?.invoke({args}) ?: {default})");
             }
-            // A user function is not written as a method yet.
-            Callable::Function(_) => {
-                self.refuse("a user function call can't be written as Compose yet".to_string());
-                return "Unit".to_string();
+            // A user function calls its generated Kotlin method on the declaring element or global.
+            Callable::Function(reference) => {
+                let path = self.function_path(reference, ctx);
+                return format!("{path}({args})");
             }
             // A builtin maps to its support helper.
             Callable::Builtin(builtin) => {

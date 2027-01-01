@@ -6,7 +6,8 @@ the flexbox layout,
 the pure layout-info functions for texts,
 rectangles,
 boxes and flexboxes,
-and Slint's vertical `ListView` as a keyed Compose `LazyColumn` with a scroll bar.
+Slint's vertical `ListView` as a keyed Compose `LazyColumn` with a scroll bar,
+and a state-based Compose text field matching Slint's `TextInput`.
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
@@ -251,4 +252,225 @@ Kotlin 2.5.0,
 Compose BOM 2026.12.00 and Robolectric 4.18.1,
 the versions the music player's Android app uses.
 
+## The popup and the tooltip
+
+`SlintPopupWindow.kt` draws Slint's `PopupWindow` as a Compose `Popup`.
+`SlintPopupWindowState` holds Slint's `is-open` output and its `show()` and `close()` functions.
+`SlintPopupWindow(...)` takes the authored `x`,
+`y`,
+`width`,
+`height` and `close-policy`,
+the window size,
+system insets and a fold band that lies across the height or stands upright across the width.
+Giving both fold kinds at once is refused.
+
+- Slint 1.19.1's viewer clamps a popup inside its window.
+  The measured fixtures are in `fixtures/slint_popup_measurements.json`,
+  read from `slint-viewer 1.19.1` screenshots inside
+  `monochromatic-nested-wayland-session --headless`.
+  A popup at 100 by 80 stays there,
+  one at 350 by 250 in a 400 by 300 window is pulled to 220 by 180,
+  one at -40 by -30 stops at 0 by 0,
+  and one 500 by 400 fills 0 by 0 at 400 by 300.
+- Android additionally clamps the popup inside the safe area left by system insets
+  and keeps it on the side of a fold band it opened on,
+  whether the fold lies across the height or stands upright across the width.
+  A popup is no wider than the chosen side of an upright fold,
+  and one taller than the screen or the chosen side of a lying fold is capped there and scrolls inside itself.
+- A menu that scrolls stays open when the finger lifts.
+  The popup closes on a tap only,
+  so a scroll,
+  a drag away from a row,
+  or a tap that only stops a fling leaves it open;
+  a tap on a row still runs the row first and closes after it.
+  This goes beyond Slint,
+  whose popup itself never scrolls.
+- The three `close-policy` values follow Slint's builtin documentation and runtime.
+  The viewer measured the default `close-on-click` closing after a click inside (the row's click ran first)
+  and after a click outside,
+  and `no-auto-close` staying open after an outside click.
+  `close-on-click` closes on a click inside,
+  on a click outside and on Escape.
+  `close-on-click-outside` keeps inside clicks open and closes on outside clicks or Escape.
+  `no-auto-close` leaves clicks and Escape open until `close()` is called.
+  Android's back gesture closes under the same policies as Escape.
+- Focus moves to the popup when it opens and returns to the `returnFocus` element when it closes,
+  the round trip the Slint viewer measured.
+- `SlintTooltip.kt` draws the authored Tip after a hover of 500 ms,
+  8 px from the pointer and inside the window.
+  With `hasHover = false` it draws no tip and leaves the target's bounds and semantics unchanged.
+  The 500 ms delay and 8 px offset are Slint TooltipArea's builtin defaults;
+  the viewer showed its tooltip absent after 300 ms and present after 700 ms of hover.
+
+`SlintPopupLayoutNumericTest` holds the four popup fixtures against Slint's numbers.
+`SlintPopupBehaviorTest` exercises the close policies,
+Escape,
+Android's back gesture and focus round trip with real clicks and keys,
+and drags,
+row taps and fling stops on a tall menu.
+`SlintPopupPlayerMenuTest` holds the player song menu at system insets,
+a lying fold and an upright fold on either side of the menu's wish,
+200 percent text and right to left,
+and checks its TalkBack group name and the Tab order inside it.
+`SlintPopupPerformanceTest` changes one menu row and counts its composition and measures.
+`SlintTooltipTest` checks both the no-hover and hovering device answers.
+On the rented 4-vCPU Beam machine on 2027-01-01 the green Robolectric run passed every test in the module.
+`SlintPopupPerformanceTest` asserted that changing one menu row composed that row once,
+measured it once,
+composed no other row and measured no row twice.
+
 [slint-list-offset]: ../../../doc/troubleshooting/slint-listview-random-seek-offset.md
+
+## The text field
+
+All public names live in package `screensonce.runtime`:
+
+- `SlintTextInput(state, modifier)` draws one `SlintTextInputState` with Compose's
+  own `BasicTextField` state API,
+  or `BasicSecureTextField` for `input-type: password`.
+- `SlintTextInputState` holds `text`,
+  `preeditText`,
+  `cursorPositionByteOffset`,
+  `anchorPositionByteOffset`,
+  `hasFocus` and `hasSelection`,
+  the style and alignment properties,
+  the `edited`,
+  `accepted`,
+  `keyPressed` and `keyReleased` callbacks,
+  the `focus()`,
+  `clearFocus()`,
+  `setSelectionOffsets()`,
+  `selectAll()`,
+  `clearSelection()`,
+  `copy()`,
+  `cut()` and `paste()` functions,
+  and pure `infoH(metrics)` / `infoV(metrics, assignedWidth)` layout queries.
+- `SlintTextInputSource(metrics, state)` is the `SlintLayoutInfoSource` wrapper for a layout cell,
+  and `textInputInfoH` / `textInputInfoV` are the pure functions behind it.
+- `InputType`,
+  `HorizontalAlignment`,
+  `VerticalAlignment`,
+  `TextWrap`,
+  `AccessibleRole`,
+  `EventResult`,
+  `KeyEvent` and `KeyboardModifiers` are the Slint-facing records and enums.
+
+The field counts UTF-8 byte offsets as Slint does while Compose counts UTF-16 units:
+`setSelectionOffsets` and the two offset properties convert at character boundaries,
+rounding an offset inside a code point forward to that character's end,
+and `text` excludes an input method's composing characters while `preeditText` holds them.
+Writing `text` from outside keeps the composing letters (a same-text write is ignored),
+clamps the selection offsets as Slint does and does not fire `edited`;
+user edits and paste fire `edited` once.
+
+Compose's field provides the text editing,
+caret,
+selection handles,
+undo stack and input connection;
+what was switched off or added around it:
+
+- `BasicTextField` keeps its state object;
+  its legacy `KeyboardActions`,
+  `VisualTransformation` and
+  decoration overloads are not used.
+- `InputTransformation` rejects text that `input-type: number` or `decimal` forbids
+  (`revertAllChanges`),
+  and leaves text,
+  password and search to Compose.
+- `OutputTransformation` styles the selected range with `selection-foreground-color`,
+  while `LocalTextSelectionColors` sets the selection background and handle color.
+- `TextFieldDecorator` wraps the inner field in a box at the written vertical alignment,
+  with the inner field given the full width so horizontal alignment applies.
+- `BasicSecureTextField` masks a password with `*` and Compose refuses copy and cut there;
+  the field's own `copy()` also refuses for a password.
+- A `LocalDensity.fontScale` key recreates the text layout when the system text size changes,
+  because the state field keeps its cached layout when only the density changes.
+- Screen-reader semantics put the label once under the field's editable node;
+  `accessible-role: none` clears the field's semantics so an enclosing wrapper speaks instead.
+
+What the player's three fields use was the guide for the subset:
+`number_stepper.slint:378`,
+`search.slint:220` and `template_editor.slint:460` use
+`text`,
+`edited`,
+`accepted`,
+`has-focus`,
+`single-line`,
+`wrap: word-wrap`,
+`horizontal-alignment`,
+`vertical-alignment`,
+`selection-background-color`,
+`selection-foreground-color`,
+`cursor-position-byte-offset`,
+`anchor-position-byte-offset`,
+`select-all()`,
+`set-selection-offsets()`,
+`focus()`,
+`preferred-width`,
+`preferred-height`,
+`accessible-role`,
+`accessible-label` and `key-pressed`.
+The brief also asks for `read-only`,
+`input-type`,
+`copy`,
+`paste` and `preedit-text`,
+so those are implemented and tested too.
+Left unimplemented (for the generator to refuse by file and line if a screen uses them):
+`page-height`,
+`text-cursor-width`,
+`input-method-hints`,
+`font-metrics`,
+`cursor-position-changed`,
+`undo`,
+`redo`,
+`font-family`,
+`line-height-factor` and a custom password mask character.
+A multi-line `no-wrap` field draws with Compose's `MultiLine` line limits,
+which wraps long lines,
+and `char-wrap` uses Compose's word wrapping;
+the player's only multi-line field uses `word-wrap`.
+
+### Text field measurements and tests
+
+`fixtures/text_input.slint` and `fixtures/text_input_behavior.slint` were drawn by
+`slint-viewer 1.19.1` inside `monochromatic-nested-wayland-session --headless`,
+and `fixtures/slint_text_input_measurements.json` holds every named element's bounds and each
+behavior step's probe string (text,
+byte offsets,
+focus,
+preedit,
+callback counts and selection).
+`SlintTextInputNumericTest` holds those numbers against Compose's drawn bounds and replays the
+steps with real clicks,
+typing,
+hardware keys and state calls;
+`SlintTextInputInputMethodTest` drives a fake Android `InputConnection` through composition,
+an external text write,
+clipboard copy and paste,
+byte offsets for `é`,
+`花` and `👋`,
+read-only,
+number and decimal filtering,
+password copy refusal and focus;
+`SlintTextInputTalkBackTest` walks Android's accessibility nodes;
+`SlintTextInputRenderingTest` captures drawn pixels at top,
+center and bottom alignment,
+200 percent text,
+right to left and selection colors;
+`SlintTextInputPerformanceTest` counts one typed letter and one caret move.
+
+On the rented 4-vCPU Beam machine on 2027-01-01,
+the green Robolectric run measured:
+
+typing one letter:
+0 screen compositions,
+0 field measures,
+230,960 bytes allocated on the test thread;
+moving the caret:
+0 screen compositions,
+0 field measures,
+84,704 bytes allocated.
+
+The tests ran with
+`../../music-player/android-app/gradlew :support:testDebugUnitTest --tests "screensonce.runtime.SlintTextInput*" --no-daemon --console=plain`
+and all passed after the red commit recorded the missing field.

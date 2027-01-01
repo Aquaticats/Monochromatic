@@ -121,19 +121,22 @@ impl Decline {
     }
 
     /// What:
-    ///  The decline of a source with an unfinished merge.
+    ///  The decline of a source whose checkout holds a state a clone cannot carry.
     /// Why:
-    ///  The clone would carry the open merge's `MERGE_HEAD` and unmerged index,
-    ///  which the fill's restore does not prove;
-    ///  the ladder settles its own source check and gives the add to Git's own checkout.
+    ///  The clone would carry that state or the fill's restore does not prove it;
+    ///  the ladder settles its own source check and gives the add to Git's own checkout,
+    ///  and the person reads the check that declined and what it found.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// const decline = aSourceInAnUnfinishedMerge(reason);
+    /// const decline = aSourceWithAStateACloneCannotCarry(check, reason);
     /// ```
-    pub(crate) fn a_source_in_an_unfinished_merge(reason: String) -> Decline {
+    pub(crate) fn a_source_with_a_state_a_clone_cannot_carry(
+        check: &'static str,
+        reason: String,
+    ) -> Decline {
         return Decline {
-            check: "the source has an unfinished merge:",
+            check,
             found: reason,
         };
     }

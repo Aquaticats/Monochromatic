@@ -17,14 +17,52 @@ an invented headers tree and installed objects prepared in the throwaway recordi
 The manual run builds and installs all three objects for the new headers release,
 and a second run with the same release builds nothing:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/rebuild-for-new-kernel.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/rebuild-for-new-kernel-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rebuild-for-new-kernel-still-light.svg">
-<img src="asset/readme/rebuild-for-new-kernel-animated-light.svg" width="1024" height="420" alt="Terminal recording: the manual rebuild builds the OpenSnitch kernel programs against invented kernel 42.0.0-1-cachyos, installs them, and a second run builds nothing.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rebuild-for-new-kernel-in-zsh-still-light.svg">
+<img src="asset/readme/rebuild-for-new-kernel-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: the manual rebuild builds the OpenSnitch kernel programs against invented kernel 42.0.0-1-cachyos, installs them, and a second run builds nothing.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/rebuild-for-new-kernel-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rebuild-for-new-kernel-in-bash-still-light.svg">
+<img src="asset/readme/rebuild-for-new-kernel-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: the manual rebuild builds the OpenSnitch kernel programs against invented kernel 42.0.0-1-cachyos, installs them, and a second run builds nothing.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/rebuild-for-new-kernel-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rebuild-for-new-kernel-in-fish-still-light.svg">
+<img src="asset/readme/rebuild-for-new-kernel-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: the manual rebuild builds the OpenSnitch kernel programs against invented kernel 42.0.0-1-cachyos, installs them, and a second run builds nothing.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/rebuild-for-new-kernel-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/rebuild-for-new-kernel-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/rebuild-for-new-kernel-in-pwsh-still-light.svg">
+<img src="asset/readme/rebuild-for-new-kernel-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: the manual rebuild builds the OpenSnitch kernel programs against invented kernel 42.0.0-1-cachyos, installs them, and a second run builds nothing.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -34,14 +72,52 @@ the run prints how to install it,
 exits 1,
 and leaves the installed objects as they were:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/missing-bc-keeps-old-program.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/missing-bc-keeps-old-program-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-bc-keeps-old-program-still-light.svg">
-<img src="asset/readme/missing-bc-keeps-old-program-animated-light.svg" width="1024" height="376" alt="Terminal recording: the manual rebuild stops because bc is missing, exits 1, and leaves the installed objects naming invented kernel 41.0.0-1-cachyos.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-bc-keeps-old-program-in-zsh-still-light.svg">
+<img src="asset/readme/missing-bc-keeps-old-program-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: the manual rebuild stops because bc is missing, exits 1, and leaves the installed objects naming invented kernel 41.0.0-1-cachyos.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/missing-bc-keeps-old-program-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-bc-keeps-old-program-in-bash-still-light.svg">
+<img src="asset/readme/missing-bc-keeps-old-program-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: the manual rebuild stops because bc is missing, exits 1, and leaves the installed objects naming invented kernel 41.0.0-1-cachyos.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/missing-bc-keeps-old-program-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-bc-keeps-old-program-in-fish-still-light.svg">
+<img src="asset/readme/missing-bc-keeps-old-program-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: the manual rebuild stops because bc is missing, exits 1, and leaves the installed objects naming invented kernel 41.0.0-1-cachyos.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/config/opensnitch-ebpf-module-rebuild/asset/readme/missing-bc-keeps-old-program-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/missing-bc-keeps-old-program-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/missing-bc-keeps-old-program-in-pwsh-still-light.svg">
+<img src="asset/readme/missing-bc-keeps-old-program-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: the manual rebuild stops because bc is missing, exits 1, and leaves the installed objects naming invented kernel 41.0.0-1-cachyos.">
+</picture>
+</a>
+
+</details>
 
 The hook runs in `PostTransaction` for paths matching `usr/lib/modules/*-cachyos/build/Makefile`,
 with `NeedsTargets` so pacman writes the matched paths on standard input.

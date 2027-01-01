@@ -268,7 +268,7 @@ fun MaxLinesText(
             modifier = Modifier
                 .size(widthDp, heightDp)
                 .then(
-                    Modifier.slintSemantics(
+                    Modifier.slintMeasuredTextSemantics(
                         state = state,
                         spokenText = AnnotatedString(text),
                         textLayout = {
