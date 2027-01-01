@@ -18,17 +18,17 @@ One program therefore takes turns between three arms on one device:
   probing and decoding with the fork named in
   `package/audio-decode/core-rust.bench/Cargo.toml`.
 - The MP3 package as it stood at commit `8595c36979b`,
-  kept beside this record in
-  [old-decoder/](player-mp3-decoder-speed-comparison-2026-12-31/old-decoder/Cargo.toml)
   with its original source and only the crate name changed.
 - The MP3 package at `main`,
   copied from the worktree at build time.
 
 Each arm gets a small `bench_parts.rs` module that calls the package's own private stages
 where the stage was a closure or array builder before the split.
-The program is [main.rs](player-mp3-decoder-speed-comparison-2026-12-31/program/main.rs)
-with its [Cargo.toml](player-mp3-decoder-speed-comparison-2026-12-31/program/Cargo.toml)
-and [Cargo.lock](player-mp3-decoder-speed-comparison-2026-12-31/program/Cargo.lock).
+The program and the copy of the old package stood beside this record at commit `cc1da3b293ab`,
+in `doc/audit/player-mp3-decoder-speed-comparison-2026-12-31/`,
+and were taken out again after the runs,
+because a second decoder in the tree would be found and read as the one in use.
+"How to measure again" fetches them from there.
 The old copy was made with:
 
 ```sh
@@ -82,7 +82,7 @@ not necessarily a source change.
 
 ## Measured hardware
 
-Two devices were measured.
+Three devices were measured.
 
 - x86:
   a rented Beam 4 vCPU,
@@ -91,11 +91,16 @@ Two devices were measured.
   a rented Google Cloud `n4a-highcpu-2`,
   2 vCPU,
   4 GiB ARM64 Linux spot machine.
-  This is ARMv8 class hardware,
-  not the owner's Pixel 6 Tensor G1.
+- Android:
+  a Samsung Galaxy Tab S4 with a Snapdragon 835 and Android 17,
+  measured on 2026-12-31T21:01:38-05:00,
+  once held on the four fast cores (`taskset f0`,
+  up to 2.36 GHz)
+  and once on the four slow ones (`taskset 0f`,
+  up to 1.90 GHz).
+  The battery stood at 27 percent on its charger and stayed at 33 °C.
 
 No time in milliseconds is a limit.
-The phone run of the committed program is left to the coordinating session on the Pixel 6.
 The program for the phone is built for `aarch64-linux-android` API 26 (Android 8.0) with default
 target features,
 plain NEON and runtime-checked outline atomics;
@@ -104,7 +109,20 @@ half-float or LSE atomic instruction.
 
 ## Results: main against Symphonia
 
-Every one of the eighteen file cases passed on both measured devices.
+Every one of the eighteen file cases passed on all three devices.
+On the Snapdragon 835 the time of `main` divided by that of Symphonia was 0.0382 to 0.6913 on the fast cores
+and 0.0418 to 0.7152 on the slow ones:
+
+- whole playback:
+  0.4726 to 0.6913 fast,
+  0.5024 to 0.7152 slow.
+- first block:
+  0.1547 to 0.5735 fast,
+  0.1796 to 0.6441 slow.
+- seek:
+  0.0382 to 0.2918 fast,
+  0.0418 to 0.3298 slow.
+
 The file cases are the six fixture files `tone.mp3`,
 `seek.mp3`,
 `seek-8khz.mp3`,
@@ -178,6 +196,9 @@ every MP2 case was 0.9968 to 1.0055,
 and the three MP1 cases were 1.0276 to 1.0302 (main slower by about three percent),
 still 0.0386 to 0.5395 of Symphonia time.
 
+On the Snapdragon 835 the ratio was 0.9735 to 1.0118 on the fast cores and 0.9644 to 1.0144 on the slow ones,
+within what two builds of unchanged source differ by.
+
 The stage parts measured against the same old package on ARM showed:
 
 - `huffman-long` 1.0292 and `huffman-short` 1.0293.
@@ -198,7 +219,7 @@ On x86 the stage parts showed `requantize-short` 1.0410,
 `huffman-short` 0.9308,
 and the remaining parts between 0.9876 and 1.0067.
 
-Those few-percent stage swings are smaller than the unchanged-code cross-build spread above,
+Those few-percent stage swings are smaller than the spread of the unchanged code between two builds,
 they change sign between x86 and ARM,
 and no file operation or phone-visible judgement failed against Symphonia.
 No decoder source was therefore changed and no speed test was added for a change that was not made.
@@ -226,8 +247,9 @@ The new decoder is the worktree package with the audit's `bench_parts` module ap
 # run from the repository root; d is a scratch folder of your own
 d=$HOME/temp/agent/mp3-speed-comparison
 mkdir -p "$d/harness" "$d/new_decoder"
-cp -r doc/audit/player-mp3-decoder-speed-comparison-2026-12-31/program/. "$d/harness/"
-cp -r doc/audit/player-mp3-decoder-speed-comparison-2026-12-31/old-decoder "$d/old_decoder"
+git archive cc1da3b293ab doc/audit/player-mp3-decoder-speed-comparison-2026-12-31 | tar -x --strip-components=3 -C "$d"
+cp -r "$d/program/." "$d/harness/"
+cp -r "$d/old-decoder" "$d/old_decoder"
 cp -r package/audio-decode/mp3/src "$d/new_decoder/src"
 cp "$d/harness/new-decoder.toml" "$d/new_decoder/Cargo.toml"
 printf '\n/// Exposes decoder pieces the speed audit times alone.\npub mod bench_parts;\n' \
