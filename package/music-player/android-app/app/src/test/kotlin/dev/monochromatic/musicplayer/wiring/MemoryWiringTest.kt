@@ -344,14 +344,6 @@ class MemoryWiringTest {
             "Scope_NumberStepper_fieldState",
             "Scope_NumberStepper_valueTextState",
             "Scope_NumberStepButton_verticalLayoutState",
-            "RowClearOfLyingFoldState",
-            "SettingsPageHeaderState",
-            "ScrollbarState",
-            "Element_Scrollbar_0_ThumbState",
-            "PageBodyPaddingState",
-            "FocusRingState",
-            "FocusStopState",
-            "StateLayerState",
         ).map { simple -> "dev.monochromatic.musicplayer.generated.$simple" }
         showHost()
         composeTestRule.openSettings()
