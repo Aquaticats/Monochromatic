@@ -665,9 +665,10 @@ Each becomes a `Prop` on the element state and reaches both the `Cell` or `Slint
 that its parent layout reads and the element's own `infoH` and `infoV`.
 A read of `preferred-width` or `preferred-height` without its own written binding
 uses `intrinsicInfoH` or `intrinsicInfoV` instead,
-which leaves out the element's own written width or height as Slint's preferred size does.
+which leaves out the element's own written width or height and its stretch as Slint's preferred size does.
 So a row whose height follows its content's preferred height while its content fills that height
-draws without a binding loop.
+draws without a binding loop,
+and a layout whose `horizontal-stretch` asks its own preferred width draws without one too.
 A `width` or `height` written as a percentage,
 including `100%`,
 becomes `widthPercent` or `heightPercent` on the cell,
