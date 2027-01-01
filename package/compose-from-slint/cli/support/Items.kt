@@ -453,10 +453,13 @@ open class ItemState : SlintLayoutInfoSource {
         val explicitStretch = horizontalStretch.value
         if (!explicitStretch.isNaN()) stretch = explicitStretch
         // A percent width sets both percent bounds and leaves the absolute preferred size alone.
-        val percent = widthPercent.value
-        if (!percent.isNaN()) {
-            minPercent = percent
-            maxPercent = percent
+        // The percent boundary belongs to the cell read, not to the element's own layout info.
+        if (includeFixedSize) {
+            val percent = widthPercent.value
+            if (!percent.isNaN()) {
+                minPercent = percent
+                maxPercent = percent
+            }
         }
         return LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)
     }
@@ -499,10 +502,13 @@ open class ItemState : SlintLayoutInfoSource {
         val explicitStretch = verticalStretch.value
         if (!explicitStretch.isNaN()) stretch = explicitStretch
         // A percent height sets both percent bounds and leaves the absolute preferred size alone.
-        val percent = heightPercent.value
-        if (!percent.isNaN()) {
-            minPercent = percent
-            maxPercent = percent
+        // The percent boundary belongs to the cell read, not to the element's own layout info.
+        if (includeFixedSize) {
+            val percent = heightPercent.value
+            if (!percent.isNaN()) {
+                minPercent = percent
+                maxPercent = percent
+            }
         }
         return LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)
     }
