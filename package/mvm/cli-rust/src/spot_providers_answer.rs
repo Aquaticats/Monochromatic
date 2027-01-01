@@ -294,7 +294,7 @@ fn spot_provider_summaries(
             // In TS you'd write (pseudocode):
             // const ageMs = now - end.endedAtMs;
             let age_ms: i64 = now.saturating_sub(end.ended_at_ms);
-            let in_last_day: bool = age_ms >= 0 && age_ms < DAY_MS;
+            let in_last_day: bool = (0..DAY_MS).contains(&age_ms);
             if end.taken_away {
                 taken_away_total += 1;
                 if in_last_day {
@@ -317,20 +317,11 @@ fn spot_provider_summaries(
             }
         }
         let newest_age_ms: i64 = now.saturating_sub(newest.ended_at_ms);
-        let naughty: bool = newest.taken_away
-            && newest_age_ms >= 0
-            && newest_age_ms < SPOT_PROVIDER_NAUGHTY_WINDOW_MS;
-        let last_taken_away_at: Option<String> = match newest_taken_away {
-            Some(end) => Some(end.ended_at.clone()),
-            None => None,
-        };
+        let naughty: bool =
+            newest.taken_away && (0..SPOT_PROVIDER_NAUGHTY_WINDOW_MS).contains(&newest_age_ms);
+        let last_taken_away_at: Option<String> = newest_taken_away.map(ended_at_clone);
         let naughty_until: Option<String> = if naughty {
-            match newest_taken_away {
-                Some(end) => Some(format_iso_millis(
-                    end.ended_at_ms + SPOT_PROVIDER_NAUGHTY_WINDOW_MS,
-                )),
-                None => None,
-            }
+            newest_taken_away.map(naughty_until_of)
         } else {
             None
         };
@@ -390,8 +381,20 @@ fn clock_ms() -> i64 {
 fn system_clock_ms() -> i64 {
     match SystemTime::now().duration_since(UNIX_EPOCH) {
         // `Ok(span)` is the time since 1970; its whole milliseconds become the count.
-        Ok(span) => i64::try_from(span.as_millis()).unwrap_or(i64::MAX),
+        Ok(span) => return i64::try_from(span.as_millis()).unwrap_or(i64::MAX),
         // Before 1970 the span is how far before, answered as a negative count.
-        Err(error) => -i64::try_from(error.duration().as_millis()).unwrap_or(i64::MAX),
+        Err(error) => {
+            return -i64::try_from(error.duration().as_millis()).unwrap_or(i64::MAX);
+        }
     }
+}
+
+/// Copy one end line's original moment text for the summary.
+fn ended_at_clone(end: &SpotMachineEnd) -> String {
+    return end.ended_at.clone();
+}
+
+/// Print one end line's naughty-window end in ISO text.
+fn naughty_until_of(end: &SpotMachineEnd) -> String {
+    return format_iso_millis(end.ended_at_ms + SPOT_PROVIDER_NAUGHTY_WINDOW_MS);
 }

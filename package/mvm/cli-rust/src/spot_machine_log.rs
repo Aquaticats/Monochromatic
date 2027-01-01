@@ -371,9 +371,7 @@ fn parse_line(line: &str) -> Option<SpotMachineEnd> {
     // if (typeof object.readyAt !== 'string' || !Number.isFinite(Date.parse(object.readyAt))) return undefined;
     // ```
     let ready_at: &str = object.get("readyAt").and_then(Value::as_str)?;
-    if parse_moment(ready_at).is_none() {
-        return None;
-    }
+    parse_moment(ready_at)?;
     // What: `endedAt` must be text and parse as milliseconds since 1970.
     // Why:  the summary ages every line from this instant.
     //
