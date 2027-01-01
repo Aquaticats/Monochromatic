@@ -363,6 +363,39 @@ fn a_mistake_names_the_rule_or_string_and_the_key() {
     drop(home);
 }
 
+/// The text is shown only after a question and only for a changed line,
+/// so a rule without one of them would stay silent and nobody would know why.
+#[test]
+fn a_text_for_afterwards_needs_a_question_and_a_change() {
+    for (rule, reasons) in [
+        (
+            r#"{"name":"a","rewrite":{"replace":"^a","with":"b"},"afterwards":"t"}"#,
+            vec!["\"afterwards\" needs \"hold\": true"],
+        ),
+        (
+            r#"{"name":"a","when":"^a","hold":true,"afterwards":"t"}"#,
+            vec!["\"afterwards\" needs a \"rewrite\" or \"env\""],
+        ),
+        (
+            r#"{"name":"a","when":"^a","env":{"B":"1"},"hold":true,"afterwards":"t"}"#,
+            vec![],
+        ),
+        (
+            r#"{"name":"a","rewrite":{"replace":"^a","with":"b"},"hold":true,"afterwards":{"string":"nowhere"}}"#,
+            vec!["nowhere"],
+        ),
+    ] {
+        let file: String = format!("{{\"rules\":[{rule}]}}");
+        let (home, program) = messages(&[("rules.jsonc", file.as_str())]);
+        let text = joined_mistakes(&program);
+        assert_eq!(program.mistakes.len(), reasons.len(), "{rule}: {text}");
+        for reason in reasons {
+            assert!(text.contains(reason), "{rule}: {text}");
+        }
+        drop(home);
+    }
+}
+
 /// Nothing in such a file has a name yet.
 #[test]
 fn a_file_with_broken_syntax_is_reported_with_its_line() {

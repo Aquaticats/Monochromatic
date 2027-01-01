@@ -162,6 +162,9 @@ pub struct CompiledRule {
     pub env: Vec<CompiledEnvOp>,
     /// Whether to wait for a second Enter.
     pub hold: bool,
+    /// What to tell the person once the question is gone and the changed line runs,
+    /// as finished text.
+    pub afterwards: Option<String>,
     /// Whether to show a desktop notification as well.
     pub notify: bool,
     /// Whether it may run;
