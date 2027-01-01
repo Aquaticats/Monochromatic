@@ -2159,8 +2159,11 @@ and it stands open until the owner checks it.
 ## File details
 
 Long press a track and choose **File details**.
-The [dialog](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog.kt)
-shows the name and folder within the library,
+The dialog is the generated `FileDetailsDialog` from the desktop's
+[`file_details.slint`](../desktop-app/ui/file_details.slint),
+wrapped in Android's dialog window by
+[`FileDetailsDialog.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/FileDetailsDialog.kt).
+It shows the name and folder within the library,
 then every tag and every sound fact in the order D188 gives,
 from the shared [`audio-file-facts` package](../../audio-file-facts/core-rust/README.md).
 The rows come finished from the shared package through its UniFFI object,
@@ -2186,13 +2189,17 @@ both start aligned.
 Cells fill equal-width columns left to right then down in D188 order,
 with one to five columns counted from how many fit the width of `Encoder settings` at the current text size;
 long values and long texts take a full-width row and wrap,
-and long texts are split at line breaks into separate rows so only visible rows are laid out.
+and long texts over 2,000 characters are cut into bounded pieces at line breaks,
+blank lines and spaces so only visible rows are laid out;
+each piece is its own text for a screen reader,
+with the label on the first piece only.
 The width is the window or half of it minus 16 dp each side,
 at most 840 dp;
 with a vertical fold the dialog sits in the right half clear of the crease,
 and with a horizontal hinge band it covers both halves while its title,
 rows and Close leave the band free.
 A fold change moves the dialog and keeps the scroll place.
+The keyboard rests on Close when the dialog opens.
 Use **Close**,
 Back or a tap outside to dismiss it.
 
@@ -3182,7 +3189,9 @@ It holds `QuarterMark`,
 which no person sees,
 `PermissionsPage`
 and `TextSizePage`,
-which the app's Settings page shows.
+which the app's Settings page shows,
+and `FileDetailsDialog`,
+which the track menu shows.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
