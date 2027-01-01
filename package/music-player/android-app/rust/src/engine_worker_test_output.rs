@@ -83,6 +83,8 @@ struct Shared {
     hold: AtomicBool,
     /// Whether an opening is waiting now.
     waiting: AtomicBool,
+    /// Whether the open output was asked to play (its AAudio stream is started).
+    started: AtomicBool,
 }
 
 /// What:
@@ -156,6 +158,24 @@ impl FakeSpeaker {
     /// Whether the worker is inside an opening that waits.
     pub(crate) fn is_opening(&self) -> bool {
         return self.shared.waiting.load(Ordering::Acquire);
+    }
+
+    /// Whether the open output was asked to play;
+    /// `false` while no output is open or while it rests.
+    pub(crate) fn is_started(&self) -> bool {
+        return self.shared.started.load(Ordering::Acquire);
+    }
+
+    /// Whether an output is open and its stream rests,
+    /// taking no callback.
+    pub(crate) fn is_resting(&self) -> bool {
+        let open = self
+            .shared
+            .render
+            .lock()
+            .expect("no test panics while holding this")
+            .is_some();
+        return open && !self.is_started();
     }
 
     /// The rate and channel count of each output opened so far.
@@ -244,6 +264,8 @@ impl AudioOutput for FakeSpeaker {
             .lock()
             .expect("no test panics while holding this") = Some(lost);
         *self.render_slot() = Some(Box::new(render));
+        // Before this change an opened stream was started at once, so the stand-in starts here too.
+        self.shared.started.store(true, Ordering::Release);
         return Ok(FakeStream {
             speaker: self.clone(),
         });
@@ -255,6 +277,7 @@ impl Drop for FakeStream {
     /// Runs when the worker lets go of the stream.
     fn drop(&mut self) {
         *self.speaker.render_slot() = None;
+        self.speaker.shared.started.store(false, Ordering::Release);
     }
 }
 

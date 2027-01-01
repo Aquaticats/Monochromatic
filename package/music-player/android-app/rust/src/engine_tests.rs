@@ -233,9 +233,15 @@ fn a_pause_given_while_a_load_is_still_waiting_is_not_overwritten_by_it() {
     wait_for("both loads", || {
         return (speaker.opened().len() == 2 && !speaker.is_opening()).then_some(());
     });
-    // The quit of the engine is behind the loads in the queue; a look at the block is enough here.
-    let block = wait_for("an open output", || return speaker.pull(4));
-    assert_eq!(block, vec![0.0; 4]);
+    // The quit of the engine is behind the loads in the queue; a look at the open output is enough here.
+    wait_for("an open resting output", || {
+        return speaker.is_resting().then_some(());
+    });
+    assert_eq!(
+        speaker.pull(4),
+        None,
+        "a paused load leaves the stream resting"
+    );
     assert!(!engine.is_playing());
     assert!(!engine.play_when_ready());
 }
