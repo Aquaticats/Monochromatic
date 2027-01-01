@@ -224,6 +224,8 @@ impl Writer {
         self.emit_scope_instance_members(ctx, scope_index, &mut *out, "    ");
         // Install the popup's own bindings, every child binding, changed callbacks and init bodies.
         out.push_str("\n    init {\n");
+        // Allocate place state only for elements whose x or y is read.
+        self.emit_layout_place_reads(ctx, scope_index, out, "        ");
         if kind == ScopeKind::PopupContent && is_popup_window(&owner) {
             if !owner.borrow().change_callbacks.is_empty() {
                 self.current_location = location_of_element(&owner.borrow());
@@ -399,6 +401,8 @@ impl Writer {
         self.emit_scope_instance_members(ctx, scope_index, &mut *out, "    ");
         // Install every binding of this scope once when the row or conditional element exists.
         out.push_str("\n    init {\n");
+        // Allocate place state only for elements whose x or y is read.
+        self.emit_layout_place_reads(ctx, scope_index, out, "        ");
         // Link two-way properties before ordinary bindings, as Slint does.
         self.emit_two_way_links_for_scope(ctx, scope_index, out, "        ", false);
         for index in 0..field_count {

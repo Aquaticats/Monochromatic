@@ -279,6 +279,43 @@ impl Writer {
     }
 
     /// What:
+    /// `emit_layout_place_reads(ctx, scope_index, out, indent)` allocates place state for elements of one scope
+    /// whose `x` or `y` is read.
+    /// Why:
+    /// a reader must subscribe to its place state before the layout writes it,
+    /// while an unread element allocates
+    /// no place state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// emitLayoutPlaceReads(ctx, scopeIndex, out, indent): void {
+    ///   for (const field of ctx.scopes[scopeIndex].fields) {
+    ///     if (!this.placeRead(field.element)) continue;
+    ///     out += `${indent}${field.isRoot ? '' : field.field + '.'}readPlace()\n`;
+    ///   }
+    /// }
+    /// ```
+    pub(crate) fn emit_layout_place_reads(
+        &self,
+        ctx: &ComponentCtx,
+        scope_index: usize,
+        out: &mut String,
+        indent: &str,
+    ) {
+        for field in &ctx.scopes[scope_index].fields {
+            if !self.place_read(&field.element) {
+                continue;
+            }
+            if field.is_root {
+                writeln!(out, "{indent}readPlace()").expect("writing into a String cannot fail");
+            } else {
+                writeln!(out, "{indent}{}.readPlace()", field.field)
+                    .expect("writing into a String cannot fail");
+            }
+        }
+    }
+
+    /// What:
     /// `emit_component(component, out)` writes one drawn component's state class and composable.
     /// Why:
     /// every written component gets one state class under its name and one composable of the same name.
@@ -376,6 +413,8 @@ impl Writer {
         self.emit_function_methods(&component.root_element, &ctx, &mut *out, "    ");
         // Install every written binding once when the state is made.
         out.push_str("\n    init {\n");
+        // Allocate place state only for elements whose x or y is read.
+        self.emit_layout_place_reads(&ctx, 0, out, "        ");
         // Link two-way properties before ordinary bindings, as Slint does.
         self.emit_two_way_links_for_scope(&ctx, 0, out, "        ", false);
         for index in 0..ctx.scopes[0].fields.len() {

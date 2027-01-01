@@ -247,29 +247,50 @@ open class ItemState : SlintLayoutInfoSource {
     // let layoutPlace: SlintLayoutPlace | undefined = undefined;
     // ```
     private var layoutPlace: SlintLayoutPlace? = null
-    // What: `val placedX` reads the x the layout gave this element, or its written x when no layout placed it.
+    // What: `fun readPlace()` allocates the one place state for an element whose bindings read its x or y.
+    // Why: a getter that read a plain null field would not recompose when the layout first wrote a place,
+    // so a reader allocates its state before composition and an unread element allocates nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function readPlace(): void { if (!layoutPlace) layoutPlace = new SlintLayoutPlace(NaN, NaN); }
+    // ```
+    fun readPlace() {
+        if (layoutPlace == null) {
+            layoutPlace = SlintLayoutPlace(Float.NaN, Float.NaN)
+        }
+    }
+    // What: `val placedX` reads the x the layout gave this element, or its written x before a layout places it.
     // Why: generated expressions reading `x` use this one read, so a layout child and a free element both read right.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // get placedX(): number { const place = layoutPlace; return place ? place.position.value.x : this.x.value; }
+    // get placedX(): number {
+    //   const place = layoutPlace; if (!place) return this.x.value;
+    //   const position = place.position.value; return Number.isNaN(position.x) ? this.x.value : position.x;
+    // }
     // ```
     val placedX: Float
         get() {
             val place = layoutPlace ?: return x.value
-            return place.position.value.x
+            val position = place.position.value
+            return if (position.x.isNaN()) x.value else position.x
         }
-    // What: `val placedY` reads the y the layout gave this element, or its written y when no layout placed it.
+    // What: `val placedY` reads the y the layout gave this element, or its written y before a layout places it.
     // Why: generated expressions reading `y` use this one read, so a layout child and a free element both read right.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // get placedY(): number { const place = layoutPlace; return place ? place.position.value.y : this.y.value; }
+    // get placedY(): number {
+    //   const place = layoutPlace; if (!place) return this.y.value;
+    //   const position = place.position.value; return Number.isNaN(position.y) ? this.y.value : position.y;
+    // }
     // ```
     val placedY: Float
         get() {
             val place = layoutPlace ?: return y.value
-            return place.position.value.y
+            val position = place.position.value
+            return if (position.y.isNaN()) y.value else position.y
         }
     // What: `fun placeFromLayout(newX, newY)` records the place a layout gave this element, writing only when the
     // place changed.
