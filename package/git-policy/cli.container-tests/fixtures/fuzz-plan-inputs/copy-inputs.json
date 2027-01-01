@@ -26,10 +26,6 @@
     "jsonc-edit/core-rust/Cargo.lock",
     "jsonc-edit/core-rust/src",
     "jsonc-edit/core-rust/fixtures",
-    "catalog-specifier/core-rust/Cargo.toml",
-    "catalog-specifier/core-rust/Cargo.lock",
-    "catalog-specifier/core-rust/src",
-    "catalog-specifier/core-rust/fixtures",
     "dependent-version-bump-check/core-rust/Cargo.toml",
     "dependent-version-bump-check/core-rust/Cargo.lock",
     "dependent-version-bump-check/core-rust/src",
@@ -169,40 +165,6 @@
             "path": "package",
             "kind": "directory",
             "mode": "0755"
-          },
-          {
-            "path": "package/catalog-specifier",
-            "kind": "directory",
-            "mode": "0755"
-          },
-          {
-            "path": "package/catalog-specifier/core-rust",
-            "kind": "directory",
-            "mode": "0755"
-          },
-          {
-            "path": "package/catalog-specifier/core-rust/Cargo.lock",
-            "kind": "file",
-            "mode": "0644",
-            "content": "wrapper:catalog-specifier/core-rust/Cargo.lock\n"
-          },
-          {
-            "path": "package/catalog-specifier/core-rust/Cargo.toml",
-            "kind": "file",
-            "mode": "0644",
-            "content": "wrapper:catalog-specifier/core-rust/Cargo.toml\n"
-          },
-          {
-            "path": "package/catalog-specifier/core-rust/fixtures",
-            "kind": "file",
-            "mode": "0644",
-            "content": "wrapper:catalog-specifier/core-rust/fixtures\n"
-          },
-          {
-            "path": "package/catalog-specifier/core-rust/src",
-            "kind": "file",
-            "mode": "0644",
-            "content": "wrapper:catalog-specifier/core-rust/src\n"
           },
           {
             "path": "package/dependent-version-bump-check",

@@ -79,22 +79,6 @@
           "to": "<root>/snapshot-context/package/jsonc-edit/core-rust/fixtures"
         },
         {
-          "from": "<root>/package/catalog-specifier/core-rust/Cargo.toml",
-          "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/Cargo.toml"
-        },
-        {
-          "from": "<root>/package/catalog-specifier/core-rust/Cargo.lock",
-          "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/Cargo.lock"
-        },
-        {
-          "from": "<root>/package/catalog-specifier/core-rust/src",
-          "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/src"
-        },
-        {
-          "from": "<root>/package/catalog-specifier/core-rust/fixtures",
-          "to": "<root>/snapshot-context/package/catalog-specifier/core-rust/fixtures"
-        },
-        {
           "from": "<root>/package/dependent-version-bump-check/core-rust/Cargo.toml",
           "to": "<root>/snapshot-context/package/dependent-version-bump-check/core-rust/Cargo.toml"
         },
@@ -228,7 +212,6 @@
   "pathCrates": [
     "disposable-test-folders/core-rust",
     "jsonc-edit/core-rust",
-    "catalog-specifier/core-rust",
     "dependent-version-bump-check/core-rust",
     "parallel-work-within-a-budget/core-rust",
     "starting-and-watching-programs/core-rust",
@@ -245,7 +228,6 @@
     "git-policy/cli",
     "disposable-test-folders/core-rust",
     "jsonc-edit/core-rust",
-    "catalog-specifier/core-rust",
     "dependent-version-bump-check/core-rust",
     "parallel-work-within-a-budget/core-rust",
     "starting-and-watching-programs/core-rust",
