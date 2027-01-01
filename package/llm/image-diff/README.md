@@ -32,14 +32,52 @@ so the logger notice does not mix with the JSON.
 and `photo.png` is a pale green square.
 Compare the first two through all providers:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/compare-two-images.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/compare-two-images-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compare-two-images-still-light.svg">
-<img src="asset/readme/compare-two-images-animated-light.svg" width="1024" height="662" alt="image-diff compares two small PNG images through Voyage and Gemini against a local stand-in service and prints similarity, distance, embedding dimensions and a sample description.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compare-two-images-in-zsh-still-light.svg">
+<img src="asset/readme/compare-two-images-in-zsh-animated-light.svg" width="1024" alt="image-diff compares two small PNG images through Voyage and Gemini against a local stand-in service and prints similarity, distance, embedding dimensions and a sample description.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/compare-two-images-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compare-two-images-in-bash-still-light.svg">
+<img src="asset/readme/compare-two-images-in-bash-animated-light.svg" width="1024" alt="In bash: image-diff compares two small PNG images through Voyage and Gemini against a local stand-in service and prints similarity, distance, embedding dimensions and a sample description.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/compare-two-images-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compare-two-images-in-fish-still-light.svg">
+<img src="asset/readme/compare-two-images-in-fish-animated-light.svg" width="1024" alt="In fish: image-diff compares two small PNG images through Voyage and Gemini against a local stand-in service and prints similarity, distance, embedding dimensions and a sample description.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/compare-two-images-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/compare-two-images-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/compare-two-images-in-pwsh-still-light.svg">
+<img src="asset/readme/compare-two-images-in-pwsh-animated-light.svg" width="1024" alt="In PowerShell: image-diff compares two small PNG images through Voyage and Gemini against a local stand-in service and prints similarity, distance, embedding dimensions and a sample description.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -50,14 +88,52 @@ Its answer line in the embed recording comes from the stand-in's own log.
 
 Embed the pale green image with one provider:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/embed-an-image.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/embed-an-image-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/embed-an-image-still-light.svg">
-<img src="asset/readme/embed-an-image-animated-light.svg" width="1024" height="530" alt="image-diff embeds one small PNG image through Voyage against a local stand-in service, showing its dimensions and usage, then prints the stand-in answer line.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/embed-an-image-in-zsh-still-light.svg">
+<img src="asset/readme/embed-an-image-in-zsh-animated-light.svg" width="1024" alt="image-diff embeds one small PNG image through Voyage against a local stand-in service, showing its dimensions and usage, then prints the stand-in answer line.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/embed-an-image-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/embed-an-image-in-bash-still-light.svg">
+<img src="asset/readme/embed-an-image-in-bash-animated-light.svg" width="1024" alt="In bash: image-diff embeds one small PNG image through Voyage against a local stand-in service, showing its dimensions and usage, then prints the stand-in answer line.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/embed-an-image-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/embed-an-image-in-fish-still-light.svg">
+<img src="asset/readme/embed-an-image-in-fish-animated-light.svg" width="1024" alt="In fish: image-diff embeds one small PNG image through Voyage against a local stand-in service, showing its dimensions and usage, then prints the stand-in answer line.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/image-diff/asset/readme/embed-an-image-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/embed-an-image-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/embed-an-image-in-pwsh-still-light.svg">
+<img src="asset/readme/embed-an-image-in-pwsh-animated-light.svg" width="1024" alt="In PowerShell: image-diff embeds one small PNG image through Voyage against a local stand-in service, showing its dimensions and usage, then prints the stand-in answer line.">
+</picture>
+</a>
+
+</details>
 
 The recording shows the first eight lines of `result.json` with `sed`,
 leaving the 1024-number embedding vector out of the cast.

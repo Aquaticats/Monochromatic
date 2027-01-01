@@ -66,7 +66,10 @@
     }
   },
   "package/audio-decode/core-rust": {
-    "test-still-to-be-written": "a decoder both music players play through; its speed test is still to be written."
+    "covered-by": {
+      "package": "package/audio-decode/core-rust.bench",
+      "reason": "its speed tests stand there, beside the players' previous decoder that they compare it with."
+    }
   },
   "package/browser-selector/shared-by-client-and-server": {
     "covered-by": {

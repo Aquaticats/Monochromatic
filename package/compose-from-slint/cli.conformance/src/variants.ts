@@ -8,24 +8,51 @@
  One drawing setting of an example.
  */
 export type Variant = {
-  /** Name in reports, failure lines and file paths. */
+  /**
+   Name in reports, failure lines and file paths.
+   */
   readonly name: string;
-  /** System text scale as a factor; 100 percent is 1. */
+  /**
+   System text scale as a factor; 100 percent is 1.
+   */
   readonly textScale: number;
-  /** Whether the dark palette is drawn. */
+  /**
+   Whether the dark palette is drawn.
+   */
   readonly dark: boolean;
-  /** Whether the reading direction is right to left. */
+  /**
+   Whether the reading direction is right to left.
+   */
   readonly rtl: boolean;
 };
 
 /**
+ Text scale percentage of the base drawing.
+ */
+export const TEXT_SCALE_PERCENT_100 = 100;
+
+/**
+ Text scale percentage Android's large-text table calls 130 percent.
+ */
+export const TEXT_SCALE_PERCENT_130 = 130;
+
+/**
+ Text scale percentage Android's large-text table calls 200 percent.
+ */
+export const TEXT_SCALE_PERCENT_200 = 200;
+
+/**
  Text scales the bench draws, as percentages: 100, 130 and 200.
  */
-export const TEXT_SCALE_PERCENTAGES = [
-  100,
-  130,
-  200,
-] as const;
+export const TEXT_SCALE_PERCENTAGES: readonly [
+  number,
+  number,
+  number,
+] = [
+  TEXT_SCALE_PERCENT_100,
+  TEXT_SCALE_PERCENT_130,
+  TEXT_SCALE_PERCENT_200,
+];
 
 /**
  Makes the variant name from its parts.
@@ -71,13 +98,25 @@ export function variantName({
 export function variantsFor({ asksRightToLeft, }: {
   readonly asksRightToLeft: boolean;
 },): readonly Variant[] {
-  /** Variants collected in draw order. */
+  /**
+   Variants collected in draw order.
+   */
   const variants: Variant[] = [];
-  for (const dark of [false, true,]) {
-    for (const rtl of asksRightToLeft ? [false, true,] : [false,]) {
+  for (const dark of [
+    false,
+    true,
+  ]) {
+    for (const rtl of asksRightToLeft ? [
+      false,
+      true,
+    ] : [false,]) {
       for (const scalePercentage of TEXT_SCALE_PERCENTAGES) {
         variants.push({
-          name: variantName({ scalePercentage, dark, rtl, },),
+          name: variantName({
+            scalePercentage,
+            dark,
+            rtl,
+          },),
           textScale: scalePercentage / 100,
           dark,
           rtl,

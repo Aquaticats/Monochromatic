@@ -62,6 +62,20 @@ enum class AccessibleRole {
     Button,
 }
 
+// What: `object SlintChangeQueue` runs queued changed checks immediately in this test-only stand-in.
+// Why: the shared Flickable property types name this queue, while generated output supplies the real one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SlintChangeQueue = { schedule(change: () => void) { change(); } };
+// ```
+object SlintChangeQueue {
+    // Runs one queued changed check.
+    fun schedule(change: () -> Unit) {
+        change()
+    }
+}
+
 // What: `class Prop<T>` is one stored or bound property in Compose state.
 // Why: the Flickable element state and tests use the same property API as generated screens.
 //

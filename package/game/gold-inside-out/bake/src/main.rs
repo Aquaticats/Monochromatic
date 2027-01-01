@@ -1,5 +1,5 @@
 //! Draws the picture sheets:
-//! `pants --no-pantsd export-codegen //package/game/gold-inside-out:draw`.
+//! `pants --no-pantsd export-codegen //package/game/gold-inside-out:generate.art`.
 //!
 //! Every model is drawn from many sides without perspective.
 //! Two sheets come out:

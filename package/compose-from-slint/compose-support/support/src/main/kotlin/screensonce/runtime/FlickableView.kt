@@ -380,8 +380,9 @@ private fun SlintFlickableSurface(
                     .fillMaxSize()
                     .verticalScroll(scrollY, enabled = element.interactive.value)
                     .horizontalScroll(scrollX, enabled = element.interactive.value)
-                    .pointerInput(runtime) {
+                    .pointerInput(runtime, element.interactive.value, element.mouseDragPanEnabled.value) {
                         awaitPointerEventScope {
+                            var lastMousePosition: Offset? = null
                             while (true) {
                                 val event = awaitPointerEvent()
                                 if (event.type == PointerEventType.Scroll) {
@@ -395,6 +396,34 @@ private fun SlintFlickableSurface(
                                         runtime.scrollByLogical(deltaX, deltaY)
                                         for (change in event.changes) change.consume()
                                     }
+                                    continue
+                                }
+                                // A mouse drag pans when interactive and mouse-drag-pan-enabled are both true.
+                                for (change in event.changes) {
+                                    if (change.type != PointerType.Mouse) continue
+                                    if (!change.pressed) {
+                                        lastMousePosition = null
+                                        continue
+                                    }
+                                    val previous = lastMousePosition
+                                    if (previous == null) {
+                                        lastMousePosition = change.position
+                                        continue
+                                    }
+                                    val deltaX = change.position.x - previous.x
+                                    val deltaY = change.position.y - previous.y
+                                    if (
+                                        element.interactive.value &&
+                                        element.mouseDragPanEnabled.value &&
+                                        abs(deltaX) + abs(deltaY) > 0.5f
+                                    ) {
+                                        runtime.scrollByLogical(
+                                            -deltaX / density.density,
+                                            -deltaY / density.density,
+                                        )
+                                        change.consume()
+                                    }
+                                    lastMousePosition = change.position
                                 }
                             }
                         }

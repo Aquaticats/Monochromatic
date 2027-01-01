@@ -13,14 +13,52 @@ wg-quicker down wg0
 Bring the tunnel up,
 then look at it with `wg show` and `ip -4 rule show`:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/up.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/up-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/up-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/up-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/up-still-light.svg">
-<img src="asset/readme/up-animated-light.svg" width="1124" height="816" alt="Terminal recording: wg-quicker brings wg0 up, shows the interface with wg show, and shows its two policy rules with ip rule.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/up-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/up-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/up-in-zsh-still-light.svg">
+<img src="asset/readme/up-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: wg-quicker brings wg0 up, shows the interface with wg show, and shows its two policy rules with ip rule.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/up-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/up-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/up-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/up-in-bash-still-light.svg">
+<img src="asset/readme/up-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: wg-quicker brings wg0 up, shows the interface with wg show, and shows its two policy rules with ip rule.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/up-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/up-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/up-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/up-in-fish-still-light.svg">
+<img src="asset/readme/up-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: wg-quicker brings wg0 up, shows the interface with wg show, and shows its two policy rules with ip rule.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/up-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/up-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/up-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/up-in-pwsh-still-light.svg">
+<img src="asset/readme/up-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: wg-quicker brings wg0 up, shows the interface with wg show, and shows its two policy rules with ip rule.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -29,37 +67,103 @@ it names the programs whose traffic uses the tunnel,
 and ends with the exact key to change that (`ExemptMark = 100`),
 so a person can read it and act on it.
 
-Known issues:
-the `logger internal error: file sink batch append failed: EACCES` line
-and the indented lines after the logger lines
-([issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184),
-[issue 7185](https://github.com/Aquaticats/Monochromatic/issues/7185)).
-
 Take the tunnel down again:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/down.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/down-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/down-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/down-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/down-still-light.svg">
-<img src="asset/readme/down-animated-light.svg" width="1124" height="816" alt="Terminal recording: wg-quicker brings wg0 up, takes it down, and shows that its policy rules are gone.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/down-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/down-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/down-in-zsh-still-light.svg">
+<img src="asset/readme/down-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: wg-quicker brings wg0 up, takes it down, and shows that its policy rules are gone.">
 </picture>
 </a>
 
-The same error lines appear on `up` and on `down`
-([issue 7184](https://github.com/Aquaticats/Monochromatic/issues/7184),
-[issue 7185](https://github.com/Aquaticats/Monochromatic/issues/7185)).
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/down-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/down-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/down-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/down-in-bash-still-light.svg">
+<img src="asset/readme/down-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: wg-quicker brings wg0 up, takes it down, and shows that its policy rules are gone.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/down-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/down-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/down-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/down-in-fish-still-light.svg">
+<img src="asset/readme/down-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: wg-quicker brings wg0 up, takes it down, and shows that its policy rules are gone.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/down-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/down-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/down-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/down-in-pwsh-still-light.svg">
+<img src="asset/readme/down-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: wg-quicker brings wg0 up, takes it down, and shows that its policy rules are gone.">
+</picture>
+</a>
+
+</details>
 
 A mistyped interface name is refused before anything runs:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/mistyped-name.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/mistyped-name-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-name-still-light.svg">
-<img src="asset/readme/mistyped-name-animated-light.svg" width="1124" height="684" alt="Terminal recording: wg-quicker refuses the mistyped name wg 0 after printing part of its minified source and the error message.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-name-in-zsh-still-light.svg">
+<img src="asset/readme/mistyped-name-in-zsh-animated-light.svg" width="1124" alt="Terminal recording: wg-quicker refuses the mistyped name wg 0 after printing part of its minified source and the error message.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/mistyped-name-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-name-in-bash-still-light.svg">
+<img src="asset/readme/mistyped-name-in-bash-animated-light.svg" width="1124" alt="Terminal recording in bash: wg-quicker refuses the mistyped name wg 0 after printing part of its minified source and the error message.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/mistyped-name-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-name-in-fish-still-light.svg">
+<img src="asset/readme/mistyped-name-in-fish-animated-light.svg" width="1124" alt="Terminal recording in fish: wg-quicker refuses the mistyped name wg 0 after printing part of its minified source and the error message.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/wg/cli-quicker/asset/readme/mistyped-name-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/mistyped-name-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/mistyped-name-in-pwsh-still-light.svg">
+<img src="asset/readme/mistyped-name-in-pwsh-animated-light.svg" width="1124" alt="Terminal recording in PowerShell: wg-quicker refuses the mistyped name wg 0 after printing part of its minified source and the error message.">
+</picture>
+</a>
+
+</details>
 
 A known issue:
 the minified source before the message and the stack trace are
@@ -193,6 +297,11 @@ the shell pipeline creates a real pipe owned by root,
 which Ubuntu's AppArmor profile for `wg` lets `wg` open without granting `dac_read_search`.
 That profile allows `wg` to read only `/etc/wireguard/{,**}` by path;
 see [Ubuntu's `wg` AppArmor profile refusing the config pipe](../../../doc/troubleshooting/ubuntu-wg-apparmor-profile-denies-a-pipe.md).
+
+The firewall rules reach `nft` as one argument,
+and the routes reach `ip -batch` on standard input,
+because AppArmor profiles of both programs can refuse to read a file;
+see [AppArmor profiles of `nft` and `ip` refusing a rules file](../../../doc/troubleshooting/apparmor-profiles-of-nft-and-ip-refuse-a-rules-file.md).
 
 ## Automatic routing
 

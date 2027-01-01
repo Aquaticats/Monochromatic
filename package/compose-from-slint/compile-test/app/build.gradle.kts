@@ -79,6 +79,11 @@ abstract class GenerateKotlinTask @Inject constructor(
             "repeated_sources.slint" to "*",
             "flickable.slint" to "FlickablePane",
             "scroll_view.slint" to "ScrollViewPane",
+            "accessibility.slint" to "*",
+            "functions.slint" to "*",
+            "handlers.slint" to "*",
+            "init_callback.slint" to "*",
+            "global_callback.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {

@@ -10,11 +10,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Reason printed beside a runtime identity on a filesystem that stores no UUID.
  */
 const NO_UUID_REASON = 'no fs-uuid: findmnt printed no UUID for this filesystem';
@@ -29,8 +24,7 @@ const scenario: Scenario = {
   rows: 6,
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
@@ -48,8 +42,7 @@ const scenario: Scenario = {
       label: 'reason on the runtime identity lines',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after both identities',
       readingPauseMs: 1_500,
     },

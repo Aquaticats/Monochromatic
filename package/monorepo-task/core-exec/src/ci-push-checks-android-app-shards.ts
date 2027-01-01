@@ -52,10 +52,38 @@ export const ANDROID_APP_SETUP_MILLISECONDS: number = 140_000;
 export const ANDROID_APP_LINTER_KOTLIN_SHARD_TASK: string = '//package/music-player/android-app:lint:detekt';
 
 /**
- The task whose leg fills the Gradle build cache with the two Rust codegen entries: `test.unit.app` runs
- `buildHeadingHost` beside `generateUniffiKotlin`, while each other leg runs at most `generateUniffiKotlin`.
+ The cache family of the leg whose build fills the Gradle build cache with the two Rust codegen entries. A leg that keeps no
+ results of its own, and one whose own family is still empty, start from it.
  */
-export const ANDROID_APP_GRADLE_BUILD_CACHE_SHARD_TASK: string = '//package/music-player/android-app:test:unit:app';
+export const ANDROID_APP_SHARED_GRADLE_FAMILY: string = 'music-player-gradle-build-v1';
+
+/**
+ The tasks whose Gradle results are kept between runs, each with the cache family its leg saves them in.
+
+ Every such leg has a family of its own, because the legs run at the same time and one entry holds what one leg used. Until
+ 2026-12-31 only the unit tests' leg saved, and no lint runs there, so the Android lint analysed the unchanged app again in
+ each of ten runs of `main`, three to four minutes every time. Its results take 0.1 MB.
+
+ The first one a leg runs names its family. `test.unit.app` runs `buildHeadingHost` beside `generateUniffiKotlin`, while each
+ other leg runs at most `generateUniffiKotlin`.
+ */
+export const ANDROID_APP_GRADLE_FAMILIES: readonly {
+  readonly task: string;
+  readonly family: string;
+}[] = [
+  {
+    task: '//package/music-player/android-app:test:unit:app',
+    family: ANDROID_APP_SHARED_GRADLE_FAMILY,
+  },
+  {
+    task: '//package/music-player/android-app:lint:android',
+    family: 'music-player-gradle-lint-v1',
+  },
+  {
+    task: '//package/music-player/android-app:test:instrumented:build',
+    family: 'music-player-gradle-device-tests-v1',
+  },
+];
 
 /**
  The id of the Android music player's check, whose job runs the Kotlin linter's check in the same matrix.
@@ -275,18 +303,22 @@ export function androidAppShardMatrixOf({
         linterKotlin,
       },);
       /**
-       Whether this leg fills the Gradle build cache with the two Rust codegen entries, and so saves it.
+       The kept Gradle results of this leg, when it runs a task that has some.
        */
-      const savesGradleBuildCache = runs
-        && tasks.some(function isUnitApp(task: AndroidAppTask,): boolean {
-          return task.task === ANDROID_APP_GRADLE_BUILD_CACHE_SHARD_TASK;
-        },);
+      const kept = runs
+        ? ANDROID_APP_GRADLE_FAMILIES.find(function isOfThisLeg(candidate,): boolean {
+          return tasks.some(function isCandidate(task: AndroidAppTask,): boolean {
+            return task.task === candidate.task;
+          },);
+        },)
+        : undefined;
       return {
         shard: shard.index,
         shards: shard.total,
         linter: linterKotlin,
         tools: tools.join(' ',),
-        savesGradleBuildCache,
+        savesGradleBuildCache: kept !== undefined,
+        gradleFamily: kept === undefined ? ANDROID_APP_SHARED_GRADLE_FAMILY : kept.family,
       };
     },
   ),);

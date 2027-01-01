@@ -675,7 +675,30 @@ pub fn report(text: &str) -> TheReportReachedTheStream {
     // ```
     return write_a_report(
         &mut standard_output,
-        text,
+        text.as_bytes(),
+        "the report",
+        &STANDARD_OUTPUT_RAN_OUT,
+    );
+}
+
+/// What:
+/// `pub fn report_bytes(bytes: &[u8]) -> TheReportReachedTheStream` writes `bytes` to standard output
+/// exactly as given,
+/// answers whether every byte went,
+/// and says one line on standard error when the stream did not take them all.
+/// Why:
+/// `leaves-out` answers NUL-terminated paths,
+/// whose bytes need not be UTF-8 and carry no final line end.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function reportBytes(bytes: Buffer): TheReportReachedTheStream
+/// ```
+pub fn report_bytes(bytes: &[u8]) -> TheReportReachedTheStream {
+    let mut standard_output = std::io::stdout();
+    return write_a_report(
+        &mut standard_output,
+        bytes,
         "the report",
         &STANDARD_OUTPUT_RAN_OUT,
     );
@@ -748,7 +771,7 @@ pub(crate) fn report_line_on(
     // ```ts
     // return writeAReport(stream, words, 'the report line', ranOut);
     // ```
-    return write_a_report(stream, &words, "the report line", ran_out);
+    return write_a_report(stream, words.as_bytes(), "the report line", ran_out);
 }
 
 /// What:
@@ -771,7 +794,7 @@ pub(crate) fn report_line_on(
 /// ```
 fn write_a_report(
     stream: &mut dyn Write,
-    text: &str,
+    bytes: &[u8],
     what: &str,
     ran_out: &TheBoundAStreamRanOut,
 ) -> TheReportReachedTheStream {
@@ -782,7 +805,7 @@ fn write_a_report(
     // ```ts
     // const left = writeTheWords(stream, text, ranOut);
     // ```
-    let left_behind = write_the_words(stream, text.as_bytes(), ran_out);
+    let left_behind = write_the_words(stream, bytes, ran_out);
     let Some(left) = left_behind else {
         return TheReportReachedTheStream::Whole;
     };

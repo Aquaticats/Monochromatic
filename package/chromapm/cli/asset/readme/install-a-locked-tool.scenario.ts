@@ -11,11 +11,6 @@
 import type { Scenario, } from '@monochromatic-dev/terminal-recording-recorder/ts';
 
 /**
- Prompt of the recorded shell.
- */
-const PROMPT = 'recorder@recording:~$ ';
-
-/**
  Invented tool's program output, which the downloaded file prints.
  */
 const PROGRAM_OUTPUT = 'trimly 1.4.0: checked 3 files';
@@ -72,13 +67,12 @@ const scenario: Scenario = {
   ],
   steps: [
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'first prompt',
     },
     {
       kind: 'type',
-      text: 'cat chromapm.plan.jsonc',
+      text: 'bat chromapm.plan.jsonc',
     },
     {
       kind: 'waitFor',
@@ -86,13 +80,12 @@ const scenario: Scenario = {
       label: 'invented plan entry',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the plan',
     },
     {
       kind: 'type',
-      text: 'cat chromapm.lock.json',
+      text: 'bat chromapm.lock.json',
     },
     {
       kind: 'waitFor',
@@ -100,13 +93,12 @@ const scenario: Scenario = {
       label: 'lock download URL',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the lock',
     },
     {
       kind: 'type',
-      text: 'cat standin/downloads/trimly-1.4.0-linux-x64',
+      text: 'bat standin/downloads/trimly-1.4.0-linux-x64',
     },
     {
       kind: 'waitFor',
@@ -114,8 +106,7 @@ const scenario: Scenario = {
       label: 'stand-in download content',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the download file',
     },
     {
@@ -128,8 +119,7 @@ const scenario: Scenario = {
       label: 'install summary',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after install',
     },
     {
@@ -142,8 +132,7 @@ const scenario: Scenario = {
       label: 'linked program output',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after the linked program',
     },
     {
@@ -156,8 +145,7 @@ const scenario: Scenario = {
       label: 'list summary',
     },
     {
-      kind: 'waitFor',
-      text: PROMPT,
+      kind: 'waitForPrompt',
       label: 'prompt after list',
     },
     {

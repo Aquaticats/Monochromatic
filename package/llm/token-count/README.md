@@ -29,14 +29,52 @@ which answers only the two sample files and prints its listening line.
 
 Count the tokens in one file after `cat` shows it:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-a-file.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-a-file-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-a-file-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-a-file-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/count-tokens-in-a-file-still-light.svg">
-<img src="asset/readme/count-tokens-in-a-file-animated-light.svg" width="1024" height="266" alt="Terminal recording: token-count shows CLAUDE.md and counts its tokens as 42 through a local stand-in for the Anthropic token counting API.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-a-file-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-a-file-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/count-tokens-in-a-file-in-zsh-still-light.svg">
+<img src="asset/readme/count-tokens-in-a-file-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: token-count shows CLAUDE.md and counts its tokens as 42 through a local stand-in for the Anthropic token counting API.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-a-file-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-a-file-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-a-file-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/count-tokens-in-a-file-in-bash-still-light.svg">
+<img src="asset/readme/count-tokens-in-a-file-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: token-count shows CLAUDE.md and counts its tokens as 42 through a local stand-in for the Anthropic token counting API.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-a-file-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-a-file-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-a-file-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/count-tokens-in-a-file-in-fish-still-light.svg">
+<img src="asset/readme/count-tokens-in-a-file-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: token-count shows CLAUDE.md and counts its tokens as 42 through a local stand-in for the Anthropic token counting API.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-a-file-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-a-file-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-a-file-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/count-tokens-in-a-file-in-pwsh-still-light.svg">
+<img src="asset/readme/count-tokens-in-a-file-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: token-count shows CLAUDE.md and counts its tokens as 42 through a local stand-in for the Anthropic token counting API.">
+</picture>
+</a>
+
+</details>
 
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
@@ -49,14 +87,52 @@ prints thousands of characters of minified source before its message
 
 Count several files and pass another model name after `head --lines=4` shows both files:
 
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-several-files.cast">
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-several-files-in-zsh.cast">
 <picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-several-files-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-several-files-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/count-tokens-in-several-files-still-light.svg">
-<img src="asset/readme/count-tokens-in-several-files-animated-light.svg" width="1024" height="442" alt="Terminal recording: token-count shows CLAUDE.md and README.md, counts 42 and 17 tokens with claude-haiku-4-5 through a local stand-in, and prints a total of 59.">
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-several-files-in-zsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-several-files-in-zsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/count-tokens-in-several-files-in-zsh-still-light.svg">
+<img src="asset/readme/count-tokens-in-several-files-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: token-count shows CLAUDE.md and README.md, counts 42 and 17 tokens with claude-haiku-4-5 through a local stand-in, and prints a total of 59.">
 </picture>
 </a>
+
+<details>
+<summary>The same in bash, fish and PowerShell</summary>
+
+In bash:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-several-files-in-bash.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-several-files-in-bash-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-several-files-in-bash-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/count-tokens-in-several-files-in-bash-still-light.svg">
+<img src="asset/readme/count-tokens-in-several-files-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: token-count shows CLAUDE.md and README.md, counts 42 and 17 tokens with claude-haiku-4-5 through a local stand-in, and prints a total of 59.">
+</picture>
+</a>
+
+In fish:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-several-files-in-fish.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-several-files-in-fish-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-several-files-in-fish-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/count-tokens-in-several-files-in-fish-still-light.svg">
+<img src="asset/readme/count-tokens-in-several-files-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: token-count shows CLAUDE.md and README.md, counts 42 and 17 tokens with claude-haiku-4-5 through a local stand-in, and prints a total of 59.">
+</picture>
+</a>
+
+In PowerShell:
+
+<a href="https://aquaticats.github.io/Monochromatic/?recording=package/llm/token-count/asset/readme/count-tokens-in-several-files-in-pwsh.cast">
+<picture>
+<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-several-files-in-pwsh-still-dark.svg">
+<source media="(prefers-color-scheme: dark)" srcset="asset/readme/count-tokens-in-several-files-in-pwsh-animated-dark.svg">
+<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/count-tokens-in-several-files-in-pwsh-still-light.svg">
+<img src="asset/readme/count-tokens-in-several-files-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: token-count shows CLAUDE.md and README.md, counts 42 and 17 tokens with claude-haiku-4-5 through a local stand-in, and prints a total of 59.">
+</picture>
+</a>
+
+</details>
 
 ## Start time
 

@@ -92,6 +92,14 @@ class FlickableProperty<T>(
     private var stored: T by mutableStateOf(initial)
     // The recomputing expression, or null when the value is stored.
     private var binding: (() -> T)? by mutableStateOf(null)
+    // The changed callback handler, or null when the source writes none.
+    private var changeHandler: (() -> Unit)? = null
+    // The value the changed handler last ran with.
+    private var lastChangeValue: T? = null
+    // Whether a changed handler baseline exists.
+    private var hasChangeBaseline: Boolean = false
+    // Whether one changed check is already queued.
+    private var changePending: Boolean = false
 
     // Reads the binding's value or the stored value.
     var value: T
@@ -99,6 +107,7 @@ class FlickableProperty<T>(
         set(newValue) {
             binding = null
             stored = newValue
+            scheduleChangeIfNeeded()
         }
 
     // Whether a generated binding currently supplies the value.
@@ -113,6 +122,41 @@ class FlickableProperty<T>(
     fun set(newValue: T) {
         binding = null
         stored = newValue
+        scheduleChangeIfNeeded()
+    }
+
+    // Registers the written changed callback and takes the current value as its baseline.
+    fun onChanged(handler: () -> Unit) {
+        changeHandler = handler
+        lastChangeValue = value
+        hasChangeBaseline = true
+    }
+
+    // Reads a bound property with a changed callback during composition so its change is seen.
+    fun observe() {
+        if (!hasChangeBaseline || changeHandler == null) return
+        if (value != lastChangeValue) scheduleChange()
+    }
+
+    // Queues the changed callback when a write differs from its baseline.
+    private fun scheduleChangeIfNeeded() {
+        if (changeHandler == null || !hasChangeBaseline) return
+        if (value == lastChangeValue) return
+        scheduleChange()
+    }
+
+    // Queues one later check of this property's changed callback.
+    private fun scheduleChange() {
+        if (changePending) return
+        changePending = true
+        SlintChangeQueue.schedule {
+            changePending = false
+            val current = value
+            if (current != lastChangeValue) {
+                lastChangeValue = current
+                changeHandler?.invoke()
+            }
+        }
     }
 }
 
@@ -137,8 +181,14 @@ class FlickableLiveProperty<T>(
 ) {
     // A written binding expression, or null when the live runtime supplies the value.
     private var binding: (() -> T)? = null
-    // Functions run when the runtime value changes.
-    private val observers: MutableList<() -> Unit> = ArrayList()
+    // The changed callback handler, or null when the source writes none.
+    private var changeHandler: (() -> Unit)? = null
+    // The value the changed handler last ran with.
+    private var lastChangeValue: T? = null
+    // Whether a changed handler baseline exists.
+    private var hasChangeBaseline: Boolean = false
+    // Whether one changed check is already queued.
+    private var changePending: Boolean = false
 
     // Reads the binding or the live runtime value.
     var value: T
@@ -146,6 +196,7 @@ class FlickableLiveProperty<T>(
         set(newValue) {
             binding = null
             write(newValue)
+            scheduleChangeIfNeeded()
         }
 
     // Whether a generated binding currently supplies the value.
@@ -165,17 +216,45 @@ class FlickableLiveProperty<T>(
     fun set(newValue: T) {
         binding = null
         write(newValue)
+        scheduleChangeIfNeeded()
     }
 
-    // Registers a `changed` handler for this property.
-    fun observe(block: () -> Unit) {
-        observers.add(block)
+    // Registers the written changed callback and takes the current value as its baseline.
+    fun onChanged(handler: () -> Unit) {
+        changeHandler = handler
+        lastChangeValue = value
+        hasChangeBaseline = true
     }
 
-    // Runs every registered change handler after the runtime value moves.
+    // Reads a bound live property with a changed callback during composition so its change is seen.
+    fun observe() {
+        if (!hasChangeBaseline || changeHandler == null) return
+        if (binding != null && value != lastChangeValue) scheduleChange()
+    }
+
+    // Runs the changed callback check after the runtime value moved.
     fun notifyChanged() {
-        for (block in observers) {
-            block()
+        scheduleChangeIfNeeded()
+    }
+
+    // Queues the changed callback when the value differs from its baseline.
+    private fun scheduleChangeIfNeeded() {
+        if (changeHandler == null || !hasChangeBaseline) return
+        if (value == lastChangeValue) return
+        scheduleChange()
+    }
+
+    // Queues one later check of this property's changed callback.
+    private fun scheduleChange() {
+        if (changePending) return
+        changePending = true
+        SlintChangeQueue.schedule {
+            changePending = false
+            val current = value
+            if (current != lastChangeValue) {
+                lastChangeValue = current
+                changeHandler?.invoke()
+            }
         }
     }
 }

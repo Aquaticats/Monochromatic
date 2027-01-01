@@ -68,6 +68,7 @@ use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::
 /// The named paths Git itself would store as other bytes than the worktree holds.
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_index_named_worktree_entries_paths_git_would_rewrite::{
     Rewrite,
+    attribute_rules_changed,
     paths_git_would_rewrite,
 };
 /// The plain files this route takes,
@@ -160,6 +161,11 @@ pub struct StagedNamedFiles {
     /// in the selection's order,
     /// and empty when this route is not taken at all.
     pub(crate) spelled: Vec<Vec<u8>>,
+    /// The selection elements that must be staged with `git add --renormalize`,
+    /// because a changed `.gitattributes` rewrites them and their index entry still matches their stat data.
+    pub(crate) renormalize: Vec<usize>,
+    /// Whether any `.gitattributes` above a named rewritten path differs from the base index's entry.
+    pub(crate) attribute_rules_changed: bool,
     /// The bytes each written entry names,
     /// by object name.
     pub(crate) bytes: Vec<(ObjectId, Rc<[u8]>)>,
@@ -186,6 +192,8 @@ impl StagedNamedFiles {
         return StagedNamedFiles {
             taken: Vec::new(),
             spelled: Vec::new(),
+            renormalize: Vec::new(),
+            attribute_rules_changed: false,
             bytes: Vec::new(),
             pack: None,
         };
@@ -302,6 +310,13 @@ pub(crate) fn write_named_worktree_entries(
     let Some(mut whole) = parse_full_index(bytes.as_slice(), name_length(format)) else {
         return StagedNamedFiles::none();
     };
+    let rules_changed: bool = attribute_rules_changed(
+        layout.worktree_root.as_path(),
+        whole.entries.as_slice(),
+        spelled.as_slice(),
+        &rewrites,
+    );
+    let mut renormalize: Vec<usize> = Vec::new();
     let mut replacements: Vec<FullEntry> = Vec::new();
     let mut taken: Vec<usize> = Vec::new();
     let mut seeded: Vec<(ObjectId, Rc<[u8]>)> = Vec::new();
@@ -311,6 +326,18 @@ pub(crate) fn write_named_worktree_entries(
         let Some(path) = spelled.get(at) else {
             continue;
         };
+        let rewrite: Rewrite = rewrites
+            .get(path.as_slice())
+            .copied()
+            .unwrap_or(Rewrite::AsItStands);
+        let tracked: bool = whole
+            .entries
+            .binary_search_by_key(&path.as_slice(), entry_path)
+            .is_ok();
+        if rules_changed && tracked && rewrite != Rewrite::AsItStands {
+            renormalize.push(at);
+            continue;
+        }
         let file: PathBuf = base.join(element.as_os_str());
         let Some((content, stat)) = plain_file_at(file.as_path()) else {
             continue;
@@ -357,7 +384,17 @@ pub(crate) fn write_named_worktree_entries(
         contents.push(content);
     }
     if replacements.is_empty() {
-        return StagedNamedFiles::none();
+        if renormalize.is_empty() && !rules_changed {
+            return StagedNamedFiles::none();
+        }
+        return StagedNamedFiles {
+            taken,
+            spelled,
+            renormalize,
+            attribute_rules_changed: rules_changed,
+            bytes: seeded,
+            pack: None,
+        };
     }
     // What: the cache tree and the untracked cache of the directories these paths sit in are no longer true.
     // Why:  a cache tree names the tree of a directory whose entries changed, and a tree written from it would leave
@@ -402,6 +439,8 @@ pub(crate) fn write_named_worktree_entries(
     return StagedNamedFiles {
         taken,
         spelled,
+        renormalize,
+        attribute_rules_changed: rules_changed,
         bytes: seeded,
         pack: Some(pack),
     };

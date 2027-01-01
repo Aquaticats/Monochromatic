@@ -23,6 +23,10 @@ export const CORE_EXEC_STAND_INS: readonly StandIn[] = [
     content: 'console.log(\'No Gradle build declares other libraries than its checksum file was written from.\');\n',
   },
   {
+    path: 'package/monorepo-task/core-exec/src/give-the-android-sdk-githubs-highest-ndk.ts',
+    content: 'console.log(\'Android NDK 30.0.1, the highest on GitHub machines, is already here\');\n',
+  },
+  {
     path: 'package/monorepo-task/core-exec/src/update-catalog-branch-revisions.ts',
     content: 'process.exit(0);\n',
   },
