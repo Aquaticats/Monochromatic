@@ -811,13 +811,9 @@ class UndoTrashedSongWiringTest {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // provider.deleteRemovesButAnswersFalse = true;
-        // provider.failQueryAtCall = provider.queryCallCount + 2;
-        // provider.queryFailure = new IOException("invented existence read failure");
+        // provider.deleteFailsAfterRemoving = new IOException("invented existence read failure");
         // ```
-        provider.deleteRemovesButAnswersFalse = true
-        provider.failQueryAtCall = provider.queryCallCount + 2
-        provider.queryFailure = IOException("invented existence read failure")
+        provider.deleteFailsAfterRemoving = IOException("invented existence read failure")
         composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
         awaitErrorShown()
         releaseUndoWalk.countDown()
