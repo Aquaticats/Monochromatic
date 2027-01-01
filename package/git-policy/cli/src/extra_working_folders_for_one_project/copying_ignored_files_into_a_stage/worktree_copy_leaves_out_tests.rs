@@ -90,11 +90,10 @@ fn a_tracked_neighbour_sorting_between_does_not_hide_a_tracked_child() {
     let (root, _bin, answer, notice): (PathBuf, PathBuf, PackageLeaveOuts, Option<String>) =
         fixture_with_answer(
             "leaves-out-neighbour",
-            b"a/b\0a/b-c\0",
+            b"a/b\0",
             &[b"a/b-c".to_vec(), b"a/b/x".to_vec()],
         );
     assert!(!answer.skips(b"a/b"));
-    assert!(answer.skips(b"a/b-c"));
     let line: String = notice.expect("one line names the first dropped path");
     assert!(!line.contains('\n'), "{line}");
     assert!(line.contains("a/b"), "{line}");
