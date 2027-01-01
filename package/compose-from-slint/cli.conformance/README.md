@@ -84,6 +84,15 @@ The single Gradle invocation compiles and draws every example under Robolectric 
   value and state,
   and `take_screenshot` for the picture.
   It runs from `slint-viewer 1.19.1` as installed by the repository's tool lock.
+  The examples under `examples/` use no fork-only property,
+  and the fork's 1.20 viewer lays `open_pill` out differently from right to left than the locked viewer and Compose do,
+  so this check does not use the fork's viewer.
+  GitHub's package tests job installs the locked `slint-viewer` and `monochromatic-nested-wayland-session`
+  through its runner needs (`package/monorepo-task/core-exec/src/ci-push-checks-tested-package-runner-needs.data.ts`).
+  A rented machine runs the same lock with
+  `TOOLS='nested-wayland-session slint-viewer' node package/monorepo-task/core-exec/src/repo-tools-setup.ts`
+  and puts the two folders its `GITHUB_PATH` names first on `PATH`,
+  so a fork-built viewer left on `PATH` does not shadow the locked one.
 - **Compose** (`renderer/app/src/test/kotlin/.../ComposeBenchTest.kt`):
   one Robolectric test draws every case from
   `cases.json`,
