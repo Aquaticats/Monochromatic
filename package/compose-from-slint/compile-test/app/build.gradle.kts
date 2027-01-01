@@ -166,6 +166,8 @@ tasks.withType<Test>().configureEach {
     outputs.upToDateWhen { false }
     testLogging {
         events("passed", "skipped", "failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showStandardStreams = true
     }
     maxHeapSize = "1g"
     jvmArgs("-XX:+UseSerialGC")
