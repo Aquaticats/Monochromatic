@@ -353,6 +353,38 @@ import androidx.compose.ui.unit.Dp
 // const px = (n: number) => n;
 // ```
 import androidx.compose.ui.unit.dp
+// What:     `import androidx.compose.ui.platform.LocalLayoutDirection` reads whether the window reads right to left.
+// Why:      The shared pane's left and right insets are physical, while the pane clearance is at the reading start.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const direction = useContext(LayoutDirection);
+// ```
+import androidx.compose.ui.platform.LocalLayoutDirection
+// What:     `import androidx.compose.ui.unit.LayoutDirection` names the two reading directions.
+// Why:      It maps the start and end clearance onto the shared pane's physical left and right insets.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type LayoutDirection = 'ltr' | 'rtl';
+// ```
+import androidx.compose.ui.unit.LayoutDirection
+// What:     `import dev.monochromatic.musicplayer.generated.FirstRunPane` is the shared first-start composable.
+// Why:      The Android app draws the shared FirstRunPane from the desktop's Slint file.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FirstRunPane } from './generated/FirstRunPane';
+// ```
+import dev.monochromatic.musicplayer.generated.FirstRunPane
+// What:     `import dev.monochromatic.musicplayer.generated.FirstRunPaneState` holds its written properties and callbacks.
+// Why:      The route copies the message, loading words and insets into that record after composition.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FirstRunPaneState } from './generated/FirstRunPane';
+// ```
+import dev.monochromatic.musicplayer.generated.FirstRunPaneState
 // What:     `import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL` brings in the label of the action that
 //           asks for music access.
 // Why:      It tells the two actions apart.
@@ -554,7 +586,7 @@ internal fun spokenMessage(copy: FirstRunCopy): String = copy.title + "\n" + cop
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun trackListPlaceholder(
+internal fun trackListPlaceholderHandWritten(
     placeholder: TrackListPlaceholder,
     reachesScreenEdge: Boolean,
     modifier: Modifier = Modifier,
@@ -767,5 +799,103 @@ private fun loadingNotice() {
     Row(horizontalArrangement = Arrangement.spacedBy(WORDS_GAP)) {
         CircularProgressIndicator(modifier = Modifier.size(20.dp))
         Text(text = LOADING_NOTICE_TEXT, style = MaterialTheme.typography.bodyLarge)
+    }
+}
+
+/**
+ * Draws the list area of a player without tracks through the generated FirstRunPane.
+ *
+ * The message, the loading notice and their buttons come from the desktop's `first_run.slint`.
+ *
+ * @param placeholder message and load state to draw
+ * @param reachesScreenEdge true when the area ends at the window's bottom edge, whose navigation bar it then clears
+ * @param modifier places the area where the track list would stand
+ */
+@Composable
+internal fun trackListPlaceholder(
+    placeholder: TrackListPlaceholder,
+    reachesScreenEdge: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    /** Message to draw, or null. */
+    val message: TrackListMessage? = placeholder.message
+    /** True while nothing but the running load can be said. */
+    val reading: Boolean = message == null && placeholder.loading
+    /** Whether the load lasted long enough to be worth naming. */
+    var loadingShown: Boolean by remember { mutableStateOf(false) }
+    LaunchedEffect(reading) {
+        loadingShown = false
+        if (reading) {
+            delay(LOADING_NOTICE_DELAY_MS)
+            loadingShown = true
+        }
+    }
+    /** Room the round button takes at the window's bottom, or nothing where it does not stand. */
+    val clearance: Dp = deckButtonClearance()
+    /** Padding that keeps the area clear of the round button or the navigation bar. */
+    val edge: Modifier = if (clearance > 0.dp) {
+        Modifier.padding(bottom = clearance)
+    } else if (reachesScreenEdge) {
+        Modifier.windowInsetsPadding(WindowInsets.navigationBars)
+    } else {
+        Modifier
+    }
+    /** Reading direction of the window, which decides which physical edge the pane clearance is on. */
+    val direction: LayoutDirection = LocalLayoutDirection.current
+    /** Inset at the pane's reading start. */
+    val startInset: Dp = paneStartInset(TITLE_INSET)
+    /** Inset at the pane's reading end. */
+    val endInset: Dp = paneEndInset(TITLE_INSET)
+    /** Inset on the physical left edge the shared pane pads. */
+    val leftInset: Dp = if (direction == LayoutDirection.Rtl) endInset else startInset
+    /** Inset on the physical right edge the shared pane pads. */
+    val rightInset: Dp = if (direction == LayoutDirection.Rtl) startInset else endInset
+    /** Words of the message, or empty when none is decided. */
+    val title: String = message?.copy?.title ?: ""
+    /** Sentence of the message, or empty when none is decided. */
+    val body: String = message?.copy?.body ?: ""
+    /** Label of the filled button, or empty for none. */
+    val primaryLabel: String = message?.copy?.primaryAction ?: ""
+    /** Label of the outlined button, or empty for none. */
+    val secondaryLabel: String = message?.copy?.secondaryAction ?: ""
+    /** Loading words while the notice shows, or empty. */
+    val loadingLabel: String = if (reading && loadingShown) LOADING_NOTICE_TEXT else ""
+    /** The generated pane's state, kept across redraws, turns and fold changes. */
+    val page: FirstRunPaneState = remember {
+        FirstRunPaneState().apply {
+            this.title.value = title
+            this.body.value = body
+            this.primaryLabel.value = primaryLabel
+            this.secondaryLabel.value = secondaryLabel
+            this.loadingLabel.value = loadingLabel
+            this.leftInset.value = leftInset.value
+            this.rightInset.value = rightInset.value
+            this.bottomInset.value = 0f
+            primary.f = { message?.onPrimary?.invoke() }
+            secondary.f = { message?.onSecondary?.invoke() }
+        }
+    }
+    SideEffect {
+        // Copy what changed after composition, never while it runs.
+        if (page.title.value != title) page.title.value = title
+        if (page.body.value != body) page.body.value = body
+        if (page.primaryLabel.value != primaryLabel) page.primaryLabel.value = primaryLabel
+        if (page.secondaryLabel.value != secondaryLabel) page.secondaryLabel.value = secondaryLabel
+        if (page.loadingLabel.value != loadingLabel) page.loadingLabel.value = loadingLabel
+        if (page.leftInset.value != leftInset.value) page.leftInset.value = leftInset.value
+        if (page.rightInset.value != rightInset.value) page.rightInset.value = rightInset.value
+        if (page.bottomInset.value != 0f) page.bottomInset.value = 0f
+        page.primary.f = { message?.onPrimary?.invoke() }
+        page.secondary.f = { message?.onSecondary?.invoke() }
+    }
+    Box(
+        modifier = modifier
+            .testTag(TRACK_LIST_PLACEHOLDER_TAG)
+            .fillMaxSize()
+            .then(edge),
+    ) {
+        generatedScreenHost {
+            FirstRunPane(page, Modifier.fillMaxSize())
+        }
     }
 }
