@@ -16,6 +16,11 @@
 
 #![cfg(target_os = "linux")]
 
+use cargo_shadow::lean_cargo_folder::{
+    RECORDS_FOLDER,
+    cargo_folder,
+    cargo_folder_key,
+};
 use cargo_shadow::lean_keyed_folder::{
     LEDGER_FILE,
     keyed_build_dir,
@@ -270,6 +275,52 @@ fn keyed_folder(
     return keyed_build_dir(&world.base, TOOLCHAIN, &canonical);
 }
 
+/// The folder Cargo names for one workspace in a base.
+fn cargo_named_folder(
+    base: &Path,
+    workspace: &Path,
+) -> PathBuf {
+    let canonical: PathBuf = fs::canonicalize(workspace).expect("canonical workspace");
+    return cargo_folder(base, &canonical.join("Cargo.toml"));
+}
+
+/// The state record of one workspace's Cargo-named folder.
+fn cargo_named_record(
+    state_home: &Path,
+    workspace: &Path,
+) -> PathBuf {
+    let canonical: PathBuf = fs::canonicalize(workspace).expect("canonical workspace");
+    let manifest: PathBuf = canonical.join("Cargo.toml");
+    let key: String = cargo_folder_key(&manifest);
+    return state_home
+        .join("cargo-shadow")
+        .join(RECORDS_FOLDER)
+        .join(key);
+}
+
+/// Start the stand-in-Cargo shadow in `cwd` with no toolchain named,
+/// as a person does.
+fn ordinary_fake_shadow_command(
+    world: &FakeWorld,
+    cwd: &Path,
+    arguments: &[&str],
+) -> Command {
+    let mut command: Command = shadow_command(world, cwd, arguments);
+    command.env_remove("RUSTUP_TOOLCHAIN");
+    return command;
+}
+
+/// Run the stand-in-Cargo shadow with no toolchain named.
+fn run_ordinary_shadow(
+    world: &FakeWorld,
+    cwd: &Path,
+    arguments: &[&str],
+) -> Output {
+    return ordinary_fake_shadow_command(world, cwd, arguments)
+        .output()
+        .expect("start the shadow");
+}
+
 /// Write one file,
 /// making its folder first.
 fn put(
@@ -477,6 +528,84 @@ fn reused_worktree_with_older_sources() -> RealWorld {
     set_file_time(&world.worktree.join("src/lib.rs"), OLD_TIME_SECONDS);
     set_file_time(&world.worktree.join("src/main.rs"), OLD_TIME_SECONDS);
     return world;
+}
+
+/// Start the real-Cargo world's shadow in `cwd` with no toolchain named,
+/// as a person does.
+fn ordinary_real_shadow_command(
+    world: &RealWorld,
+    cwd: &Path,
+    arguments: &[&str],
+) -> Command {
+    let mut command: Command = real_shadow_command(world, cwd, arguments);
+    command.env_remove("RUSTUP_TOOLCHAIN");
+    return command;
+}
+
+/// Build the main checkout and a worktree at its path without a toolchain named,
+/// then replace the worktree with new sources dated older than the build units its Cargo-named folder holds.
+fn reused_worktree_with_older_sources_and_no_toolchain() -> RealWorld {
+    let world: RealWorld = real_world();
+    let main_output: Output =
+        ordinary_real_shadow_command(&world, &world.main, &["build", "--offline"])
+            .output()
+            .expect("start the shadow in the main checkout");
+    assert!(
+        main_output.status.success(),
+        "the main build failed: {}",
+        String::from_utf8_lossy(&main_output.stderr)
+    );
+    git(&world.main, &["add", "Cargo.lock"]);
+    git(&world.main, &["commit", "-q", "-m", "lock"]);
+    let worktree: String = world.worktree.to_str().expect("worktree path").to_string();
+    git(
+        &world.main,
+        &["worktree", "add", "--quiet", "--detach", &worktree, "HEAD"],
+    );
+    let first: Output =
+        ordinary_real_shadow_command(&world, &world.worktree, &["build", "--offline"])
+            .output()
+            .expect("start the shadow in the worktree");
+    assert!(
+        first.status.success(),
+        "the worktree's first build failed: {}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    let record: PathBuf = cargo_named_record(&world.state_home, &world.worktree);
+    set_file_time(&record, OLD_TIME_SECONDS);
+    git(&world.main, &["worktree", "remove", "--force", &worktree]);
+    git(
+        &world.main,
+        &["worktree", "add", "--quiet", "--detach", &worktree, "HEAD"],
+    );
+    fs::write(
+        world.worktree.join("src/lib.rs"),
+        "pub fn answer() -> u32 { shared_dep::shared() + 1 }\n",
+    )
+    .expect("new library source");
+    fs::write(
+        world.worktree.join("src/main.rs"),
+        "fn main() { println!(\"{}\", app::answer()); }\n",
+    )
+    .expect("new program source");
+    set_file_time(&world.worktree.join("src/lib.rs"), OLD_TIME_SECONDS);
+    set_file_time(&world.worktree.join("src/main.rs"), OLD_TIME_SECONDS);
+    return world;
+}
+
+/// Put an old record in the fake world's Cargo-named folder so the worktree is newer than it and the folder holds state.
+fn stale_cargo_named_folder_of_fake_world(world: &FakeWorld) -> PathBuf {
+    let folder: PathBuf = cargo_named_folder(&world.base, &world.worktree);
+    let canonical: PathBuf = fs::canonicalize(&world.worktree).expect("canonical worktree");
+    let manifest: PathBuf = canonical.join("Cargo.toml");
+    put(&folder.join("debug/deps/old.rlib"), b"old");
+    let record: PathBuf = cargo_named_record(&world.state_home, &world.worktree);
+    put(
+        &record,
+        format!("{}\n{}\n", manifest.display(), canonical.display()).as_bytes(),
+    );
+    set_file_time(&record, OLD_TIME_SECONDS);
+    return folder;
 }
 
 /// Start the real-Cargo world's shadow in `cwd`.
@@ -1135,4 +1264,238 @@ fn a_filling_a_killed_command_left_half_done_does_not_count_as_a_build_folder() 
     assert!(!staging.exists(), "the half-done staging copy stayed");
     assert!(!target.exists(), "the clean's target folder stayed");
     assert!(!marker.exists(), "the marker of the killed filling stayed");
+}
+
+#[test]
+fn an_ordinary_worktree_build_copies_the_main_checkouts_build_folder() {
+    let world: RealWorld = real_world();
+    let main_folder: PathBuf = cargo_named_folder(&world.base, &world.main);
+    assert!(
+        !main_folder.exists(),
+        "the main checkout has no build folder yet"
+    );
+    let main_output: Output =
+        ordinary_real_shadow_command(&world, &world.main, &["build", "--offline"])
+            .output()
+            .expect("start the shadow in the main checkout");
+    let main_stderr: String = String::from_utf8_lossy(&main_output.stderr).to_string();
+    assert!(
+        main_output.status.success(),
+        "the main build failed: {main_stderr}"
+    );
+    assert!(
+        main_stderr.contains("Compiling shared-dep"),
+        "the main build did not compile the dependency first: {main_stderr}"
+    );
+    assert!(
+        main_folder.join(".rustc_info.json").is_file(),
+        "the computed folder {} is not the one the real Cargo made",
+        main_folder.display()
+    );
+    git(&world.main, &["add", "Cargo.lock"]);
+    git(&world.main, &["commit", "-q", "-m", "lock"]);
+    git(
+        &world.main,
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            world.worktree.to_str().expect("worktree path"),
+            "HEAD",
+        ],
+    );
+    let worktree_folder: PathBuf = cargo_named_folder(&world.base, &world.worktree);
+    assert_ne!(main_folder, worktree_folder);
+    assert!(
+        !worktree_folder.exists(),
+        "the worktree has no build folder yet"
+    );
+    let worktree_output: Output =
+        ordinary_real_shadow_command(&world, &world.worktree, &["build", "--offline"])
+            .output()
+            .expect("start the shadow in the worktree");
+    let worktree_stderr: String = String::from_utf8_lossy(&worktree_output.stderr).to_string();
+    let worktree_stdout: String = String::from_utf8_lossy(&worktree_output.stdout).to_string();
+    assert!(
+        worktree_output.status.success(),
+        "the worktree build failed: {worktree_stderr}"
+    );
+    assert!(
+        !worktree_stderr.contains("Compiling shared-dep"),
+        "the worktree compiled the dependency again: {worktree_stderr}"
+    );
+    assert!(
+        worktree_stderr.contains("Compiling app") || worktree_stdout.contains("Compiling app"),
+        "the worktree did not build its own package: {worktree_stderr}"
+    );
+}
+
+#[test]
+fn an_ordinary_reused_worktree_path_compiles_its_own_crates_and_a_commit_changes_nothing() {
+    let world: RealWorld = reused_worktree_with_older_sources_and_no_toolchain();
+    let output: Output =
+        ordinary_real_shadow_command(&world, &world.worktree, &["build", "--offline"])
+            .output()
+            .expect("start the shadow at the reused path");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(output.status.success(), "the build failed: {stderr}");
+    assert!(
+        !stderr.contains("Compiling shared-dep"),
+        "the build compiled the registry dependency again: {stderr}"
+    );
+    assert!(
+        stderr.contains("Compiling app"),
+        "the build reused the earlier worktree's own crate: {stderr}"
+    );
+    let run: Output = Command::new(world.worktree.join("target/debug/app"))
+        .env_clear()
+        .output()
+        .expect("run the program");
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "8\n",
+        "the program ran the earlier source"
+    );
+    fs::write(world.main.join("a.txt"), b"x").expect("a file for a commit in the main checkout");
+    git(&world.main, &["add", "a.txt"]);
+    git(&world.main, &["commit", "-q", "-m", "three"]);
+    let ordinary: Output =
+        ordinary_real_shadow_command(&world, &world.main, &["build", "--offline"])
+            .output()
+            .expect("start the shadow in the ordinary repository");
+    let ordinary_stderr: String = String::from_utf8_lossy(&ordinary.stderr).to_string();
+    assert!(
+        ordinary.status.success(),
+        "the ordinary repository build failed: {ordinary_stderr}"
+    );
+    assert!(
+        !ordinary_stderr.contains("Compiling"),
+        "the ordinary repository compiled after a commit: {ordinary_stderr}"
+    );
+}
+
+#[test]
+fn an_ordinary_call_from_below_or_with_a_manifest_path_gets_the_copy() {
+    let below: FakeWorld = fake_world();
+    let source: PathBuf = cargo_named_folder(&below.base, &below.main);
+    put(&source.join("debug/deps/libdep.rlib"), b"dependency");
+    let output: Output = run_ordinary_shadow(&below, &below.worktree.join("src"), &["build"]);
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(output.status.success(), "the shadow failed: {stderr}");
+    let destination: PathBuf = cargo_named_folder(&below.base, &below.worktree);
+    assert_eq!(
+        fs::read(destination.join("debug/deps/libdep.rlib")).expect("the copied file"),
+        b"dependency",
+        "a call from below the workspace did not get the copy"
+    );
+
+    let manifest: FakeWorld = fake_world();
+    let source: PathBuf = cargo_named_folder(&manifest.base, &manifest.main);
+    put(&source.join("debug/deps/libdep.rlib"), b"dependency");
+    let output: Output = ordinary_fake_shadow_command(
+        &manifest,
+        &manifest.root,
+        &["run", "--manifest-path", "worktree/Cargo.toml"],
+    )
+    .output()
+    .expect("start the shadow");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(output.status.success(), "the shadow failed: {stderr}");
+    let destination: PathBuf = cargo_named_folder(&manifest.base, &manifest.worktree);
+    assert_eq!(
+        fs::read(destination.join("debug/deps/libdep.rlib")).expect("the copied file"),
+        b"dependency",
+        "a call with --manifest-path did not get the copy"
+    );
+}
+
+#[test]
+fn an_ordinary_clean_that_cannot_finish_drops_the_cargo_named_folder() {
+    let world: FakeWorld = fake_world();
+    let folder: PathBuf = stale_cargo_named_folder_of_fake_world(&world);
+    let output: Output = ordinary_fake_shadow_command(&world, &world.worktree, &["build"])
+        .env("FAKE_CARGO_FAIL_CLEAN", "1")
+        .output()
+        .expect("start the shadow with a clean that fails");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(output.status.success(), "the shadow failed: {stderr}");
+    assert!(
+        !folder.exists(),
+        "the Cargo-named folder a failed clean left is still in use at {}",
+        folder.display()
+    );
+    assert!(
+        world
+            .base
+            .join(TRASH_DIRECTORY_NAME)
+            .read_dir()
+            .is_ok_and(|mut entries| return entries.next().is_some()),
+        "the Cargo-named folder was not moved beside its base into the trash"
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("fake-cargo-ran build"),
+        "Cargo did not run after the failed clean: {stderr}"
+    );
+    let log: String = fs::read_to_string(&world.log).expect("the stand-in log");
+    assert!(
+        log.lines().any(|entry| return entry.starts_with("clean")),
+        "the shadow never tried to clean the Cargo-named folder: {log}"
+    );
+}
+
+#[test]
+fn two_ordinary_builds_starting_together_wait_for_one_clean_and_both_build() {
+    let world: FakeWorld = fake_world();
+    let _folder: PathBuf = stale_cargo_named_folder_of_fake_world(&world);
+    let started: PathBuf = world.root.join("clean-started");
+    let release: PathBuf = world.root.join("clean-release");
+    let mark: PathBuf = world.root.join("cleaned");
+    let mut first: Child = ordinary_fake_shadow_command(&world, &world.worktree, &["build"])
+        .env("FAKE_CARGO_HOLD_CLEAN_UNTIL", &release)
+        .env("FAKE_CARGO_HOLD_CLEAN_STARTED", &started)
+        .env("FAKE_CARGO_CLEAN_MARK", &mark)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("start the first build");
+    wait_for_file(&started, Duration::from_secs(10));
+    let mut second: Child = ordinary_fake_shadow_command(&world, &world.worktree, &["build"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("start the second build");
+    let stderr: std::process::ChildStderr =
+        second.stderr.take().expect("the second build's stderr");
+    let (sender, receiver) = mpsc::channel::<String>();
+    let reader = std::thread::spawn(move || {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            let _sent = sender.send(line);
+        }
+    });
+    let waiting_line: String = receiver
+        .recv_timeout(Duration::from_secs(10))
+        .expect("the second build did not say it waits");
+    assert!(
+        waiting_line.contains("waiting"),
+        "the second build did not wait for the clean: {waiting_line}"
+    );
+    put(&release, b"");
+    let first_status = first.wait().expect("wait for the first build");
+    let second_status = second.wait().expect("wait for the second build");
+    let _joined = reader.join();
+    assert!(first_status.success(), "the first build failed");
+    assert!(second_status.success(), "the second build failed");
+    assert!(mark.exists(), "the clean did not finish");
+    let log: String = fs::read_to_string(&world.log).expect("the stand-in log");
+    let cleans: usize = log
+        .lines()
+        .filter(|entry| return entry.starts_with("clean"))
+        .count();
+    let builds: usize = log.lines().filter(|entry| return *entry == "build").count();
+    assert_eq!(
+        cleans, 1,
+        "the Cargo-named folder was cleaned more than once: {log}"
+    );
+    assert_eq!(builds, 2, "both builds did not run cargo: {log}");
 }
