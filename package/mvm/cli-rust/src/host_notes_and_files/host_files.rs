@@ -490,7 +490,7 @@ pub(crate) fn read_text_file_on_mac(
 ) -> Result<String, String> {
     let quoted: String = posix_quote(path);
     let mac_script: String =
-        format!("if [ -f {quoted} ]; then base64 < {quoted} | tr -d '\\n\\r'; fi");
+        format!("if [ -f {quoted} ]; then base64 < {quoted} | tr -d \"\\n\\r\"; fi");
     let answer: HostCommandAnswer =
         run_file_script(host, alias, HostOs::Macos, mac_script.as_str(), "")?;
     if answer.status != 0 {
