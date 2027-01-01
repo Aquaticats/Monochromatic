@@ -70,7 +70,10 @@ pub(super) fn a_sibling_launcher(
         if name.starts_with('.') || name.ends_with(RECORD_SUFFIX) {
             continue;
         }
-        if !fs::metadata(&path).is_ok_and(|metadata| return metadata.is_file()) {
+        let Ok(metadata) = fs::metadata(&path) else {
+            continue;
+        };
+        if !metadata.is_file() {
             continue;
         }
         let Ok(text) = fs::read_to_string(record_path(&path)) else {
