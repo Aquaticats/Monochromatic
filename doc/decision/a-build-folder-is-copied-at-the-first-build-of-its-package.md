@@ -64,15 +64,15 @@ because that package's own crate compiles again in every worktree
   no build waits once its copy is there,
   and all of the waste stays.
 
-## What is still to be done
+## What holds since 2027-01-01
 
-Written on 2026-12-31;
-delete this section when all three are installed.
-The order keeps every build filled:
-
-1.  The copying becomes a package of its own that both programs can use.
-2.  `cargo-shadow` copies at the first build.
-3.  The ZFS clone stops bringing the build folders inside the repository along,
-    such as `package/ide/app/target`:
-    what a linker wrote there in the seconds before the clone arrives as zeros
-    ([why](../troubleshooting/openzfs-a-snapshot-lacks-what-was-written-through-a-memory-map.md)).
+Unapproved and non-final;
+written by Claude;
+no owner acceptance quoted for this extension.
+An ordinary `cargo` call that names no toolchain now gets the same copy at the first build of a package in a linked
+worktree,
+into the folder Cargo names from `{workspace-path-hash}`,
+and the reused-path clean runs there too
+(`package/cargo-shadow/cli/README.md`,
+mechanism A,
+and [the reused-path page](../../package/cargo-shadow/cli/doc/a-reused-worktree-path-recompiles-its-own-crates-2027-01-01.md)).

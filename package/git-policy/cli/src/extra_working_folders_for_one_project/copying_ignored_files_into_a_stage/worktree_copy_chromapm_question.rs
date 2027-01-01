@@ -61,12 +61,11 @@ const TAG: &str = "worktreeCopyLeavesOut";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function packageLeaveOuts(folder: string, trackedPaths: string[], wholeBuildFolders: boolean, searchPath?: string, startDirectory = cwd()): [PackageLeaveOuts, string?]
+/// function packageLeaveOuts(folder: string, trackedPaths: string[], searchPath?: string, startDirectory = cwd()): [PackageLeaveOuts, string?]
 /// ```
 pub(crate) fn package_leave_outs(
     folder: &Path,
     tracked_paths: &[Vec<u8>],
-    whole_build_folders: bool,
     search_path: Option<&OsStr>,
     start_directory: &Result<PathBuf, String>,
 ) -> (PackageLeaveOuts, Option<String>) {
@@ -114,10 +113,8 @@ pub(crate) fn package_leave_outs(
         .arg(folder)
         .arg("--tracked-paths")
         .arg(tracked_file.path())
+        .arg("--whole-build-folders")
         .stdin(Stdio::null());
-    if whole_build_folders {
-        command.arg("--whole-build-folders");
-    }
     if let Ok(directory) = start_directory {
         command.current_dir(directory.as_path());
     }
@@ -197,15 +194,14 @@ pub(crate) fn package_leave_outs(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = chromapmLeaveOutsOrNone(folder, trackedPaths, wholeBuildFolders);
+/// const answer = chromapmLeaveOutsOrNone(folder, trackedPaths);
 /// ```
 pub(crate) fn package_leave_outs_for_copy(
     folder: &Path,
     tracked_paths: &[Vec<u8>],
-    whole_build_folders: bool,
 ) -> Arc<PackageLeaveOuts> {
     let (answer, notice): (PackageLeaveOuts, Option<String>) =
-        package_leave_outs_in_this_process(folder, tracked_paths, whole_build_folders);
+        package_leave_outs_in_this_process(folder, tracked_paths);
     if let Some(line) = notice {
         warn(TAG, line.as_str());
     }
@@ -223,7 +219,6 @@ pub(crate) fn package_leave_outs_from_index(
     folder: &Path,
     index_bytes: &[u8],
     hash_length: usize,
-    whole_build_folders: bool,
 ) -> Arc<PackageLeaveOuts> {
     let Some(tracked_paths): Option<Vec<Vec<u8>>> =
         tracked_paths_from_index(index_bytes, hash_length)
@@ -231,7 +226,7 @@ pub(crate) fn package_leave_outs_from_index(
         warn(TAG, INDEX_UNREADABLE_NOTICE);
         return Arc::new(PackageLeaveOuts::none());
     };
-    return package_leave_outs_for_copy(folder, tracked_paths.as_slice(), whole_build_folders);
+    return package_leave_outs_for_copy(folder, tracked_paths.as_slice());
 }
 
 /// What:
@@ -240,14 +235,9 @@ pub(crate) fn package_leave_outs_from_index(
 ///  The snapshot and clone ask chromapm while they run that other wait.
 ///
 pub(crate) fn package_leave_outs_from_index_in_thread(
-    (folder, index_bytes, hash_length, whole_build_folders): (PathBuf, Vec<u8>, usize, bool)
+    (folder, index_bytes, hash_length): (PathBuf, Vec<u8>, usize)
 ) -> Arc<PackageLeaveOuts> {
-    return package_leave_outs_from_index(
-        folder.as_path(),
-        index_bytes.as_slice(),
-        hash_length,
-        whole_build_folders,
-    );
+    return package_leave_outs_from_index(folder.as_path(), index_bytes.as_slice(), hash_length);
 }
 
 /// What:
@@ -259,12 +249,11 @@ pub(crate) fn package_leave_outs_from_index_in_thread(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const [answer, notice] = packageLeaveOutsInThisProcess(folder, trackedPaths, wholeBuildFolders);
+/// const [answer, notice] = packageLeaveOutsInThisProcess(folder, trackedPaths);
 /// ```
 fn package_leave_outs_in_this_process(
     folder: &Path,
     tracked_paths: &[Vec<u8>],
-    whole_build_folders: bool,
 ) -> (PackageLeaveOuts, Option<String>) {
     let start: StartDirectory = StartDirectory::read_from_the_process();
     let start_directory: Result<PathBuf, String> = start.into_outcome();
@@ -272,7 +261,6 @@ fn package_leave_outs_in_this_process(
     return package_leave_outs(
         folder,
         tracked_paths,
-        whole_build_folders,
         search_path.as_deref(),
         &start_directory,
     );
@@ -287,23 +275,16 @@ fn package_leave_outs_in_this_process(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const answer = packageLeaveOutsInThread([folder, trackedPaths, wholeBuildFolders, speaking]);
+/// const answer = packageLeaveOutsInThread([folder, trackedPaths, speaking]);
 /// ```
 pub(crate) fn package_leave_outs_in_thread(
-    (folder, tracked_paths, whole_build_folders, speaking): (PathBuf, Vec<Vec<u8>>, bool, bool)
+    (folder, tracked_paths, speaking): (PathBuf, Vec<Vec<u8>>, bool)
 ) -> Arc<PackageLeaveOuts> {
     if speaking {
-        return package_leave_outs_for_copy(
-            folder.as_path(),
-            tracked_paths.as_slice(),
-            whole_build_folders,
-        );
+        return package_leave_outs_for_copy(folder.as_path(), tracked_paths.as_slice());
     }
-    let (answer, _notice): (PackageLeaveOuts, Option<String>) = package_leave_outs_in_this_process(
-        folder.as_path(),
-        tracked_paths.as_slice(),
-        whole_build_folders,
-    );
+    let (answer, _notice): (PackageLeaveOuts, Option<String>) =
+        package_leave_outs_in_this_process(folder.as_path(), tracked_paths.as_slice());
     return Arc::new(answer);
 }
 
@@ -330,7 +311,6 @@ pub(crate) fn ask_package_leave_outs_beside_selection(
     Arc<PackageLeaveOuts>,
     Result<Vec<Vec<u8>>, WorktreeCopyError>,
 ) {
-    let whole_build_folders: bool = selection.asks_for_whole_cargo_build_folders();
     let tracked_paths: Vec<Vec<u8>> = match tracked_paths_from_git(context, source_root) {
         Ok(paths) => paths,
         Err(reason) => {
@@ -348,12 +328,7 @@ pub(crate) fn ask_package_leave_outs_beside_selection(
     };
     let (threaded, selected) = run_beside_caller(
         (
-            (
-                source_root.to_path_buf(),
-                tracked_paths,
-                whole_build_folders,
-                speaking,
-            ),
+            (source_root.to_path_buf(), tracked_paths, speaking),
             package_leave_outs_in_thread,
         ),
         (

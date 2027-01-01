@@ -675,7 +675,7 @@ fn every_listed_file_is_a_release_source() {
 #[test]
 fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-raw-file-reads");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-raw-file-reads");
     write_tree(
         root.as_path(),
         &[
@@ -723,7 +723,7 @@ fn the_scan_finds_a_planted_read_and_passes_a_plain_one() {
 #[test]
 fn a_file_that_makes_more_calls_than_the_list_gives_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-raw-file-reads-count");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-raw-file-reads-count");
     write_tree(
         root.as_path(),
         &[(
@@ -758,7 +758,7 @@ fn a_file_that_makes_more_calls_than_the_list_gives_is_a_finding() {
 #[test]
 fn a_listed_site_that_is_gone_is_a_finding() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-raw-file-reads-gone");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-raw-file-reads-gone");
     write_tree(
         root.as_path(),
         &[(

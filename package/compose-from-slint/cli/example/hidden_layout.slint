@@ -1,0 +1,109 @@
+// Shows hidden layouts as direct children of a window and inside a layout: a hidden layout is not drawn and takes
+// no press, no keyboard focus or screen-reader place, while inside a layout it keeps its place and spacing.
+export component HiddenLayoutSample inherits Window {
+    in-out property <bool> folded: true;
+    in-out property <bool> unfolded: false;
+    in-out property <int> folded-clicks: 0;
+    in-out property <int> unfolded-clicks: 0;
+    in-out property <int> inner-clicks: 0;
+    in-out property <string> focused: "";
+    width: 240px;
+    height: 240px;
+    background: white;
+
+    folded-layout := VerticalLayout {
+        visible: root.folded;
+        x: 0px;
+        y: 0px;
+        width: 120px;
+        height: 80px;
+        spacing: 0px;
+        folded-label := Text {
+            text: "Folded only";
+            font-size: 14px;
+        }
+        folded-button := TouchArea {
+            width: 120px;
+            height: 60px;
+            accessible-role: button;
+            accessible-label: "Folded action";
+            clicked => { root.folded-clicks += 1; }
+        }
+    }
+    unfolded-layout := FlexboxLayout {
+        visible: root.unfolded;
+        x: 120px;
+        y: 0px;
+        width: 120px;
+        height: 80px;
+        flex-direction: row;
+        flex-wrap: no-wrap;
+        alignment: start;
+        cross-axis-alignment: start;
+        unfolded-button := TouchArea {
+            width: 120px;
+            height: 80px;
+            accessible-role: button;
+            accessible-label: "Unfolded action";
+            clicked => { root.unfolded-clicks += 1; }
+        }
+    }
+    placed-row := HorizontalLayout {
+        x: 0px;
+        y: 100px;
+        width: 240px;
+        height: 20px;
+        spacing: 10px;
+        red := Rectangle {
+            width: 20px;
+            height: 20px;
+            background: #FF0000;
+        }
+        hidden-inner := VerticalLayout {
+            visible: false;
+            width: 30px;
+            height: 20px;
+            hidden-inner-button := TouchArea {
+                width: 30px;
+                height: 20px;
+                accessible-role: button;
+                accessible-label: "Hidden inner action";
+                clicked => { root.inner-clicks += 1; }
+            }
+        }
+        blue := Rectangle {
+            width: 20px;
+            height: 20px;
+            background: #0000FF;
+        }
+    }
+    before-stop := FocusScope {
+        x: 0px;
+        y: 140px;
+        width: 40px;
+        height: 20px;
+        focus-gained(reason) => { root.focused = "before"; }
+    }
+    hidden-focus-layout := VerticalLayout {
+        visible: false;
+        x: 0px;
+        y: 170px;
+        width: 80px;
+        height: 20px;
+        hidden-stop := FocusScope {
+            width: 40px;
+            height: 20px;
+            focus-gained(reason) => { root.focused = "hidden"; }
+        }
+    }
+    after-stop := FocusScope {
+        x: 0px;
+        y: 200px;
+        width: 40px;
+        height: 20px;
+        focus-gained(reason) => { root.focused = "after"; }
+    }
+    init => {
+        before-stop.focus();
+    }
+}

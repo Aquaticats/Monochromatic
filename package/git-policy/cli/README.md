@@ -566,7 +566,9 @@ run the real Git unchanged.
    `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile`,
    through the commit service where one answers and the add itself otherwise.
   The Git program copies no Cargo build folder:
-  `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
+  every copy,
+  clone and snapshot leaves each Cargo build folder out whole unless a tracked file stands below it,
+  and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
   When a pnpm install fails because pnpm's offline metadata mirror lacks a package,
   it runs once with the network.
   A repair never fails the add:
@@ -1163,8 +1165,8 @@ run the real Git unchanged.
   in plain words,
   and what makes the next add quick (each step leaves a line in the diagnostic log,
   `MONOCHROMATIC_VERBOSE=true`):
-  An add that is not served is plain Git's checkout followed by a copy of the ignored files,
-  build folders included,
+  An add that is not served is plain Git's checkout followed by a copy of its ignored files,
+  with each Cargo build folder left out whole unless a tracked file stands below it,
   and unless `--quiet` it first says why,
   how much will be copied and which form is cloned.
   On a checkout that is the mount of the ZFS dataset named `monochromatic-git-checkout`,
@@ -10580,7 +10582,8 @@ a directory the person or another process holds closed for a moment is no eviden
 that the add left nothing.
 
 A worktree added from the main checkout receives the main checkout's ignored state minus what a new worktree does not need.
-The package and build state it leaves out is chromapm's `leaves-out` answer for the source;
+The package and build state it leaves out is chromapm's `leaves-out` answer for the source,
+asked with `--whole-build-folders` so each Cargo build folder without a tracked file below it is left out whole;
 the wrapper leaves out by its own rule another checkout (a directory holding a `.git` file or directory),
 a `.cache` anywhere but the repository root,
 and the records of earlier runs such as `test-results`.
@@ -14047,6 +14050,9 @@ A quiet add still records its time.
 For a slow clone,
 read the [file preparation steps](SPEC.md#timing-logs) alongside `zfsFill`.
 Each duration excludes the time already charged to a nested step.
+The fill's parts,
+their source lines and their disk work are in
+[what the fill of a new worktree does](../../../doc/audit/what-the-fill-of-a-new-worktree-does.md).
 Git `0.6.1-alpha.101` is the first published version with these ZFS timings.
 For a slow `zfsLeaveOuts` step,
 read `notes.leaveOutWalkMs` and `notes.leaveOutMoveMs`:

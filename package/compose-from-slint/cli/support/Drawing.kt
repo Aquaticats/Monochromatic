@@ -39,14 +39,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 
-// What: `import androidx.compose.foundation.shape.RoundedCornerShape` builds a rounded rectangle shape.
-// Why: Slint's border-radius maps onto a rounded shape.
+// What: `import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape` builds a rounded shape with physical corners.
+// Why: Slint's per-corner radii are physical, so they must not mirror in a right-to-left layout.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { RoundedCornerShape } from '@compose/foundation';
+// import { AbsoluteRoundedCornerShape } from '@compose/foundation';
 // ```
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 
 // What: `import androidx.compose.material3.LocalTextStyle` inherits the app's font and line settings.
 // Why: generated text must draw in the same font the bench and app supply through the text style.
@@ -98,6 +98,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+
+// What: `import androidx.compose.ui.semantics.SemanticsPropertyReceiver` names the receiver of a semantics block.
+// Why: the text view takes optional extra semantics, such as the heading role, as a lambda on that receiver.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { SemanticsPropertyReceiver } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 
 // What: `import androidx.compose.ui.draw.alpha` applies opacity to content.
 // Why: an element's `opacity` property dims it and its children.
@@ -170,6 +179,33 @@ import androidx.compose.ui.graphics.graphicsLayer
 // import { CornerRadius } from '@compose/ui/geometry';
 // ```
 import androidx.compose.ui.geometry.CornerRadius
+
+// What: `import androidx.compose.ui.geometry.RoundRect` describes one rounded rectangle with four corner radii.
+// Why: a volume track's outer ends round while its inner end stays square.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { RoundRect } from '@compose/ui/geometry';
+// ```
+import androidx.compose.ui.geometry.RoundRect
+
+// What: `import androidx.compose.ui.graphics.Path` holds a shape drawn with separate corner radii.
+// Why: Compose's drawRoundRect takes one radius, so different corners draw through a path.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Path } from '@compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.Path
+
+// What: `import androidx.compose.ui.graphics.drawscope.DrawScope` is the receiver of drawing calls.
+// Why: the shared background painter reads the current draw size and density.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { DrawScope } from '@compose/ui/graphics/drawscope';
+// ```
+import androidx.compose.ui.graphics.drawscope.DrawScope
 
 // What: `import androidx.compose.ui.layout.onGloballyPositioned` reports a node's place in the window.
 // Why: Slint's `absolute-position` reads the root's place for a menu that opens at a control.
@@ -349,6 +385,67 @@ fun Modifier.slintTestTag(state: ItemState): Modifier {
 }
 
 
+// What: `slintCornerShape(state)` builds the physical rounded shape from a rectangle's four corner radii.
+// Why: Slint rounds each corner on its own, so a focused group row keeps its square joint and round outer end.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function slintCornerShape(state: RectangleState): AbsoluteRoundedCornerShape {
+//   return AbsoluteRoundedCornerShape(state.borderTopLeftRadius.value.dp, state.borderTopRightRadius.value.dp,
+//     state.borderBottomRightRadius.value.dp, state.borderBottomLeftRadius.value.dp);
+// }
+// ```
+private fun slintCornerShape(state: RectangleState): AbsoluteRoundedCornerShape =
+    AbsoluteRoundedCornerShape(
+        state.borderTopLeftRadius.value.dp,
+        state.borderTopRightRadius.value.dp,
+        state.borderBottomRightRadius.value.dp,
+        state.borderBottomLeftRadius.value.dp,
+    )
+
+// What: `drawSlintBackground(state, density)` paints a rectangle's fill with its four separate corner radii.
+// Why: Compose's drawRoundRect takes one radius, so different corners need a rounded rectangle path.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function DrawScope.drawSlintBackground(state: RectangleState, density: number): void { ... }
+// ```
+private fun DrawScope.drawSlintBackground(state: RectangleState, density: Float) {
+    // The fill brush.
+    val brush = state.background.value
+    // The physical radius of the four corners in logical pixels.
+    val topLeft = state.borderTopLeftRadius.value
+    val topRight = state.borderTopRightRadius.value
+    val bottomRight = state.borderBottomRightRadius.value
+    val bottomLeft = state.borderBottomLeftRadius.value
+    // A gradient fill keeps the plain rectangle draw.
+    if (brush !is SolidColor) {
+        drawRect(brush = brush, size = size)
+        return
+    }
+    // One shared radius keeps Compose's faster rounded rectangle draw.
+    if (topLeft == topRight && topRight == bottomRight && bottomRight == bottomLeft) {
+        val radius = topLeft * density
+        drawRoundRect(color = brush.value, cornerRadius = CornerRadius(radius, radius), size = size)
+        return
+    }
+    // Different corners draw as one rounded rectangle path at the drawn pixel size.
+    val path = Path()
+    path.addRoundRect(
+        RoundRect(
+            left = 0f,
+            top = 0f,
+            right = size.width,
+            bottom = size.height,
+            topLeftCornerRadius = CornerRadius(topLeft * density, topLeft * density),
+            topRightCornerRadius = CornerRadius(topRight * density, topRight * density),
+            bottomRightCornerRadius = CornerRadius(bottomRight * density, bottomRight * density),
+            bottomLeftCornerRadius = CornerRadius(bottomLeft * density, bottomLeft * density),
+        ),
+    )
+    drawPath(path = path, brush = brush)
+}
+
 // What: `@Composable fun SlintComponent(state, modifier, content)` wraps a component's written children.
 // Why: it draws the root's background and border, tracks its assigned size and applies root semantics.
 //
@@ -366,35 +463,33 @@ fun SlintComponent(
 ) {
     // Subscribe to queued changed callbacks and run them after this composition completes.
     FlushSlintChanges()
-    // A hidden root draws nothing.
-    if (!state.visible.value) {
-        return
-    }
     // Current density to convert the assigned pixel size to logical dp.
     val density = LocalDensity.current
-    // Start from the caller's modifier and give the box the root's own size or fill the parent.
-    var base = modifier.then(
+    // The box's size from its caller, shared by the hidden measuring box and the drawn root.
+    val sizedModifier = modifier.then(
         if (state.width.value > 0f && state.height.value > 0f) {
             Modifier.size(state.width.value.dp, state.height.value.dp)
         } else {
             Modifier.fillMaxSize()
         },
     )
+    // A hidden root draws nothing, but still records the size its caller gave it.
+    // Why: a scroll bar's visible binding reads its own height, which only layout reports after measuring.
+    if (!state.visible.value) {
+        Box(modifier = sizedModifier.slintAssignedSize(state))
+        return
+    }
+    // Start from the caller's modifier and size modifier.
+    var base = sizedModifier
     // A rectangle root draws its drop shadow, fill, border and rounded outline.
     if (state is RectangleState) {
-        // Shape from the common radius.
-        val shape = RoundedCornerShape(state.borderRadius.value.dp)
+        // Shape from the rectangle's four physical corner radii.
+        val shape = slintCornerShape(state)
         // The drop shadow draws behind the fill and border.
         base = base.slintDropShadow(state)
         // Background fill read in the draw phase so an animated fill recomposes nothing.
         base = base.drawBehind {
-            val brush = state.background.value
-            val radius = state.borderRadius.value * density.density
-            if (brush is SolidColor) {
-                drawRoundRect(color = brush.value, cornerRadius = CornerRadius(radius, radius), size = size)
-            } else {
-                drawRect(brush = brush, size = size)
-            }
+            drawSlintBackground(state, this.density)
         }
         // Border when its width is positive.
         if (state.borderWidth.value > 0f) {
@@ -469,17 +564,11 @@ fun Rectangle(
     if (!state.visible.value) {
         return
     }
-    // Shape from the common radius.
-    val shape = RoundedCornerShape(state.borderRadius.value.dp)
+    // Shape from the rectangle's four physical corner radii.
+    val shape = slintCornerShape(state)
     // Compose the rectangle's modifiers, with the drop shadow behind the draw-phase fill.
     var base = Modifier.fillMaxSize().slintDropShadow(state).drawBehind {
-        val brush = state.background.value
-        val radius = state.borderRadius.value * density
-        if (brush is SolidColor) {
-            drawRoundRect(color = brush.value, cornerRadius = CornerRadius(radius, radius), size = size)
-        } else {
-            drawRect(brush = brush, size = size)
-        }
+        drawSlintBackground(state, this.density)
     }
     // Border when its width is positive.
     if (state.borderWidth.value > 0f) {
@@ -517,17 +606,23 @@ internal fun verticalAlignmentOf(alignment: VerticalAlignment): Alignment.Vertic
     VerticalAlignment.Bottom -> Alignment.Bottom
 }
 
-// What: `@Composable fun Text(state)` draws a text element with its font, colour, alignment and wrap.
-// Why: a text's properties come from the `.slint` file; an explicit `accessible-role: none` speaks nothing.
+// What: `@Composable fun Text(state, modifier, extraSemantics)` draws a text element with its font, colour, alignment and wrap.
+// Why: a text's properties come from the `.slint` file; an explicit `accessible-role: none` speaks nothing, and extra semantics adds a role such as a heading.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// @Composable function Text(state: TextState) {
+// @Composable function Text(state: TextState, modifier?: Modifier, extraSemantics?: (receiver: SemanticsPropertyReceiver) => void) {
 //   MaterialText(text = state.text.value, modifier = ..., fontSize = ..., ...)
 // }
 // ```
 @Composable
-fun Text(state: TextState) {
+fun Text(
+    state: TextState,
+    // The caller's placement and size configuration.
+    modifier: Modifier = Modifier,
+    // Extra semantics, such as the heading role, applied inside the text's semantics node.
+    extraSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
+) {
     // A hidden text draws nothing.
     if (!state.visible.value) {
         return
@@ -541,7 +636,7 @@ fun Text(state: TextState) {
         HorizontalAlignment.Right -> TextAlign.Right
     }
     // An explicit none clears the text's own semantics; authored labels replace its drawn characters once.
-    val semantics = Modifier.slintTextSemantics(state)
+    val semantics = Modifier.slintTextSemantics(state, extraSemantics)
     // Use the authored colour, or Material 3's on-surface colour when none is set.
     val color = (state.color.value as? SolidColor)?.value ?: MaterialTheme.colorScheme.onSurface
     // Wrapping follows Slint's wrap mode, whose default is no-wrap.
@@ -588,14 +683,20 @@ fun Text(state: TextState) {
             color = color,
             softWrap = wraps,
             maxLines = state.maxLines.value,
+            modifier = modifier,
+            extraSemantics = extraSemantics,
         )
         return
     }
+    // A centered or end-aligned text fills its cell so the alignment acts on the whole cell.
+    val fillsCell = state.horizontalAlignment.value != HorizontalAlignment.Left &&
+        state.horizontalAlignment.value != HorizontalAlignment.Start
     // Draw the characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state).slintTestTag(state)
-            // Fill the layout cell's height, then place the text's own line box at Slint's vertical alignment inside it.
+        modifier = modifier.graphicsLayer { alpha = state.opacity.value }.then(semantics).slintAssignedSize(state).slintTestTag(state)
+            // Fill the cell's width when its alignment needs the room, then its height for vertical alignment.
+            .then(if (fillsCell) Modifier.fillMaxWidth() else Modifier)
             .fillMaxHeight()
             .wrapContentHeight(verticalAlignmentOf(state.verticalAlignment.value)),
         color = color,
@@ -640,8 +741,12 @@ fun Empty(
     state: EmptyState,
     content: @Composable () -> Unit,
 ) {
-    // An empty element has no drawing of its own but keeps its authored semantics.
-    Box(modifier = Modifier.slintAssignedSize(state).slintSemantics(state)) {
+    // A hidden empty element draws no child and takes no press, focus or screen-reader place.
+    if (!state.visible.value) {
+        return
+    }
+    // An empty element has no drawing of its own but keeps its authored semantics and written test tag.
+    Box(modifier = Modifier.slintAssignedSize(state).slintSemantics(state).slintTestTag(state)) {
         content()
     }
 }

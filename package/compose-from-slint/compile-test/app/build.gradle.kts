@@ -134,6 +134,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "timer_restart.slint" to "*",
             "flex_rows.slint" to "*",
             "flickable.slint" to "FlickablePane",
+            "flickable_sized_row.slint" to "*",
+            "hidden_layout.slint" to "*",
             "scroll_view.slint" to "ScrollViewPane",
             "accessibility.slint" to "*",
             "functions.slint" to "*",
@@ -157,6 +159,8 @@ abstract class GenerateKotlinTask @Inject constructor(
             "text_room.slint" to "*",
             "line_height.slint" to "*",
             "preferred_height_row.slint" to "*",
+            "layout_stretch_from_preferred.slint" to "*",
+            "nested_header_share.slint" to "*",
             "focus_row.slint" to "*",
             "focus_list.slint" to "*",
             "root_key_scope.slint" to "*",
@@ -178,12 +182,17 @@ abstract class GenerateKotlinTask @Inject constructor(
             "tooltip_layout_cell.slint" to "*",
             "popup_animated_place.slint" to "*",
             "text_root_state.slint" to "*",
+            "headings.slint" to "*",
             "child_inline_props.slint" to "*",
             "repeater_item_name.slint" to "*",
             "about_slint.slint" to "*",
             "text_input_two_way.slint" to "*",
             "list_view_scroll_two_way.slint" to "*",
             "app_drawn.slint" to "*",
+            "written_ids.slint" to "*",
+            "rounded_corners.slint" to "*",
+            "centered_text.slint" to "*",
+            "scrollbar_visibility.slint" to "*",
         )
         for ((name, component) in files) {
             // What: `arguments` holds one generator call for this example.
@@ -199,6 +208,11 @@ abstract class GenerateKotlinTask @Inject constructor(
             if (name == "app_drawn.slint") {
                 arguments.add("--app-drawn")
                 arguments.add("DrawnPane")
+            }
+            // The headings example marks its headings with its HeadingText component.
+            if (name == "headings.slint") {
+                arguments.add("--heading")
+                arguments.add("HeadingText")
             }
             execOperations.exec {
                 commandLine(arguments)
@@ -279,6 +293,10 @@ abstract class GeneratePlayerScreensTask @Inject constructor(
         arguments.add("dev.monochromatic.composeslints.player")
         arguments.add("--output-folder")
         arguments.add(output.absolutePath)
+        // What: `--heading HeadingText` makes every title wrapped in the shared heading component a TalkBack heading.
+        // Why: the player screens use the shared component for every title TalkBack announces as a heading.
+        arguments.add("--heading")
+        arguments.add("HeadingText")
         execOperations.exec {
             commandLine(arguments)
         }

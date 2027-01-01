@@ -57,7 +57,7 @@ fn record() -> StagedFolderRecord {
 #[test]
 fn cleanup_checks_the_writer_mode_and_link_count_on_the_open_record() {
     use std::os::unix::fs::PermissionsExt as _;
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("trusted-staging-record");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("trusted-staging-record");
     let cache = std::fs::File::open(&root).expect("open the cache");
     let path = root.join(super::staging_record_name(guid()));
     let uid = rustix::process::geteuid().as_raw();
@@ -146,7 +146,7 @@ fn the_write_leaves_one_whole_record() {
         0o077,
         || {
             let root: std::path::PathBuf =
-                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("staging-record-write");
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("staging-record-write");
             let cache: std::fs::File =
                 std::fs::File::open(root.as_path()).expect("the fixture folder opens");
             write_record(&cache, &record()).expect("the record is written");
@@ -174,7 +174,7 @@ fn the_write_leaves_one_whole_record() {
 #[test]
 fn an_oversized_record_is_refused() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staging-record-oversized");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staging-record-oversized");
     std::fs::create_dir_all(root.as_path()).expect("the fixture folder is made");
     let cache: std::fs::File =
         std::fs::File::open(root.as_path()).expect("the fixture folder opens");
@@ -203,7 +203,7 @@ fn an_oversized_record_is_refused() {
 #[test]
 fn an_absent_record_is_nothing() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staging-record-absent");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join("staging-record-absent");
     std::fs::create_dir_all(root.as_path()).expect("the fixture folder is made");
     let cache: std::fs::File =
         std::fs::File::open(root.as_path()).expect("the fixture folder opens");
@@ -220,7 +220,7 @@ fn temporary_recovery_proves_the_writer_and_the_same_old_record() {
         matching_temporary,
         names,
     };
-    let root=crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("staging-record-interrupted-boot");
+    let root=monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("staging-record-interrupted-boot");
     std::fs::create_dir_all(&root).expect("the cache");
     let cache = std::fs::File::open(&root).expect("the held cache");
     let (temporary, final_name) = names(guid());

@@ -131,7 +131,7 @@ impl Writer {
                         return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
                     });
             if let Some(scope_index) = nested {
-                let text = self.render_nested_scope(scope_index, ctx, true, &child_path);
+                let text = self.render_nested_scope(scope_index, ctx, true, &child_path, None);
                 if !text.is_empty() {
                     cells.push(text);
                 }
@@ -158,7 +158,8 @@ impl Writer {
             let inner = self.render_item(&found_field, ctx, true, &child_path);
             // The cell carries its state's layout info, written visibility, order and constraints.
             let receiver = format!("state.{}", found_field.field);
-            let constraints = cell_constraint_arguments(&receiver, &found_field.element);
+            let constraints =
+                cell_constraint_arguments(&receiver, &found_field.element, Some(parent));
             let cell = format!(
                 "Cell(source = {receiver}, visible = {receiver}.visible.value, layoutOrder = {receiver}.layoutOrder.value, {constraints}) {{\n{inner}\n}}"
             );

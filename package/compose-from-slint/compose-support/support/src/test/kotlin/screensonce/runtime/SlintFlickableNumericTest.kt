@@ -586,6 +586,51 @@ class SlintFlickableNumericTest {
         assertFlickableClose("End contentY", state.contentY.value, -900f, 2f)
     }
 
+    // What: `aFocusedChildTallerThanTheViewportKeepsTheTopVisible` focuses a child that fills the whole scroll content.
+    // Why: Compose's built-in reveal scrolls the bottom of a tall focused child into view, moving the top off screen;
+    // Slint keeps the list top at content-y zero when the list itself takes the keyboard.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('a tall focused child keeps its top visible', () => { ... });
+    // ```
+    @Test
+    fun aFocusedChildTallerThanTheViewportKeepsTheTopVisible() {
+        // The focus requester of the child that fills the whole scroll content.
+        val targetRequester = FocusRequester()
+        // The state being scrolled.
+        lateinit var state: FlickableElementState
+        rule.setContent {
+            MaterialTheme {
+                val remembered = remember { FlickableElementState() }
+                remembered.contentWidth.bind { 200f }
+                remembered.contentHeight.bind { 400f }
+                remembered.attach(rememberSlintFlickableState())
+                state = remembered
+                Box(Modifier.requiredSize(200.dp, 100.dp).background(Color.White).testTag("root")) {
+                    SlintFlickableElement(state, Modifier.fillMaxSize().testTag("flick")) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .testTag("tall")
+                                .focusRequester(targetRequester)
+                                .focusable(),
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { targetRequester.requestFocus() }
+        rule.waitForIdle()
+        assertFlickableClose("tall focused child keeps content-y at zero", state.contentY.value, 0f, 1f)
+        val root = rule.onNodeWithTag("root", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val tall = rule.onNodeWithTag("tall", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        if (tall.top < root.top - 1f || tall.top > root.top + 1f) {
+            throw AssertionError("focused tall child should keep its top at the viewport top: tall=$tall root=$root")
+        }
+    }
+
     // What: `aScreenReaderScansTheScrollRangeAndScrollsByAction` checks the semantics a listener receives.
     // Why: TalkBack reads a vertical scroll range and uses the scroll action to move the content.
     //

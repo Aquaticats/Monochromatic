@@ -27,11 +27,9 @@ use crate::the_background_commit_helper::landing_commits::index_reset_file::supp
     Scene,
 };
 use crate::the_background_commit_helper::landing_commits::index_reset_file::support::the_landings_reset::landing_reset;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
-    git_context,
-    git_text,
-};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use std::path::PathBuf;
 
 /// The two index files after the same reset by Git and in process,

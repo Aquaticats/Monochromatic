@@ -389,7 +389,10 @@ fn collect_scope(
         .query_descendants()
         .match_predicate(|element| {
             let type_name = element.type_name().unwrap_or_default();
-            return type_name == "Text" || type_name == "StyledText" || type_name == "EvenHeadline";
+            return type_name == "Text"
+                || type_name == "HeadingText"
+                || type_name == "StyledText"
+                || type_name == "EvenHeadline";
         })
         .find_all();
     for element in texts {

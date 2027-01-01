@@ -1111,9 +1111,9 @@ pub fn text_from_known_at_once(
         ) {
             // What: `Some(text)` is the branch `git status` named, written only where it differs from `HEAD`'s answer.
             // Why: Git's own answer wins, and it is the only one in a repository that keeps its references in reftable.
-            (Some(text), _) => KnownSegmentText::Text(git_branch_segment(
-                &BranchFromHead::OnBranch(text.clone()),
-            )),
+            (Some(text), _) => {
+                KnownSegmentText::Text(git_branch_segment(&BranchFromHead::OnBranch(text.clone())))
+            }
             // What: `Some(branch)` borrows the branch value read from `HEAD`.
             // Why: It is drawn in Starship's git-branch look.
             (None, Some(branch)) => KnownSegmentText::Text(git_branch_segment(branch)),

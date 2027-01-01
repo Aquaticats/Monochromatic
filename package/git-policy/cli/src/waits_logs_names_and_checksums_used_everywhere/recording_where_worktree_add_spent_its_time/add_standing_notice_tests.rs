@@ -89,7 +89,7 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
         "the_add_s_own_steps_are_what_the_notice_names",
         || {
             let root: PathBuf =
-                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-published");
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-published");
             crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
             the_add_ended();
             assert_eq!(
@@ -149,7 +149,7 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
         "a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value",
         || {
             let root: PathBuf =
-                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-printed");
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-printed");
             crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
             let standing = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("gitAdd");
             let (announced, heard): (std::sync::mpsc::Sender<String>, Receiver<String>) = channel();
@@ -268,7 +268,7 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
         "a_quiet_add_prints_no_line_and_a_loud_one_does",
         || {
             let root: PathBuf =
-                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-quiet");
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-quiet");
             crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
             let standing = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("gitAdd");
             let (quiet_lines, quiet_heard): (std::sync::mpsc::Sender<String>, Receiver<String>) =
@@ -692,7 +692,7 @@ fn a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder() {
         "a_plain_add_s_line_names_git_s_own_add_and_the_missing_folder",
         || {
             let root: PathBuf =
-                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-plain-route");
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-plain-route");
             // A destination inside a folder that was never made: the ladder's reading of the destination
             // refuses it, and the wrapper runs Git plainly.
             let destination: PathBuf = root.join("missing-parent").join("topic");

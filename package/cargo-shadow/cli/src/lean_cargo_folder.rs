@@ -30,6 +30,9 @@
 //! A record proves itself,
 //! because the hash of the path it holds must be its own name,
 //! so a record that names another workspace is not believed.
+//! The record's modification time is the mark of the last build of a folder Cargo named,
+//! set before Cargo runs,
+//! because a file inside that folder would move the folder's own time.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -94,6 +97,30 @@ use std::{
         Path,
         PathBuf,
     },
+};
+
+/// Import the call that sets a record's times.
+/// What:
+///     `rustix` is a library of safe wrappers around the system calls of Unix.
+///     `utimensat` sets the times of the file a path names,
+///     `Timestamps` and `Timespec` carry them,
+///     `UTIME_NOW` asks for the kernel's present time,
+///     `CWD` and `AtFlags` say how the path is read.
+/// Why:
+///     The mark of a build takes the kernel's own time,
+///     which is the clock every other file time comes from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { utimesSync } from 'node:fs';
+/// ```
+use rustix::fs::{
+    AtFlags,
+    CWD,
+    Timespec,
+    Timestamps,
+    UTIME_NOW,
+    utimensat,
 };
 
 /// The folder inside the state directory that holds one record for each folder name.
@@ -437,6 +464,148 @@ fn write_record(
 }
 
 /// What:
+/// `fn leave_record(state: &Path, key: &str, manifest: &Path)` writes the record of a workspace when it is missing
+/// or names another workspace.
+/// Why:
+/// Most calls find the record written and only read it;
+/// the checkout is looked for only when a record is written.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leaveRecord(state: string, key: string, manifest: string): void
+/// ```
+fn leave_record(
+    state: &Path,
+    key: &str,
+    manifest: &Path,
+) {
+    // What: `if let Some(held)` runs when there is a record; `lines().next()` is its first line, and `Some(..)`
+    // on both sides compares the two as paths.
+    // Why: a record that names this workspace ends here, with one read: the checkout is looked for only when a
+    // record is written.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (recordText(state, key)?.split('\n')[0] === manifest) return
+    // ```
+    if let Some(held) = record_text(state, key)
+        && let Some(first) = held.lines().next()
+        && Path::new(first) == manifest
+    {
+        return;
+    }
+    let checkout: Option<PathBuf> = crate::lean_checkouts::checkout_above(manifest);
+    let _ = record_workspace(state, key, manifest, checkout.as_deref());
+}
+
+/// What:
+/// `pub(crate) fn mark_file(record: &Path, arguments: &[OsString])` sets the modification time of `record` to now
+/// when the words name a subcommand that may compile.
+/// Why:
+/// Cargo writes nothing when a build finds everything fresh,
+/// so this is the mark the cleanup reads to see that a folder was built today,
+/// and the clean of a reused path reads to tell a new worktree from an old record.
+/// A record whose mark cannot be set is judged by its other times,
+/// and Cargo starts all the same.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function markFile(record: string, args: string[]): void
+/// ```
+pub(crate) fn mark_file(
+    record: &Path,
+    arguments: &[OsString],
+) {
+    // A command that compiles nothing is no build of the folder.
+    if !crate::lean_keyed_folder::may_compile(arguments) {
+        return;
+    }
+    // What: `utimensat` is the system call that sets a file's access and modification times.
+    // `UTIME_NOW` in the nanosecond field asks the kernel to write its own present time,
+    // `SYMLINK_NOFOLLOW` never follows a link,
+    // `CWD` is where a relative path would start,
+    // and `let _ =` drops the answer.
+    // Why: Cargo writes nothing when a build finds everything fresh,
+    // so this is the mark the cleanup reads to see that the folder was built today.
+    // A folder whose mark cannot be set is judged by its other times.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { utimesSync(record, 'now', 'now') } catch {}
+    // ```
+    let now: Timespec = Timespec {
+        tv_sec: 0,
+        tv_nsec: UTIME_NOW,
+    };
+    let _ = utimensat(
+        CWD,
+        record,
+        &Timestamps {
+            last_access: now,
+            last_modification: now,
+        },
+        AtFlags::SYMLINK_NOFOLLOW,
+    );
+}
+
+/// What:
+/// `pub(crate) fn prepare_cargo_named_folder(cargo, arguments, working_directory, base) -> Result<(), String>`
+/// fills a missing Cargo-named folder from the main checkout or cleans the workspace's own crates out of one that
+/// stands,
+/// and leaves and marks the workspace record in the state directory.
+/// Why:
+/// An ordinary cargo call names no toolchain,
+/// so Cargo picks its folder from `{workspace-path-hash}`;
+/// the copy,
+/// clean,
+/// claim and failed-clean handling are the same as for a keyed folder,
+/// and the state record is the folder's last-build mark because nothing may be written into the folder itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function prepareCargoNamedFolder(cargo: string, args: string[], cwd: string, base: string): void // throws
+/// ```
+pub(crate) fn prepare_cargo_named_folder(
+    cargo: &Path,
+    arguments: &[OsString],
+    working_directory: &Path,
+    base: &Path,
+) -> Result<(), String> {
+    // A command that compiles nothing makes or cleans no folder.
+    if !crate::lean_keyed_folder::may_compile(arguments) {
+        return Ok(());
+    }
+    let start: PathBuf = crate::shadow_step::start_dir(arguments, working_directory);
+    // `let .. else`: no workspace at or above the start means nothing to prepare.
+    let Some(found) = crate::workspace::find_cargo_root(&start) else {
+        return Ok(());
+    };
+    let Ok(root) = fs::canonicalize(found) else {
+        return Ok(());
+    };
+    let Ok(manifest) = fs::canonicalize(root.join("Cargo.toml")) else {
+        return Ok(());
+    };
+    let Some(state) = crate::lean_progress::state_directory() else {
+        return Ok(());
+    };
+    // A record inside the build base would be a file among Cargo's folders.
+    if state.starts_with(base) {
+        return Ok(());
+    }
+    let key: String = key_of_resolved(&manifest);
+    let folder: PathBuf = folder_of_key(base, &key);
+    let record: PathBuf = state.join(RECORDS_FOLDER).join(&key);
+    let leave = || leave_record(&state, &key, &manifest);
+    crate::copying_the_build_folder::prepare_folder_for_a_build(
+        cargo, &root, base, None, &folder, &record, &leave, arguments,
+    )?;
+    leave();
+    mark_file(&record, arguments);
+    return Ok(());
+}
+
+/// What:
 /// `pub fn note_cargo_folder(base: &Path, arguments: &[OsString], working_directory: &Path)` records the workspace
 /// a cargo command of the shadow is about to build,
 /// when Cargo names its folder itself.
@@ -485,21 +654,5 @@ pub fn note_cargo_folder(
     // try { recordWorkspace(state, manifest) } catch {}
     // ```
     let key: String = key_of_resolved(&manifest);
-    // What: `if let Some(held)` runs when there is a record; `lines().next()` is its first line, and `Some(..)`
-    // on both sides compares the two as paths.
-    // Why: a record that names this workspace ends here, with one read: the checkout is looked for only when a
-    // record is written.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (recordText(state, key)?.split('\n')[0] === manifest) return
-    // ```
-    if let Some(held) = record_text(&state, &key)
-        && let Some(first) = held.lines().next()
-        && Path::new(first) == manifest.as_path()
-    {
-        return;
-    }
-    let checkout: Option<PathBuf> = crate::lean_checkouts::checkout_above(&manifest);
-    let _ = record_workspace(&state, &key, &manifest, checkout.as_deref());
+    leave_record(&state, &key, &manifest);
 }

@@ -2,6 +2,7 @@
 // Playback and Appearance switches toggle in place. Text size opens its own page and marks its row as selected.
 // The leading icon pairs are fixed by group. Selection adds the theme's container fill and a bold label.
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { Fold } from "fold.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusStop, FocusRing } from "focus.slint";
@@ -588,7 +589,7 @@ export component SettingsPage inherits Rectangle {
                             padding-top: 16px;
                             padding-bottom: 8px;
                             alignment: start;
-                            Text {
+                            HeadingText {
                                 font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.label-large-line;
                                 text: "Templates";
@@ -680,7 +681,7 @@ export component SettingsPage inherits Rectangle {
                             padding-top: 16px;
                             padding-bottom: 8px;
                             alignment: start;
-                            Text {
+                            HeadingText {
                                 font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.label-large-line;
                                 text: "Playback";
@@ -783,7 +784,7 @@ export component SettingsPage inherits Rectangle {
                             padding-top: 16px;
                             padding-bottom: 8px;
                             alignment: start;
-                            Text {
+                            HeadingText {
                                 font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.label-large-line;
                                 text: "Appearance";
@@ -906,7 +907,7 @@ export component SettingsPage inherits Rectangle {
                             padding-top: 16px;
                             padding-bottom: 8px;
                             alignment: start;
-                            Text {
+                            HeadingText {
                                 font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.label-large-line;
                                 text: "Memory";
@@ -997,7 +998,7 @@ export component SettingsPage inherits Rectangle {
                             padding-top: 16px;
                             padding-bottom: 8px;
                             alignment: start;
-                            Text {
+                            HeadingText {
                                 font-variations: Theme.variations(self.font-size, 0);
                                 min-height: Theme.label-large-line;
                                 text: "About";

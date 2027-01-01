@@ -105,6 +105,8 @@ dependencies {
 
 tasks.withType<Test>().configureEach {
     outputs.cacheIf { false }
+    // Robolectric results must come from this run, never from an earlier one after Pants retries a task.
+    outputs.upToDateWhen { false }
     dependsOn(syncRobolectricRuntime)
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
     systemProperty("composeSupport.repoRoot", repositoryRoot.absolutePath)

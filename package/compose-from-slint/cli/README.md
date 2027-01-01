@@ -7,7 +7,9 @@ It knows no app:
 it reads any `.slint` file with Slint's own compiler (`i-slint-compiler`,
 exact-pinned
 in the repository's Rust dependency catalog to the release the desktop player is built with),
-through `load_root_file_with_raw_type_loader`.
+through `TypeLoader::load_file`,
+which parses the file,
+resolves its imports and runs only the import passes.
 That early document still holds written component,
 property,
 callback and element names,
@@ -40,6 +42,12 @@ A component shared by screens is therefore written once,
 and a global keeps one Kotlin object for the whole window.
 Each selected component becomes one state class and one composable under its written name in its own file,
 and each written element becomes one state field under its written id or a name from its type.
+A drawn element with a written id carries that id as its Compose test tag,
+including `Path`,
+`Flickable`,
+`ListView`,
+`ScrollView` and the root of an `if` or `for` element,
+while only the selected window's own root is named `root`.
 Every written property is one `Prop`
 (`support/Props.kt`) that holds a value or a binding:
 an expression reads it as `.value`,
@@ -113,7 +121,10 @@ The supported subset of this piece:
 - properties:
   place,
   size,
-  visibility,
+  visibility
+  (a hidden layout or element draws nothing and takes no presses,
+  focus or screen-reader place,
+  while a hidden cell inside a layout keeps its place and spacing as Slint does),
   opacity,
   fills,
   borders,
@@ -323,6 +334,12 @@ compose-from-slint \
   visibility and focus scope;
   every screen reaching it takes that interface in its state constructor,
   so a missing implementation is a Kotlin compile error.
+- `--heading Name` names the component whose elements are headings for assistive technology:
+  each element of that component is written with Compose's `heading()` semantics,
+  also when it stands in an `if`,
+  a `for`,
+  a component that inherits it or another component;
+  a name that no component has is refused.
 - `--list-what-is-missing` writes nothing and prints every refusal with its file,
   line and kind,
   once for each place,
@@ -338,6 +355,8 @@ with `Theme`,
 `StateLayer`,
 `FolderOpenGlyph` and `FocusStop` as the smallest stand-ins under the written names.
 `example/flex_rows.slint` shows an `if` cell and `for` rows inside a real `FlexboxLayout`.
+`example/headings.slint` shows a heading in an `if`,
+in a `for` and in a component of its own with `--heading HeadingText`.
 `example/children_slots.slint` shows `@children` at a component root,
 inherited by a stop-like component,
 and inside a vertical layout with a direct child,
@@ -392,7 +411,14 @@ check functions,
 handlers,
 init callbacks and global callbacks,
 and draw the `if` and `for` examples and the real layouts.
-Run it after building the generator:
+Run its Pants task,
+which builds the generator first:
+
+```sh
+pants --no-pantsd export-codegen //package/compose-from-slint/compile-test:test
+```
+
+To run it after building the generator by hand:
 
 ```sh
 cd package/compose-from-slint/cli && cargo build --locked
@@ -407,7 +433,8 @@ On a rented 8-vCPU Beam machine on 2027-01-01 the check,
 including generating every example and all twenty player
 screens and compiling them,
 took 172 seconds.
-`pants --no-pantsd export-codegen //package/music-player/android-app:test.unit.app` runs it after the app suite,
+`pants --no-pantsd export-codegen //package/compose-from-slint/compile-test:test` runs it with the module's other tests,
+and the `compose-from-slint-kotlin-tests` push check runs that task,
 so a `.slint` file that no longer compiles on Android turns a push check red.
 
 ## Status
@@ -477,6 +504,8 @@ and `vertical-scrollbar-policy` and `horizontal-scrollbar-policy` set the scroll
 
 `SlintListViewElement` and `ListViewElementState` live in `support/ListViewElement.kt`,
 copied with the other support files.
+The list and a `Flickable` record the width and height Compose assigns them,
+so a row or binding that reads the element's width measures at the layout's size.
 `ListViewElementState` answers its pure layout info with least 50 px on both axes,
 preferred zero and stretch one,
 as Slint's ScrollView style does,
@@ -492,15 +521,28 @@ semantics,
 and `support/Drawing.kt` attaches it to every drawn builtin and component root.
 A layout element with authored accessibility is wrapped in `SlintSemantics` so its role,
 label and count sit above its children.
-`accessible-role` maps onto Compose's `Role` where a matching value exists;
-`list` and `list-item` map to `CollectionInfo` and `CollectionItemInfo`,
+`accessible-role` maps onto Compose's `Role` where a matching value exists,
+with `list-item` becoming a button and `spinbox` a value picker;
+`list` and `list-item` also map to `CollectionInfo` and `CollectionItemInfo`,
+`groupbox` to a named traversal group,
 `radio-group` to a selectable group,
 and `slider` and `spinbox` ranges to `ProgressBarRangeInfo`.
+`accessible-label` and `accessible-description` are the content description,
+so TalkBack says the explanation after the name;
+the description of a `list-item` is its state description instead,
+because it says how the item stands in its list ("Current track"),
+and TalkBack says a state before the name;
+a radio button reports `selected` and a switch or checkbox `toggleableState`,
+and only roles that offer a click get the default action.
 `accessible-action-set-value` becomes the progress action,
 `-increment` and `-decrement` become custom actions,
 and `-expand` becomes the expand or collapse action.
 An element with `accessible-role: none` clears its semantics and its children,
 and a text with an authored label replaces its drawn characters so a listener hears it once.
+A component named by `--heading` writes each element with `heading()`,
+so TalkBack's heading navigation stops on it;
+the app supplies its own heading component,
+such as the player's `HeadingText`.
 
 The compile test draws `example/accessibility.slint` under Robolectric and checks
 roles,
@@ -651,9 +693,10 @@ Each becomes a `Prop` on the element state and reaches both the `Cell` or `Slint
 that its parent layout reads and the element's own `infoH` and `infoV`.
 A read of `preferred-width` or `preferred-height` without its own written binding
 uses `intrinsicInfoH` or `intrinsicInfoV` instead,
-which leaves out the element's own written width or height as Slint's preferred size does.
+which leaves out the element's own written width or height and its stretch as Slint's preferred size does.
 So a row whose height follows its content's preferred height while its content fills that height
-draws without a binding loop.
+draws without a binding loop,
+and a layout whose `horizontal-stretch` asks its own preferred width draws without one too.
 A `width` or `height` written as a percentage,
 including `100%`,
 becomes `widthPercent` or `heightPercent` on the cell,
@@ -661,6 +704,13 @@ and a percent width in a preferred-height lookup resolves against the size the p
 An element's `width` or `height` read by a child resolves to the length Compose assigned
 when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
+A non-layout element with unplaced children merges their layout info into its own,
+as Slint does:
+its minimum and preferred size take the largest child values,
+its maximum and stretch take the smallest child values,
+and its written constraints merge first while a parent layout still overrides them as a cell.
+A layout element's own layout info is its cells' result,
+and its written constraints apply only when a parent layout reads it as a cell.
 
 Slint also allows a percentage `preferred-width` or `preferred-height`;
 the generator refuses it by property name and line because the layout support has only absolute preferred overrides.
@@ -1145,7 +1195,7 @@ A layout's `min-width`,
 use the layout info function,
 as Slint's lowered references do;
 a `preferred-width` or `preferred-height` read uses the intrinsic layout info,
-which leaves out the element's own written width or height.
+which leaves out the element's own written width or height and its stretch.
 A written zero width or height now draws at zero,
 while an unset or percent axis still fills its parent.
 

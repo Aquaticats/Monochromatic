@@ -793,7 +793,7 @@ fn a_start_under_another_name_is_read_where_the_name_is_brought_in() {
 ///  so a symlinked unit template or source was silently outside this guard.
 #[test]
 fn a_link_that_is_not_a_uses_folder_link_is_refused() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("no-start-at-login-links");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("no-start-at-login-links");
     let sources: PathBuf = root.join("sources");
     let elsewhere: PathBuf = root.join("elsewhere");
     std::fs::create_dir(&sources).expect("a source folder");

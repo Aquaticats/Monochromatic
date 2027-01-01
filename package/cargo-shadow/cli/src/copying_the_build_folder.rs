@@ -1,10 +1,13 @@
 //! What:
-//! The one copy that fills a linked worktree's keyed build folder from the main checkout
-//! before the real Cargo's first build of a package.
+//! The copy that fills a linked worktree's keyed build folder from the main checkout
+//! before the real Cargo's first build of a package,
+//! and the clean that removes the workspace's own crates from a folder a worktree new to its path found.
 //! Why:
 //! A new worktree starts with no copy of Cargo's build folders,
 //! and its first build reuses the dependency builds the main checkout made without compiling them again,
-//! while nothing about the copy may stop Cargo when it cannot happen.
+//! while a path used by an earlier worktree must not reuse that worktree's own crates when its source is older
+//! than the build units,
+//! and nothing about either may stop Cargo when it cannot happen.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -146,8 +149,9 @@ fn copy_with_its_notice<T: Send>(
 }
 
 /// What:
-/// `fn fill_from_main_checkout` copies the main checkout's keyed build folder of the same workspace
-/// into a linked worktree's missing one.
+/// `fn fill_from_main_checkout` copies the main checkout's build folder of the same workspace
+/// into a linked worktree's missing one,
+/// under the toolchain the call named or under Cargo's own folder name when it named none.
 /// Why:
 /// It is called before the first Cargo build of a package in a linked worktree;
 /// the main checkout's folder is found by reading files alone,
@@ -162,7 +166,7 @@ pub(crate) fn fill_from_main_checkout(
     cargo: &Path,
     root: &Path,
     base: &Path,
-    toolchain: &str,
+    toolchain: Option<&str>,
     destination: &Path,
 ) {
     let Some(checkout): Option<MainCheckout> = main_checkout_of_linked_worktree(root) else {
@@ -182,8 +186,10 @@ pub(crate) fn fill_from_main_checkout(
             return;
         }
     };
-    let source: PathBuf =
-        crate::lean_keyed_folder::keyed_build_dir(base, toolchain, &main_workspace);
+    let source: PathBuf = match toolchain {
+        Some(name) => crate::lean_keyed_folder::keyed_build_dir(base, name, &main_workspace),
+        None => crate::lean_cargo_folder::cargo_folder(base, &main_workspace.join("Cargo.toml")),
+    };
     if !source.is_dir() {
         eprintln!(
             "cargo-shadow: not copying a build folder: none was built yet at {}",
@@ -192,7 +198,7 @@ pub(crate) fn fill_from_main_checkout(
         return;
     }
     let mut say = |line: &str| return eprintln!("{line}");
-    let _claim = match claim::hold_claim(destination, &mut say) {
+    let _claim = match claim::hold_claim(destination, "copying", &mut say) {
         Ok(claim) => claim,
         Err(error) => {
             eprintln!(
@@ -259,6 +265,15 @@ pub(crate) fn fill_from_main_checkout(
         }
     }
 }
+
+/// The clean of an existing keyed folder a newer worktree found at its reused path.
+#[path = "copying_the_build_folder_clean.rs"]
+mod clean;
+/// Re-export the preparation entry points the keyed and Cargo-named folder rules call before Cargo.
+pub(crate) use clean::{
+    prepare_folder_for_a_build,
+    prepare_for_a_build,
+};
 
 /// The controls of the line a slow copy prints.
 #[cfg(test)]

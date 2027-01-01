@@ -19,7 +19,7 @@ use super::{
     SHARED_FIELD_PREFIX,
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use std::path::{
     Path,
     PathBuf,
@@ -89,7 +89,7 @@ fn another_filesystem_names_no_dataset() {
 #[test]
 fn the_live_reader_finds_the_mount_holding_a_fixture_folder() {
     let folder: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("sweep-checkout-mount-live");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("sweep-checkout-mount-live");
     std::fs::create_dir_all(folder.as_path()).expect("the fixture folder is made");
     let mount: CheckoutMount = LiveCheckoutMounts
         .mount_holding(folder.as_path())

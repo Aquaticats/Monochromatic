@@ -25,34 +25,10 @@
 //! ```
 
 /// What:
-/// Text of the system that can hold bytes that are no text.
-/// Why:
-/// A variable names a folder.
-use std::ffi::OsString;
-
-/// What:
-/// The functions for files.
-/// Why:
-/// The hooks and the setting are written,
-/// and the files beside them are read.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-/// ```
-use std::fs;
-
-/// What:
-/// The kinds of failure of a file function.
-/// Why:
-/// A file that is not there is no failure when it should go.
-use std::io::ErrorKind;
-
-/// What:
 /// Paths,
-/// lent and kept.
+/// kept.
 /// Why:
-/// The places depend on the variables of the person.
+/// The setting and the hooks are removed by their paths.
 use std::path::{
     Path,
     PathBuf,
@@ -84,81 +60,59 @@ use monochromatic_putting_a_hook_into_every_shell::{
 use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_text_without_a_prompt;
 
 /// What:
-/// The shells,
-/// as the rest of this program names them.
+/// Where the hook and the setting stand for each shell.
 /// Why:
-/// The text of a hook is asked for by it.
-use crate::reading_shell_text::shell_names::Shell;
+/// The lines written there carry the hook's path and the shell's call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Words, filesReadWithoutAPrompt, folderOfSettings, hookFile, shown, wordsFor } from './where_the_hook_and_the_setting_live.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::where_the_hook_and_the_setting_live::{
+    SETTING_NAME,
+    VARIABLE,
+    Words,
+    files_read_without_a_prompt,
+    folder_of_settings,
+    hook_file,
+    shown,
+    words_for,
+};
 
 /// What:
-/// The variable that names the file bash reads first.
+/// The text of the setting and of the line in a start file.
 /// Why:
-/// It is written here and looked for in the files beside ours.
-const VARIABLE: &str = "BASH_ENV";
+/// Both carry the hook's path and what to type to take them out.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { settingText, startFileBlock, withOurBlock, withoutOurBlock } from './the_lines_put_into_start_files.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::the_lines_put_into_start_files::{
+    setting_text,
+    start_file_block,
+    with_our_block,
+    without_our_block,
+};
 
 /// What:
-/// The name of our file in `environment.d`.
+/// Reading,
+/// writing and removing the files that hold those lines.
 /// Why:
-/// The files there are read in the order of their names,
-/// and a person has to see whose it is.
-const SETTING_NAME: &str = "60-monochromatic-before-enter.conf";
-
-/// What:
-/// The start of the comment above our line in a start file.
-/// Why:
-/// The line is found again by it,
-/// also when another version writes another one.
-const START_FILE_COMMENT: &str = "# before-enter checks commands that programs run with ";
-
-/// What:
-/// Reads one variable of this program.
-/// Why:
-/// The package asks for the folders a person has moved.
-fn variable(name: &str) -> Option<OsString> {
-    return std::env::var_os(name);
-}
-
-/// What:
-/// What differs between the shells.
-/// Why:
-/// Everything else here is the same for each of them.
-struct Words {
-    /// The shell as the rest of this program names it.
-    shell: Shell,
-    /// The ending of a file in its language.
-    ending: &'static str,
-    /// How a program runs one command with it.
-    call: &'static str,
-}
-
-/// What:
-/// Looks up what differs for a shell.
-/// Why:
-/// The package has a type of its own for shells.
-fn words_for(shell: ShellWithAHook) -> Words {
-    return match shell {
-        ShellWithAHook::Bash => Words {
-            shell: Shell::Bash,
-            ending: "bash",
-            call: "bash -c",
-        },
-        ShellWithAHook::Zsh => Words {
-            shell: Shell::Zsh,
-            ending: "zsh",
-            call: "zsh -c",
-        },
-        ShellWithAHook::Fish => Words {
-            shell: Shell::Fish,
-            ending: "fish",
-            call: "fish -c",
-        },
-        ShellWithAHook::Pwsh => Words {
-            shell: Shell::Pwsh,
-            ending: "ps1",
-            call: "pwsh -Command",
-        },
-    };
-}
+/// No file is left half written,
+/// and a start file that is a link keeps its link and rights.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { otherFileWithTheVariable, removeWhenThere, replaceStartFile, textOrNothing, writeWhenDifferent } from './reading_and_writing_files_on_disk.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::reading_and_writing_files_on_disk::{
+    other_file_with_the_variable,
+    remove_when_there,
+    replace_start_file,
+    text_or_nothing,
+    write_when_different,
+};
 
 /// What:
 /// Writes the hook of every installed shell and the line that reads it,
@@ -265,330 +219,4 @@ pub fn stop_checking_commands_without_a_prompt(home: &Path) -> Result<(), String
         }
     }
     return Ok(());
-}
-
-/// What:
-/// Writes a path the way a person would type it.
-/// Why:
-/// The package writes the paths of start files like this,
-/// and both stand below each other.
-fn shown(
-    path: &Path,
-    home: &Path,
-) -> String {
-    return path.strip_prefix(home).map_or_else(
-        |_| return path.display().to_string(),
-        |rest| return format!("~/{}", rest.display()),
-    );
-}
-
-/// What:
-/// A folder that a variable can move.
-/// Why:
-/// The standard for these folders says that an empty variable counts as not set.
-fn folder(
-    name: &str,
-    usual: PathBuf,
-) -> PathBuf {
-    return variable(name)
-        .filter(|value| return !value.is_empty())
-        .map_or(usual, PathBuf::from);
-}
-
-/// What:
-/// The folder with the variables of the login.
-/// Why:
-/// systemd reads it once at the login.
-fn folder_of_settings(home: &Path) -> PathBuf {
-    return folder("XDG_CONFIG_HOME", home.join(".config")).join("environment.d");
-}
-
-/// What:
-/// The file with the hook of a shell.
-/// Why:
-/// It is data of this program and no setting of the person.
-fn hook_file(
-    home: &Path,
-    words: &Words,
-) -> PathBuf {
-    return folder("XDG_DATA_HOME", home.join(".local").join("share"))
-        .join("monochromatic-dev")
-        .join("before-enter")
-        .join(format!(
-            "before-a-command-without-a-prompt.{}",
-            words.ending
-        ));
-}
-
-/// What:
-/// The files that a shell reads before a command it was started for.
-/// Why:
-/// zsh reads `.zshenv` in the home folder,
-/// or in the folder that `ZDOTDIR` names when the program that started zsh had the variable.
-/// A person often sets it in the first of these files,
-/// so some programs have it and others do not,
-/// and the line has to stand in both.
-fn files_read_without_a_prompt(
-    shell: ShellWithAHook,
-    home: &Path,
-) -> Result<Vec<PathBuf>, String> {
-    if shell == ShellWithAHook::Zsh {
-        let mut files: Vec<PathBuf> = vec![home.join(".zshenv")];
-        let moved: PathBuf = folder("ZDOTDIR", home.to_path_buf()).join(".zshenv");
-        if !files.contains(&moved) {
-            files.push(moved);
-        }
-        return Ok(files);
-    }
-    return shell
-        .start_file(home, variable)
-        .map(|path| return vec![path])
-        .map_err(|problem| {
-            return format!(
-                "the start file of {} cannot be found: {problem}",
-                shell.name()
-            );
-        });
-}
-
-/// What:
-/// The text of the setting.
-/// Why:
-/// systemd reads it,
-/// and Plasma can be made to read the same file as shell code,
-/// so it has to mean the same to both.
-fn setting_text(hook: &Path) -> Result<String, String> {
-    let path: &str = plain_path(hook)?;
-    return Ok(format!(
-        "# bash reads this file before a command that a program runs with bash -c, and before-enter checks it there.\n\
-         # To take it out, type: before-enter init --no-shell\n\
-         {VARIABLE}=\"{path}\"\n"
-    ));
-}
-
-/// What:
-/// Lends the path as text that means itself between double quotes.
-/// Why:
-/// systemd and the shells read other signs in there in different ways.
-fn plain_path(hook: &Path) -> Result<&str, String> {
-    return hook
-        .to_str()
-        .filter(|path| return !path.contains(['"', '\\', '$', '`', '\n']))
-        .ok_or_else(|| {
-            return format!(
-                "{} has a character that a start file cannot hold in quotes",
-                hook.display()
-            );
-        });
-}
-
-/// What:
-/// The comment and the line for a start file.
-/// Why:
-/// The line does nothing when the hook is gone,
-/// and in a terminal and a script the hook itself does nothing.
-fn start_file_block(
-    shell: ShellWithAHook,
-    words: &Words,
-    hook: &Path,
-) -> Result<String, String> {
-    let path: &str = plain_path(hook)?;
-    let line: String = match shell {
-        ShellWithAHook::Bash => {
-            format!(
-                "if [[ -n ${{BASH_EXECUTION_STRING+x}} && -r \"{path}\" ]]; then . \"{path}\"; fi"
-            )
-        }
-        ShellWithAHook::Zsh => {
-            format!(
-                "if [[ -n ${{ZSH_EXECUTION_STRING+x}} && -r \"{path}\" ]]; then . \"{path}\"; fi"
-            )
-        }
-        ShellWithAHook::Fish => format!("test -r \"{path}\"; and source \"{path}\""),
-        ShellWithAHook::Pwsh => {
-            format!("if (Test-Path -LiteralPath \"{path}\") {{ . \"{path}\" }}")
-        }
-    };
-    return Ok(format!(
-        "{START_FILE_COMMENT}{}. To take it out, type: before-enter init --no-shell\n{line}\n",
-        words.call
-    ));
-}
-
-/// What:
-/// The text with our block in front of the line that loads the hook for Enter,
-/// or at the end when there is none.
-/// Why:
-/// The hook for Enter keeps what Enter did before,
-/// so its line has to stay the last one.
-fn with_our_block(
-    shell: ShellWithAHook,
-    text: &str,
-    block: &str,
-) -> String {
-    let start_of_the_other: String = format!("before-enter init {}", shell.name());
-    let mut place: usize = text.len();
-    let mut line_start: usize = 0;
-    let mut comment_start: Option<usize> = None;
-    for line in text.split_inclusive('\n') {
-        if !line.starts_with('#') && line.contains(&start_of_the_other) {
-            // The comment above belongs to the line.
-            place = comment_start.unwrap_or(line_start);
-            break;
-        }
-        comment_start = line.starts_with('#').then_some(line_start);
-        line_start += line.len();
-    }
-    let (before, after) = text.split_at(place);
-    let gap: &str = if before.is_empty() || before.ends_with('\n') {
-        ""
-    } else {
-        "\n"
-    };
-    return format!("{before}{gap}{block}{after}");
-}
-
-/// What:
-/// The text without our comment and the line under it.
-/// Why:
-/// Everything a person wrote stays as it was.
-fn without_our_block(text: &str) -> String {
-    let mut kept: String = String::new();
-    let mut is_under_comment: bool = false;
-    for line in text.split_inclusive('\n') {
-        if line.starts_with(START_FILE_COMMENT) {
-            is_under_comment = true;
-            continue;
-        }
-        if !is_under_comment {
-            kept.push_str(line);
-        }
-        is_under_comment = false;
-    }
-    return kept;
-}
-
-/// What:
-/// Reads a file,
-/// and gives an empty text when it is not there.
-/// Why:
-/// A person without a start file gets one.
-fn text_or_nothing(path: &Path) -> Result<String, String> {
-    return match fs::read_to_string(path) {
-        Ok(text) => Ok(text),
-        Err(problem) if problem.kind() == ErrorKind::NotFound => Ok(String::new()),
-        Err(problem) => Err(format!("cannot read {}: {problem}", path.display())),
-    };
-}
-
-/// What:
-/// Removes a file and says whether there was one.
-/// Why:
-/// A second run has nothing to tell.
-fn remove_when_there(path: &Path) -> Result<bool, String> {
-    return match fs::remove_file(path) {
-        Ok(()) => Ok(true),
-        Err(problem) if problem.kind() == ErrorKind::NotFound => Ok(false),
-        Err(problem) => Err(format!("cannot remove {}: {problem}", path.display())),
-    };
-}
-
-/// What:
-/// Writes the start file in one step,
-/// behind a link and with the rights it had.
-/// Why:
-/// A start file is often a link into a folder of settings,
-/// and a link that was replaced by a file would cut that.
-fn replace_start_file(
-    path: &Path,
-    text: &str,
-) -> Result<(), String> {
-    let real: PathBuf = fs::canonicalize(path).unwrap_or_else(|_| return path.to_path_buf());
-    let rights = fs::metadata(&real)
-        .map(|found| return found.permissions())
-        .ok();
-    let failed = |problem: std::io::Error| -> String {
-        return format!("cannot write {}: {problem}", real.display());
-    };
-    if let Some(parent) = real.parent() {
-        fs::create_dir_all(parent).map_err(failed)?;
-    }
-    let mut name: OsString = real.clone().into_os_string();
-    name.push(format!(".new-{}", std::process::id()));
-    let beside: PathBuf = PathBuf::from(name);
-    let written = fs::write(&beside, text)
-        .and_then(|()| {
-            return rights.map_or(Ok(()), |rights| return fs::set_permissions(&beside, rights));
-        })
-        .and_then(|()| return fs::rename(&beside, &real));
-    if let Err(problem) = written {
-        // The first failure is the one to tell.
-        let _ = fs::remove_file(&beside);
-        return Err(failed(problem));
-    }
-    return Ok(());
-}
-
-/// What:
-/// Finds a file beside ours that sets the variable as well.
-/// Why:
-/// The later one would win without a word,
-/// and either the other hook or ours would be dead.
-fn other_file_with_the_variable(settings: &Path) -> Result<Option<PathBuf>, String> {
-    let entries = match fs::read_dir(settings) {
-        Ok(entries) => entries,
-        Err(problem) if problem.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(problem) => return Err(format!("cannot read {}: {problem}", settings.display())),
-    };
-    for entry in entries {
-        let path: PathBuf = entry
-            .map_err(|problem| return format!("cannot read {}: {problem}", settings.display()))?
-            .path();
-        let is_setting: bool = path
-            .extension()
-            .is_some_and(|ending| return ending == "conf");
-        if !is_setting || path.ends_with(SETTING_NAME) {
-            continue;
-        }
-        let text: String = fs::read_to_string(&path)
-            .map_err(|problem| return format!("cannot read {}: {problem}", path.display()))?;
-        let sets_it: bool = text.lines().any(|line| {
-            return line
-                .trim_start()
-                .strip_prefix(VARIABLE)
-                .is_some_and(|rest| return rest.starts_with('='));
-        });
-        if sets_it {
-            return Ok(Some(path));
-        }
-    }
-    return Ok(None);
-}
-
-/// What:
-/// Writes a file when it does not hold this text yet,
-/// and says whether it did.
-/// Why:
-/// A bash that starts meanwhile reads the old file or the new one and never half of it.
-fn write_when_different(
-    path: &Path,
-    text: &str,
-) -> Result<bool, String> {
-    if fs::read_to_string(path).is_ok_and(|there| return there == text) {
-        return Ok(false);
-    }
-    let failed = |problem: std::io::Error| -> String {
-        return format!("cannot write {}: {problem}", path.display());
-    };
-    if let Some(folder) = path.parent() {
-        fs::create_dir_all(folder).map_err(failed)?;
-    }
-    let beside: PathBuf = path.with_extension(format!("new-{}", std::process::id()));
-    fs::write(&beside, text).map_err(failed)?;
-    if let Err(problem) = fs::rename(&beside, path) {
-        // The first failure is the one to tell.
-        let _ = fs::remove_file(&beside);
-        return Err(failed(problem));
-    }
-    return Ok(true);
 }

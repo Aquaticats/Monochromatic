@@ -129,7 +129,7 @@ open class PathState : ItemState() {
 // ```ts
 // @Composable function Path(state: PathState, modifier: Modifier = Modifier) {
 //   if (!state.visible.value) return;
-//   Box(modifier.then(sizeOrFill).alpha(opacity).slintSemantics(state)) {
+//   Box(modifier.then(sizeOrFill).alpha(opacity).slintSemantics(state).slintTestTag(state)) {
 //     SlintPath(Modifier.fillMaxSize(), commands = state.commands.value, ...);
 //   }
 // }
@@ -155,10 +155,11 @@ fun Path(
             Modifier.fillMaxSize()
         },
     )
-    // Apply opacity, screen-reader semantics and the assigned-size callback.
+    // Apply opacity, screen-reader semantics, the written test tag and the assigned-size callback.
     base = base
         .alpha(state.opacity.value)
         .slintSemantics(state)
+        .slintTestTag(state)
         .onSizeChanged { measured ->
             state.assignedWidth = measured.width / density.density
             state.assignedHeight = measured.height / density.density

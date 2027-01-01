@@ -293,6 +293,16 @@ const SANDBOX_DEPS_CHECK_COMMAND: Command = [
 ];
 
 /**
+ Check `package/config/pnpr/config.yaml` against what its generator renders from the workspace packages.
+ */
+const PACKAGE_SERVER_CONFIG_CHECK_COMMAND: Command = [
+  NODE,
+  '--disable-warning=ExperimentalWarning',
+  'package/config/pnpr/src/generate-config.ts',
+  '--check',
+];
+
+/**
  The sandboxed fuzz task that loads `package/test-harness/core` sources.
  */
 const SANDBOXED_FUZZ_COMMAND: Command = [
@@ -404,6 +414,11 @@ export const QUICK_CHECKS: readonly QuickCheck[] = [
       'package/monorepo-task/pants-build/src/',
     ],
     runs: [SANDBOX_DEPS_CHECK_COMMAND,],
+  },
+  {
+    name: 'the package server configuration against what its generator renders from the workspace',
+    calledBy: catalogueReads('pnpr-config-drift',),
+    runs: [PACKAGE_SERVER_CONFIG_CHECK_COMMAND,],
   },
   {
     name: 'the sandboxed tasks that load package/test-harness/core sources',

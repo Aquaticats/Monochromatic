@@ -97,6 +97,7 @@ use super::super::literals::kotlin_string;
 /// import { elementPtr, sourceBindingIsPercent } from '../mod';
 /// ```
 use super::super::element_sizes_and_addresses::{
+    element_is_layout,
     element_ptr,
     source_binding_is_percent,
 };
@@ -362,6 +363,54 @@ impl Writer {
                 );
             }
         }
+        // Slint's border-radius default fills each corner that has no binding of its own.
+        let is_rectangle = matches!(
+            &element.borrow().base_type,
+            ElementType::Builtin(builtin)
+                if matches!(
+                    builtin.name.as_str(),
+                    "Rectangle" | "BasicBorderRectangle" | "BorderRectangle"
+                )
+        );
+        // A rectangle only needs corner bindings when it writes a common border radius.
+        let has_common_radius = {
+            let borrowed = element.borrow();
+            borrowed.real_bindings().any(|(name, cell)| {
+                return name == "border-radius" && cell.borrow().from_source;
+            })
+        };
+        if is_rectangle && has_common_radius {
+            // The corner names and their Kotlin field spellings.
+            let corner_radii = [
+                ("border-top-left-radius", "borderTopLeftRadius"),
+                ("border-top-right-radius", "borderTopRightRadius"),
+                ("border-bottom-right-radius", "borderBottomRightRadius"),
+                ("border-bottom-left-radius", "borderBottomLeftRadius"),
+            ];
+            // A corner changed by a state already gets its own binding below.
+            let state_overrides = self.state_property_names(&element);
+            for (corner_name, corner_field) in corner_radii {
+                // A written corner or a state override keeps its own value.
+                let has_own_source = {
+                    let borrowed = element.borrow();
+                    borrowed.real_bindings().any(|(name, cell)| {
+                        return name == corner_name && cell.borrow().from_source;
+                    })
+                };
+                let has_state_override = state_overrides
+                    .iter()
+                    .any(|name| return name == corner_name);
+                if has_own_source || has_state_override {
+                    continue;
+                }
+                // A missing corner follows the common border radius, as Slint's border-radius pass lowers it.
+                writeln!(
+                    out,
+                    "{indent}{prefix}{corner_field}.bind {{ {prefix}borderRadius.value }}"
+                )
+                .expect("writing into a String cannot fail");
+            }
+        }
         // A property changed only by states still needs a binding, with the written default as its base.
         for name in self.state_property_names(&element) {
             if emitted_properties.contains(&name) {
@@ -398,7 +447,12 @@ impl Writer {
         // A written element id becomes a test tag on the drawn element.
         let written_id = element.borrow().id.to_string();
         let base_type = element.borrow().base_type.clone();
-        if field.is_root {
+        // A nested `if` or `for` scope has its own root field, but only the window's own root is named root.
+        let enclosing_component = element.borrow().enclosing_component.upgrade();
+        let is_component_root = enclosing_component
+            .as_ref()
+            .is_some_and(|component| return Rc::ptr_eq(&component.root_element, &element));
+        if field.is_root && is_component_root {
             // Only the selected window's root is named root in Slint's debug tree.
             let is_global = matches!(base_type, ElementType::Global);
             let is_window = matches!(
@@ -406,21 +460,24 @@ impl Writer {
                 ElementType::Builtin(builtin)
                     if builtin.name == "Window" || builtin.name == "WindowItem"
             );
-            let owner_ptr = element
-                .borrow()
-                .enclosing_component
-                .upgrade()
-                .map(|component| return Rc::as_ptr(&component) as usize);
+            let owner_ptr = enclosing_component
+                .as_ref()
+                .map(|component| return Rc::as_ptr(component) as usize);
             let is_selected_root = owner_ptr == self.root_component;
             if is_selected_root && !is_global && !is_window {
                 writeln!(out, "{indent}slintTestId.init(\"root\")")
                     .expect("writing into a String cannot fail");
             }
         } else if !written_id.is_empty() {
+            // A scope root's state class inherits `slintTestId`; a child reaches it through its field name.
+            let test_id_target = if field.field.is_empty() {
+                "slintTestId".to_string()
+            } else {
+                format!("{}.slintTestId", field.field)
+            };
             writeln!(
                 out,
-                "{indent}{}.slintTestId.init({})",
-                field.field,
+                "{indent}{test_id_target}.init({})",
                 kotlin_string(&written_id)
             )
             .expect("writing into a String cannot fail");
@@ -433,7 +490,8 @@ impl Writer {
             );
             let children = element.borrow().children.clone();
             if slot_in_layout && !children.is_empty() {
-                let body = self.layout_cells_lambda_body(ctx, scope_index, &children, None);
+                let body =
+                    self.layout_cells_lambda_body(ctx, scope_index, &element, &children, None);
                 let content_prefix = if field.is_root {
                     String::new()
                 } else {
@@ -462,7 +520,13 @@ impl Writer {
                 .as_ref()
                 .filter(|slot| return slot.parent_ptr == element_ptr(&element))
                 .map(|slot| return slot.insertion_index);
-            let body = self.layout_cells_lambda_body(ctx, scope_index, &children, slot_insertion);
+            let body = self.layout_cells_lambda_body(
+                ctx,
+                scope_index,
+                &element,
+                &children,
+                slot_insertion,
+            );
             let target = if field.is_root {
                 "cells".to_string()
             } else {
@@ -470,6 +534,19 @@ impl Writer {
             };
             writeln!(out, "{indent}{target} = {{ {body} }}")
                 .expect("writing into a String cannot fail");
+        }
+        // A non-layout element merges the unplaced children that contribute layout info into its own info.
+        if !element_is_layout(&element) {
+            for (horizontal, method) in
+                [(true, "addLayoutChildrenH"), (false, "addLayoutChildrenV")]
+            {
+                if let Some(body) =
+                    self.layout_children_lambda_body(ctx, scope_index, &element, horizontal)
+                {
+                    writeln!(out, "{indent}{prefix}{method} {{ {body} }}")
+                        .expect("writing into a String cannot fail");
+                }
+            }
         }
     }
 }

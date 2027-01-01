@@ -19,8 +19,9 @@ The [command guide](#command-names-follow-pnpm) explains how they apply to devel
 - `install` (alias `i`) and `add` bring the lock's tools to this machine:
   `add` is the spelling that requires at least one request on its command line,
   and `install` given tools does the same work.
-  `install --frozen-lockfile --background` does only local work and starts one worker for the missing locked tools,
-  and `fetch status [--folder <folder>]` reports those workers' tools (see "Background downloads and fetch status").
+  `install --frozen-lockfile --background` does only local work and starts one worker for the missing locked tools
+  and the pnpm relink of a copied folder,
+  and `fetch status [--folder <folder>]` reports that worker's work (see "Background downloads and fetch status").
   `install --folder <folder>` works on that checkout instead of the one the command was started in.
 - `update` (aliases `up` and `upgrade`),
   `outdated`,
@@ -1720,8 +1721,9 @@ llama-cpu-cli \
   A Cargo `target` folder stays in the copy and only the parts named inside it are left out,
   unless `--whole-build-folders` asks for each Cargo build folder itself
   (still never one holding a tracked file):
-  the ordinary copy passes that option to leave out the whole build folder,
-  while the ZFS clone and Btrfs snapshot do not pass it and keep the filtered parts.
+  the Git wrapper passes that option for every copy,
+  ZFS clone and Btrfs snapshot,
+  so no new worktree receives a Cargo build folder.
   It leaves the root `.cache`,
   other checkouts and every tracked path and its folders alone;
   a cache inside a run record still matches the cache rule,
@@ -2741,18 +2743,43 @@ and prints one line per missing tool:
 
 Without `--background` an install is unchanged and downloads missing tools itself.
 
+When the folder has a `pnpm-lock.yaml` file and a `node_modules` directory,
+and a symbolic link directly under `node_modules` leads outside the folder unless it points into pnpm's store
+(`$PNPM_HOME` or `$HOME/.local/share/pnpm`),
+the same background worker also relinks the copied folder's pnpm links.
+It runs the copied-folder repair library's pnpm relink:
+`pnpm install --offline --frozen-lockfile`,
+with one online `pnpm install --frozen-lockfile` retry only after `ERR_PNPM_NO_OFFLINE_META`.
+The command prints:
+
+`chromapm install: relinking packages in the background; status: chromapm fetch status --folder <folder>`
+
+A folder whose links already lead into the folder itself or into pnpm's store is only read,
+and no relink is scheduled.
+The relink runs after the downloads and the local sync in the same worker,
+records its state and failure cause in the same record,
+and a worker killed part way leaves the relink for the next `chromapm install` to finish.
+
+Without `--background`,
+or on the old `chromapm install --frozen-lockfile` command an installed wrapper calls,
+no pnpm relink is scheduled and that command stays as it was.
+
 The worker keeps one record per folder and lock digest under `<data home>/monochromatic-dev/chromapm/fetches/`,
 with a lock file beside the record and the worker's output in the log file there.
 It downloads missing tools one by one into the existing staging directory,
 publishes each with the existing completion marker and rename,
-and then links what is installed with a local sync.
+links what is installed with a local sync,
+and then relinks the copied folder's pnpm links when the record asks for that.
 A failure records its cause in the record and leaves any existing version directory and links untouched.
 
 `chromapm fetch status [--folder <folder>]` reads that folder's record and prints one line per tracked tool:
 `waiting`,
 `downloading`,
 `done`,
-or `failed` followed by the cause.
+or `failed` followed by the cause,
+and one line `chromapm fetch: relinking packages: waiting|running|done|failed` when the record carries a relink,
+with its cause after `failed`,
+or `the worker ended before it was done; the next chromapm install tries again` when no worker holds it.
 A failed or offline fetch is not retried by a loop that runs on.
 The next `chromapm install` tries again;
 `fetch status` only tells and starts nothing.

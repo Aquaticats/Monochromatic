@@ -10,11 +10,9 @@ use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::which_kind_of_d
     filesystem_kind,
     is_subvolume_root,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::the_btrfs_fixture_root_a_run_states::btrfs_fixture;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_run_rung_and_refusal::Rung;
@@ -91,7 +89,7 @@ fn tracked_content_of(worktree: &Path) -> Vec<(String, Vec<u8>, bool)> {
     use std::os::unix::ffi::OsStrExt;
     use std::os::unix::fs::PermissionsExt;
     let listing: Vec<u8> =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git_output(
             worktree,
             &["ls-files", "-z"],
         )
@@ -138,7 +136,7 @@ fn gits_own_worktree(
     name: &str,
     destination: &Path,
 ) -> PathBuf {
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo,
         &[
             "worktree",
@@ -200,7 +198,7 @@ fn btrfs_a_refused_source_gets_a_subvolume_that_a_failed_git_leaves_no_trace_of(
     let repo: PathBuf =
         std::fs::canonicalize(repository(root.as_path(), "ordinary")).expect("canonical");
     let head: String = String::from_utf8_lossy(
-        &crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        &monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             repo.as_path(),
             &["rev-parse", "HEAD"],
         )
@@ -380,7 +378,7 @@ fn btrfs_a_dirty_subvolume_source_is_snapshotted_and_a_merging_one_keeps_its_rea
         &mut std::io::sink(),
     );
     let head: String = String::from_utf8_lossy(
-        &crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+        &monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
             repo.as_path(),
             &["rev-parse", "HEAD"],
         )
@@ -464,7 +462,7 @@ fn btrfs_a_stage_is_discarded_only_while_it_is_the_one_that_was_made() {
 #[test]
 fn a_converting_source_is_declined_before_anything_is_claimed_or_copied() {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("run-decline-before-the-copy");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("run-decline-before-the-copy");
     let repo: PathBuf = repository(root.as_path(), "repo");
     crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::tracked(
         repo.as_path(),
@@ -628,7 +626,7 @@ fn a_dirty_source_gets_the_clone_rung_where_files_can_be_cloned() {
 /// ```
 #[test]
 fn a_target_tree_that_changes_a_fenced_path_is_skipped_before_anything_is_claimed_or_copied() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("run-target-tree-skip");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("run-target-tree-skip");
     let repo: PathBuf = repository(root.as_path(), "repo");
     crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::tracked(
         repo.as_path(),
@@ -641,7 +639,7 @@ fn a_target_tree_that_changes_a_fenced_path_is_skipped_before_anything_is_claime
         b"line one\nline two\n",
     );
     crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_ladder_test_support::commit_all(repo.as_path(), "conversion");
-    crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git(
         repo.as_path(),
         &["update-ref", "refs/heads/other", "HEAD"],
     );
@@ -819,7 +817,7 @@ fn a_source_below_the_size_limit_gets_gits_own_checkout_and_its_bytes() {
         "the person's change reaches no worktree"
     );
     assert_eq!(
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(topic.as_path(), &["status", "--porcelain=v1"]),
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(topic.as_path(), &["status", "--porcelain=v1"]),
         "",
         "the first status of the worktree is clean"
     );
@@ -1026,7 +1024,7 @@ fn a_source_above_the_changed_file_cut_gets_gits_own_checkout_and_its_bytes() {
         "the add's worktree is Git's own checkout"
     );
     assert_eq!(
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(topic.as_path(), &["status", "--porcelain=v1"]),
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(topic.as_path(), &["status", "--porcelain=v1"]),
         "",
         "the first status of the worktree is clean"
     );

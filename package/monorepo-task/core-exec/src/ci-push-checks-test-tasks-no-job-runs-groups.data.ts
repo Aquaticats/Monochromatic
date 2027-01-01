@@ -167,6 +167,7 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/cargo-shadow/cli:test.debug',
       '//package/music-player/truepeak-core:test.debug',
       // No release runs these, because nothing releases their packages; the test task of each runs the same tests.
+      '//package/compose-from-slint/cli:test.speed',
       '//package/cpu-temperature/cli:test.speed',
       '//package/fs-id/c-library:test.speed',
       '//package/fy/cli-rust:test.speed',
@@ -188,9 +189,8 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/linter/monochromatic-lint:lint.rustfmt',
       '//package/pi-plugin/openference:lint.types.check',
       '//package/pi-plugin/qwen-token-plan-individual:lint.types.check',
-      // The expensive-unit-tests check runs both test files together through root-unit-test-discovery; these tasks
-      // remain for running one suite alone.
-      '//package/monorepo-task/core-exec:test.tsrs-filter',
+      // The expensive-unit-tests check runs the test files together through root-unit-test-discovery; this task
+      // remains for running that suite alone.
       '//package/pi-plugin/bash-poke:test.tui',
     ],
   },

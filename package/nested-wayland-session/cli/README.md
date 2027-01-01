@@ -1823,6 +1823,14 @@ keyboard focus returns to the most recently focused remaining toplevel,
 which becomes activated again.
 Killing the dialog's process with `SIGKILL` takes the same path.
 
+An `xdg_popup` that requests a grab takes the keyboard while it is the topmost grabbing popup;
+nested grabbing popups stack,
+the keyboard returns to the parent popup when the topmost closes,
+and to the toplevel when the last closes.
+A press on a surface of another client or on no surface dismisses the grabbing popups with `popup_done`,
+and a press on no surface reaches nothing;
+a popup that requests no grab leaves the keyboard on the toplevel.
+
 - `windows` answers the count and one record per mapped toplevel,
   first mapped first.
   A toplevel is mapped once its client has committed a buffer;

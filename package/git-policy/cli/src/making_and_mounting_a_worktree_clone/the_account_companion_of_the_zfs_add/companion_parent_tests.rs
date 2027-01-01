@@ -73,7 +73,7 @@ const NO_USER_NAMESPACE_ACKNOWLEDGED: &str = "CLI_GIT_NO_USER_NAMESPACE_ACKNOWLE
 ///  and a control that read the variable would pass only on a host whose session made one.
 fn runtime_folder(name: &str) -> RuntimeFolder {
     let root: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix("account-companion", name);
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_with_prefix("account-companion", name);
     return RuntimeFolder::at(root.as_path()).expect("the fixture root is a directory");
 }
 

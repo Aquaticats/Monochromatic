@@ -47,7 +47,7 @@ use std::sync::OnceLock;
 #[test]
 fn a_store_that_is_not_there_answers_the_same_refusal_twice() {
     let folder: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("late-store-absent")
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("late-store-absent")
             .join("store")
             .join("not-made");
     let store: StoreOpenedWhenRead = StoreOpenedWhenRead::at(folder.as_path());

@@ -27,6 +27,17 @@ import androidx.compose.ui.unit.dp
 // class SlintBoxLayoutState extends ItemState { paddingLeft = new Prop(0); ...; cells = () => [] }
 // ```
 open class SlintBoxLayoutState : ItemState() {
+    // What: `override val layoutInfoAppliesOwnConstraints` leaves this layout's written constraints out of its own
+    // layout info.
+    // Why: Slint's box layout info is its cells' sum or merge, and its written constraints apply when a parent
+    // layout reads the element as a cell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // override get layoutInfoAppliesOwnConstraints(): boolean { return false; }
+    // ```
+    override val layoutInfoAppliesOwnConstraints: Boolean get() = false
+
     // What: `protected open val horizontal` says whether this box lays cells out in a row.
     // Why: the solver uses one horizontal flag to swap the main and cross axes.
     //
@@ -157,6 +168,17 @@ open class VerticalLayoutState : SlintBoxLayoutState()
 // Why: a flexbox's direction, wrap, gaps, padding and alignments can be bound from the `.slint` file and feed
 // both its pure layout info and the real SlintFlexboxLayout call.
 open class FlexboxLayoutState : ItemState() {
+    // What: `override val layoutInfoAppliesOwnConstraints` leaves this flexbox's written constraints out of its own
+    // layout info.
+    // Why: Slint's flexbox layout info is its items' flex result, and its written constraints apply when a parent
+    // layout reads the element as a cell.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // override get layoutInfoAppliesOwnConstraints(): boolean { return false; }
+    // ```
+    override val layoutInfoAppliesOwnConstraints: Boolean get() = false
+
     // Padding before the first item on the left.
     val paddingLeft = Prop(0f)
     // Padding before the first item on the right.
@@ -310,6 +332,10 @@ fun SlintHorizontalLayout(
     modifier: Modifier = Modifier,
     content: @Composable SlintBoxScope.() -> Unit,
 ) {
+    // A hidden layout draws nothing and takes no presses, focus or screen-reader place.
+    if (!state.visible.value) {
+        return
+    }
     SlintHorizontalLayout(
         paddingLeft = state.paddingLeftValue(),
         paddingRight = state.paddingRightValue(),
@@ -337,6 +363,10 @@ fun SlintVerticalLayout(
     modifier: Modifier = Modifier,
     content: @Composable SlintBoxScope.() -> Unit,
 ) {
+    // A hidden layout draws nothing and takes no presses, focus or screen-reader place.
+    if (!state.visible.value) {
+        return
+    }
     SlintVerticalLayout(
         paddingLeft = state.paddingLeftValue(),
         paddingRight = state.paddingRightValue(),
@@ -372,6 +402,10 @@ fun SlintFlexboxLayout(
     modifier: Modifier = Modifier,
     content: @Composable SlintBoxScope.() -> Unit,
 ) {
+    // A hidden layout draws nothing and takes no presses, focus or screen-reader place.
+    if (!state.visible.value) {
+        return
+    }
     SlintFlexboxLayout(
         direction = state.flexDirection.value,
         wrap = state.flexWrap.value,

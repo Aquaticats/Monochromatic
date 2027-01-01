@@ -404,11 +404,18 @@ export component AppWindow inherits Window {
     // width follows the rows (280 px or more), so no shortcut hint is cut.
     in-out property <length> menu-card-width: 280px;
     in-out property <length> menu-card-height: 0px;
+    // Room the menu card keeps above and below itself in the window.
+    property <length> menu-edge-margin: 8px;
+    // Left limit inside the right pane past an upright fold's clearance, where the whole menu card stays clear of the fold (E2).
+    property <length> menu-fold-left: root.unfolded ? root.pane-split-x + root.pane-clearance : 0px;
     // Where the menu card sits after it is pulled back inside the window, in window coordinates, so the whole card stays
     // visible. The popup takes its position from these, and the state log and the window tests read them to check that the
-    // menu opens at the pointer.
-    out property <length> menu-card-x: max(0px, min(root.menu-x, root.width - root.menu-card-width));
-    out property <length> menu-card-y: max(0px, min(root.menu-y, root.height - root.menu-card-height));
+    // menu opens at the pointer. On the unfolded layout a card that fits the right side starts clear of an upright fold.
+    out property <length> menu-card-x: root.unfolded && root.width - root.menu-fold-left >= root.menu-card-width
+        ? max(root.menu-fold-left, min(root.menu-x, root.width - root.menu-card-width))
+        : max(0px, min(root.menu-x, root.width - root.menu-card-width));
+    // The card keeps the window's edge margin above and below it inside the window.
+    out property <length> menu-card-y: max(root.menu-edge-margin, min(root.menu-y, root.height - root.menu-edge-margin - root.menu-card-height));
     // Fade-in progress of the page on top (Search, Settings, the narrow editor page) and of the folded layout's folder picker
     // overlay: 1 at rest. Opening one drops it to 0 at once and animates it back to 1 over `Theme.motion-enter`. The drop is
     // made with a zero-length animation, because the `animate` block would otherwise animate the drop too, the same device as
@@ -1258,6 +1265,9 @@ export component AppWindow inherits Window {
 
     // Track action menu, shown at the row position that requested it. Escape and outside clicks dismiss it.
     track-menu-popup := PopupWindow {
+        // A press outside closes the menu, and so does choosing an entry. The standard policy also closes a popup when a
+        // press ends inside it, which a drag over the rows or on the scrollbar does.
+        close-policy: close-on-click-outside;
         // The menu opens at the click point, pulled back so the whole card stays inside the window. The point is in
         // window coordinates, which is the frame of this popup's parent (the window), so no pane offset is added.
         // The popup takes the card's clamped window x.
@@ -1266,9 +1276,19 @@ export component AppWindow inherits Window {
         y: root.menu-card-y;
         // The popup takes the card's content width so no shortcut hint is cut.
         width: menu-card.card-width;
+        // The popup takes the card's height so the card fills it instead of centering in a zero-height popup.
+        height: menu-card.height;
         menu-card := TrackMenu {
             // The menu card fills the width its rows ask for.
             width: parent.width;
+            // The window's height bounds the card to the window less its 8 px margins above and below.
+            window-height: root.height;
+            edge-margin: root.menu-edge-margin;
+            // The rows keep the upright fold's clearance from the card's start when an upright fold crosses a pane (E2).
+            start-inset: root.unfolded ? root.pane-clearance : 0px;
+            // The lying fold's hinge band in this popup's pixels, so a crossed row hops off it (E3).
+            band-top: Fold.lying-band(root.width, root.height) ? Fold.band-top(root.width, root.height) - root.menu-card-y : 0px;
+            band-bottom: Fold.lying-band(root.width, root.height) ? Fold.band-bottom(root.width, root.height) - root.menu-card-y : 0px;
             // The root clamps the position with the card's size, so the card reports it when it is built and when it changes.
             init => {
                 root.menu-card-width = self.card-width;
