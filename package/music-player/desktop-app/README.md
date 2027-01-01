@@ -3402,8 +3402,9 @@ The tests need `kwin_wayland`,
 `fc-cache`
 and,
 for the song-menu test,
-`gdbus` and `wl-paste` (`wl-clipboard`),
+`gdbus`,
 and are left out of an ordinary `nextest` run.
+The song-menu test reads the clipboard through the hidden-session helper's `ext_data_control_manager_v1` client.
 
 ## Environment overrides
 

@@ -13,6 +13,7 @@ import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-start
 import { runCommitCommandWasLost, } from './command-was-lost.ts';
 import type { RunCommitMachineGoneReason, } from './machine-gone.ts';
 import type { RunCommitPort, } from './port.ts';
+import type { RunCommitTemplateState, } from './run-commit-kept-template-line.ts';
 import { streamGuest, } from './stream-guest-phase.ts';
 
 //region Shapes
@@ -107,7 +108,7 @@ export async function runRunCommitGuestPhases({
   readonly signal: AbortSignal;
   readonly templateName: string;
   readonly templatePresent: boolean;
-  readonly templateState: { saved: boolean; };
+  readonly templateState: RunCommitTemplateState;
   readonly worktree?: string;
 },): Promise<GuestPhasesResult> {
   /**
@@ -130,6 +131,8 @@ export async function runRunCommitGuestPhases({
     ...((setupClaimPath === undefined) ? {} : { startClaimPath: setupClaimPath, }),
   },);
   if (setup.kind === 'connection-lost') {
+    templateState.saved = false;
+    templateState.noKeepReason = 'the connection to the machine was lost during setup';
     rl.error(`the connection to the machine was lost during setup (${setup.detail}), so no template is saved from this run`,);
     return {
       code: setup.code ?? 1,
@@ -138,6 +141,8 @@ export async function runRunCommitGuestPhases({
     };
   }
   if (setup.code !== 0) {
+    templateState.saved = false;
+    templateState.noKeepReason = 'setup failed before the command started';
     return {
       code: setup.code,
       lost: false,
@@ -187,6 +192,9 @@ export async function runRunCommitGuestPhases({
   }
   if (lost.happened || interrupted.flag) {
     templateState.saved = false;
+    templateState.noKeepReason ??= lost.happened
+      ? 'the connection to the machine was lost before the command ended'
+      : 'a signal ended the run';
     if (earlyTemplate.created && (port.templateIsStaged !== true)) {
       try {
         await port.removeTemplate({ templateName, },);
@@ -221,6 +229,10 @@ export async function runRunCommitGuestPhases({
       rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
       if (earlyTemplate.created)
         templateState.saved = true;
+      else {
+        templateState.saved = false;
+        templateState.noKeepReason = 'the template could not be saved';
+      }
     }
   }
   return {
@@ -278,11 +290,18 @@ export async function saveRunCommitTemplateAfterCommand({
   readonly signal: AbortSignal;
   readonly templateName: string;
   readonly templatePresent: boolean;
-  readonly templateState: { saved: boolean; };
+  readonly templateState: RunCommitTemplateState;
   readonly worktree?: string;
 },): Promise<void> {
-  if ((port.templateBeforeCommand === true) || (commandExitCode === RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS))
+  if (port.templateBeforeCommand === true)
     return;
+  if ((!templatePresent) && (port.keepsNoNewTemplate === true))
+    return;
+  if (commandExitCode === RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS) {
+    templateState.saved = false;
+    templateState.noKeepReason = 'setup failed before the command started';
+    return;
+  }
   try {
     /**
      Whether this provider removes the old template before saving the new one.
@@ -302,6 +321,8 @@ export async function saveRunCommitTemplateAfterCommand({
     templateState.saved = true;
   }
   catch (error: unknown) {
+    templateState.saved = false;
+    templateState.noKeepReason = 'the template could not be saved';
     rl.info(`could not update the template ${templateName}: ${caughtValueText(error,)}`,);
   }
 }
@@ -368,7 +389,7 @@ export async function runChosenPortCommand({
   readonly signal: AbortSignal;
   readonly templateName: string;
   readonly templatePresent: boolean;
-  readonly templateState: { saved: boolean; };
+  readonly templateState: RunCommitTemplateState;
   readonly worktree?: string;
 },): Promise<{
   readonly code: number;

@@ -95,6 +95,24 @@ It is handed over before Beam starts for `--verbose`,
 a malformed Beam command variable,
 or when the provider records need today's sweep.
 
+### `beam remove-template`
+
+`--backend beam remove-template <name>` is answered here for a valid template name whose name is not refused as an mvm dev-tools template,
+whose listing checks find a kept template,
+a machine using the template or standing under the typed name,
+and whose removal answers within today's five-minute deadline and leaves the template unlisted.
+The program asks Beam for its machine and template listings,
+removes with `beam vm template rm`,
+asks again that the template went,
+and prints today's info lines,
+refusal words and exit status,
+and an invalid template name is refused in today's words before Beam is asked.
+Before Beam is asked,
+the call is handed over for `--verbose`,
+`--host`,
+another logger level or destination,
+or a malformed Beam command variable.
+
 ### `beam destroy`
 
 `--backend beam destroy <name>` and its hidden `rm` alias are answered here for the plain case:
@@ -741,6 +759,7 @@ which the branch scan's own parser refuses),
 `mvm --backend beam list`,
 `mvm --backend beam leftovers`,
 `mvm --backend beam destroy` over the Beam stand-in,
+`mvm --backend beam remove-template` over the Beam stand-in,
 `mvm --backend beam exec` over the Beam stand-in,
 and `mvm --backend podman list`,
 `mvm --backend libvirt list`,

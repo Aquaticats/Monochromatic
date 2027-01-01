@@ -5,44 +5,49 @@ Why and in which order:
 
 ## Helpers that several parts use
 
-Out of `package/monorepo-task/core-exec` already:
+Out of `package/monorepo-task/core-exec` are the ones that most parts share:
 
 - `package/github-actions-step/core`,
   the support for programs that run as a step of a GitHub job
+- `package/github-actions-step/test-fixture`,
+  the disposable runner for tests of such programs
 - `package/download-retry/core`,
   taken by path instead of through a loader
+- `package/pants-task-invocation/core`,
+  which starts a Pants task from a program
 
-Being moved by writers:
-
-- `pants-task-invocation.ts` to `package/pants-task-invocation/core`,
-  branch `refactor/pants-task-invocation-core-leaves-core-exec`
-- the disposable runner for tests of step programs to `package/github-actions-step/test-fixture`,
-  branch `refactor/github-actions-step-test-fixture-leaves-core-exec`
+Some twenty smaller files are shared by two or three parts.
+They leave with the parts that use them.
+Until then a part that has left takes each through a file of its own in `src/taken-from-core-exec/`,
+so that folder shows what still has to leave.
 
 `playwright-image-start-check.ts` still loads `package/container-limit/core` with a loader of its own.
 It takes it by path when the browser image leaves.
 
-## The music player's part
+## The music player's part does not move, most of it goes
 
-It becomes `package/music-player/ci-and-release`.
-The session that works on the player agreed to the name and to this order on 2027-01-01:
+Decided by the owner on 2027-01-01:
+[a release builds, tests and publishes](../decision/a-release-of-the-music-player-builds-tests-and-publishes.md).
+Nothing of it changes before the alpha planned for 2027-01-02 is out.
+Then:
 
-1.  On the branch `refactor/music-player-ci-and-release-leaves-core-exec`,
-    files that other parts use as well lose the name `music-player-…` and stay in core-exec.
-    Otherwise each package would need the other.
-2.  On the same branch the player's files move.
-3.  The player's session starts the dry run of the alpha release from that branch,
-    with all platforms.
-    `main` keeps the old files and the old calls until it was green.
-4.  The branch lands,
-    never while a run of `music-player-release.yml` is going,
-    and not once the player's session has said that it starts the alpha.
-    Then it waits until the alpha is out.
-5.  A dry run on `main` shows what a branch cannot:
-    the release key,
-    the Flatpak key and the saved caches.
-    When it is red because of the move,
-    a revert takes the landing back at once.
+1.  The branch `refactor/music-player-ci-and-release-leaves-core-exec` lands first.
+    It takes what others use as well out of the files named `music-player-…`
+    (`product-version.ts`,
+    `gpg-key-fingerprints.ts`,
+    `rustc-host.ts` and others),
+    so that the rest can be deleted.
+    Nothing was moved on it.
+2.  Each release file becomes one task of `package/music-player/desktop-app` or `android-app`,
+    and a short workflow calls them.
+    The session that works on the player was asked on 2027-01-01 whether it does that itself.
+3.  The player's session tries it with a dry run from the branch.
+4.  The programs go in the same landing.
+
+## Before any other part moves
+
+The same question comes first:
+what does a user lose without it (rule `NDF` in `AGENTS.md`).
 
 ## After that
 

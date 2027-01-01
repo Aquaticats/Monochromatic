@@ -201,7 +201,7 @@ and its own zone is not among them.
 A listing that could not be read at all still stops the create.
 
 `gcloud`'s `update` counts the machines of the zones that answered and goes on.
-`remove-template` and `destroy --all` say that they could not see everything.
+`remove-template` and `destroy --all --no-enforce-one-round` say that they could not see everything.
 
 Its questions stand open at once:
 the machine types,

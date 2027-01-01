@@ -216,6 +216,7 @@ fn list_one_mac(
             provider: Some(String::from(UTM_PROVIDER)),
             owner: Some(note.computer.clone()),
             identifier: Option::None,
+            template_name: Option::None,
         });
     }
     return Ok(OneMacListing {

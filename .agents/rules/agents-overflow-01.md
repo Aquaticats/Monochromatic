@@ -230,6 +230,16 @@ and commit the output as it is.
 
 ### Simplification
 
+NDF:
+Before moving,
+porting,
+splitting or testing code that exists,
+say what a user loses without it.
+Nothing:
+delete it.
+A tool we already have does it:
+use that.
+
 IMM:
 Prefer immutable patterns.
 
@@ -988,12 +998,3 @@ Root docs are only `README.md`,
 
 PLK:
 A rule or fact about one package goes in that package's docs.
-
-HZH:
-Anything read often,
-whatever and wherever it is,
-says only what holds now.
-History (who decided,
-when,
-what went wrong) goes where someone asks why,
-such as [`doc/decision/`](doc/decision/).
