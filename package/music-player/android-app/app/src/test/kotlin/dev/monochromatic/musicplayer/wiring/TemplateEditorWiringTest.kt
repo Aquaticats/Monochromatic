@@ -179,8 +179,11 @@ import androidx.compose.ui.text.TextRange
 // import { Density, LayoutDirection, dp } from "@compose/ui/unit";
 // ```
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 
 // What:     `import androidx.core.graphics.Insets` and `WindowInsetsCompat` build the keyboard insets the case dispatches.
 // Why:      the field must stay above the keyboard the system reports.
