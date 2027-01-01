@@ -278,7 +278,7 @@ export component LicensesPage inherits Rectangle {
     }
 
     // Scrollbar (D22), the same as the other lists: always visible and draggable for the pointer. The wheel passes through it.
-    Scrollbar {
+    scrollbar := Scrollbar {
         // The bar sits at the page's end edge.
         x: root.width - self.width;
         // The bar starts at the notice list's top below the rows above it.

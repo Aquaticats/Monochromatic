@@ -508,6 +508,16 @@ fn the_page_announces_its_text_and_its_back_button() {
     assert_eq!(back.accessible_label().as_deref(), Some("Back"));
 }
 
+/// The notice scrollbar's accessible offset in pixels,
+/// zero at the top and positive scrolls down.
+fn licenses_scroll_value(app: &AppWindow) -> f32 {
+    let text = only(app, "LicensesPage::scrollbar")
+        .accessible_value()
+        .unwrap_or_default()
+        .to_string();
+    return text.parse::<f32>().unwrap_or(0.0);
+}
+
 #[test]
 fn the_arrow_and_page_keys_scroll_the_notices_and_home_returns_to_the_top() {
     let app = open_settings_at(443.0);
@@ -521,26 +531,34 @@ fn the_arrow_and_page_keys_scroll_the_notices_and_home_returns_to_the_top() {
     app.set_licenses_blocks(ModelRc::new(NoticeBlocks::new(text)));
     settle();
     let top = y_of_first_notice_line(&app);
+    assert_eq!(licenses_scroll_value(&app), 0.0, "the list starts at its top");
     tap(&app, "Down");
-    let after_down = y_of_first_notice_line(&app);
-    assert!(
-        after_down < top,
-        "Down scrolls the text up: {top} to {after_down}"
-    );
+    let after_down = licenses_scroll_value(&app);
+    assert!(after_down > 0.0, "Down scrolls down: {after_down}");
     tap(&app, "PageDown");
-    let after_page = y_of_first_notice_line(&app);
+    let after_page = licenses_scroll_value(&app);
     assert!(
-        after_page < after_down,
+        after_page > after_down + 1.0,
         "Page Down scrolls further: {after_down} to {after_page}"
     );
     tap(&app, "Up");
-    assert!(y_of_first_notice_line(&app) > after_page, "Up scrolls back");
+    let after_up = licenses_scroll_value(&app);
+    assert!(after_up < after_page, "Up scrolls back: {after_page} to {after_up}");
     tap(&app, "End");
+    assert!(
+        licenses_scroll_value(&app) > after_up + 1.0,
+        "End scrolls to the end"
+    );
     tap(&app, "Home");
+    assert_eq!(
+        licenses_scroll_value(&app),
+        0.0,
+        "Home returns to the top"
+    );
     assert_eq!(
         y_of_first_notice_line(&app),
         top,
-        "Home returns to the first line"
+        "Home returns to the first block"
     );
 }
 
