@@ -16,7 +16,7 @@ Every machine gets a keypair of its own under `~/.local/share/mvm/utm/keys/<uuid
 `pull`,
 `list`,
 `destroy`,
-`destroy --all`,
+`destroy --all --no-enforce-one-round`,
 `leftovers` and `--delete-after` work for it.
 
 `create --screen on` gives a Linux machine's bundle one display device;
@@ -51,7 +51,7 @@ and `list`,
 `push`,
 `pull`,
 `destroy`,
-`destroy --all`,
+`destroy --all --no-enforce-one-round`,
 `leftovers` and `--delete-after` work for it.
 The kept base is the bundle `MVM_UTM_MACOS_BASE_BUNDLE` names
 (default `/Volumes/MacData/mvm-probe-macos/base.utm`);
@@ -111,7 +111,7 @@ and `list`,
 `push`,
 `pull`,
 `destroy`,
-`destroy --all`,
+`destroy --all --no-enforce-one-round`,
 `leftovers` and `--delete-after` work for it.
 The kept base is the bundle `MVM_UTM_WINDOWS_BASE_BUNDLE` names
 (default `/Volumes/MacData/mvm-probe-windows/machines/mvm-probe-win11.utm`);
