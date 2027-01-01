@@ -314,6 +314,85 @@ mod podman_list_reading;
 mod podman_list_answer;
 
 /// What:
+///     Reads a configured tool command and runs one program with its words,
+///     environment and optional deadline.
+/// Why:
+///     Beam's,
+///     Podman's and libvirt's listings share the same program start and answer fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from './spawn.ts';
+/// ```
+#[cfg(unix)]
+mod running_a_program_with_a_deadline;
+
+/// What:
+///     Chooses the virsh command and runs the daemon question and libvirt listing,
+///     with today's words,
+///     environment and deadlines.
+/// Why:
+///     One listing asks whether the daemon answers and then runs `virsh list --all`,
+///     or hands over when today's program must start the daemon.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { virsh } from './virsh.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_tool;
+
+/// What:
+///     Builds today's failure sentences for a failed,
+///     stopped or unreachable libvirt call.
+/// Why:
+///     Every failure quotes the command line and the start advice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { LibvirtUnresponsiveError } from './libvirt-errors.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_list_failure_texts;
+
+/// What:
+///     Asks whether the libvirt session daemon answers and runs one listing.
+/// Why:
+///     One listing asks whether the daemon answers and then runs `virsh list --all`,
+///     or hands over when today's program must start the daemon.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { virsh } from './virsh.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_list_command;
+
+/// What:
+///     Reads libvirt's table answer into owned machines and their recorded sizes.
+/// Why:
+///     The listing prints today's rows from virsh's table and each `meta.json`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { list } from './list.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_list_reading;
+
+/// What:
+///     Answers `mvm --backend libvirt list` from one libvirt listing call.
+/// Why:
+///     The listing prints today's rows without starting Node while provider records show no ended owner and the daemon answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_list_answer;
+
+/// What:
 ///     Reads the provider records in the account's folder,
 ///     decides whether a record's owner process still lives,
 ///     and reads the mark of this computer.
