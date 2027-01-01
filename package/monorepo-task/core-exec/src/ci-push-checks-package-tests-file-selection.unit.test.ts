@@ -4,6 +4,9 @@
  the source folder, red records, the accumulated range, the selection carried into the job, and the job's log.
  */
 
+import { glob, } from 'node:fs/promises';
+import { fileURLToPath, } from 'node:url';
+
 import {
   describe,
   expect,
@@ -674,7 +677,59 @@ await describe({
           },
         },),
         it({
-          name: 'carries the selection in a decision and reads it back from its JSON text',
+          name: 'leaves a quarter free of what Linux gives one variable, with every test file of the repository chosen for a reason of its own',
+          fn: async () => {
+            /**
+             What Linux gives one variable of a program's environment: 32 pages of 4 KiB (`MAX_ARG_STRLEN`). The last job of
+             a run gets this text and every other output of the plan in one variable.
+             */
+            const oneVariable = 32 * 4_096;
+            /**
+             The unit test files of each package folder.
+             */
+            const filesByFolder = new Map<string, { file: string; reason: string; }[]>();
+            for await (
+              const path of glob(
+                'package/*/*/**/*.unit.test.ts',
+                {
+                  cwd: fileURLToPath(new URL('../../../../', import.meta.url,),),
+                  exclude: function isNotOurs(name,) {
+                    return name.endsWith('node_modules',);
+                  },
+                },
+              )
+            ) {
+              const [root, category, name, ...rest] = path.split('/',);
+              const folder = [root, category, name,].join('/',);
+              const file = rest.join('/',);
+              const files = filesByFolder.get(folder,) ?? [];
+              files.push({
+                file,
+                reason: `imports ${folder}/${file.replace('.unit.test', '',)}, which reaches ${folder}/src/index.ts`,
+              },);
+              filesByFolder.set(folder, files,);
+            }
+            expect(filesByFolder.size,).toBeGreaterThan(0,);
+            const text = await encodeTestFileSelections({
+              selections: new Map([...filesByFolder,].map(function chosen([folder, files,],) {
+                return [
+                  folder,
+                  {
+                    all: false,
+                    reason: 'only the test files that reach the changed files in the range',
+                    files,
+                    total: files.length,
+                    omitted: 0,
+                  },
+                ] as const;
+              },),),
+            },);
+            // All 2,857 files took 50,204 characters on 2027-01-01, and the other outputs of a plan about 6,000.
+            expect(text.length,).toBeLessThan((oneVariable * 3) / 4,);
+          },
+        },),
+        it({
+          name: 'carries the selection in a decision and reads it back from the text',
           fn: async () => {
             /**
              The selection of one changed helper.
@@ -683,8 +738,8 @@ await describe({
             /**
              The selection text the plan writes.
              */
-            const text = encodeTestFileSelections({ selections: selection.testFiles ?? new Map(), },);
-            expect(decodeTestFileSelections({ text, },).get(A,),).toStrictEqual(selection.testFiles?.get(A,),);
+            const text = await encodeTestFileSelections({ selections: selection.testFiles ?? new Map(), },);
+            expect((await decodeTestFileSelections({ text, },)).get(A,),).toStrictEqual(selection.testFiles?.get(A,),);
             /**
              The decision a per-package check makes from that selection.
              */

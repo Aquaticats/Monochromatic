@@ -2597,6 +2597,7 @@ fn a_merge_after_a_cut_off_landing_settles_the_old_bytes_without_markers() {
         new: main,
         paths: vec![b"a.txt".to_vec()],
         derived: false,
+        cleanup: false,
         corrections: vec![crate::reading_what_git_saved_on_disk::what_preparing_and_landing_a_commit_agree_on_and_when_it_was_captured::transaction_journal::CorrectionDebt {
             path: b"a.txt".to_vec(),
             git_mode: String::from("100644"),
