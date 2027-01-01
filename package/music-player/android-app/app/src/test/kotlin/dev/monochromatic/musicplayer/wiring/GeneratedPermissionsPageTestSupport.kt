@@ -200,6 +200,26 @@ import dev.monochromatic.musicplayer.generated.support.HostAnswers
 // ```
 import dev.monochromatic.musicplayer.generated.support.LocalSlintContext
 
+// What:     `internal const val GENERATED_PAGE_TAG` names the box around a generated page.
+// Why:      captureToImage finds the page by its tag.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const GENERATED_PAGE_TAG = 'generated-permissions-page';
+// ```
+/** Test tag of the box that holds a generated page. */
+internal const val GENERATED_PAGE_TAG: String = "generated-permissions-page"
+
+// What:     `internal const val HANDWRITTEN_PAGE_TAG` names the box around a handwritten page.
+// Why:      the picture test captures the handwritten page beside the generated one.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const HANDWRITTEN_PAGE_TAG = 'handwritten-permissions-page';
+// ```
+/** Test tag of the box that holds a handwritten page. */
+internal const val HANDWRITTEN_PAGE_TAG: String = "handwritten-permissions-page"
+
 // What:     `internal const val HOST_PROBE_TAG` names the text node that shows host answers.
 // Why:      the host answer tests read the drawn text by tag.
 //

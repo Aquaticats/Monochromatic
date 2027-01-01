@@ -1065,6 +1065,17 @@ internal fun settingsLinkRow(
     selected: Boolean?,
     textEndExtra: Dp,
     textBounds: Modifier = Modifier,
+    // What:     `Int? = null` is an integer (32-bit, not `Long`) that may be absent, and is absent by default.
+    //           `String? = null` likewise.
+    // Why:      An entry of the Permissions page needs every line of its text and a line for its state; the other
+    //           link rows keep their two-line limits and no third line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // textLines?: number; statusText?: string;
+    // ```
+    textLines: Int? = null,
+    statusText: String? = null,
     onClick: () -> Unit,
 ) {
     /** Corner shape of this row, with the group radius at each of its four corners. */
@@ -1106,7 +1117,14 @@ internal fun settingsLinkRow(
                     MaterialTheme.colorScheme.onSurface
                 },
                 style = listNameStyle(emphasised = chosen),
-                maxLines = SETTINGS_SWITCH_TITLE_LINES,
+                // What:     `a ?: b` gives `b` when `a` is null.
+                // Why:      Without a caller's limit the row keeps its own.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // maxLines: textLines ?? TITLE_LINES
+                // ```
+                maxLines = textLines ?: SETTINGS_SWITCH_TITLE_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
@@ -1117,9 +1135,17 @@ internal fun settingsLinkRow(
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = SETTINGS_SWITCH_SUPPORTING_LINES,
+                maxLines = textLines ?: SETTINGS_SWITCH_SUPPORTING_LINES,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (statusText != null) {
+                // The state is told by its words, in the colour of the title whatever it says.
+                Text(
+                    text = statusText,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }
@@ -1455,7 +1481,7 @@ internal fun settingsIconCircle(icon: ImageVector, testTag: String? = null) {
         SETTINGS_AUTO_PLAY_ICON, SETTINGS_VOLUME_ICON, SETTINGS_VOLUME_OFF_ICON -> PLAYBACK_ICON_COLORS
         SETTINGS_INVERT_THEME_ICON -> APPEARANCE_ICON_COLORS
         SETTINGS_TRACK_LEVEL_MEMORY_ICON -> TRACK_LEVEL_MEMORY_ICON_COLORS
-        SETTINGS_LICENSES_ICON, SETTINGS_PERMISSIONS_ICON ->
+        SETTINGS_LICENSES_ICON, SETTINGS_PERMISSIONS_ICON, SETTINGS_MUSIC_ACCESS_ICON, SETTINGS_NOTIFICATIONS_ICON ->
             ABOUT_ICON_COLORS
         else -> error("Missing Settings colors for ${icon.name}")
     }
