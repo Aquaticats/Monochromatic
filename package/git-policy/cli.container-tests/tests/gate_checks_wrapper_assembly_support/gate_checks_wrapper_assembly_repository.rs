@@ -110,6 +110,9 @@ pub fn materialize_repository(
     }
     crate::recorded_wrapper_crates::declare_recorded_crates(&root.join("package"));
     let package_dir: PathBuf = root.join("package/git-policy/cli");
+    let sample: PathBuf = root.join("package/chromapm/cli/tests/what_other_programs_read");
+    fs::create_dir_all(sample.as_path()).expect("sample exchange folder exists");
+    write_file(sample.join("case.txt").as_path(), "sample exchange\n");
     write_file(
         root.join("doc/planning/cli-git-source-layout-groups.json")
             .as_path(),

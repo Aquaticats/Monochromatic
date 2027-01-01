@@ -12,11 +12,25 @@
 
 /// Import getenv-style lookup and the resolved repository identity.
 use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
-use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::WorktreeIdentity;
+use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_identity::{
+    WorktreeIdentity,
+    common_directory,
+    worktree_root,
+};
+/// Import where the invocation was started and what it was started with.
+use crate::understanding_the_git_command_you_typed::the_control_words_policy_names_and_process_start_directory::start_directory::StartDirectory;
+/// Import the one chromapm cache-folder question and its answer reader.
+use crate::waits_logs_names_and_checksums_used_everywhere::asking_chromapm_for_cache_folders::cache_folder_question::{
+    CacheFolder,
+    cache_folders,
+};
+/// Import the program's one warning line and the place it is written.
+use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// What:
 ///  `OsString` is owned operating-system text of raw OS bytes (sibling `String` must be UTF-8).
 /// Why:
-///   Cache directories come from environment values that need not be UTF-8.
+///   Cache directories,
+///  environment values and chromapm's percent-decoded paths need not be UTF-8.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -28,6 +42,19 @@ use std::path::{
     Path,
     PathBuf,
 };
+/// Import reading at most the bytes of CACHEDIR.TAG's signature.
+use std::io::Read;
+/// Import opening a file without following a symbolic link.
+use std::os::unix::fs::OpenOptionsExt;
+
+/// The tag every diagnostic line of this module carries.
+const TAG: &str = "worktreeGuardCacheFolders";
+
+/// The file that marks a directory as a cache (<https://bford.info/cachedir/>).
+const CACHEDIR_TAG_NAME: &str = "CACHEDIR.TAG";
+
+/// The first and only bytes a cache directory marker must carry.
+const CACHEDIR_TAG_SIGNATURE: &[u8] = b"Signature: 8a477f597d28d172789f06886806bc55";
 
 /// What:
 ///  The four targets worktree policies distinguish.
@@ -58,12 +85,12 @@ pub enum EffectiveTarget {
 
 /// What:
 ///  One tool cache directory exempt from worktree enforcement,
-///  and the variable or default that named it.
+///  and the owner and kind chromapm named it with.
 ///  A `struct` is a record with named fields.
 /// Why:
-///   The exemption is chosen by the invocation's own environment,
-///  so a repository can be exempt because a variable happens to name it;
-///  a person who is told which variable did that can decide whether the variable means what they think.
+///   Chromapm owns the folders a package manager or build tool uses,
+///  so a repository is exempt because chromapm named its folder;
+///  a person who is told what chromapm called that folder can decide whether it means what they think.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,365 +99,246 @@ pub enum EffectiveTarget {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ToolCacheDirectory {
     /// The directory,
-    ///  as the variable named it.
+    ///  with its percent encoding decoded from chromapm's report.
     pub path: PathBuf,
-    /// The environment variable that named it,
-    ///  or `HOME` for the default below a home directory.
-    pub named_by: &'static str,
+    /// The owner and kind chromapm named it with.
+    pub named_by: String,
 }
 
 /// What:
-///  The platform whose cache conventions uv follows when it resolves its cache directory.
+///  The tool cache directories the worktree guard exempts,
+///  asked of `chromapm cache-folders` at most once when a guarded command needs the answer.
+///  `Option<AllowedWorktreeDirsQuestion>` is the unanswered question or nothing once it was asked.
 /// Why:
-///  macOS keeps a directory uv wrote before it moved to the XDG convention,
-///  and no other Unix system reads that directory,
-///  so the resolver must know which platform it answers for;
-///  naming the platform rather than reading the build's own lets one control ask for either answer.
-///       `#[derive(...)]` generates copying,
-///  debug printing and `==`.
+///   An ordinary Git command needs no cache folder,
+///  and starting a program on every Git command would pay a process start where nothing is decided;
+///  a guarded command asks once and keeps the answer for the policy and its notices.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type UvCacheDirectoryPlatform = 'unix' | 'macos';
+/// type AllowedWorktreeDirs = { directories: ToolCacheDirectory[]; question?: { environment: [string,string][]; startDirectory: StartDirectory } };
 /// ```
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum UvCacheDirectoryPlatform {
-    /// Linux and every other Unix system but macOS:
-    ///  `XDG_CACHE_HOME/uv` for an absolute value,
-    ///  else `HOME/.cache/uv`.
-    Unix,
-    /// macOS:
-    ///  that same XDG answer,
-    ///  asked after `HOME/Library/Caches/uv` when that directory already exists.
-    MacOs,
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub(crate) struct AllowedWorktreeDirs {
+    /// The folders already known or already answered.
+    directories: Vec<ToolCacheDirectory>,
+    /// The question to ask chromapm on the first guarded decision that needs the folders.
+    question: Option<AllowedWorktreeDirsQuestion>,
 }
 
 /// What:
-///  The platform this build runs on,
-///  which `uv_cache_dir` hands to the platform-aware resolver.
+///  The environment and start directory one unanswered cache-folder question reads.
 /// Why:
-///  `cfg!` keeps both answers compiled,
-///  so a macOS build and a Linux build each take their own branch
-///  while one control asks for both.
+///   Chromapm answers for the environment and folder this invocation names,
+///  not for whatever environment another process of the test run happens to hold.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function platformThisBuildRunsOn(): UvCacheDirectoryPlatform;
+/// type AllowedWorktreeDirsQuestion = { environment: [string,string][]; startDirectory: StartDirectory };
 /// ```
-fn platform_this_build_runs_on() -> UvCacheDirectoryPlatform {
-    if cfg!(target_os = "macos") {
-        return UvCacheDirectoryPlatform::MacOs;
-    }
-    return UvCacheDirectoryPlatform::Unix;
+#[derive(Clone, Debug, Eq, PartialEq)]
+struct AllowedWorktreeDirsQuestion {
+    /// The invocation's environment,
+    /// holding the search path chromapm is found on.
+    environment: Vec<(OsString, OsString)>,
+    /// Where the invocation started,
+    /// for chromapm's relative paths and its own search.
+    start_directory: StartDirectory,
 }
 
-/// What:
-///  Resolve uv's cache directory on one named platform,
-///  in uv's own order:
-///  `UV_CACHE_DIR`,
-///  then on macOS `HOME/Library/Caches/uv` when that directory already exists,
-///  then `XDG_CACHE_HOME/uv` for an absolute value,
-///  then `HOME/.cache/uv`;
-///  an empty value counts as unset.
-/// Why:
-///  uv asks the platform for two directories:
-///  the one its native convention names,
-///  which it keeps only where it already stands,
-///  and the XDG one it moved to.
-///  The platform is a parameter so a control on Linux proves the macOS answer too.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function uvCacheDirOn(environment: [string, string][], home: string | undefined, platform: UvCacheDirectoryPlatform): string | undefined;
-/// ```
-fn uv_cache_dir_on_platform(
-    environment: &[(OsString, OsString)],
-    home: Option<&Path>,
-    platform: UvCacheDirectoryPlatform,
-) -> Option<ToolCacheDirectory> {
-    // `if let Some(x) = ... && cond` runs only when the variable is set and the second
-    // condition also holds, like `x !== undefined && x !== ""`.
-    if let Some(explicit) = environment_value(environment, "UV_CACHE_DIR")
-        && !explicit.is_empty()
-    {
-        // `Some(...)` is the "present" variant.
-        return Some(ToolCacheDirectory {
-            path: PathBuf::from(explicit),
-            named_by: "UV_CACHE_DIR",
-        });
-    }
-    // What: macOS asks for the directory uv wrote before it moved to the XDG convention,
-    //       and keeps that directory only where it already stands.
-    // Why:  uv filters its native answer by `exists()` and asks it before the XDG one,
-    //       so a macOS machine that already holds `HOME/Library/Caches/uv` gets it
-    //       and every other macOS machine gets the XDG answer below.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (platform === 'macos' && home !== undefined) {
-    //   const libraryCache = join(home, 'Library', 'Caches', 'uv');
-    //   if (exists(libraryCache)) return libraryCache;
-    // }
-    // ```
-    if platform == UvCacheDirectoryPlatform::MacOs
-        && let Some(home_directory) = home
-    {
-        // `.join` appends one path segment and returns an owned path.
-        let library_cache: PathBuf = home_directory.join("Library").join("Caches").join("uv");
-        // `.exists()` asks the filesystem, as uv asks it: only a directory a machine already wrote is kept.
-        if library_cache.exists() {
-            return Some(ToolCacheDirectory {
-                path: library_cache,
-                named_by: "HOME",
-            });
-        }
-    }
-    if let Some(cache_home) = environment_value(environment, "XDG_CACHE_HOME")
-        && !cache_home.is_empty()
-    {
-        // What: `is_absolute()` decides whether uv reads the value at all.
-        // Why:  The XDG specification tells every reader to ignore a relative value,
-        //       and uv's own reader ignores it, so a relative value names nothing here either.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!isAbsolute(cacheHome)) return undefined;
-        // ```
-        let xdg_cache_home: PathBuf = PathBuf::from(cache_home);
-        if xdg_cache_home.is_absolute() {
-            // `.join` appends one path segment and returns an owned path.
-            return Some(ToolCacheDirectory {
-                path: xdg_cache_home.join("uv"),
-                named_by: "XDG_CACHE_HOME",
-            });
-        }
-    }
-    // What: `let Some(x) = ... else { return None; };` unwraps the home or exits.
-    // Why:  Without any hint and without a home directory there is no cache to exempt.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (home === undefined) return undefined;
-    // ```
-    let Some(home_directory) = home else {
-        // `None` is the "absent" variant.
-        return None;
-    };
-    return Some(ToolCacheDirectory {
-        path: home_directory.join(".cache").join("uv"),
-        named_by: "HOME",
-    });
-}
-
-/// What:
-///  Resolve uv's cache directory the way uv does on this machine:
-///  `UV_CACHE_DIR`,
-///  then on macOS `HOME/Library/Caches/uv` when that directory already exists,
-///  then `XDG_CACHE_HOME/uv` for an absolute value,
-///  then `HOME/.cache/uv`;
-///  an empty value counts as unset.
-///       `Option<&Path>` is "a borrowed home directory or nothing";
-///       `Option<PathBuf>` is "an owned path or nothing".
-/// Why:
-///   uv runs destructive Git inside throwaway clones it owns there.
-///  The home directory is injected so tests never read the real one.
-///  uv's order is `Cache::from_settings` (`crates/uv-cache/src/cli.rs`):
-///  the flag or the variable,
-///  then `legacy_user_cache_dir` when that directory exists,
-///  then `user_cache_dir`,
-///  and the last two join `uv` to a directory `etcetera` names per target
-///  (`crates/uv-dirs/src/lib.rs`).
-///  `legacy_user_cache_dir` asks the native convention,
-///  which is `Library/Caches` on macOS and the XDG cache directory on Linux,
-///  while `user_cache_dir` asks the XDG convention everywhere but Windows,
-///  and that convention ignores a relative `XDG_CACHE_HOME`.
-///  So a macOS machine that already holds `Library/Caches/uv` keeps it,
-///  and every other Unix machine takes the XDG answer.
-///  The measurements and uv's source order are in `doc/troubleshooting/uv-cache-directory-per-platform.md`.
-/// Limit:
-///  No Windows answer:
-///  this crate does not compile for Windows,
-///  where uv answers `%LOCALAPPDATA%\uv\cache`.
-///  A relative `UV_CACHE_DIR` is taken as uv takes it,
-///  so the exemption compares a path this invocation's working directory decides.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function uvCacheDir(environment: [string, string][], home?: string): string | undefined;
-/// ```
-pub fn uv_cache_dir(
-    environment: &[(OsString, OsString)],
-    home: Option<&Path>,
-) -> Option<ToolCacheDirectory> {
-    return uv_cache_dir_on_platform(environment, home, platform_this_build_runs_on());
-}
-
-/// What:
-///  Cargo's output directory for one build script,
-/// as the invocation's environment names it:
-///  `OUT_DIR`,
-///  which Cargo sets for every build script and passes on to what that script starts;
-///  an empty value counts as unset.
-/// Why:
-///   A crate that vendors another project clones it into this directory and runs Git there
-/// (`libghostty-vt-sys` cloned Ghostty into `OUT_DIR/ghostty-src`),
-///  and that clone belongs to the build step rather than to the person,
-///  so a guarded command inside it is exempt as one inside uv's cache is.
-///  Cargo decides the directory,
-///  so the value is taken verbatim,
-/// exactly as Cargo uses it;
-///  the environment is injected so tests never read the real one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cargoBuildScriptOutputDir(environment: [string, string][]): { path: string; namedBy: string } | undefined;
-/// ```
-pub fn cargo_build_script_output_dir(
-    environment: &[(OsString, OsString)]
-) -> Option<ToolCacheDirectory> {
-    // An empty value is unset: an empty path would exempt whatever the current directory is.
-    if let Some(explicit) = environment_value(environment, "OUT_DIR")
-        && !explicit.is_empty()
-    {
-        return Some(ToolCacheDirectory {
-            path: PathBuf::from(explicit),
-            named_by: "OUT_DIR",
-        });
-    }
-    return None;
-}
-
-/// The names an invocation's environment can give Cargo's build directory,
-///  in the order the wrapper asks them.
-/// Why:
-///  The owner's answer of 2026-11-11 names `CARGO_BUILD_DIR` first;
-///  `CARGO_BUILD_BUILD_DIR` is Cargo's own environment spelling of the `build.build-dir` setting;
-/// and `build.build-dir` defaults to `build.target-dir`,
-///  which `CARGO_TARGET_DIR` names.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const CARGO_BUILD_DIRECTORY_VARIABLES = ['CARGO_BUILD_DIR', 'CARGO_BUILD_BUILD_DIR', 'CARGO_TARGET_DIR'];
-/// ```
-const CARGO_BUILD_DIRECTORY_VARIABLES: &[&str] = &[
-    "CARGO_BUILD_DIR",
-    "CARGO_BUILD_BUILD_DIR",
-    "CARGO_TARGET_DIR",
-];
-
-/// What:
-///  Cargo's build directory as the invocation's environment names it:
-///  `CARGO_BUILD_DIR`,
-///  then `CARGO_BUILD_BUILD_DIR`,
-///  then `CARGO_TARGET_DIR`;
-///  an empty value counts as unset,
-///  and a relative value names nothing.
-/// Why:
-///   A crate that vendors another project clones it under this directory and runs Git there
-/// (`libghostty-vt-sys` cloned Ghostty under the build directory),
-///  and a step that runs Git in that clone works in the build's own tree,
-///  so the directory is exempt as uv's cache is
-///  (`#3024`,
-/// the owner's answer of 2026-11-11).
-///  The three names are not the same setting to Cargo:
-///  Cargo never reads `CARGO_BUILD_DIR`,
-///  which the answer names;
-///  `CARGO_BUILD_BUILD_DIR` is the environment spelling of `build.build-dir`
-///  (Cargo's config reference),
-/// and `build.build-dir` defaults to `build.target-dir`,
-///  whose own variable is `CARGO_TARGET_DIR`.
-///  A relative value names nothing because Cargo resolves one against a directory this invocation cannot know:
-///  `CARGO_TARGET_DIR` against Cargo's own working directory,
-///  and a configuration value against the directory of the file that set it.
-///  A Git process a build script starts works in that script's package directory,
-///  so exempting a guess could cover a repository nobody named.
-///  The environment is injected so tests never read the real one.
-/// Limit:
-///  The exemption covers every repository under the build directory,
-///  including one a person deliberately keeps there,
-///  which then gets no worktree policies at all.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cargoBuildDir(environment: [string, string][]): { path: string; namedBy: string } | undefined;
-/// ```
-pub fn cargo_build_dir(environment: &[(OsString, OsString)]) -> Option<ToolCacheDirectory> {
-    // `for named_by in CARGO_BUILD_DIRECTORY_VARIABLES` asks each name in the order the answer ranks them.
-    for named_by in CARGO_BUILD_DIRECTORY_VARIABLES {
-        // What: `let Some(value) = ... else { continue; };` moves on when this name is absent.
-        // Why:  The next name still describes the same directory.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const value = environment.get(name); if (value === undefined) continue;
-        // ```
-        let Some(value) = environment_value(environment, named_by) else {
-            continue;
+impl AllowedWorktreeDirs {
+    /// What:
+    ///  Folders a caller already knows,
+    ///  with no chromapm question to ask.
+    /// Why:
+    ///   Unit checks and direct commands hand in a fixed list,
+    ///  and a fixed list must not start chromapm.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const known = (directories: ToolCacheDirectory[]): AllowedWorktreeDirs => ({ directories });
+    /// ```
+    pub(crate) fn known(directories: Vec<ToolCacheDirectory>) -> AllowedWorktreeDirs {
+        return AllowedWorktreeDirs {
+            directories,
+            question: None,
         };
-        // An empty value is unset: an empty path would exempt whatever the current directory is.
-        if value.is_empty() {
-            continue;
-        }
-        let path: PathBuf = PathBuf::from(value);
-        // What: `path.is_absolute()` decides whether the value can be used at all.
-        // Why:  Cargo resolves a relative value against its own base, which this invocation does not know,
-        //       so a guess could exempt a directory nobody named.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!path.isAbsolute()) return undefined;
-        // ```
-        if !path.is_absolute() {
-            return None;
-        }
-        return Some(ToolCacheDirectory {
-            path,
-            named_by,
-        });
     }
-    return None;
+
+    /// What:
+    ///  The folders of an invocation whose chromapm question waits for the first guarded decision.
+    /// Why:
+    ///   Every ordinary Git command then starts no chromapm,
+    ///  while the first command that needs the exemption asks and keeps the answer.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const asking = (environment: [string,string][], startDirectory: StartDirectory): AllowedWorktreeDirs => ({ directories: [], question: { environment, startDirectory } });
+    /// ```
+    pub(crate) fn asking(
+        environment: Vec<(OsString, OsString)>,
+        start_directory: StartDirectory,
+    ) -> AllowedWorktreeDirs {
+        return AllowedWorktreeDirs {
+            directories: Vec::new(),
+            question: Some(AllowedWorktreeDirsQuestion {
+                environment,
+                start_directory,
+            }),
+        };
+    }
+
+    /// What:
+    ///  The folders for one repository,
+    ///  asking chromapm once and,
+    ///  when it cannot answer,
+    ///  exempting only a repository below a folder marked by CACHEDIR.TAG.
+    /// Why:
+    ///   The answer decides whether a guarded form is exempt;
+    ///  once asked,
+    ///  the same list serves every decision of the invocation.
+    ///  A missing,
+    ///  old or broken chromapm prints one line,
+    ///  and the guard stays on for a repository not below such a marked folder.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const forRepository = (identity: WorktreeIdentity): ToolCacheDirectory[] => { if (question) { const folder = worktreeRoot(identity) ?? commonDirectory(identity); if (folder) { try { directories = ask(folder) } catch (line) { warn(line + '; guard stays on and uses CACHEDIR.TAG'); const tag = taggedFolderOf(identity); if (tag) directories = [{ path: tag, namedBy: 'CACHEDIR.TAG cache marker' }]; } } question = undefined; } return directories; };
+    /// ```
+    pub(crate) fn for_repository(
+        &mut self,
+        identity: &WorktreeIdentity,
+    ) -> &[ToolCacheDirectory] {
+        // `if let Some(question) = self.question.take()` answers the question once and removes it.
+        if matches!(identity, WorktreeIdentity::OutsideWorktree) {
+            return self.directories.as_slice();
+        }
+        if let Some(question) = self.question.take() {
+            // A bare repository has no worktree root, and its common directory is the folder chromapm answers for.
+            let folder: Option<PathBuf> = match worktree_root(identity) {
+                Some(found) => Some(PathBuf::from(found)),
+                None => common_directory(identity).map(PathBuf::from),
+            };
+            let search_path: Option<OsString> =
+                environment_value(question.environment.as_slice(), "PATH");
+            let start_outcome: Result<PathBuf, String> =
+                question.start_directory.clone().into_outcome();
+            let answer: Result<Vec<CacheFolder>, String> = match folder {
+                Some(found) => {
+                    cache_folders(found.as_path(), search_path.as_deref(), &start_outcome)
+                }
+                None => Err(String::from(
+                    "this invocation names no folder to ask chromapm about",
+                )),
+            };
+            match answer {
+                Ok(folders) => {
+                    self.directories = folders.into_iter().map(tool_cache_directory).collect();
+                }
+                Err(line) => {
+                    warn(
+                        TAG,
+                        format!(
+                            "{line}; the guard stays on and exempts only a repository below a folder marked by CACHEDIR.TAG"
+                        )
+                        .as_str(),
+                    );
+                    let paths: Vec<&Path> = exempted_repository_paths(identity);
+                    if let Some(marked) = tagged_cache_folder_holding(paths.as_slice()) {
+                        self.directories.push(ToolCacheDirectory {
+                            path: marked,
+                            named_by: String::from("CACHEDIR.TAG cache marker"),
+                        });
+                    }
+                }
+            }
+        }
+        return self.directories.as_slice();
+    }
 }
 
 /// What:
-///  The tool directories exempt from worktree enforcement on this machine.
-///       `Vec<PathBuf>` is an owned list of owned paths.
+///  One chromapm answer entry as the guard keeps it.
 /// Why:
-///   The set is a property of installed tooling,
-///  not of any repository,
-///  so it is compiled in rather than configured.
-///  Each entry is a directory whose Git clones a tool creates and discards itself.
-///  The Cargo build directory is the widest of them,
-///  and its own doc states the limit that width costs.
+///  The guard uses each folder's path and names it by chromapm's owner and kind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function defaultAllowedWorktreeDirs(environment, home): string[];
+/// const toolCacheDirectory = (folder: CacheFolder): ToolCacheDirectory => ({ path: folder.path, namedBy: `${folder.owner} ${folder.kind}` });
 /// ```
-pub fn default_allowed_worktree_dirs(
-    environment: &[(OsString, OsString)],
-    home: Option<&Path>,
-) -> Vec<ToolCacheDirectory> {
-    // `Vec::<PathBuf>::new()` is an empty owned list; `mut` allows pushing.
-    let mut directories: Vec<ToolCacheDirectory> = Vec::<ToolCacheDirectory>::new();
-    if let Some(uv) = uv_cache_dir(environment, home) {
-        directories.push(uv);
+fn tool_cache_directory(folder: CacheFolder) -> ToolCacheDirectory {
+    return ToolCacheDirectory {
+        path: folder.path,
+        named_by: format!("{} {}", folder.owner, folder.kind),
+    };
+}
+
+/// What:
+///  Whether one folder itself carries a regular CACHEDIR.TAG file with the standard signature.
+/// Why:
+///   A cache directory marks itself without naming a package manager;
+///  no link is followed for the tag file,
+///  and only its first 43 bytes are read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function folderHasCachedirTag(folder: string): boolean;
+/// ```
+fn folder_has_cachedir_tag(folder: &Path) -> bool {
+    let tag: PathBuf = folder.join(CACHEDIR_TAG_NAME);
+    let mut options: std::fs::OpenOptions = std::fs::OpenOptions::new();
+    options.read(true).custom_flags(libc::O_NOFOLLOW);
+    let Ok(file) = options.open(tag.as_path()) else {
+        return false;
+    };
+    let Ok(metadata) = file.metadata() else {
+        return false;
+    };
+    if !metadata.is_file() {
+        return false;
     }
-    // Cargo's build-script directory is the narrowest of its two: one build step's own output, not a whole build
-    //  directory.
-    if let Some(cargo) = cargo_build_script_output_dir(environment) {
-        directories.push(cargo);
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut limited = file.take(CACHEDIR_TAG_SIGNATURE.len() as u64);
+    if limited.read_to_end(&mut bytes).is_err() {
+        return false;
     }
-    // The whole build directory covers the same clone when a step runs Git there without `OUT_DIR` in its
-    //  environment; it is asked after `OUT_DIR` so the notice names the narrower directory when both cover the clone.
-    if let Some(build_directory) = cargo_build_dir(environment) {
-        directories.push(build_directory);
+    return bytes.as_slice() == CACHEDIR_TAG_SIGNATURE;
+}
+
+/// What:
+///  The nearest folder above every candidate that carries a CACHEDIR.TAG marker,
+///  if one such folder holds them all.
+/// Why:
+///  Both the repository's Git directory and its worktree must lie below the same marked folder,
+///  so a checkout placed outside a cache is still the person's own work.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function taggedCacheFolderHolding(paths: string[]): string | undefined;
+/// ```
+fn tagged_cache_folder_holding(paths: &[&Path]) -> Option<PathBuf> {
+    let first: &Path = *paths.first()?;
+    for ancestor in first.ancestors() {
+        if !folder_has_cachedir_tag(ancestor) {
+            continue;
+        }
+        let mut every_path_is_inside: bool = true;
+        for path in paths {
+            if !path.starts_with(ancestor) {
+                every_path_is_inside = false;
+                break;
+            }
+        }
+        if every_path_is_inside {
+            return Some(ancestor.to_path_buf());
+        }
     }
-    return directories;
+    return None;
 }
 
 /// What:
 ///  The first allowed directory that holds every one of `candidates`,
-/// with the variable that named it.
+/// with the owner and kind chromapm named it with.
 /// Why:
 ///   An exemption covers a whole repository,
 ///  never one directory inside it:

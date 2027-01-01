@@ -113,8 +113,6 @@ What is still missing for the alpha:
   `perf/music-player-desktop-app-names-in-other-scripts-open-few-font-files` was not taken:
   it reads fontconfig by hand,
   and its timing was slower.
-- The offer of `font-variations` to Slint waits for the owner
-  ([the draft](../planning/our-font-axis-property-offered-to-slint.md)).
 
 On `main` since the landing of 2027-01-01T02:38,
 and in no release:
@@ -126,14 +124,6 @@ and a folder that is being filled fills the list;
 the decoder's speed comparisons run on the builds that are handed out.
 The owner's computer has the player of 2027-01-01T02:38,
 without the fonts.
-
-Freya beside Slint (D220) is not part of the alpha.
-It is measured,
-and the owner's choice waits in [the questions](questions-for-the-owner.md).
-Until then the trial stays on its branches,
-`try/music-player-desktop-window-in-freya-…` and `docs/audit-the-freya-window-beside-the-slint-window-…`,
-which never land;
-its four records are on `main`.
 
 ## The Rust decoder
 

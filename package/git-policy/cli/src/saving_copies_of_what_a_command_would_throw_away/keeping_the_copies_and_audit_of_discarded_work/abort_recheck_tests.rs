@@ -15,6 +15,7 @@
 //! ```
 use super::{
     AbortRecheckPlan,
+    SecondLook,
     plan_the_second_look,
     recheck_before_the_command,
 };
@@ -44,6 +45,7 @@ fn plan() -> AbortRecheckPlan {
         command: GuardedCommand::Stash,
         identity: WorktreeIdentity::OutsideWorktree,
         seen: Vec::new(),
+        look: SecondLook::Abort,
     };
 }
 

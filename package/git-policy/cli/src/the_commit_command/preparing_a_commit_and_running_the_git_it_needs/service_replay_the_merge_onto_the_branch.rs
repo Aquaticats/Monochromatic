@@ -48,6 +48,8 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::replaying_changes_on
     subsume_landed_changes,
 };
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git_checked;
+/// The request with its pathspecs declared the wrapper's own.
+use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::global_arguments_pathspec_modes::own_pathspecs;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
     GitContext,
     GitRequest,
@@ -236,7 +238,7 @@ pub fn first_landed(
             .push(os_from_path_bytes(pathspec.as_slice()));
     }
     // Every spec here is the wrapper's own, so no pathspec mode the caller set reaches it.
-    let request: GitRequest = spec_words.own_pathspecs();
+    let request: GitRequest = own_pathspecs(spec_words);
     let listed = run_git_checked(context, &request)?;
     let text: String = String::from_utf8_lossy(listed.stdout.as_slice()).into_owned();
     let Some(first) = text.lines().find(is_not_empty_line) else {

@@ -17,6 +17,7 @@ import {
 import type { RunCommitLockHolder, } from './run-commit-locks.ts';
 import { nameLimitsOfProvider, } from './place-name-limits.ts';
 import { runCommitExhaustedMessage, } from './run-commit-refusal-message.ts';
+import { RunCommitNoMachineError, } from './no-machine-error.ts';
 import type { RunCommitAttempt, } from './port.ts';
 import type { CreatedMachine, } from '../types.ts';
 
@@ -285,19 +286,48 @@ export async function chooseAttempt({
           );
           break;
         }
-        if ((refusals.length === 0) && (passovers.length === 0))
+        /**
+         The judgement of a refusal. It knows every provider's refusals, so it is
+         loaded only here: a command of one provider loads no other provider
+         before a create was refused.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- this refusal ends the run
+        const { runCommitRefusedForNoMachine, } = await import('./no-machine-refusal.ts');
+        /**
+         Whether the refusal that ends the run says no machine could be rented.
+         */
+        const noMachine = runCommitRefusedForNoMachine({
+          error,
+          provider: attempt.provider,
+        },);
+        if ((refusals.length === 0) && (passovers.length === 0)) {
+          if (noMachine)
+            throw new RunCommitNoMachineError({
+              cause: error,
+              message: reason,
+            },);
           throw error;
-        throw new Error(
-          runCommitExhaustedMessage({
-            fullName,
-            passovers,
-            refusals: [
-              ...refusals,
-              `${attempt.provider}: ${reason}`,
-            ],
-          },),
-          { cause: error, },
-        );
+        }
+        /**
+         Sentence naming every refusal and passed-over offer of the run.
+         */
+        const message = runCommitExhaustedMessage({
+          fullName,
+          passovers,
+          refusals: [
+            ...refusals,
+            `${attempt.provider}: ${reason}`,
+          ],
+        },);
+        throw noMachine
+          ? new RunCommitNoMachineError({
+            cause: error,
+            message,
+          },)
+          : new Error(
+            message,
+            { cause: error, },
+          );
       }
     }
   }

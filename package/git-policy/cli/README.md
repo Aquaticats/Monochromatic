@@ -6313,26 +6313,24 @@ The rule is:
   and the same rule holds in the main worktree,
   in a linked one and outside a worktree,
   as the owner decided on 2026-11-13 ("Same rule everywhere").
-- Repositories under an allowlisted tool directory are exempt:
-  uv's cache (`UV_CACHE_DIR`,
-  else on macOS `~/Library/Caches/uv` when that directory already exists,
-  else `XDG_CACHE_HOME/uv` for an absolute value,
-  else `~/.cache/uv`),
-  and Cargo's build-script output directory (`OUT_DIR`,
-  which Cargo sets for every build script and passes on to what it starts),
-  where a crate that vendors another project clones it and runs Git in that clone,
-  as `libghostty-vt-sys` did with Ghostty,
-  and Cargo's build directory (`CARGO_BUILD_DIR`,
-  else `CARGO_BUILD_BUILD_DIR`,
-  else `CARGO_TARGET_DIR`),
-  which is the whole tree those clones stand in,
-  so a step that runs Git there without `OUT_DIR` is exempt too;
-  a relative value names nothing,
-  and a repository a person deliberately keeps under it gets no worktree policies.
-  An empty value of any of these variables counts as unset.
-  The exemption is chosen by the environment of the command itself,
-  so the wrapper says on standard error which variable exempted the repository and which directory it named,
-  because a variable that happens to name a repository turns the guard off for it.
+- Repositories under a folder `chromapm cache-folders --folder <worktree root>` names are exempt:
+  the cache,
+  store and build folders of `uv`,
+  `cargo` and `pnpm` for the invocation's environment
+  (`package/chromapm/cli/README.md`,
+  the `cache-folders` section).
+  Chromapm is asked only when a guarded form needs the answer,
+  never for an ordinary command,
+  and the answer serves that invocation.
+  A missing,
+  old,
+  slow or broken chromapm prints one plain line and the guard stays on:
+  it then exempts only a repository whose Git directory and worktree both lie below a folder holding a regular `CACHEDIR.TAG` file with the standard signature
+  (`https://bford.info/cachedir/`).
+  The exemption is chosen by the folders chromapm names for the environment of the command itself,
+  or by the `CACHEDIR.TAG` marker when chromapm cannot answer,
+  so the wrapper says on standard error which rule and folder exempted the repository,
+  because a folder that happens to hold a repository turns the guard off for it.
 
 The guard reads the command Git will run,
 not the word on the command line:
@@ -6447,19 +6445,33 @@ save a copy (`git diff > backup.patch`) and pass `--no-enforce-worktree` directl
 
 During a merge,
 a rebase,
-a cherry-pick or a revert there is no exception.
-`git checkout --ours|--theirs -- <path>`,
+a cherry-pick or a revert,
+the side forms `git checkout --ours|--theirs -- <path>`,
 `git checkout <rev> -- <path>`,
 `git checkout --merge -- <path>` and the `git restore` forms with `--ours`,
 `--theirs`,
-`--source` or `--merge` are refused,
-in the main worktree and in a linked one,
-because the file they replace holds the conflict resolution you have written,
-which exists nowhere else.
-The refusal names every such file,
+`--source` or `--merge`,
+run when every named file still holds exactly what Git wrote at the conflict,
+in the main worktree and in a linked one.
+The reading is the abort forms' own:
+`AUTO_MERGE` holds the result Git recorded for the conflict,
+and a file holding exactly the postimage a recorded `rerere` resolution put there is Git's own work too.
+A file whose worktree or index holds a resolution or uncommitted edit you made is refused,
+and the refusal names only such files,
+says only what is true of each,
 says that no copy is kept,
 and names `--no-enforce-worktree`,
 which replaces the file exactly as real Git does and copies nothing.
+A conflicted file among others is judged with every named file:
+a file without a conflict that holds an uncommitted edit keeps its refusal and is named,
+while one holding exactly what Git wrote there loses nothing.
+When only some of the named files were touched,
+the refusal names those and no others.
+Where Git recorded no result (no `AUTO_MERGE`) or the index reader declines,
+the command stays refused.
+A file changed between the reading and the real command is caught by a second measurement made
+immediately before Git starts,
+with the same window that remains for the abort forms.
 It is one line;
 here it is wrapped to be read:
 
@@ -6467,15 +6479,15 @@ here it is wrapped to be read:
 monochromatic-git-policy-cli: git checkout with paths, --force, --patch, --ours or --theirs is
 rejected in the main git worktree: it overwrites files with other content, so your edits to them
 are gone. The merge in progress left `a.rs` with an unmerged index entry, and it holds the
-resolution you have written so far, which exists nowhere else: this command replaces its content,
-and it keeps no copy of it. To settle the conflict and keep what you wrote, edit the file, stage it
-(`git add -- <paths>`) and commit the result with no paths (`git commit --message <message>`);
-`git show :1:<path>`, `git show :2:<path>` and `git show :3:<path>` print the base and the two
-sides, and `git diff -- <path>` prints the file as it stands. If you have decided to replace it on
-purpose, copy the file first (`cp -- <path> <path>.before-the-opt-out`) and pass
-`--no-enforce-worktree` directly after the subcommand: the command then runs exactly as real Git
-runs it, and no copy is kept; `cp -- <path>.before-the-opt-out <path>` puts your file back
-afterwards, and you can delete the copy then.
+resolution or edit you made since Git stopped at the conflict, which exists nowhere else: this
+command replaces its content, and it keeps no copy of it. To settle the conflict and keep what you
+wrote, edit the file, stage it (`git add -- <paths>`) and commit the result with no paths
+(`git commit --message <message>`); `git show :1:<path>`, `git show :2:<path>` and
+`git show :3:<path>` print the base and the two sides, and `git diff -- <path>` prints the file as
+it stands. If you have decided to replace it on purpose, copy the file first (`cp -- <path>
+<path>.before-the-opt-out`) and pass `--no-enforce-worktree` directly after the subcommand: the
+command then runs exactly as real Git runs it, and no copy is kept; `cp -- <path>.before-the-opt-out
+<path>` puts your file back afterwards, and you can delete the copy then.
 ```
 
 A path is named only when it is read as one plain file below the working directory.
@@ -10822,8 +10834,8 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <vers
   which holds no such read
   (`doc/decision/cli-git-test-only-switches-compiled-out-of-release.md`).
 - The gate's tests keep their fixtures on a tmpfs the test container makes:
-  `--tmpfs /work/package/git-policy/cli/target/gate-fixtures:rw,size=768m,mode=1777` and
-  `--env CLI_GIT_TEST_ROOT=/work/package/git-policy/cli/target/gate-fixtures`
+  `--tmpfs /work/package/gate-fixtures:rw,size=768m,mode=1777` and
+  `--env CLI_GIT_TEST_ROOT=/work/package/gate-fixtures`
   (`package/git-policy/cli.container-tests/src/gate_manifest_fixture_root.rs`),
   `CLI_GIT_TEST_ROOT` being the variable both faces of the suite already read to move their fixture root.
   The root stays below the image's `/work` tree,

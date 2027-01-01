@@ -567,8 +567,13 @@ not times.
   and an untracked `dir/` holding `dir/untracked.txt` and `dir/ignored`,
   `git ls-files --others --exclude-standard --directory -z` printed `dir/`,
   while `git clean --dry-run --force -d` printed `dir/sub/` and `dir/untracked.txt` and kept `dir/`.
-  Git's own `builtin-clean.c:997` to line 1010 sets `DIR_SHOW_IGNORED_TOO`
-  and `DIR_KEEP_UNTRACKED_CONTENTS` to keep a directory holding an ignored file.
+  Git 2.98.0 `builtin/clean.c:958-964` sets `DIR_SKIP_NESTED_GIT` at one force,
+  and `builtin/clean.c:997-1010` sets `DIR_SHOW_IGNORED_TOO` and `DIR_KEEP_UNTRACKED_CONTENTS`;
+  `builtin/clean.c:887-917` drops an untracked directory that contains an ignored path,
+  `dir.c:2186-2233` keeps the ignored path and continues with its untracked siblings,
+  and `builtin/clean.c:176-186` with `setup.c:453-468` skips a nested repository.
+  The one status and both listings cannot hold this set;
+  the measured differences are under item 6.
 - What could change:
   The clone is private,
   but row 13 may move listed untracked paths into trash before this clean runs,
@@ -919,19 +924,42 @@ so removing or folding the later walk is a repair of its own.
     and show on fixtures with changed,
     removed and mode-changed files that `read-tree --reset -u` writes the same tree.
 6.  `git clean --force -d` (row 14) walks the same directories as the clone clean lists (rows 11 and 12).
-    The earlier listing does not hold clean's deletion set today;
-    the fixture in row 14 shows `ls-files` naming `dir/` where clean keeps the directory for its ignored child.
+    The earlier listings do not hold clean's deletion set today,
+    and no set computed from them is exact or safe on Git 2.98.0.
+    The stage status keeps `--untracked-files=normal` (`worktree_dirty_restore_stage_git_questions.rs:62-72`),
+    so it collapses an untracked folder to `dir/`,
+    and `status_questions_of` discards `?` records (`worktree_dirty_restore_stage_git_questions.rs:346-372`).
+    `wt-status.c:816-818` sets `DIR_HIDE_EMPTY_DIRECTORIES`,
+    so status never names an empty directory,
+    while `dir.c:2230-2231` makes clean remove it even under a folder that holds an ignored path;
+    `ls-files --others --exclude-standard --directory -z` collapses the same parent and hides `dir/empty_sub/`.
+    On one fixture with `dir/u.txt`,
+    `dir/ignored`,
+    `dir/empty_sub/` and `empty_dir/`,
+    status named `? dir/` or the files but not `dir/empty_sub/`,
+    `ls-files --directory` named `dir/` and `empty_dir/`,
+    and clean dry-run named `dir/empty_sub/`,
+    `dir/sub/`,
+    `dir/u.txt` and `empty_dir/`.
+    A folder without read permission is named by clean dry-run (`builtin/clean.c:188-200`)
+    but status omits it after warning `could not open directory`,
+    and below an untracked folder neither status nor a listing without `--directory` names it.
+    A nested repository is named by status with a trailing slash,
+    `? outer/inner/`,
+    while clean skips it (`builtin/clean.c:958-962`,
+    `setup.c:453-468`) and removes its untracked siblings.
+    Status also runs before row 13 moves writer files and before clean reads live ignore rules:
+    with status showing `! ignored.txt`,
+    making the tracked `.gitignore` absent makes clean dry-run remove `ignored.txt`.
+    So a deletion set built from the one status and the listings is not Git clean's set;
+    matching clean needs a live walk of untracked directories or another answer Git does not give before clean.
     Saving:
-    21,439 `getdents64` and 1,591 `newfstatat` calls if the deletion set can be computed before clean.
+    21,439 `getdents64` and 1,591 `newfstatat` calls only if a safe deletion set exists.
     What would prove removal safe:
-    compute the removals from the untracked and ignored listings with Git's
-    `DIR_SHOW_IGNORED_TOO` and `DIR_KEEP_UNTRACKED_CONTENTS` rule,
-    subtract paths row 13 moved,
-    and compare the set with `git clean --dry-run --force -d` on fixtures with an ignored child,
-    an empty directory,
-    a nested repository and a symlink.
-    The actual deletion still runs;
-    only the discovery walk is what this removes.
+    one traversal the status already made returns everything clean removes,
+    or a separate walk proves on every fixture named here that it removes the same paths,
+    keeps every path status did not name,
+    and follows no symbolic link.
 7.  The untracked listing and status run (rows 11 and 12) are two complete traversals of the same clone.
     They already run side by side,
     but each makes its own directory reads.
