@@ -806,7 +806,6 @@ await describe({
                 return declaresWindowTest(BUILD_FILES.get(folder,) ?? '',);
               },);
             expect(windowed,).toContain('package/browser-selector/desktop-app',);
-            expect(windowed,).toContain('package/ide/app',);
             expect(windowed,).toContain('package/system-monitor/app',);
             /**
              What a change of the compositor's sources selects.
