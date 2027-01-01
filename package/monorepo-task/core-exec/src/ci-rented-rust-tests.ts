@@ -1,10 +1,16 @@
+#!/usr/bin/env node
+
 /**
  One leg of the Rust tests on a machine `mvm` rents for it, in place of the machine the job runs on. A provider may take
  such a machine back at any moment; `mvm` then ends with a status of its own, and the leg rents the next one.
 
- The step that tests the crates calls it when the workflow says `RENTED` (doc/decision/ci-provider.md).
+ The job that runs it holds the note that signs it in at Google, so it tests nothing on its own machine
+ (doc/decision/ci-provider.md).
 
- @module
+ @example
+ ```bash
+ PACKAGES='package/fy/cli-rust' SHARD='1/1' node package/monorepo-task/core-exec/src/ci-rented-rust-tests.ts
+ ```
  */
 
 import {
@@ -18,6 +24,7 @@ import {
   isSafeInACommandLine,
   MACHINE_GONE_STATUS,
   MOST_MACHINES,
+  valuesOfRunnerFile,
 } from './ci-rented-machine-rules.ts';
 import {
   appendToRunnerFile,
@@ -25,6 +32,7 @@ import {
   pathFacts,
   requiredEnvironment,
   runProgram,
+  runStep,
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
@@ -38,6 +46,11 @@ const MVM = 'package/mvm/cli/src/cli.ts';
  The file in which the last step on the machine leaves its outputs. `mvm` puts it into the folder it was called in.
  */
 const OUTPUTS_ON_THE_MACHINE = '/home/ci/runner-temp/GITHUB_OUTPUT';
+
+/**
+ The output that says which crates are red.
+ */
+const RECORD_STATE = 'record-state';
 
 /**
  Reads a value that goes into the command line and refuses anything a shell could read as more than words.
@@ -65,7 +78,7 @@ function wordsOf(name: string,): string {
 }
 
 /**
- Hands the outputs of the machine's last step to this job, as if the step had run here.
+ Hands the state the machine's tests left to this job, as if they had run here.
 
  @returns whether the machine left any, which it does once its tests have ended
 
@@ -83,14 +96,20 @@ async function takeOverTheOutputs(): Promise<boolean> {
     'GITHUB_OUTPUT',
   );
   if (!(await pathFacts(path,)).isFile) return false;
+  /**
+   Which crates are red, as the record of this commit carries it. Nothing else of what the machine wrote is taken over,
+   because its tests could have written anything and this job is signed in at Google.
+   */
+  const { [RECORD_STATE]: recordState, } = valuesOfRunnerFile(await readFile(
+    path,
+    'utf8',
+  ),);
+  await rm(path,);
+  if (recordState === undefined) return false;
   await appendToRunnerFile({
     variable: 'GITHUB_OUTPUT',
-    text: await readFile(
-      path,
-      'utf8',
-    ),
+    text: `${RECORD_STATE}=${recordState}\n`,
   },);
-  await rm(path,);
   return true;
 }
 
@@ -104,11 +123,37 @@ async function takeOverTheOutputs(): Promise<boolean> {
  await testOnARentedMachine();
  ```
  */
-export async function testOnARentedMachine(): Promise<void> {
+async function testOnARentedMachine(): Promise<void> {
+  /**
+   Which of the leg's shards this is, as it can stand in a name.
+   */
+  const shardName = wordsOf('SHARD',)
+    .replace(
+      '/',
+      '-of-',
+    );
   /**
    The name of the disk `mvm` keeps of a run. It is this leg's alone, so that two runs never share one.
    */
-  const disk = `ci-rust-tests-${wordsOf('GITHUB_RUN_ID',)}-${wordsOf('SHARD',).replace('/', '-of-',)}`;
+  const disk = `ci-rust-tests-${wordsOf('GITHUB_RUN_ID',)}-${shardName}`;
+  /**
+   Removes the disk however the leg ends: it would cost money until it expires, and no later run knows its name.
+   */
+  await using _keptDisk = {
+    [Symbol.asyncDispose]: async function removeTheDisk(): Promise<void> {
+      await runProgram({
+        file: process.execPath,
+        args: [
+          MVM,
+          '--backend',
+          'gcloud',
+          'remove-template',
+          disk,
+        ],
+        cwd: process.cwd(),
+      },);
+    },
+  };
   /**
    What the machine runs in its checkout.
    */
@@ -118,66 +163,52 @@ export async function testOnARentedMachine(): Promise<void> {
     `GITHUB_EVENT_NAME='${wordsOf('GITHUB_EVENT_NAME',)}'`,
     'node package/monorepo-task/core-exec/src/ci-rented-machine-leg.ts',
   ].join(' ',);
-  try {
-    /* oxlint-disable eslint/no-await-in-loop -- the next machine is rented only when this one is gone. */
-    for (let machine = 1; machine <= MOST_MACHINES; machine += 1) {
-      /**
-       How the leg ended on this machine.
-       */
-      const { status, } = await runProgram({
-        file: process.execPath,
-        args: [
-          MVM,
-          '--backend',
-          'gcloud',
-          'run-commit',
-          '--name',
-          disk,
-          '--vcpus',
-          '16',
-          '--memory',
-          '32',
-          '--quota-wait-seconds',
-          '120',
-          '--pull',
-          OUTPUTS_ON_THE_MACHINE,
-          command,
-        ],
-        cwd: process.cwd(),
-      },);
-      if (afterAMachine({
-        status,
-        machine,
-      },) === 'ended') {
-        /**
-         Whether the tests ran to their end.
-         */
-        const tested = await takeOverTheOutputs();
-        if (status === 0) return;
-        if (!tested)
-          say('::error::No test result came back from the rented machine, so this leg says nothing about the crates. Start the run again, or set the repository variable BRANCH_RUNS_ON_RENTED_MACHINES to false to use the other machines.',);
-        throw new StepExitError(status,);
-      }
-      say(`::notice::Rented machine ${String(machine,)} of at most ${String(MOST_MACHINES,)} was taken back before the tests ended.`,);
-    }
-    /* oxlint-enable eslint/no-await-in-loop */
-    failWith({
-      message: `::error::${String(MOST_MACHINES,)} rented machines in a row were taken back before the tests ended.`,
-      status: MACHINE_GONE_STATUS,
-    },);
-  }
-  finally {
-    // The disk would cost money until it expires, and no later run knows its name.
-    await runProgram({
+  /* oxlint-disable eslint/no-await-in-loop -- the next machine is rented only when this one is gone. */
+  for (let machine = 1; machine <= MOST_MACHINES; machine += 1) {
+    /**
+     How the leg ended on this machine.
+     */
+    const { status, } = await runProgram({
       file: process.execPath,
       args: [
         MVM,
         '--backend',
         'gcloud',
-        'remove-template',
+        'run-commit',
+        '--name',
         disk,
+        '--vcpus',
+        '16',
+        '--memory',
+        '32',
+        '--quota-wait-seconds',
+        '120',
+        '--pull',
+        OUTPUTS_ON_THE_MACHINE,
+        command,
       ],
       cwd: process.cwd(),
     },);
+    if (afterAMachine({
+      status,
+      machine,
+    },) === 'ended') {
+      /**
+       Whether the tests ran to their end.
+       */
+      const tested = await takeOverTheOutputs();
+      if (status === 0) return;
+      if (!tested)
+        say('::error::No test result came back from the rented machine, so this leg says nothing about the crates. Start the run again, or set the repository variable BRANCH_RUNS_ON_RENTED_MACHINES to false to use the other machines.',);
+      throw new StepExitError(status,);
+    }
+    say(`::notice::Rented machine ${String(machine,)} of at most ${String(MOST_MACHINES,)} was taken back before the tests ended.`,);
   }
+  /* oxlint-enable eslint/no-await-in-loop */
+  failWith({
+    message: `::error::${String(MOST_MACHINES,)} rented machines in a row were taken back before the tests ended.`,
+    status: MACHINE_GONE_STATUS,
+  },);
 }
+
+await runStep(testOnARentedMachine,);

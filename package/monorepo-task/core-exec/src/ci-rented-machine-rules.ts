@@ -102,7 +102,7 @@ export function valuesOfRunnerFile(text: string,): Readonly<Record<string, strin
     /**
      Where the name of a value on one line would have ended.
      */
-    const nameEnd = end === -1 ? line.length : end;
+    const nameEnd = (end === -1) ? line.length : end;
     if ((several > 0) && (several < nameEnd))
       throw new Error(`A step wrote a value over several lines, which a rented machine cannot hand on yet: ${line}`,);
     if (end > 0)

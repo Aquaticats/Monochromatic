@@ -1476,23 +1476,15 @@ jobs:
 # compositor: in this job, so that a program built for its tests is not built again on another runner, and after every
 # crate's tests, so that none of them waits for the compositor. A hosted runner has no graphics card, so the compositor
 # draws with Mesa's software rasterizer and the step's log says so; a window test whose session cannot start fails.
-    if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
+    if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-runs == 'true' && !(github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && vars.BRANCH_RUNS_ON_RENTED_MACHINES == 'true') }}
 # The check chooser sends the check to a Namespace machine when that saves enough time, and says so in the matrix leg
 # (ci-push-checks-where-the-rust-jobs-run.ts).
-# A run started by hand for a branch takes a small machine of GitHub while the repository variable
-# BRANCH_RUNS_ON_RENTED_MACHINES is "true"; its test step then rents the large one at Google (ci-rented-rust-tests.ts).
-    runs-on: ${{ ((matrix.namespace != true) || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && vars.BRANCH_RUNS_ON_RENTED_MACHINES == 'true')) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests-with-file-times", "namespace-features:container.privileged=true"]') }}
+    runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests-with-file-times", "namespace-features:container.privileged=true"]') }}
 # The check chooser sizes the shards from each crate's measured time (ci-push-checks-rust-tests-times.data.ts). A leg
 # stops starting crates after START_LIMIT_MINUTES and carries the rest to the next push, so its record step still runs
 # inside this limit even when the last crate hangs to its task's own timeout. The longest leg of run 51689012866 on
 # 2026-12-24, one of seven over all 55 crates, took about 31 minutes.
     timeout-minutes: 90
-    permissions:
-      actions: read
-      attestations: read
-      contents: read
-# The note with which the test step signs in to Google; Google takes it only from a push or a run started by hand.
-      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -1506,7 +1498,6 @@ jobs:
 # Neither a hosted runner nor a Namespace machine has `io.weight` for the job's account, so a container started with a
 # disk weight is refused.
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
-      RENTED: ${{ matrix.namespace == true && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && vars.BRANCH_RUNS_ON_RENTED_MACHINES == 'true' }}
     steps:
       - name: Take the stored copy of the repository
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
@@ -1528,7 +1519,6 @@ jobs:
       - name: Set up node, pnpm and the task CLI
         uses: ./.github/actions/pants-setup
       - name: Name the Git package cache this leg may reuse
-        if: ${{ env.RENTED != 'true' }}
         id: git-packages-key
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
@@ -1552,7 +1542,6 @@ jobs:
           restore-keys: |
             ${{ steps.git-packages-key.outputs.prefix }}
       - name: Say what this leg's crates need of the runner
-        if: ${{ env.RENTED != 'true' }}
         id: needs
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
@@ -1566,24 +1555,21 @@ jobs:
           path: .cache/git-apt-packages
           key: ${{ steps.git-packages-key.outputs.key }}
       - name: Install the system libraries this leg's crates need
-        if: ${{ env.RENTED != 'true' }}
 # The step bounds the whole APT download and switches the runner's mirror list when the bound is reached.
         env:
           LIBRARIES: ${{ steps.needs.outputs.libraries }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Install the pinned Rust toolchain and the components the crate tests read
-        if: ${{ env.RENTED != 'true' }}
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: rust-src clippy rustfmt rustc-dev llvm-tools
       - name: Install the repository tools this leg's tests run
-        if: ${{ env.RENTED != 'true' }}
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: ${{ steps.needs.outputs.tools }}
       - name: Restore the nested compositor build
         id: compositor-cache-restore
-        if: ${{ !cancelled() && env.RENTED != 'true' && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
 # The key hashes the compositor's own source and build, its lock file, the locked toolchain and the Cargo config the build
 # reads, so a changed part never matches an older build (doc/decision/ci-caching.md). Linked libraries are left out: a binary
 # whose libraries are missing does not start, and the window tests check that before use. The only path dependency is a
@@ -1594,13 +1580,6 @@ jobs:
         with:
           path: package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session
           key: nested-compositor-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.cargo/config.toml', 'chromapm.lock.json', 'package/nested-wayland-session/cli/BUILD', 'package/nested-wayland-session/cli/Cargo.toml', 'package/nested-wayland-session/cli/Cargo.lock', 'package/nested-wayland-session/cli/src/**') }}
-      - name: Sign in to Google, where the test step rents its machine
-        if: ${{ env.RENTED == 'true' }}
-        env:
-          GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
-          GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
-          GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
-        run: node package/monorepo-task/core-exec/src/ci-google-sign-in.ts
       - name: Test the crates this push selected
         id: rust-tests
         if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
@@ -1645,6 +1624,50 @@ jobs:
           CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  rust-tests-rented:
+    name: Rust crate tests on a rented machine (${{ matrix.shard }}/${{ matrix.shards }})
+    needs: choose-checks
+# In place of rust-tests for a run started by hand for a branch, while the repository variable
+# BRANCH_RUNS_ON_RENTED_MACHINES is "true" (doc/decision/ci-provider.md). Each leg rents a large machine at Google and waits
+# for it. This job holds the note that signs it in there, so no test runs on its own machine, and it takes no stored copy of
+# the repository.
+    if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-runs == 'true' && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && vars.BRANCH_RUNS_ON_RENTED_MACHINES == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.choose-checks.outputs.check-rust-tests-matrix) }}
+    outputs:
+# The status job asks for the outcome of each leg the plan meant for a Namespace machine.
+      rust-tests-outcome-1: ${{ matrix.namespace == true && matrix.shard == 1 && steps.rust-tests.outcome || '' }}
+      rust-tests-outcome-2: ${{ matrix.namespace == true && matrix.shard == 2 && steps.rust-tests.outcome || '' }}
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Sign in to Google for this job
+        env:
+          GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+          GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+          GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
+        run: node package/monorepo-task/core-exec/src/ci-google-sign-in.ts
+      - name: Test the crates of this leg on a rented machine
+        id: rust-tests
+        env:
+          PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
+          SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
+        run: node package/monorepo-task/core-exec/src/ci-rented-rust-tests.ts
+      - name: record rust-tests ci-push-checks-rust-tests-v3 ${{ steps.rust-tests.outputs.record-state }}
+        if: ${{ !cancelled() && steps.rust-tests.outputs.record-state != '' }}
+        run: echo The Rust tests check recorded its state at this commit
   container-tests:
     concurrency:
       group: ${{ ((needs.choose-checks.outputs.bounded == 'true') && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'container-tests', matrix.shard) }}
@@ -2934,6 +2957,7 @@ jobs:
       - browser-tests
       - rust-lint
       - rust-tests
+      - rust-tests-rented
       - container-tests
       - fuzz
       - guard-inspections
@@ -2999,8 +3023,8 @@ jobs:
           BROWSER_TESTS_OUTPUTS: ${{ toJSON(needs.browser-tests.outputs) }}
           RUST_LINT_RESULT: ${{ needs.rust-lint.result }}
           RUST_LINT_OUTPUTS: ${{ toJSON(needs.rust-lint.outputs) }}
-          RUST_TESTS_RESULT: ${{ needs.rust-tests.result }}
-          RUST_TESTS_OUTPUTS: ${{ toJSON(needs.rust-tests.outputs) }}
+          RUST_TESTS_RESULT: ${{ needs.rust-tests.result == 'skipped' && needs.rust-tests-rented.result || needs.rust-tests.result }}
+          RUST_TESTS_OUTPUTS: ${{ needs.rust-tests.result == 'skipped' && toJSON(needs.rust-tests-rented.outputs) || toJSON(needs.rust-tests.outputs) }}
           CONTAINER_TESTS_RESULT: ${{ needs.container-tests.result }}
           CONTAINER_TESTS_OUTPUTS: ${{ toJSON(needs.container-tests.outputs) }}
           FUZZ_RESULT: ${{ needs.fuzz.result }}
