@@ -3,7 +3,7 @@
 //! Why:
 //! A checkout's new worktree runs `install --frozen-lockfile` with every tool already present,
 //! and the run must not read the process table,
-//! read another folder's record twice,
+//! read no other folder's files when it has nothing to do,
 //! list one manager's tools once per row or rewrite a link that already matches.
 
 use std::fs;
