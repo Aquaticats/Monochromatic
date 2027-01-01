@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -154,8 +155,16 @@ class TabletopTextCoverageWiringTest {
         .onAllNodes(textNodes, useUnmergedTree = true)
         .fetchSemanticsNodes()
         .map { node ->
-            node.boundsInRoot to node.config.getOrNull(SemanticsProperties.Text)
-                ?.joinToString(separator = "|") { item -> item.text }.orEmpty()
+            val results = ArrayList<androidx.compose.ui.text.TextLayoutResult>()
+            val action = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            val taken = action?.invoke(results) == true
+            val first = if (taken) results.firstOrNull() else null
+            val info = first?.let { layout ->
+                val input = layout.layoutInput
+                "font=${input.style.fontSize} range=${input.style.fontFamily} density=${input.density.density}/${input.density.fontScale} layout=${layout.size.width}x${layout.size.height} text=${input.text.text}"
+            }
+            node.boundsInRoot to (node.config.getOrNull(SemanticsProperties.Text)
+                ?.joinToString(separator = "|") { item -> item.text }.orEmpty() + " [$info]")
         }
 
     /** The text boxes the band would cut right now, each with the words it carries. */
