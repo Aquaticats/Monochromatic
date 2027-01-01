@@ -88,6 +88,22 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
+// What: `enum class SlintTextOverflow` is Slint's text overflow, named apart from Compose's own `TextOverflow`.
+// Why: a text's `overflow` property holds it, and the layout info reads it to shrink an elided text to its dots
+// without the two enums colliding once the support files travel together; it stands here so the support module also
+// compiles on its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// enum SlintTextOverflow { Clip, Elide }
+// ```
+enum class SlintTextOverflow {
+    // Cut off at the edge.
+    Clip,
+    // Cut off with an ellipsis.
+    Elide,
+}
+
 // What: `FLOAT_ROUNDING_SHARE` is the share of a length that counts as an error of 32-bit arithmetic.
 // Why: a few multiplications of 32-bit numbers are off by less than a millionth of the value; this is ten times as much,
 // and still below a thousandth of a pixel for a whole paragraph.
