@@ -632,8 +632,6 @@ internal fun permissionsRoute(
         PermissionsPageState().apply {
             this.embedded.value = isEmbedded
             backSpokenName.value = PERMISSIONS_BACK_DESCRIPTION
-            // The Android detail pages keep their embedded header title 16 dp in, as the handwritten page did.
-            header.embeddedStartInset.value = DESTINATION_SIDE_INSET.value
             musicRow.value = true
             notificationsRow.value = true
             musicStatus.value = musicStatusText

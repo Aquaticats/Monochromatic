@@ -447,8 +447,6 @@ internal fun memoryRoute(
     val page: MemoryPageState = remember {
         MemoryPageState().apply {
             embedded.value = isEmbedded
-            // The Android detail pages keep their embedded header title 16 dp in, as the other pages do.
-            header.embeddedStartInset.value = DESTINATION_SIDE_INSET.value
             backSpokenName.value = TRACK_LEVEL_MEMORY_BACK_DESCRIPTION
             // The hand-written Android row kept Tab on the number at rest until a key opened it.
             tabStartsEditing.value = false
@@ -494,9 +492,6 @@ internal fun memoryRoute(
         // Copy what changed after composition, never while it runs.
         latestLimit.value = limit
         if (page.embedded.value != isEmbedded) page.embedded.value = isEmbedded
-        if (page.header.embeddedStartInset.value != DESTINATION_SIDE_INSET.value) {
-            page.header.embeddedStartInset.value = DESTINATION_SIDE_INSET.value
-        }
         if (page.backSpokenName.value != TRACK_LEVEL_MEMORY_BACK_DESCRIPTION) {
             page.backSpokenName.value = TRACK_LEVEL_MEMORY_BACK_DESCRIPTION
         }
