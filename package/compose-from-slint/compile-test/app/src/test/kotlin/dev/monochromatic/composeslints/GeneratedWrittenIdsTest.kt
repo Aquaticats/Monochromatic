@@ -70,15 +70,21 @@ class GeneratedWrittenIdsTest {
         composeTestRule.onNodeWithTag("outline", useUnmergedTree = true).assertExists()
     }
 
-    // What: `flickableAndScrollViewCarryTheirWrittenIds` draws each generated scroll surface and finds its id.
-    // Why: `flick` and `view` are the ids written on the Flickable and ScrollView elements.
+    // What: `flickableCarriesItsWrittenId` draws FlickablePane and finds its Flickable by `flick`.
+    // Why: `flick` is the id written on the Flickable element in the example.
     @Test
-    fun flickableAndScrollViewCarryTheirWrittenIds() {
+    fun flickableCarriesItsWrittenId() {
         composeTestRule.setContent {
             FlickablePane(FlickablePaneState())
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("flick", useUnmergedTree = true).assertExists()
+    }
+
+    // What: `scrollViewCarriesItsWrittenId` draws ScrollViewPane and finds its ScrollView by `view`.
+    // Why: `view` is the id written on the ScrollView element in the example.
+    @Test
+    fun scrollViewCarriesItsWrittenId() {
         composeTestRule.setContent {
             ScrollViewPane(ScrollViewPaneState())
         }
