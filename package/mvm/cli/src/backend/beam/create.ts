@@ -27,6 +27,7 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import type { NetworkMode, } from '../../network-mode.ts';
 import type { CreatedMachine, } from '../types.ts';
+import { refuseDiskSizeOnProvider, } from '../disk-size-providers.ts';
 import type { BeamTier, } from './config.ts';
 import { prepareBeamCreate, } from './create-setup.ts';
 import {
@@ -148,6 +149,7 @@ export const CREATE_TIMEOUT_MS = 300_000;
 export async function beamCreate({
   cpuTier,
   createTimeoutMs = CREATE_TIMEOUT_MS,
+  diskGiB,
   image,
   location,
   memoryGiB,
@@ -166,6 +168,7 @@ export async function beamCreate({
   readonly rental?: RentalKind;
   readonly cpuTier?: BeamTier;
   readonly createTimeoutMs?: number;
+  readonly diskGiB?: number;
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
@@ -178,6 +181,10 @@ export async function beamCreate({
   readonly template?: string;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
+  refuseDiskSizeOnProvider({
+    ...((diskGiB === undefined) ? {} : { diskGiB, }),
+    provider: 'beam',
+  },);
   /**
    Prepared facts this create runs with: allocation, floors, full name, image, metadata and price list.
    */

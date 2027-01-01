@@ -155,7 +155,10 @@ export async function prepareBeamCreate({
   },);
   /**
    Image word passed to Beam, omitting `ubuntu` and `ubuntu-plain` so Beam's own
-   pinned plain Ubuntu image runs.
+   pinned plain Ubuntu image runs. Beam's documentation lists Ubuntu 24.04 as
+   that default and no Ubuntu 26.04 image (`beam vm new --help` and
+   https://docs.beam.cloud/v2/vm/cli, read 2026-12-31), so the default stays;
+   when `beam vm new --help` names another default, pass it here.
    */
   const beamImage = ((image === undefined) || (image === 'ubuntu')
     || (image === PLAIN_UBUNTU_IMAGE_NAME))

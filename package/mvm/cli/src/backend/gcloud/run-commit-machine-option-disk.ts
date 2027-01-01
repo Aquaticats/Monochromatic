@@ -5,7 +5,6 @@
  @module
  */
 
-import { GCLOUD_RUN_COMMIT_DISK_SIZE_GB, } from './config.ts';
 import type { GcloudCreateOption, } from './create-size.ts';
 import type { GcloudLog, } from './machine-presence.ts';
 import {
@@ -90,7 +89,7 @@ export async function prepareGcloudRunCommitDisk({
   /**
    Boot disk size this candidate disk asks for.
    */
-  const sizeGb = (storedImage === undefined) ? GCLOUD_RUN_COMMIT_DISK_SIZE_GB : setup.candidateDiskSizeGb;
+  const sizeGb = (storedImage === undefined) ? setup.plainDiskSizeGb : setup.candidateDiskSizeGb;
   /**
    Remembers that a refused stored image fell back to the plain family, so a
    later option makes its disk from the plain family too.
@@ -107,6 +106,7 @@ export async function prepareGcloudRunCommitDisk({
      */
     const first = await createCandidateDisk({
       attempt: option.attempt,
+      fallbackSizeGb: setup.plainDiskSizeGb,
       ...((storedImage === undefined) ? {} : { image: storedImage, }),
       labels: runCommitDiskLabels({
         hostMark: setup.hostMark,
@@ -135,6 +135,7 @@ export async function prepareGcloudRunCommitDisk({
       return first;
     return await createCandidateDisk({
       attempt: option.attempt,
+      fallbackSizeGb: setup.plainDiskSizeGb,
       ...(((state.fellBackFromStoredImage === true) || (storedImage === undefined)) ? {} : { image: storedImage, }),
       labels: runCommitDiskLabels({
         hostMark: setup.hostMark,
@@ -143,7 +144,7 @@ export async function prepareGcloudRunCommitDisk({
       onStoredImageRefused,
       project: setup.project,
       rl,
-      sizeGb: (state.fellBackFromStoredImage === true) ? GCLOUD_RUN_COMMIT_DISK_SIZE_GB : sizeGb,
+      sizeGb: (state.fellBackFromStoredImage === true) ? setup.plainDiskSizeGb : sizeGb,
       templateDiskName: setup.templateDiskName,
     },);
   })();

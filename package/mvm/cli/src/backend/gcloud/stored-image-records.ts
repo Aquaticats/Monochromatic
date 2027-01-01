@@ -22,6 +22,7 @@ import {
 } from './cachyos-image-labels.ts';
 import {
   MVM_IMAGE_LABEL_KEY,
+  STORED_IMAGE_BASE_LABEL,
   STORED_IMAGE_DIGEST_LABEL,
   STORED_IMAGE_MADE_AT_LABEL,
 } from './stored-image-labels.ts';
@@ -141,8 +142,13 @@ export function storedImageOfRecord({
    */
   const ready = ((typeof status) !== 'string')
     || (status.toUpperCase() === READY_IMAGE_STATUS);
+  /**
+   Base image family the image was baked from, empty text when its label is absent.
+   */
+  const base = labels[STORED_IMAGE_BASE_LABEL] ?? '';
   return {
     ...((typeof value.architecture) === 'string' ? { architecture: value.architecture, } : {}),
+    ...((base === '') ? {} : { base, }),
     digest: labels[STORED_IMAGE_DIGEST_LABEL] ?? '',
     ...((diskSizeGb === NO_NUMBER) ? {} : { diskSizeGb, }),
     madeAtMs: ready

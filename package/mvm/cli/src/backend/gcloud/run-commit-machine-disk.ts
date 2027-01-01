@@ -70,6 +70,7 @@ export type GcloudCandidateDiskAnswer = 'made'
  */
 export async function createCandidateDisk({
   attempt,
+  fallbackSizeGb,
   image,
   labels,
   onStoredImageRefused,
@@ -79,6 +80,7 @@ export async function createCandidateDisk({
   templateDiskName,
 }: {
   readonly attempt: GcloudCreateOption['attempt'];
+  readonly fallbackSizeGb?: number;
   readonly image?: {
     readonly name: string;
     readonly project: string;
@@ -132,7 +134,7 @@ export async function createCandidateDisk({
    */
   const first = await ask({
     ...((image === undefined) ? {} : { diskImage: image, }),
-    ...((sizeGb === undefined) ? {} : { diskSizeGb: sizeGb, }),
+    diskSizeGb: sizeGb ?? GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
   },);
   if ((!first.timedOut) && (first.status === 0))
     return 'made';
@@ -155,7 +157,13 @@ export async function createCandidateDisk({
     },);
     rl?.info(`the stored dev-tools image ${image.name} was refused (${reason}); creating the boot disk from the plain Ubuntu family instead`,);
     onStoredImageRefused?.();
-    return await ask({},);
+    /**
+     Plain disk size to fall back to, or the default when neither named one.
+     */
+    const plainSize = fallbackSizeGb ?? sizeGb;
+    return await ask({
+      diskSizeGb: plainSize ?? GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
+    },);
   })();
   if ((!answer.timedOut) && (answer.status === 0))
     return 'made';

@@ -56,6 +56,7 @@ import { createUtmRunCommitPort, } from './run-commit-port.ts';
 export async function utmRunCommit({
   asNormalUser,
   commit,
+  diskGiB,
   host,
   memoryGiB,
   name,
@@ -68,6 +69,7 @@ export async function utmRunCommit({
 }: {
   readonly asNormalUser?: boolean;
   readonly commit?: string;
+  readonly diskGiB?: number;
   readonly host?: string;
   readonly memoryGiB?: number;
   readonly name?: string;
@@ -89,6 +91,7 @@ export async function utmRunCommit({
     args: {
       ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
+      ...(diskGiB === undefined ? {} : { diskGiB, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),
@@ -101,6 +104,7 @@ export async function utmRunCommit({
     attemptsFor: function utmAttempts() {
       return [{
         create: {
+          ...(diskGiB === undefined ? {} : { diskGiB, }),
           ...(memoryGiB === undefined ? {} : { memoryGiB, }),
           ...(vcpus === undefined ? {} : { vcpus, }),
         },

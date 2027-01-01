@@ -277,10 +277,10 @@ const out = args[args.indexOf('-o') + 1]
 const url = args[args.length - 1]
 fs.mkdirSync(path.dirname(out), { recursive: true })
 if (url.endsWith('SHA256SUMS')) {
-  const image = path.join(path.dirname(out), 'noble-server-cloudimg-arm64.img')
+  const image = path.join(path.dirname(out), 'resolute-server-cloudimg-arm64.img')
   const bytes = fs.existsSync(image) ? fs.readFileSync(image) : Buffer.from('fake-image')
   const hash = crypto.createHash('sha256').update(bytes).digest('hex')
-  fs.writeFileSync(out, hash + '  noble-server-cloudimg-arm64.img\\n')
+  fs.writeFileSync(out, hash + '  resolute-server-cloudimg-arm64.img\\n')
 } else {
   fs.writeFileSync(out, 'fake-image')
 }

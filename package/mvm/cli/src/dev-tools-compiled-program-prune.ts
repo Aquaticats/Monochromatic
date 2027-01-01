@@ -59,7 +59,7 @@ export const COMPILED_PROGRAM_OLDER_KEEP_MS: number = MS_PER_DAY;
 
  @example
  ```ts
- await pruneOlderKeysOf({ base: 'ubuntu-24.04', name: 'git', newestKey, root });
+ await pruneOlderKeysOf({ base: 'ubuntu-26.04', name: 'git', newestKey, root });
  ```
  */
 export async function pruneOlderKeysOf({

@@ -41,7 +41,7 @@ import type { PodmanCachyosImageOptions, } from './dev-tools-image.ts';
 
  @example
  ```ts
- const image = await podmanImageNamed({ image: 'ubuntu-plain', }); // docker.io/library/ubuntu:24.04
+ const image = await podmanImageNamed({ image: 'ubuntu-plain', }); // docker.io/library/ubuntu:26.04
  ```
  */
 export async function podmanImageNamed({
