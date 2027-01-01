@@ -19,7 +19,7 @@ export {
   MAX_AUTOFIX_PASSES,
   normalizeForConvergence,
   type OxlintRunResult,
-} from './oxlint-fix-until-stable.ts';
+} from './oxlint-fix-until-stable-loop.ts';
 export {
   ensurePlaywrightImage,
   PLAYWRIGHT_IMAGE_PLATFORM,

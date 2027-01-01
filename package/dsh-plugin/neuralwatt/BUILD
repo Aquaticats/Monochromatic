@@ -1650,7 +1650,6 @@ adhoc_tool(
         "//:gitignore",
         "//package/agent-harness-shared/neuralwatt-listing:generate.listing-recording",
     ],
-    runnable_dependencies=["//:oxlint"],
     workdir=".",
     environment="workspace",
     cache_scope="session",

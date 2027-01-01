@@ -1492,7 +1492,6 @@ adhoc_tool(
         "//:gitignore",
         "//package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate",
     ],
-    runnable_dependencies=["//:oxlint"],
     workdir=".",
     environment="workspace",
     cache_scope="session",

@@ -991,7 +991,8 @@ Program that loops `oxlint --fix` until the tree reaches a fixpoint and forwards
 diagnostics and exit status.
 The Pants `format.oxlint` and `lint.oxlint.fix` targets run it;
 every lint task starts `//:oxlint` directly.
-It needs no module of this package.
+Its loop lives in `src/oxlint-fix-until-stable-loop.ts`,
+the only other module of this package it needs.
 
 ```sh
 # Auto-fix with the shared config (what the Pants format.oxlint target runs)

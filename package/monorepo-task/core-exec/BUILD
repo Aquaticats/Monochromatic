@@ -896,9 +896,8 @@ adhoc_tool(
 # Workspace: builds the shared Oxlint config into the checkout
 run_shell_command(
     name="lint.oxlint",
-    command="exec oxlint \"$@\"",
+    command="exec node ../../../node_modules/oxlint/bin/oxlint \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
-    runnable_dependencies=["//:oxlint"],
     workdir=".",
 )
 
@@ -977,7 +976,6 @@ run_shell_command(
     name="format.oxlint",
     command="exec node src/oxlint-fix-until-stable.ts \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
-    runnable_dependencies=["//:node", "//:oxlint"],
     workdir=".",
 )
 
@@ -1002,7 +1000,6 @@ adhoc_tool(
         "SLINT_EMIT_DEBUG_INFO",
         "SLINT_ENABLE_EXPERIMENTAL_FEATURES",
     ],
-    runnable_dependencies=["//:oxlint"],
     workdir=".",
     outputs_match_mode="allow_empty",
     cache_scope="session",

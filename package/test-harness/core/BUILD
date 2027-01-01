@@ -1504,7 +1504,6 @@ run_shell_command(
     name="format.oxlint",
     command="exec node ../../monorepo-task/core-exec/src/oxlint-fix-until-stable.ts \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
-    runnable_dependencies=["//:node", "//:oxlint"],
     workdir=".",
 )
 
@@ -1520,7 +1519,6 @@ adhoc_tool(
     log_output=True,
     timeout=900,
     extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    runnable_dependencies=["//:oxlint"],
     workdir=".",
     outputs_match_mode="allow_empty",
     cache_scope="session",

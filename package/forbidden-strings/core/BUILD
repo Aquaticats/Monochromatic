@@ -2532,9 +2532,8 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="lint.scripts.oxlint",
-    command="if [ \"$#\" -eq 0 ]; then echo 'lint:scripts:oxlint requires at least one file' >&2; exit 1; fi; exec oxlint \"$@\"",
+    command="if [ \"$#\" -eq 0 ]; then echo 'lint:scripts:oxlint requires at least one file' >&2; exit 1; fi; exec node ../../../node_modules/oxlint/bin/oxlint \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
-    runnable_dependencies=["//:oxlint"],
     workdir=".",
 )
 
@@ -2544,7 +2543,6 @@ run_shell_command(
     name="format.scripts.oxlint",
     command="if [ \"$#\" -eq 0 ]; then echo 'format:scripts:oxlint requires at least one file' >&2; exit 1; fi; exec node ../../monorepo-task/core-exec/src/oxlint-fix-until-stable.ts \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
-    runnable_dependencies=["//:node", "//:oxlint"],
     workdir=".",
 )
 

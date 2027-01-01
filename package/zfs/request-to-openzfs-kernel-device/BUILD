@@ -694,9 +694,8 @@ adhoc_tool(
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
 run_shell_command(
     name="oxlint.paths",
-    command="if [ \"$#\" -eq 0 ]; then echo 'oxlint:paths requires at least one file' >&2; exit 1; fi; exec oxlint \"$@\"",
+    command="if [ \"$#\" -eq 0 ]; then echo 'oxlint:paths requires at least one file' >&2; exit 1; fi; exec node ../../../node_modules/oxlint/bin/oxlint \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
-    runnable_dependencies=["//:oxlint"],
     workdir=".",
 )
 
