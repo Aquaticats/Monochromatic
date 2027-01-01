@@ -113,7 +113,10 @@ The supported subset of this piece:
 - properties:
   place,
   size,
-  visibility,
+  visibility
+  (a hidden layout or element draws nothing and takes no presses,
+  focus or screen-reader place,
+  while a hidden cell inside a layout keeps its place and spacing as Slint does),
   opacity,
   fills,
   borders,
@@ -477,6 +480,8 @@ and `vertical-scrollbar-policy` and `horizontal-scrollbar-policy` set the scroll
 
 `SlintListViewElement` and `ListViewElementState` live in `support/ListViewElement.kt`,
 copied with the other support files.
+The list and a `Flickable` record the width and height Compose assigns them,
+so a row or binding that reads the element's width measures at the layout's size.
 `ListViewElementState` answers its pure layout info with least 50 px on both axes,
 preferred zero and stretch one,
 as Slint's ScrollView style does,

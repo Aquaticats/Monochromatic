@@ -310,6 +310,10 @@ fun SlintHorizontalLayout(
     modifier: Modifier = Modifier,
     content: @Composable SlintBoxScope.() -> Unit,
 ) {
+    // A hidden layout draws nothing and takes no presses, focus or screen-reader place.
+    if (!state.visible.value) {
+        return
+    }
     SlintHorizontalLayout(
         paddingLeft = state.paddingLeftValue(),
         paddingRight = state.paddingRightValue(),
@@ -337,6 +341,10 @@ fun SlintVerticalLayout(
     modifier: Modifier = Modifier,
     content: @Composable SlintBoxScope.() -> Unit,
 ) {
+    // A hidden layout draws nothing and takes no presses, focus or screen-reader place.
+    if (!state.visible.value) {
+        return
+    }
     SlintVerticalLayout(
         paddingLeft = state.paddingLeftValue(),
         paddingRight = state.paddingRightValue(),
@@ -372,6 +380,10 @@ fun SlintFlexboxLayout(
     modifier: Modifier = Modifier,
     content: @Composable SlintBoxScope.() -> Unit,
 ) {
+    // A hidden layout draws nothing and takes no presses, focus or screen-reader place.
+    if (!state.visible.value) {
+        return
+    }
     SlintFlexboxLayout(
         direction = state.flexDirection.value,
         wrap = state.flexWrap.value,

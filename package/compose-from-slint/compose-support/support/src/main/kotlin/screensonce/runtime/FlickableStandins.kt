@@ -16,6 +16,14 @@ package screensonce.runtime
 // ```ts
 // // Kotlin property delegation
 // ```
+// What: `androidx.compose.runtime.Composable` marks a function that Compose can call during composition.
+// Why: the assigned-size modifier is a composable because it reads the current density from composition.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Composable } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 // What: `mutableStateOf` creates Compose state.
 // Why: a changed property notifies its readers.
@@ -41,6 +49,22 @@ import androidx.compose.runtime.setValue
 // import { Modifier, contentDescription, role, semantics } from '@compose/ui';
 // ```
 import androidx.compose.ui.Modifier
+// What: `androidx.compose.ui.layout.onSizeChanged` reports the pixel size Compose assigned to a node.
+// Why: the element records its logical width and height from that report for layout bindings.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onSizeChanged } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.onSizeChanged
+// What: `androidx.compose.ui.platform.LocalDensity` gives the device pixels per logical pixel.
+// Why: Compose reports sizes in pixels while Slint bindings expect logical pixels.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalDensity } from '@compose/ui';
+// ```
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -126,6 +150,30 @@ open class ItemState {
     val accessibleValue = Prop<String?>(null)
     // Whether a checkable element is checked.
     val accessibleChecked = Prop<Boolean?>(null)
+    // Width Compose assigned in logical pixels.
+    var assignedWidth: Float by mutableStateOf(0f)
+    // Height Compose assigned in logical pixels.
+    var assignedHeight: Float by mutableStateOf(0f)
+}
+
+// What: `fun Modifier.slintAssignedSize(state)` records the width and height Compose assigned to an element.
+// Why: a Flickable or list binding that reads its own width (`body.width`) needs the layout-assigned size,
+// which without this stays zero and makes wrapped text measure too tall and rows collapse.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function slintAssignedSize(state: ItemState): Modifier {
+//   const density = LocalDensity.current;
+//   return onSizeChanged((size) => { state.assignedWidth = size.width / density.density; state.assignedHeight = size.height / density.density; });
+// }
+// ```
+@Composable
+fun Modifier.slintAssignedSize(state: ItemState): Modifier {
+    val density = LocalDensity.current
+    return this.onSizeChanged { size ->
+        state.assignedWidth = size.width / density.density
+        state.assignedHeight = size.height / density.density
+    }
 }
 
 // What: `fun Modifier.slintSemantics(state)` attaches authored role and label semantics.
