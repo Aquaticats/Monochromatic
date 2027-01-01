@@ -116,6 +116,9 @@ row-templates = { path = "../row-templates", version = "=0.1.0" }
 # A path dependency like row-templates because it is an unpublished in-repo crate
 # with its own empty [workspace] table.
 folder-rail = { path = "../folder-rail", version = "=0.1.0" }
+# The third-party license notice splitter (package/music-player/license-notice-blocks), shared with Android.
+# A path dependency like folder-rail because it is an unpublished in-repo crate with its own empty [workspace] table.
+license-notice-blocks = { path = "../license-notice-blocks", version = "=0.1.0" }
 # Shared Search core: the in-memory index, matcher, ranking, results and the shared
 # folder, collation and title helpers (package/music-player/search-core). A path dependency
 # like truepeak-core because it is an unpublished in-repo crate with its own empty

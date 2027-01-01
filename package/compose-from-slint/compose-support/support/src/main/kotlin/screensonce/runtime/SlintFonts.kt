@@ -1,0 +1,310 @@
+// What: resolves one Slint font request (a family name and OpenType axis values) to a Compose family.
+// Why: a generated screen knows no app font file, so the host answers the family by name and axes and the
+// support keeps that family while its values stay the same.
+package screensonce.runtime
+
+// What: `androidx.compose.runtime.Composable` marks the helpers that read composition locals.
+// Why: the host answer and the current default family are composition values.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Component } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.Composable
+// What: `androidx.compose.runtime.CompositionLocalProvider` supplies the default family and the family cache.
+// Why: a window's default family reaches every text below it without a parameter on every composable.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CompositionLocalProvider } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
+// What: `androidx.compose.runtime.remember` keeps the host cache across recompositions.
+// Why: the same request must produce the same family object until its values change.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { remember } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.remember
+// What: `androidx.compose.runtime.staticCompositionLocalOf` declares a composition local whose provider rarely changes.
+// Why: the host answer and font defaults live for the whole screen.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { staticCompositionLocalOf } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.staticCompositionLocalOf
+// What: `androidx.compose.ui.text.font.FontFamily` is Compose's font family with optional variation settings.
+// Why: the host returns a family built from the app's bundled font file and the requested axes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { FontFamily } from '@compose/ui/text';
+// ```
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
+
+// What: `data class SlintFontAxis` is one OpenType axis tag and its numeric value.
+// Why: the generated screen passes CSS variation settings and the host needs the axis values separately.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type SlintFontAxis = { tag: string; value: number };
+// ```
+data class SlintFontAxis(
+    // The four-character OpenType axis tag, such as `opsz` or `GRAD`.
+    val tag: String,
+    // The requested value of that axis.
+    val value: Float,
+)
+
+// What: `data class SlintFontRequest` is one family request: the family name and its axis values.
+// Why: both the family cache and the host answer are keyed by exactly these values.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type SlintFontRequest = { family: string; axes: SlintFontAxis[] };
+// ```
+data class SlintFontRequest(
+    // The written family name, such as `Roboto Flex`.
+    val family: String,
+    // The axis values parsed from the text's `font-variations` settings.
+    val axes: List<SlintFontAxis>,
+)
+
+// What: `fun interface SlintFontHost` answers one family request with a Compose family.
+// Why: the app brings its font file and builds the family, while the generated screen only names the family
+// and its axes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// interface SlintFontHost { familyFor(request: SlintFontRequest): FontFamily; }
+// ```
+fun interface SlintFontHost {
+    // What: `fun familyFor(request)` builds the family for the requested name and axes.
+    // Why: the host owns the font file and does not let the generated screen know its resource names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // familyFor(request: SlintFontRequest): FontFamily;
+    // ```
+    fun familyFor(request: SlintFontRequest): FontFamily
+}
+
+// What: `val LocalSlintFontHost` holds the host's font answer for the composition.
+// Why: a composition with no host still draws, using whatever family its text style inherits.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintFontHost = createContext<SlintFontHost | null>(null);
+// ```
+val LocalSlintFontHost = staticCompositionLocalOf<SlintFontHost?> { null }
+
+// What: `val LocalSlintDefaultFontFamily` holds the window's default family for texts below it.
+// Why: Slint's `default-font-family` on the window reaches every text that names no family of its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintDefaultFontFamily = createContext('');
+// ```
+val LocalSlintDefaultFontFamily = staticCompositionLocalOf { "" }
+
+// What: `val LocalSlintDefaultFontVariations` holds the window's default variation settings.
+// Why: a text with an empty `font-variations` list falls back to the enclosing window's default settings.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintDefaultFontVariations = createContext<string[]>([]);
+// ```
+val LocalSlintDefaultFontVariations = staticCompositionLocalOf<List<String>> { emptyList() }
+
+// What: `class SlintFontFamilyCache` keeps one family per request while its name and axes stay equal.
+// Why: recomposition and a scroll must reuse the family instead of building a new one for the same values.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// class SlintFontFamilyCache {
+//   private families = new Map<string, FontFamily>();
+//   familyFor(request) { const key = JSON.stringify(request); ... }
+// }
+// ```
+class SlintFontFamilyCache(
+    // The host whose answer each distinct request asks for once.
+    private val host: SlintFontHost,
+) {
+    // Families made so far, keyed by the exact family name and resolved axis values.
+    private val families = HashMap<SlintFontRequest, FontFamily>()
+
+    // What: `fun familyFor(request)` returns the cached family or asks the host once.
+    // Why: a repeated request must not rebuild the variable font family.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // familyFor(request) { return this.families.get(request) ?? this.families.set(request, this.host.familyFor(request)).get(request); }
+    // ```
+    fun familyFor(request: SlintFontRequest): FontFamily =
+        families.getOrPut(request) { host.familyFor(request) }
+}
+
+// What: `val LocalSlintFontFamilyCache` shares one cache across the screen's composables.
+// Why: several texts asking for the same family and axes must not each build their own copy.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintFontFamilyCache = createContext<SlintFontFamilyCache | null>(null);
+// ```
+val LocalSlintFontFamilyCache = staticCompositionLocalOf<SlintFontFamilyCache?> { null }
+
+// What: `fun parseSlintFontVariations(settings)` turns CSS-style variation strings into axis values.
+// Why: Slint writes `["'opsz' 16", "'GRAD' 150"]`, while the host wants each axis tag and number.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function parseSlintFontVariations(settings: string[]): SlintFontAxis[] { ... }
+// ```
+fun parseSlintFontVariations(settings: List<String>): List<SlintFontAxis> {
+    // One axis per well-formed setting.
+    val axes = ArrayList<SlintFontAxis>()
+    // Walk every written setting string.
+    for (setting in settings) {
+        // Position of the next token inside this setting string.
+        var index = 0
+        while (index < setting.length) {
+            // Skip spaces and commas between settings.
+            while (index < setting.length && (setting[index].isWhitespace() || setting[index] == ',')) {
+                index += 1
+            }
+            if (index >= setting.length) break
+            // Whether the axis tag is wrapped in single or double quotes.
+            val quote = setting[index]
+            val quoted = quote == '\'' || quote == '"'
+            if (quoted) index += 1
+            // Start of the four-character axis tag.
+            val tagStart = index
+            // Read the tag up to its closing quote or the next delimiter.
+            while (
+                index < setting.length &&
+                !setting[index].isWhitespace() &&
+                setting[index] != ',' &&
+                (!quoted || setting[index] != quote)
+            ) {
+                index += 1
+            }
+            val tag = setting.substring(tagStart, index)
+            if (quoted && index < setting.length && setting[index] == quote) index += 1
+            // Skip spaces between the tag and its value.
+            while (index < setting.length && setting[index].isWhitespace()) index += 1
+            // Start of the numeric value.
+            val valueStart = index
+            // Read the optional sign, digits, decimal point and exponent.
+            while (
+                index < setting.length &&
+                (setting[index].isDigit() || setting[index] in "+-.eE")
+            ) {
+                index += 1
+            }
+            val value = setting.substring(valueStart, index).toFloatOrNull()
+            if (tag.length == 4 && value != null) {
+                axes.add(SlintFontAxis(tag, value))
+            }
+            // Stop on an unreadable setting instead of looping on the same character.
+            if (index == tagStart && valueStart == index) break
+        }
+    }
+    return axes
+}
+
+// What: `@Composable fun ProvideSlintFontDefaults(family, variations, content)` publishes a window's font defaults.
+// Why: a text below the window resolves its empty family or variation list against these values.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const ProvideSlintFontDefaults = ({ family, variations, children }) => (
+//   <Provider family={family} variations={variations}>{children}</Provider>
+// );
+// ```
+@Composable
+fun ProvideSlintFontDefaults(
+    // The canvas's default family name; empty keeps the inherited default.
+    family: String,
+    // The canvas's default variation settings; empty keeps the inherited defaults.
+    variations: List<String>,
+    // The elements below the window that read the defaults.
+    content: @Composable () -> Unit,
+) {
+    // The default family above this window, kept when this window names none.
+    val inheritedFamily = LocalSlintDefaultFontFamily.current
+    // The default variations above this window, kept when this window names none.
+    val inheritedVariations = LocalSlintDefaultFontVariations.current
+    // The effective family for this subtree.
+    val effectiveFamily = if (family.isEmpty()) inheritedFamily else family
+    // The effective variation settings for this subtree.
+    val effectiveVariations = if (variations.isEmpty()) inheritedVariations else variations
+    // Share one family cache for this subtree while reusing any cache from above.
+    val inheritedCache = LocalSlintFontFamilyCache.current
+    // The host answer in force.
+    val host = LocalSlintFontHost.current
+    // A cache of our own when no parent published one.
+    val ownCache = remember(host) { host?.let { SlintFontFamilyCache(it) } }
+    // The cache every text below this window shares.
+    val cache = inheritedCache ?: ownCache
+    CompositionLocalProvider(
+        LocalSlintDefaultFontFamily provides effectiveFamily,
+        LocalSlintDefaultFontVariations provides effectiveVariations,
+        LocalSlintFontFamilyCache provides cache,
+    ) {
+        content()
+    }
+}
+
+// What: `@Composable fun rememberSlintFontFamily(familyName, variations)` resolves one text's family.
+// Why: every drawn and measured text asks the host once for its effective family and axes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// @Composable function rememberSlintFontFamily(familyName: string, variations: string[]): FontFamily | null { ... }
+// ```
+@Composable
+fun rememberSlintFontFamily(
+    // The text's own `font-family`, or empty to use the window default.
+    familyName: String,
+    // The text's own `font-variations`, or empty to use the window default.
+    variations: List<String>,
+): FontFamily? {
+    // The host that answers the family request, or null when no app supplied one.
+    val host = LocalSlintFontHost.current
+    if (host == null) return null
+    // The default family published by the enclosing window.
+    val defaultFamily = LocalSlintDefaultFontFamily.current
+    // The default variations published by the enclosing window.
+    val defaultVariations = LocalSlintDefaultFontVariations.current
+    // The effective family name of this text.
+    val effectiveFamily = if (familyName.isEmpty()) defaultFamily else familyName
+    // The effective variation settings of this text.
+    val effectiveVariations = if (variations.isEmpty()) defaultVariations else variations
+    // No request means the text keeps the style family it inherited.
+    if (effectiveFamily.isEmpty() && effectiveVariations.isEmpty()) return null
+    // The device density turns an optical size in text pixels into its drawn logical size.
+    val density = LocalDensity.current
+    // What: `resolvedAxes` scales an `opsz` axis the way the drawn text size grows with the device text scale.
+    // Why: Slint's source derives the optical size from the font size, which follows the non-linear text table.
+    val resolvedAxes = parseSlintFontVariations(effectiveVariations).map { axis ->
+        if (axis.tag.equals("opsz", ignoreCase = true)) {
+            SlintFontAxis(axis.tag, with(density) { axis.value.sp.toDp().value })
+        } else {
+            axis
+        }
+    }
+    // The request whose name and resolved axes identify the family.
+    val request = SlintFontRequest(effectiveFamily, resolvedAxes)
+    // The cache shared by the screen, or one remembered here when used outside a window.
+    val inheritedCache = LocalSlintFontFamilyCache.current
+    // A cache of our own for a standalone caller.
+    val ownCache = remember(host) { SlintFontFamilyCache(host) }
+    // The cache asked for this family.
+    val cache = inheritedCache ?: ownCache
+    // Keep the made family while the request values stay the same.
+    return remember(cache, request) { cache.familyFor(request) }
+}

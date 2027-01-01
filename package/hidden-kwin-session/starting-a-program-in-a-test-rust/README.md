@@ -62,7 +62,9 @@ With fcitx up,
 and `mode=1` by default.
 
 `HiddenKwin::type_text` and `HiddenKwin::press_keysym` send keys through
-`org_kde_kwin_fake_input` version 6 (`kwin_fake_input.rs`):
+`org_kde_kwin_fake_input` version 6 (`kwin_fake_input.rs`),
+`HiddenKwin::press_keysym_chord` holds modifier keysyms while tapping one key,
+and `HiddenKwin::click` moves the pointer to an absolute logical position and clicks `PointerButton::Left` or `Right`:
 KWin 6.8.4's fake input backend accepts `authenticate` from any unsandboxed client on the session display
 with no permission dialog,
 and the keys pass KWin's input method keyboard grab.
@@ -115,8 +117,10 @@ as the program that opens a link does.
 - `files_and_programs_opened`:
   the files opened and programs run,
   from a record of `strace --daemonize`.
-- `type_text` and `press_keysym`:
-  keys sent into the session through KWin's fake input protocol.
+- `type_text`,
+  `press_keysym`,
+  `press_keysym_chord` and `click`:
+  keys and pointer clicks sent into the session through KWin's fake input protocol.
 
 KWin answers a frame callback after it drew the frame into its output,
 before the screen's next refresh
@@ -159,7 +163,7 @@ pants --no-pantsd export-codegen //package/hidden-kwin-session/starting-a-progra
 ```
 
 The rest of the crate is covered by the test of a link's time of `package/browser-selector/desktop-app`
-and the new-window size test of `package/music-player/desktop-app`.
+and the new-window size and song-menu keyboard tests of `package/music-player/desktop-app`.
 
 ## Licence
 

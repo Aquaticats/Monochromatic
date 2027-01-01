@@ -1,0 +1,566 @@
+{
+  "focus_row.slint": {
+    "fixture": "focus_row.slint",
+    "component": "FocusRow",
+    "width": 260,
+    "height": 148,
+    "elements": {
+      "alpha": {
+        "x": 8,
+        "y": 8,
+        "width": 72,
+        "height": 48
+      },
+      "beta": {
+        "x": 88,
+        "y": 8,
+        "width": 72,
+        "height": 48
+      },
+      "gamma": {
+        "x": 168,
+        "y": 8,
+        "width": 72,
+        "height": 48
+      },
+      "panel": {
+        "x": 168,
+        "y": 72,
+        "width": 72,
+        "height": 48
+      },
+      "clear-hit": {
+        "x": 8,
+        "y": 72,
+        "width": 72,
+        "height": 32
+      },
+      "beta-hit": {
+        "x": 88,
+        "y": 72,
+        "width": 72,
+        "height": 32
+      },
+      "gamma-hit": {
+        "x": 168,
+        "y": 72,
+        "width": 72,
+        "height": 32
+      },
+      "panel-hit": {
+        "x": 8,
+        "y": 112,
+        "width": 72,
+        "height": 28
+      }
+    },
+    "snapshots": {
+      "initial": {
+        "accepted": 0,
+        "changes": 1,
+        "chosen-count": 0,
+        "last-reason": "window",
+        "log": "G(alpha:programmatic);G(alpha:window);",
+        "owner": "alpha"
+      },
+      "after_clear_click": {
+        "accepted": 0,
+        "changes": 2,
+        "chosen-count": 0,
+        "last-reason": "window",
+        "log": "G(alpha:programmatic);G(alpha:window);L(alpha:programmatic);",
+        "owner": ""
+      },
+      "after_beta_click": {
+        "accepted": 0,
+        "changes": 3,
+        "chosen-count": 0,
+        "last-reason": "programmatic",
+        "log": "G(alpha:programmatic);G(alpha:window);L(alpha:programmatic);G(beta:programmatic);",
+        "owner": "beta"
+      },
+      "after_tab": {
+        "accepted": 0,
+        "changes": 5,
+        "chosen-count": 0,
+        "last-reason": "tab",
+        "log": "G(alpha:programmatic);G(alpha:window);L(alpha:programmatic);G(beta:programmatic);L(beta:tab);G(gamma:tab);",
+        "owner": "gamma"
+      },
+      "after_backtab": {
+        "accepted": 0,
+        "changes": 7,
+        "chosen-count": 0,
+        "last-reason": "tab",
+        "log": "G(alpha:programmatic);G(alpha:window);L(alpha:programmatic);G(beta:programmatic);L(beta:tab);G(gamma:tab);L(gamma:tab);G(beta:tab);",
+        "owner": "beta"
+      },
+      "after_gamma_click": {
+        "accepted": 0,
+        "changes": 9,
+        "chosen-count": 0,
+        "last-reason": "programmatic",
+        "log": "G(alpha:programmatic);G(alpha:window);L(alpha:programmatic);G(beta:programmatic);L(beta:tab);G(gamma:tab);L(gamma:tab);G(beta:tab);L(beta:programmatic);G(gamma:programmatic);",
+        "owner": "gamma"
+      },
+      "after_panel_click": {
+        "accepted": 0,
+        "changes": 11,
+        "chosen-count": 0,
+        "last-reason": "programmatic",
+        "log": "G(alpha:programmatic);G(alpha:window);L(alpha:programmatic);G(beta:programmatic);L(beta:tab);G(gamma:tab);L(gamma:tab);G(beta:tab);L(beta:programmatic);G(gamma:programmatic);L(gamma:programmatic);G(panel:programmatic);",
+        "owner": "panel"
+      },
+      "after_return": {
+        "accepted": 0,
+        "changes": 11,
+        "chosen-count": 1,
+        "last-reason": "programmatic",
+        "log": "G(alpha:programmatic);G(alpha:window);L(alpha:programmatic);G(beta:programmatic);L(beta:tab);G(gamma:tab);L(gamma:tab);G(beta:tab);L(beta:programmatic);G(gamma:programmatic);L(gamma:programmatic);G(panel:programmatic);",
+        "owner": "panel"
+      }
+    }
+  },
+  "focus_list.slint": {
+    "fixture": "focus_list.slint",
+    "component": "FocusList",
+    "width": 240,
+    "height": 180,
+    "elements": {
+      "list-stop": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "height": 180
+      },
+      "row-label": {
+        "x": 16,
+        "y": 12,
+        "width": 95,
+        "height": 20
+      },
+      "row-scope": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "height": 48
+      }
+    },
+    "snapshots": {
+      "initial": {
+        "accepted": 0,
+        "focus-changes": 1,
+        "log": "G;G;",
+        "opened": false,
+        "ring": 0
+      },
+      "after_down": {
+        "accepted": 1,
+        "focus-changes": 1,
+        "log": "G;G;",
+        "opened": false,
+        "ring": 1
+      },
+      "after_down_again": {
+        "accepted": 2,
+        "focus-changes": 1,
+        "log": "G;G;",
+        "opened": false,
+        "ring": 2
+      },
+      "after_up": {
+        "accepted": 3,
+        "focus-changes": 1,
+        "log": "G;G;",
+        "opened": false,
+        "ring": 1
+      },
+      "after_enter": {
+        "accepted": 4,
+        "focus-changes": 1,
+        "log": "G;G;open:Birch Lantern;",
+        "opened": true,
+        "ring": 1
+      }
+    }
+  },
+  "root_key_scope.slint": {
+    "fixture": "root_key_scope.slint",
+    "component": "RootKeyScope",
+    "width": 280,
+    "height": 120,
+    "elements": {
+      "root-scope": {
+        "x": 0,
+        "y": 0,
+        "width": 280,
+        "height": 120
+      },
+      "open-hit": {
+        "x": 160,
+        "y": 20,
+        "width": 48,
+        "height": 48
+      },
+      "release-hit": {
+        "x": 160,
+        "y": 72,
+        "width": 48,
+        "height": 32
+      },
+      "focus-root-hit": {
+        "x": 216,
+        "y": 20,
+        "width": 48,
+        "height": 48
+      }
+    },
+    "snapshots": {
+      "initial": {
+        "child-open": false,
+        "escapes": 0,
+        "log": "G(root);G(root);",
+        "owner": "root",
+        "releases": 0,
+        "repeats": 0,
+        "saves": 0
+      },
+      "after_ctrl_f": {
+        "child-open": false,
+        "escapes": 0,
+        "log": "G(root);G(root);ctrl-f;",
+        "owner": "root",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
+      },
+      "after_escape": {
+        "child-open": false,
+        "escapes": 1,
+        "log": "G(root);G(root);ctrl-f;esc-up;",
+        "owner": "root",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
+      },
+      "after_clear_click": {
+        "child-open": false,
+        "escapes": 1,
+        "log": "G(root);G(root);ctrl-f;esc-up;L(root);",
+        "owner": "",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
+      },
+      "after_focus_root_click": {
+        "child-open": false,
+        "escapes": 1,
+        "log": "G(root);G(root);ctrl-f;esc-up;L(root);G(root);",
+        "owner": "root",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
+      },
+      "after_open_click": {
+        "child-open": true,
+        "escapes": 1,
+        "log": "G(root);G(root);ctrl-f;esc-up;L(root);G(root);",
+        "owner": "root",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
+      },
+      "after_tab": {
+        "child-open": true,
+        "escapes": 1,
+        "log": "G(root);G(root);ctrl-f;esc-up;L(root);G(root);L(root);G(inner);",
+        "owner": "inner",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
+      },
+      "after_inner_g": {
+        "child-open": true,
+        "escapes": 1,
+        "log": "G(root);G(root);ctrl-f;esc-up;L(root);G(root);L(root);G(inner);inner-g;",
+        "owner": "inner",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
+      },
+      "after_tab_row0": {
+        "child-open": true,
+        "escapes": 1,
+        "log": "G(root);G(root);ctrl-f;esc-up;L(root);G(root);L(root);G(inner);inner-g;G(row0);",
+        "owner": "row0",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
+      },
+      "after_tab_row1": {
+        "child-open": true,
+        "escapes": 1,
+        "log": "G(root);G(root);ctrl-f;esc-up;L(root);G(root);L(root);G(inner);inner-g;G(row0);L(row0);G(row1);",
+        "owner": "row1",
+        "releases": 1,
+        "repeats": 0,
+        "saves": 1
+      }
+    }
+  },
+  "touch_events.slint": {
+    "fixture": "touch_events.slint",
+    "component": "TouchEvents",
+    "width": 240,
+    "height": 200,
+    "elements": {
+      "rows-view": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "height": 120
+      },
+      "probe": {
+        "x": 0,
+        "y": 120,
+        "width": 240,
+        "height": 80
+      },
+      "probe-touch": {
+        "x": 0,
+        "y": 120,
+        "width": 240,
+        "height": 80
+      },
+      "row-touch": {
+        "x": 0,
+        "y": 0,
+        "width": 240,
+        "height": 48
+      }
+    },
+    "snapshots": {
+      "initial": {
+        "accept-wheel": false,
+        "clicks": 0,
+        "downs": 0,
+        "hover-seen": false,
+        "list-top": 0,
+        "log": "",
+        "moves": 0,
+        "pressed-seen": false,
+        "probe-abs-y": 0,
+        "probe-clicks": 0,
+        "probe-hover": false,
+        "probe-moved": 0,
+        "probe-press-x": -1,
+        "probe-press-y": -1,
+        "probe-pressed": false,
+        "probe-scrolls": 0,
+        "probe-x": -1,
+        "probe-y": -1,
+        "right-downs": 0,
+        "row-scrolls": 0,
+        "scroll-accepted": 0,
+        "ups": 0,
+        "wheel-dy": 0
+      },
+      "after_hover": {
+        "accept-wheel": false,
+        "clicks": 0,
+        "downs": 0,
+        "hover-seen": true,
+        "list-top": 0,
+        "log": "",
+        "moves": 0,
+        "pressed-seen": false,
+        "probe-abs-y": 0,
+        "probe-clicks": 0,
+        "probe-hover": true,
+        "probe-moved": 0,
+        "probe-press-x": -1,
+        "probe-press-y": -1,
+        "probe-pressed": false,
+        "probe-scrolls": 0,
+        "probe-x": -1,
+        "probe-y": -1,
+        "right-downs": 0,
+        "row-scrolls": 0,
+        "scroll-accepted": 0,
+        "ups": 0,
+        "wheel-dy": 0
+      },
+      "after_move_away": {
+        "accept-wheel": false,
+        "clicks": 0,
+        "downs": 0,
+        "hover-seen": true,
+        "list-top": 0,
+        "log": "",
+        "moves": 0,
+        "pressed-seen": false,
+        "probe-abs-y": 0,
+        "probe-clicks": 0,
+        "probe-hover": false,
+        "probe-moved": 0,
+        "probe-press-x": -1,
+        "probe-press-y": -1,
+        "probe-pressed": false,
+        "probe-scrolls": 0,
+        "probe-x": -1,
+        "probe-y": -1,
+        "right-downs": 0,
+        "row-scrolls": 0,
+        "scroll-accepted": 0,
+        "ups": 0,
+        "wheel-dy": 0
+      },
+      "after_probe_click": {
+        "accept-wheel": false,
+        "clicks": 0,
+        "downs": 1,
+        "hover-seen": true,
+        "list-top": 0,
+        "log": "",
+        "moves": 0,
+        "pressed-seen": true,
+        "probe-abs-y": 120,
+        "probe-clicks": 1,
+        "probe-hover": true,
+        "probe-moved": 1,
+        "probe-press-x": 120,
+        "probe-press-y": 40,
+        "probe-pressed": false,
+        "probe-scrolls": 0,
+        "probe-x": 120,
+        "probe-y": 40,
+        "right-downs": 0,
+        "row-scrolls": 0,
+        "scroll-accepted": 0,
+        "ups": 1,
+        "wheel-dy": 0
+      },
+      "after_probe_right": {
+        "accept-wheel": false,
+        "clicks": 0,
+        "downs": 2,
+        "hover-seen": true,
+        "list-top": 0,
+        "log": "",
+        "moves": 0,
+        "pressed-seen": true,
+        "probe-abs-y": 120,
+        "probe-clicks": 1,
+        "probe-hover": true,
+        "probe-moved": 2,
+        "probe-press-x": 120,
+        "probe-press-y": 40,
+        "probe-pressed": false,
+        "probe-scrolls": 0,
+        "probe-x": 120,
+        "probe-y": 40,
+        "right-downs": 1,
+        "row-scrolls": 0,
+        "scroll-accepted": 0,
+        "ups": 2,
+        "wheel-dy": 0
+      },
+      "after_wheel_probe": {
+        "accept-wheel": false,
+        "clicks": 0,
+        "downs": 2,
+        "hover-seen": true,
+        "list-top": 0,
+        "log": "",
+        "moves": 0,
+        "pressed-seen": true,
+        "probe-abs-y": 120,
+        "probe-clicks": 1,
+        "probe-hover": false,
+        "probe-moved": 2,
+        "probe-press-x": 120,
+        "probe-press-y": 40,
+        "probe-pressed": false,
+        "probe-scrolls": 1,
+        "probe-x": 120,
+        "probe-y": 40,
+        "right-downs": 1,
+        "row-scrolls": 0,
+        "scroll-accepted": 0,
+        "ups": 2,
+        "wheel-dy": 0
+      },
+      "after_wheel_row": {
+        "accept-wheel": false,
+        "clicks": 0,
+        "downs": 2,
+        "hover-seen": true,
+        "list-top": 50,
+        "log": "",
+        "moves": 0,
+        "pressed-seen": true,
+        "probe-abs-y": 120,
+        "probe-clicks": 1,
+        "probe-hover": false,
+        "probe-moved": 2,
+        "probe-press-x": 120,
+        "probe-press-y": 40,
+        "probe-pressed": false,
+        "probe-scrolls": 1,
+        "probe-x": 120,
+        "probe-y": 40,
+        "right-downs": 1,
+        "row-scrolls": 1,
+        "scroll-accepted": 0,
+        "ups": 2,
+        "wheel-dy": -50
+      }
+    }
+  },
+  "touch_long_press.slint": {
+    "fixture": "touch_long_press.slint",
+    "component": "TouchLongPress",
+    "width": 320,
+    "height": 200,
+    "elements": {
+      "row-touch": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 200
+      },
+      "row-text": {
+        "x": 12,
+        "y": 12,
+        "width": 96,
+        "height": 20
+      }
+    },
+    "snapshots": {
+      "initial": {
+        "menu": "",
+        "opens": 0,
+        "plays": 0,
+        "suppress": false
+      },
+      "after_long_press": {
+        "menu": "row-menu",
+        "opens": 1,
+        "plays": 0,
+        "suppress": true
+      },
+      "after_click": {
+        "menu": "",
+        "opens": 1,
+        "plays": 1,
+        "suppress": false
+      },
+      "after_right_click": {
+        "menu": "row-menu",
+        "opens": 2,
+        "plays": 1,
+        "suppress": true
+      }
+    }
+  }
+}

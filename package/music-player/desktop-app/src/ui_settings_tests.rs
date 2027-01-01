@@ -57,6 +57,7 @@ use crate::ui_screen_view::Route;
 use crate::ui_settings::open_settings;
 use crate::ui_test_support::{
     advance,
+    elements_under,
     fresh_window_at,
     logged_by,
     settle,
@@ -159,14 +160,26 @@ fn box_of(element: &ElementHandle) -> (f32, f32, f32, f32) {
 /// the editor pane's own box is part of the layout too.
 fn row_layout(app: &AppWindow) -> Vec<(String, (f32, f32, f32, f32))> {
     let mut layout: Vec<(String, (f32, f32, f32, f32))> = Vec::new();
-    for id in [
-        "SettingsPage::row-touch",
-        "SettingsPage::row-icon",
-        "SettingsPage::row-title",
-        "SettingsPage::row-pill",
+    for (name, found) in [
+        (
+            "SettingsPage::row-touch".to_owned(),
+            elements(app, "SettingsPage::row-touch"),
+        ),
+        (
+            "SettingsListRow::row-icon".to_owned(),
+            elements_under(app, "SettingsPage::row-box", "SettingsListRow::row-icon"),
+        ),
+        (
+            "SettingsListRow::row-title".to_owned(),
+            elements_under(app, "SettingsPage::row-box", "SettingsListRow::row-title"),
+        ),
+        (
+            "SettingsListRow::row-pill".to_owned(),
+            elements_under(app, "SettingsPage::row-box", "SettingsListRow::row-pill"),
+        ),
     ] {
-        for (index, element) in elements(app, id).iter().enumerate() {
-            layout.push((format!("{id}#{index}"), box_of(element)));
+        for (index, element) in found.iter().enumerate() {
+            layout.push((format!("{name}#{index}"), box_of(element)));
         }
     }
     for element in ElementHandle::find_by_element_type_name(app, "TemplateEditor") {
@@ -245,8 +258,8 @@ fn assert_rows_follow_geometry(
     pane_width: f32,
 ) {
     let touches = elements(app, "SettingsPage::row-touch");
-    let icons = elements(app, "SettingsPage::row-icon");
-    let titles = elements(app, "SettingsPage::row-title");
+    let icons = elements_under(app, "SettingsPage::row-box", "SettingsListRow::row-icon");
+    let titles = elements_under(app, "SettingsPage::row-box", "SettingsListRow::row-title");
     assert_eq!(
         touches.len(),
         TemplateKind::all().len(),
@@ -304,9 +317,11 @@ fn the_single_form_rows_run_margin_to_margin_with_the_measured_icon_and_title_po
         );
         assert_rows_follow_geometry(&app, 0.0, list_pane_width(width));
         // The icon is 32 from the window edge and the title 84, as the stock rows measure.
-        let icon = &elements(&app, "SettingsPage::row-icon")[0];
+        let icons = elements_under(&app, "SettingsPage::row-box", "SettingsListRow::row-icon");
+        let icon = &icons[0];
         assert_eq!(box_of(icon).0, 32.0, "width {width}");
-        let title = &elements(&app, "SettingsPage::row-title")[0];
+        let titles = elements_under(&app, "SettingsPage::row-box", "SettingsListRow::row-title");
+        let title = &titles[0];
         assert_eq!(box_of(title).0, 84.0, "width {width}");
     }
 }
@@ -316,16 +331,30 @@ fn the_single_form_rows_run_margin_to_margin_with_the_measured_icon_and_title_po
 /// Why:
 /// each row is written out by itself in the markup,
 /// so each can lose its room by itself.
-const SECOND_LINES: [(&str, &str); 5] = [
-    ("SettingsPage::row-line", "SettingsPage::row-touch"),
-    ("SettingsPage::size-line", "SettingsPage::size-touch"),
-    ("SettingsPage::memory-line", "SettingsPage::memory-touch"),
+const SECOND_LINES: [(&str, &str, &str); 5] = [
     (
-        "SettingsPage::permissions-line",
+        "SettingsPage::row-box",
+        "SettingsListRow::row-line",
+        "SettingsPage::row-touch",
+    ),
+    (
+        "SettingsPage::size-toggle",
+        "SettingsListRow::row-line",
+        "SettingsPage::size-touch",
+    ),
+    (
+        "SettingsPage::memory-row",
+        "SettingsListRow::row-line",
+        "SettingsPage::memory-touch",
+    ),
+    (
+        "SettingsPage::permissions-row",
+        "SettingsListRow::row-line",
         "SettingsPage::permissions-touch",
     ),
     (
-        "SettingsPage::licenses-line",
+        "SettingsPage::licenses-row",
+        "SettingsListRow::row-line",
         "SettingsPage::licenses-touch",
     ),
 ];
@@ -341,11 +370,18 @@ fn the_second_line_of_every_row_has_the_room_up_to_the_end_of_its_row() {
         crate::ui_settings::replace_saver(record_save);
         open_settings(&app);
         settle();
-        for (line_id, touch_id) in SECOND_LINES {
-            let lines = elements(&app, line_id);
+        for (root_id, line_id, touch_id) in SECOND_LINES {
+            let lines = elements_under(&app, root_id, line_id);
             let touches = elements(&app, touch_id);
-            assert!(!lines.is_empty(), "{line_id} is drawn at width {width}");
-            assert_eq!(lines.len(), touches.len(), "{line_id} at width {width}");
+            assert!(
+                !lines.is_empty(),
+                "{line_id} in {root_id} is drawn at width {width}"
+            );
+            assert_eq!(
+                lines.len(),
+                touches.len(),
+                "{line_id} in {root_id} at width {width}"
+            );
             for (line, touch) in lines.iter().zip(&touches) {
                 let (line_x, _, line_width, _) = box_of(line);
                 let (row_x, _, whole_row_width, _) = box_of(touch);
@@ -510,15 +546,17 @@ fn selecting_by_keyboard_changes_only_the_selection_and_shifts_nothing() {
 fn the_selected_title_keeps_its_width_when_its_row_is_chosen() {
     // The chosen row takes the font's grade, which changes no glyph's width, so selecting keeps the title's width.
     let app = open_settings_at(850.0);
-    let widths_before: Vec<f32> = elements(&app, "SettingsPage::row-title")
-        .iter()
-        .map(|title| return box_of(title).2)
-        .collect();
+    let widths_before: Vec<f32> =
+        elements_under(&app, "SettingsPage::row-box", "SettingsListRow::row-title")
+            .iter()
+            .map(|title| return box_of(title).2)
+            .collect();
     press(&app, Key::DownArrow);
-    let widths_after: Vec<f32> = elements(&app, "SettingsPage::row-title")
-        .iter()
-        .map(|title| return box_of(title).2)
-        .collect();
+    let widths_after: Vec<f32> =
+        elements_under(&app, "SettingsPage::row-box", "SettingsListRow::row-title")
+            .iter()
+            .map(|title| return box_of(title).2)
+            .collect();
     assert_eq!(widths_before, widths_after);
     assert!(widths_before.iter().all(|width| return *width > 0.0));
 }
@@ -663,7 +701,7 @@ fn escape_does_not_close_the_player_or_the_search_page_as_settings() {
 fn the_header_back_arrow_closes_settings_in_both_forms() {
     for width in [443.0, 850.0] {
         let app = open_settings_at(width);
-        let back = elements(&app, "SettingsPage::back-stop")
+        let back = elements(&app, "SettingsPageHeader::back-stop")
             .into_iter()
             .next()
             .expect("the Back target exists");

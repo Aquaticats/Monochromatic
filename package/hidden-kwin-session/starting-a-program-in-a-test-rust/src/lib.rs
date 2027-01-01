@@ -37,6 +37,8 @@
 //!   the fcitx input method's options and files.
 //! - `kwin_for_a_test.rs`:
 //!   the hidden KWin session itself.
+//! - `kwin_hidden_input.rs`:
+//!   the click and modifier-held keys on the hidden KWin session.
 
 // What:     `#![cfg(...)]` compiles the whole crate only where the condition holds; `target_os = "linux"` is
 //           that condition.
@@ -68,6 +70,8 @@ pub mod kwin_fake_input;
 pub mod kwin_fcitx_input_method;
 /// The hidden KWin.
 pub mod kwin_for_a_test;
+/// The click and modifier-held keys on the hidden KWin session.
+pub mod kwin_hidden_input;
 /// The virtual screen's output configuration and size arguments.
 pub mod kwin_screen_configuration;
 /// Waits for memory from the disk.

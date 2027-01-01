@@ -1,0 +1,22 @@
+{
+  "font_variations.slint": {
+    "component": "FontVariations",
+    "width": 260,
+    "height": 220,
+    "measuredWith": "slint-viewer 1.20.0 of the fork commit 0a499eeced5befb255fa4129d2a3e7a8a6afca16, screenshot mode with the software renderer, reading preferred-width from slint_font_variations.slint; the 200 percent sample is 28 px, Android's non-linear font scale table for 16 px at 200 percent",
+    "widths": {
+      "latin": {
+        "100": 100,
+        "200": 165
+      },
+      "cyrillic": {
+        "100": 85,
+        "200": 139
+      },
+      "greek": {
+        "100": 107,
+        "200": 177
+      }
+    }
+  }
+}

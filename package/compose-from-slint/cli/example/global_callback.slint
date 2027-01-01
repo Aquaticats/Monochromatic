@@ -1,0 +1,40 @@
+// Shows a global callback handler, a global function, an unwired callback's default and a function on a child.
+export global Ledger {
+    pure callback label(string) -> string;
+    pure callback unset(string) -> string;
+
+    label(text) => {
+        return text == "" ? "empty" : text + "!";
+    }
+
+    public pure function doubled(value: int) -> int {
+        return value * 2;
+    }
+}
+
+component Stamp inherits Rectangle {
+    in property <int> base: 1;
+
+    public pure function mark(value: int) -> int {
+        return root.base + value;
+    }
+}
+
+export component GlobalCallbacks inherits Window {
+    width: 240px;
+    height: 80px;
+    in-out property <string> summary: Ledger.label("leaf") + " " + Ledger.doubled(stamp.mark(2));
+    in-out property <string> missing: Ledger.unset("x");
+
+    stamp := Stamp {
+        base: 3;
+        width: 10px;
+        height: 10px;
+    }
+
+    Text {
+        x: 4px;
+        y: 4px;
+        text: root.summary + " " + root.missing;
+    }
+}

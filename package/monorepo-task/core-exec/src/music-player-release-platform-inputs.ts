@@ -15,6 +15,7 @@ const PLAYER_LIBRARIES = [
   'package/audio-file-facts/core-rust/',
   'package/file-read-ahead/core-rust/',
   'package/music-player/folder-rail/',
+  'package/music-player/license-notice-blocks/',
   'package/music-player/play-queue/',
   'package/music-player/play-session/',
   'package/music-player/paired-text/',
@@ -72,7 +73,11 @@ const FLATPAK_INPUTS: readonly string[] = [
  */
 const ANDROID_INPUTS: readonly string[] = [
   'package/music-player/android-app/',
+  'package/compose-from-slint/cli/',
+  'package/compose-from-slint/compose-support/support/src/',
   'package/font/roboto-flex/',
+  'package/music-player/desktop-app/ui/',
+  'package/music-player/desktop-app/asset/icon.svg',
   ...PLAYER_LIBRARIES,
 ];
 
