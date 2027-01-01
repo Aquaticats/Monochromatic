@@ -113,10 +113,10 @@ fn layout_cells_count_repeated_rows_and_conditionals() {
         text.contains("namesLayout.cells = { syncSlintScopes()"),
         "text: {text}"
     );
-    // The repeated rows enter the layout's cell list in declaration order.
-    assert!(text.contains("for (slintRow"), "text: {text}");
+    // The repeated rows enter the layout's cell list through their reusable holder cells.
+    assert!(text.contains(".cells("), "text: {text}");
     assert!(
-        text.contains("add(SlintBoxCell(source = slintRow"),
+        text.contains("create = { slintRow -> SlintBoxCell(source = slintRow) }"),
         "text: {text}"
     );
     // A conditional child's state is held only while the condition is true and adds one cell then.
@@ -160,7 +160,7 @@ fn root_layout_cells_count_its_rows_and_conditions() {
         "text: {text}"
     );
     assert!(
-        text.contains("add(SlintBoxCell(source = slintRow"),
+        text.contains("create = { slintRow -> SlintBoxCell(source = slintRow) }"),
         "text: {text}"
     );
     assert!(text.contains("if (show.value)"), "text: {text}");
