@@ -300,14 +300,37 @@ Rust through rustup,
 `cargo-nextest`,
 `cargo-shadow`,
 `monochromatic-lint`,
+`age` with `age-keygen`,
+`file-enforcer`,
+`slint-viewer`,
+`sops`,
+`ripgrep` with its `rg` program,
 static Podman,
 PowerShell 7,
 git-lfs,
-Git and OpenSSH.
+Git and OpenSSH,
+and `desktop-file-validate` from the distribution's `desktop-file-utils` package.
 PowerShell 7 comes from the lock's `pwsh` row,
 which names a `linux-x64` and a `linux-arm64` archive;
 every system and processor the recipe makes an image for has one,
 so no Ubuntu or CachyOS target goes without it.
+`age` with `age-keygen` and `file-enforcer` come from their locked release archives,
+which name both a `linux-x64` and a `linux-arm64` archive.
+`slint-viewer` comes from the lock's `cargo:slint-viewer` row through the locked `cargo-binstall` install;
+its own row names no archive for either architecture,
+so the recipe installs it with the locked cargo-binstall at the version the lock names.
+`sops` and `ripgrep` come from their rows in the same lock and name both a `linux-x64` and a `linux-arm64` artifact:
+`sops` downloads as one executable program and no archive,
+and `ripgrep` unpacks from a gzip tar archive with one top folder and provides `rg`.
+The recipe also installs the shared libraries `slint-viewer` links at run time
+(`libfontconfig1`,
+`libfreetype6`,
+`libgbm1`,
+`libinput10` and `libxkbcommon0` on Ubuntu,
+and `fontconfig`,
+`freetype2`,
+`mesa`,
+`libinput` and `libxkbcommon` on CachyOS).
 `cargo-shadow` is the locked release archive from `chromapm.lock.json`;
 its folder stands before the toolchain on `PATH`,
 so `cargo` asks it first,
@@ -321,6 +344,11 @@ Node,
 pnpm,
 Pants,
 the linter,
+`age` with `age-keygen`,
+`file-enforcer`,
+`slint-viewer`,
+`sops`,
+`ripgrep` with its `rg` program,
 `cargo-shadow`,
 `cargo-nextest`,
 static Podman,
@@ -599,6 +627,22 @@ When no `chromapm.lock.json` is found,
 mvm uses the plain template or image,
 logs one line saying so,
 and starts no bake.
+
+Stored cloud images at Google Cloud,
+Beam and AWS follow the same recipe-digest rule as each other:
+a create or `run-commit` boots the newest fresh stored image of this checkout's recipe when one stands,
+else the newest fresh image of any recipe,
+and starts one bake beside itself when the chosen image carries another recipe digest.
+The digest compared is the one that backend's bake writes:
+Google Cloud and AWS add the virtualization tools and read the lock on `main` first,
+Beam adds neither.
+A fresh image of another recipe is used and kept whole until its day ends,
+so two checkouts with different recipes do not remove each other's images each turn.
+A missing `chromapm.lock.json` leaves no digest to compare:
+the create or run boots the newest fresh image and starts no bake.
+What a bake writes and what a sweep removes:
+[Google Cloud stored images](what-a-baked-dev-tools-image-in-google-cloud-is.md) and
+[Beam stored templates](what-a-baked-dev-tools-template-on-beam-is.md).
 
 Other image writers can call `devToolsRecipeOf({ root, system })` from [the recipe](../src/dev-tools-recipe.ts)
 to get the same script and digest for `ubuntu` or `cachyos`,

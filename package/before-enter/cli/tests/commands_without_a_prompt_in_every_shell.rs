@@ -507,8 +507,8 @@ fn zsh_is_checked_with_and_without_a_folder_of_its_own() {
             .env("PATH", home.search_path())
             .env_remove("ZDOTDIR")
             .env_remove("BEFORE_ENTER");
-        if let Some(folder) = variable {
-            command.env("ZDOTDIR", folder);
+        if let Some(zdotdir) = variable {
+            command.env("ZDOTDIR", zdotdir);
         }
         let output: Output = command.output().expect("start zsh");
         assert_eq!(output.status.code(), Some(126), "{variable:?}");

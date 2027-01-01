@@ -833,7 +833,6 @@ await describe({
             for (const path of [
               'package/monorepo-task/core-exec/src/ci-push-checks-package-tests-one-package.ts',
               'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
-              'package/monorepo-task/core-exec/src/tsrs-filter.ts',
               'package/monorepo-task/core-exec/src/pants-command-goal-guard.ts',
             ]) {
               /**
@@ -1250,19 +1249,18 @@ await describe({
           },
         },),
         it({
-          name: 'finds the wrapper of the compiler a target starts by the path of its file, and expects no line of a file written',
+          name: 'finds the compiler by its runnable, and expects the build-info line of a build-mode target',
           fn: async () => {
             expect(typeCheckTargetOf({
               folder: 'package/a/app',
               targets: targetsIn(
-                'adhoc_tool(\n    name="lint.types",\n    runnable="//:node",\n    args=[\n'
-                  + '        "../../monorepo-task/core-exec/src/tsrs-filter.ts",\n        "--noEmit",\n    ],\n)\n',
+                'adhoc_tool(\n    name="lint.types",\n    runnable="//:tsrs",\n    args=["--build"],\n)\n',
               ),
             },),).toStrictEqual({
               present: true,
               value: {
                 name: 'lint.types',
-                printsWhatItWrote: false,
+                printsWhatItWrote: true,
               },
             },);
           },

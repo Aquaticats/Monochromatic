@@ -49,6 +49,8 @@ import {
 
  @param roles - both roles, awaited here
 
+ @param storedDevToolsDigest - digest of this checkout's recipe, absent when no lock was found
+
  @param storedDevToolsImage - whether the machine may boot a stored dev-tools image
 
  @param templates - launch templates made, by region, filled here
@@ -74,6 +76,7 @@ export async function prepareAskForOneRegion({
   region,
   requestWord,
   roles,
+  storedDevToolsDigest,
   storedDevToolsImage,
   templates,
 }: {
@@ -87,6 +90,7 @@ export async function prepareAskForOneRegion({
   };
   readonly name: string;
   readonly onStoredImageChoice?: (choice: {
+    readonly startBake: boolean;
     readonly used: boolean;
     readonly region: string
   }) => void;
@@ -94,6 +98,7 @@ export async function prepareAskForOneRegion({
   readonly region: string;
   readonly requestWord: string;
   readonly roles: Promise<AwsRoles>;
+  readonly storedDevToolsDigest?: string;
   readonly storedDevToolsImage: boolean;
   readonly templates: Map<string, string>;
 },): Promise<string> {
@@ -108,6 +113,7 @@ export async function prepareAskForOneRegion({
     ensureAwsSecurityGroup(region,),
     (storedDevToolsImage)
       ? awsBootImageForRegion({
+        ...((storedDevToolsDigest === undefined) ? {} : { digest: storedDevToolsDigest, }),
         nowMs: Date.now(),
         region,
         rl: l,
@@ -131,6 +137,7 @@ export async function prepareAskForOneRegion({
     l.info(storedChoice.note,);
     onStoredImageChoice?.({
       region,
+      startBake: storedChoice.startBake,
       used: storedChoice.imageId !== undefined,
     },);
   }

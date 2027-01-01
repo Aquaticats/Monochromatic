@@ -477,6 +477,24 @@ function toolchainLockTextOf(): string {
         },
         version: '9.9.9',
       },
+      'age': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '9c'.repeat(32,),
+            url: 'https://example.invalid/age.tar.gz',
+          },
+        },
+        version: '1.4.0',
+      },
+      'cargo-binstall': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '9d'.repeat(32,),
+            url: 'https://example.invalid/cargo-binstall.tgz',
+          },
+        },
+        version: '1.31.0',
+      },
       'cargo:monochromatic-cargo-shadow': {
         artifacts: {
           'linux-x64': {
@@ -486,6 +504,15 @@ function toolchainLockTextOf(): string {
         },
         version: '0.1.5-alpha.66',
       },
+      'cargo:monochromatic-file-enforcer-cli': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '9e'.repeat(32,),
+            url: 'https://example.invalid/file-enforcer.tar.gz',
+          },
+        },
+        version: '0.1.4-alpha.14',
+      },
       'cargo:monochromatic-lint': {
         artifacts: {
           'linux-x64': {
@@ -494,6 +521,28 @@ function toolchainLockTextOf(): string {
           },
         },
         version: '1.2.3',
+      },
+      'cargo:slint-viewer': {
+        artifacts: {},
+        version: '1.19.1',
+      },
+      'ripgrep': {
+        artifacts: {
+          'linux-x64': {
+            sha256: '9f'.repeat(32,),
+            url: 'https://example.invalid/ripgrep.tar.gz',
+          },
+        },
+        version: '16.0.0',
+      },
+      'sops': {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'a1'.repeat(32,),
+            url: 'https://example.invalid/sops-amd64',
+          },
+        },
+        version: '3.13.3',
       },
       'android-sdk': {
         artifacts: {
