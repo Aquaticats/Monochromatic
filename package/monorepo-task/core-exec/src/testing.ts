@@ -91,7 +91,7 @@ export {
   pantsTargetKindOfAddress,
   targetKindInBuildText,
   targetsDeclaredInBuildText,
-} from './pants-target-kind-of-build.ts';
+} from './pants-task-invocation.ts';
 export {
   type BackendUsability,
   defaultImageBackendProbe,

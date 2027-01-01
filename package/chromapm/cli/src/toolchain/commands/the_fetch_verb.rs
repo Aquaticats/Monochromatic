@@ -1,6 +1,7 @@
 //! What:
 //! `chromapm fetch status [--folder <folder>]` prints each tool a background install is fetching,
-//! with its state and failure cause;
+//! with its state and failure cause,
+//! and whether the record's worker still holds the record;
 //! the hidden `chromapm fetch worker --record <file>` runs the worker process.
 //! Why:
 //! The synchronous face of `install --background` returns before any download,
@@ -174,6 +175,18 @@ fn fetch_status_verb(
     if let Some(relink) = &record.relink {
         text.push_str(&relink_line(relink, lock_held));
     }
+    // What: the line that tells a caller whether the worker still holds the record.
+    // Why: a failed or killed record stays after its worker ended, so the task states alone
+    //      cannot tell a running worker from an ended one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // text += lock_held ? 'chromapm fetch: worker is running\n' : 'chromapm fetch: no worker is running\n';
+    // ```
+    text.push_str(match lock_held {
+        true => "chromapm fetch: worker is running\n",
+        false => "chromapm fetch: no worker is running\n",
+    });
     crate::notices::report(&text);
     return 0;
 }

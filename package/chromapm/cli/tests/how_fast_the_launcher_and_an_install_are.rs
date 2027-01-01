@@ -383,6 +383,8 @@ impl LauncherFixture {
             lock_file,
             real: crate_dir.join("current").join("bin").join("tool"),
             scope: ScopeKind::Repo,
+            source: None,
+            placed: None,
         };
         fs::write(record_path(&launcher), render_record(&record)).expect("write the launch record");
         return LauncherFixture {
