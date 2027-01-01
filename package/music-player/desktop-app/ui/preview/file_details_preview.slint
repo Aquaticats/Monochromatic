@@ -48,6 +48,35 @@ component DetailsWindow inherits AppWindow {
 component Details443 inherits DetailsWindow {
     width: 443px;
     height: 1000px;
+    file-fact-cell-width: 160px;
+    file-facts: [
+        { kind: 3, heading: "", cells: [], label: "", value: "Another Xronixle.flac", label-width: 0px },
+        { kind: 4, heading: "", cells: [], label: "", value: "/music/Camellia", label-width: 0px },
+        { kind: 5, heading: "", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 0, heading: "Sound", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [
+            { label: "Format", value: "FLAC" },
+            { label: "Sample rate", value: "44,100 Hz" },
+        ], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [
+            { label: "Channels", value: "2 (stereo)" },
+        ], label: "", value: "", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Duration", value: "4:35", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Bit rate", value: "1,536 kbps", label-width: 0px },
+        { kind: 0, heading: "Release", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [
+            { label: "Title", value: "Another Xronixle" },
+            { label: "Artist", value: "Invented Player" },
+        ], label: "", value: "", label-width: 0px },
+        { kind: 1, heading: "", cells: [
+            { label: "Album", value: "Sample Album" },
+        ], label: "", value: "", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Comment", value: "A short invented comment.", label-width: 0px },
+        { kind: 7, heading: "", cells: [], label: "0:30", value: "Opening", label-width: 40px },
+        { kind: 0, heading: "File", cells: [], label: "", value: "", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "File size", value: "2.0 KB", label-width: 0px },
+        { kind: 2, heading: "", cells: [], label: "Modified", value: "17 Mar 2024, 14:05", label-width: 0px },
+    ];
 }
 component Details850 inherits DetailsWindow {
     width: 850px;
