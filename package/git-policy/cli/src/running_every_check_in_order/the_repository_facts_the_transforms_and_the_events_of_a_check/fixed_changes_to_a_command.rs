@@ -281,7 +281,7 @@ fn commit_only_stage(
 /// ```ts
 /// async function applyFixedTransforms({ args, rawArgs, sequence }): Promise<FixedTransformResult>;
 /// ```
-pub fn apply_fixed_transforms(
+pub(crate) fn apply_fixed_transforms(
     arguments: &[OsString],
     commit_only_escaped: bool,
     worktree_escaped: bool,
