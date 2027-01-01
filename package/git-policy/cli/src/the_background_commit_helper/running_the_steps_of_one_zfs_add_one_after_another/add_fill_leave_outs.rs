@@ -22,7 +22,12 @@
 //! const found = theExistingTrash(cloneRoot); // one trash, or none
 //! ```
 
+use super::add_proof_origin_records::publish_left_out_changes;
+use super::add_proof_tree::record_fill_change;
+use super::add_route_report::end_step_with;
+use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_chromapm_question::package_leave_outs_from_index;
 use crate::extra_working_folders_for_one_project::what_one_zfs_add_asks_the_pool_proves_and_writes_down::add_fill_input_and_result::FillInput;
+use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step;
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_root;
 use crate::linux_file_and_disk_calls::the_names_a_trash_shares_and_the_manifest_it_records::the_names_and_the_manifest_of_the_trash::TRASH_PARENT;
 use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_snapshot_placeholders::remove_snapshot_placeholders;
@@ -86,6 +91,62 @@ pub(super) fn leave_out_the_clone(
         worktree_trash_own_manifest::write(input.clone_root, written)?;
     }
     return Ok(manifest);
+}
+
+/// What:
+///  Ask chromapm what package and build state the clone leaves out,
+///  set the clone's leave-outs aside,
+///  and write the record of what the fill changed.
+/// Why:
+///  This is the fill's leave-out part after the proof or the package question ran beside it;
+///  the ask is its own step when no proof ran beside it.
+pub(super) fn fill_the_leave_outs(
+    input: &FillInput<'_>,
+    leave_outs_beside_proof: Option<Arc<PackageLeaveOuts>>,
+    fresh_proof: bool,
+    original_git: Option<&str>,
+) -> Result<Option<TrashManifest>, String> {
+    let package_leave_outs: Arc<PackageLeaveOuts> = match leave_outs_beside_proof {
+        Some(found) => found,
+        None => end_step_with(
+            begin_step("zfsPackageLeaveOuts"),
+            package_leave_outs_from_index(
+                input.clone_root,
+                input.source.clean.index_bytes.as_slice(),
+                input.source.clean.hash_length,
+            ),
+        ),
+    };
+    let left_out: Option<TrashManifest> = end_step_with(
+        begin_step("zfsLeaveOuts"),
+        leave_out_the_clone(input, package_leave_outs),
+    )?;
+    if fresh_proof {
+        end_step_with(
+            begin_step("zfsFillRecords"),
+            publish_left_out_changes(
+                input.home,
+                input.slot,
+                input.nonce,
+                input.clone_root,
+                left_out.as_ref(),
+            ),
+        )?;
+    } else if let Some(administration) = original_git {
+        end_step_with(
+            begin_step("zfsFillTreeDigest"),
+            record_fill_change(
+                input.home,
+                input.slot,
+                input.nonce,
+                input.clone_root,
+                administration,
+            ),
+        )?;
+    }
+    input.stops.hold("leave-outs")?;
+    input.stops.after("leave-outs");
+    return Ok(left_out);
 }
 
 /// What:
