@@ -69,9 +69,9 @@ const SIGNED24_MOST_TIMES: f64 = 0.90;
 /// Why:
 /// On ARM the iterator form measured 1.052 of the push form on Neoverse-N1,
 /// so the listener there gets the slightly slower iterator form.
-/// The x86-64 build enables AVX2 and vectorizes this loop in its scalar push form;
-/// the ARM build uses only the baseline NEON instructions and does not vectorize the 3-byte unpack,
-/// leaving both forms scalar with the iterator overhead.
+/// The x86-64 build sets `target-feature=+avx2`,
+/// while the ARM build may use only the baseline NEON instructions,
+/// and the 24-bit iterator form gained nothing on that processor.
 #[cfg(target_arch = "aarch64")]
 const SIGNED24_MOST_TIMES: f64 = 1.20;
 

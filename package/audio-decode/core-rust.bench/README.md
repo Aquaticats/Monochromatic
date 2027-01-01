@@ -40,9 +40,9 @@ Intel and ARM machines.
 On x86-64 the AVX2 build measured 0.82 or less of the push form,
 so the bound is below one and catches the push form coming back.
 On ARM the signed 24-bit iterator form measured 1.052 of the push form on Neoverse-N1:
-the x86-64 build enables AVX2 and vectorizes that loop,
-while the ARM build uses baseline NEON and keeps the 3-byte unpack scalar,
-leaving a listener on ARM with the slightly slower iterator form.
+the x86-64 build sets `target-feature=+avx2`,
+while the ARM build may use only the baseline NEON instructions,
+so a listener on ARM gets the slightly slower iterator form.
 The ARM bound for signed 24-bit admits that measurement,
 while the other bounds stay below one.
 
