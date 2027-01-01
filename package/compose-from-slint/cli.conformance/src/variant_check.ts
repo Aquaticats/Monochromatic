@@ -239,26 +239,27 @@ function textSizeChanged({
   /**
    Text elements measured at both scales with a positive base size.
    */
-  const measuredText = [...elementsByName(scaled,)]
-    .filter(function isMeasuredKey([key,],): boolean {
-      return keys.has(key,);
-    },)
-    .flatMap(function pairedWithBase([key, scaledElement,],): readonly {
-      readonly baseElement: ElementMeasurement;
-      readonly scaledElement: ElementMeasurement
-    }[] {
-      /**
-       Matching base element, absent when the names differ between the variants.
-       */
-      const baseElement = baseElements.get(key,);
-      if (baseElement === undefined) return [];
-      if ((baseElement.width <= 0) || (baseElement.height <= 0)) return [];
-      return [{ baseElement, scaledElement, },];
+  const measuredText: {
+    readonly baseElement: ElementMeasurement;
+    readonly scaledElement: ElementMeasurement
+  }[] = [];
+  for (const [key, scaledElement,] of elementsByName(scaled,)) {
+    if (!keys.has(key,)) continue;
+    /**
+     Matching base element, absent when the names differ between the variants.
+     */
+    const baseElement = baseElements.get(key,);
+    if (baseElement === undefined) continue;
+    if ((baseElement.width <= 0) || (baseElement.height <= 0)) continue;
+    measuredText.push({
+      baseElement,
+      scaledElement,
     },);
+  }
   if (measuredText.length === 0) return true;
-  return measuredText.some(function changedFromBase({ baseElement, scaledElement, },): boolean {
-    return (Math.abs(scaledElement.width - baseElement.width) > TEXT_SIZE_TOLERANCE_PX)
-      || (Math.abs(scaledElement.height - baseElement.height) > TEXT_SIZE_TOLERANCE_PX);
+  return measuredText.some(function changedFromBase(entry,): boolean {
+    return (Math.abs(entry.scaledElement.width - entry.baseElement.width) > TEXT_SIZE_TOLERANCE_PX)
+      || (Math.abs(entry.scaledElement.height - entry.baseElement.height) > TEXT_SIZE_TOLERANCE_PX);
   },);
 }
 
