@@ -601,6 +601,7 @@ dependencies = [
  "clap",
  "gio",
  "i-slint-backend-winit",
+ "i-slint-core",
  "libc",
  "monochromatic-debounced-folder-watch",
  "monochromatic-empty-home",
