@@ -628,6 +628,8 @@ The check chooser decides it
 (`ci-push-checks-rents-the-rust-tests.ts`)
 for a run started by hand for a branch,
 while the repository variable `BRANCH_RUNS_ON_RENTED_MACHINES` is `true`.
+The input `rented-machines` of such a run says `yes` or `no` for that run alone,
+so a trial or a comparison of times leaves everybody else's runs as they are.
 Each check keeps its one job.
 That job then has one leg,
 waits for the workflow `rust-checks-on-rented-machines.yml` and takes over its result.
@@ -687,6 +689,9 @@ while an agent waits for its end.
 All 107 crates on the small machine took 40 minutes of testing,
 at most 44 GiB of memory,
 61 GB of disk and $0.054 on 2027-01-01.
+Clippy over the same crates took 19 minutes there,
+at most 32 GiB of memory,
+and $0.030.
 
 ### How a job signs in to Google
 
