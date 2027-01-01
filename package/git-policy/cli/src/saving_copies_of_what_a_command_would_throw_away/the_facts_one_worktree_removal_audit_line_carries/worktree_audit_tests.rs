@@ -28,14 +28,12 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// The ceiling one child of a test is given,
 /// which is the crate's own bound for the `mkfifo` this file starts.
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::CHILD_TEST_DEADLINE;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
-use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_environment_naming_a_cache_place::isolated_overlay;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::fixture_root_taking_any_name_of_unit_tests::in_a_fixture_root_taking_any_name;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
 use std::ffi::{
     OsStr,
@@ -49,7 +47,7 @@ use std::path::{
 /// A context that reads a repository through `-C`.
 fn context(repo: &std::path::Path) -> GitContext {
     return GitContext {
-        real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
+        real_git: PathBuf::from(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
         overlay: isolated_overlay(),
         global_prefix: vec![OsString::from("-C"), repo.as_os_str().to_os_string()],
         common_dir: None,
@@ -373,7 +371,7 @@ fn a_git_whose_status_is_late(
     let shim: PathBuf = root.join("late-status-git");
     let script: String = format!(
         "#!/bin/sh\nfor word in \"$@\"; do\n  if [ \"$word\" = status ]; then sleep {seconds}; fi\ndone\nexec {} \"$@\"\n",
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
     return GitContext {
@@ -517,7 +515,7 @@ fn a_git_whose_status_ignores_the_request_to_end(root: &Path) -> GitContext {
     let shim: PathBuf = root.join("stubborn-status-git");
     let script: String = format!(
         "#!/bin/sh\nfor word in \"$@\"; do\n  if [ \"$word\" = status ]; then\n    sh -c 'trap \"\" TERM; exec sleep 60' &\n    sleep 60\n  fi\ndone\nexec {} \"$@\"\n",
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT
     );
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(shim.as_path(), script.as_bytes());
     return GitContext {

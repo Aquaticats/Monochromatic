@@ -15,7 +15,7 @@
 //! expect(runtime.blockOn(waitForAnswer(folder, request, 0n)).kind).toBe('timed-out');
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     MOUNT_REQUEST_POLL_INTERVAL,
     MountRequest,
@@ -35,7 +35,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
     THE_WAIT_CEILING,
     TheRequestsLiveness,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_intent::MountOperation;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
     CloneMountReceipt,

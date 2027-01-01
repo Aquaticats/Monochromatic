@@ -19,7 +19,7 @@ use super::SlotNames;
 /// so a planted mount has the kernel's own shape.
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
 /// A disposable folder of this control's own.
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 /// The ordered set of clone slot names the pool holds.
 use std::collections::BTreeSet;
 

@@ -86,7 +86,7 @@ fn keep_under(
 #[test]
 fn only_a_folder_with_its_binding_is_a_given_up_clone() {
     // A folder of this test's own.
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("given-up-clone-records");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("given-up-clone-records");
     let common: PathBuf = common_directory_in(&root);
     // Nothing stands yet.
     assert!(given_up_clones(&common).is_empty());

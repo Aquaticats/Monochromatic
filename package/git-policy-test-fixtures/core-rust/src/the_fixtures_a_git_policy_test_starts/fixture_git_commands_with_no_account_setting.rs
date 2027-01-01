@@ -13,14 +13,14 @@
 //! ```
 
 /// The one path of the host's Git that the binary tests share.
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
+use crate::the_fixtures_a_git_policy_test_starts::the_real_git_and_the_global_configuration_a_fixture_reads::REAL_GIT;
 /// The bound and the bounded query every fixture Git run here goes through:
 /// the query ends a Git that never answers,
 /// and answers what a descendant of it still holds.
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_answer::QueryAnswer;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_ending::QueryEnding;
+use crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::bounded_query::real_git_within;
+use crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_answer::QueryAnswer;
+use crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_ending::QueryEnding;
 /// `OsStr` is borrowed operating-system text (siblings:
 /// `OsString`,
 /// which owns its bytes,
@@ -38,7 +38,7 @@ use std::process::Output;
 /// Run real Git in a fixture with no system or global configuration and a fixed identity.
 /// The wait is the bounded one of `real_git_within`,
 /// so a Git that never answers costs this control its bound instead of the whole run.
-pub(crate) fn git_output<S: AsRef<OsStr>>(
+pub fn git_output<S: AsRef<OsStr>>(
     directory: &Path,
     arguments: &[S],
 ) -> Output {
@@ -46,7 +46,7 @@ pub(crate) fn git_output<S: AsRef<OsStr>>(
     let environment: Vec<(OsString, OsString)> = [
         ("PATH", "/usr/bin:/bin"),
         ("GIT_CONFIG_NOSYSTEM", "1"),
-        ("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
+        ("GIT_CONFIG_GLOBAL", crate::the_fixtures_a_git_policy_test_starts::the_real_git_and_the_global_configuration_a_fixture_reads::FIXTURE_GLOBAL_CONFIG),
         ("GIT_AUTHOR_NAME", "Fixture"),
         ("GIT_AUTHOR_EMAIL", "fixture@example.invalid"),
         ("GIT_COMMITTER_NAME", "Fixture"),
@@ -96,7 +96,7 @@ pub(crate) fn git_output<S: AsRef<OsStr>>(
 ///  was met with `git ["commit", ...] failed:` and nothing after it,
 ///  which names neither the status that failed nor whether the command said anything,
 ///  and every control that starts Git through this function reads the same sentence.
-pub(crate) fn git<S: AsRef<OsStr>>(
+pub fn git<S: AsRef<OsStr>>(
     directory: &Path,
     arguments: &[S],
 ) -> Output {

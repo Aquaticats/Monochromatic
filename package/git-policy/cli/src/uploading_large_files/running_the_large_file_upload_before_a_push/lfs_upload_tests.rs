@@ -6,10 +6,8 @@ use monochromatic_starting_and_watching_programs::watching_a_started_program_unt
     StopReport,
     StopWindow,
 };
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
-    remove,
-};
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use std::path::{
     Path,
@@ -974,10 +972,10 @@ fn push_git_through_a_list_of(
         (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
         (
             OsString::from("GIT_CONFIG_GLOBAL"),
-            OsString::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
+            OsString::from(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
         ),
     ];
-    environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
+    environment.extend(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::scratch_environment());
     return PushGit {
         global_prefix: Vec::new(),
         real_git: root.join("real-git"),
@@ -2031,7 +2029,7 @@ fn the_awaited_push_scans_off_the_runtime_without_holding_another_task() {
             let root: PathBuf = fixture("lfs-awaiting-scan-off-runtime");
             let repo: PathBuf = root.join("repo");
             std::fs::create_dir(&repo).expect("repository directory");
-            let git_bin = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+            let git_bin = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
             git_bin(repo.as_path(), &["init", "--quiet", "--initial-branch=main"]);
             git_bin(
                 repo.as_path(),
@@ -2088,14 +2086,14 @@ fn the_awaited_push_scans_off_the_runtime_without_holding_another_task() {
                 (OsString::from("GIT_CONFIG_NOSYSTEM"), OsString::from("1")),
                 (
                     OsString::from("GIT_CONFIG_GLOBAL"),
-                    OsString::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
+                    OsString::from(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG),
                 ),
             ];
-            environment.extend(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::scratch_environment());
+            environment.extend(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::scratch_environment());
             let git: crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit =
                 crate::starting_our_own_push_and_clearing_the_locks_before_it::running_one_push_at_a_time::PushGit {
                     global_prefix: Vec::new(),
-                    real_git: PathBuf::from(crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
+                    real_git: PathBuf::from(monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT),
                     cwd: repo.clone(),
                     environment,
                     lfs: true,

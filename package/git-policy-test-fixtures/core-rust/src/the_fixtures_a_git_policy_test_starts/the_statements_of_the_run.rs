@@ -28,25 +28,25 @@ use std::path::PathBuf;
 
 /// The variable that moves every fixture root,
 /// for example onto a tmpfs for speed or onto a file system a control needs.
-pub(crate) const FIXTURE_ROOT_VARIABLE: &str = "CLI_GIT_TEST_ROOT";
+pub const FIXTURE_ROOT_VARIABLE: &str = "CLI_GIT_TEST_ROOT";
 
 /// The variable that keeps every fixture on disk after its test ends,
 /// for looking at a failure.
-pub(crate) const KEEP_FIXTURES_VARIABLE: &str = "CLI_GIT_KEEP_FIXTURES";
+pub const KEEP_FIXTURES_VARIABLE: &str = "CLI_GIT_KEEP_FIXTURES";
 
 /// The variable that states this run has no `strace`.
-pub(crate) const STRACE_ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED";
+pub const STRACE_ABSENT_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_STRACE_ABSENT_ACKNOWLEDGED";
 
 /// The variable that states this host makes no user namespace.
-pub(crate) const NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_TEST_NO_USER_NAMESPACES";
+pub const NO_USER_NAMESPACES_ACKNOWLEDGED_VARIABLE: &str = "CLI_GIT_TEST_NO_USER_NAMESPACES";
 
 /// The variable that states where this run's PID-namespace controls ran.
-pub(crate) const PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE_VARIABLE: &str =
+pub const PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE_VARIABLE: &str =
     "CLI_GIT_PID_NAMESPACE_CONTROLS_RAN_ELSEWHERE";
 
 /// The four controls the suite's statement covers,
 /// as nextest names them inside this crate's own targets.
-pub(crate) const THE_FOUR_PID_NAMESPACE_CONTROLS: &[&str] = &[
+pub const THE_FOUR_PID_NAMESPACE_CONTROLS: &[&str] = &[
     "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::a_signal_goes_to_the_pinned_process_and_not_to_a_task_that_took_its_number",
     "removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::blocker_end::tests::the_pin_names_the_process_and_not_its_number",
     "running_the_real_git_program::clearing_leftover_reference_locks::clearing_all_stale_reference_locks::tests::a_writer_in_a_real_nested_namespace_is_not_judged_gone",
@@ -64,7 +64,7 @@ pub(crate) const THE_FOUR_PID_NAMESPACE_CONTROLS: &[&str] = &[
 /// ```ts
 /// function theRunStatesThis(): void; // idempotent
 /// ```
-pub(crate) fn the_run_states_this() {
+pub fn the_run_states_this() {
     // Whether the variable is set at all, which is what the two acknowledgements ask:
     // their value means nothing beyond being non-empty.
     let stated = |variable: &str| -> bool {
@@ -121,7 +121,7 @@ fn the_run_states_this_once(statements: TheStatementsOfTheRun) {
 ///   return theLibrary.theRunStatesThisControlRanElsewhere(control);
 /// }
 /// ```
-pub(crate) fn the_run_states_this_control_ran_elsewhere(control: &str) -> bool {
+pub fn the_run_states_this_control_ran_elsewhere(control: &str) -> bool {
     the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::pid_namespace_controls_that_ran_elsewhere::the_run_states_this_control_ran_elsewhere(control);
 }
@@ -140,7 +140,7 @@ pub(crate) fn the_run_states_this_control_ran_elsewhere(control: &str) -> bool {
 ///   return tracer.straceAvailableOrAcknowledged(control);
 /// }
 /// ```
-pub(crate) fn strace_available_or_acknowledged(control: &str) -> bool {
+pub fn strace_available_or_acknowledged(control: &str) -> bool {
     the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::strace_available_or_acknowledged(control);
 }
@@ -157,7 +157,7 @@ pub(crate) fn strace_available_or_acknowledged(control: &str) -> bool {
 ///   return tracer.straceProgram();
 /// }
 /// ```
-pub(crate) fn strace_program() -> Option<PathBuf> {
+pub fn strace_program() -> Option<PathBuf> {
     the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::strace_the_controls_run_under::strace_program();
 }

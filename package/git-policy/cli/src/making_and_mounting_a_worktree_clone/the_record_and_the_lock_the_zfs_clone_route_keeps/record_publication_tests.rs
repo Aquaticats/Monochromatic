@@ -4,7 +4,7 @@
 //!  a record another account could write,
 //!  and a record over its bound.
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::{
     FolderIdentity,
     Request,
@@ -83,7 +83,7 @@ fn claimed() -> BindingRecord {
 
 /// The home folder of one control.
 fn home(name: &str) -> (PathBuf, PathBuf) {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let common: PathBuf = root.join(".git");
     std::fs::create_dir(common.as_path()).expect("the common directory is made");
     let folder: PathBuf =

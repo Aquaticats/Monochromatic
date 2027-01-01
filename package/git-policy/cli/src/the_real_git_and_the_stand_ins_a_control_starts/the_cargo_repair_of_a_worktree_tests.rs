@@ -392,7 +392,7 @@ pub(crate) fn metadata_of(
 /// ```
 #[test]
 fn a_worktree_with_no_build_directory_of_its_own_runs_no_clean() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-repair-no-clean");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("cargo-repair-no-clean");
     let worktree: PathBuf = root.join("worktree");
     let package: PathBuf = worktree.join("package/tiny");
     let source: PathBuf = root.join("source");
@@ -541,7 +541,7 @@ fn the_clean_names_every_member_and_stays_offline() {
 #[test]
 fn metadata_that_was_cut_is_not_parsed() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("cargo-metadata-cut");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("cargo-metadata-cut");
     let cargo: std::path::PathBuf = root.join("cargo");
     let too_much: usize = monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT + 1024;
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable(
@@ -654,7 +654,7 @@ fn package_repair_recording_cargo(
 ///  so the add reads metadata and cleans that state itself before it returns.
 #[test]
 fn package_repair_a_workspace_with_a_copied_build_folder_inside_is_settled_before_the_answer() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-inside-settled");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-inside-settled");
     let source: PathBuf = root.join("source");
     let destination: PathBuf = root.join("destination");
     let bin: PathBuf = root.join("bin");
@@ -803,7 +803,7 @@ fn package_repair_manifest_in_both(
 /// and the source checkout starts no Cargo.
 #[test]
 fn package_repair_a_path_dependency_missing_in_both_costs_the_source_no_cargo_start() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-missing-in-both");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-missing-in-both");
     let source: PathBuf = root.join("source");
     let destination: PathBuf = root.join("destination");
     let bin: PathBuf = root.join("bin");
@@ -847,7 +847,7 @@ fn package_repair_a_path_dependency_missing_in_both_costs_the_source_no_cargo_st
 /// naming a real member the source's workspace answers.
 #[test]
 fn package_repair_a_path_dependency_missing_only_in_the_copy_keeps_its_notice() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-missing-in-copy");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-missing-in-copy");
     let source: PathBuf = root.join("source");
     let destination: PathBuf = root.join("destination");
     let bin: PathBuf = root.join("bin");
@@ -893,7 +893,7 @@ fn package_repair_a_path_dependency_missing_only_in_the_copy_keeps_its_notice() 
 /// and the source checkout starts no Cargo.
 #[test]
 fn package_repair_an_unreadable_manifest_in_both_costs_the_source_no_cargo_start() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-unreadable-in-both");
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("package-repair-unreadable-in-both");
     let source: PathBuf = root.join("source");
     let destination: PathBuf = root.join("destination");
     let bin: PathBuf = root.join("bin");

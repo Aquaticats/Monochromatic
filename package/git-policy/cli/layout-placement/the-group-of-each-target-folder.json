@@ -2289,6 +2289,13 @@
       "stands_under": "whether_a_settlement_may_clear_a_reference_lock",
       "why": "It holds the Clearing word that the settlement, the entry points of a landing, the waits of the service and the merge in isolation name, so each names one folder below it and no pair of folders uses each other.",
       "what_it_holds": "Holds the choice whether a settlement may clear a reference lock proven to be left over, or must leave every lock where it is."
+    },
+    "git-policy-test-fixtures/the_fixtures_a_git_policy_test_starts": {
+      "crate": "git-policy-test-fixtures",
+      "folder": "the_fixtures_a_git_policy_test_starts",
+      "stands_under": "git_policy_test_fixtures",
+      "why": "Holds the fixtures the tests of the Git policy program start: its run statements, the disposable folders and named homes, and the real Git commands and repositories.",
+      "what_it_holds": "The run statements a test reads from its environment, the disposable folders and named homes a control uses, the overlay of its Git children, and the real Git commands and repositories it starts."
     }
   },
   "libraries": {
@@ -2345,6 +2352,12 @@
       "stands": "folded into the program",
       "holds_target_folders": true,
       "why": "Folds into the program, so no folder is named for this crate: its one folder is written once under the shelf that owns the helper's unit."
+    },
+    "git-policy-test-fixtures": {
+      "spelled_as": "git_policy_test_fixtures",
+      "stands": "lifted",
+      "holds_target_folders": true,
+      "why": "Holds the folder of the program test fixtures that need no type of the program: the run statements, the disposable folders and named homes, and the real Git commands and repository makers."
     }
   }
 }
