@@ -13,11 +13,13 @@ import {
 import {
   decisionsOnARentedMachine,
   googleSignInConfigurationOf,
+  isRentedCheckId,
   isSafeInACommandLine,
   LARGE_MACHINE,
   machineFor,
   PREPARATION_FAILED_STATUS,
   RENTED_CHECK_IDS,
+  RENTED_CHECKS,
   RENTED_MATRIX,
   rentedLinesOf,
   SMALL_MACHINE,
@@ -132,11 +134,11 @@ await describe({
             expect(rentedLinesOf({
               decisions,
               rents: true,
-            },),).toBe('check-rust-lint-rented=false\ncheck-rust-tests-rented=true',);
+            },),).toBe('check-closure-rust-rented=false\ncheck-rust-lint-rented=false\ncheck-rust-tests-rented=true',);
             expect(rentedLinesOf({
               decisions,
               rents: false,
-            },),).toBe('check-rust-lint-rented=false\ncheck-rust-tests-rented=false',);
+            },),).toBe('check-closure-rust-rented=false\ncheck-rust-lint-rented=false\ncheck-rust-tests-rented=false',);
           },
         },),
       ],
@@ -171,6 +173,30 @@ await describe({
             expect(configuration.audience,).toBe(`//iam.googleapis.com/${PROVIDER}`,);
             expect(configuration.service_account_impersonation_url,).toContain('/account@example.com:generateAccessToken',);
             expect(JSON.stringify(configuration,),).not.toContain('private_key',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: isRentedCheckId.name,
+      children: [
+        it({
+          name: 'names the closure rule check and the steps, toolchain components and tools its job on GitHub runs',
+          fn: async () => {
+            expect(isRentedCheckId('closure-rust',),).toBe(true,);
+            expect(RENTED_CHECKS['closure-rust'],).toEqual({
+              preparation: [
+                'ci-push-checks-closure-libraries.ts',
+                'ci-push-checks-system-libraries-install.ts',
+                'rust-toolchain-setup.ts',
+                'repo-tools-setup.ts',
+                'ci-push-checks-closure-prepare.ts',
+              ],
+              check: 'ci-push-checks-closure-changed.ts',
+              components: 'rustc-dev',
+              tools: 'cargo-dylint dylint-link monochromatic-lint zig',
+              startLimitMinutes: '65',
+            },);
           },
         },),
       ],
