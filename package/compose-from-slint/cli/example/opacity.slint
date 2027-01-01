@@ -1,0 +1,76 @@
+// Shows `opacity` dimming a rectangle's background, border and drop shadow with its children as one group,
+// including overlapping children, a nested opacity, clipping, a Path, a Text and a TouchArea at opacity 0.
+export component Opacity inherits Window {
+    width: 420px;
+    height: 360px;
+    background: white;
+    in-out property <int> clicks: 0;
+
+    // Background fill at opacity 0, 0.5 and 1.
+    fill-zero := Rectangle { x: 20px; y: 20px; width: 40px; height: 40px; background: #ff0000; opacity: 0; }
+    fill-half := Rectangle { x: 80px; y: 20px; width: 40px; height: 40px; background: #ff0000; opacity: 0.5; }
+    fill-full := Rectangle { x: 140px; y: 20px; width: 40px; height: 40px; background: #ff0000; opacity: 1; }
+
+    // Background and border together at opacity 0.5 and 1.
+    frame-half := Rectangle {
+        x: 200px; y: 20px; width: 40px; height: 40px;
+        background: #ff0000; border-width: 4px; border-color: #0000ff; opacity: 0.5;
+    }
+    frame-full := Rectangle {
+        x: 260px; y: 20px; width: 40px; height: 40px;
+        background: #ff0000; border-width: 4px; border-color: #0000ff; opacity: 1;
+    }
+
+    // Identical drop shadows at opacity 0.5 and 1, reaching outside the rectangle above it.
+    shadow-half := Rectangle {
+        x: 40px; y: 110px; width: 40px; height: 40px;
+        background: #ff0000;
+        drop-shadow-blur: 10px; drop-shadow-offset-x: 0px; drop-shadow-offset-y: 0px;
+        drop-shadow-color: #00000080; opacity: 0.5;
+    }
+    shadow-full := Rectangle {
+        x: 140px; y: 110px; width: 40px; height: 40px;
+        background: #ff0000;
+        drop-shadow-blur: 10px; drop-shadow-offset-x: 0px; drop-shadow-offset-y: 0px;
+        drop-shadow-color: #00000080; opacity: 1;
+    }
+
+    // Two overlapping children under one parent opacity: the group dims as one picture.
+    overlap := Rectangle {
+        x: 20px; y: 190px; width: 80px; height: 70px; opacity: 0.5;
+        Rectangle { x: 0px; y: 0px; width: 50px; height: 50px; background: #ff0000; }
+        Rectangle { x: 25px; y: 20px; width: 50px; height: 50px; background: #0000ff; }
+    }
+
+    // A child with its own opacity inside a parent with opacity.
+    nested := Rectangle {
+        x: 120px; y: 190px; width: 70px; height: 70px; opacity: 0.5;
+        Rectangle { x: 10px; y: 10px; width: 40px; height: 40px; background: #ff0000; opacity: 0.5; }
+    }
+
+    // Clipped overflowing child under opacity.
+    clipped := Rectangle {
+        x: 210px; y: 190px; width: 50px; height: 50px; clip: true; opacity: 0.5; background: #00ff00;
+        Rectangle { x: 25px; y: 25px; width: 50px; height: 50px; background: #ff0000; }
+    }
+
+    // Path and Text each at opacity 0.5.
+    glyph := Path {
+        x: 290px; y: 190px; width: 40px; height: 40px; fill: #ff0000; opacity: 0.5;
+        commands: "M0 0 L40 0 L40 40 L0 40 Z";
+    }
+    label := Text {
+        x: 345px; y: 190px; width: 65px; height: 50px; color: #000000; opacity: 0.5;
+        text: "HH"; font-size: 32px;
+    }
+
+    // A TouchArea at opacity 0 still takes a press; the square beside it turns green.
+    zero-touch := TouchArea {
+        x: 20px; y: 290px; width: 50px; height: 50px; opacity: 0;
+        clicked => { root.clicks += 1; }
+    }
+    click-square := Rectangle {
+        x: 80px; y: 290px; width: 50px; height: 50px;
+        background: root.clicks > 0 ? #00ff00 : #ff0000;
+    }
+}
