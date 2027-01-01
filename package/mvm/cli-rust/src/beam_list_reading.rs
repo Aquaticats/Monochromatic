@@ -160,8 +160,7 @@ pub(crate) enum ListFailure {
 
 /// Build the error sentence for a failed Beam command answer.
 /// What:
-///     `pub(crate) fn beam_json(answer: &BeamAnswer, what: &str) -> Result<Value, String>`
-///     checks the deadline,
+///     `pub(crate) fn beam_json(answer: &BeamAnswer, what: &str) -> Result<Value, String>` checks the deadline,
 /// nonzero status and JSON parse in today's order
 ///     and returns the parsed JSON or the first failure sentence naming `what`.
 ///     Its sibling is today's `parseBeamJson`.
