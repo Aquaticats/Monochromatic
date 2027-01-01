@@ -1,5 +1,6 @@
 //! The rules of the round button that stands for the deck in a short window (D162): when a window is short, where the
-//! button and its deck are during the motion, and which status mark it shows. Plain numbers and enums, no Android types.
+//! button and its deck are during the motion, and which status mark it shows. Plain numbers and enums, no Android
+//! types.
 package dev.monochromatic.musicplayer.core
 
 // What:     `import kotlin.math.cos` and its two siblings bring in the cosine, sine and length of a diagonal.

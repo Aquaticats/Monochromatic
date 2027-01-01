@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { playerContent, PlayerContentActions, TransportDeckActions, TransportDeckModel } from 'dev.monochromatic.musicplayer';
+// import { playerContent, PlayerContentActions } from 'dev.monochromatic.musicplayer';
 // ```
 import dev.monochromatic.musicplayer.DeckButtonState
 import dev.monochromatic.musicplayer.PlayerContentActions

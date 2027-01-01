@@ -264,7 +264,8 @@ import androidx.compose.ui.unit.LayoutDirection
 // import { FirstRunPane } from './generated/FirstRunPane';
 // ```
 import dev.monochromatic.musicplayer.generated.FirstRunPane
-// What:     `import dev.monochromatic.musicplayer.generated.FirstRunPaneState` holds its written properties and callbacks.
+// What:     `import dev.monochromatic.musicplayer.generated.FirstRunPaneState` holds its written properties and
+//           callbacks.
 // Why:      The route copies the message, loading words and insets into that record after composition.
 //
 // In TS you'd write (pseudocode):
@@ -272,7 +273,8 @@ import dev.monochromatic.musicplayer.generated.FirstRunPane
 // import { FirstRunPaneState } from './generated/FirstRunPane';
 // ```
 import dev.monochromatic.musicplayer.generated.FirstRunPaneState
-// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's window decision.
+// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host's window
+//           decision.
 // Why:      the view is one area among others, so Tab must leave it instead of starting again at its first stop.
 //
 // In TS you'd write (pseudocode):
@@ -611,7 +613,8 @@ internal fun trackListPlaceholder(
             page.primary.f = { message?.onPrimary?.invoke() }
             page.secondary.f = { message?.onSecondary?.invoke() }
         }
-        // The view stands between the header and the player panel, so Tab walks on into them at its first and last stop.
+        // The view stands between the header and the player panel, so Tab walks on into them at its first and last
+        // stop.
         CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
             generatedScreenHost {
                 FirstRunPane(page, Modifier.fillMaxSize())
