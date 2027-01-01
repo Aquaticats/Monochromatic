@@ -19,6 +19,10 @@ export component MenuCardChildren inherits Window {
     in property <length> window-height: 0px;
     // Index of the row the user last pressed, or -1 before any press.
     in-out property <int> selected: -1;
+    // Fade-in progress that stays at 1; the animation makes the generator place elements through the animated
+    // deferred placement path, as ui/menu.slint's fade does.
+    property <float> enter: 1;
+    animate enter { duration: 50ms; easing: ease-out; }
     // How far a row's focus ring reaches past the row.
     property <length> ring-reach: 3px;
     // Least width of the card.
