@@ -231,6 +231,9 @@ async function sendDeleteOrPatch({
   if ('answer' in sent)
     return sent.answer;
   if (answerWhenAccepted === true) {
+    /**
+     Operation record the delete answered.
+     */
     const operation: unknown = sent.value;
     if ((!isRecord(operation,))
       || ((typeof operation.name) !== 'string')
@@ -241,6 +244,9 @@ async function sendDeleteOrPatch({
         said: 'the Google Cloud delete answered no operation record',
       },);
     }
+    /**
+     Error object the operation carries, when it failed.
+     */
     const error: unknown = operation.error;
     if (isRecord(error,)) {
       return operationErrorAnswer({
