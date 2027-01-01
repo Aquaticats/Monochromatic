@@ -67,6 +67,18 @@ use i_slint_compiler::expression_tree::{
 };
 
 /// What:
+/// `use i_slint_compiler::native_class::PropertyVisibility;` imports which declarations are private.
+/// Why:
+/// an app-drawn state links only its public properties,
+/// whose fields exist in its generated state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { PropertyVisibility } from 'i-slint-compiler/native_class';
+/// ```
+use i_slint_compiler::native_class::PropertyVisibility;
+
+/// What:
 /// `use std::fmt::Write;` brings `writeln!` for building generated lines in a String.
 /// Why:
 /// each link is appended to the state class init text.
@@ -94,6 +106,7 @@ impl Writer {
         scope_index: usize,
         out: &mut String,
         indent: &str,
+        visible_only: bool,
     ) {
         // Walk each element field of this scope in declaration order.
         let fields = ctx.scopes[scope_index].fields.clone();
@@ -111,6 +124,18 @@ impl Writer {
                 collected
             };
             for (name, binding) in links {
+                // An app-drawn state has no private fields for a private link to name.
+                if visible_only {
+                    let declaration = field
+                        .element
+                        .borrow()
+                        .property_declarations
+                        .get(name.as_str())
+                        .map(|declaration| return declaration.visibility);
+                    if declaration == Some(PropertyVisibility::Private) {
+                        continue;
+                    }
+                }
                 // The refusal location is the binding's written line.
                 self.current_location = location_of_binding(&binding, &field.element.borrow());
                 // A callback alias has no property link this piece can write.

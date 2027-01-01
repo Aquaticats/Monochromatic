@@ -208,14 +208,23 @@ pub fn window_to_kotlin(options: &GeneratorOptions) -> Result<Vec<(String, Strin
     // const components = select(file, options); // throws missing component text
     // ```
     let components = selection::select(&file, options)?;
-    // What: `check_components` refuses every unsupported element, property or expression with file and line.
+    // What: `app_drawn_ids` names the components whose bodies the app draws itself.
+    // Why: the checker and writer leave those unwritten bodies alone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const appDrawnIds = new Set(options.appDrawnComponents);
+    // ```
+    let app_drawn_ids: std::collections::BTreeSet<String> =
+        options.app_drawn_components.iter().cloned().collect();
+    // What: `check_components_with_app_drawn` refuses every unsupported element, property or expression with file and line.
     // Why: nothing unwritable reaches the writer and gets dropped silently.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // checkComponents(components); // throws joined refusal text
+    // checkComponentsWithAppDrawn(components, appDrawnIds); // throws joined refusal text
     // ```
-    checking_what_can_be_written::check_components(&components)?;
+    checking_what_can_be_written::check_components_with_app_drawn(&components, &app_drawn_ids)?;
     // What: the writer emits one file plus support files for the selected components.
     // Why: the command line saves each pair into the output folder.
     //
@@ -267,7 +276,10 @@ pub fn list_what_is_missing(options: &GeneratorOptions) -> Result<Vec<String>, S
     // ```ts
     // const refusals = collectRefusals(components);
     // ```
-    let mut refusals: Vec<String> = checking_what_can_be_written::collect_refusals(&components);
+    let app_drawn_ids: std::collections::BTreeSet<String> =
+        options.app_drawn_components.iter().cloned().collect();
+    let mut refusals: Vec<String> =
+        checking_what_can_be_written::collect_refusals(&components, &app_drawn_ids);
     // What: `match writing_kotlin::write(...)` also runs the writer to collect the gaps only it sees.
     // Why: user function calls, function declarations, types and some expression shapes are refused there.
     //

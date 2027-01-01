@@ -13,7 +13,7 @@ component DrawnPane inherits FocusScope {
     callback picked(int);
 
     public pure function bump(by: int) -> int {
-        return by;
+        return round(root.scroll-y / 1px) + by;
     }
 
     // Unsupported on purpose: an app-drawn component's body is not the generator's to write or check.

@@ -282,6 +282,12 @@ pub(super) struct Writer {
     pub(super) current_slot: Option<crate::children_slots::SlotSpec>,
     /// Addresses of components that receive supplied children somewhere in the selected screens.
     pub(super) components_with_children: std::collections::BTreeSet<usize>,
+    /// Names of the components the app draws with its own Compose part.
+    pub(super) app_drawn_ids: std::collections::BTreeSet<String>,
+    /// App-drawn component names each selected component's state needs handed to it.
+    pub(super) component_app_drawn_uses: BTreeMap<String, std::collections::BTreeSet<String>>,
+    /// App-drawn names the state classes of the component being written carry.
+    pub(super) current_component_uses: std::collections::BTreeSet<String>,
 }
 
 /// What:
@@ -442,7 +448,59 @@ fn fills_parent_cross_axis(
 }
 
 /// What:
-/// `layout_cell(field, element)` spells one child of a layout as the cell its pure info functions read.
+/// `app_interface_name(component_id)` is the Kotlin name of an app-drawn component's interface.
+/// Why:
+/// the app implements one interface per component it draws and the generated state calls it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appInterfaceName(componentId: string): string { return `${typeName(componentId)}App`; }
+/// ```
+pub(super) fn app_interface_name(component_id: &str) -> String {
+    // The component's Kotlin type name plus the App suffix.
+    return format!("{}App", names::type_name(component_id));
+}
+
+/// What:
+/// `app_interface_file(component_id)` is the generated file name of an app-drawn component's interface.
+/// Why:
+/// each app-drawn component gets one file the app implements.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appInterfaceFile(componentId: string): string { return `${appInterfaceName(componentId)}.kt`; }
+/// ```
+pub(super) fn app_interface_file(component_id: &str) -> String {
+    // The interface's class name plus the Kotlin file extension.
+    return format!("{}.kt", app_interface_name(component_id));
+}
+
+/// What:
+/// `app_param_name(component_id)` is the Kotlin parameter and property name of an app-drawn interface.
+/// Why:
+/// state constructors take one `drawnPaneApp` parameter and pass the same name down to nested state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appParamName(componentId: string): string { return lowerFirst(camel(componentId)) + 'App'; }
+/// ```
+pub(super) fn app_param_name(component_id: &str) -> String {
+    // Lower the first letter so DrawnPane becomes drawnPaneApp.
+    let mut characters = names::camel(component_id).chars();
+    let mut out = String::new();
+    if let Some(first) = characters.next() {
+        out.push(first.to_lowercase().next().unwrap_or(first));
+        out.push_str(characters.as_str());
+    }
+    out.push_str("App");
+    return out;
+}
+
+/// What:
+/// `layout_cell(
+/// field,
+/// element,
+/// )` spells one child of a layout as the cell its pure info functions read.
 /// Why:
 /// a layout's own children and the contents a caller hands to its slot carry the same sizes.
 ///
@@ -544,6 +602,45 @@ pub fn write(
     components: &[Rc<Component>],
     options: &GeneratorOptions,
 ) -> Result<Vec<(String, String)>, String> {
+    // What: `app_drawn_ids` holds every component name the app draws itself.
+    // Why: the checker, selector and writer must agree on which bodies are left to the app.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const appDrawnIds = new Set(options.appDrawnComponents);
+    // ```
+    let app_drawn_ids: std::collections::BTreeSet<String> =
+        options.app_drawn_components.iter().cloned().collect();
+    // What: `component_app_drawn_uses` maps each selected component to app-drawn names its state needs.
+    // Why: generated state constructors take the interface of every app-drawn component below them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const uses = new Map<string, Set<string>>();
+    // ```
+    let mut component_app_drawn_uses: BTreeMap<String, std::collections::BTreeSet<String>> =
+        BTreeMap::new();
+    // Selected components by written name, so a child component instance finds its own reachable set.
+    let components_by_id: BTreeMap<String, Rc<Component>> = components
+        .iter()
+        .filter(|component_entry| return !component_entry.is_global())
+        .map(|component_entry| return (component_entry.id.clone(), component_entry.clone()))
+        .collect();
+    // Walk each selected non-global component once, with a visiting set to break inheritance cycles.
+    for component_entry in components {
+        if component_entry.is_global() {
+            continue;
+        }
+        let mut visiting: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        let uses = app_drawn_uses_of(
+            component_entry,
+            &app_drawn_ids,
+            &components_by_id,
+            &mut component_app_drawn_uses,
+            &mut visiting,
+        );
+        component_app_drawn_uses.insert(component_entry.id.clone(), uses);
+    }
     // Set up the writer's state.
     let mut writer = Writer {
         refusals: Vec::new(),
@@ -565,6 +662,9 @@ pub fn write(
         components_with_children: crate::children_slots::components_that_receive_children(
             components,
         ),
+        app_drawn_ids,
+        component_app_drawn_uses,
+        current_component_uses: std::collections::BTreeSet::new(),
     };
     // Record the Kotlin object name of every selected global before rendering any expression.
     for component in components {
@@ -582,12 +682,26 @@ pub fn write(
         let mut body = String::new();
         if component.is_global() {
             writer.emit_global(component, &mut body);
+        } else if writer.is_app_drawn(component) {
+            // An app-drawn component writes its state and a wrapper that hands drawing to the app.
+            writer.emit_app_drawn_component(component, &mut body);
         } else {
             writer.emit_component(component, &mut body);
         }
         // Name the file after the written component or global.
         let file_stem = names::type_name(&component.id);
         files.push((format!("{file_stem}.kt"), kotlin_file(options, &body)));
+    }
+    // Each app-drawn component gets the interface file its state constructor requires.
+    for component_entry in components {
+        if component_entry.is_global() || !writer.is_app_drawn(component_entry) {
+            continue;
+        }
+        let interface_body = writer.app_drawn_interface_text(component_entry);
+        files.push((
+            app_interface_file(&component_entry.id),
+            kotlin_file(options, &interface_body),
+        ));
     }
     // Any refusal means no file is produced.
     if !writer.refusals.is_empty() {
@@ -639,7 +753,213 @@ fn kotlin_file(
     return source;
 }
 
+/// What:
+/// `app_drawn_uses_of(component, ...)` returns the app-drawn component names one component's state needs.
+/// Why:
+/// a written window takes the interface of every app-drawn component its tree reaches so it can pass it down.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appDrawnUsesOf(component: Component): Set<string> { if (appDrawnIds.has(component.id)) return new Set([component.id]); ... }
+/// ```
+fn app_drawn_uses_of(
+    component: &Rc<Component>,
+    app_drawn_ids: &std::collections::BTreeSet<String>,
+    components_by_id: &BTreeMap<String, Rc<Component>>,
+    memo: &mut BTreeMap<String, std::collections::BTreeSet<String>>,
+    visiting: &mut std::collections::BTreeSet<String>,
+) -> std::collections::BTreeSet<String> {
+    // An app-drawn component's body is not written, so only its own interface is needed.
+    if app_drawn_ids.contains(&component.id) {
+        return std::collections::BTreeSet::from([component.id.clone()]);
+    }
+    // A component already computed answers from the memo.
+    if let Some(found) = memo.get(&component.id) {
+        return found.clone();
+    }
+    // A cycle in inheritance contributes nothing twice.
+    if !visiting.insert(component.id.clone()) {
+        return std::collections::BTreeSet::new();
+    }
+    // Collect the app-drawn names of this component's children and inherited base.
+    let mut uses: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    let base_type = component.root_element.borrow().base_type.clone();
+    if let i_slint_compiler::element_type::ElementType::Component(parent) = base_type {
+        let parent_uses =
+            app_drawn_uses_of(&parent, app_drawn_ids, components_by_id, memo, visiting);
+        uses.extend(parent_uses);
+    }
+    // Walk the root element and every written child for component instances.
+    let mut stack = vec![component.root_element.clone()];
+    while let Some(element_cell) = stack.pop() {
+        let (element_base, children) = {
+            let borrowed = element_cell.borrow();
+            (borrowed.base_type.clone(), borrowed.children.clone())
+        };
+        if let i_slint_compiler::element_type::ElementType::Component(child) = element_base {
+            if let Some(known) = components_by_id.get(&child.id) {
+                let child_uses =
+                    app_drawn_uses_of(known, app_drawn_ids, components_by_id, memo, visiting);
+                uses.extend(child_uses);
+            } else if app_drawn_ids.contains(&child.id) {
+                uses.insert(child.id.clone());
+            }
+        }
+        for child in children {
+            stack.push(child);
+        }
+    }
+    visiting.remove(&component.id);
+    memo.insert(component.id.clone(), uses.clone());
+    return uses;
+}
+
 impl Writer {
+    /// What:
+    /// `app_interface_arguments(receiver_prefix)` spells named arguments for each current app interface.
+    /// Why:
+    /// nested scopes,
+    /// content scopes and list rows receive the enclosing state's interfaces by name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// appInterfaceArguments(receiverPrefix: string): string { return [...uses].map(id => `, ${paramName(id)} = ${receiverPrefix}${paramName(id)}`).join(''); }
+    /// ```
+    pub(super) fn app_interface_arguments(
+        &self,
+        receiver_prefix: &str,
+    ) -> String {
+        let mut arguments = String::new();
+        for id in &self.current_component_uses {
+            let parameter = app_param_name(id);
+            arguments.push_str(&format!(", {parameter} = {receiver_prefix}{parameter}"));
+        }
+        return arguments;
+    }
+
+    /// What:
+    /// `is_app_drawn(component)` says whether the app draws this component's body itself.
+    /// Why:
+    /// the writer,
+    /// selector and checker leave such a component's body to the app.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// isAppDrawn(component: Component): boolean { return this.appDrawnIds.has(component.id); }
+    /// ```
+    pub(super) fn is_app_drawn(
+        &self,
+        component: &Rc<Component>,
+    ) -> bool {
+        return self.app_drawn_ids.contains(&component.id);
+    }
+
+    /// What:
+    /// `app_drawn_uses_for(component_id)` returns the sorted app-drawn names one component needs.
+    /// Why:
+    /// state constructors and nested scopes pass the same interface parameters by name.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// appDrawnUsesFor(id: string): string[] { return [...this.componentAppDrawnUses.get(id) ?? []]; }
+    /// ```
+    pub(super) fn app_drawn_uses_for(
+        &self,
+        component_id: &str,
+    ) -> Vec<String> {
+        return self
+            .component_app_drawn_uses
+            .get(component_id)
+            .map(|uses| return uses.iter().cloned().collect())
+            .unwrap_or_default();
+    }
+
+    /// What:
+    /// `state_constructor_call(state_class, element)` spells a state creation with its app interfaces.
+    /// Why:
+    /// a child component whose state needs app interfaces must receive them from its enclosing state.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stateConstructorCall(stateClass: string, element: ElementRc): string { ... }
+    /// ```
+    pub(super) fn state_constructor_call(
+        &self,
+        state_class: &str,
+        element: &ElementRc,
+    ) -> String {
+        // The available interface parameters of the enclosing state class.
+        let mut arguments: Vec<String> = Vec::new();
+        let base_type = element.borrow().base_type.clone();
+        if let i_slint_compiler::element_type::ElementType::Component(child) = base_type {
+            for id in self.app_drawn_uses_for(&child.id) {
+                let parameter = app_param_name(&id);
+                arguments.push(format!("{parameter} = {parameter}"));
+            }
+        }
+        if arguments.is_empty() {
+            return format!("{state_class}()");
+        }
+        return format!("{state_class}({})", arguments.join(", "));
+    }
+
+    /// What:
+    /// `state_super_call(base_type, base_class)` spells a state class's base constructor call.
+    /// Why:
+    /// a derived state class forwards the app interfaces its base state requires.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// stateSuperCall(baseType: ElementType, baseClass: string): string { ... }
+    /// ```
+    pub(super) fn state_super_call(
+        &self,
+        base_type: &i_slint_compiler::element_type::ElementType,
+        base_class: &str,
+    ) -> String {
+        // Forward each interface parameter the base component needs.
+        if let i_slint_compiler::element_type::ElementType::Component(parent) = base_type {
+            let uses = self.app_drawn_uses_for(&parent.id);
+            if !uses.is_empty() {
+                let arguments: Vec<String> = uses
+                    .iter()
+                    .map(|id| {
+                        let parameter = app_param_name(id);
+                        return format!("{parameter} = {parameter}");
+                    })
+                    .collect();
+                return format!("{base_class}({})", arguments.join(", "));
+            }
+        }
+        return format!("{base_class}()");
+    }
+
+    /// What:
+    /// `constructor_params_for_uses(uses)` spells the Kotlin constructor parameters of app interfaces.
+    /// Why:
+    /// a state constructor requires every app-drawn interface below it,
+    /// so a missing one is a compile error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// constructorParamsForUses(uses: string[]): string { return uses.length ? '(' + uses.map(id => `val ${appParamName(id)}: ${appInterfaceName(id)}`).join(', ') + ')' : ''; }
+    /// ```
+    pub(super) fn constructor_params_for_uses(
+        &self,
+        uses: &[String],
+    ) -> String {
+        if uses.is_empty() {
+            return String::new();
+        }
+        let parameters: Vec<String> = uses
+            .iter()
+            .map(|id| {
+                return format!("val {}: {}", app_param_name(id), app_interface_name(id));
+            })
+            .collect();
+        return format!("({})", parameters.join(", "));
+    }
+
     /// What:
     /// `refuse(message)` records one gap prefixed with the current `.slint` location.
     /// Why:
