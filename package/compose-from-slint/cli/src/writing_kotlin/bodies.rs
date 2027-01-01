@@ -111,7 +111,7 @@ impl Writer {
             // The body binding lives under the declaration's internal key.
             let body = bindings
                 .iter()
-                .find(|(binding_name, _expression)| return binding_name == &name)
+                .find(|(binding_name, _expression)| return binding_name.as_str() == name.as_str())
                 .map(|(_binding_name, expression)| return expression.clone());
             let Some(body_expression) = body else {
                 self.refuse(format!(
@@ -222,7 +222,7 @@ impl Writer {
         ctx: &ComponentCtx,
     ) -> String {
         // A changed callback has no parameters.
-        let old_parameters = std::mem::replace(&mut self.current_parameters, Vec::new());
+        let old_parameters = std::mem::take(&mut self.current_parameters);
         let body_text = self.render_body(expression, ctx, &Type::Void, None, false);
         self.current_parameters = old_parameters;
         return body_text;
@@ -241,7 +241,7 @@ impl Writer {
         ctx: &ComponentCtx,
     ) -> String {
         // An init callback has no parameters.
-        let old_parameters = std::mem::replace(&mut self.current_parameters, Vec::new());
+        let old_parameters = std::mem::take(&mut self.current_parameters);
         let body_text = self.render_body(expression, ctx, &Type::Void, None, true);
         self.current_parameters = old_parameters;
         return body_text;
