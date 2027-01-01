@@ -586,7 +586,7 @@ impl Writer {
 /// }
 /// ```
 fn element_child_info_is_owned_by_cells(
-    element: &i_slint_compiler::object_tree::ElementRc,
+    element: &i_slint_compiler::object_tree::ElementRc
 ) -> bool {
     // Walk component inheritance to the builtin root kind.
     let mut current = element.clone();
