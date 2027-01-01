@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.SemanticsActions
 // ```ts
 // import { createComposeRule, onNodeWithContentDescription, onNodeWithTag, onNodeWithText, onRoot, performClick, performMouseInput, performSemanticsAction } from '@compose/ui/test';
 // ```
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
