@@ -139,6 +139,11 @@ a settings folder and a bus for each session.
 For a probe by hand,
 point `HOME`,
 `XDG_CONFIG_HOME` and `XDG_RUNTIME_DIR` at scratch folders.
+On this computer before-enter refuses a KWin without such a folder since 2027-01-01,
+also when a program runs it with `bash -c`
+([how](../../package/before-enter/cli/README.md#commands-that-programs-run),
+rule `test-kwin-needs-its-own-settings-folder`).
+A KWin that a script file starts is not seen.
 Tradeoff:
 the test KWin does not see the desktop's settings,
 so a test that needs one writes it into the scratch `kwinrc`.
