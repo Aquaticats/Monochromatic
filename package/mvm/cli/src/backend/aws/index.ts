@@ -16,6 +16,7 @@ import {
   awsDestroy,
   awsDestroyAll,
 } from './destroy.ts';
+import { awsImageRefusal, } from './image-refusal.ts';
 import { awsLeftovers, } from './leftovers.ts';
 import { awsList, } from './list.ts';
 import { awsRemoveStoredImage, } from './remove-image.ts';
@@ -40,27 +41,6 @@ function notBuilt(command: string,): () => Promise<never> {
       `mvm ${command} is not built yet for the aws backend: create, exec, push, pull, list, destroy, leftovers, remove-image, run-commit and sizes work there`,
     ),);
   };
-}
-
-/**
- Says why the AWS backend cannot boot a named image: it boots Ubuntu 24.04 only
- so far.
-
- @param image - image the caller named
-
- @returns the reason, or empty text when AWS boots it
-
- @example
- ```ts
- awsImageRefusal({ image: 'ubuntu' }); // ''
- ```
- */
-function awsImageRefusal({ image, }: { readonly image: string; },): string {
-  return (image === '')
-    || (image === 'ubuntu')
-    || (image === 'default')
-    ? ''
-    : `the aws backend boots Ubuntu 24.04 only so far: leave out --image, which named "${image}"`;
 }
 
 /**

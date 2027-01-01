@@ -1,5 +1,5 @@
 /**
- The POSIX shell lines that prepare a plain Ubuntu 24.04 or plain CachyOS as
+ The POSIX shell lines that prepare a plain Ubuntu 26.04 or plain CachyOS as
  root for the repository's dev tools: the system's packages, the archives the
  lock file pins, and the script assembled from those steps and the tool
  builders. Every component's install is guarded by its manifest entry, so a

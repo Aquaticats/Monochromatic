@@ -23,6 +23,7 @@ import { createGcloudIapNatGate, } from './iap-nat-gate.ts';
 import { startGcloudDevToolsImageBake, } from './stored-image-bake-start.ts';
 import { runCommitMachineStateOf, } from './gcloud-run-commit-machine-record.ts';
 import { orderGcloudOptionsByStandingNatPairs, } from './create-size.ts';
+import { optionsWithLostPlaceLast, } from './options-of-a-lost-place-last.ts';
 import {
   removeRunCommitInstance,
   type GcloudRunCommitMachineState,
@@ -247,10 +248,16 @@ export async function createGcloudRunCommitMachine({
           ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
         },),
       ];
-    setup.ordered = ordered;
-    setup.orderedWithoutKeptDisk = orderGcloudOptionsByStandingNatPairs({
-      options: open,
-      ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+    setup.ordered = optionsWithLostPlaceLast({
+      ...(request.lostPlace === undefined ? {} : { lostPlace: request.lostPlace, }),
+      options: ordered,
+    },);
+    setup.orderedWithoutKeptDisk = optionsWithLostPlaceLast({
+      ...(request.lostPlace === undefined ? {} : { lostPlace: request.lostPlace, }),
+      options: orderGcloudOptionsByStandingNatPairs({
+        options: open,
+        ...((iapNatGate.standingPairRegions === undefined) ? {} : { standingPairRegions: iapNatGate.standingPairRegions, }),
+      },),
     },);
     setup.startImageBake = (bootKeptDisk === undefined)
       && setup.startImageBakeWithoutKeptDisk;

@@ -66,10 +66,14 @@ export type StoredCloudImage = {
    */
   readonly madeAtMs: number;
   /**
-   Digest naming the recipe, pins and base image the image was made from, or
-   empty text when the provider read none.
+   Digest naming the recipe and pins the image was made from, or empty text
+   when the provider read none.
    */
   readonly digest: string;
+  /**
+   Base image the image was baked from, when the provider records it.
+   */
+  readonly base?: string;
   /**
    Disk size the image needs, in gibibytes, when the provider knows it.
    */

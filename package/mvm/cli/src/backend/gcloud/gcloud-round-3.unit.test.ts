@@ -377,7 +377,7 @@ await describe({
         expect(gcloudLabelsOf('qd-03',),).toBe('mvm=true,mvm-round=qd-',);
         expect(gcloudLabelsOf('dev',),).toBe('mvm=true',);
         expect(gcloudImageArgs(),).toEqual([
-          '--image-family=ubuntu-2404-lts-amd64',
+          '--image-family=ubuntu-2604-lts-amd64',
           '--image-project=ubuntu-os-cloud',
         ],);
         expect(gcloudImageArgs({ image: 'ubuntu', },),).toEqual(gcloudImageArgs(),);
@@ -1873,7 +1873,7 @@ await describe({
         const state = await prepareGcloudWorld({
           sandbox,
           world: {
-            imageName: 'ubuntu-2404-noble-amd64-v20261217',
+            imageName: 'ubuntu-2604-resolute-amd64-v20261217',
             instances: [
               { machineType: 'n4-highcpu-4', name: 'mvm-dev', status: 'RUNNING', zone: 'northamerica-northeast1-a', },
             ],
@@ -1894,7 +1894,7 @@ await describe({
         },);
         expect(result.exitCode,).toBe(0,);
         expect(result.stdout,).toContain('Google Cloud manages images server-side',);
-        expect(result.stdout,).toContain('ubuntu-2404-noble-amd64-v20261217',);
+        expect(result.stdout,).toContain('ubuntu-2604-resolute-amd64-v20261217',);
         expect(result.stdout,).toContain('2026-12-19',);
         expect(result.stdout,).not.toContain('blue-example-project',);
       },

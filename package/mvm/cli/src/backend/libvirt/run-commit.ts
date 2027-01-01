@@ -51,6 +51,7 @@ import { runCommitWithPorts, } from '../run-commit/run-commit-core.ts';
 export async function libvirtRunCommit({
   asNormalUser,
   commit,
+  diskGiB,
   memoryGiB,
   name,
   needs,
@@ -62,6 +63,7 @@ export async function libvirtRunCommit({
 }: {
   readonly asNormalUser?: boolean;
   readonly commit?: string;
+  readonly diskGiB?: number;
   readonly memoryGiB?: number;
   readonly name?: string;
   readonly needs?: readonly VirtualMachineNeed[];
@@ -81,6 +83,7 @@ export async function libvirtRunCommit({
     args: {
       ...(asNormalUser === undefined ? {} : { asNormalUser, }),
       ...(commit === undefined ? {} : { commit, }),
+      ...(diskGiB === undefined ? {} : { diskGiB, }),
       ...(memoryGiB === undefined ? {} : { memoryGiB, }),
       ...(name === undefined ? {} : { name, }),
       ...(needs === undefined ? {} : { needs, }),
@@ -93,6 +96,7 @@ export async function libvirtRunCommit({
     attemptsFor: function libvirtAttempts() {
       return [{
         create: {
+          ...(diskGiB === undefined ? {} : { diskGiB, }),
           ...(memoryGiB === undefined ? {} : { memoryGiB, }),
           ...(vcpus === undefined ? {} : { vcpus, }),
         },

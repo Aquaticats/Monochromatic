@@ -297,7 +297,7 @@ async function seedBaseImage(ctx: TestContext,): Promise<void> {
   ctx.sinon.stub(globalThis, 'fetch',)
     .rejects(new Error('a template fixture must not request a real image',),);
   await mkdir(join(home, 'cache', 'mvm', 'images',), { recursive: true, },);
-  await writeFile(join(home, 'cache', 'mvm', 'images', 'noble-server-cloudimg-amd64.img',), BASE_IMAGE,);
+  await writeFile(join(home, 'cache', 'mvm', 'images', 'resolute-server-cloudimg-amd64.img',), BASE_IMAGE,);
 }
 
 await writeExecutable({
@@ -313,6 +313,18 @@ await describe({
   name: 'a create chooses the dev-tools template',
   concurrency: 1,
   children: [
+    it({
+      name: 'uses the Ubuntu 26.04 cloud image for local machines',
+      fn: async () => {
+        for (const name of ['ubuntu', 'ubuntu-plain',] as const) {
+          const spec = IMAGES[name];
+          if ((spec === undefined) || (spec.osFamily !== 'linux'))
+            throw new Error(`the registry holds no ${name} Linux image any more`,);
+          expect(spec.fileName,).toBe('resolute-server-cloudimg-amd64.img',);
+          expect(spec.url,).toBe('https://cloud-images.ubuntu.com/resolute/current/resolute-server-cloudimg-amd64.img',);
+        }
+      },
+    },),
     it({
       name: 'uses the plain template at once with a one-line message and starts the bake when the images folder is empty',
       fn: async ctx => {

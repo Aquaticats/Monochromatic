@@ -16,6 +16,7 @@ import { AUTO_BACKEND_KIND, } from './backend/types.ts';
 import { refuseRentalForTheCommand, } from './backend/rental-kind.ts';
 import {
   describeSizeRequest,
+  diskGiBArgument,
   isEmptySizeRequest,
   memoryGiBArgument,
   SERVER_TYPE_FLAG,
@@ -202,6 +203,7 @@ async function dispatch(): Promise<void> {
      The floors this create set, empty when it set none.
      */
     const request: SizeRequest = sizeRequest({
+      diskGiB: diskGiBArgument(args.diskGiB,),
       memoryGiB: memoryGiBArgument(args.memoryGiB,),
       vcpus: vcpusArgument(args.vcpus,),
     },);
@@ -277,6 +279,7 @@ async function dispatch(): Promise<void> {
       ...(args.rental !== undefined ? { rental: args.rental, } : {}),
       ...(args.vcpus !== undefined ? { vcpus: args.vcpus, } : {}),
       ...(args.memoryGiB !== undefined ? { memoryGiB: args.memoryGiB, } : {}),
+      ...(args.diskGiB !== undefined ? { diskGiB: args.diskGiB, } : {}),
       overrideFlag: SERVER_TYPE_FLAG,
     },);
     for (const line of answer.lines) {

@@ -494,6 +494,22 @@ fn wrong_calls_are_refused_without_starting_node() {
             expected: "0",
         },
         WrongCall {
+            args: &["create", "vm", "--disk-gib", "0"],
+            expected: "0",
+        },
+        WrongCall {
+            args: &["create", "vm", "--disk-gib", "abc"],
+            expected: "abc",
+        },
+        WrongCall {
+            args: &["sizes", "--disk-gib", "1.5"],
+            expected: "1.5",
+        },
+        WrongCall {
+            args: &["run-commit", "--disk-gib", "0"],
+            expected: "0",
+        },
+        WrongCall {
             args: &["run-commit", "--vcpus", "0"],
             expected: "0",
         },

@@ -47,6 +47,7 @@ import {
 
 import {
   dataFrame,
+  GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_GONE_RUN_SWEEP_STAMP_FILE,
   GCLOUD_LOCAL_TEST_TOKEN,
   IAP_TUNNEL_MAX_DATA_FRAME,
@@ -726,6 +727,7 @@ function storedImageRecord() {
     diskSizeGb: 50,
     labels: {
       mvm: 'true',
+      'mvm-image-base': GCLOUD_DEFAULT_IMAGE_FAMILY,
       'mvm-image-digest': '0123456789abcdef0123456789abcdef',
       'mvm-image-made-at': String(Date.now(),),
     },

@@ -33,6 +33,7 @@ import {
   scheduleTheEnd,
 } from './create-ending-what-was-made.ts';
 import { claimName, } from './create-name.ts';
+import { awsImageRefusal, } from './image-refusal.ts';
 import {
   AwsSignInError,
 } from './failure.ts';
@@ -49,6 +50,7 @@ import {
 import { validateAwsName, } from './machine-name.ts';
 import {
   AWS_DEFAULT_DELETE_AFTER,
+  awsDiskGiB,
 } from './machine-settings.ts';
 import { terminateAwsMachines, } from './machines-found.ts';
 import { AwsCreateFailureError, } from './refusal-kinds.ts';
@@ -83,22 +85,6 @@ function sayStillEnding(signal: NodeJS.Signals,): void {
 }
 
 /**
- Refuses an image the backend does not boot.
-
- @param image - image the caller named
-
- @throws Error for any other than the default Ubuntu
- */
-function refuseOtherImage(image?: string,): void {
-  if ((image !== undefined) && (image !== '')
-    && (image !== 'ubuntu')) {
-    throw new Error(
-      `the aws backend boots Ubuntu 24.04 only so far: leave out --image, which named "${image}"`,
-    );
-  }
-}
-
-/**
  Makes an AWS machine and returns once it answers and its two ends are set.
 
  @param deleteAfter - how long the machine lives, such as `2h`, or omitted for
@@ -107,6 +93,8 @@ function refuseOtherImage(image?: string,): void {
  @param image - image, only the default Ubuntu
 
  @param location - regions to search, or omitted for every enabled one
+
+ @param lostPlace - zone or region of the machine last taken away, to try last
 
  @param memoryGiB - least memory, or omitted
 
@@ -135,8 +123,10 @@ function refuseOtherImage(image?: string,): void {
 export async function awsCreate({
   awsMarket,
   deleteAfter,
+  diskGiB,
   image,
   location,
+  lostPlace,
   memoryGiB,
   name,
   needs,
@@ -152,8 +142,10 @@ export async function awsCreate({
   readonly rental?: RentalKind;
   readonly name: string;
   readonly deleteAfter?: string;
+  readonly diskGiB?: number;
   readonly image?: string;
   readonly location?: string;
+  readonly lostPlace?: string;
   readonly memoryGiB?: number;
   readonly needs?: readonly VirtualMachineNeed[];
   readonly network?: NetworkMode;
@@ -171,7 +163,16 @@ export async function awsCreate({
     ...((network === undefined) ? {} : { network, }),
   },);
   validateAwsName(name,);
-  refuseOtherImage(image,);
+  /**
+   Why the named image cannot be booted, empty when it can.
+   */
+  const imageRefusal = awsImageRefusal({ image: image ?? '', },);
+  if (imageRefusal !== '')
+    throw new Error(imageRefusal,);
+  /**
+   Disk size this create asks Amazon for, in gibibytes.
+   */
+  const diskSizeGb = awsDiskGiB(diskGiB,);
   /**
    Seconds the machine lives.
    */
@@ -240,8 +241,10 @@ export async function awsCreate({
     ] = await Promise.all([
       readAwsCreateOffers({
         ...((market === undefined) ? {} : { awsMarket: market, }),
+        ...(diskGiB === undefined ? {} : { diskGiB, }),
         ...((image === undefined) ? {} : { image, }),
         ...((location === undefined) ? {} : { location, }),
+        ...((lostPlace === undefined) ? {} : { lostPlace, }),
         ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
         ...((needs === undefined) ? {} : { needs, }),
         ...((overrideFlag === undefined) ? {} : { overrideFlag, }),
@@ -259,6 +262,7 @@ export async function awsCreate({
       roles,
     } = await askForOne({
       afterSeconds,
+      diskSizeGb,
       endsAt,
       interrupted,
       kvm: needs?.includes('kvm',) === true,

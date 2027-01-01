@@ -195,6 +195,7 @@ export function createUtmRunCommitPort({
       async createMachine(request,) {
         return await create({
           deleteAfter: UTM_RUN_COMMIT_DELETE_AFTER,
+          ...(request.diskGiB === undefined ? {} : { diskGiB: request.diskGiB, }),
           ...(host === undefined ? {} : { host, }),
           ...(request.memoryGiB === undefined ? {} : { memoryGiB: request.memoryGiB, }),
           name: request.name,
