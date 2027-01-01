@@ -119,7 +119,7 @@ private const val CARD_MAX_WIDTH_DP: Float = 360f
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const LOW_WINDOW_HEIGHT_DP = 120;
+// const LOW_WINDOW_HEIGHT_DP = 160;
 // ```
 private const val LOW_WINDOW_HEIGHT_DP: Float = 160f
 
