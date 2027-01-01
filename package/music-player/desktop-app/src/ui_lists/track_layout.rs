@@ -318,10 +318,8 @@ pub(crate) fn publish_track_layout(
 ) -> Vec<RowLines> {
     let metrics: TrackTextMetrics = track_text_metrics();
     let fold_layout: FoldLayout = fold_layout_for(window);
-    let text_width: f32 = (pane_width
-        - fold_layout.start_inset.max(16.0)
-        - fold_layout.end_inset.max(16.0))
-        .max(0.0);
+    let text_width: f32 =
+        (pane_width - fold_layout.start_inset.max(16.0) - fold_layout.end_inset.max(16.0)).max(0.0);
     let (lines, factors): (Vec<RowLines>, RowLineFactors) =
         measure_row_lines(rows, &metrics, text_width);
     let base_tops: Vec<f32> = row_tops_with_lines(rows, &lines, &metrics);

@@ -1134,14 +1134,15 @@ fn main() -> Result<()> {
     // Held until the event loop ends: it follows the system's fold answer (D210); no desktop system reports
     // one today, and each system's adapter file is the place that will ask when one does.
     let fold_window = app.as_weak();
-    let _system_fold = music_player::system_fold::follow(move |answer: music_player::fold::FoldAnswer| {
-        tracing::debug!(?answer, "the system's fold answer reached the window");
-        if let Err(error) = fold_window.upgrade_in_event_loop(move |window| {
-            crate::ui_fold::apply_answer(&window, &answer);
-        }) {
-            tracing::debug!(%error, "the window is gone, so the fold answer is not applied");
-        }
-    });
+    let _system_fold =
+        music_player::system_fold::follow(move |answer: music_player::fold::FoldAnswer| {
+            tracing::debug!(?answer, "the system's fold answer reached the window");
+            if let Err(error) = fold_window.upgrade_in_event_loop(move |window| {
+                crate::ui_fold::apply_answer(&window, &answer);
+            }) {
+                tracing::debug!(%error, "the window is gone, so the fold answer is not applied");
+            }
+        });
     // Held until the event loop ends: it follows the system's text scale factor, logs each answer
     // with the setting it came from, writes the table that turns the factor into text sizes and reprojects.
     let scale_window = app.as_weak();

@@ -171,6 +171,43 @@ fn assert_pane_text_clears_fold(
     }
 }
 
+/// Checks that Settings' row titles,
+/// switch buttons and editor title keep the fold clearance.
+fn assert_settings_clears_fold(
+    app: &AppWindow,
+    split_x: f32,
+    clearance: f32,
+) {
+    let page = ElementHandle::find_by_element_type_name(app, "SettingsPage")
+        .next()
+        .expect("the Settings list pane");
+    let editor = ElementHandle::find_by_element_type_name(app, "TemplateEditor")
+        .next()
+        .expect("the Settings editor pane");
+    assert_eq!(box_of(&page).2, split_x, "Settings splits at the fold");
+    assert_eq!(box_of(&editor).0, split_x, "the editor starts at the fold");
+    for (x, _y, width, _height) in boxes(app, "SettingsPage::row-title") {
+        assert!(
+            x + width <= split_x - clearance + 0.5,
+            "a Settings row title ends at {} past the fold clear limit",
+            x + width
+        );
+    }
+    for (x, _y, _width, _height) in boxes(app, "TemplateEditor::embedded-title") {
+        assert!(
+            x >= split_x + clearance - 0.5,
+            "the editor title starts at {x} before the fold clear limit"
+        );
+    }
+    for (x, _y, width, _height) in boxes(app, "SettingSwitch::track") {
+        assert!(
+            x + width <= split_x - clearance + 0.5,
+            "a Settings switch button ends at {} past the fold clear limit",
+            x + width
+        );
+    }
+}
+
 #[test]
 fn a_made_up_upright_fold_moves_the_split_and_clears_pane_text_and_buttons_at_both_text_sizes() {
     let (app, _host) = fresh_window_at(1000.0, 900.0);
@@ -188,30 +225,6 @@ fn a_made_up_upright_fold_moves_the_split_and_clears_pane_text_and_buttons_at_bo
     assert_eq!(box_of(&pane).2, 450.0, "the right pane takes the rest");
     assert_pane_text_clears_fold(&app, 550.0, clearance);
 
-    open_settings(&app);
-    settle();
-    let page = ElementHandle::find_by_element_type_name(&app, "SettingsPage")
-        .next()
-        .expect("the Settings list pane");
-    let editor = ElementHandle::find_by_element_type_name(&app, "TemplateEditor")
-        .next()
-        .expect("the Settings editor pane");
-    assert_eq!(box_of(&page).2, 550.0, "Settings splits at the fold");
-    assert_eq!(box_of(&editor).0, 550.0, "the editor starts at the fold");
-    for (x, _y, width, _height) in boxes(&app, "SettingsPage::row-title") {
-        assert!(
-            x + width <= 550.0 - clearance + 0.5,
-            "a Settings row title ends at {} past the fold clear limit",
-            x + width
-        );
-    }
-    for (x, _y, _width, _height) in boxes(&app, "TemplateEditor::embedded-title") {
-        assert!(
-            x >= 550.0 + clearance - 0.5,
-            "the editor title starts at {x} before the fold clear limit"
-        );
-    }
-
     crate::ui_text_scale::set_text_scale(&app, 2.0);
     settle();
     assert_eq!(
@@ -220,13 +233,15 @@ fn a_made_up_upright_fold_moves_the_split_and_clears_pane_text_and_buttons_at_bo
         "200 percent text keeps the split at the fold"
     );
     assert_pane_text_clears_fold(&app, 550.0, clearance);
-    for (x, _y, width, _height) in boxes(&app, "SettingsPage::row-title") {
-        assert!(
-            x + width <= 550.0 - clearance + 0.5,
-            "at 200 percent a Settings row title ends at {}",
-            x + width
-        );
-    }
+    crate::ui_text_scale::set_text_scale(&app, 1.0);
+    settle();
+
+    open_settings(&app);
+    settle();
+    assert_settings_clears_fold(&app, 550.0, clearance);
+    crate::ui_text_scale::set_text_scale(&app, 2.0);
+    settle();
+    assert_settings_clears_fold(&app, 550.0, clearance);
     crate::ui_text_scale::set_text_scale(&app, 1.0);
     settle();
 }
@@ -236,7 +251,11 @@ fn a_moving_fold_changes_the_split_and_a_fold_that_leaves_the_window_restores_to
     let (app, _host) = fresh_window_at(1000.0, 900.0);
     load_library(&app);
     let baseline = right_track_pane(&app);
-    assert_eq!(box_of(&baseline).0, 500.0, "today's split is half the window");
+    assert_eq!(
+        box_of(&baseline).0,
+        500.0,
+        "today's split is half the window"
+    );
 
     apply_fold(&app, &upright_fold(150.0, 100.0, 900.0));
     assert_eq!(

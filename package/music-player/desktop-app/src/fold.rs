@@ -399,7 +399,13 @@ pub fn apply_tabletop_hop(
     return tops
         .iter()
         .enumerate()
-        .map(|(index, top)| return if index >= insert_before { top + height } else { *top })
+        .map(|(index, top)| {
+            return if index >= insert_before {
+                top + height
+            } else {
+                *top
+            };
+        })
         .collect();
 }
 

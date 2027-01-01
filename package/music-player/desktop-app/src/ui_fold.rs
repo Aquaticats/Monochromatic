@@ -60,9 +60,7 @@ pub(crate) fn apply_answer(
             fold.set_bottom(bounds.bottom);
             fold.set_upright(known.orientation == music_player::fold::FoldOrientation::Upright);
             fold.set_separating(known.separating);
-            fold.set_occluding(
-                known.occlusion == music_player::fold::FoldOcclusion::Hides,
-            );
+            fold.set_occluding(known.occlusion == music_player::fold::FoldOcclusion::Hides);
             fold.set_known(true);
         }
     }
