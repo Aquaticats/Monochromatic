@@ -20,6 +20,8 @@ mod connection_failures;
 mod direct_call;
 /// Declare one command on a host with kept-connection retries.
 mod host_call;
+/// Declare the long-lived line-streaming host command.
+mod stream_call;
 /// Declare the socket opener and its scope words.
 mod opener;
 /// Declare the PowerShell call builder.
@@ -56,7 +58,25 @@ pub(crate) use client::unique_token;
 /// ```
 pub(crate) use host_call::{
     HostCommandAnswer,
+    HostError,
     run_on_host,
+};
+/// Import the line-streaming host command and its answer.
+/// What:
+///     `HostLinesAnswer` holds the status and streams of a command whose lines arrive live,
+///     and `run_on_host_lines` runs it.
+///     Their sibling is `run_on_host`,
+/// which captures the streams to the end.
+/// Why:
+///     The Windows exec runner reads one machine command's progress lines while it runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runOnHostLines } from './backend/hosts/ssh-command-run-lines.ts';
+/// ```
+pub(crate) use stream_call::{
+    HostLinesAnswer,
+    run_on_host_lines,
 };
 /// Import the PowerShell call runner for host backends.
 /// What:
@@ -99,7 +119,10 @@ pub(crate) use settings::SshSettings;
 /// ```
 pub(crate) use settings::{
     SocketFolder,
+    direct_options,
+    kept_only_options,
     socket_folder,
+    socket_path,
 };
 
 /// Import the message-file base64 and UTF-16LE helpers shared with host file code.
@@ -133,6 +156,8 @@ pub(crate) use settings::{
 /// ```ts
 /// import { hostReach } from './backend/hosts/host-address-that-answers.ts';
 /// ```
+pub(crate) use connection_failures::no_answer_message;
+/// Import the host address probe and its outcome.
 pub(crate) use reach::{
     HostReach,
     host_reach,

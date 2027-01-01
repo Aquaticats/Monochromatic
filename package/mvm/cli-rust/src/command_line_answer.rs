@@ -277,6 +277,19 @@ use crate::libvirt_exec_answer::answer as libvirt_exec_answer;
 /// ```
 use crate::hyper_v_list_answer::answer as hyper_v_list_answer;
 
+/// Import the Hyper-V exec answer.
+/// What:
+///     `answer` answers `mvm --backend hyper-v exec` for a Linux or Windows machine.
+///     Its sibling is the TypeScript exec that stays for every case this program hands over.
+/// Why:
+///     The command runs its guest command without Node while other forms hand over before a host is asked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hyperVExec } from './backend/hyper-v/machine-command.ts';
+/// ```
+use crate::hyper_v_exec_answer::answer as hyper_v_exec_answer;
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -634,6 +647,8 @@ fn command_answer_of(
             podman_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_exec_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "hyper-v" {
+            hyper_v_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

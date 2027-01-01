@@ -507,6 +507,19 @@ mod windows_host;
 mod hyper_v_list_answer;
 
 /// What:
+///     Answers `mvm --backend hyper-v exec` from the machine's note,
+///     PowerShell Direct or the relay and guest ssh.
+/// Why:
+///     A command runs inside a Hyper-V machine without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { hyperVExec } from './backend/hyper-v/machine-command.ts';
+/// ```
+#[cfg(unix)]
+mod hyper_v_exec_answer;
+
+/// What:
 ///     Answers `mvm --backend libvirt destroy <name>` and `rm` from today's virsh steps.
 /// Why:
 ///     One named libvirt machine is removed without starting Node,

@@ -508,6 +508,29 @@ fn json_lines(path: &Path) -> Vec<Value> {
     return values;
 }
 
+/// Replace every random script file name in one text with one placeholder.
+fn without_script_file_names(text: &str) -> String {
+    let marker: &str = "mvm-machine-";
+    let mut result: String = String::new();
+    let mut rest: &str = text;
+    while let Some(at) = rest.find(marker) {
+        result.push_str(&rest[..at + marker.len()]);
+        let after: &str = &rest[at + marker.len()..];
+        match after.find(".ps1") {
+            Some(end) => {
+                result.push_str("<name>.ps1");
+                rest = &after[end + 4..];
+            }
+            None => {
+                result.push_str(after);
+                rest = "";
+            }
+        }
+    }
+    result.push_str(rest);
+    return result;
+}
+
 /// Normalize one call record's timestamp away and its sandbox root to one placeholder.
 fn normalized_calls(sandbox: &Sandbox) -> Vec<Value> {
     let root_text: String = sandbox
@@ -521,7 +544,8 @@ fn normalized_calls(sandbox: &Sandbox) -> Vec<Value> {
         if let Some(object) = call.as_object_mut() {
             object.remove("at");
         }
-        let text: String = call.to_string().replace(root_text.as_str(), "<sandbox>");
+        let replaced: String = call.to_string().replace(root_text.as_str(), "<sandbox>");
+        let text: String = without_script_file_names(replaced.as_str());
         *call = serde_json::from_str::<Value>(text.as_str()).expect("the call must stay JSON");
     }
     return calls;
@@ -598,18 +622,7 @@ fn normalized_scp(sandbox: &Sandbox) -> Vec<String> {
             continue;
         }
         let replaced: String = line.replace(root_text.as_str(), "<sandbox>");
-        let normalized: String = match replaced.find("mvm-machine-") {
-            Some(start) => match replaced[start..].find(".ps1") {
-                Some(offset) => format!(
-                    "{}mvm-machine-<name>.ps1{}",
-                    &replaced[..start],
-                    &replaced[start + offset + 4..]
-                ),
-                None => replaced,
-            },
-            None => replaced,
-        };
-        lines.push(normalized);
+        lines.push(without_script_file_names(replaced.as_str()));
     }
     return lines;
 }
