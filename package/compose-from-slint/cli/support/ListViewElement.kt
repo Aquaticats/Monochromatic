@@ -340,6 +340,22 @@ fun SlintListViewElement(
     // key: ((index: number) => unknown)? = null
     // ```
     key: ((Int) -> Any)? = null,
+    // What: `verticalScrollbarPolicy` is the written vertical-scrollbar-policy value.
+    // Why: generated screens pass the bound policy so the list shows or hides its bar as Slint does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // verticalScrollbarPolicy: ScrollBarPolicy = element.verticalScrollbarPolicy.value
+    // ```
+    verticalScrollbarPolicy: ScrollBarPolicy = element.verticalScrollbarPolicy.value,
+    // What: `horizontalScrollbarPolicy` is the written horizontal-scrollbar-policy value.
+    // Why: generated screens pass the bound policy so the list's signature matches Slint's properties.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // horizontalScrollbarPolicy: ScrollBarPolicy = element.horizontalScrollbarPolicy.value
+    // ```
+    horizontalScrollbarPolicy: ScrollBarPolicy = element.horizontalScrollbarPolicy.value,
     // What: `row` draws one row's composable for the list to call.
     // Why: the generated row scope owns its own remembered state and bindings.
     //
@@ -372,8 +388,8 @@ fun SlintListViewElement(
         count = count,
         modifier = semanticsModifier,
         key = key,
-        verticalScrollbarPolicy = element.verticalScrollbarPolicy.value,
-        horizontalScrollbarPolicy = element.horizontalScrollbarPolicy.value,
+        verticalScrollbarPolicy = verticalScrollbarPolicy,
+        horizontalScrollbarPolicy = horizontalScrollbarPolicy,
     ) { index ->
         row(index)
     }
