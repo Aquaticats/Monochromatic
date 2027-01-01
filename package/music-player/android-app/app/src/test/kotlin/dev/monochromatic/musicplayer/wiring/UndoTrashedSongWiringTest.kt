@@ -164,6 +164,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -269,6 +270,31 @@ class UndoTrashedSongWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    /**
+     * What:     The cleanup rule that wraps [composeTestRule] and puts the host's stand-ins and fixtures back after
+     *           the composition has stopped.
+     * Why:      a read still in the host's background when the case ends would otherwise call the native library
+     *           after the stand-ins were restored, which the host test lacks.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const cleanupAfterHost = cleanupAfterHostStops(() => { /* reset stand-ins and fixtures */ });
+     * ```
+     */
+    @get:Rule(order = HOST_CLEANUP_RULE_ORDER)
+    val cleanupAfterHost: TestRule = cleanupAfterHostStops {
+        ChosenFolderWalks.receiver = savedFolderWalksReceiver
+        TruePeakGain.registerViewsForTests = null
+        PrivateCacheCalls.resetForTests()
+        TrashUndoStore.replace(null)
+        app.contentResolver.releasePersistableUriPermission(
+            tree,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+        LibraryRoot.clear(app)
+        baseDir.deleteRecursively()
+    }
+
     /** Application context whose resolver reaches the invented document provider. */
     private val app: Application = ApplicationProvider.getApplicationContext()
 
@@ -338,12 +364,9 @@ class UndoTrashedSongWiringTest {
         PrivateCacheCalls.giveWayOnThisThread = {}
     }
 
-    /** Removes the provider files, temporary grant, and pending Undo after each case. */
+    /** Releases a folder walk a case holds before the host stops and its fixtures are taken away. */
     @After
-    fun tearDown() {
-        ChosenFolderWalks.receiver = savedFolderWalksReceiver
-        TruePeakGain.registerViewsForTests = null
-        PrivateCacheCalls.resetForTests()
+    fun releaseHeldFolderWalk() {
         provider.entered = null
         provider.hangLatch = null
         /** Gate released for a held folder walk, or null when no case held one. */
@@ -353,13 +376,6 @@ class UndoTrashedSongWiringTest {
         if (held != null) {
             composeTestRule.waitForIdle()
         }
-        TrashUndoStore.replace(null)
-        app.contentResolver.releasePersistableUriPermission(
-            tree,
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-        )
-        LibraryRoot.clear(app)
-        baseDir.deleteRecursively()
     }
 
     /** Adds one folder document backed by a directory. */
