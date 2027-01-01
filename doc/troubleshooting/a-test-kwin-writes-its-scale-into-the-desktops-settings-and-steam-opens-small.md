@@ -125,8 +125,9 @@ Run on the owner's desktop on 2027-01-01:
 `Xcursor.size` from 36 to 108,
 and `Gdk/WindowScalingFactor` in `xsettingsd.conf` from 1 to 3.
 Steam reads the value when it starts,
-so it must be quit and opened again;
-that restart had not happened when this was written.
+so it must be quit and opened again.
+The start at 2027-01-01T06:45:41-05:00 logged `scale=3`,
+and the owner said "Steam is normal now again."
 Tradeoff:
 the next bare test KWin undoes it.
 
