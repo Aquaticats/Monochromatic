@@ -689,3 +689,8 @@ pub(super) fn stored_image_age_words(
         if days == 1.0 { "" } else { "s" }
     );
 }
+
+/// Tests of the sentence a timed-out template listing prints.
+#[cfg(test)]
+#[path = "beam_leftovers_templates_tests.rs"]
+mod beam_leftovers_templates_tests;

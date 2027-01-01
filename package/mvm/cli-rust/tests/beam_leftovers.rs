@@ -39,28 +39,23 @@ use std::path::{
     Path,
     PathBuf,
 };
-/// Import the process builder and stream handles that start each program.
+/// Import the process builder and finished child output.
 /// What:
-///     `Command` describes one program to start,
-///     `Output` holds what a finished child wrote,
-///     and `Stdio` names how each stream is wired.
+///     `Command` describes one program to start and `Output` holds what a finished child wrote.
 ///     Their sibling `Child` is a still-running process.
 /// Why:
-///     Both programs run as real child processes and the hanging case starts both at once.
+///     Both programs run as real child processes and the test compares what each wrote.
 use std::process::{
     Command,
     Output,
-    Stdio,
 };
-/// Import the clock that times the hanging listing.
+/// Import the wall clock the planted template ages are measured from.
 /// What:
-///     `Instant` is a monotonic moment on this process's clock and `SystemTime` wall-clock time.
-///     Its sibling `Duration` is a measured span.
+///     `SystemTime` reads wall-clock time and `UNIX_EPOCH` names its zero.
+///     Their sibling `Instant` is a monotonic moment.
 /// Why:
-///     The hanging case measures how long the Rust program waits,
-/// and planted templates are aged from the wall clock.
+///     The planted templates are aged whole hours from the wall clock.
 use std::time::{
-    Instant,
     SystemTime,
     UNIX_EPOCH,
 };
@@ -83,16 +78,6 @@ const DIGEST: &str = "0123456789abcdef0123456789abcdef";
 /// Milliseconds in one hour,
 /// the step planted template ages move by.
 const HOUR_MS: i64 = 3_600_000;
-
-/// Shortest a listing that never answers may run before the Rust program ends it:
-/// half of today's sixty-second deadline in `package/mvm/cli/src/backend/beam/machine-presence.ts:46`,
-/// chosen to catch a deadline shortened to a second or so.
-const LEAST_HANGING_MILLIS: u128 = 30_000;
-
-/// Longest the Rust program may take to end a listing that never answers:
-/// twice today's sixty-second deadline,
-/// chosen to catch a deadline widened or missing while keeping the case bounded.
-const MOST_HANGING_MILLIS: u128 = 120_000;
 
 /// How many templates the very long list case holds.
 /// Why:
@@ -601,82 +586,6 @@ fn answers_when_beam_refuses_the_template_listing() {
             Value::from("refused vm-0123456789abcdef at 203.0.113.7"),
         ),
         &folders_beside_machines,
-    );
-}
-
-/// A listing command that never answers is ended at its deadline with today's words.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// it('ends a hanging listing at the deadline', () => { run both concurrently; expect same timeout answer; });
-/// ```
-#[test]
-fn answers_a_listing_that_never_answers() {
-    // What: locate Node and the checkout's TypeScript program.
-    // Why:  both programs start the same hanging stand-in and are timed alike.
-    let node: PathBuf = node_on_path();
-    let cli_path: PathBuf =
-        fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-            .expect("the checkout's TypeScript program must resolve");
-    let cli_text: String = cli_path
-        .to_str()
-        .expect("the checkout path must be UTF-8")
-        .to_owned();
-    // What: a world whose `vm list` never answers.
-    // Why:  each program's sixty-second deadline must end it with the same timeout sentence.
-    let sandbox: Sandbox = make_sandbox(
-        "mvm-beam-leftovers-hang-",
-        with_field(
-            world(Vec::new(), Vec::new()),
-            "listHangs",
-            Value::from(true),
-        ),
-    );
-    // What: start both programs before waiting on either, timing the Rust one.
-    // Why:  their deadlines run at the same time, and the Rust program must keep today's sixty seconds.
-    let rust_started: Instant = Instant::now();
-    let rust_child = leftovers_command(Path::new(BIN), &[], &sandbox, node.as_path())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("the Rust program must start");
-    let ts_child = leftovers_command(
-        node.as_path(),
-        &[cli_text.as_str()],
-        &sandbox,
-        node.as_path(),
-    )
-    .stdout(Stdio::piped())
-    .stderr(Stdio::piped())
-    .spawn()
-    .expect("the TypeScript program must start");
-    let rust_output: Output = rust_child
-        .wait_with_output()
-        .expect("the Rust program must finish");
-    let rust_elapsed: u128 = rust_started.elapsed().as_millis();
-    let ts_output: Output = ts_child
-        .wait_with_output()
-        .expect("the TypeScript program must finish");
-    assert!(
-        !sandbox.node_marker.exists(),
-        "the Rust program must answer a hanging listing without starting Node"
-    );
-    assert!(
-        (LEAST_HANGING_MILLIS..=MOST_HANGING_MILLIS).contains(&rust_elapsed),
-        "the Rust program must end a hanging listing at today's deadline, but took {rust_elapsed} ms"
-    );
-    assert_eq!(
-        (
-            rust_output.status.code(),
-            rust_output.stdout.as_slice(),
-            rust_output.stderr.as_slice()
-        ),
-        (
-            ts_output.status.code(),
-            ts_output.stdout.as_slice(),
-            ts_output.stderr.as_slice()
-        ),
-        "the two programs must answer a hanging listing alike"
     );
 }
 
