@@ -803,6 +803,20 @@ so a wrapped text's height and the layout height it gives its row follow the fac
 bounds for natural,
 tall and tight text beside probe rectangles,
 and `GeneratedLineHeightTest` holds each drawn bound against them and checks the taller factor at 200 percent text.
+`textInfoV` also ceils the natural line height times the laid-out line count,
+as Slint ceils its line box,
+so a 12 px Roboto Flex notice line is 15 dp high instead of Compose's whole-pixel 14,
+and a 16 px Inter line is 20 dp as measured from Slint.
+Compose still rounds each drawn line to a whole pixel,
+so a wrapped paragraph's drawn height can fall below the ceiled layout height by up to one pixel per line.
+Slint gives an empty `Text` and an empty `TextInput` the width of one space,
+a wrapped minimum of zero and one line's height,
+while an empty `StyledText` is 0 by 0;
+the support follows those for `TextState`,
+`textInputInfoH`/`textInputInfoV` and `StyledTextState`.
+`fixtures/empty_text.slint`,
+`fixtures/slint_empty_text_measurements.json` and `GeneratedEmptyTextTest` hold the Slint 1.19.1 boxes,
+preferred sizes and following lines for both wrapped and unwrapped empty text.
 
 ## Path drawings and drop shadows
 
