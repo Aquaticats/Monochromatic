@@ -186,10 +186,8 @@ pub(crate) fn clone_changed_since_questions(
         add_parent_folders(path.as_slice(), &mut folders);
     }
     for path in &questions.ignored {
-        add_parent_folders(
-            path.strip_suffix(b"/").unwrap_or(path).as_slice(),
-            &mut folders,
-        );
+        let trimmed: &[u8] = path.strip_suffix(b"/").unwrap_or(path.as_slice());
+        add_parent_folders(trimmed, &mut folders);
     }
     let root: std::fs::File = open_root(input.clone_root)
         .map_err(|error| return format!("the clone root cannot be opened ({error})"))?;
