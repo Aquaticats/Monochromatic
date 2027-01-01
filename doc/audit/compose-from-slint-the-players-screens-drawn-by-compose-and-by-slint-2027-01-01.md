@@ -104,6 +104,11 @@ and the Permissions row at 55 dp instead of 72 dp.
 Source:
 `compose-support/.../FlickableState.kt` `bringRectIntoView`,
 with the drawn check in `compile-test` `GeneratedSettingsPageTest`.
+The three settings shapes were mended in `e47b418a31f` and `0f35e40a47a`:
+per-corner radii in `support/Drawing.kt` with missing corners bound from `border-radius`,
+conditional implicit-size centering in `writing_kotlin/tree/mod.rs`,
+and assigned size on hidden roots and Flickables in `Drawing.kt` and `FlickableView.kt`;
+the scroll bar's vertical offset remains because a layout child's `y` still reads 0.
 Screen reader:
 `list-focus` has no Compose list role (Compose has none) and offers no click;
 the volume slider has no Compose slider role and offers no click,
@@ -112,6 +117,7 @@ progress action and percentage state description;
 switch rows keep their explanations beside their names as the hand-written rows do,
 with On or Off as their state;
 row descriptions are state descriptions instead of names;
+the scroll bar's `thumb` and `zone-touch` are named now;
 `body-flick` is missing (Flickable tag),
 `volume-path` is missing (Path tag),
 and section headings named by label in Slint are untagged in Compose.
@@ -442,8 +448,9 @@ support `Accessibility.kt` plus the bench's action table.
 `name-row` and `selection-bar` are repeated or conditional roots
 whose written id the generator replaces with `root`.
 `heading-label` and `name-label` boxes are 332 to 341 dp narrower in Compose
-because text does not stretch across its cell;
-the words are drawn at the same left edge.
+because left-aligned text does not stretch across its cell;
+the words are drawn at the same left edge,
+while the centered rail letters now fill their cells and center as Slint draws them.
 Picture:
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/folder-picker-pane-slint-left-compose-right.webp`.
 
@@ -528,7 +535,9 @@ text not stretching across its cell,
 and support semantics.
 `field-input` is an editable text field with no Compose text-input role (Compose has none)
 and offers no click;
-`flick` and the scrollbar `thumb` and `zone-touch` are missing from the named tree;
+`flick` is missing (Flickable tag);
+the scrollbar `thumb` and `zone-touch` are named now,
+with `thumb` 1 dp shorter (809 dp against 810 dp);
 `kept-note-text` is collapsed to 0 by 0 dp;
 `help-block` appears in Compose where Slint has none.
 Picture:
@@ -807,6 +816,14 @@ or before `init`.
   and the new `settings-page-slint-left-compose-right.webp` pair shows the heading and both rows at Slint's places.
   The red unit check `aFocusedChildTallerThanTheViewportKeepsTheTopVisible` measured `content-y` -300 dp before the fix and 0 after;
   the red drawn check `GeneratedSettingsPageTest` measured heading height 0 dp before the fix and 44 after.
+- `draw-pairs` over the eighteen drawable screens at base `860cee0b505` and after our mends at `dea88f0111d`:
+  `SettingsPage` fell from 122 to 117 differing lines,
+  `TemplateEditor` from 92 to 90,
+  `AppWindow` from 143 to 142,
+  and every other screen stayed equal except `TrackMenu`,
+  which rose from 35 to 59 because the merged shared branch changed `menu.slint` and not this mend;
+  `FeedbackOverlay` still never rests,
+  so no pair was drawn for it.
 
 ## Mends in order, one task each
 
@@ -934,6 +951,23 @@ or before `init`.
 16. **Give the `DeckAsAButton` example real deck content or settle zero-height clipping**.
     Slint clips the face away while Compose draws it;
     place `examples-player/deck_as_a_button/` and support `Drawing.kt`.
+17. **Round each rectangle corner on its own,
+    center an unplaced text,
+    and measure hidden roots and Flickables**.
+    Done in `860cee0b505`,
+    `e47b418a31f`,
+    `0f35e40a47a` and `d18eb64c06b`.
+    The volume track's outer ends round and its inner ends stay square,
+    "Aa" centers in its icon circle,
+    and the scroll bar draws on `SettingsPage` and `TemplateEditor`.
+    `support/Drawing.kt` draws four physical corner radii with `AbsoluteRoundedCornerShape` and a per-corner path,
+    `writing_kotlin/component/fields_and_bindings.rs` binds a missing corner to `border-radius`,
+    implicit-size centering covers conditional and repeated elements in `writing_kotlin/tree/mod.rs`,
+    hidden roots record their assigned size in `SlintComponent`,
+    and `FlickableView.kt` records a Flickable's assigned size.
+    `example/rounded_corners.slint`,
+    `example/centered_text.slint` and `example/scrollbar_visibility.slint`
+    with `GeneratedSettingsShapesTest` in `compile-test` check the drawn pixels.
 
 ## What was not done
 

@@ -181,6 +181,45 @@ pub(crate) use self::wrappers_and_models::{
 };
 
 /// What:
+/// `center_implicit_child(element, state_path, parent_field, rendered)` centers an unplaced implicit-size child.
+/// Why:
+/// Slint centers a text or picture with implicit size and no written place in its parent,
+/// whether it is a direct child or sits inside a conditional or repeated scope.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function centerImplicitChild(element: Element, statePath: string, parent: ElementField, rendered: string): string { ... }
+/// ```
+fn center_implicit_child(
+    element: &ElementRc,
+    state_path: &str,
+    parent_field: &ElementField,
+    rendered: String,
+) -> String {
+    // Only an unplaced implicit-size element centers in its parent.
+    if rendered.is_empty() || !is_implicit_size_element(element) || has_place_bindings(element) {
+        return rendered;
+    }
+    // The parent's width and height in logical pixels, read from its state field.
+    let parent_width = if parent_field.is_root {
+        "state.assignedWidth".to_string()
+    } else {
+        format!("state.{}.width.value", parent_field.field)
+    };
+    let parent_height = if parent_field.is_root {
+        "state.assignedHeight".to_string()
+    } else {
+        format!("state.{}.height.value", parent_field.field)
+    };
+    // The child's own preferred width and the height it asks at that width.
+    let child_width = format!("{state_path}.infoH().preferred");
+    let child_height = format!("{state_path}.infoV({child_width}).preferred");
+    return format!(
+        "SlintPlace(\n    (({parent_width} - {child_width}) / 2f),\n    (({parent_height} - {child_height}) / 2f),\n    {child_width},\n    {child_height}\n) {{\n{rendered}\n}}"
+    );
+}
+
+/// What:
 /// `impl Writer` here renders an element's children,
 /// nested scopes,
 /// one element item and lazy content children.
@@ -241,36 +280,29 @@ impl Writer {
                         return element_ptr(&ctx.scopes[*scope_index].owner_element) == child_ptr;
                     });
             let text = if let Some(scope_index) = nested {
-                self.render_nested_scope(scope_index, ctx, false, &child_path)
+                self.render_nested_scope(
+                    scope_index,
+                    ctx,
+                    false,
+                    &child_path,
+                    parent_field.as_ref(),
+                )
             } else {
                 let Some(field) = ctx.lookup(&child).cloned() else {
                     continue;
                 };
-                let mut rendered = self.render_item(&field, ctx, false, &child_path);
-                // Slint centers a Text or Image with implicit size and no written place in its parent.
-                if !rendered.is_empty()
-                    && is_implicit_size_element(&child)
-                    && !has_place_bindings(&child)
-                    && let Some(owner_field) = parent_field.as_ref()
-                {
-                    let parent_width = if owner_field.is_root {
-                        "state.assignedWidth".to_string()
-                    } else {
-                        format!("state.{}.width.value", owner_field.field)
-                    };
-                    let parent_height = if owner_field.is_root {
-                        "state.assignedHeight".to_string()
-                    } else {
-                        format!("state.{}.height.value", owner_field.field)
-                    };
-                    let child_width = format!("state.{}.infoH().preferred", field.field);
-                    let child_height =
-                        format!("state.{}.infoV({child_width}).preferred", field.field);
-                    rendered = format!(
-                        "SlintPlace(\n    (({parent_width} - {child_width}) / 2f),\n    (({parent_height} - {child_height}) / 2f),\n    {child_width},\n    {child_height}\n) {{\n{rendered}\n}}"
-                    );
+                // The child's view call, centered in the parent when it has implicit size and no place.
+                let rendered = self.render_item(&field, ctx, false, &child_path);
+                if let Some(owner_field) = parent_field.as_ref() {
+                    center_implicit_child(
+                        &child,
+                        &format!("state.{}", field.field),
+                        owner_field,
+                        rendered,
+                    )
+                } else {
+                    rendered
                 }
-                rendered
             };
             if !text.is_empty() {
                 lines.push(text);
@@ -284,7 +316,7 @@ impl Writer {
     }
 
     /// What:
-    /// `render_nested_scope(scope_index, ctx, in_layout, scope_path)` writes the `if` or `for` that owns one scope.
+    /// `render_nested_scope(scope_index, ctx, in_layout, scope_path, parent_field)` writes the `if` or `for` that owns one scope.
     /// Why:
     /// a conditional element's state lives inside its branch,
     /// a repeated element gets one state per place in its
@@ -301,6 +333,7 @@ impl Writer {
         ctx: &ComponentCtx,
         in_layout: bool,
         scope_path: &str,
+        parent_field: Option<&ElementField>,
     ) -> String {
         // The scope's own data, cloned before any writer call borrows the table.
         let scope = &ctx.scopes[scope_index];
@@ -339,7 +372,10 @@ impl Writer {
                     "SlintPlace({state_var}.x.value, {state_var}.y.value, {width}, {height}, widthPercent = {state_var}.widthPercent.value, heightPercent = {state_var}.heightPercent.value) {{\n{call}\n}}"
                 );
             }
-            return format!("{view_name}({state_var}, {view_path})");
+            if let Some(owner_field) = parent_field {
+                return center_implicit_child(&owner, &state_var, owner_field, call);
+            }
+            return call;
         };
         if is_conditional || kind == ScopeKind::Conditional {
             // The state holder was synced at the top of the enclosing composable; it is present only while true.
@@ -438,7 +474,7 @@ impl Writer {
                     return element_ptr(&ctx.scopes[*nested_index].owner_element) == child_ptr;
                 });
             let text = if let Some(nested_index) = nested {
-                self.render_nested_scope(nested_index, ctx, false, &child_path)
+                self.render_nested_scope(nested_index, ctx, false, &child_path, None)
             } else {
                 let field = ctx.scopes[scope_index]
                     .by_ptr

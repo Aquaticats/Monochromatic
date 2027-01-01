@@ -322,6 +322,8 @@ private fun SlintFlickableSurface(
     val viewportModifier = modifier
         .fillMaxSize()
         .clipToBounds()
+        // Record the size layout assigned to this Flickable, as bindings read its width and height.
+        .slintAssignedSize(element)
         .onSizeChanged { size ->
             runtime.recordViewport(size.width / density.density, size.height / density.density)
         }
