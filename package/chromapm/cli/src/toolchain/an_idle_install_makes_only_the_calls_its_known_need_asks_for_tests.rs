@@ -182,7 +182,7 @@ fn a_bin_config_record_gives_the_version_without_starting_bin_list() {
     .expect("write the bin record");
     let tool = rig.lock.tool("pnpm").expect("the sample bin-sourced tool");
     assert_eq!(
-        observe_tool(&rig.context(), &tool).expect("the observer answers"),
+        observe_tool(&rig.context(), tool).expect("the observer answers"),
         Some("1.2.3".to_string())
     );
     assert!(
