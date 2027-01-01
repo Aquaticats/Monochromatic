@@ -6,21 +6,12 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
 import dev.monochromatic.musicplayer.PlayerController
@@ -31,12 +22,14 @@ import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import java.io.File
+import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -54,21 +47,22 @@ class TrackMenuShotsTest {
     fun resetProcessState() {
         SessionStore.saveAutoPlayOnSelect(context, enabled = false)
         SweepProgress.reset()
+        RuntimeEnvironment.setFontScale(1f)
     }
 
-    private fun shoot(name: String, fontScale: Float = 1f, rtl: Boolean = false) {
+    @After
+    fun restoreTextScale() {
+        RuntimeEnvironment.setFontScale(1f)
+    }
+
+    private fun shoot(name: String, fontScale: Float = 1f) {
         val folder: String = System.getenv("MUSIC_PLAYER_TRACK_MENU_SHOTS") ?: return
         assumeTrue(folder.isNotEmpty())
+        RuntimeEnvironment.setFontScale(fontScale)
         controller.openLibrary(alpha(6))
         composeTestRule.setContent {
-            val inherited = LocalDensity.current
-            CompositionLocalProvider(
-                LocalDensity provides Density(inherited.density, fontScale),
-                LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-            ) {
-                playerTheme {
-                    playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
-                }
+            playerTheme {
+                playerHost(controller = controller, feedback = FeedbackHostState(), onChooseFolder = { })
             }
         }
         composeTestRule.waitForIdle()
@@ -77,29 +71,27 @@ class TrackMenuShotsTest {
         ).performTouchInput { longClick() }
         composeTestRule.waitForIdle()
         val into = File(folder).apply { mkdirs() }
-        val popup = composeTestRule.onAllNodes(
-            isRoot() and hasAnyDescendant(hasText("Start shuffle from here")),
-        )
-        File(into, "$name.png").outputStream().use { out ->
-            popup[0].captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, out)
-        }
         val wmgClass = Class.forName("android.view.WindowManagerGlobal")
         val wmg = wmgClass.getMethod("getInstance").invoke(null)
         val viewsField = wmgClass.getDeclaredField("mViews").apply { isAccessible = true }
         @Suppress("UNCHECKED_CAST")
         val views = viewsField.get(wmg) as List<View>
+        val config = context.resources.configuration
         val report = StringBuilder()
+        report.append("keyboard=${config.keyboard} hardKeyboardHidden=${config.hardKeyboardHidden} ")
+        report.append("fontScale=${config.fontScale} layoutDirection=${config.layoutDirection} ")
+        report.append("screenWidthDp=${config.screenWidthDp} screenHeightDp=${config.screenHeightDp}\n")
         views.forEachIndexed { index, view ->
             report.append("view $index ${view.javaClass.name} ${view.width}x${view.height}\n")
-            if (view.width > 0 && view.height > 0) {
+            if (view.javaClass.name == "androidx.compose.ui.window.PopupLayout" && view.width > 0 && view.height > 0) {
                 val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
                 view.draw(Canvas(bitmap))
-                File(into, "$name-view$index.png").outputStream().use { out ->
+                File(into, "$name.png").outputStream().use { out ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
                 }
             }
         }
-        File(into, "$name-views.txt").writeText(report.toString())
+        File(into, "$name.txt").writeText(report.toString())
     }
 
     @Test
@@ -123,6 +115,14 @@ class TrackMenuShotsTest {
     fun wide100() = shoot("old-wide-100")
 
     @Test
-    @Config(qualifiers = COVER_LIGHT)
-    fun rtl100() = shoot("old-rtl-100", rtl = true)
+    @Config(qualifiers = "$COVER_LIGHT-ldrtl")
+    fun rtl100() = shoot("old-rtl-100")
+
+    @Test
+    @Config(qualifiers = "$COVER_LIGHT-qwerty")
+    fun keyboardAttached() = shoot("old-keyboard")
+
+    @Test
+    @Config(qualifiers = "$COVER_LIGHT-nokeys")
+    fun keyboardAbsent() = shoot("old-nokeys")
 }
