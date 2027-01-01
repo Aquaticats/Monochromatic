@@ -3014,3 +3014,32 @@ jobs:
           START_PUBLISH_AFTER_PACKAGE_TESTS_RESULT: ${{ needs.start-publish-after-package-tests.result }}
           START_PUBLISH_AFTER_THE_OTHER_PACKAGE_CHECKS_RESULT: ${{ needs.start-publish-after-the-other-package-checks.result }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-status.ts
+# A trial on this branch only: one leg of the Rust tests on a machine mvm rents at Google (doc/decision/ci-provider.md).
+  rented-machine-trial:
+    name: Rust crate tests on a rented machine, a trial
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref_name == 'feat/monorepo-task-core-exec-rust-tests-on-cheap-spot-machines' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out this commit
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Set up node, pnpm and the task CLI
+        uses: ./.github/actions/pants-setup
+      - name: Sign in to Google for this job
+        env:
+          GOOGLE_PROJECT: ${{ vars.GOOGLE_PROJECT }}
+          GOOGLE_SIGN_IN_PROVIDER: ${{ vars.GOOGLE_SIGN_IN_PROVIDER }}
+          GOOGLE_SIGN_IN_ACCOUNT: ${{ vars.GOOGLE_SIGN_IN_ACCOUNT }}
+        run: node package/monorepo-task/core-exec/src/ci-google-sign-in.ts
+      - name: Test on a rented machine
+        env:
+          PACKAGES: package/chromapm/cli package/folder-variables/cli package/fy/cli-rust
+          SHARD: 1/1
+          RENTED_MACHINE_NAME: ci-trial-from-github
+        run: node package/monorepo-task/core-exec/src/ci-rented-rust-tests.ts
