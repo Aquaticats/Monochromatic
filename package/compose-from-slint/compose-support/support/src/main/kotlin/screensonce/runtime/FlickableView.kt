@@ -462,7 +462,7 @@ private fun SlintFlickableSurface(
                 //   const width = element.contentWidth.value > 0 ? round(element.contentWidth.value * density) : undefined;
                 //   const height = element.contentHeight.value > 0 ? round(element.contentHeight.value * density) : undefined;
                 //   const placeable = measurable.measure(Constraints(width ?? constraints.minWidth, width ?? constraints.maxWidth, height ?? constraints.minHeight, height ?? constraints.maxHeight));
-                //   return layout(constraints.constrainWidth(placeable.width), constraints.constrainHeight(placeable.height)) { placeable.place(0, 0); };
+                //   return layout(placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth), placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight)) { placeable.place(0, 0); };
                 // });
                 // ```
                 val contentModifier = Modifier.layout { measurable, constraints ->
@@ -478,8 +478,8 @@ private fun SlintFlickableSurface(
                     )
                     val placeable = measurable.measure(contentConstraints)
                     layout(
-                        constraints.constrainWidth(placeable.width),
-                        constraints.constrainHeight(placeable.height),
+                        placeable.width.coerceIn(constraints.minWidth, constraints.maxWidth),
+                        placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight),
                     ) {
                         placeable.place(0, 0)
                     }
