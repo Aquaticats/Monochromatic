@@ -119,7 +119,7 @@ export function machineFor(crates: number,): MachineSize {
 export function withoutAResult(status: number,): string {
   if (status === PREPARATION_FAILED_STATUS)
     return '::error::The rented machine could not be prepared for these crates, so no test ran. The step that failed stands above, and another machine would fail the same way.';
-  return `::error::No rented machine brought a test result (mvm ended with ${String(status,)}), so this says nothing about the crates. Start the run again, or set the repository variable BRANCH_RUNS_ON_RENTED_MACHINES to false to use the other machines.`;
+  return `::error::No rented machine brought a test result (mvm ended with ${String(status,)}), so this says nothing about the crates. Start the run again, or set the repository variable RENT_MACHINES_FOR_BRANCH_RUNS to false to use the other machines.`;
 }
 
 /**

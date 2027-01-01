@@ -221,7 +221,7 @@ await describe({
           fn: async () => {
             expect(withoutAResult(PREPARATION_FAILED_STATUS,),).toContain('could not be prepared',);
             expect(withoutAResult(121,),).toContain('(mvm ended with 121)',);
-            expect(withoutAResult(121,),).toContain('BRANCH_RUNS_ON_RENTED_MACHINES',);
+            expect(withoutAResult(121,),).toContain('RENT_MACHINES_FOR_BRANCH_RUNS',);
           },
         },),
       ],

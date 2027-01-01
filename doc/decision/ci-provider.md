@@ -627,7 +627,11 @@ the Rust tests and Clippy.
 The check chooser decides it
 (`ci-push-checks-rents-the-rust-tests.ts`)
 for a run started by hand for a branch,
-while the repository variable `BRANCH_RUNS_ON_RENTED_MACHINES` is `true`.
+while the repository variable `RENT_MACHINES_FOR_BRANCH_RUNS` is `true`.
+A branch reads it with its own state of the workflow.
+So when a change makes older states unfit to rent,
+the variable gets a new name,
+and older branches stay on the other machines.
 The input `rented-machines` of such a run says `yes` or `no` for that run alone,
 so a trial or a comparison of times leaves everybody else's runs as they are.
 Each check keeps its one job.
