@@ -21,10 +21,19 @@ use monochromatic_empty_home as _;
 /// Each control builds its own small checkout.
 use std::fs;
 /// What:
+/// The link count of a folder on Unix.
+/// Why:
+/// The control says whether this filesystem counts a folder's subfolders,
+/// as a filesystem with link counts does.
+use std::os::unix::fs::MetadataExt as _;
+/// What:
 /// Borrowed and owned filesystem paths.
 /// Why:
 /// The fixture and the assertions join paths under one disposable folder.
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// What:
 /// Runs the built binary as a caller does.
 /// Why:
@@ -149,6 +158,70 @@ impl Fixture {
             .output()
             .expect("run chromapm leaves-out");
     }
+
+    /// What:
+    /// Runs `chromapm leaves-out` under `strace` and counts the folders it opened.
+    /// Why:
+    /// A folder that cannot hold a different answer must not be opened,
+    /// so the control measures the opens the command really makes.
+    fn leave_out_counting_opened_folders(
+        &self,
+        whole: bool,
+    ) -> (Output, usize) {
+        let log: PathBuf = self.directory.path().join("strace.log");
+        let mut command: Command = Command::new("strace");
+        command
+            .args(["-f", "-e", "trace=openat", "-o"])
+            .arg(log.as_path())
+            .arg(env!("CARGO_BIN_EXE_chromapm"))
+            .env_clear()
+            .env("HOME", self.directory.path().join("home"))
+            .args([
+                "leaves-out",
+                "--folder",
+                self.checkout().to_str().expect("utf-8 checkout path"),
+                "--tracked-paths",
+                self.directory
+                    .path()
+                    .join("tracked-paths")
+                    .to_str()
+                    .expect("utf-8 tracked paths path"),
+            ]);
+        if whole {
+            command.arg("--whole-build-folders");
+        }
+        let output: Output = command
+            .current_dir(self.directory.path())
+            .output()
+            .expect("run strace with chromapm leaves-out");
+        let text: String = fs::read_to_string(log.as_path()).expect("read strace log");
+        let checkout: String = fs::canonicalize(self.checkout())
+            .expect("canonical checkout")
+            .to_string_lossy()
+            .into_owned();
+        let opened: usize = text
+            .lines()
+            .filter(|line| {
+                return line.contains("O_DIRECTORY") && line.contains(checkout.as_str());
+            })
+            .count();
+        return (output, opened);
+    }
+}
+
+/// What:
+/// Whether a folder on this filesystem reports how many subfolders it holds in its link count.
+/// Why:
+/// A filesystem that reports a fixed link count cannot prove that a tracked folder has no
+/// untracked subfolder,
+/// so the control expects fewer opens only where the filesystem counts them.
+fn filesystem_counts_subdirectories(directory: &Path) -> bool {
+    let probe: PathBuf = directory.join("nlink-probe");
+    fs::create_dir_all(probe.join("one")).expect("make nlink probe");
+    return fs::symlink_metadata(probe.as_path())
+        .expect("stat nlink probe")
+        .nlink()
+        == 3;
 }
 
 /// What:
@@ -166,6 +239,281 @@ fn named_paths(output: &Output) -> Vec<String> {
     }
     found.sort();
     return found;
+}
+
+/// What:
+/// The sorted owned list of chosen paths.
+/// Why:
+/// An answer is compared against the paths the program of `origin/main` named.
+fn expected_paths(paths: &[&str]) -> Vec<String> {
+    let mut owned: Vec<String> = paths
+        .iter()
+        .map(|path| return String::from(*path))
+        .collect();
+    owned.sort();
+    return owned;
+}
+
+/// What:
+/// Builds a checkout holding every kind of folder the walk meets:
+/// tracked-only folders,
+/// an untracked folder in a tracked one,
+/// answer folders with deeper folders below them,
+/// Cargo build folders and their parts,
+/// caches,
+/// stores and a nested checkout.
+/// Why:
+/// The answer and the folders opened are judged on one tree with every kind in it.
+fn every_kind_fixture() -> Fixture {
+    let fixture: Fixture = Fixture::new();
+    let mut tracked: Vec<String> = Vec::new();
+    fixture.write(
+        "workspace/Cargo.toml",
+        b"[workspace]\nmembers = [\"member\"]\n",
+    );
+    tracked.push(String::from("workspace/Cargo.toml"));
+    fixture.write(
+        "workspace/member/Cargo.toml",
+        b"[package]\nname = \"member\"\nversion = \"0.1.0\"\n[dependencies]\ndep = { path = \"../../dep\" }\n",
+    );
+    tracked.push(String::from("workspace/member/Cargo.toml"));
+    fixture.write(
+        "dep/Cargo.toml",
+        b"[package]\nname = \"dep\"\nversion = \"0.1.0\"\n",
+    );
+    tracked.push(String::from("dep/Cargo.toml"));
+    fixture.write(
+        "workspace/Cargo.lock",
+        b"version = 4\n\n[[package]]\nname = \"member\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"dep\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"registrylib\"\nversion = \"1.0.0\"\n\n[[package]]\nname = \"oldlib\"\nversion = \"0.5.0\"\n",
+    );
+    tracked.push(String::from("workspace/Cargo.lock"));
+    fixture.write("workspace/target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("workspace/target/debug/incremental/unit");
+    fixture.mkdir("workspace/target/debug/build/member/hash");
+    fixture.mkdir("workspace/target/debug/build/dep/hash");
+    fixture.mkdir("workspace/target/debug/build/gone/hash");
+    fixture.mkdir("workspace/target/debug/build/registrylib/hash");
+    fixture.write(
+        "workspace/target/debug/build/registrylib/hash/out/registrylib.d",
+        b"/x/registrylib-1.0.0/src/lib.rs: /x/registrylib-1.0.0/src/lib.rs\n",
+    );
+    fixture.mkdir("workspace/target/debug/build/oldlib/hash");
+    fixture.write(
+        "workspace/target/debug/build/oldlib/hash/out/oldlib.d",
+        b"/x/oldlib-0.4.0/src/lib.rs: /x/oldlib-0.4.0/src/lib.rs\n",
+    );
+    fixture.write("workspace/profile/debug/.cargo-build-lock", b"");
+    fixture.mkdir("workspace/profile/debug/incremental/unit");
+    fixture.mkdir("workspace/profile/debug/build/member/hash");
+    fixture.write(
+        "kept/Cargo.toml",
+        b"[package]\nname = \"kept\"\nversion = \"0.1.0\"\n",
+    );
+    tracked.push(String::from("kept/Cargo.toml"));
+    fixture.write(
+        "kept/Cargo.lock",
+        b"[[package]]\nname = \"kept\"\nversion = \"0.1.0\"\n",
+    );
+    tracked.push(String::from("kept/Cargo.lock"));
+    fixture.write("kept/target/debug/.cargo-build-lock", b"");
+    fixture.write("kept/target/keep/tracked.txt", b"kept\n");
+    tracked.push(String::from("kept/target/keep/tracked.txt"));
+    fixture.mkdir("kept/target/debug/incremental/unit");
+    fixture.mkdir("kept/target/debug/build/kept/hash");
+    fixture.write("plain/readme.txt", b"plain\n");
+    tracked.push(String::from("plain/readme.txt"));
+    fixture.write("plain/target/debug/.cargo-build-lock", b"");
+    fixture.mkdir("plain/target/debug/incremental/unit");
+    fixture.mkdir("plain/target/zig-global-cache");
+    fixture.mkdir("plain/target/.cache");
+    fixture.mkdir("plain/target/debug/build/whatever/hash");
+    fixture.mkdir(".pnpm-store/v11");
+    fixture.mkdir("protected/.pnpm-store");
+    fixture.write("protected/.pnpm-store/keep.txt", b"tracked\n");
+    tracked.push(String::from("protected/.pnpm-store/keep.txt"));
+    fixture.mkdir("pkg/.gradle/x");
+    fixture.mkdir("pkg/.kotlin");
+    fixture.mkdir("pkg/.zig-cache");
+    fixture.mkdir("pkg/.cache/typescript");
+    fixture.write(".cache/chromapm-bin/tool", b"kept\n");
+    fixture.write(".cache/sub/.cache/drop", b"drop\n");
+    fixture.write("test-results/.cache/ignored", b"run record\n");
+    fixture.mkdir(".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.gradle/x");
+    fixture.write("node_modules/.monochromatic/log.jsonl", b"run record\n");
+    fixture.mkdir("node_modules/.cache");
+    fixture.mkdir("node_modules/package/.cache");
+    fixture.write("node_modules/package/index.js", b"x\n");
+    fixture.write("tracked/member.txt", b"tracked\n");
+    tracked.push(String::from("tracked/member.txt"));
+    fixture.mkdir("tracked/node_modules/inner/.cache");
+    fixture.write("vendor/other/.git", b"gitdir: elsewhere\n");
+    fixture.mkdir("vendor/other/.pnpm-store");
+    fixture.mkdir("loose/leaf_a");
+    let tracked_refs: Vec<&str> = tracked.iter().map(String::as_str).collect();
+    fixture.track(tracked_refs.as_slice());
+    return fixture;
+}
+
+/// What:
+/// The answer names only folders that can hold leave-outs and opens no folder whose contents cannot change it.
+/// Why:
+/// A walk over tracked-only folders,
+/// answer folders and untracked folders must not pay for folders
+/// that cannot hold a different answer.
+#[test]
+fn only_folders_whose_contents_can_change_the_answer_are_opened() {
+    let fixture: Fixture = Fixture::new();
+    fixture.write(
+        "Cargo.toml",
+        b"[package]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    fixture.write(
+        "Cargo.lock",
+        b"[[package]]\nname = \"own\"\nversion = \"0.1.0\"\n",
+    );
+    let mut tracked: Vec<String> = vec![String::from("Cargo.toml"), String::from("Cargo.lock")];
+    for index in 0..40 {
+        let module: String = format!("src/module_{index}/file.rs");
+        fixture.write(module.as_str(), b"fn x() {}\n");
+        tracked.push(module);
+        let plain: String = format!("tracked_{index}/file.txt");
+        fixture.write(plain.as_str(), b"x\n");
+        tracked.push(plain);
+    }
+    fixture.write("with_untracked/package.json", b"{}\n");
+    tracked.push(String::from("with_untracked/package.json"));
+    fixture.mkdir("with_untracked/node_modules/pkg/.cache/deep");
+    for index in 0..40 {
+        fixture.mkdir(format!("answers/a{index}/.cache/deep").as_str());
+        fixture.mkdir(format!("answers/a{index}/.gradle").as_str());
+    }
+    for index in 0..20 {
+        let manifest: String = format!("crates/c{index}/Cargo.toml");
+        fixture.write(
+            manifest.as_str(),
+            format!("[package]\nname = \"c{index}\"\nversion = \"0.1.0\"\n").as_bytes(),
+        );
+        tracked.push(manifest);
+        fixture.mkdir(format!("crates/c{index}/target/debug/incremental/u").as_str());
+        fixture.mkdir(format!("crates/c{index}/target/debug/build/gone/hash").as_str());
+    }
+    for index in 0..40 {
+        fixture.mkdir(format!("untracked/leaf_{index}").as_str());
+    }
+    fixture.mkdir("untracked/inner/a/b/.cache");
+    let tracked_refs: Vec<&str> = tracked.iter().map(String::as_str).collect();
+    fixture.track(tracked_refs.as_slice());
+    let (output, opened): (Output, usize) = fixture.leave_out_counting_opened_folders(true);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let named: Vec<String> = named_paths(&output);
+    assert!(
+        named.contains(&String::from("answers/a0/.cache")),
+        "{named:?}"
+    );
+    assert!(
+        named.contains(&String::from("answers/a0/.gradle")),
+        "{named:?}"
+    );
+    assert!(
+        named.contains(&String::from("crates/c0/target")),
+        "{named:?}"
+    );
+    assert!(
+        named.contains(&String::from("with_untracked/node_modules/pkg/.cache")),
+        "{named:?}"
+    );
+    assert!(
+        named.contains(&String::from("untracked/inner/a/b/.cache")),
+        "{named:?}"
+    );
+    let limit: usize = if filesystem_counts_subdirectories(fixture.directory.path()) {
+        90
+    } else {
+        240
+    };
+    assert!(
+        opened <= limit,
+        "opened {opened} folders, more than the {limit} that can hold a different answer: {named:?}"
+    );
+}
+
+/// What:
+/// Over a tree holding every kind of folder,
+/// both answers equal the program of `origin/main`.
+/// Why:
+/// The walk may open fewer folders but must not change one byte of the paths it prints.
+#[test]
+fn every_kind_of_folder_gives_the_same_answer_as_the_program_of_origin_main() {
+    let fixture: Fixture = every_kind_fixture();
+    // The answer the program of origin/main, commit 354b14169115efe727bb4d5227377a9c6468dd47,
+    // built and run on this fixture on 2027-01-01, printed without --whole-build-folders.
+    let parts: Vec<String> = expected_paths(&[
+        ".cache/sub/.cache",
+        ".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.gradle",
+        ".pnpm-store",
+        "kept/target/debug/build/kept",
+        "kept/target/debug/incremental",
+        "node_modules/.cache",
+        "node_modules/package/.cache",
+        "pkg/.cache",
+        "pkg/.gradle",
+        "pkg/.kotlin",
+        "pkg/.zig-cache",
+        "plain/target/.cache",
+        "plain/target/debug/incremental",
+        "plain/target/zig-global-cache",
+        "test-results/.cache",
+        "tracked/node_modules/inner/.cache",
+        "workspace/profile/debug/build/member",
+        "workspace/profile/debug/incremental",
+        "workspace/target/debug/build/dep",
+        "workspace/target/debug/build/gone",
+        "workspace/target/debug/build/member",
+        "workspace/target/debug/build/oldlib/hash",
+        "workspace/target/debug/incremental",
+    ]);
+    let without_whole: Output = fixture.leave_out_with(false);
+    assert_eq!(
+        without_whole.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&without_whole.stderr)
+    );
+    assert_eq!(named_paths(&without_whole), parts);
+    // The same program's answer with --whole-build-folders.
+    let whole: Vec<String> = expected_paths(&[
+        ".cache/sub/.cache",
+        ".claude/cli-git-trash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/.gradle",
+        ".pnpm-store",
+        "kept/target/debug/build/kept",
+        "kept/target/debug/incremental",
+        "node_modules/.cache",
+        "node_modules/package/.cache",
+        "pkg/.cache",
+        "pkg/.gradle",
+        "pkg/.kotlin",
+        "pkg/.zig-cache",
+        "plain/target/.cache",
+        "plain/target/debug/incremental",
+        "plain/target/zig-global-cache",
+        "test-results/.cache",
+        "tracked/node_modules/inner/.cache",
+        "workspace/profile/debug",
+        "workspace/target",
+    ]);
+    let with_whole: Output = fixture.leave_out_with(true);
+    assert_eq!(
+        with_whole.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&with_whole.stderr)
+    );
+    assert_eq!(named_paths(&with_whole), whole);
 }
 
 /// What:
