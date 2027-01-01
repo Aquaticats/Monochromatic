@@ -10,11 +10,11 @@
 //! // package/mvm/cli/src/backend/utm/utm-mac-end.ts
 //! ```
 
-/// Import the shared Mac shell quoting helper.
-use crate::host_notes_and_files::host_files::posix_quote;
-
-/// Import the shared note type.
-use crate::host_notes_and_files::note_json::HostNote;
+/// Import the shared Mac shell quoting helper and note type.
+use crate::notes_on_a_host::{
+    HostNote,
+    posix_quote,
+};
 
 /// Import the process record and folder checks.
 use super::mac_process::{

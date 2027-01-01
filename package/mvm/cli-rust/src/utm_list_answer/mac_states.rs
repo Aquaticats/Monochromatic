@@ -23,21 +23,19 @@
 /// ```
 use std::collections::HashSet;
 
-/// Import the shared host file operations and paths.
-use crate::host_notes_and_files::host_files::{
+/// Import the shared host file operations,
+/// paths,
+/// notes and state answers.
+use crate::notes_on_a_host::{
+    HostNote,
     HostOs,
+    NoteState,
+    StateAnswer,
     host_root_folder,
     note_path,
     notes_folder_path,
     remove_host_file,
 };
-/// Import the shared note type and state.
-use crate::host_notes_and_files::note_json::{
-    HostNote,
-    NoteState,
-};
-/// Import the shared state answer type.
-use crate::host_notes_and_files::state_answer::StateAnswer;
 /// Import the host caller.
 use crate::ssh_to_a_host::HostSsh;
 

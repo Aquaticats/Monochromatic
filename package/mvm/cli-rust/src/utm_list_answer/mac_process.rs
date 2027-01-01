@@ -23,10 +23,11 @@
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
-/// Import the shared Mac shell quoting helper.
-use crate::host_notes_and_files::host_files::{
+/// Import the shared Mac shell quoting helper and text reader.
+use crate::notes_on_a_host::{
+    HostOs,
     posix_quote,
-    read_text_file_on_mac,
+    read_host_text,
 };
 
 /// Import the host caller and its call answer type.
@@ -140,7 +141,7 @@ pub(super) fn read_maker_process(
     folder: &str,
 ) -> Result<Option<MakerProcess>, String> {
     let path: String = format!("{folder}/maker-process");
-    let text: String = read_text_file_on_mac(host, alias, path.as_str())?;
+    let text: String = read_host_text(host, alias, HostOs::Macos, path.as_str())?;
     return parse_maker_process(text.as_str());
 }
 
@@ -161,7 +162,7 @@ pub(super) fn read_mac_starter_process(
     folder: &str,
 ) -> Result<Option<MakerProcess>, String> {
     let path: String = format!("{folder}/guest-process");
-    let text: String = read_text_file_on_mac(host, alias, path.as_str())?;
+    let text: String = read_host_text(host, alias, HostOs::Macos, path.as_str())?;
     return parse_maker_process(text.as_str());
 }
 

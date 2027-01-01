@@ -33,7 +33,7 @@ use monochromatic_javascript_text::trim_javascript;
 /// ```ts
 /// const posixQuote = (text) => `'${text.replaceAll("'", "'\\''")}'`;
 /// ```
-use crate::host_notes_and_files::host_files::posix_quote;
+use crate::notes_on_a_host::posix_quote;
 
 /// Import the host caller and its call answer.
 /// What:

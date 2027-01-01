@@ -62,32 +62,19 @@ use crate::hosts_file_reading::{
     select_hosts,
 };
 
-/// Import the shared host file and note helpers.
-/// What:
-///     `host_alias_of` reads the optional `--host` word and `refusal` builds today's failure answer.
-///     Their sibling is the Hyper-V listing answer.
-/// Why:
-///     Both host listings accept the same global flag and failure shape.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // splitGlobalFlags and printListing's catch
-/// ```
-use crate::host_notes_and_files::host_backend_words::{
+/// Import the shared host alias and refusal helpers.
+use crate::host_list_answering::{
     host_alias_of,
     refusal,
 };
-/// Import the host root and note path helpers.
-use crate::host_notes_and_files::host_files::HostOs;
-/// Import the note type and state shared with the Hyper-V listing.
-use crate::host_notes_and_files::note_json::{
+/// Import the shared host file and note helpers.
+use crate::notes_on_a_host::{
     HostNote,
+    HostOs,
     NoteState,
+    StateAnswer,
+    read_host_notes,
 };
-/// Import the note read shared with the Hyper-V listing.
-use crate::host_notes_and_files::notes::read_host_notes;
-/// Import the state answer type shared with the Hyper-V listing.
-use crate::host_notes_and_files::state_answer::StateAnswer;
 /// Import the note file removal on the Mac.
 use mac_states::remove_note_file;
 

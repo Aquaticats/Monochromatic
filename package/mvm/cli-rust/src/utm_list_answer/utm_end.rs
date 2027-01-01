@@ -38,15 +38,14 @@ use std::fs;
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
-/// Import the shared Mac shell quoting helper and the host root folder reader.
-use crate::host_notes_and_files::host_files::{
+/// Import the shared Mac shell quoting helper,
+/// host root folder reader and note type.
+use crate::notes_on_a_host::{
+    HostNote,
     HostOs,
     host_root_folder,
     posix_quote,
 };
-
-/// Import the shared note type and its state.
-use crate::host_notes_and_files::note_json::HostNote;
 
 /// Import the host caller and its call answer.
 use crate::ssh_to_a_host::{
