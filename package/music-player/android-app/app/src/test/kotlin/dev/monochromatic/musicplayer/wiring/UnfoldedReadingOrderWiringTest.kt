@@ -43,7 +43,6 @@ import dev.monochromatic.musicplayer.core.ALLOW_ACCESS_LABEL
 import dev.monochromatic.musicplayer.core.FeedbackKind
 import dev.monochromatic.musicplayer.core.FirstRunState
 import dev.monochromatic.musicplayer.core.OPEN_FOLDER_LABEL
-import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.SEARCH_BACK_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_CLEAR_LABEL
 import dev.monochromatic.musicplayer.core.SEARCH_FIELD_LABEL
@@ -53,7 +52,7 @@ import dev.monochromatic.musicplayer.core.TrashRecord
 import dev.monochromatic.musicplayer.core.TrashRoute
 import dev.monochromatic.musicplayer.core.trashUndoMessage
 import dev.monochromatic.musicplayer.feedbackDismissDescription
-import dev.monochromatic.musicplayer.modeAccessibleLabelFor
+import dev.monochromatic.musicplayer.SHUFFLE_PREFIX
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.trackListMessage
 import org.junit.After
@@ -348,11 +347,11 @@ class UnfoldedReadingOrderWiringTest {
     private fun assertModesInOrder(stops: List<TraversalStop>) {
         /** Spoken label of each play mode, in the required order. */
         val expectedLabels: List<String> = listOf(
-            PlaybackMode.REPEAT,
-            PlaybackMode.IN_ORDER,
-            PlaybackMode.SHUFFLE_PAGE,
-            PlaybackMode.SHUFFLE_ALL,
-        ).map { mode -> modeAccessibleLabelFor(mode, FIRST_FOLDER) }
+            "Repeat track",
+            "Play in order",
+            SHUFFLE_PREFIX + FIRST_FOLDER,
+            "Shuffle all folders",
+        )
         /** Labels of the stops that are play modes, in reading order. */
         val actualLabels: List<String> = stops.mapNotNull { stop ->
             stop.label.takeIf { label -> expectedLabels.any { expected -> label == expected } }

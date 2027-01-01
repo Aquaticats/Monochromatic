@@ -19,6 +19,11 @@ export component SeekRow inherits HorizontalLayout {
     in property <bool> enabled: true;
     // True inside the round-button card (D162), so Shift+Tab returns to the mode control.
     in property <bool> keeps-tab: false;
+    // True on Android, whose TalkBack moves a slider by a numeric position and reads the spoken time as its state;
+    // the desktop keeps its spoken value alone and leaves this false.
+    in property <bool> talkback-steps: false;
+    // True while Android's screen reader rests on the bar; that focus is not the keyboard focus the desktop reports.
+    in property <bool> reader-on-slider: false;
     // Horizontal gap between each clock and the bar, passed from the deck so the deck's rows share one measure.
     in property <length> control-gap: 8px;
 
@@ -47,41 +52,99 @@ export component SeekRow inherits HorizontalLayout {
     // Diameter of the dot at the track end.
     property <length> dot-size: 4px;
 
+    // True while a finger holds the track, so playback reports do not move the held value.
+    property <bool> finger-held: false;
+    // Position the bar holds while a finger is down; -1 when no finger holds it.
+    property <float> held-position: -1;
+    // Position the bar draws: a held finger's place wins over playback reports.
+    property <float> shown-position: root.finger-held ? root.held-position : root.position-seconds;
     // Elapsed time in the deck's clock format.
-    property <string> elapsed-label: DeckLabels.clock(root.position-seconds);
+    property <string> elapsed-label: DeckLabels.clock(root.shown-position);
     // Total time in the deck's clock format; empty while the length is unknown so no invented total is drawn.
     property <string> total-label: root.duration-seconds > 0 ? DeckLabels.clock(root.duration-seconds) : "";
     // Text whose width sets both fixed clock cells; the shortest clock keeps the empty total place while the length is unknown.
     property <string> clock-width-label: root.duration-seconds > 0 ? root.total-label : DeckLabels.clock(0);
     // Playhead as a fraction of the track, clamped to zero to one.
-    property <float> fraction: DeckLabels.progress-fraction(root.position-seconds, root.duration-seconds);
+    property <float> fraction: DeckLabels.progress-fraction(root.shown-position, root.duration-seconds);
 
     // Position the screen reader's seek time shows. It follows the song while the keyboard is off the bar, so landing on
     // the bar gives the current time, and it stays still while the keyboard rests on the bar so a playing song does not
     // make the screen reader speak every second. A seek key moves it once. So does a jump that came from elsewhere, such
     // as another song, a click on the bar or a media key: otherwise an old time would stand beside the new song's length.
     property <float> spoken-position: 0;
+    // Length the screen reader's time shows. It moves with spoken-position in a changed callback, so a new song's
+    // elapsed time and total time land together and TalkBack hears the new time once instead of an old time with the
+    // new length first.
+    property <float> spoken-duration: 0;
+    // Numeric position the TalkBack slider range exposes; it stays clear of both ends so both steps are offered.
+    property <float> range-position: 0;
+    // Length the TalkBack slider range exposes. It holds still while the reader rests on the bar, like the spoken
+    // time, so a new song does not change the range in an earlier composition than the time and make TalkBack hear it
+    // twice. The step action still moves by a twentieth of the actual song length.
+    property <float> range-duration: 0;
     // Position before the last change, which tells a jump from a song that plays on.
     property <float> earlier-position: 0;
     // Least number of seconds between two positions that is a jump. A playing song moves on by a tenth of a second from one
     // report of the engine to the next (`POSITION_EMIT_INTERVAL_SECS` in sound-engine/core-rust/src/playback_clock.rs),
     // and the seek keys move by five.
     property <float> jump-seconds: 2;
+    // A position inside the range, kept a thousandth of the song clear of both ends.
+    function range-position-for(seconds: float) -> float {
+        if !(root.duration-seconds > 0) {
+            return 0;
+        }
+        let margin = root.duration-seconds / 1000;
+        return max(margin, min(root.duration-seconds - margin, seconds));
+    }
     changed position-seconds => {
-        if (!seek-stop.has-focus
-            || (abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
+        if (!seek-stop.has-focus && !root.reader-on-slider) {
+            root.spoken-duration = root.duration-seconds;
+            root.range-duration = root.duration-seconds;
+        }
+        if ((!seek-stop.has-focus && !root.reader-on-slider)
+            || (!root.finger-held
+                && abs(root.position-seconds - root.earlier-position) >= root.jump-seconds
                 && abs(root.position-seconds - root.spoken-position) >= root.jump-seconds)) {
             root.spoken-position = root.position-seconds;
-            if (seek-stop.has-focus) {
+            if (!seek-stop.has-focus && !root.reader-on-slider) {
+                root.range-position = root.range-position-for(root.position-seconds);
+            }
+            if (seek-stop.has-focus || root.reader-on-slider) {
                 root.time-withheld = true;
                 withheld-time.restart();
             }
         }
         root.earlier-position = root.position-seconds;
     }
+    // A new length is another song even when its playhead lands on the same second.
+    changed duration-seconds => {
+        root.spoken-duration = root.duration-seconds;
+        if (seek-stop.has-focus || root.reader-on-slider) {
+            root.spoken-position = root.position-seconds;
+            root.time-withheld = true;
+            withheld-time.restart();
+        } else {
+            root.range-duration = root.duration-seconds;
+            root.range-position = root.range-position-for(root.position-seconds);
+        }
+    }
+    // Arriving on or leaving the bar keeps the numeric range at the current place.
+    changed reader-on-slider => {
+        root.spoken-duration = root.duration-seconds;
+        if (root.reader-on-slider) {
+            root.range-duration = root.duration-seconds;
+            root.range-position = root.range-position-for(root.position-seconds);
+        } else if (!seek-stop.has-focus) {
+            root.spoken-position = root.position-seconds;
+            root.range-duration = root.duration-seconds;
+            root.range-position = root.range-position-for(root.position-seconds);
+        }
+    }
     // What the seek bar tells a screen reader: its name comes from the stop, and this is the time in the song; while
     // the length is unknown it speaks only the elapsed time, the same as the drawn clocks.
-    property <string> spoken-time: root.duration-seconds > 0 ? DeckLabels.clock(root.spoken-position) + " of " + root.total-label : DeckLabels.clock(root.spoken-position);
+    property <string> spoken-time: root.spoken-duration > 0
+        ? DeckLabels.clock(root.spoken-position) + " of " + DeckLabels.clock(root.spoken-duration)
+        : DeckLabels.clock(root.spoken-position);
     // True for a moment after the time on the bar jumped while the keyboard is on it. Orca keeps silent about a
     // description that is nearly the same as the one before, as "0:05 of 0:40" after "0:00 of 0:40" is, and it says a
     // description that follows an empty one. So the description is empty first and the new time comes after it.
@@ -263,12 +326,25 @@ export component SeekRow inherits HorizontalLayout {
             mouse-cursor: pointer;
             pointer-event(event) => {
                 if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
-                    root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
+                    root.finger-held = true;
+                    root.held-position = root.fraction-at(self.mouse-x) * root.duration-seconds;
+                    root.seek(root.held-position);
+                } else if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) {
+                    if (root.finger-held) {
+                        if (event.kind == PointerEventKind.up) {
+                            root.spoken-position = root.held-position;
+                            root.time-withheld = true;
+                            withheld-time.restart();
+                        }
+                        root.finger-held = false;
+                        root.held-position = -1;
+                    }
                 }
             }
             moved => {
-                if self.pressed {
-                    root.seek(root.fraction-at(self.mouse-x) * root.duration-seconds);
+                if self.pressed && root.finger-held {
+                    root.held-position = root.fraction-at(self.mouse-x) * root.duration-seconds;
+                    root.seek(root.held-position);
                 }
             }
             Tooltip {
@@ -284,12 +360,31 @@ export component SeekRow inherits HorizontalLayout {
             label: "seek";
             spoken-name: "Track position";
             accessible-role: slider;
-            accessible-value: root.spoken-time;
+            accessible-value: root.talkback-steps ? "\{root.range-position}" : root.spoken-time;
             // On Linux the value of a slider reaches a screen reader only as a number, so the time goes into the description
-            // there. Windows and macOS hand the value on as it is, and a second time would only repeat it.
-            accessible-description: Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "";
+            // there. Windows and macOS hand the value on as it is, and a second time would only repeat it. Android's
+            // TalkBack reads the time as the state description while the numeric value carries its place.
+            accessible-description: root.talkback-steps ? root.spoken-time
+                : (Platform.os == OperatingSystemType.linux && !root.time-withheld ? root.spoken-time : "");
             accessible-value-minimum: 0;
-            accessible-value-maximum: root.duration-seconds;
+            // The maximum follows the spoken duration, so a new song's range end lands with its spoken time and
+            // TalkBack is told once instead of once for the range and once for the time.
+            accessible-value-maximum: root.range-duration;
+            accessible-action-set-value(value) => {
+                if (root.talkback-steps && value.is-float()) {
+                    let asked = value.to-float();
+                    let step = root.duration-seconds / 20;
+                    let range-step = root.range-duration / 20;
+                    let tolerance = root.range-duration / 1000;
+                    let difference = asked - root.range-position;
+                    if (range-step > 0 && abs(abs(difference) - range-step) <= tolerance) {
+                        let direction = difference >= 0 ? 1 : -1;
+                        root.seek-to(max(0, min(root.duration-seconds, root.position-seconds + direction * step)));
+                    } else {
+                        root.seek-to(max(0, min(root.duration-seconds, asked)));
+                    }
+                }
+            }
             zone: 3;
             activates: false;
             // The stop lies over the bar from its start edge.
@@ -300,8 +395,17 @@ export component SeekRow inherits HorizontalLayout {
             width: parent.width;
             // The stop spans the row's least height, at least a 48 px target.
             height: parent.height;
+            gained => {
+                root.spoken-position = root.position-seconds;
+                root.spoken-duration = root.duration-seconds;
+                root.range-duration = root.duration-seconds;
+                root.range-position = root.range-position-for(root.position-seconds);
+            }
             lost => {
                 root.spoken-position = root.position-seconds;
+                root.spoken-duration = root.duration-seconds;
+                root.range-duration = root.duration-seconds;
+                root.range-position = root.range-position-for(root.position-seconds);
             }
             extra-key(event) => {
                 if (root.keeps-tab && event.text == Key.Backtab) {

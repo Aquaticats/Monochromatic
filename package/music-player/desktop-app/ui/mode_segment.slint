@@ -9,6 +9,8 @@ import { Tip } from "tip.slint";
 export component ModeSegment inherits Rectangle {
     // True when this segment is the playback mode in effect.
     in property <bool> selected;
+    // True while the segment takes pointer input and assistive actions.
+    in property <bool> enabled: true;
     // Visible text of the segment.
     in property <string> label;
     // End of the visible text, drawn right after the label when the label is cut with an ellipsis, so the text reads
@@ -228,10 +230,12 @@ export component ModeSegment inherits Rectangle {
 
     // Whole segment is the touch target, never smaller than 48px tall because the parent's least height sets the segment.
     segment-touch := TouchArea {
+        enabled: root.enabled;
         mouse-cursor: pointer;
         // Every order is its own radio button for assistive technology, with its checked state and default action.
         accessible-role: radio-button;
         accessible-label: root.spoken;
+        accessible-enabled: root.enabled;
         accessible-checkable: true;
         accessible-checked: root.selected;
         accessible-item-index: root.mode-index;

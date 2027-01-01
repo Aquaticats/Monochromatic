@@ -214,23 +214,14 @@ class PlayOrderPlacesWiringTest {
         val byId: Map<Int, TalkBackNode> = tree.associateBy { node -> node.id }
         /** The collection Android gives TalkBack for the four play orders. */
         val collectionRoot: TalkBackNode = collectionRootOf(tree)
-        /** The four play-order segment nodes Android lists under the collection, in Android's order. */
-        val orderedSegments: List<TalkBackNode> = virtualChildIds(collectionRoot.info).map { id ->
-            /** Node Android lists as this child. */
-            val child: TalkBackNode = requireNotNull(byId[id]) { "Android lists an unknown play-order child $id" }
-            child
+        /** The four play-order nodes under the collection, in the order Android lists them. */
+        val orderedSegments: List<TalkBackNode> = descendantsOf(collectionRoot, byId).filter { node ->
+            node.info.contentDescription?.toString() in PLAY_ORDER_LABELS
         }
         assertEquals("the collection holds the four play orders", PLAY_ORDER_LABELS.size, orderedSegments.size)
         /** The name TalkBack reads for each segment, taken from the node Android gives for the name. */
         val segmentNames: List<String?> = orderedSegments.map { segment ->
-            /** Descendants of this segment, where Compose puts the spoken name and role. */
-            val below: List<TalkBackNode> = descendantsOf(segment, byId)
-            /** Nodes below this segment that carry a spoken play-order name. */
-            val named: List<TalkBackNode> = below.filter { node ->
-                node.info.contentDescription?.toString() in PLAY_ORDER_LABELS
-            }
-            assertEquals("one descendant names this play order", 1, named.size)
-            named.single().info.contentDescription?.toString()
+            segment.info.contentDescription?.toString()
         }
         assertEquals(
             "the four play orders are read in their own order",
@@ -250,14 +241,15 @@ class PlayOrderPlacesWiringTest {
             )
             assertTrue(
                 "$label reads as a radio button",
-                descendantsOf(segment, byId).any { node ->
-                    node.info.className?.toString() == RADIO_BUTTON_CLASS
-                },
+                segment.info.className?.toString() == RADIO_BUTTON_CLASS ||
+                    descendantsOf(segment, byId).any { node ->
+                        node.info.className?.toString() == RADIO_BUTTON_CLASS
+                    },
             )
             assertEquals(
                 "$label shows its selected state",
                 // Compose 1.13.1 words the state description from its own `selected` and `not_selected` strings
-                // (androidx.compose.ui/platform/AndroidComposeViewAccessibilityDelegateCompat.android.kt, the
+                // (androidx/compose/ui/platform/AndroidComposeViewAccessibilityDelegateCompat.android.kt, the
                 // Selected block; res/values/values.xml in ui-android-1.13.1.aar).
                 if (index == selectedIndex) "Selected" else "Not selected",
                 segment.info.stateDescription?.toString(),
