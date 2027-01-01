@@ -582,7 +582,7 @@ class TemplateEditorWiringTest {
     fun theSystemKeyboardComposesCommitsAndPastesIntoTheField() {
         showHost()
         openTrackRows()
-        fieldNode().performClick()
+        fieldNode().requestFocus()
         composeTestRule.waitForIdle()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { session.connection != null }
         /** The open Android input connection for the field. */
@@ -689,8 +689,8 @@ class TemplateEditorWiringTest {
     @Test(timeout = CASE_LIMIT_MS)
     fun tabReachesTheFieldAndLeavesItForTheFieldRows() {
         showHost()
-        openTrackRows()
         composeTestRule.useKeyboard(inputModes)
+        openTrackRows()
         composeTestRule.onNodeWithContentDescription(EDITOR_BACK_NAME).assertIsFocused()
         composeTestRule.onRoot().performKeyInput { pressKey(Key.Tab) }
         composeTestRule.waitForIdle()
@@ -786,7 +786,7 @@ class TemplateEditorWiringTest {
         showHost()
         openTrackRows()
         composeTestRule.useKeyboard(inputModes)
-        fieldNode().performClick()
+        fieldNode().requestFocus()
         composeTestRule.waitForIdle()
         replaceField(HELP_TEMPLATE)
         fieldNode().performTextInputSelection(TextRange(HELP_CARET))
