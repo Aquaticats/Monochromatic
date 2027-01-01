@@ -83,6 +83,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "handlers.slint" to "*",
             "init_callback.slint" to "*",
             "global_callback.slint" to "*",
+            "layout_constraints.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {
