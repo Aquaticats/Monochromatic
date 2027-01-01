@@ -13423,6 +13423,9 @@ The [measurements](../../../doc/planning/cli-git-zfs-lost-last-event-triggers-de
 and ordinary commands with a spent budget.
 The pass time limit holds idle work when a live window has spent its allowance.
 A pass for an event naming a clone with an unanswered request still runs.
+A start that names neither a pool nor a dataset is a sweep by hand:
+it has no event to judge,
+so it is never held.
 A pass for a waiting-request mark still runs.
 An incomplete listing reports the number of children listed and states that the total is unknown.
 The count of reached children still includes a refusal.

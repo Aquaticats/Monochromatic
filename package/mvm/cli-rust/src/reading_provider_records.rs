@@ -356,7 +356,7 @@ pub(crate) struct ProviderRecord {
 /// ```ts
 /// type RecordReading = { kind: 'plain'; record: ProviderRecord } | { kind: 'not-a-record' } | { kind: 'uncertain' };
 /// ```
-enum RecordReading {
+pub(crate) enum RecordReading {
     /// One record with every needed field in the plain shape.
     Plain {
         /// The record fields this answer reads.
@@ -527,7 +527,7 @@ pub(crate) fn records_in(records_dir: &Path) -> Option<Vec<ProviderRecord>> {
 /// ```ts
 /// function recordOfValue(value) { if (!isProviderRecord(value)) return { kind: 'not-a-record' }; const pid = toWholeI32(value.pid); if (pid === undefined) return { kind: 'uncertain' }; return { kind: 'plain', record: { ... } }; }
 /// ```
-fn record_of_value(value: &Value) -> RecordReading {
+pub(crate) fn record_of_value(value: &Value) -> RecordReading {
     let Some(object) = value.as_object() else {
         return RecordReading::NotARecord;
     };

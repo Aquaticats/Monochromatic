@@ -26,10 +26,13 @@ use super::{
     PassLimit,
     SweepsFolder,
     Window,
+    boot_time,
     charge,
     read_window,
     save_window,
 };
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::running_the_root_handler_and_the_sweep_it_begins::attaching_sweep_mode::the_active_budget_for_event;
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::EventIdentity;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::cell::Cell;
 use std::fs;
@@ -63,6 +66,51 @@ fn idle_budget() -> PassBudget<'static> {
         unanswered: &|| return Ok(false),
         now: &|| return Ok(COST),
     };
+}
+
+/// What:
+///  An invocation that names neither a pool nor a dataset runs its pass even when the idle budget is spent.
+/// Why:
+///  The ZED hook under its installed name started by hand carries no `ZEVENT_` names,
+///  and holding every such sweep by the spent idle budget left a standing mount request unanswered for its whole deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const budget = theActiveBudgetForEvent(EventIdentity.of(undefined, undefined), bootTime);
+/// expect(await runForEvent(spentFolder, budget, pass)).toBe(REPORT);
+/// ```
+#[test]
+fn a_manual_sweep_naming_neither_pool_nor_dataset_runs_with_the_budget_spent() {
+    const COST: Duration = Duration::from_millis(1);
+    const LIMIT: PassLimit = PassLimit {
+        allowance: COST,
+        period: Duration::from_hours(1),
+    };
+    const REPORT: &str = "the sweep answered the standing mount request";
+    let folder: SweepsFolder = SweepsFolder::at(
+        fixture("manual-sweep-unbudgeted").join("sweeps"),
+        rustix::process::geteuid().as_raw(),
+    );
+    folder.prepare().expect("prepare the sweeps folder");
+    let opened: Duration = boot_time().expect("read the boot clock");
+    let window = charge(None, opened, COST, LIMIT.period);
+    save_window(&folder, &window).expect("plant the spent window");
+    let event: EventIdentity = EventIdentity::of(None, None);
+    let budget = the_active_budget_for_event(&event, &boot_time);
+    assert!(
+        budget.is_none(),
+        "a manual sweep carries no event the idle budget could judge"
+    );
+    let named: EventIdentity = EventIdentity::of(Some("pool"), None);
+    assert!(
+        the_active_budget_for_event(&named, &boot_time).is_some(),
+        "an event that names a pool still runs under the idle budget"
+    );
+    let answered: Result<String, String> = run_for_event(&folder, budget.as_ref(), || {
+        return Ok(String::from(REPORT));
+    });
+    let report: String = answered.expect("a manual sweep is not held by the idle budget");
+    assert!(report.contains(REPORT), "the pass ran: {report}");
 }
 
 /// Exercise the configured limit on the same clock as the stored first charge.

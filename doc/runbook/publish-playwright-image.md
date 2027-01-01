@@ -272,7 +272,7 @@ TODO
     `podman logout` succeeds or says there is no login to remove,
     and the pull prints an image id and no `unauthorized` or `denied`.
 3.  After the change that makes `prepare:playwright` pull first is merged
-    (the `task-playwright-image` bin of `package/monorepo-task/core-exec`;
+    (the `src/playwright-image.ts` program of `package/monorepo-task/core-exec`;
     before that the task builds locally),
     remove any local copy with `podman rmi monochromatic-playwright monochromatic-playwright:<tag>`
     and run `pants --no-pantsd export-codegen //:prepare.playwright`.

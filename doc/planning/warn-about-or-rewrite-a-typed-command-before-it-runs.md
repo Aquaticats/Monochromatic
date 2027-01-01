@@ -43,6 +43,9 @@ Open:
 - The first crates.io release.
   The owner chose "After some days of use" on 2026-12-17,
   so faults go into further alphas until the owner says that 0.1.0 may come.
+  Asked again on 2027-01-01,
+  after 0.1.0-alpha.17 had brought the check of commands that programs run,
+  the owner chose "Wait for more days of use".
   It needs the owner once
   (`doc/runbook/publish-crate-first-time.md`).
 Prior art and measurements:
@@ -326,6 +329,10 @@ by logging in three times without a person:
   which the fish 4.10 of the owner's computer takes.
   The mended hook was tried with fish 4.2.0,
   and with 4.0.2 in a Debian container.
+- The released 0.1.0-alpha.17,
+  downloaded from GitHub and installed there as the README says,
+  stopped the stand-in in bash,
+  zsh and fish after the next login.
 
 Suggested by Claude and not decided by the owner:
 each refusal names the program that ran the command and the rule,
