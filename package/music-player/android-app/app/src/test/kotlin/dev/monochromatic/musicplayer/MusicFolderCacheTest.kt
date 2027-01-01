@@ -362,6 +362,17 @@ internal class MusicFolderTestProvider : ContentProvider() {
     var hideRenamedDocument: Boolean = false
     /** Exception the next delete throws, once. */
     var deleteFailure: Exception? = null
+
+    // What:     `var deleteRemovesButAnswersFalse: Boolean = false` makes the next delete remove the document and
+    //           still report that nothing was removed.
+    // Why:      A provider that deletes a file and then fails is the case where a trash error still changed the folder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let deleteRemovesButAnswersFalse = false;
+    // ```
+    /** Whether the next delete removes its document but answers false, once. */
+    var deleteRemovesButAnswersFalse: Boolean = false
     /** Exception the next open throws, once. */
     var openFailure: Exception? = null
     /** Whether the next open answers a null descriptor. */
@@ -635,7 +646,21 @@ internal class MusicFolderTestProvider : ContentProvider() {
         val id: String = documentIdOf(uri)
         /** Whether one document was removed. */
         val removed: Boolean = documents.remove(id) != null
-        return Bundle().apply { putBoolean("result", removed) }
+        // What:     `if (deleteRemovesButAnswersFalse) { ... }` takes the flag once and answers false after removing.
+        // Why:      the trash flow then asks whether the document still exists, which a failing query cannot answer.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // let answered = removed;
+        // if (deleteRemovesButAnswersFalse) { deleteRemovesButAnswersFalse = false; answered = false; }
+        // ```
+        /** Whether the delete call reports that it removed the document. */
+        var answered: Boolean = removed
+        if (deleteRemovesButAnswersFalse) {
+            deleteRemovesButAnswersFalse = false
+            answered = false
+        }
+        return Bundle().apply { putBoolean("result", answered) }
     }
 
     /** Answers whether the child document's parent chain passes through the parent document. */

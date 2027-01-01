@@ -124,6 +124,14 @@ import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import java.io.File
 import java.io.FileNotFoundException
+// What:     `IOException` is the failure the invented provider throws for one existence question.
+// Why:      a trash that deleted its file but fails to confirm it is the error path the case checks.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // class IOException extends Error {}
+// ```
+import java.io.IOException
 // What:     `CountDownLatch` is a one-shot gate a thread waits on until another thread counts it down.
 // Why:      A latch holds the trash walk after it read the folder and releases it only when the case says so, with
 //           no sleep in the case.
@@ -133,6 +141,14 @@ import java.io.FileNotFoundException
 // import { CountDownLatch } from "java/util/concurrent";
 // ```
 import java.util.concurrent.CountDownLatch
+// What:     `AtomicInteger` counts walks across the threads that hand them over.
+// Why:      the receiver runs on each folder read's own worker thread.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // // Built in: `let count = 0;` guarded, as JS runs one thread.
+// ```
+import java.util.concurrent.atomic.AtomicInteger
 // What:     `TimeUnit` names the unit of a bounded latch wait.
 // Why:      The latch waits have a deadline so a missing walk fails the case rather than hangs Gradle.
 //
@@ -679,5 +695,157 @@ class UndoTrashedSongWiringTest {
         assertTrue("the other song's dance continues", engine.playing)
         assertTrue("the deck still names the playing song", deckHas(TRASHED_TITLE))
         assertEquals(uriOf("$ALBUM_ID/$TRASHED_NAME"), engine.loadedUri)
+    }
+
+    /**
+     * Undo pressed while the trash's folder read is still running keeps both songs when the trash's read answers
+     * before Undo's own read.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun undoPressedWhileTheTrashReadRunsKeepsBothSongsWhenTheTrashReadAnswersFirst() {
+        startTrashedSongAtStoppedSecond()
+        showHost()
+        // What:     The two walks each have their own arrival and release gate.
+        // Why:      both reads run at once and the case answers the trash's read first, then Undo's read.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const trashWalkRead = latch(); const releaseTrashWalk = latch();
+        // const undoWalkRead = latch(); const releaseUndoWalk = latch();
+        // ```
+        val trashWalkRead: CountDownLatch = CountDownLatch(1)
+        val releaseTrashWalk: CountDownLatch = CountDownLatch(1)
+        val undoWalkRead: CountDownLatch = CountDownLatch(1)
+        val releaseUndoWalk: CountDownLatch = CountDownLatch(1)
+        /** Number of walks the receiver has seen so far. */
+        val walksSeen = AtomicInteger(0)
+        // What:     The stand-in receiver holds the trash's walk on one gate and Undo's walk on another.
+        // Why:      the case can let either answer reach the controller first, with no sleep.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // ChosenFolderWalks.receiver = () => { if (walksSeen++ === 0) { trashWalkRead.countDown(); releaseTrashWalk.await(); } else { undoWalkRead.countDown(); releaseUndoWalk.await(); } };
+        // ```
+        ChosenFolderWalks.receiver = { _, _ ->
+            if (walksSeen.getAndIncrement() == 0) {
+                trashWalkRead.countDown()
+                releaseTrashWalk.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS)
+            } else {
+                undoWalkRead.countDown()
+                releaseUndoWalk.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS)
+            }
+        }
+        /** Number of songs the library holds before anything is trashed. */
+        val bothSongs: Int = library().size
+        /** Number of songs left after the trash's older read. */
+        val oneSong: Int = bothSongs - 1
+        openMenuFor(OTHER_TITLE)
+        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { trashWalkRead.count == 0L }
+        pressUndo()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { undoWalkRead.count == 0L }
+        releaseTrashWalk.countDown()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            ShadowLog.getLogs().any { line -> line.msg == RECONCILED_LOG_START + oneSong.toString() }
+        }
+        releaseUndoWalk.countDown()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            ShadowLog.getLogs().any { line -> line.msg == RECONCILED_LOG_START + bothSongs.toString() }
+        }
+        // What:     The list still holds both songs after both answers arrived, in this order.
+        // Why:      a listener who pressed Undo keeps the restored song whichever read answers first.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // assertEquals(2, controller.uiState.queueSize);
+        // ```
+        assertEquals(bothSongs, controller.uiState.queueSize)
+        awaitChosenRow(TRASHED_TITLE)
+        assertTrue("the other song's dance continues", engine.playing)
+        assertTrue("the deck still names the playing song", deckHas(TRASHED_TITLE))
+        assertEquals(uriOf("$ALBUM_ID/$TRASHED_NAME"), engine.loadedUri)
+    }
+
+    /**
+     * A read that began before a trash that removed the file and then errored does not bring the trashed song back.
+     */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aReadBegunBeforeATrashThatErroredDoesNotBringTheTrashedSongBack() {
+        controller.openLibrary(library())
+        showHost()
+        openMenuFor(OTHER_TITLE)
+        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(UNDO_LABEL).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(OTHER_TITLE).fetchSemanticsNodes().isEmpty()
+        }
+        composeTestRule.waitForIdle()
+        // What:     The receiver holds only Undo's read, which begins before the next move to the trash.
+        // Why:      that read must not put the song the later trash removed back into the list.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const undoWalkRead = latch(); const releaseUndoWalk = latch();
+        // ChosenFolderWalks.receiver = () => { if (walksSeen++ === 0) { undoWalkRead.countDown(); releaseUndoWalk.await(); } };
+        // ```
+        val undoWalkRead: CountDownLatch = CountDownLatch(1)
+        val releaseUndoWalk: CountDownLatch = CountDownLatch(1)
+        /** Number of walks the receiver has seen so far. */
+        val walksSeen = AtomicInteger(0)
+        ChosenFolderWalks.receiver = { _, _ ->
+            if (walksSeen.getAndIncrement() == 0) {
+                undoWalkRead.countDown()
+                releaseUndoWalk.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS)
+            }
+        }
+        pressUndo()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { undoWalkRead.count == 0L }
+        openMenuFor(TRASHED_TITLE)
+        // What:     The provider removes the file on delete, answers false, and fails the next existence question.
+        // Why:      the trash flow then reports DELETE_FAILED although the file is gone, which is the error path.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // provider.deleteRemovesButAnswersFalse = true;
+        // provider.failQueryAtCall = provider.queryCallCount + 2;
+        // provider.queryFailure = new IOException("invented existence read failure");
+        // ```
+        provider.deleteRemovesButAnswersFalse = true
+        provider.failQueryAtCall = provider.queryCallCount + 2
+        provider.queryFailure = IOException("invented existence read failure")
+        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        awaitErrorShown()
+        releaseUndoWalk.countDown()
+        /** Number of songs the library holds before anything is trashed. */
+        val bothSongs: Int = library().size
+        /** Number of songs left after one song is trashed. */
+        val oneSong: Int = bothSongs - 1
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            ShadowLog.getLogs().any { line -> line.msg == RECONCILED_LOG_START + bothSongs.toString() }
+        }
+        // What:     The other song is drawn again once Undo's restore and the trash's error read settled.
+        // Why:      the restored song is the only one left in the folder.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // awaitChosenRow(OTHER_TITLE);
+        // ```
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
+            composeTestRule.onAllNodesWithText(OTHER_TITLE).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.waitForIdle()
+        assertEquals(oneSong, controller.uiState.queueSize)
+        assertEquals(
+            "the trashed song is not listed",
+            0,
+            composeTestRule.onAllNodes(
+                hasText(TRASHED_TITLE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+            ).fetchSemanticsNodes().size,
+        )
     }
 }
