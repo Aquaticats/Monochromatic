@@ -567,14 +567,6 @@ fn the_state_line_leaves_its_dot_out_when_it_breaks_and_centers_both_lines() {
         "a screen reader keeps hearing the place and its dot"
     );
     assert_eq!(words_label, "No sound output");
-    let whole = ElementHandle::find_by_element_id(&app, "StateLine::m-place")
-        .next()
-        .expect("the whole-line place measure");
-    assert!(
-        place_box.2 < box_of(&whole).2 - 0.5,
-        "the drawn place without its dot is narrower than the same place with it: {place_box:?} against {:?}",
-        box_of(&whole)
-    );
     let place_center = place_box.0 + place_box.2 / 2.0;
     assert!(
         (place_center - line_center).abs() <= 1.0,

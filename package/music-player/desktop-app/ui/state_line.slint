@@ -40,7 +40,8 @@ export component StateLine inherits Rectangle {
         font-size: root.size;
         wrap: no-wrap;
     }
-    // Measures the state's words, so hiding the dot never changes whether the line breaks.
+    // Measures the state's words with the optical size the drawn words use, so hiding the dot never changes whether
+    // the line breaks.
     m-words := Text {
         font-variations: Theme.variations(self.font-size, 0);
         opacity: 0;
@@ -71,9 +72,13 @@ export component StateLine inherits Rectangle {
             font-variations: Theme.variations(self.font-size, 0);
             // The dot joins the place to the state only while both parts share one line.
             text: root.broken ? root.place : root.place + "  ·";
+            // The place keeps the whole-line place's width when the line breaks, so the state still wraps below it and
+            // the place centers on the line's axis without the dot's space showing at one end.
+            width: root.broken ? m-place.preferred-width : self.preferred-width;
             // A screen reader keeps hearing the same place and dot at every width and text size, however the line
             // wraps.
             accessible-label: root.place + "  ·";
+            horizontal-alignment: center;
             color: Theme.on-surface-variant;
             font-size: root.size;
             vertical-alignment: center;
