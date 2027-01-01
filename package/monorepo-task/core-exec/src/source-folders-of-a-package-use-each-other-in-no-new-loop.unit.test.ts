@@ -110,16 +110,20 @@ await describe({
       name: 'stand in a loop when one reaches itself through another, and not when they only share one',
       fn: async () => {
         const shared = ['package/a/b/src/shared/x.ts', 'export const x = 1;\n',] as const;
-        expect(foldersInALoop(folderUsesOf(new Map([
+        const sharing = new Map([
           shared,
           ['package/a/b/src/one/a.ts', 'import { x, } from \'../shared/x.ts\';\n',],
           ['package/a/b/src/two/b.ts', 'import { x, } from \'../shared/x.ts\';\n',],
-        ],),),),).toStrictEqual([],);
-        expect(foldersInALoop(folderUsesOf(new Map([
+        ],);
+        const looping = new Map([
           ['package/a/b/src/one/a.ts', 'import { b, } from \'../two/b.ts\';\n',],
           ['package/a/b/src/two/b.ts', 'import { c, } from \'../three/c.ts\';\n',],
           ['package/a/b/src/three/c.ts', 'import { a, } from \'../one/a.ts\';\n',],
-        ],),),),).toHaveLength(3,);
+        ],);
+        const loopedWhenSharing = foldersInALoop(folderUsesOf(sharing,),);
+        const loopedWhenLooping = foldersInALoop(folderUsesOf(looping,),);
+        expect(loopedWhenSharing,).toStrictEqual([],);
+        expect(loopedWhenLooping,).toHaveLength(looping.size,);
       },
     },),
     it({
@@ -136,14 +140,18 @@ await describe({
             return (path !== '') && (!path.endsWith('.d.ts',)) && (!path.includes('.test.',));
           },);
         // A package with one source folder has no second one to use, so its files need no reading.
-        const foldersOf = Map.groupBy(new Set(paths.map(posix.dirname,),), packageOf,);
-        const texts = new Map(await Promise.all(paths
+        const folders = new Set(paths.map(function folderOf(path,): string {
+          return posix.dirname(path,);
+        },),);
+        const foldersOf = Map.groupBy(folders, packageOf,);
+        const readTexts = await Promise.all(paths
           .filter(function hasSeveralFolders(path,): boolean {
             return (foldersOf.get(packageOf(path,),)?.length ?? 0) > 1;
           },)
           .map(async function withText(path,): Promise<readonly [string, string]> {
             return [path, await readFile(join(REPOSITORY_ROOT, path,), 'utf8',),];
-          },),),);
+          },),);
+        const texts = new Map(readTexts,);
         const found = Object.fromEntries([...Map.groupBy(foldersInALoop(folderUsesOf(texts,),), packageOf,),]
           .map(function sizeOf([folder, looped,],): readonly [string, number] {
             return [folder, looped.length,];
