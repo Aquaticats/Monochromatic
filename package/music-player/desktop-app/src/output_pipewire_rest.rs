@@ -192,11 +192,6 @@ impl Output {
             self.lost.store(true, Ordering::Release);
             self.worker.unpark();
             self.rest.mark_resting(true);
-            return;
-        }
-        // Ask the graph for a cycle now rather than at its next quantum, so Play sounds at once.
-        if let Err(error) = stream.trigger_process() {
-            tracing::debug!(error = %error, "the woken stream did not ask for an early cycle");
         }
     }
 
