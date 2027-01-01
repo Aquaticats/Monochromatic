@@ -117,7 +117,7 @@ pub(super) async fn upkeep_the_held_items_awaiting<H: WorkHandlers + Sync + ?Siz
     };
     for item in still_here {
         // A prewarm record an earlier release queued ends quietly as done: the new program copies no Cargo build folder.
-        if item.item.kind == WorkKind::SnapshotAhead {
+        if item.item.kind == WorkKind::Prewarm {
             match settle_all_awaiting(held, work_dir, vec![item], DONE).await {
                 Some(back) => held = back,
                 None => return None,
