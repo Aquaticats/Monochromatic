@@ -38,9 +38,19 @@ export {
   DEFAULT_CLIPPY_COMMAND,
   otherSystemLintsOf,
   otherSystemLintsOfCrate,
+  readReleasedMacReachOfCheckout,
   type CratePlace,
   type OtherSystemLint,
 } from './ci-push-checks-rust-lint-job-other-systems.ts';
+export {
+  excuseKeepsMacReach,
+  RELEASE_REGISTRY_PATH,
+  releasedMacReachOf,
+  releasedProgramFoldersOf,
+  type ReleasedMacReach,
+  type ReleasedMacReachEntry,
+} from './rust-released-mac-programs.ts';
+export { releasedMacClosureOfManifests, } from './rust-released-mac-manifests.ts';
 export {
   crateSourcePathsOf,
   LINUX_FACTS,

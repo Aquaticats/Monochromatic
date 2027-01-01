@@ -19,6 +19,7 @@ import {
   otherSystemLintsOfCrate,
   type CrateOtherSystemReader,
 } from './ci-push-checks-rust-lint-job-other-systems.ts';
+import type { ReleasedMacReach, } from './rust-released-mac-programs.ts';
 import {
   crateBuildText,
   crateLintTargetsOf,
@@ -218,6 +219,10 @@ export type ShardTools = {
    */
   readonly otherSystemLints: CrateOtherSystemReader;
   /**
+   Each crate a released Mac program reaches, with its first program and way.
+   */
+  readonly macReach: ReleasedMacReach;
+  /**
    Runs cargo in a crate.
    */
   readonly runCargo: CrateCargoRunner;
@@ -407,6 +412,7 @@ export async function outcomeOf({
       folder,
       cwd: tools.cwd,
       targets,
+      macReach: tools.macReach,
     },),
     runCargo: tools.runCargo,
     print: tools.print,

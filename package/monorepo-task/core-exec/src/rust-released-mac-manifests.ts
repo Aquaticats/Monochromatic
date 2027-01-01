@@ -1,0 +1,297 @@
+/**
+ Which path crates the released Mac programs reach, read from the `Cargo.toml` texts of a commit, so the check chooser
+ can select a crate a manifest or lock change newly brings into a program's macOS build without running Cargo.
+
+ The tables read are those Cargo builds for the Mac: `dependencies`, `build-dependencies`, a workspace's dependencies,
+ and the same under a target whose predicate holds for the Mac. Test-only tables are left out.
+
+ Imports only `node:` builtins and sibling modules that do, because the check chooser runs it with the runner's own Node.
+
+ @module
+ */
+
+import { posix, } from 'node:path';
+
+import { quotedValueAfter, } from './ci-push-checks-cargo-tables.ts';
+import { cargoFolderOf, } from './ci-push-checks-manifests.ts';
+import { predicateAt, } from './rust-cfg-predicate-for-targets.ts';
+import { rustTokensOf, } from './package-test-kinds-rust-tokens.ts';
+import {
+  OTHER_SYSTEMS,
+  type OtherSystem,
+} from './rust-code-for-other-systems.ts';
+import {
+  releasedProgramFoldersOf,
+  type ReleasedMacReach,
+} from './rust-released-mac-programs.ts';
+
+//region Constants
+
+/**
+ The folder a crate manifest sits in.
+ */
+const MANIFEST_NAME = 'Cargo.toml';
+
+/**
+ The table names whose `path =` entries Cargo builds for the Mac.
+ */
+const MAC_DEPENDENCY_TABLES: readonly string[] = [
+  'dependencies',
+  'build-dependencies',
+  'workspace.dependencies',
+];
+
+/**
+ The text that marks a test-only dependency table.
+ */
+const TEST_DEPENDENCY_TABLE = 'dev-dependencies';
+
+//endregion Constants
+
+//region Reading one manifest's Mac dependencies
+
+/**
+ The macOS target whose `cfg` facts decide which target table holds.
+ */
+const MACOS_SYSTEM: OtherSystem | undefined = OTHER_SYSTEMS.find(function isMac(system,): boolean {
+  return system.id === 'macos';
+},);
+
+/**
+ Whether one Cargo table name is one Cargo builds for the Mac.
+
+ @param table - the table name from a header, without its brackets
+
+ @returns whether its `path =` entries are dependencies the Mac build reaches
+
+ @example
+ ```ts
+ isMacDependencyTable('target.cfg(unix).dependencies'); // false, before its target is read
+ isMacDependencyTable('dependencies.foo'); // true
+ ```
+ */
+function isMacDependencyTable(table: string,): boolean {
+  if (table.includes(TEST_DEPENDENCY_TABLE,)) return false;
+  return MAC_DEPENDENCY_TABLES.some(function isTable(name: string,): boolean {
+    return (table === name) || table.startsWith(`${name}.`,);
+  },);
+}
+
+/**
+ Whether a target table's condition holds for the Mac.
+
+ @param condition - the condition between `target.` and the dependency table
+
+ @returns whether the table holds for the Mac
+
+ @example
+ ```ts
+ targetHoldsForMac('cfg(target_os = "linux")'); // false
+ targetHoldsForMac('cfg(unix)'); // true
+ ```
+ */
+function targetHoldsForMac(condition: string,): boolean {
+  if (!condition.startsWith('cfg(',)) return MACOS_SYSTEM === undefined ? false : condition.includes(MACOS_SYSTEM.tripleMarker,);
+  if (MACOS_SYSTEM === undefined) return false;
+  /**
+   The predicate's tokens.
+   */
+  const tokens = rustTokensOf({ sourceText: condition, },);
+  /**
+   The parenthesis of `cfg(`.
+   */
+  const openAt = tokens.findIndex(function isOpen(token,): boolean {
+    return token.text === '(';
+  },);
+  if (openAt === (-1)) return false;
+  return predicateAt({
+    tokens,
+    at: openAt,
+    targets: [MACOS_SYSTEM.facts,],
+  },).truths[0] !== 'no';
+}
+
+/**
+ Whether one header's table is one Cargo builds for the Mac.
+
+ @param header - the text between a header's brackets
+
+ @returns whether its lines are Mac dependencies
+
+ @example
+ ```ts
+ headerHoldsForMac('target.\'cfg(unix)\'.dependencies'); // true
+ ```
+ */
+function headerHoldsForMac(header: string,): boolean {
+  if (!header.startsWith('target.',)) return isMacDependencyTable(header,);
+  /**
+   The text after `target.`.
+   */
+  const rest = header.slice('target.'.length,);
+  /**
+   The first character, which quotes a condition written as a TOML literal.
+   */
+  const first = rest.slice(0, 1,);
+  /**
+   Where the condition ends and the dot before the table begins.
+   */
+  const conditionEnd = (first === '\'' || first === '"') ? rest.indexOf(first, 1) : rest.indexOf('.',);
+  if (conditionEnd <= 0) return false;
+  /**
+   The condition.
+   */
+  const condition = rest.slice(
+    first === '\'' || first === '"' ? 1 : 0,
+    conditionEnd,
+  );
+  /**
+   The table after the condition.
+   */
+  const table = rest.slice(conditionEnd + 2,);
+  return isMacDependencyTable(table,) && targetHoldsForMac(condition,);
+}
+
+//endregion Reading one manifest's Mac dependencies
+
+//region Closing the reach over manifests
+
+/**
+ Each path crate the released Mac programs reach from the commit's `Cargo.toml` texts.
+
+ @param registryText - the release registry's text
+
+ @param manifests - each crate manifest's path and text
+
+ @returns each reached crate's folder, with the first program in order that reaches it and its way
+
+ @throws SyntaxError when the registry text is not JSON
+
+ @example
+ ```ts
+ releasedMacClosureOfManifests({ registryText: '{}', manifests: [] });
+ ```
+ */
+export function releasedMacClosureOfManifests({
+  registryText,
+  manifests,
+}: {
+  readonly registryText: string;
+  readonly manifests: readonly { readonly path: string; readonly text: string }[];
+},): ReleasedMacReach {
+  /**
+   Each crate's manifest text, by crate folder.
+   */
+  const textOfFolder = new Map<string, string>();
+  for (const manifest of manifests) {
+    if (posix.basename(manifest.path,) !== MANIFEST_NAME) continue;
+    textOfFolder.set(
+      posix.dirname(manifest.path,),
+      manifest.text,
+    );
+  }
+  /**
+   Each crate's Mac path dependencies, by crate folder.
+   */
+  const declares = new Map<string, readonly string[]>();
+  for (const [folder, text,] of textOfFolder) {
+    /**
+     The dependency folders declared in this manifest.
+     */
+    const folders: string[] = [];
+    /**
+     Whether the current table is one Cargo builds for the Mac.
+     */
+    let active = false;
+    for (const line of text.split('\n',)) {
+      /**
+       The line with its leading and trailing whitespace removed.
+       */
+      const trimmed = line.trim();
+      if ((trimmed === '') || trimmed.startsWith('#',)) continue;
+      if (trimmed.startsWith('[',)) {
+        /**
+         The header's own text between its brackets.
+         */
+        const header = trimmed.startsWith('[[',)
+          ? ''
+          : trimmed.replaceAll(
+            '[',
+            '',
+          )
+            .replaceAll(
+            ']',
+            '',
+            )
+            .trim();
+        active = header !== '' && headerHoldsForMac(header,);
+        continue;
+      }
+      if (!active) continue;
+      /**
+       The path this line declares, or an empty string.
+       */
+      const entry = quotedValueAfter({
+        line: trimmed,
+        key: 'path',
+      },);
+      if (entry === '') continue;
+      /**
+       The declared folder, when it names a package folder.
+       */
+      const declared = cargoFolderOf({
+        from: folder,
+        entry,
+      },);
+      if (declared !== '') folders.push(declared,);
+    }
+    declares.set(
+      folder,
+      [...new Set(folders,),],
+    );
+  }
+  /**
+   Each reached crate with its program and way, the first program in order winning.
+   */
+  const reach = new Map<string, { readonly program: string; readonly way: readonly string[] }>();
+  for (const program of releasedProgramFoldersOf({ text: registryText, },)) {
+    if (!textOfFolder.has(program,)) continue;
+    /**
+     The way to each folder reached from this program, as crate folders.
+     */
+    const wayOf = new Map<string, readonly string[]>([[program, [program,],],]);
+    /**
+     The folders still to follow.
+     */
+    const pending = [program,];
+    while (pending.length > 0) {
+      /**
+       The next folder in the queue.
+       */
+      const current = pending.shift();
+      if (current === undefined) break;
+      /**
+       The way to it.
+       */
+      const way = wayOf.get(current,) ?? [];
+      for (const next of declares.get(current,) ?? []) {
+        if (wayOf.has(next,)) continue;
+        wayOf.set(next, [...way, next,],);
+        pending.push(next,);
+      }
+    }
+    for (const [folder, way,] of wayOf) {
+      if (reach.has(folder,)) continue;
+      reach.set(
+        folder,
+        {
+          program,
+          way,
+        },
+      );
+    }
+  }
+  return reach;
+}
+
+//endregion Closing the reach over manifests

@@ -46,6 +46,8 @@ import {
   excuseListOf,
 } from './package-test-kinds-excuses.ts';
 import { OTHER_SYSTEMS, } from './rust-code-for-other-systems.ts';
+import { releasedMacClosureOfManifests, } from './rust-released-mac-manifests.ts';
+import { RELEASE_REGISTRY_PATH, } from './rust-released-mac-programs.ts';
 import {
   WHOLE_TREE_START,
   type ChangedPaths,
@@ -277,6 +279,8 @@ function foldersWithChangedClippyExcuses({
 
  @param textAt - reads one file at one commit
 
+ @param textsAt - reads many files' texts at one commit in one answer, when it was given
+
  @param listChanges - the changed list modules read by their entries, when they were read
 
  @param jobFiles - the files the job runs, when they were read
@@ -299,6 +303,7 @@ export async function selectRustLintCrates({
   cargoFolders,
   headCommit,
   textAt,
+  textsAt,
   listChanges,
   jobFiles,
   workflowJobChanged,
@@ -310,6 +315,7 @@ export async function selectRustLintCrates({
   readonly cargoFolders: ReadonlySet<string>;
   readonly headCommit: string;
   readonly textAt: ToolLockReader;
+  readonly textsAt?: (request: { readonly commit: string; readonly paths: readonly string[]; },) => Promise<ReadonlyMap<string, string>>;
   readonly listChanges?: PackageListChanges;
   readonly jobFiles?: readonly string[];
   readonly workflowJobChanged?: boolean;
@@ -415,29 +421,81 @@ export async function selectRustLintCrates({
   /**
    The crates selected before the sample.
    */
-  const selected = orderedCrateFoldersOf([
-    ...new Set([
-      ...reachedCratesOf({
-        changed: {
-          start: changed.start,
-          paths: new Set(paths,),
-        },
-        graph,
-        cargoFolders,
-        // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,
-        // so it could only fail on it for ever.
-        redPackages: [
-          ...redPackages,
-          ...reExcused,
-        ].filter(function holdsACrate(folder: string,): boolean {
-          return cargoFolders.has(folder,);
-        },),
-        isOwnCrate: isRustLintCrateFolder,
-        reachOf: rustLintReachOf,
+  const selectedFolders = new Set([
+    ...reachedCratesOf({
+      changed: {
+        start: changed.start,
+        paths: new Set(paths,),
+      },
+      graph,
+      cargoFolders,
+      // A red or re-excused crate the tree no longer holds is let go: its step finds no target and Cargo no manifest,
+      // so it could only fail on it for ever.
+      redPackages: [
+        ...redPackages,
+        ...reExcused,
+      ].filter(function holdsACrate(folder: string,): boolean {
+        return cargoFolders.has(folder,);
       },),
-      ...listed,
-    ],),
+      isOwnCrate: isRustLintCrateFolder,
+      reachOf: rustLintReachOf,
+    },),
+    ...listed,
   ],);
+  /**
+   Whether a manifest or lock changed, which can make a released Mac program reach a crate no other change selects.
+   */
+  const manifestOrLockChanged = paths.some(function isManifestOrLock(path: string,): boolean {
+    /**
+     The path's last part.
+     */
+    const name = path.slice(path.lastIndexOf('/',) + 1,);
+    return (name === 'Cargo.toml') || (name === 'Cargo.lock');
+  },);
+  if ((selectedFolders.size > 0) || manifestOrLockChanged) {
+    /**
+     Every crate's manifest path at the head commit.
+     */
+    const manifestPaths = [...cargoFolders,].map(function manifestOf(folder: string,): string {
+      return `${folder}/Cargo.toml`;
+    },);
+    /**
+     Each manifest's text at the head commit.
+     */
+    const manifestTexts = textsAt === undefined
+      ? new Map(await Promise.all(manifestPaths.map(async function readManifest(path: string,): Promise<readonly [string, string]> {
+        return [path, await textAt({
+          commit: headCommit,
+          path,
+        },),];
+      },),))
+      : await textsAt({
+        commit: headCommit,
+        paths: manifestPaths,
+      },);
+    /**
+     The release registry's text at the head commit.
+     */
+    const registryText = await textAt({
+      commit: headCommit,
+      path: RELEASE_REGISTRY_PATH,
+    },);
+    for (const folder of releasedMacClosureOfManifests({
+      registryText,
+      manifests: manifestPaths.map(function manifestOf(path: string,) {
+        return {
+          path,
+          text: manifestTexts.get(path,) ?? '',
+        };
+      },),
+    },).keys()) {
+      if (cargoFolders.has(folder,) && isRustLintCrateFolder(folder,)) selectedFolders.add(folder,);
+    }
+  }
+  /**
+   The crates selected before the sample.
+   */
+  const selected = orderedCrateFoldersOf(selectedFolders,);
   /**
    The changed job files that are no list read by its entries.
    */

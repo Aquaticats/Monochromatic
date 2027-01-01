@@ -13,6 +13,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { posix, } from 'node:path';
 
 import {
   crateLintTargetsOf,
@@ -179,7 +180,19 @@ async function selectedAfter({
     cargoFolders,
     headCommit: 'f'.repeat(40,),
     textAt: async function textAt({ path, }: { readonly path: string; },): Promise<string> {
-      return path === RELEASE_REGISTRY_PATH ? REGISTRY : '';
+      if (path === RELEASE_REGISTRY_PATH) return REGISTRY;
+      if (!path.endsWith('/Cargo.toml',)) return '';
+      /**
+       The crate folder the manifest belongs to.
+       */
+      const folder = path.slice(0, -'/Cargo.toml'.length,);
+      /**
+       Its declared path dependencies, as a manifest writes them.
+       */
+      const lines = (declares[folder] ?? []).map(function lineOf(dependency: string,) {
+        return `dep = { path = "${posix.relative(folder, dependency,)}" }`;
+      },);
+      return `[dependencies]\n${lines.join('\n',)}`;
     },
   },);
   return selection.packages;
@@ -230,10 +243,10 @@ await describe({
               repoRoot: '/repo',
             },);
             expect([...reach.keys(),].toSorted(),).toStrictEqual([
-              DEEP,
               LIBRARY,
+              DEEP,
               PROGRAM,
-            ],);
+            ].toSorted(),);
             expect(reach.get(DEEP,),).toStrictEqual({
               program: PROGRAM,
               way: [PROGRAM, LIBRARY, DEEP,],
@@ -507,20 +520,32 @@ await describe({
           },
         },),
         it({
-          name: 'does not select the Mac program\'s closure for an unrelated manifest or a source change',
+          name: 'does not select the Mac program\'s closure when nothing the check reads changed',
           fn: async () => {
             const declares = {
               [PROGRAM]: [LIBRARY,],
               [LIBRARY]: [DEEP,],
             };
             expect(await selectedAfter({
-              paths: [`${OTHER}/Cargo.toml`,],
+              paths: ['doc/note.md',],
               declares,
-            },),).not.toContain(LIBRARY,);
-            expect(await selectedAfter({
-              paths: [`${PROGRAM}/src/lib.rs`,],
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'selects each reached crate once when it is also changed',
+          fn: async () => {
+            const declares = {
+              [PROGRAM]: [LIBRARY,],
+              [LIBRARY]: [DEEP,],
+            };
+            const selected = await selectedAfter({
+              paths: [`${DEEP}/src/lib.rs`,],
               declares,
-            },),).not.toContain(LIBRARY,);
+            },);
+            expect(selected.filter(function isDeep(folder: string,): boolean {
+              return folder === DEEP;
+            },),).toStrictEqual([DEEP,],);
           },
         },),
       ],

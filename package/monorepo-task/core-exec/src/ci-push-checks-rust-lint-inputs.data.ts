@@ -19,6 +19,9 @@ export const RUST_LINT_SHARED_INPUT_PATTERNS: readonly string[] = [
   'package/monorepo-task/core-exec/src/package-test-kinds-rust-tokens.ts',
   'package/monorepo-task/core-exec/src/rust-cfg-predicate-for-targets.ts',
   'package/monorepo-task/core-exec/src/rust-code-for-other-systems.ts',
+  'package/monorepo-task/core-exec/src/rust-released-mac-manifests.ts',
+  'package/monorepo-task/core-exec/src/rust-released-mac-programs.ts',
   'package/monorepo-task/core-exec/src/rust-toolchain-setup.ts',
   'package/monorepo-task/core-exec/src/rust-ubuntu-packages.ts',
+  'package/crate-release/cli/releasable-crates.json',
 ];

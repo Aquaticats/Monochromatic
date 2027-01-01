@@ -34,6 +34,7 @@ import {
 } from './ci-push-checks-rust-lint-one-crate.ts';
 import {
   otherSystemLintsOfCrate,
+  readReleasedMacReachOfCheckout,
   type CrateOtherSystemReader,
 } from './ci-push-checks-rust-lint-job-other-systems.ts';
 import {
@@ -239,6 +240,7 @@ export async function lintCrates({
     fetch,
     runTask,
     otherSystemLints,
+    macReach: await readReleasedMacReachOfCheckout({ cwd, },),
     runCargo,
     prerequisites,
     job,
