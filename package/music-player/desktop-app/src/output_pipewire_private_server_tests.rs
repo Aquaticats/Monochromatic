@@ -495,7 +495,9 @@ impl Recorder {
                 rest.extend_from_slice(&bytes[..read]);
                 let whole = rest.len() - rest.len() % 8;
                 let left: Vec<f32> = rest[..whole]
-                    .chunks_exact(8)
+                    .as_chunks::<8>()
+                    .0
+                    .iter()
                     .map(|frame| {
                         return f32::from_le_bytes([frame[0], frame[1], frame[2], frame[3]]);
                     })
