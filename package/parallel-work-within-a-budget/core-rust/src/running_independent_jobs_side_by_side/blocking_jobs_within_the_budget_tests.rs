@@ -567,7 +567,7 @@ fn a_refused_thread_start_says_whether_the_step_will_run_or_already_has() {
         (semaphore, taken)
     };
     let held: Arc<crate::running_independent_jobs_side_by_side::the_place_of_one_blocking_job::ThePlaceOfOneJob> =
-        crate::running_independent_jobs_side_by_side::the_place_of_one_blocking_job::ThePlaceOfOneJob::holding(taken);
+        crate::running_independent_jobs_side_by_side::the_place_of_one_blocking_job::ThePlaceOfOneJob::holding(vec![taken]);
     let will_not_run: BlockingJobError = a_refused_thread_start(
         BlockingJobError::MayStillRunAfterItsThreadWasRefused,
         &never,
@@ -600,7 +600,7 @@ fn a_refused_thread_start_says_whether_the_step_will_run_or_already_has() {
         (semaphore, other_taken)
     };
     let other: Arc<crate::running_independent_jobs_side_by_side::the_place_of_one_blocking_job::ThePlaceOfOneJob> =
-        crate::running_independent_jobs_side_by_side::the_place_of_one_blocking_job::ThePlaceOfOneJob::holding(other_taken);
+        crate::running_independent_jobs_side_by_side::the_place_of_one_blocking_job::ThePlaceOfOneJob::holding(vec![other_taken]);
     let started: BlockingJobError = a_refused_thread_start(
         BlockingJobError::MayStillRunAfterItsThreadWasRefused,
         &would_run,

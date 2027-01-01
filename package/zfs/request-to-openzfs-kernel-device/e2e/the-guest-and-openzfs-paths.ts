@@ -92,10 +92,11 @@ export const PREPARE_BUILD_TIMEOUT_MS = 2_500_000;
  */
 export const PREPARE_TOOLCHAIN_TIMEOUT_MS = 1_600_000;
 /**
- Milliseconds the crate's release build inside the guest may take.
+ Milliseconds the crate's test build inside the guest may take.
  Measured 2026-12-17 in a two-vCPU guest with the one compiling job and swap file this recipe gives it: the cold
  release test build was still compiling after 24 minutes, and the same build on the tree it left finished in 13m 16s.
- 45 minutes leaves room for that cold build on the smallest guest.
+ The unoptimized test build finished in 2.556 s on a rented 8-vCPU machine on 2026-12-31 (wall, user 7.990 s, sys 1.043 s).
+ 45 minutes leaves room for the cold build on the smallest guest.
  */
 export const CRATE_BUILD_TIMEOUT_MS = 2_700_000;
 /**

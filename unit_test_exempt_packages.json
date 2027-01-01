@@ -70,12 +70,5 @@
   "package/test-harness/empty-home-rust": {
     "rust-windows-clippy": "test support whose Windows code is one static in .CRT$XCU; no Windows runner lints this crate",
     "rust-macos-clippy": "test support whose macOS code is one static in __DATA,__mod_init_func; no macOS runner lints this crate"
-  },
-  "package/zfs/request-to-openzfs-kernel-device": {
-    "rust-tests-for-release": {
-      "_test_step_0": {
-        "closingBranch": "perf/zfs-request-to-openzfs-kernel-device-tests-build-without-release"
-      }
-    }
   }
 }
