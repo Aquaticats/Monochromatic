@@ -1855,17 +1855,17 @@ field,
 field rows and reset button are numbered the same way).
 `theTemplateEditorFieldDividerFollowsItsRow` and `theTemplateEditorPreviewDividerFollowsItsRow`
 pin the editor's row dividers to their rows,
-and the track menu's group dividers and the alphabet rail's section hairlines take the same row offset.
+and the alphabet rail's section hairlines take the same row offset.
 The message without tracks is covered by `theMessageHopsTheHinge` in `PlayerWithoutTracksWiringTest`.
 The feedback overlay
 generated from [`overlays.slint`](../desktop-app/ui/overlays.slint)
 moves its message stack out of the band through the shared `RowClearOfLyingFold`,
 which `FeedbackOverlayWiringTest.aLyingFoldMovesTheMessageTextOffItsBand` checks in a band.
-The track menu
-([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt))
-moves its rows too,
-but no case renders it in a band.
-The menu draws in a popup window of its own,
+The track menu is the generated `TrackMenu` from
+[`menu.slint`](../desktop-app/ui/menu.slint),
+whose heading and rows hop whole past the band through `RowClearOfLyingFold`;
+[`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)
+hosts it in a popup window of its own,
 so the band is first said in that window's pixels
 (`tabletopBandInPopup`),
 or its rows would be placed against another window's zero.
@@ -2580,7 +2580,7 @@ is [`core/FocusRingGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplay
 The geometry also holds the placement (outside or inside) and the keyboard-only rule,
 so `FocusRingGeometryTest` states both.
 `FOCUS_RING_OUTSET` is the room that a clipping parent leaves for an outside ring,
-which only the track menu still does.
+which the track list rows keep in their box.
 `FocusRingContrastTest` checks the `primary` ring at 3 to 1 or better against every surface a focused element sits on,
 and the `on-primary` ring against the `primary` ring,
 in both appearances and over a sweep of accent roots.
@@ -2705,6 +2705,13 @@ and `T` for Move to trash.
 The letter is underlined in the label,
 and pressing it with a hardware keyboard while the menu is open runs the row and closes the menu.
 File details has no key of its own outside the menu.
+The menu is drawn by the generated `TrackMenu` from
+[`menu.slint`](../desktop-app/ui/menu.slint),
+hosted by [`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt):
+its state is built only while the menu is open,
+its rows come from `trackMenuActionsFor()`,
+and the shortcut hints show only while a hardware keyboard is attached.
+On Android the access table keeps `T` in Move to trash while the desktop's uses `M`.
 
 ## Shared playback session
 
@@ -3264,6 +3271,8 @@ and `MemoryPage`,
 which the app's Settings page shows,
 `FileDetailsDialog`,
 which the track menu shows,
+`TrackMenu`,
+which draws the track menu itself,
 `FirstRunPane`,
 which the player without tracks shows,
 and `FeedbackOverlay`,

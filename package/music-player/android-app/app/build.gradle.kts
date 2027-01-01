@@ -663,6 +663,7 @@ val composeFromSlintScreens: List<String> = listOf(
     "TextSizePage",
     "MemoryPage",
     "FileDetailsDialog",
+    "TrackMenu",
     "FirstRunPane",
     "FeedbackOverlay",
 )
