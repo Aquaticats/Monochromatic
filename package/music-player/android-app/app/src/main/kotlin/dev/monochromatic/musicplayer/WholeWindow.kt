@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.generated.AppWindow
 import dev.monochromatic.musicplayer.generated.AppWindowState
@@ -95,6 +96,7 @@ internal fun wholeWindowDrawing(
     fold: CreaseState,
 ) {
     generatedScreenHost(fold = fold, reducedMotionProperty = window.state.reducedMotion) {
+        deckLabelAnswers(widthBeforeLayout = LocalWindowInfo.current.containerDpSize.width.value)
         Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
             AppWindow(state = window.state, modifier = Modifier.fillMaxSize())
         }

@@ -4,13 +4,18 @@
 package dev.monochromatic.musicplayer
 
 import android.icu.text.BreakIterator
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
+import dev.monochromatic.musicplayer.generated.DeckLabels
 import dev.monochromatic.musicplayer.generated.S_HeadingColors
 import dev.monochromatic.musicplayer.generated.S_HeadingPlan
 import dev.monochromatic.musicplayer.generated.S_ShuffleSplit
@@ -22,6 +27,8 @@ import kotlin.math.roundToInt
 internal class DeckLabelsHost(
     private val measurer: TextMeasurer,
     private val density: Density,
+    /** Width the heading is solved for while a layout has not yet given it one, in logical pixels. */
+    private val widthBeforeLayout: Float,
 ) {
     /** Builds the style the generated screen draws text of [size] logical pixels at a medium weight in. */
     private fun mediumStyle(size: Float): TextStyle {
@@ -95,7 +102,7 @@ internal class DeckLabelsHost(
             measurer = measurer,
             style = style,
             emPx = with(density) { size.sp.toPx() },
-            width = (width * density.density).roundToInt(),
+            width = ((if (width.isNaN()) widthBeforeLayout else width) * density.density).roundToInt(),
             inkThreshold = primary,
             mutedThreshold = secondary,
         )
@@ -118,7 +125,7 @@ internal class DeckLabelsHost(
         val style = mediumStyle(fontSize)
         /** Whole label width; if it fits, the name stays whole. */
         val fullWidth: Float = measure(prefix + folder, style)
-        if (fullWidth <= labelWidth) return S_ShuffleSplit(cut = false, head = folder, tail = "")
+        if (labelWidth.isNaN() || fullWidth <= labelWidth) return S_ShuffleSplit(cut = false, head = folder, tail = "")
         /** Width of the drawn middle ellipsis. */
         val ellipsisWidth: Float = measure("…", style)
         /** Width of the fixed prefix alone. */
@@ -195,4 +202,31 @@ internal class DeckLabelsHost(
         val tailStart: Int = if (bestTail == 0) folder.length else starts[count - bestTail]
         return S_ShuffleSplit(cut = true, head = folder.substring(0, headEnd), tail = folder.substring(tailStart))
     }
+}
+
+// What:     `@Composable internal fun deckLabelAnswers(widthBeforeLayout)` answers the shared deck's text questions.
+// Why:      the panel on its own page and the panel of the whole window ask the same ones, and a generated binding asks
+//           while it is drawn, so the answers stand before the screen does.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function useDeckLabelAnswers(widthBeforeLayout: number): void {
+//   const labels = useMemo(() => new DeckLabelsHost(measurer, density, widthBeforeLayout), [measurer, density, widthBeforeLayout]);
+//   DeckLabels.heading = labels.heading;
+// }
+// ```
+/** Gives the generated `DeckLabels` Android's measured answers, for a screen drawn after this call. */
+@Composable
+internal fun deckLabelAnswers(
+    // Logical width to solve the heading for until its layout gives it one.
+    widthBeforeLayout: Float,
+) {
+    /** Density the generated screen draws in, whose font scale is one. */
+    val density: Density = LocalDensity.current
+    /** Text measurer at the drawn text size. */
+    val measurer: TextMeasurer = rememberTextMeasurer()
+    /** Answers to the heading and the Shuffle cut. */
+    val labels = remember(measurer, density, widthBeforeLayout) { DeckLabelsHost(measurer, density, widthBeforeLayout) }
+    DeckLabels.heading.f = labels::heading
+    DeckLabels.splitShuffleLabel.f = labels::splitShuffleLabel
 }
