@@ -229,9 +229,9 @@
   },
   "native/testing/no_switch_is_read_without_its_feature_tests.rs": {
     "crate": "cli",
-    "folder": "stopping_the_program_at_a_named_step_for_tests",
+    "folder": "checking_the_source_tree_against_the_rules",
     "file": "no_switch_is_read_without_its_feature_tests",
-    "why": "The test file controls that a build shaped like the release reads none of the crate's test-only variables, which are the environment variables this folder sets to stop the program at a named step."
+    "why": "The control that a build shaped like the release reads none of the crate's test-only variables polices the whole program, so it moved from the bottom folder to the source-check folder."
   },
   "native/testing/no_threads_child_test_support.rs": {
     "crate": "disposable-test-folders",
@@ -361,9 +361,9 @@
   },
   "native/testing/test_support_dead_copy_owner.rs": {
     "crate": "cli",
-    "folder": "copying_ignored_files_into_a_stage",
+    "folder": "the_failure_and_the_item_names_of_ignored_file_copies",
     "file": "the_copy_owner_of_a_process_that_was_killed",
-    "why": "Builds a `CopyOwner` (`worktree_copy_owner`) whose process really started and was then killed, so it goes beside the owner it builds."
+    "why": "Builds a `CopyOwner` (`worktree_copy_owner`) whose process really started and was then killed, so it goes beside the owner it builds in the bottom folder."
   },
   "native/testing/test_support_wait_bounds.rs": {
     "crate": "disposable-test-folders",

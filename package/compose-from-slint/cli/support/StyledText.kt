@@ -45,6 +45,30 @@ import androidx.compose.material3.Text as MaterialText
 // import { Composable } from '@compose/runtime';
 // ```
 import androidx.compose.runtime.Composable
+// What: `import androidx.compose.runtime.getValue` lets `by` read the value behind a property.
+// Why: the measurer is kept in an observed state and read like a plain property.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: a getter reads the value, so there is nothing to import.
+// ```
+import androidx.compose.runtime.getValue
+// What: `import androidx.compose.runtime.mutableStateOf` makes a value whose readers Compose observes.
+// Why: sizes that were worked out without the measurer are worked out again when it arrives.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { signal } from '@preact/signals-core';
+// ```
+import androidx.compose.runtime.mutableStateOf
+// What: `import androidx.compose.runtime.setValue` lets `by` write the value behind a property.
+// Why: the composable installs the measurer by plain assignment.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// // Built in: a setter writes the value, so there is nothing to import.
+// ```
+import androidx.compose.runtime.setValue
 
 // What: `import androidx.compose.ui.Modifier` is Compose's per-element configuration chain.
 // Why: opacity and screen-reader semantics attach to the styled text through modifiers.
@@ -54,15 +78,6 @@ import androidx.compose.runtime.Composable
 // import { Modifier } from '@compose/ui';
 // ```
 import androidx.compose.ui.Modifier
-
-// What: `import androidx.compose.ui.draw.alpha` applies opacity to content.
-// Why: an element's `opacity` property dims it and its children.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { alpha } from '@compose/ui';
-// ```
-import androidx.compose.ui.draw.alpha
 
 // What: `import androidx.compose.ui.graphics.Brush` is a paint: a solid colour or a gradient.
 // Why: a StyledText's `default-color` is a brush.
@@ -182,7 +197,9 @@ private const val MARKDOWN_PLACEHOLDER: Char = '\uE541'
 open class StyledTextState : ItemState() {
     // What: `var metrics: SlintTextMetrics?` is the measurer the drawn styled text uses, installed by the composable.
     // Why: layout info must measure the same font, axes and density the styled text draws with.
-    var metrics: SlintTextMetrics? = null
+    // It is observed: a layout keeps the sizes it worked out until something they read changes,
+    // and a measurer that arrives late, or a new one after the text size changed, must make them be worked out again.
+    var metrics: SlintTextMetrics? by mutableStateOf(null)
 
     // What: `override fun applyTextMetrics` installs the measurer on this styled text state.
     // Why: a styled text inside a conditional or repeated row measured before its composable still measures with real metrics.
@@ -201,7 +218,7 @@ open class StyledTextState : ItemState() {
     // The written default OpenType variation settings, empty to use the enclosing window default.
     val defaultFontVariations = Prop<List<String>>(emptyList())
     // The host-resolved family with its variation axes, installed by the styled text composable.
-    var resolvedFontFamily: FontFamily? = null
+    var resolvedFontFamily: FontFamily? by mutableStateOf(null)
     // Horizontal alignment inside the text's box.
     val horizontalAlignment = Prop(HorizontalAlignment.Left)
     // Vertical alignment inside the text's box.
@@ -365,7 +382,7 @@ fun StyledText(state: StyledTextState) {
     // Draw the styled characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.alpha(state.opacity.value).then(semantics)
+        modifier = Modifier.slintOpacity(state).then(semantics)
             // Fill the layout cell's height, then place the styled text at Slint's vertical alignment inside it.
             .fillMaxHeight()
             .wrapContentHeight(verticalAlignmentOf(state.verticalAlignment.value)),

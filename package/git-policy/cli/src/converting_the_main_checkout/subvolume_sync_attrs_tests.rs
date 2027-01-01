@@ -8,7 +8,7 @@ use crate::converting_the_main_checkout::subvolume_sync_attrs_extended::Handle;
 #[cfg(test)]
 use crate::converting_the_main_checkout::subvolume_sync_attrs_extended::already_carries;
 use crate::converting_the_main_checkout::subvolume_sync_attrs_extended::carried_attributes_equal;
-use crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo;
 use crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::open_fifo;
 use crate::converting_the_main_checkout::subvolume_sync_attrs_losses::AttributeFailure;
 use crate::converting_the_main_checkout::subvolume_sync_attrs_losses::AttributeLosses;

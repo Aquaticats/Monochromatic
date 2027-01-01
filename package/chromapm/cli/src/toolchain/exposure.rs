@@ -51,6 +51,8 @@ use super::scope::Scope;
 /// Imports `file_name_text` from `super::util`.
 use super::util::file_name_text;
 
+/// The program an existing exposure link still names.
+mod an_existing_link_still_names_the_program;
 /// What:
 /// The removal of the farm's links whose names no row of the lock declares,
 /// which a rebuild runs after it links the declared names.
@@ -63,6 +65,8 @@ use super::util::file_name_text;
 /// export { removeTheLinksNoRowDeclares } from './exposure/the-links-no-row-declares.ts';
 /// ```
 mod the_links_no_row_declares;
+/// Imports the existing-link question.
+use self::an_existing_link_still_names_the_program::an_existing_link_still_names_the_program;
 /// Imports the removal of the farm's links no row of the lock declares,
 /// and what it removed and where it stopped.
 use self::the_links_no_row_declares::{
@@ -317,7 +321,18 @@ fn link_the_farm(
             // const linkPath = join(ctx.scope.exposureDir, name);
             // ```
             let link_path: PathBuf = ctx.scope.exposure_dir.join(name);
-            match ctx.find_bin_of_in(tool, primary, &extra_dirs(ctx), channel_bin.as_deref()) {
+            let existing: Option<PathBuf> = an_existing_link_still_names_the_program(
+                ctx,
+                tool,
+                name,
+                primary,
+                &link_path,
+                channel_bin.as_deref(),
+            )
+            .or_else(|| {
+                return ctx.find_bin_of_in(tool, primary, &extra_dirs(ctx), channel_bin.as_deref());
+            });
+            match existing {
                 Some(found) => {
                     // What:
                     // the link target for this name, or the failure this bin's link could not be made.

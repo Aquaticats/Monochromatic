@@ -126,7 +126,7 @@ fn shorten_argument(argument: &str) -> String {
 /// ```ts
 /// const renderCommandLine = (command, args) => [command, ...args.map(shorten)].join(' ');
 /// ```
-fn render_command_line(
+pub(crate) fn render_command_line(
     command: &str,
     args: &[String],
 ) -> String {
@@ -149,7 +149,7 @@ fn render_command_line(
 /// ```ts
 /// function sessionDaemonAdvice(virsh) { return [ 'To see why ...', ...(virsh.origin === 'flatpak' ? [...] : []), ..., `mvm runs virsh as: ${JSON.stringify(virsh.argv)}` ].join('\n'); }
 /// ```
-fn session_daemon_advice(tool: &VirshTool) -> String {
+pub(crate) fn session_daemon_advice(tool: &VirshTool) -> String {
     let flatpak_start: &str =
         "  flatpak run --command=virtqemud org.virt_manager.virt-manager --verbose";
     let host_start: &str = "  virtqemud --verbose";

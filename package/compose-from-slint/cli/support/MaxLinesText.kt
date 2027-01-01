@@ -55,14 +55,6 @@ import androidx.compose.ui.Alignment
 // ```
 import androidx.compose.ui.Modifier
 
-// What: `import androidx.compose.ui.draw.alpha` applies the text's opacity.
-// Why: a dimmed text draws its measured layout and ellipsis at that opacity.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { alpha } from '@compose/ui';
-// ```
-import androidx.compose.ui.draw.alpha
 
 // What: `import androidx.compose.ui.geometry.Offset` places the measured layout and its ellipsis.
 // Why: Canvas drawing places text from its top-left corner.
@@ -223,7 +215,7 @@ fun MaxLinesText(
     // The box gives this text the width its parent assigned before the one measure runs.
     BoxWithConstraints(
         // Fill the layout cell's height before placing the measured canvas at the written vertical alignment.
-        modifier = modifier.alpha(state.opacity.value).fillMaxHeight(),
+        modifier = modifier.slintOpacity(state).fillMaxHeight(),
         // Keep the canvas at the start edge horizontally while placing it at the written vertical alignment.
         contentAlignment = when (state.verticalAlignment.value) {
             VerticalAlignment.Top -> Alignment.TopStart

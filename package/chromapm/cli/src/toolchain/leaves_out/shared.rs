@@ -155,7 +155,7 @@ pub(super) fn holds_git_marker(entries: &[ListedEntry]) -> bool {
 /// Why:
 /// One scan of the components answers every name those rules compare;
 /// a target folder's own caches are found by the Cargo scan.
-pub(super) fn matches_cache_rule(relative: &[u8]) -> bool {
+pub(crate) fn matches_cache_rule(relative: &[u8]) -> bool {
     for (index, component) in relative.split(|byte| return *byte == b'/').enumerate() {
         if is_named(component, &CACHE_NAMES) {
             return true;

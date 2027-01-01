@@ -101,7 +101,7 @@ fn a_named_pipe_where_the_gitfile_belongs_is_refused_at_once() {
     let parent: PathBuf = fixture("command-gitfile-pipe");
     let start: PathBuf = parent.join("checkout");
     std::fs::create_dir_all(start.as_path()).expect("directory");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         start.join(".git").as_path(),
         0o600,
     )
@@ -136,7 +136,7 @@ fn a_named_pipe_where_the_commondir_belongs_is_refused_at_once() {
     );
     let common: PathBuf = root.join(".git/worktrees/linked/commondir");
     std::fs::remove_file(common.as_path()).expect("remove the commondir file");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         common.as_path(),
         0o600,
     )

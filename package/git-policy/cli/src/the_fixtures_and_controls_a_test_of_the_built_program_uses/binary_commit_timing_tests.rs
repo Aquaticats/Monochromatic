@@ -46,6 +46,8 @@ use crate::support_fixture_service::{
     Fixture,
     kill_with_everything_it_started,
 };
+/// Reads the greeting that says the service's acceptor runs.
+use crate::support_fixture_service_readiness::service_is_serving;
 use crate::support_observation::{
     Observed,
     observe,
@@ -63,6 +65,7 @@ use git_policy_cli::asking_the_commit_service_to_save_a_commit::what_one_commit_
 use git_policy_cli::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the_commit_service::marker_of_the_next_batch::MARKERS_MADE_AHEAD;
 /// A command run to its end under a ceiling of its own.
 use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+use git_policy_cli::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::deciding_what_one_git_command_does::RUNTIME_BUILD_PAUSE_VARIABLE;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::START_WAIT;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire;
 use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_for;
@@ -154,7 +157,7 @@ struct Places {
 }
 
 /// Starts a service at `places.socket` with its standard error in `places.log`,
-/// once it listens.
+/// once it greets a client.
 fn spawn_service(
     root: &Path,
     places: &Places,
@@ -231,9 +234,10 @@ fn spawn_service_with_stderr(
         crate::support_fixture_service_start::spawn_for_the_process_lifetime(command)
             .expect("the service starts");
     let held: Held = Held(child);
+    let address: Bind = Bind::Path(places.socket.clone());
     let began: Instant = Instant::now();
-    while std::os::unix::net::UnixStream::connect(&places.socket).is_err() {
-        assert!(began.elapsed() < PATIENCE, "the service never listened");
+    while !service_is_serving(&address) {
+        assert!(began.elapsed() < PATIENCE, "the service never greeted");
         std::thread::sleep(Duration::from_millis(10));
     }
     return held;
@@ -3099,6 +3103,7 @@ impl FullablePipe {
 fn stopped_with_a_full_pipe(
     name: &str,
     on_stream: bool,
+    extra_environment: &[(&'static str, String)],
 ) {
     use std::os::fd::AsRawFd;
     let fixture: Fixture = fixture(name);
@@ -3108,7 +3113,7 @@ fn stopped_with_a_full_pipe(
         log: fixture.root.join("unused.log"),
     };
     let pipe: FullablePipe = fullable_pipe();
-    let mut environment: Vec<(&'static str, String)> = Vec::new();
+    let mut environment: Vec<(&'static str, String)> = extra_environment.to_vec();
     if on_stream {
         // SAFETY: `stat` is plain data for which all zero bytes is a valid value.
         let mut status: libc::stat = unsafe { std::mem::zeroed() };
@@ -3156,13 +3161,29 @@ const FULL_PIPE_BOUND: Duration = Duration::from_secs(10);
 /// The handler's fallback to a plain standard error never waits for room in a pipe.
 #[test]
 fn a_service_stopped_while_standard_error_is_a_full_pipe_still_exits() {
-    stopped_with_a_full_pipe("signal-full-pipe", false);
+    stopped_with_a_full_pipe("signal-full-pipe", false, &[]);
 }
 
 /// The same holds when standard error is named as the journal's stream and the datagram cannot be sent.
 #[test]
 fn a_service_on_a_journal_stream_that_is_a_full_pipe_still_exits() {
-    stopped_with_a_full_pipe("signal-full-stream", true);
+    stopped_with_a_full_pipe("signal-full-stream", true, &[]);
+}
+
+/// A service whose runtime build outlasted the stop's bound still exits when it is stopped while its standard
+/// error is a full journal stream:
+/// the stop is meant for a service that serves,
+/// and not for its start.
+#[test]
+fn a_service_whose_start_was_slow_that_is_stopped_on_a_full_pipe_still_exits() {
+    let pause: String = (FULL_PIPE_BOUND + Duration::from_secs(1))
+        .as_millis()
+        .to_string();
+    stopped_with_a_full_pipe(
+        "signal-full-stream-slow-start",
+        true,
+        &[(RUNTIME_BUILD_PAUSE_VARIABLE, pause)],
+    );
 }
 
 /// The seconds the notice controls make the scratch Git,
