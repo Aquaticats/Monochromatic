@@ -86,7 +86,7 @@ use crate::libvirt_list_failure_texts::{
 /// ```ts
 /// const LIBVIRT_URI = 'qemu:///session';
 /// ```
-const LIBVIRT_URI: &str = "qemu:///session";
+pub(crate) const LIBVIRT_URI: &str = "qemu:///session";
 
 /// Text `virsh` prints first when it cannot reach libvirt at all,
 /// copied from `CANNOT_CONNECT_TEXT` in `package/mvm/cli/src/libvirt-errors.ts:20`.
@@ -104,7 +104,7 @@ const CANNOT_CONNECT_TEXT: &str = "failed to connect to the hypervisor";
 /// ```ts
 /// const VIRSH_DEADLINE_MS = 120_000;
 /// ```
-const VIRSH_DEADLINE_MS: u64 = 120_000;
+pub(crate) const VIRSH_DEADLINE_MS: u64 = 120_000;
 
 /// Milliseconds one daemon question may take,
 /// copied from `PROBE_DEADLINE_MS` in `package/mvm/cli/src/session-daemon-question.ts:96`.
@@ -138,7 +138,7 @@ const SESSION_DAEMON_ANSWER_DEADLINE_ENV: &str = "MVM_SESSION_DAEMON_START_TIMEO
 /// ```ts
 /// const invoked = [...leading, ...argsWithConnect];
 /// ```
-fn invoked_words(
+pub(crate) fn invoked_words(
     tool: &VirshTool,
     args: &[&str],
 ) -> Vec<String> {
@@ -192,7 +192,7 @@ fn probe_deadline_ms() -> u64 {
 /// ```ts
 /// const libvirtEnv = () => ({ LC_ALL: 'C', LIBVIRT_AUTOSTART: '0' });
 /// ```
-fn virsh_env() -> [(&'static str, &'static str); 2] {
+pub(crate) fn virsh_env() -> [(&'static str, &'static str); 2] {
     return [("LC_ALL", "C"), ("LIBVIRT_AUTOSTART", "0")];
 }
 
@@ -210,7 +210,7 @@ fn virsh_env() -> [(&'static str, &'static str); 2] {
 /// ```ts
 /// type ProbeOutcome = { kind: 'answered' } | { kind: 'absent' } | { kind: 'failed'; message: string } | { kind: 'cannotStart' };
 /// ```
-enum ProbeOutcome {
+pub(crate) enum ProbeOutcome {
     /// A session daemon answered the question.
     Answered,
     /// No session daemon answered.
@@ -235,7 +235,7 @@ enum ProbeOutcome {
 /// ```ts
 /// async function daemonAnswers({ deadlineMs, virsh }) { try { await spawn({ ... }); return true; } catch (error) { if (connect text or timeout) return false; throw error; } }
 /// ```
-fn probe_daemon(tool: &VirshTool) -> ProbeOutcome {
+pub(crate) fn probe_daemon(tool: &VirshTool) -> ProbeOutcome {
     let tool_args: [&str; 4] = ["--connect", LIBVIRT_URI, "list", "--all"];
     let env_entries = virsh_env();
     let deadline_ms: u64 = probe_deadline_ms();

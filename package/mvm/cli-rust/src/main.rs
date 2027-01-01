@@ -446,6 +446,31 @@ mod libvirt_list_reading;
 mod libvirt_list_answer;
 
 /// What:
+///     Runs one command in a Linux libvirt guest through the QEMU guest agent and words its failures.
+/// Why:
+///     The guest agent's marker,
+///     status requests and error sentences stay out of the exec answer file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGuestCommand } from './guest-exec.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_guest_command;
+
+/// What:
+///     Answers `mvm --backend libvirt exec` for a Linux machine from one marked guest agent run.
+/// Why:
+///     The command's streams and status are printed without starting Node while other families are handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { exec } from './exec.ts';
+/// ```
+#[cfg(unix)]
+mod libvirt_exec_answer;
+
+/// What:
 ///     Reads the provider records in the account's folder,
 ///     decides whether a record's owner process still lives,
 ///     and reads the mark of this computer.
