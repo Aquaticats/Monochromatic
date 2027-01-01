@@ -1,6 +1,10 @@
 // Checks that a text's kept layout info follows its measurer and its font when they arrive after the first question.
 package dev.monochromatic.composeslints
 
+// What: `mutableIntStateOf` is a value Compose watches, and `Snapshot` is one consistent view of all such values.
+// Why: one case starts a snapshot while an observer asks for a size.
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 // What: `FontFamily` names the platform's families.
 // Why: the fixed-width family gives the same words another width than the default one.
 import androidx.compose.ui.text.font.FontFamily
@@ -258,5 +262,32 @@ class KeptLayoutInfoTest {
         }
         assertNotEquals("both fonts must differ in width, or this shows nothing", before, widthOf(fresh))
         assertEquals("width in the font that arrived late", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a size first asked for by an observer, while Compose starts a new snapshot, is readable in that snapshot.
+    // Why: Compose numbers the new snapshot first and then tells its observers what changed. A kept size that an observer
+    // makes at that moment is younger than the snapshot, and a composition started then could not read it.
+    @Test
+    fun aSizeMadeWhileASnapshotStartsIsReadableInIt() {
+        val metrics = measurer()
+        val text = words().apply { applyTextMetrics(metrics) }
+        val changed = mutableIntStateOf(0)
+        var asked = 0
+        rule.runOnIdle {
+            Snapshot.sendApplyNotifications()
+            val observer = Snapshot.registerApplyObserver { _, _ ->
+                asked += 1
+                text.layoutInfoH()
+                text.layoutInfoV(200f)
+            }
+            changed.intValue = 1
+            val started = Snapshot.takeMutableSnapshot()
+            observer.dispose()
+            assertEquals("the observer must have asked while the snapshot started, or this shows nothing", 1, asked)
+            val inside = started.enter { text.layoutInfoH().preferred to text.layoutInfoV(200f).preferred }
+            started.apply()
+            started.dispose()
+            assertEquals("width and height after the snapshot", text.layoutInfoH().preferred to text.layoutInfoV(200f).preferred, inside)
+        }
     }
 }
