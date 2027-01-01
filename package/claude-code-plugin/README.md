@@ -64,7 +64,6 @@ package/claude-code-plugin/
   {plugin}/                            One per Claude Code plugin in marketplace.json
     .claude-plugin/plugin.json         Hand-maintained plugin manifest (hooks config, name, etc.)
     src/index.ts                       Four-line shim; imports handler from source and runs it
-    src/filter.ts                      bash-output-filter only; second entry, builds bundle/node/filter.mjs
     src/cli.ts                         claude-spawn only; second entry, builds bundle/node/cli.mjs
     src/committed-hook-bundle.unit.test.ts
                                        Each plugin with a bundle: starts it as the manifest does; task test.unit
@@ -73,7 +72,6 @@ package/claude-code-plugin/
     tsconfig.json                      One-line extends
     rolldown.node.config.ts              Spreads the shared .node.ts config; overrides outDir
     bundle/node/index.mjs              Committed bundled entry; what marketplace install runs
-    bundle/node/filter.mjs             bash-output-filter only; committed filter bundle
     bundle/node/cli.mjs                claude-spawn only; committed self-contained CLI bundle
     README.md                          Per-plugin documentation
   statusline/                          Not a Claude Code plugin; configured directly in
