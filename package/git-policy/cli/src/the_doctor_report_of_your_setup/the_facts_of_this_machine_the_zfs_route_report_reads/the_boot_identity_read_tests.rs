@@ -25,7 +25,7 @@ use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::
     CheckReport,
 };
 /// One fixture folder of this call's own.
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 /// The owned paths these controls use.
 use std::path::PathBuf;
 

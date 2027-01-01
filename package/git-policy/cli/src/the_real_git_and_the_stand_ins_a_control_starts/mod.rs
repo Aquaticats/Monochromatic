@@ -21,19 +21,6 @@ pub(crate) mod smart_http_support;
 #[cfg(test)]
 pub(crate) mod git_fixtures_shared_by_the_controls;
 
-/// The unit tests' own wrapper for the fixture root that takes any name;
-/// never part of the release executable,
-/// and never included by the binary controls' crate,
-/// which has a fixture root of its own.
-#[cfg(all(test, target_os = "linux"))]
-pub(crate) mod fixture_root_taking_any_name_of_unit_tests;
-
-/// The variables that isolate a fixture's Git children from the person's configuration,
-/// and the cache place a fixture's work records its facts in;
-/// never part of the release executable.
-#[cfg(test)]
-pub(crate) mod fixture_environment_naming_a_cache_place;
-
 /// The controls of the parser a printed command is read with,
 /// whose subject left this crate for the test-folders library in the crate split's round 10:
 /// they read every awkward value back through a real shell with the quoting this crate's repair folder holds,
@@ -87,11 +74,3 @@ pub(crate) mod real_git_lfs_the_run_requires_tests;
 /// which names neither of the two readers.
 #[cfg(test)]
 pub(crate) mod the_copies_the_test_folders_library_keeps_tests;
-
-/// The statements this program's test runs make about themselves,
-/// read from this program's own environment and handed to the test-folders library;
-/// never part of the release executable,
-/// and included by path in the binary controls' crate,
-/// which reads the same six names.
-#[cfg(test)]
-pub(crate) mod the_statements_of_the_run;

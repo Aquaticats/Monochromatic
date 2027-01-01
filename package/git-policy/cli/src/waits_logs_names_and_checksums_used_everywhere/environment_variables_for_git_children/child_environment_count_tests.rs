@@ -36,7 +36,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 ///  `FIXTURE_GIT_BOUND` is the crate's own ceiling for one query of real Git a control makes:
 ///  sixty seconds,
 ///  sized from the longest disk stall one `fsync` of a trivial command showed on this host,
-///  4.74 s (`the_real_git_and_the_stand_ins_a_control_starts/fixture_git_query_bounds.rs` names the measurement).
+///  4.74 s (`the_fixtures_a_git_policy_test_starts/fixture_git_query_bounds.rs` names the measurement).
 /// Why:
 ///  A bound this control picked would be a number of its own,
 ///  and the crate already states this one.
@@ -45,7 +45,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// ```ts
 /// const QUERY_BOUND = FIXTURE_GIT_BOUND; // 60 s
 /// ```
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::query_bounds::FIXTURE_GIT_BOUND;
 use std::ffi::{
     OsStr,
     OsString,
@@ -161,7 +161,7 @@ fn native_git_agrees_on_count_validity() {
             .current_dir("/")
             .env_clear()
             .env("GIT_CONFIG_NOSYSTEM", "1")
-            .env("GIT_CONFIG_GLOBAL", crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
+            .env("GIT_CONFIG_GLOBAL", monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::FIXTURE_GLOBAL_CONFIG)
             .env(COUNT_VARIABLE, value)
             .args(["config", "--get", "core.lockfilepid"]);
         // What: one query of real Git runs under `FIXTURE_GIT_BOUND`, so a Git that never answers fails this control here.
