@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -27,8 +28,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.keyDown
-import androidx.compose.ui.test.keyUp
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -93,7 +92,7 @@ private const val LEAST_CARD_WIDTH_DP: Float = 280f
 private const val CARD_MAX_WIDTH_DP: Float = 360f
 
 /** Least height of one menu row in dp. */
-private const val ROW_HEIGHT_DP: Float = 48f
+private const val MENU_ROW_HEIGHT_DP: Float = 48f
 
 /** Tolerance in dp of a measured edge. */
 private const val EDGE_SLACK_DP: Float = 1.5f
@@ -329,15 +328,15 @@ class TrackMenuWiringTest {
         rows().forEachIndexed { index, row ->
             val bounds = row.fetchSemanticsNode().boundsInRoot
             assertTrue(
-                "row $index is at least $ROW_HEIGHT_DP dp high: ${bounds.height / density()}",
-                bounds.height >= ROW_HEIGHT_DP * density() - 2f,
+                "row $index is at least $MENU_ROW_HEIGHT_DP dp high: ${bounds.height / density()}",
+                bounds.height >= MENU_ROW_HEIGHT_DP * density() - 2f,
             )
         }
     }
 
     /** An upright fold keeps the whole card clear of the crease. */
     @Test(timeout = CASE_LIMIT_MS)
-    @Config(qualifiers = UPRIGHT_INNER_PANEL)
+    @Config(qualifiers = INNER_PANEL)
     fun anUprightFoldKeepsTheMenuClearOfTheCrease() {
         val widthPx = (851 * PIXELS_PER_DP).toInt()
         val centrePx = widthPx / 2
@@ -377,7 +376,7 @@ class TrackMenuWiringTest {
         val densityPx = density()
         val headingBefore = composeTestRule.onNodeWithTag("heading-text", useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
-        val columnCentrePx = (headingBefore.top + headingBefore.bottom) / 2f
+        val columnCentrePx = ((headingBefore.top + headingBefore.bottom).value / 2f) * densityPx
         val foldHalfPx = 12f
         val fold = object : FoldingFeature {
             override val bounds: AndroidRect =
@@ -394,14 +393,14 @@ class TrackMenuWiringTest {
         val halfDp = max(CREASE_FLOOR_WIDTH_PX, 2f * foldHalfPx) / 2f / densityPx
         val centreDp = columnCentrePx / densityPx
         for (bounds in listOf(headingAfter) + rows().map { row -> row.getUnclippedBoundsInRoot() }) {
-            val top = bounds.top / densityPx
-            val bottom = bounds.bottom / densityPx
+            val top = bounds.top.value
+            val bottom = bounds.bottom.value
             assertTrue(
                 "text at $top..$bottom dp lies on the band around $centreDp dp (half $halfDp)",
                 bottom <= centreDp - halfDp + 1f || top >= centreDp + halfDp - 1f,
             )
         }
-        assertTrue("the band moved the heading", headingAfter.top > headingBefore.top)
+        assertTrue("the band moved the heading", headingAfter.top.value > headingBefore.top.value)
     }
 
     /** Back closes the menu and leaves the player standing. */
@@ -540,8 +539,8 @@ class TrackMenuWiringTest {
             widthDp >= CARD_MAX_WIDTH_DP - EDGE_SLACK_DP,
         )
         assertTrue(
-            "a long row grows past $ROW_HEIGHT_DP dp at 200 percent",
-            rows().any { row -> row.getUnclippedBoundsInRoot().height / density() > ROW_HEIGHT_DP + 2f },
+            "a long row grows past $MENU_ROW_HEIGHT_DP dp at 200 percent",
+            rows().any { row -> row.getUnclippedBoundsInRoot().height.value > MENU_ROW_HEIGHT_DP + 2f },
         )
         composeTestRule.onNode(hasContentDescription(ROW_LABELS[0]) and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
@@ -578,9 +577,10 @@ class TrackMenuWiringTest {
         val view = popupView()
         val heading = composeTestRule.onNodeWithTag("heading-text", useUnmergedTree = true)
             .getUnclippedBoundsInRoot()
+        val widthDp = view.width / density()
         assertTrue(
-            "the heading mirrors to the end side: left ${heading.left}, width ${view.width}",
-            heading.left > view.width / 2f,
+            "the heading mirrors to the end side: left ${heading.left.value}, width $widthDp",
+            heading.left.value > widthDp / 2f,
         )
         composeTestRule.onNode(hasContentDescription(ROW_LABELS[0]) and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
