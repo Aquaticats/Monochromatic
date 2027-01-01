@@ -67,23 +67,16 @@ const START_LIMIT: Duration = Duration::from_secs(10);
 /// the test counts this thread in the real player process by that name.
 const FONT_THREAD_NAME: &str = "slint-font-collection";
 
-/// How many bytes Linux keeps of a thread's name in `/proc/<pid>/task/<tid>/comm`.
-/// What:
-/// the kernel's `TASK_COMM_LEN` limit,
-/// one less than 16 for its null terminator.
-/// Why:
-/// the test reads thread names from `/proc`,
-/// and Linux cuts `slint-font-collection` to these
-/// bytes there,
-/// so matching the full name would never see the thread.
-const LINUX_COMM_BYTES: usize = 15;
-
 /// The thread name as Linux shows it in `/proc`.
 /// What:
-/// the first 15 bytes of `FONT_THREAD_NAME`.
+/// the first 15 bytes of `FONT_THREAD_NAME`,
+/// because Linux keeps at most `TASK_COMM_LEN - 1` bytes of a thread's name in
+/// `/proc/<pid>/task/<tid>/comm`.
 /// Why:
-/// `/proc/<pid>/task/<tid>/comm` holds only that much.
-const FONT_THREAD_COMM: &str = &FONT_THREAD_NAME.as_bytes()[..LINUX_COMM_BYTES];
+/// the test reads thread names from `/proc`,
+/// and there `slint-font-collection` appears cut to these bytes,
+/// so matching the full name would never see the thread.
+const FONT_THREAD_COMM: &str = "slint-font-coll";
 
 /// What:
 /// a private `dbus-daemon` on a socket inside the test's folder,
