@@ -299,14 +299,16 @@ class GeneratedSettingsShapesTest {
         // The drawn picture and the test density.
         var pixels = capturedPixels(composeTestRule, "frame")
         val density = composeTestRule.density.density
-        val white = android.graphics.Color.WHITE
+        val body = android.graphics.Color.rgb(221, 221, 221)
         val thumb = android.graphics.Color.rgb(51, 51, 51)
         // The body is taller than its viewport, so the bar and its dark thumb are drawn at the right edge.
         assertPixelNear(pixels, density, 194f, 30f, thumb, "overflowing body's scroll bar thumb")
-        // When the content fits, the same bar disappears.
+        composeTestRule.onNodeWithTag("bar", useUnmergedTree = true).assertExists()
+        // When the content fits, the same bar disappears and the body shows through its old place.
         composeTestRule.runOnIdle { state.tall.set(false) }
         composeTestRule.waitForIdle()
         pixels = capturedPixels(composeTestRule, "frame")
-        assertPixelNear(pixels, density, 194f, 30f, white, "fitting body hides the scroll bar")
+        assertPixelNear(pixels, density, 194f, 30f, body, "fitting body hides the scroll bar")
+        composeTestRule.onNodeWithTag("bar", useUnmergedTree = true).assertDoesNotExist()
     }
 }
