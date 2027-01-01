@@ -111,8 +111,14 @@ fn start_without_a_display_and_without_the_flag_names_the_headless_option() {
 fn display_offers_an_x11_server_that_is_not_taken() {
     // Bind a TCP socket where an X11 server would listen: X11 display `host:n` uses TCP port 6000+n.
     let listener = TcpListener::bind("127.0.0.1:0").expect("binding a decoy X11 TCP port");
-    let port = listener.local_addr().expect("reading the bound port").port();
-    assert!(port >= 6000, "the chosen port {port} cannot back an X11 display");
+    let port = listener
+        .local_addr()
+        .expect("reading the bound port")
+        .port();
+    assert!(
+        port >= 6000,
+        "the chosen port {port} cannot back an X11 display"
+    );
     listener
         .set_nonblocking(true)
         .expect("making the decoy listener nonblocking");
@@ -124,7 +130,9 @@ fn display_offers_an_x11_server_that_is_not_taken() {
     command.env_remove("WAYLAND_SOCKET");
     command.env_remove("XDG_RUNTIME_DIR");
     command.env_remove("DBUS_SESSION_BUS_ADDRESS");
-    let output = command.output().expect("launch compiled CLI with DISPLAY set");
+    let output = command
+        .output()
+        .expect("launch compiled CLI with DISPLAY set");
     assert_eq!(output.status.code(), Some(1), "{:?}", output);
     let text = String::from_utf8(output.stderr).expect("UTF-8 error");
     assert!(text.contains("needs a Wayland desktop"), "{text}");
