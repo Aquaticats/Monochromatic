@@ -21,6 +21,7 @@
 use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
 use crate::support_fixture_directories::{
     fixture,
+    record_chromapm_leaves_out,
     remove,
 };
 /// Import the shared fixtures and bounded process helpers.
@@ -782,6 +783,7 @@ fn an_add_with_no_track_and_a_start_folder_goes_the_clone_way() {
 #[test]
 fn a_plain_add_says_first_what_it_copies_and_leaves_out_what_a_clone_leaves_out() {
     let fixture: Fixture = fixture("ladder-add-said-first");
+    record_chromapm_leaves_out(&fixture, &["target/debug/incremental", ".gradle"]);
     let repo: PathBuf = populated_repository(&fixture, false);
     std::fs::write(repo.join(".gitignore"), b"ignored/\ntarget/\n.gradle/\n").expect("gitignore");
     git(

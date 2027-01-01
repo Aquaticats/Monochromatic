@@ -328,19 +328,26 @@ A no-config invocation therefore runs the built-ins only,
 `shallow-fetch` and `real-home` among them.
 
 The forbidden-strings scanner is linked into the executable and needs no separate installation.
-`mono/catalog-specifiers` links the `monochromatic-catalog-specifier` crate the same way
-(`package/catalog-specifier/core-rust`,
-pinned to an exact version in `Cargo.toml`).
-The crate owns the grammar and the finding wording,
-and the policy re-implements none of it:
-it gives the crate each candidate `package.json`'s bytes from the candidate store
-(never the worktree's),
-and gives it only the path of any other candidate,
-so the crate refuses `package.json5`,
-`package.yaml` and `package.yml` by file name without a read.
-Candidates are matched on the last segment of the raw path bytes,
-so a manifest below a directory whose name is not UTF-8 is still checked
-and its finding carries the exact bytes.
+`mono/catalog-specifiers` asks chromapm's `catalog-specifiers` command in its two calls
+(`package/chromapm/cli`,
+whose README owns the command's contract).
+The first call passes the commit snapshot's changed paths to `--which` on standard input,
+and chromapm names the paths whose bytes it wants;
+when the changed paths include a workspace file,
+chromapm answers with its own status that asks for the all-tracked call,
+and the policy lists every tracked path of the same snapshot for `--all-tracked`.
+The second call feeds the wanted paths and their snapshot bytes as frames
+(never the worktree's bytes,
+and with a presence byte for an absent path),
+and the policy reports the command's JSON finding lines with their own wording and exact path bytes.
+The policy re-implements none of the rule and knows no manifest,
+workspace or catalog file name itself.
+A `git add` and a push pass `--unfinished`,
+which judges spelling only.
+A commit whose changed files chromapm wants nothing of costs one start of chromapm.
+When chromapm is absent,
+too old or answers an error,
+the commit goes on and one line says the rule was not checked and why.
 The policy runs on `pre-forward`,
 `post-commit`,
 `manual-push` and `direct-check`,
@@ -2181,8 +2188,8 @@ the source keeps every file written after it,
 and because the copy is never older than the add that installs it,
 nothing is behind it and no walk names entries that changed after it.
 Leaving out of a snapshot:
-before the stage is made private and its stubs removed,
-the wrapper prunes a snapshot with the rule of `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`.
+the wrapper asks `chromapm leaves-out --folder <snapshot> --tracked-paths <file>` for the snapshot while its index step proves the tracked copy,
+then prunes the snapshot with the rule of `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`.
 A trash directory that an earlier add left under `.claude/cli-git-trash` in the source is not carried
 when its own manifest proves the wrapper made it:
 the walk skips the trash parent so that this add's own trash is not moved into itself,
@@ -2201,12 +2208,15 @@ A directory of that name outside the trash parent is no trash and is never touch
 A source whose Git directory is its common directory,
 the main checkout,
 gets the main-checkout rule below.
-A linked or bare source has no cache or run-record rule in this leave-out,
-so there the snapshot's leave-out moves only another command's stage containers:
-everything else such a source ignores is carried by the snapshot.
-An ignored-state copy leaves out caches,
+A linked or bare source has no cache or run-record rule in this leave-out;
+the snapshot still leaves out the package and build state chromapm names and another command's stage containers,
+and everything else such a source ignores is carried by the snapshot.
+An ignored-state copy leaves out the package and build state chromapm names,
 run records,
-another checkout and the Cargo build folders the commit service fills later for every source.
+another checkout and the wrapper's own folders for every source.
+With no chromapm answer it leaves out nothing for package reasons,
+says so in one line,
+and goes on.
 First it works out what the source's index tracks:
 every directory above a tracked file,
 and every directory-valued index entry (a gitlink) at its own path.
@@ -2222,9 +2232,7 @@ because a copied pointer names another worktree's administrative directory.
 Then it moves each such directory,
 each directory of a linked or bare source whose name begins `.cli-git-worktree-copy-` (a stage container of another
 command),
-and,
-for the main checkout,
-each directory the rule names as a cache or a run record,
+and each directory the wrapper's rule or chromapm's answer names,
 into a trash directory `.claude/cli-git-trash/<forty hexadecimal digits>` inside the stage,
 by rename.
 A stand-in directory the snapshot shows where the source holds a nested subvolume (inode 2,
@@ -4706,7 +4714,9 @@ recording a notice for the person's next command.
 The service waits for one sweep no longer than `OBJECT_STEP_CEILING`.
 When that wait ends,
 the sweep thread stops by itself at its next worktree,
-and only one sweep of a repository runs at a time.
+and only one sweep of a repository runs at a time;
+the sweeps of one repository claimed together therefore run one after another,
+and a sweep another one is running leaves the waiting records in `pending` without a claim or a try.
 Each worktree a sweep starts to look at is recorded beside its record,
 before the look,
 so a slow or stuck worktree costs its own turn only,
@@ -5434,6 +5444,31 @@ it is removed entry by entry only after a record of the clean judgment is writte
 so a kill leaves either the whole worktree or a recorded removal the next one finishes when only deletions stand and nothing newer arrived,
 while an older half-removed worktree without a record is named as half removed and given the `git worktree remove --force` command that finishes it without finishing it unasked
 (`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_of_a_plain_worktree.rs`).
+
+Every removal that took a worktree from Git ends after its answer by calling `chromapm forget <folder>`
+for the folder it removed,
+through the same lookup of `chromapm` as `chromapm leaves-out`
+(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_forgets_the_folder.rs`).
+That covers an ordinary removal whose files the service deletes later,
+a forced removal,
+a landed worktree the service sweeps,
+a folder somebody deleted by hand,
+and a removal finished after a kill.
+The call changes neither the answer nor the exit status and adds no wait:
+it runs in the work after the answer,
+in the service or in the command,
+and a refusal or a partly removed tree put back calls nothing.
+When chromapm is absent,
+answers that it is too old,
+or ends with an error,
+one line says so in the service's log or,
+where there is no service,
+on standard error.
+The command and the service that ends its removal may both ask;
+chromapm answers the second with success,
+so nothing is kept to remember the first.
+Nothing is asked when a worktree stands at that path again,
+because its record is the new worktree's.
 
 #### A folder without the write bit, and what Git leaves behind
 
@@ -6188,17 +6223,23 @@ that residual is an accepted risk like the one above.
 
 Before staging,
 exclude every registered worktree root strictly nested under the source.
-A main-checkout source also applies a leave-out rule of directory names,
-the same everywhere below the source root,
-implemented in `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`:
-a directory that holds a `.git` file or directory is another checkout and is left out whole;
-a cache is left out (`.pnpm-store`,
-`.gradle`,
-`.kotlin`,
-`.zig-cache`,
-`.cache` anywhere but the repository root,
-and `incremental` and `zig-global-cache` below a `target` directory);
-and a run record is left out while `COPY_RUN_RECORDS` is false,
+Before a copy the wrapper asks `chromapm leaves-out --folder <source> --tracked-paths <file>` for the package and build state to leave out.
+The wrapper writes the NUL-separated output of `git ls-files -z --full-name` to the file;
+chromapm prints NUL-terminated relative paths on standard output and exits 0,
+or exits 1 with one `chromapm leaves-out: <reason>` line.
+The wrapper leaves out a named path only when it stays inside the source and holds no tracked file;
+anything else chromapm names is ignored.
+If chromapm is absent,
+exits 2 because it is too old to know the command,
+or fails,
+the copy leaves out nothing for package reasons,
+says so in one line,
+and goes on.
+The wrapper's own rule,
+implemented in `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`,
+leaves out a directory that holds a `.git` file or directory as another checkout,
+a `.cache` anywhere but the repository root,
+and a run record while `COPY_RUN_RECORDS` is false,
 which it is
 (`.monochromatic` below a `node_modules` directory,
 `verification` directly under `target`,
@@ -6227,12 +6268,11 @@ because it belongs to the command filling it.
 The repository root's own `.cache` is kept,
 because tasks read the tools and generated inputs it holds.
 Dependencies,
-builds and local files are copied.
-A linked or bare source's ignored-state copy applies the same leave-out rule as the main checkout's copy:
-it leaves out caches,
+builds and local files not named by either rule are copied.
+A linked or bare source's ignored-state copy applies the same package leave-out answer and wrapper rule as the main checkout's copy:
+it leaves out the package and build state chromapm names,
 run records,
 another checkout,
-the Cargo build folders the commit service fills later,
 its nested registered worktrees,
 and an ignored entry that stands on another file system than its own root does.
 A file or directory the running user cannot read is left out of every source's copy instead of failing the copy,
@@ -6983,7 +7023,8 @@ and every step reads the state a kill at the step before it leaves:
   the worktree is made by Git's own checkout at the same slot,
   its ignored files are copied from the main checkout through the same stage route an ordinary add uses
   with the main checkout's leave-out rule,
-  so caches and run records are left out and Cargo build folders are filled by the commit service afterwards,
+  so the package and build state chromapm names,
+  run records and other checkouts are left out and build state is filled by the commit service afterwards,
   its package-manager state is repaired as after a clone,
   and the last line says what the worktree has,
   naming `node_modules` at the root and in every package only when the worktree has `node_modules`
@@ -7098,7 +7139,8 @@ and every step reads the state a kill at the step before it leaves:
   the two inventories and the binding last,
   copies the ignored files of the main checkout into the worktree through the same stage route an ordinary add uses,
   before the add's records are removed,
-  with the main checkout's leave-out rule so caches and run records are left out and Cargo build folders are filled after,
+  with the main checkout's leave-out rule so the package and build state chromapm names,
+  run records and other checkouts are left out and build state is filled after,
   repairs its package-manager state as after a clone,
   and prints a last line naming Git's own checkout as the route that made the worktree,
   the spent bound and the last refusal,
@@ -25745,6 +25787,17 @@ The items inside one work directory run beside each other,
 and which of them may is the next section
 (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_drain_pending_claims.rs`,
 `src/the_background_commit_helper/after_commit_work_of_the_service/service_work_items_side_by_side.rs`).
+A look claims every pending record of one kind for one worktree together,
+and the round works those records off one after another:
+one upkeep run covers every maintenance record of its repository,
+and each landed sweep runs after the one before it,
+so a repository's hundred waiting upkeep records settle in a few rounds instead of one per round.
+Their claims are renewed with the look's claims,
+and a service killed while holding them leaves them to the next service after their lease.
+What the maintenance records of one repository share is read once for the batch,
+in the one look that lists the clone records and tries the unfinished adds.
+Each landed sweep still lists the worktrees that stand when it runs,
+because an earlier sweep of its batch may remove one.
 Nothing is shared mutably:
 the handlers are read-only,
 every claim is still made by an atomic rename,
@@ -25761,6 +25814,8 @@ and `main` was pushed by hand.
 So every kind names the thing two items of it may stand in each other's way over,
 and the drain runs at most one item of each such thing at a time,
 with different things side by side.
+Records of one kind for one worktree are claimed together and worked one after another,
+so the one thing they share is never held twice.
 The two keys are the worktree an item names (its `repository`) and the branch a push names.
 Nothing else is shared:
 the handlers are read-only values,
@@ -25854,7 +25909,8 @@ and a slow job can run longer than the claim it holds lasts (`CLAIM_LEASE`).
 `git maintenance run --auto` takes the repository's own packs and locks over the common object store,
 so one repository has one upkeep at a time;
 the drain already runs one upkeep per repository,
-keyed by the repository.
+keyed by the repository,
+and every maintenance record of that repository claimed in the round settles from that one run.
 Upkeeps of different repositories run beside each other.
 
 ##### Prewarm

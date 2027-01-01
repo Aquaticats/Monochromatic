@@ -2,13 +2,25 @@
 // would touch the row's text, the row moves down whole until its text rests on the band's bottom edge, and the strip
 // above it in the layout moves every row after it by the same distance. A row is given the text's place and size as the
 // layout put them before any strip, so its own answer never feeds back into the rule.
+//
+// A page with many rows gives each row its own RowClearOfLyingFold in one layout. The first row gets `row-top` as the
+// window top of that layout before any strip (header height plus the scrolled body offset plus any padding above the
+// rows), and every later row gets `row-top: previous-row.next-row-top + <the layout's spacing>`. Each row gives its own
+// height before any strip as `row-height` and the top of its text below its own top edge as `text-inset`; the first
+// row leaves `strip-taken` false and every later row binds `strip-taken: previous-row.strip-taken-after`. No binding
+// reads a position or size the parent layout produced, so the chain stays linear for thirty rows or more and has no
+// binding loop. A row with no text passes `text-height: 0px`.
 export component RowClearOfLyingFold inherits VerticalLayout {
     // Top edge of the widened hinge band in window pixels; zero when no lying separating fold crosses the window.
     in property <length> band-top: 0px;
     // Bottom edge of the widened hinge band in window pixels; zero when no lying separating fold crosses the window.
     in property <length> band-bottom: 0px;
-    // Top edge of this row's text block in window pixels as the layout placed it before any fold strip.
-    in property <length> text-top: 0px;
+    // Window top edge of this row before any strip, as the layout places it.
+    in property <length> row-top: 0px;
+    // Height of this row before any strip, as the row's own content placed it.
+    in property <length> row-height: 0px;
+    // Top edge of this row's text below the row's own top edge as the layout placed it, without any fold strip.
+    in property <length> text-inset: 0px;
     // Height of this row's text block, so the whole block is kept off the band.
     in property <length> text-height: 0px;
     // True when an earlier row already opened the strip; this row then follows it in the layout instead of opening another.
@@ -17,6 +29,11 @@ export component RowClearOfLyingFold inherits VerticalLayout {
     out property <bool> strip-taken-after: root.strip-taken || root.opens;
     // Distance this row moves down to rest its text below the band, zero when its text misses the band.
     out property <length> shift: root.opens ? max(0px, root.band-bottom - root.text-top) : 0px;
+    // Bottom edge of this row before any strip, for the next row's `row-top`.
+    out property <length> next-row-top: root.row-top + root.row-height;
+
+    // Top edge of this row's text block in window pixels as the layout placed it before any fold strip.
+    property <length> text-top: root.row-top + root.text-inset;
 
     // Whether this row has text at all; an empty text block holds no glyph and never touches the band.
     property <bool> has-text: root.text-height > 0px;

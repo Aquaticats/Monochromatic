@@ -118,6 +118,15 @@ mod ui_licenses_window_tests;
 #[path = "ui_permissions_window_tests.rs"]
 mod ui_permissions_window_tests;
 
+/// Window tests of the feedback card and the folder write Settings line:
+/// growth with text,
+/// 48 by 48 buttons,
+/// fold clearance,
+/// keyboard order and the screen reader's words.
+#[cfg(test)]
+#[path = "ui_messages_window_tests.rs"]
+mod ui_messages_window_tests;
+
 /// Window tests of the template editor's typeface and its fit at both ends of the text-size range.
 #[cfg(test)]
 #[path = "ui_template_editor_fit_window_tests.rs"]
@@ -278,6 +287,15 @@ mod ui_search_restyle_tests;
 #[path = "ui_names_two_lines_window_tests.rs"]
 mod ui_names_two_lines_window_tests;
 
+/// Window tests of Search marking the track that plays now as the song changes,
+/// pauses,
+/// leaves the results,
+/// is renumbered by a rescan,
+/// and returns by Undo.
+#[cfg(test)]
+#[path = "ui_search_playback_window_tests.rs"]
+mod ui_search_playback_window_tests;
+
 /// Rendered tests of the track menu:
 /// the ring on a row (D117) and the card's color and outline (D119).
 #[cfg(test)]
@@ -357,6 +375,13 @@ mod ui_deck_as_a_button_render_tests;
 #[cfg(test)]
 #[path = "ui_settings_empty_field_tests.rs"]
 mod ui_settings_empty_field_tests;
+
+/// Window tests of the player's header rows:
+/// their growth with text,
+/// their fold clearance and their controls.
+#[cfg(test)]
+#[path = "ui_header_rows_window_tests.rs"]
+mod ui_header_rows_window_tests;
 
 /// Window tests of the narrow header's Open folder button:
 /// its label goes whenever the folder title is cut and gets more room without it

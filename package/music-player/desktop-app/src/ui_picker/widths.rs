@@ -33,12 +33,6 @@ pub(crate) struct NameWidths {
     size: f32,
 }
 
-/// The context handle,
-/// cloned so it outlives the callback that lends it.
-fn context_clone(context: &SlintContext) -> SlintContext {
-    return context.clone();
-}
-
 /// The picker's names are measured with the window's fonts.
 impl Measure for NameWidths {
     /// The width of `name`,
@@ -68,7 +62,7 @@ impl NameWidths {
     /// Copies the window's fonts for names of `size` pixels;
     /// must run on the window's thread.
     pub(crate) fn new(size: f32) -> Self {
-        let fonts: Option<parley::FontContext> = match with_existing_context(context_clone) {
+        let fonts: Option<parley::FontContext> = match with_existing_context(SlintContext::clone) {
             Ok(context) => Some(context.font_context().borrow().inner.clone()),
             Err(error) => {
                 tracing::warn!(%error, "no font context, so folder names are measured as the narrowest row");

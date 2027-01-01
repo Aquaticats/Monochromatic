@@ -36,6 +36,15 @@ import androidx.compose.runtime.mutableStateOf
 // ```
 import androidx.compose.runtime.setValue
 
+// What: `import androidx.compose.ui.graphics.Color` is the colour type of the host's accent answer.
+// Why: `AccentColor` reads a Slint colour and the support compares it with transparent.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Color } from '@compose/ui/graphics';
+// ```
+import androidx.compose.ui.graphics.Color
+
 // What: `import androidx.compose.ui.graphics.ImageBitmap` is a decoded picture Compose can draw.
 // Why: the host's picture loader answers one, or null when it has none.
 //
@@ -80,6 +89,16 @@ interface HostAnswers {
     // readonly reducedMotion?: boolean;
     // ```
     val reducedMotion: Boolean get() = false
+
+    // What: `val accentColor: Color` is the system accent, or transparent where the device offers none.
+    // Why: Slint's `SlintInternal.accent-color` reports the platform accent and transparent without one (D108, A3);
+    // the host backs this answer with Compose state when the system accent can change while a screen runs.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly accentColor?: Color;
+    // ```
+    val accentColor: Color get() = Color.Transparent
 
     // What: `val windowWidth: Float` is the window width in logical pixels, or NaN when the device does not say.
     // Why: a popup is clamped inside the window and a tooltip stays inside it; NaN leaves the authored place unclamped.

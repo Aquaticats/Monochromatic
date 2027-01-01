@@ -180,7 +180,7 @@ export type PodmanCachyosImageOptions = Pick<ResolveBaseImageOptions, 'arch' | '
 
  @example
  ```ts
- await podmanBaseImageOf({ arch: 'x64', system: 'ubuntu' }); // docker.io/library/ubuntu:24.04
+ await podmanBaseImageOf({ arch: 'x64', system: 'ubuntu' }); // docker.io/library/ubuntu:26.04
  ```
  */
 export async function podmanBaseImageOf({

@@ -44,28 +44,59 @@ export global QuarterMarks {
 export component QuarterMark inherits Rectangle {
     in property <string> name;
     in property <brush> ink;
+    // Side of the quarter box this mark shares with a letter quarter: D162's 20 px box at 100 percent, or the taller
+    // letter box at a larger text size.
+    in property <length> tile;
+    // Side of the mark's own square inside that box: D162's 16 px mark in its 20 px box, 80 percent of the box.
+    private property <length> mark-size: root.tile * 0.8;
 
-    Path {
+    // A mark fills one quarter cell of the face, as tall and as wide as a letter's box, so the four quarters keep their
+    // centres one box apart.
+    min-width: root.tile;
+    min-height: root.tile;
+    preferred-width: root.tile;
+    preferred-height: root.tile;
+
+    HorizontalLayout {
+        // The centring layout fills the quarter cell so the mark sits in its middle.
         width: 100%;
+        // The quarter cell's full height, so the mark centres vertically too.
         height: 100%;
-        viewbox-x: 0;
-        viewbox-y: -960;
-        viewbox-width: 960;
-        viewbox-height: 960;
-        fill: root.ink;
-        commands: QuarterMarks.commands(root.name == "folder_shuffle" ? "folder" : root.name);
-    }
-
-    if root.name == "folder_shuffle" : Path {
-        x: parent.width * 0.25;
-        y: parent.height * 0.29;
-        width: parent.width * 0.5;
-        height: parent.height * 0.5;
-        viewbox-x: 0;
-        viewbox-y: -960;
-        viewbox-width: 960;
-        viewbox-height: 960;
-        fill: root.ink;
-        commands: QuarterMarks.commands("shuffle");
+        alignment: center;
+        cross-axis-alignment: center;
+        mark := Rectangle {
+            // The mark's square is 80 percent of the quarter box, centred by the layout around it.
+            width: root.mark-size;
+            // The same square height, so the mark keeps its aspect.
+            height: root.mark-size;
+            Path {
+                // The path fills the mark's square so the symbol's 24 grid maps across it.
+                width: 100%;
+                // The same full height, so the square grid stays square.
+                height: 100%;
+                viewbox-x: 0;
+                viewbox-y: -960;
+                viewbox-width: 960;
+                viewbox-height: 960;
+                fill: root.ink;
+                commands: QuarterMarks.commands(root.name == "folder_shuffle" ? "folder" : root.name);
+            }
+            if root.name == "folder_shuffle" : Path {
+                // The shuffle mark lies over the lower middle of the folder glyph, as D162's composite draws it.
+                x: parent.width * 0.25;
+                // The same composite's vertical start inside the folder glyph.
+                y: parent.height * 0.29;
+                // Half the folder glyph's width.
+                width: parent.width * 0.5;
+                // Half the folder glyph's height.
+                height: parent.height * 0.5;
+                viewbox-x: 0;
+                viewbox-y: -960;
+                viewbox-width: 960;
+                viewbox-height: 960;
+                fill: root.ink;
+                commands: QuarterMarks.commands("shuffle");
+            }
+        }
     }
 }

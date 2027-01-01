@@ -294,8 +294,11 @@ pub(crate) fn forward_action(
     if !copy_bypassed
         && command.route == Route::Direct
         && remove_plan.is_none()
-        && let Some(notice) = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::notice_after_the_audit(seen_before_the_audit, common_dir.as_deref())
+        && let Some(notice) = crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::notice_after_the_audit(seen_before_the_audit.clone(), common_dir.as_deref())
     {
+        if let Some((_common, target)) = seen_before_the_audit.as_ref() {
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(target.as_path());
+        }
         return Action::Exit {
             code: 0,
             stdout: String::new(),

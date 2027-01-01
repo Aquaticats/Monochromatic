@@ -55,6 +55,15 @@
 //! - `policy_catalog_specifiers_snapshot.rs`:
 //!   the workspace file and the tracked manifests of one lifecycle's snapshot,
 //!   read through the candidate store.
+//! - `policy_catalog_specifiers_answer.rs`:
+//!   the wanted paths chromapm's answer names,
+//!   and the outcome when its run failed or the check is skipped.
+//! - `policy_catalog_specifiers_findings.rs`:
+//!   the findings chromapm's JSON lines carry.
+//! - `policy_catalog_specifiers_question.rs`:
+//!   the changed paths,
+//!   tracked path list and framed snapshot bytes this policy gives chromapm,
+//!   and the command and bounds every run takes.
 //! - `policy_catalog_specifiers.rs`:
 //!   the optional catalog-specifier policy over the shared rule crate:
 //!   every dependency in a tracked `package.json` is a catalog or workspace reference.
@@ -243,6 +252,18 @@ pub mod policy_branch_worktree;
 
 /// The workspace file and tracked manifests of one lifecycle's snapshot.
 pub(crate) mod policy_catalog_specifiers_snapshot;
+
+/// The wanted paths chromapm's answer names,
+///  and the outcome when its run failed or the check is skipped.
+pub(crate) mod policy_catalog_specifiers_answer;
+
+/// The findings chromapm's JSON lines carry.
+pub(crate) mod policy_catalog_specifiers_findings;
+
+/// The changed paths,
+///  tracked path list and framed snapshot bytes this policy gives chromapm,
+///  and the command and bounds every run takes.
+pub(crate) mod policy_catalog_specifiers_question;
 
 /// The optional catalog-specifier policy over the shared rule crate:
 ///  every dependency in a tracked `package.json` is a catalog or workspace reference.

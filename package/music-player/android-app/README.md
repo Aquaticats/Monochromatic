@@ -172,6 +172,8 @@ theme,
 folder rail,
 play queue and playback session bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
+`:app:buildComposeFromSlint` and `:app:generateComposeFromSlintKotlin` are cacheable too,
+keyed by the generator's sources and the `.slint` files named in [Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files).
 Gradle keys them by the checkout-relative files of every local crate `cargo metadata` names,
 `.cargo/config.toml`,
 the lock files,
@@ -814,7 +816,7 @@ and
 carry the methods a start and the first fling of the folder list,
 the song list and Search executed,
 recorded with `am start-activity --start-profiler` and `am profile start` and mapped back through the R8 mapping.
-Run `pants --no-pantsd run //package/music-player/android-app:profile` on a connected,
+Run `pants --no-pantsd export-codegen //package/music-player/android-app:profile` on a connected,
 unfolded device that holds an
 indexed library to record them again.
 AGP packs them with the library profiles through `androidx.profileinstaller:profileinstaller` into `assets/dexopt/`,
@@ -3097,3 +3099,47 @@ size or opening,
 and list many virtual long tracks for a kill during measuring.
 Its README gives the manual SDK build commands,
 the broadcast controls and the call-log location.
+
+## Screens generated from the desktop's Slint files
+
+The Android build runs `compose-from-slint` over
+[`app_window.slint`](../desktop-app/ui/app_window.slint)
+and compiles the Kotlin it writes into the app.
+Nothing it writes is kept in Git:
+the output goes to `app/build/generated/compose-from-slint/kotlin`
+under the package `dev.monochromatic.musicplayer.generated`.
+
+The list of components the build writes is `composeFromSlintScreens`
+in [`app/build.gradle.kts`](app/build.gradle.kts).
+It holds `QuarterMark` today,
+which no person sees,
+and the wiring test
+[`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt)
+draws it.
+To put a screen onto the list:
+
+1.  Name its component in `app_window.slint` or a file that file imports.
+2.  Check the generator writes that component whole:
+    build it with `pants --no-pantsd export-codegen //package/compose-from-slint/cli:build`
+    and run it with `--component <name>` and `--list-what-is-missing`.
+    An empty listing means the generator refuses no place in that component.
+3.  Add the component name to `composeFromSlintScreens` in `app/build.gradle.kts`.
+    Delete no generated file:
+    the task regenerates every listed component into the build folder.
+
+`:app:buildComposeFromSlint` builds the generator from
+`package/compose-from-slint/cli` and the support code in `package/compose-from-slint/compose-support`.
+`:app:generateComposeFromSlintKotlin` takes as inputs
+every `.slint` file under `package/music-player/desktop-app/ui`,
+the embedded `package/music-player/desktop-app/asset/icon.svg`,
+and the generator's source and support code.
+Gradle runs it again when one of those changes and leaves it up to date otherwise.
+A refusal fails the build and prints the file,
+the line and the reason the generator gives.
+Generated Kotlin is not linted:
+Android lint sets `checkGeneratedSources = false`,
+and detekt reads only `app/src`.
+
+Unapproved and non-final:
+an agent round wrote this section,
+and it stands open until the owner has checked it.

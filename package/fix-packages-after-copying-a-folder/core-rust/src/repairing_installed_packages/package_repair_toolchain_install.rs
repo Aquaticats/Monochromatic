@@ -48,9 +48,9 @@ use crate::repairing_installed_packages::package_repair_command::{
     run_tool_awaiting,
 };
 /// Import the run of one package-manager program.
-use crate::repairing_installed_packages::package_repair_command_answers::ToolRun;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolRun;
 /// Import the command and the bounds of one package-manager program.
-use crate::repairing_installed_packages::package_repair_command_answers::{
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::{
     ToolCommand,
     ToolLimits,
 };
@@ -356,22 +356,37 @@ fn the_install_program(
     destination: &Path,
     environment: &RepairEnvironment,
 ) -> Option<PathBuf> {
-    if let Some(found) = find_program(
-        CHROMAPM_PROGRAM,
+    return find_chromapm_for_folder(
+        destination,
         environment.path(),
         &environment.start_directory,
-    ) {
+    );
+}
+
+/// What:
+///  The `chromapm` program for `destination`,
+///  from the search path,
+///  the worktree's own link,
+///  or the worktree's own launcher record.
+/// Why:
+///  A caller outside the repair asks the same question and must get the same answer,
+///  so the three places live once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const program = findChromapmForFolder(destination, searchPath, startDirectory);
+/// ```
+pub fn find_chromapm_for_folder(
+    destination: &Path,
+    search_path: Option<&std::ffi::OsStr>,
+    start_directory: &Result<PathBuf, String>,
+) -> Option<PathBuf> {
+    if let Some(found) = find_program(CHROMAPM_PROGRAM, search_path, start_directory) {
         return Some(found);
     }
-    // What: the link this checkout exposes under its `.cache/chromapm-bin` folder.
-    // Why:  a search path that holds no program leaves the link this checkout exposes in its cache folder.
-    // In TS: `const ownLink = theWorktreesLinkToTheProgram(destination)`
     if let Some(own_link) = the_worktrees_link_to_the_program(destination) {
         return Some(own_link);
     }
-    // What: the program the worktree's own launcher record names, which is there when that file is.
-    // Why:  a worktree whose link was not made still carries the launcher an earlier install wrote.
-    // In TS: `return installedProgramOf(destination);`
     return installed_program_of(destination);
 }
 

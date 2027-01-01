@@ -142,22 +142,6 @@ impl fmt::Display for FileActionError {
 impl std::error::Error for FileActionError {}
 
 /// What:
-/// Clones a reference to this thread's Slint context so it can outlive the callback that reached it.
-/// Why:
-/// `with_existing_context` hands its callback a borrowed context only,
-/// and returning the clone lets `copy_text` write the clipboard outside any closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const existingContextClone = (context: SlintContext): SlintContext => context.clone();
-/// ```
-fn existing_context_clone(
-    context: &i_slint_core::context::SlintContext
-) -> i_slint_core::context::SlintContext {
-    return context.clone();
-}
-
-/// What:
 /// `copy_text` writes `text` to the system clipboard.
 /// Why:
 /// Copy filename puts the file name on the clipboard,
@@ -187,9 +171,11 @@ pub fn copy_text(text: &str) -> Result<(), FileActionError> {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const context = withExistingContext(existingContextClone);
+        // const context = withExistingContext((context) => context.clone());
         // ```
-        let context = match i_slint_core::context::with_existing_context(existing_context_clone) {
+        let context = match i_slint_core::context::with_existing_context(
+            i_slint_core::context::SlintContext::clone,
+        ) {
             Ok(context) => context,
             // `Err` means no Slint platform was installed, so there was no window clipboard to write to.
             Err(error) => return Err(FileActionError::Clipboard(error.to_string())),

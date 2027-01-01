@@ -59,6 +59,8 @@ export component AppWindow inherits Window {
     out property <length> pane-split-x: Fold.split-x(root.width, root.height, root.width / 2);
     // Distance each pane keeps from the fold centre (E2); zero when no upright fold crosses the window.
     out property <length> pane-clearance: Fold.crease-half(root.width, root.height);
+    // Side inset of the feedback messages: today's 12 px, raised by the fold clearance when an upright fold crosses a pane (E2).
+    property <length> feedback-side-inset: max(12px, root.unfolded ? root.pane-clearance : 0px);
     // Top edge of the track list pane in window coordinates, so the song list's tabletop band is measured from the window.
     out property <length> track-pane-top: root.unfolded ? root.top-row-height : folded-header.height;
     // Reports a change of the unfolded flag, so the host can fold a template editor page that a widening window
@@ -640,6 +642,8 @@ export component AppWindow inherits Window {
             folder-title: root.folded-title;
             picker-open: root.picker-open;
             show-search: root.library-available;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
             toggle-picker(by-key) => { root.toggle-picker(by-key); }
             open => { root.open-files(); }
         }
@@ -732,6 +736,8 @@ export component AppWindow inherits Window {
             width: root.pane-split-x;
             title: root.library-name;
             end-inset: root.pane-clearance;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
             open => { root.open-files(); }
         }
         FolderPickerPane {
@@ -763,6 +769,8 @@ export component AppWindow inherits Window {
             folder-title: root.folder-title;
             show-search: root.library-available;
             start-inset: root.pane-clearance;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
         }
         if root.first-run-state != 0 : FirstRunPane {
             x: root.pane-split-x;
@@ -833,11 +841,15 @@ export component AppWindow inherits Window {
     // They stay last, so Tab walks the folders, the tracks and the deck first, as the first review verified.
     HeaderActions {
         x: 0px;
-        y: 0px;
+        // The buttons follow the header row down when a lying fold moves it (E3).
+        y: root.unfolded ? unfolded-track-header.fold-shift : folded-header.fold-shift;
         width: root.width;
+        // The active header row's height without its lying-fold strip, so the actions stay centred in it.
+        height: root.unfolded ? unfolded-track-header.height - unfolded-track-header.fold-shift : folded-header.height - folded-header.fold-shift;
         visible: root.route == 0;
         show-search: root.library-available;
-        search-x: root.unfolded ? root.width - 112px : folded-header.search-x;
+        // The folded header puts the Open pill between the search and settings targets.
+        search-spacer: root.unfolded ? 0px : folded-header.search-spacer;
         search => { root.open-search(); }
         settings => { root.open-settings(); }
     }
@@ -1135,16 +1147,20 @@ export component AppWindow inherits Window {
     // On the unfolded layout the messages stay over the track pane, so a long message never crosses the pane divider or
     // covers the transport of the left pane.
     FeedbackOverlay {
-        x: root.unfolded ? root.pane-split-x + 12px : 12px;
+        band-top: Fold.band-top(root.width, root.height);
+        band-bottom: Fold.band-bottom(root.width, root.height);
+        x: root.unfolded ? root.pane-split-x + root.feedback-side-inset : root.feedback-side-inset;
         // In the smallest window the deck leaves no room above itself, so a message stops just under the window's top
-        // edge and lies over the header and the deck's title lines, above the playback buttons.
+        // edge and lies over the header and the deck's title lines, above the playback buttons. The stack's height
+        // leaves out the fold strip, so a strip moves the messages down instead of moving their bottom edge up.
         y: max(8px, (!root.deck-short ? (root.unfolded ? root.height : deck.y)
                 // Above the button, and above the card while the button's deck is open.
                 : root.deck-open && !root.unfolded ? deck-button.card-y
                 : root.unfolded ? root.height : root.height - deck-button.button-room)
-            - self.preferred-height - Theme.feedback-owner-separation);
-        width: (root.unfolded ? root.width - root.pane-split-x : root.width) - 24px;
-        available-width: (root.unfolded ? root.width - root.pane-split-x : root.width) - 24px;
+            - self.content-height - Theme.feedback-owner-separation);
+        // Today's 12 px end inset; the start inset adds the fold clearance through feedback-side-inset.
+        width: (root.unfolded ? root.width - root.pane-split-x : root.width) - root.feedback-side-inset - 12px;
+        available-width: (root.unfolded ? root.width - root.pane-split-x : root.width) - root.feedback-side-inset - 12px;
         items: root.feedback-items;
         dismiss(id) => { root.feedback-dismiss(id); }
         action(id) => { root.feedback-action(id); }

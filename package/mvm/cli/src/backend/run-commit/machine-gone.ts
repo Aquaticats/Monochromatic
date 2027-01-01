@@ -25,6 +25,12 @@
  */
 export const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS = 121;
 
+/**
+ Sentinel a provider answers when it was asked whether its machine still
+ exists and it says the machine does.
+ */
+export const MACHINE_STILL_STANDS: unique symbol = Symbol('asked whether it exists, the provider answered yes',);
+
 //endregion Status
 
 //region Sentence
@@ -34,6 +40,10 @@ export const RUN_COMMIT_MACHINE_GONE_EXIT_STATUS = 121;
  */
 export type RunCommitMachineGoneReason =
   | {
+    /**
+     Set when the provider ended the machine by itself, so the command had no part in it.
+     */
+    readonly byProvider?: true;
     readonly kind: 'because';
     readonly words: string;
   }

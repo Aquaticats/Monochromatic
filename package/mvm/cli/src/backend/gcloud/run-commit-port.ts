@@ -18,10 +18,7 @@ import type {
   RunCommitPort,
 } from '../run-commit/port.ts';
 import type { CreatedMachine, } from '../types.ts';
-import {
-  GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
-  validateGcloudName,
-} from './config.ts';
+import { validateGcloudName, } from './config.ts';
 import { pullFileFromGcloudMachine, } from './gcloud-guest-file-transfer.ts';
 import {
   GCLOUD_GUEST_IO_WEIGHT_AVAILABLE,
@@ -68,6 +65,7 @@ import {
   type GcloudProject,
 } from './runner.ts';
 import {
+  gcloudMachineGoneAfterPull,
   targetOfGcloudCommandStream,
 } from './target-of-a-gcloud-command-stream.ts';
 import { resolveGcloudZones, } from './zones.ts';
@@ -142,10 +140,13 @@ export function createGcloudRunCommitPort({
             rl,
           },);
           if ((quota !== undefined)
-            && isGcloudRegionDiskQuotaNear({ quota, },)) {
+            && isGcloudRegionDiskQuotaNear({
+              diskSizeGb: state.diskSizeGb,
+              quota,
+            },)) {
             state.templateDropped = true;
             rl.info(
-              `not keeping the new run-commit disk ${state.diskName} in ${state.zone}: region ${state.region} has ${String(quota.limit - quota.usage,)} GB of its ${String(quota.limit,)} GB disk limit left, less than one ${String(GCLOUD_RUN_COMMIT_DISK_SIZE_GB,)} GB disk's room, so this run goes on without keeping one and its disk is removed with its machine`,
+              `not keeping the new run-commit disk ${state.diskName} in ${state.zone}: region ${state.region} has ${String(quota.limit - quota.usage,)} GB of its ${String(quota.limit,)} GB disk limit left, less than one ${String(state.diskSizeGb,)} GB disk's room, so this run goes on without keeping one and its disk is removed with its machine`,
             );
             return;
           }
@@ -235,6 +236,12 @@ export function createGcloudRunCommitPort({
           ?.project
           .id
           ?? '',
+      },);
+    },
+    async machineGoneAfterPull(name,): Promise<Awaited<ReturnType<typeof gcloudMachineGoneAfterPull>>> {
+      return await gcloudMachineGoneAfterPull({
+        name,
+        rl,
       },);
     },
     async removeTemplate({ templateName, },): Promise<void> {

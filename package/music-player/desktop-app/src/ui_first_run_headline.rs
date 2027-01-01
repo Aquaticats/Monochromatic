@@ -5,7 +5,10 @@
 
 /// Slint's existing Parley context,
 /// so the widths come from the font that is drawn.
-use i_slint_core::context::with_existing_context;
+use i_slint_core::context::{
+    SlintContext,
+    with_existing_context,
+};
 /// Slint's shared Parley types.
 use i_slint_core::textlayout::sharedparley::{
     FontContext,
@@ -20,11 +23,8 @@ use paired_text::{
 /// Slint's reference-counted string.
 use slint::SharedString;
 
-/// The context clone and the shaping helper shared with the deck labels.
-use super::{
-    existing_context_clone,
-    layout_text,
-};
+/// The shaping helper shared with the deck labels.
+use super::layout_text;
 
 /// What:
 ///      `struct HeadlineWidth<'a>` holds what shaping one headline needs;
@@ -89,7 +89,7 @@ pub(super) fn even_headline(
     size: f32,
     weight: i32,
 ) -> SharedString {
-    let Ok(context) = with_existing_context(existing_context_clone) else {
+    let Ok(context) = with_existing_context(SlintContext::clone) else {
         return text;
     };
     let mut measure = HeadlineWidth {

@@ -35,6 +35,7 @@ export const DESKTOP_INPUTS: readonly string[] = [
   'package/drive-answer/core-rust/',
   'package/desktop-notification/core-rust/',
   'package/drive-unmount-notice/core-rust/',
+  'package/font/roboto-flex/',
   'package/fs-id/core-rust/',
   'package/media-controls/core-rust/',
   'package/mounted-volumes/core-rust/',
@@ -71,6 +72,11 @@ const FLATPAK_INPUTS: readonly string[] = [
  */
 const ANDROID_INPUTS: readonly string[] = [
   'package/music-player/android-app/',
+  'package/compose-from-slint/cli/',
+  'package/compose-from-slint/compose-support/support/src/',
+  'package/font/roboto-flex/',
+  'package/music-player/desktop-app/ui/',
+  'package/music-player/desktop-app/asset/icon.svg',
   ...PLAYER_LIBRARIES,
 ];
 

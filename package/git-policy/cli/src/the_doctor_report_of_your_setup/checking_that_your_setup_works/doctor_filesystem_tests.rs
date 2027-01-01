@@ -499,7 +499,7 @@ fn a_mount_point_is_quoted_in_the_printed_command() {
             .1;
         assert_eq!(
             word,
-            monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(mount.as_bytes()),
+            monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(mount.as_bytes()),
             "{mount}: {line}"
         );
         assert!(

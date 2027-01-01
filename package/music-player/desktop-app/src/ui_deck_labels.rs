@@ -237,19 +237,6 @@ fn split_shuffle_label_callback(
 }
 
 /// What:
-/// `existing_context_clone` clones a Slint context reference so it can outlive the callback that reached it.
-/// Why:
-/// cloning at the `with_existing_context` call avoids a closure that would capture the label arguments.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const existingContextClone = (context: SlintContext): SlintContext => context.clone();
-/// ```
-fn existing_context_clone(context: &SlintContext) -> SlintContext {
-    return context.clone();
-}
-
-/// What:
 /// `split_shuffle_label` measures `folder_name` in the current Slint font context and returns the part to draw around D1's middle ellipsis.
 /// Why:
 /// the window's callbacks run on the Slint UI thread inside the window's context,
@@ -275,9 +262,9 @@ fn split_shuffle_label(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const context = withExistingContext(existingContextClone);
+    // const context = withExistingContext((context) => context.clone());
     // ```
-    let context = match with_existing_context(existing_context_clone) {
+    let context = match with_existing_context(SlintContext::clone) {
         Ok(context) => context,
         Err(_) => {
             return ShuffleSplit {

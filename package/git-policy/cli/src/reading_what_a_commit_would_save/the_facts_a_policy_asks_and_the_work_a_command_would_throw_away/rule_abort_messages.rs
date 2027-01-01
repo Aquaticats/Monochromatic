@@ -372,7 +372,7 @@ pub fn discard_refusal_text(
     } else {
         let mut named_words: Vec<String> = Vec::new();
         for path in &apart_from_the_merge.as_staged {
-            named_words.push(monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::shell_quote(path.as_slice()));
+            named_words.push(monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(path.as_slice()));
         }
         let listed: String = named_words.join(" ");
         format!(

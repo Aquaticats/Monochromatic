@@ -2,8 +2,8 @@
  The scan's controls through a real process: the three statuses it exits with, and
  the three places a push publishes, read from a throwaway repository git made here.
 
- Every case starts the command's own file with this Node executable, so what a
- round runs is what these cases run. The repository each case scans is made in the
+ Every case starts the program the package's tests start as `mvm`: the built one
+ unless another is named, such as the Rust one. The repository each case scans is made in the
  test harness's scratch folder, holds two commits, and is removed by its own
  `using`, so nothing of it reaches this worktree or the account's state.
 
@@ -35,6 +35,7 @@ import {
   it,
   LAST_RESORT_MS,
 } from './fixture.test-limits.ts';
+import { MVM_UNDER_TEST, } from './fixture.cli-harness.ts';
 import { finishedInTime, } from './fixture.wait-with-an-end.ts';
 
 //region The command and the values these cases read
@@ -43,14 +44,6 @@ import { finishedInTime, } from './fixture.wait-with-an-end.ts';
  The package folder, which holds the command's source.
  */
 const PACKAGE_FOLDER = dirname(new URL(import.meta.url,).pathname,);
-
-/**
- The command's own file, which is what a round starts and what these cases start.
- */
-const COMMAND_PATH = join(
-  PACKAGE_FOLDER,
-  'cli.ts',
-);
 
 /**
  The first line the command prints when it is asked how it is used.
@@ -148,9 +141,9 @@ async function startScan({
      */
     const ended = await finishedInTime({
       running: spawn(
-        process.execPath,
+        MVM_UNDER_TEST.program,
         [
-          COMMAND_PATH,
+          ...MVM_UNDER_TEST.words,
           'scan-a-branch',
           ...args,
         ],

@@ -96,7 +96,7 @@ export type GuestBackend = {
    */
   readonly makesThePushedFolder?: readonly string[];
   /**
-   The image a run that names none is made from, or absent when `mvm`'s own default is the recipe's Ubuntu 24.04.
+   The image a run that names none is made from, or absent when `mvm`'s own default image is taken.
    A cloud backend's catalogue names its images, so the recipe names the release it prepares against instead of taking
    whatever the provider published last.
    */
@@ -389,7 +389,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     pushDestinationOf: libvirtShareFileNameOf,
     pushedFolder: LIBVIRT_SHARED_FOLDER,
     // No `makesThePushedFolder`: `mvm create` mounts the virtiofs share at that folder, so nothing has to make it.
-    // No `defaultGuestImage`: `mvm`'s own default image is the Ubuntu 24.04 the recipe prepares.
+    // No `defaultGuestImage`: `mvm`'s own default image is Ubuntu 26.04, the release the suite runs on at GitHub too.
     powerCycles: true,
   },
   beam: {
@@ -458,8 +458,8 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     makesThePushedFolder: MAKES_THE_PUSHED_FOLDER,
     // `mvm` never stops, pauses, shelves or resumes a Google Cloud instance, so nothing can power-cycle one.
     powerCycles: false,
-    // No `defaultGuestImage`: `mvm`'s gcloud default is the `ubuntu-2404-lts-amd64` family from `ubuntu-os-cloud`, which
-    // is Ubuntu 24.04; the guest boots that family, whose kernel Google moves without asking.
+    // No `defaultGuestImage`: `mvm`'s gcloud default is the `ubuntu-2604-lts-amd64` family from `ubuntu-os-cloud`, which
+    // is Ubuntu 26.04; the guest boots that family, whose kernel Google moves without asking.
   },
   'auto': {
     kind: 'auto',
@@ -482,7 +482,7 @@ export const GUEST_BACKENDS: Record<GuestBackendKind, GuestBackend> = {
     makesThePushedFolder: MAKES_THE_PUSHED_FOLDER,
     // The virtual provider can land on a machine `mvm` never stops, pauses, shelves or resumes, so none is power-cycled.
     powerCycles: false,
-    // No `defaultGuestImage`: every provider in the chain boots the Ubuntu 24.04 release or its family, which `mvm`'s
+    // No `defaultGuestImage`: every provider in the chain boots the Ubuntu image `mvm`'s
     // default names, and the guest boots whichever image the chosen provider serves, whose kernel moves without asking.
   },
 };

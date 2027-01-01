@@ -29,7 +29,7 @@ use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_s
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::clock_reads;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive_with;
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_placing::CopyFileFailure;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_placing::CopyFileFailure;
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::create_private_tree;
 #[cfg(test)]
 use crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::stamp_nanos;
@@ -953,7 +953,7 @@ fn a_regular_file_replaced_by_a_named_pipe_is_named_with_the_entries_a_worktree_
         container.as_path(),
         container.join("payload").as_path(),
         vec![b"cache".to_vec()],
-        Prune::Never,
+        Prune::never(),
         clone_after_replacing_b,
         &CopyCeiling::unbounded(),
     )

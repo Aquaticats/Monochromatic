@@ -11,6 +11,7 @@
  @module
  */
 
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
@@ -21,6 +22,7 @@ import type {
 } from '../run-commit/port.ts';
 import type { GuestCommandOutcome, } from '../run-commit/connection-lost.ts';
 import {
+  MACHINE_STILL_STANDS,
   RUN_COMMIT_MACHINE_GONE_EXIT_STATUS,
   type RunCommitMachineGoneReason,
 } from '../run-commit/machine-gone.ts';
@@ -34,7 +36,11 @@ import {
   kindOfAwsRunCommitFailure,
 } from './run-commit-failure.ts';
 import { pullFileFromAwsMachine, } from './run-commit-pull.ts';
-import { streamAwsCommand, } from './run-commit-stream.ts';
+import {
+  awsMachineGoneReasonAfterPull,
+  streamAwsCommand,
+} from './run-commit-stream.ts';
+import { maskAwsText, } from './masking.ts';
 import { startAwsDevToolsImageBake, } from './start-stored-image-bake.ts';
 
 /**
@@ -71,7 +77,9 @@ export function createAwsRunCommitPort(): RunCommitPort {
        */
       const machine = await awsCreate({
         ...((request.awsMarket === undefined) ? {} : { awsMarket: request.awsMarket, }),
+        ...((request.diskGiB === undefined) ? {} : { diskGiB: request.diskGiB, }),
         ...((request.location === undefined) ? {} : { location: request.location, }),
+        ...((request.lostPlace === undefined) ? {} : { lostPlace: request.lostPlace, }),
         ...((request.memoryGiB === undefined) ? {} : { memoryGiB: request.memoryGiB, }),
         name: request.name,
         ...((request.needs === undefined) ? {} : { needs: request.needs, }),
@@ -133,6 +141,19 @@ export function createAwsRunCommitPort(): RunCommitPort {
         guestPath,
         name,
       },);
+    },
+    async machineGoneAfterPull(name,): Promise<RunCommitMachineGoneReason | typeof MACHINE_STILL_STANDS> {
+      try {
+        return await awsMachineGoneReasonAfterPull(name,);
+      }
+      catch (error: unknown) {
+        tagged({
+          tag: 'awsRunCommitMachineGoneAfterPull',
+          l,
+        },)
+          .debug(`could not ask Amazon whether ${name} still runs after a file pull failed: ${maskAwsText(caughtValueText(error,),)}`,);
+        return MACHINE_STILL_STANDS;
+      }
     },
     removeTemplate(): Promise<void> {
       // The machine starts fresh each run: AWS keeps no template between runs.

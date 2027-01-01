@@ -383,10 +383,15 @@ export function diskOfRecord({
    Time the disk was last detached, when its record carried a readable timestamp.
    */
   const { ms: lastDetachedAtMs, } = timestampMsOf(value.lastDetachTimestamp,);
+  /**
+   Disk size the record states, or no number sentinel.
+   */
+  const sizeGb = numberOf(value.sizeGb,);
   return {
     ...((createdAtMs === undefined) ? {} : { createdAtMs, }),
     labels: labelsOf(value.labels,),
     ...((lastDetachedAtMs === undefined) ? {} : { lastDetachedAtMs, }),
+    ...((sizeGb === NO_NUMBER) ? {} : { sizeGb, }),
     name,
     region: regionOfZone(zoneName,),
     status: ((typeof status) === 'string') ? status : '',

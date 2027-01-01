@@ -107,7 +107,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_progr
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::WORK_DIRECTORY;
 
 /// The package repair keeps copies directly under the common Git directory.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_cargo_lock_names::DISPLACED_DIRECTORY;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_names::DISPLACED_DIRECTORY;
 
 /// The folder of the common Git directory that holds each linked worktree's own administrative directory.
 pub(super) const LINKED_WORKTREES_FOLDER: &str = "worktrees";

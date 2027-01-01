@@ -31,6 +31,80 @@ use monochromatic_empty_home as _;
 mod command_line_answer;
 
 /// What:
+///     Runs the Git reads `mvm scan-a-branch` makes,
+///     with today's limits and Git's own words when it fails.
+/// Why:
+///     The scan reads what a branch adds and what its tree holds without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as gitReads from './branch-scan-what-a-branch-adds.ts';
+/// ```
+#[cfg(unix)]
+mod scan_a_branch_git_reads;
+
+/// What:
+///     Reads the words `mvm scan-a-branch` was given and prints its usage.
+/// Why:
+///     The command reads its own words with today's strict parser and refusal status two.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseBranchScanArguments, USAGE } from './branch-scan-main.ts';
+/// ```
+#[cfg(unix)]
+mod scan_a_branch_arguments;
+
+/// What:
+///     Runs one program with a deadline and keeps its trimmed standard output.
+/// Why:
+///     Every Git read of the scan starts `git` by name with today's limit and error words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawn } from './spawn.ts';
+/// ```
+#[cfg(unix)]
+mod running_git_with_a_deadline;
+
+/// What:
+///     Answers `mvm scan-a-branch` when a listing file is handed,
+///     or asks for a hand-over when a provider must list the machines.
+/// Why:
+///     The command answers without Node whenever a listing file gives every live name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runBranchScan } from './branch-scan-main.ts';
+/// ```
+#[cfg(unix)]
+mod scan_a_branch_answer;
+
+/// What:
+///     Reads the spot-machine log files today's TypeScript program writes.
+/// Why:
+///     `spot-providers` and later commands answer from the same records without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as spotMachineLog from './backend/run-report/spot-machine-log.ts';
+/// ```
+#[cfg(unix)]
+mod spot_machine_log;
+
+/// What:
+///     Answers `mvm spot-providers` from the spot-machine log without starting Node.
+/// Why:
+///     The command prints today's lines and exits with today's status from the shared reader.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printSpotProviders } from './spot-providers-command.ts';
+/// ```
+#[cfg(unix)]
+mod spot_providers_answer;
+
+/// What:
 ///     Builds today's sentence for a missing,
 ///     retired or unknown backend word.
 /// Why:
@@ -250,6 +324,22 @@ fn main() {
             // ```
             let _ = error.print();
             std::process::exit(1);
+        }
+        command_line_answer::Answer::Answered {
+            stdout,
+            stderr,
+            status,
+        } => {
+            // What: write the command's lines on the stream each goes to and end with its status.
+            // Why:  spot-providers and scan-a-branch print today's streams and exit statuses themselves.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // process.stdout.write(stdout); process.stderr.write(stderr); process.exit(status);
+            // ```
+            print!("{stdout}");
+            eprint!("{stderr}");
+            std::process::exit(status);
         }
         command_line_answer::Answer::Backend {
             sentence,

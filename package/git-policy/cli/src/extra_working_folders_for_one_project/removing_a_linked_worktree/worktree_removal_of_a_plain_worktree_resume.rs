@@ -193,7 +193,7 @@ pub(crate) fn resume_a_recorded_plain_removal(
 /// The operand of a printed command,
 /// quoted and guarded against a leading dash.
 pub(super) fn quoted_operand(target: &Path) -> String {
-    return monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes());
+    return monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::operand_after_the_end_of_options(target.as_os_str().as_encoded_bytes());
 }
 
 /// What:
@@ -218,6 +218,7 @@ fn finish_a_plain_registration(
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             forget_plain_record(common_dir, target);
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(target);
             return RemoveOutcome::RemovedFileByFile;
         }
         Err(error) => {
@@ -231,6 +232,7 @@ fn finish_a_plain_registration(
         Ok(found) => found,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             forget_plain_record(common_dir, target);
+            crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(target);
             return RemoveOutcome::RemovedFileByFile;
         }
         Err(error) => {
@@ -287,6 +289,7 @@ fn finish_a_plain_registration(
     }
     let _kept = std::fs::remove_dir(worktrees_path.as_path());
     forget_plain_record(common_dir, target);
+    crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_forgets_the_folder::forget_the_removed_folder(target);
     debug(
         TAG,
         format!(

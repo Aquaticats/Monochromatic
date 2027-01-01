@@ -10,9 +10,10 @@ import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { claimedPhaseScriptsOf, } from './claim-phase-scripts.ts';
 import { RUN_COMMIT_COMMAND_NOT_STARTED_EXIT_STATUS, } from './command-not-started.ts';
-import type { GuestCommandOutcome, } from './connection-lost.ts';
+import { runCommitCommandWasLost, } from './command-was-lost.ts';
 import type { RunCommitMachineGoneReason, } from './machine-gone.ts';
 import type { RunCommitPort, } from './port.ts';
+import { streamGuest, } from './stream-guest-phase.ts';
 
 //region Shapes
 
@@ -47,64 +48,6 @@ type PhaseLogger = {
 //endregion Shapes
 
 //region Phases
-
-/**
- Streams one guest script and tells a command's own exit from a lost connection.
-
- @param port - chosen provider port
-
- @param machineName - ephemeral machine name without mvm's prefix
-
- @param guestScript - shell script to run in the guest
-
- @param signal - abort signal that stops the stream
-
- @returns the streamed outcome
- */
-async function streamGuest({
-  guestScript,
-  machineName,
-  phase,
-  port,
-  signal,
-  startClaimPath,
-}: {
-  readonly guestScript: string;
-  readonly machineName: string;
-  readonly phase: 'setup' | 'command';
-  readonly port: RunCommitPort;
-  readonly signal: AbortSignal;
-  readonly startClaimPath?: string;
-},): Promise<GuestCommandOutcome> {
-  /**
-   Words this port uses to run one guest script.
-   */
-  const words = port.guestScriptWordsOf?.(guestScript,)
-    ?? [
-      'sh',
-      '-c',
-      guestScript,
-    ];
-  if (port.streamCommandOutcome !== undefined) {
-    return await port.streamCommandOutcome({
-      name: machineName,
-      phase,
-      signal,
-      ...((startClaimPath === undefined) ? {} : { startClaimPath, }),
-      words,
-    },);
-  }
-  return {
-    code: await port.streamCommand({
-      name: machineName,
-      phase,
-      signal,
-      ...((startClaimPath === undefined) ? {} : { startClaimPath, }),
-      words,
-    },),
-    kind: 'exited',
-  };
-}
 
 /**
  Runs the setup phase, saves or stages the worktree template when setup
@@ -430,20 +373,31 @@ export async function runChosenPortCommand({
 },): Promise<{
   readonly code: number;
   readonly goneReason?: RunCommitMachineGoneReason;
+  readonly lost: boolean;
 }> {
   if (port.templateBeforeCommand !== true) {
+    /**
+     Streamed outcome, including any lost-connection kind the port reports.
+     */
+    const streamed = await streamGuest({
+      guestScript: script,
+      machineName,
+      phase: 'single',
+      port,
+      signal,
+    },);
+    /**
+     Command's exit status, or 1 when the transport named none.
+     */
+    const code = streamed.code ?? 1;
     return {
-      code: await port.streamCommand({
-        name: machineName,
-        phase: 'single',
-        signal,
-        words: port.guestScriptWordsOf?.(script,)
-          ?? [
-            'sh',
-            '-c',
-            script,
-          ],
-      },),
+      code,
+      lost: (port.streamCommandOutcome === undefined)
+        ? runCommitCommandWasLost(code,)
+        : streamed.kind === 'connection-lost',
+      ...(((streamed.kind === 'connection-lost') && (streamed.goneReason !== undefined))
+        ? { goneReason: streamed.goneReason, }
+        : {}),
     };
   }
   /**
@@ -475,6 +429,7 @@ export async function runChosenPortCommand({
   },);
   return {
     code: result.code,
+    lost: result.lost,
     ...((result.goneReason === undefined) ? {} : { goneReason: result.goneReason, }),
   };
 }

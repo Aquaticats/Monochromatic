@@ -66,6 +66,13 @@ use crate::{
     SearchSegment,
 };
 
+/// Keeps the mark of the playing song on its result while Search stays open.
+#[path = "ui_search_mark_of_the_playing_song.rs"]
+mod mark_of_the_playing_song;
+/// Hands on the one call the screen makes after a song change,
+/// a pause or a library read again.
+pub(crate) use mark_of_the_playing_song::project_playback;
+
 /// What:
 ///      `pub struct SearchUi`.
 ///  What the window thread remembers about the Search page between answers.

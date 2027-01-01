@@ -340,3 +340,107 @@ fn a_panic_is_one_items_answer_and_its_siblings_still_answer() {
         AnAnswer::Stopped(said) => panic!("the sibling that answered was read as stopped: {said}"),
     }
 }
+
+/// One item that waits for the only place of a bound,
+/// and answers `value` once it has had it.
+async fn answers_with_the_place((places, value): (Arc<tokio::sync::Semaphore>, usize)) -> usize {
+    let place: tokio::sync::OwnedSemaphorePermit =
+        places.acquire_owned().await.expect("the bound stays open");
+    drop(place);
+    return value;
+}
+
+/// What:
+///  A step that needs the place an item of the wave is given next ends at once,
+///  because the item uses that place and gives it back meanwhile.
+/// Why:
+///   A bound gives a free place to the one who waits longest,
+/// polled or not.
+/// Awaited alone,
+/// the step here waits for ever:
+/// the item was given the place and nobody lets it go on.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(await wave.whileAwaiting(takeThePlaceWithin(PATIENCE))).toBe(true);
+/// ```
+#[test]
+fn a_step_gets_the_place_an_item_of_the_wave_was_given() {
+    let places: Arc<tokio::sync::Semaphore> = Arc::new(tokio::sync::Semaphore::new(1));
+    let held: tokio::sync::OwnedSemaphorePermit = Arc::clone(&places)
+        .try_acquire_owned()
+        .expect("the only place is free at first");
+    let futures: Vec<Pin<Box<dyn Future<Output = usize> + Send + '_>>> = Vec::from([
+        Box::pin(answers_with_the_place((Arc::clone(&places), 1)))
+            as Pin<Box<dyn Future<Output = usize> + Send + '_>>,
+        Box::pin(std::future::ready(2_usize)) as Pin<Box<dyn Future<Output = usize> + Send + '_>>,
+    ]);
+    let (first, got_the_place, second) = runtime().block_on(async move {
+        let mut wave: AnswersAsTheyCome<'_, usize> = AnswersAsTheyCome::starting(futures);
+        let first: Option<(usize, AnAnswer<usize>)> = wave.the_next_answer().await;
+        // The place comes free, and the item that waits for it is given it, while this task is not polling that item.
+        drop(held);
+        let got_the_place: bool = wave
+            .while_awaiting(tokio::time::timeout(PATIENCE, places.acquire_owned()))
+            .await
+            .is_ok();
+        let second: Option<(usize, AnAnswer<usize>)> = wave.the_next_answer().await;
+        return (first, got_the_place, second);
+    });
+    assert_eq!(
+        first,
+        Some((1, AnAnswer::Answered(2))),
+        "the item that needs no place answers first"
+    );
+    assert!(
+        got_the_place,
+        "the step had its place while the item of the wave went on"
+    );
+    assert_eq!(
+        second,
+        Some((0, AnAnswer::Answered(1))),
+        "what the item answered meanwhile is kept for the next question"
+    );
+}
+
+/// What:
+///  Every answer that came during a step is given afterwards,
+///  once and in the order it came,
+///  the words of an item that stopped among them.
+/// Why:
+///   A record is settled by its answer,
+/// so an answer lost here leaves a finished record claimed,
+/// and one given twice settles it twice.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await wave.whileAwaiting(sleep(200)); expect([await wave.next(), await wave.next(), await wave.next()]).toEqual([quick, slow, undefined]);
+/// ```
+#[test]
+fn answers_that_came_during_a_step_are_given_once_and_in_their_order() {
+    let futures: Vec<Pin<Box<dyn Future<Output = usize> + Send + '_>>> = Vec::from([
+        Box::pin(answers_after((Duration::from_millis(60), 1)))
+            as Pin<Box<dyn Future<Output = usize> + Send + '_>>,
+        Box::pin(answers_after((Duration::from_millis(1), 2)))
+            as Pin<Box<dyn Future<Output = usize> + Send + '_>>,
+    ]);
+    let given: Vec<Option<(usize, AnAnswer<usize>)>> = runtime().block_on(async move {
+        let mut wave: AnswersAsTheyCome<'_, usize> = AnswersAsTheyCome::starting(futures);
+        wave.while_awaiting(tokio::time::sleep(Duration::from_millis(400)))
+            .await;
+        let mut given: Vec<Option<(usize, AnAnswer<usize>)>> = Vec::new();
+        for _question in 0..=2 {
+            given.push(wave.the_next_answer().await);
+        }
+        return given;
+    });
+    assert_eq!(
+        given,
+        vec![
+            Some((1, AnAnswer::Answered(2))),
+            Some((0, AnAnswer::Answered(1))),
+            None
+        ],
+        "each answer once, the earlier one first"
+    );
+}

@@ -1,0 +1,80 @@
+// Shows a Flickable whose content-y has an animate block and no written content-y binding, cut from the rail
+// Flickable in the player's folders.slint with invented words.
+export component AnimatedRailFlickable inherits Window {
+    in-out property <duration> rail-glide: 1000ms;
+    @testable out property <length> offset: rail.content-y;
+    @testable in-out property <int> jumps: 0;
+    width: 200px;
+    height: 120px;
+    background: #FFFFFF;
+
+    rail := Flickable {
+        x: 0px;
+        y: 0px;
+        width: 48px;
+        height: root.height;
+        interactive: false;
+        content-width: self.width;
+        content-height: rail-column.preferred-height;
+        animate content-y {
+            duration: root.rail-glide;
+            easing: ease-out;
+        }
+        rail-column := VerticalLayout {
+            first := Rectangle {
+                height: 48px;
+                background: #335599;
+                accessible-role: text;
+                accessible-label: "Harbour";
+            }
+            Rectangle {
+                height: 48px;
+                background: #7799BB;
+                accessible-role: text;
+                accessible-label: "Later letter";
+            }
+            Rectangle {
+                height: 48px;
+                background: #7799BB;
+                accessible-role: text;
+                accessible-label: "Later letter";
+            }
+            Rectangle {
+                height: 48px;
+                background: #7799BB;
+                accessible-role: text;
+                accessible-label: "Later letter";
+            }
+            Rectangle {
+                height: 48px;
+                background: #7799BB;
+                accessible-role: text;
+                accessible-label: "Later letter";
+            }
+            Rectangle {
+                height: 48px;
+                background: #7799BB;
+                accessible-role: text;
+                accessible-label: "Later letter";
+            }
+        }
+    }
+    jump := TouchArea {
+        x: 48px;
+        y: 0px;
+        width: 152px;
+        height: 120px;
+        accessible-role: button;
+        accessible-label: "Jump the rail";
+        clicked => {
+            root.jumps += 1;
+            rail.content-y = -24px;
+        }
+    }
+    status := Text {
+        x: 56px;
+        y: 12px;
+        text: root.jumps == 0 ? "Rail at top" : "Rail moved";
+        font-size: 14px;
+    }
+}

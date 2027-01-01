@@ -109,20 +109,6 @@ pub(crate) fn answered(
     window.set_reduced_motion(less);
 }
 
-/// What:
-/// Clones a reference to this thread's Slint context so it can outlive the callback that reached it.
-/// Why:
-/// `with_existing_context` hands its callback a borrowed context only,
-/// and returning the clone lets `keep_small_animations` initialize the tracker outside any closure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const existingContextClone = (context: SlintContext): SlintContext => context.clone();
-/// ```
-fn existing_context_clone(context: &SlintContext) -> SlintContext {
-    return context.clone();
-}
-
 /// Keeps Slint from dropping animations,
 /// for as long as the returned tracker lives.
 ///
@@ -139,9 +125,9 @@ pub(crate) fn keep_small_animations() -> ChangeTracker {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const context = withExistingContext(existingContextClone);
+    // const context = withExistingContext((context) => context.clone());
     // ```
-    let context = match with_existing_context(existing_context_clone) {
+    let context = match with_existing_context(SlintContext::clone) {
         Ok(context) => context,
         Err(error) => {
             tracing::debug!(%error, "Slint has no platform here, so it drops no animation");

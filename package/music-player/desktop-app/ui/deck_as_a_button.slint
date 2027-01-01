@@ -2,6 +2,10 @@
 // inside this component (`@children`) and keeps one size through the whole motion, so its texts and controls are laid
 // out once and only travel.
 //
+// The closed button stands in the lower end corner of the deck's place and is placed by a layout, whose end inset adds
+// the clearance of an upright fold there and whose foot inset lifts it above a lying fold's band (E2, E3). The face it
+// shares with the travelling circle places its own quarters by layout and grows them with their text (D162, D214).
+//
 // The motion is Material's radial transformation, measured frame by frame from the owner's video (60 frames a second;
 // its second half replays the first at a third of the speed with the shapes outlined, which gives each curve):
 //
@@ -30,6 +34,7 @@ import { Theme } from "theme.slint";
 import { StateLayer } from "state_layer.slint";
 import { Focus, FocusRing, KeyBadge, Keys, PlayerStop } from "focus.slint";
 import { DeckStatus, RoundButtonFace, RoundButtonMeasure } from "round_button_face.slint";
+import { Fold } from "fold.slint";
 import { Tip } from "tip.slint";
 
 export component DeckAsAButton inherits Rectangle {
@@ -41,8 +46,6 @@ export component DeckAsAButton inherits Rectangle {
     out property <length> button-size: max(56px, letter-measure.box * 2.8);
     // How far the button floats from the edges of the area the deck takes.
     out property <length> edge: 16px;
-    // What the button takes at the foot of its list: its own height and its distance from the edge.
-    out property <length> button-room: root.button-size + root.edge;
     // How wide the deck's own place is, from the window's left edge: the whole window, or the left column of the wide
     // form. The button stands in that place's lower right corner and the deck opens into it, as wide and as high as the
     // deck of a tall window there (D162, the owner: the FAB and the deck "should always be at their usual positions").
@@ -50,6 +53,24 @@ export component DeckAsAButton inherits Rectangle {
     // What stays uncovered at the window's top, as above the deck of a tall window: the top row or the headers. A deck
     // taller than the rest scrolls inside the card, and a press up there is beside it.
     in property <length> kept-above;
+    // Distance the button keeps from the deck place's end edge for an upright fold: zero without a fold, and Android's
+    // pane clearance (half of max(7.5 mm, fold width)) when the place ends at a fold (E2).
+    private property <length> end-clearance: root.deck-width < root.width ? Fold.crease-half(root.width, root.height) : 0px;
+    // Top and bottom of a lying fold's widened band in the window, zero when no lying separating fold crosses it (E3).
+    private property <length> lying-band-top: Fold.band-top(root.width, root.height);
+    private property <length> lying-band-bottom: Fold.band-bottom(root.width, root.height);
+    // Top and bottom of the button's box at the window's foot before any fold moves it.
+    private property <length> resting-top: root.height - root.edge - root.button-size;
+    private property <length> resting-bottom: root.height - root.edge;
+    // True when the resting button would sit on a lying fold's band.
+    private property <bool> on-lying-fold: root.lying-band-bottom > 0px && root.resting-top < root.lying-band-bottom
+        && root.resting-bottom > root.lying-band-top;
+    // Distance from the window's foot to the button's foot: the edge, or enough room to rest the whole button above a
+    // lying fold band, since the window's foot leaves no room below the band.
+    private property <length> foot-inset: root.on-lying-fold ? max(root.edge, root.height - root.lying-band-top) : root.edge;
+    // What the button takes at the foot of its list: its own height and its distance from the foot, including any fold
+    // clearance that lifts it.
+    out property <length> button-room: root.button-size + root.foot-inset;
 
     // The album and the track as the deck names them.
     in property <string> album;
@@ -98,8 +119,10 @@ export component DeckAsAButton inherits Rectangle {
     private property <length> card-w: max(0px, root.deck-width);
     private property <length> card-room: max(0px, root.height - root.kept-above);
     private property <length> card-h: min(holder.preferred-height, root.card-room);
-    private property <length> from-x: root.deck-width - root.edge - root.button-size / 2;
-    private property <length> from-y: root.height - root.edge - root.button-size / 2;
+    // The middle of the button in its place at the window's foot, clear of an upright fold at the place's end.
+    private property <length> from-x: root.deck-width - root.edge - root.end-clearance - root.button-size / 2;
+    // The middle of the button at its foot, above a lying fold that would otherwise cross it.
+    private property <length> from-y: root.height - root.foot-inset - root.button-size / 2;
     private property <length> to-x: root.card-w / 2;
     // The middle of the deck in its place at the window's foot.
     private property <length> to-y: root.height - root.card-h / 2;
@@ -144,9 +167,13 @@ export component DeckAsAButton inherits Rectangle {
     private property <length> shade-bottom: min(root.card-y + root.card-h, root.circle-y + root.circle-radius);
 
     Rectangle {
+        // The shade follows the part of the circle's box that lies on the card.
         x: root.shade-left;
+        // Top edge of the same part.
         y: root.shade-top;
+        // Width of the same part, never negative.
         width: max(0px, root.shade-right - root.shade-left);
+        // Height of the same part, never negative.
         height: max(0px, root.shade-bottom - root.shade-top);
         // As round as the corners have to be to stay inside the circle, so the shadow's own fill never shows past the
         // shape above it: the arc through the box's corner that the circle still holds.
@@ -163,17 +190,25 @@ export component DeckAsAButton inherits Rectangle {
     }
 
     Rectangle {
+        // The circle's box travels with the animated centre and radius.
         x: root.circle-x - root.circle-radius;
+        // Top edge of the circle's box.
         y: root.circle-y - root.circle-radius;
+        // The circle's box side, its diameter.
         width: root.circle-radius * 2;
+        // A circle's height equals its width.
         height: self.width;
         border-radius: root.circle-radius;
         clip: true;
 
         Rectangle {
+            // The card travels with the circle, relative to the circle's box.
             x: root.card-x - parent.x;
+            // Top of the card in the circle's box.
             y: root.card-y - parent.y;
+            // The card's width is the deck place's width.
             width: root.card-w;
+            // The card's height is the deck's measured height, capped by the room below the kept-above area.
             height: root.card-h;
             clip: true;
             background: Theme.deck;
@@ -190,17 +225,25 @@ export component DeckAsAButton inherits Rectangle {
             // A card lower than the deck (large text) scrolls it, so every control is reached; a control the keyboard
             // goes to scrolls into view by itself.
             flick := Flickable {
+                // The scroller fills the card so the deck scrolls inside it when the card is lower than the deck.
                 x: 0px;
+                // Top of the card.
                 y: 0px;
+                // The card's width.
                 width: root.card-w;
+                // The card's height.
                 height: root.card-h;
                 interactive: !root.card-fits;
                 content-width: root.card-w;
                 content-height: max(root.card-h, holder.preferred-height);
                 holder := VerticalLayout {
+                    // The deck starts at the scrolling content's origin so content-y alone scrolls it.
                     x: 0px;
+                    // Top of the scrolling content.
                     y: 0px;
+                    // The deck uses the card's width.
                     width: root.card-w;
+                    // Its height is its natural height or the card's height, whichever is taller, so a short card scrolls.
                     height: max(root.card-h, holder.preferred-height);
                     // Gone while the deck is closed: nothing in it can be pressed, reached by Tab or heard, and
                     // nothing in it draws a frame.
@@ -212,16 +255,24 @@ export component DeckAsAButton inherits Rectangle {
             // The thin edge, on the sides that border something else: the list above, and in the wide form the column at
             // the right.
             Rectangle {
+                // The 1 px top edge lies over the card's top border, against the list above.
                 x: 0px;
+                // Top of the card.
                 y: 0px;
+                // It spans the card's width.
                 width: root.card-w;
+                // It is one pixel tall.
                 height: 1px;
                 background: Theme.outline-variant;
             }
             if root.card-w < root.width : Rectangle {
+                // The 1 px right edge lies over the card's end border, against the column at the right.
                 x: root.card-w - 1px;
+                // It starts at the card's top edge.
                 y: 0px;
+                // It is one pixel wide.
                 width: 1px;
+                // It runs down the card's height.
                 height: root.card-h;
                 background: Theme.outline-variant;
             }
@@ -231,9 +282,13 @@ export component DeckAsAButton inherits Rectangle {
                 background: Theme.secondary-container;
 
                 RoundButtonFace {
+                    // The face sits on the travelling circle's middle, relative to the card it is drawn in.
                     x: root.circle-x - root.card-x - self.width / 2;
+                    // Top of the face at the circle's middle inside the card.
                     y: root.circle-y - root.card-y - self.height / 2;
+                    // The disc's box side is the button's diameter, which its letter box sets.
                     width: root.button-size;
+                    // A circle's height equals its width.
                     height: root.button-size;
                     album: root.album;
                     track: root.track;
@@ -249,49 +304,71 @@ export component DeckAsAButton inherits Rectangle {
         }
     }
 
-    // The one target of the closed button, the disc's whole box.
-    Rectangle {
-        visible: !root.open;
-        x: root.from-x - root.button-size / 2;
-        y: root.from-y - root.button-size / 2;
-        width: root.button-size;
-        height: root.button-size;
-        area := TouchArea {
-            // Not while the card still travels back: a press where the button will stand is the list's.
-            enabled: !root.open && root.travel == 0;
-            mouse-cursor: pointer;
-            clicked => {
-                Focus.ring-visible = false;
-                root.open-requested();
-            }
-            Tooltip {
-                Tip {
-                    text: "\{"Show the playback controls (" + Keys.texts.play + " plays or pauses)"}";
+    // The closed button stands in the lower end corner of the deck's place: a layout spans the place and aligns the
+    // disc's box to its end, inset by the edge and by any fold clearance there (E2, E3).
+    HorizontalLayout {
+        // The layout starts at the deck place's origin, so its span never feeds back into the component's size.
+        x: 0px;
+        // The same origin down the window.
+        y: 0px;
+        // The layout spans the deck's place from its start edge to its end edge.
+        width: root.deck-width;
+        // It covers the window's whole height so the button rests at its foot.
+        height: root.height;
+        alignment: end;
+        cross-axis-alignment: end;
+        // The button keeps the edge and an upright fold's clearance from the place's end edge.
+        padding-right: root.edge + root.end-clearance;
+        // Its foot rests the edge above the window's foot, or above a lying fold's band when that would cross it.
+        padding-bottom: root.foot-inset;
+
+        // The one target of the closed button, the disc's whole box.
+        Rectangle {
+            visible: !root.open;
+            // The target is at least the disc's side, which follows its letter box and is larger than the 48 px target.
+            min-width: root.button-size;
+            min-height: root.button-size;
+            preferred-width: root.button-size;
+            preferred-height: root.button-size;
+            area := TouchArea {
+                // Not while the card still travels back: a press where the button will stand is the list's.
+                enabled: !root.open && root.travel == 0;
+                mouse-cursor: pointer;
+                clicked => {
+                    Focus.ring-visible = false;
+                    root.open-requested();
+                }
+                Tooltip {
+                    Tip {
+                        text: "\{"Show the playback controls (" + Keys.texts.play + " plays or pauses)"}";
+                    }
                 }
             }
-        }
-        button-stop := PlayerStop {
-            label: "deck-button";
-            spoken-name: "Playback controls. " + root.spoken;
-            accessible-description: "Opens the playback controls";
-            activated => {
-                root.open-requested();
+            button-stop := PlayerStop {
+                label: "deck-button";
+                spoken-name: "Playback controls. " + root.spoken;
+                accessible-description: "Opens the playback controls";
+                activated => {
+                    root.open-requested();
+                }
             }
-        }
-        StateLayer {
-            hovered: area.has-hover;
-            pressed: area.pressed;
-            tint: Theme.on-secondary-container;
-            radius: root.button-size / 2;
-        }
-        FocusRing {
-            round: true;
-            active: button-stop.ring;
-        }
-        KeyBadge {
-            x: parent.width - self.width;
-            y: parent.height - self.height;
-            text: Keys.badges.mode-cycle;
+            StateLayer {
+                hovered: area.has-hover;
+                pressed: area.pressed;
+                tint: Theme.on-secondary-container;
+                radius: root.button-size / 2;
+            }
+            FocusRing {
+                round: true;
+                active: button-stop.ring;
+            }
+            KeyBadge {
+                // The key badge lies over the button's lower end corner.
+                x: parent.width - self.width;
+                // The same corner of the button's box.
+                y: parent.height - self.height;
+                text: Keys.badges.mode-cycle;
+            }
         }
     }
 

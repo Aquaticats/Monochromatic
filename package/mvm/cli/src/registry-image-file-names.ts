@@ -32,7 +32,7 @@ import {
  @example
  ```ts
  imageFileNamesOf(IMAGES['ubuntu']);
- // => ['noble-server-cloudimg-amd64.img', 'template-ubuntu.qcow2']
+ // => ['resolute-server-cloudimg-amd64.img', 'template-ubuntu.qcow2']
  ```
  */
 function imageFileNamesOf(spec: ImageSpec,): readonly string[] {

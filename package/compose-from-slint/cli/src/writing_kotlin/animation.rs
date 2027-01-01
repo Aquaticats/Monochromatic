@@ -246,6 +246,15 @@ impl Writer {
             Some(binding) => location_of_binding(binding, &element.borrow()),
             None => location_of_element(&element.borrow()),
         };
+        // An animation block without a written expression leaves an Invalid placeholder meaning "animate the property's
+        // own default or live value", not a missing expression.
+        let animation_only = base_binding.is_some_and(|binding| {
+            return binding.animation.is_some()
+                && matches!(
+                    binding.value_expression(),
+                    i_slint_compiler::expression_tree::Expression::Invalid
+                );
+        });
         // Build the Kotlin expression, wrapping it with state overrides when any state changes this property.
         let state_names = self.state_property_names(element);
         let value_expression = if state_names
@@ -253,6 +262,8 @@ impl Writer {
             .any(|state_name| return state_name == name)
         {
             self.state_overridden_expression(element, name, base_binding, ctx)
+        } else if animation_only {
+            self.default_property_expression(element, name)
         } else {
             match base_binding {
                 Some(binding) => self.ex(&binding.expression, ctx),
@@ -305,9 +316,19 @@ impl Writer {
                 "property `{name}` cannot have both a transition and an animation"
             ));
         }
+        // A Flickable's live offsets and sizes are not plain Prop fields, so their animation form differs.
+        let live_flickable = is_live_flickable_property(element, name);
+        // A ListView's live offsets are list projections, which this piece does not animate.
+        let live_list_view = is_live_list_view_property(element, name);
         // Emit an animated binding when either animation source exists.
         if let Some(selected_transitions) = transitions.filter(|entries| return !entries.is_empty())
         {
+            if live_flickable || live_list_view {
+                self.refuse(format!(
+                    "animating `{name}` of a Flickable or list by a state transition can't be written as Compose yet"
+                ));
+                return;
+            }
             if !animatable {
                 self.refuse(format!(
                     "animating `{name}` of type `{property_type}` can't be written as Compose yet"
@@ -322,6 +343,29 @@ impl Writer {
             return;
         }
         if let Some(animation) = static_animation {
+            if live_list_view {
+                self.refuse(format!(
+                    "animating `{name}` of a `ListView` can't be written as Compose yet"
+                ));
+                return;
+            }
+            if live_flickable {
+                if !animation_only {
+                    self.refuse(format!(
+                        "animating a written `{name}` binding on `Flickable` can't be written as Compose yet"
+                    ));
+                    return;
+                }
+                if !animatable {
+                    self.refuse(format!(
+                        "animating `{name}` of type `{property_type}` can't be written as Compose yet"
+                    ));
+                }
+                let spec = self.animation_spec_expression(&animation, ctx);
+                writeln!(out, "{indent}{target}.animate {{ {spec} }}")
+                    .expect("writing into a String cannot fail");
+                return;
+            }
             if !animatable {
                 self.refuse(format!(
                     "animating `{name}` of type `{property_type}` can't be written as Compose yet"
@@ -629,6 +673,73 @@ impl Writer {
             None => return fallback.to_string(),
         }
     }
+}
+
+// What: `fn is_live_flickable_property(element, name)` says whether a property is one of a Flickable's live projections.
+// Why: those fields are `FlickableLiveProperty`, not `Prop`, so an animation-only placeholder configures their writes.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isLiveFlickableProperty(element: ElementRc, name: string): boolean { ... }
+// ```
+fn is_live_flickable_property(
+    element: &ElementRc,
+    name: &str,
+) -> bool {
+    // Only the content and viewport aliases are live projections.
+    if !matches!(
+        name,
+        "content-x"
+            | "content-y"
+            | "content-width"
+            | "content-height"
+            | "viewport-x"
+            | "viewport-y"
+            | "viewport-width"
+            | "viewport-height"
+    ) {
+        return false;
+    }
+    // The Flickable builtin and the std-widget ScrollView over it own the live fields.
+    return match &element.borrow().base_type {
+        i_slint_compiler::element_type::ElementType::Builtin(builtin) => {
+            builtin.name == "Flickable"
+        }
+        i_slint_compiler::element_type::ElementType::Component(component) => {
+            component.id == "ScrollView"
+        }
+        _ => false,
+    };
+}
+
+// What: `fn is_live_list_view_property(element, name)` says whether a property is one of a ListView's live projections.
+// Why: those fields are list projections without an animation method, so animating them is refused by name.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isLiveListViewProperty(element: ElementRc, name: string): boolean { ... }
+// ```
+fn is_live_list_view_property(
+    element: &ElementRc,
+    name: &str,
+) -> bool {
+    // Only the list's content and viewport projections animate in Slint.
+    if !matches!(
+        name,
+        "content-x"
+            | "content-y"
+            | "content-width"
+            | "content-height"
+            | "viewport-x"
+            | "viewport-y"
+            | "viewport-width"
+            | "viewport-height"
+    ) {
+        return false;
+    }
+    // The element is a ListView when one of its children carries ListViewInfo.
+    let borrowed = element.borrow();
+    return crate::checking_what_can_be_written::list_view_delegate(&borrowed).is_some();
 }
 
 // What: `pub(super) fn component_has_animation(component)` says whether any binding or state in the component animates.

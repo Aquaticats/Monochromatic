@@ -230,7 +230,7 @@ async function publishBuiltArchive({
 
  @example
  ```ts
- const git = await ensureCompiledProgram({ program: { base: 'ubuntu-24.04', name: 'git', release, sha256, url } });
+ const git = await ensureCompiledProgram({ program: { base: 'ubuntu-26.04', name: 'git', release, sha256, url } });
  ```
  */
 export async function ensureCompiledProgram({
