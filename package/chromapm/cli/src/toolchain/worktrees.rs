@@ -290,9 +290,20 @@ pub fn known_locks_with_evidence(
         })
         .unwrap_or_else(|_| return scope.lock_file.clone());
     seen.insert(own_physical);
+    let root_physical: PathBuf =
+        fs::canonicalize(&scope.root).unwrap_or_else(|_| return scope.root.clone());
+    let other_physical: Option<PathBuf> = scope
+        .other_scope_lock
+        .as_ref()
+        .and_then(|other| return fs::canonicalize(other).ok());
     for entry in &evidence.existing {
         let lock: PathBuf = entry.folder.join(LOCK_FILE_NAME);
-        if is_this_scopes_or_the_other_scopes(scope, &entry.folder, &lock) {
+        let folder_physical: PathBuf =
+            fs::canonicalize(&entry.folder).unwrap_or_else(|_| return entry.folder.clone());
+        if folder_physical == root_physical {
+            continue;
+        }
+        if scope.other_scope_lock.as_ref() == Some(&lock) {
             continue;
         }
         if lock.symlink_metadata().is_err() {
@@ -305,6 +316,12 @@ pub fn known_locks_with_evidence(
             continue;
         }
         let physical: PathBuf = fs::canonicalize(&lock).unwrap_or_else(|_| return lock.clone());
+        if other_physical
+            .as_ref()
+            .is_some_and(|other| return *other == physical)
+        {
+            continue;
+        }
         if seen.insert(physical) {
             discovered.push(lock);
         }

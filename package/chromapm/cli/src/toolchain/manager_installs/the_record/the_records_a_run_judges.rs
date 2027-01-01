@@ -83,7 +83,7 @@ pub fn held_records_and_evidence(
         return Err(ToolchainError::failure(warning));
     }
     let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
-    seen.insert(physical_path(&own));
+    seen.insert(own.clone());
     let mut held: Vec<HeldRecord> = vec![HeldRecord {
         file: own,
         root: ctx.scope.root.clone(),
@@ -97,12 +97,15 @@ pub fn held_records_and_evidence(
     //  so an unreadable record costs removals and never makes one; the locks, which a removal does rest on,
     //  refuse the run instead when they cannot be read.
     let evidence = evidence_of(ctx.scope, false).unwrap_or_default();
+    let own_root_physical: PathBuf = physical_path(&ctx.scope.root);
     for entry in &evidence.existing {
+        if entry.folder == ctx.scope.root || physical_path(&entry.folder) == own_root_physical {
+            continue;
+        }
         let Some(file) = record_file_under(ctx, &entry.folder) else {
             continue;
         };
-        let physical: PathBuf = physical_path(&file);
-        if !seen.insert(physical) {
+        if !seen.insert(file.clone()) {
             continue;
         }
         let (from_it, warning): (Record, Option<String>) = read_record(ctx.scope.kind, &file);

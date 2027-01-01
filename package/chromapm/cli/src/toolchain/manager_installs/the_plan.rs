@@ -42,6 +42,8 @@
 
 /// One entry a run judges by the locks and the manager.
 mod the_entries_it_judges;
+/// The held record whose root names an entry's scope.
+mod the_held_root_naming_scope;
 /// The host tuple this run compares a rustup channel with,
 /// and the line it prints when that answer could not be read.
 mod the_host_tuple_it_compares_with;
@@ -58,6 +60,11 @@ mod the_row_that_still_asks;
 /// the manager's own answer,
 /// and the list of the plan it fills.
 mod what_one_entry_no_lock_answered_becomes;
+/// Imports the held-root questions.
+use self::the_held_root_naming_scope::{
+    the_held_root_naming_scope,
+    the_held_roots,
+};
 /// What the plan is made of:
 /// why an entry is judged,
 /// the removal it plans,
@@ -215,27 +222,22 @@ pub fn plan_the_retirement_with_evidence(
     // ```ts
     // const roots = held.map((record) => physicalPath(record.root));
     // ```
-    let roots: Vec<PathBuf> = held
-        .iter()
-        .map(|one| return physical_path(&one.root))
-        .collect();
+    let (roots, root_texts): (Vec<PathBuf>, Vec<String>) = the_held_roots(held);
     let own_root: PathBuf = physical_path(&ctx.scope.root);
     let mut plan: Plan = Plan::default();
     let mut judged: Vec<Judged> = Vec::new();
-    for one in held {
-        let is_own_record: bool = physical_path(&one.root) == own_root;
+    for (index, one) in held.iter().enumerate() {
+        let is_own_record: bool = roots[index] == own_root;
         let mut installs: BTreeMap<String, Entry> = BTreeMap::new();
         let mut superseded: Vec<Entry> = Vec::new();
         for (id, entry) in &one.record.installs {
-            if !this_scope(&entry.scope, &one.root) {
+            let naming = the_held_root_naming_scope(&entry.scope, &roots, &root_texts);
+            if !naming.is_some_and(|found| return roots[found] == roots[index]) {
                 // What: an entry another scope wrote is judged from that scope's record when this run reads it,
                 //  and carried through untouched otherwise.
                 // Why: a record copied into a new worktree still names the checkout's installs,
                 //  and erasing them would erase the only memory of those installs.
-                if roots
-                    .iter()
-                    .any(|root| return this_scope(&entry.scope, root))
-                {
+                if naming.is_some() {
                     installs.insert(id.clone(), entry.clone());
                 } else {
                     judged.push(Judged {
@@ -348,11 +350,9 @@ pub fn plan_the_retirement_with_evidence(
             });
         }
         for entry in &one.record.superseded {
-            if !this_scope(&entry.scope, &one.root) {
-                if roots
-                    .iter()
-                    .any(|root| return this_scope(&entry.scope, root))
-                {
+            let naming = the_held_root_naming_scope(&entry.scope, &roots, &root_texts);
+            if !naming.is_some_and(|found| return roots[found] == roots[index]) {
+                if naming.is_some() {
                     superseded.push(entry.clone());
                 } else {
                     judged.push(Judged {
