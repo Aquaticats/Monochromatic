@@ -55,7 +55,12 @@ fn run_bash(
 ) -> Output {
     let (home, _rules) = common::home_with_rules(&[("r.jsonc", RULES)]);
     let printed: Output = common::run_cli(&["init", "bash", "--without-a-prompt"], "", &[], &[]);
-    assert_eq!(printed.status.code(), Some(0), "{}", common::stderr_text(&printed));
+    assert_eq!(
+        printed.status.code(),
+        Some(0),
+        "{}",
+        common::stderr_text(&printed)
+    );
     let hook = home.path().join("hook.bash");
     fs::write(&hook, &printed.stdout).expect("write the hook");
     let programs = home.path().join("bin");
@@ -68,7 +73,10 @@ fn run_bash(
     let path = format!(
         "{}:{}:/usr/bin:/bin",
         programs.display(),
-        binary.parent().expect("the folder of before-enter").display()
+        binary
+            .parent()
+            .expect("the folder of before-enter")
+            .display()
     );
     let mut command = Command::new("bash");
     command
@@ -105,7 +113,10 @@ fn a_held_command_does_not_start() {
         );
         // The same line without the hook shows that the rule is what stopped it.
         let free: Output = run_bash(&["-c", line], false);
-        assert!(common::stdout_text(&free).contains("started --held"), "{line}");
+        assert!(
+            common::stdout_text(&free).contains("started --held"),
+            "{line}"
+        );
     }
 }
 
@@ -126,9 +137,17 @@ fn a_held_command_names_the_better_line() {
 fn a_command_that_no_rule_matches_runs_as_without_the_hook() {
     for words in [
         vec!["-c", "echo \"$0 $* $-\"; exit 7", "name", "one", "two"],
-        vec!["-euo", "pipefail", "-c", "echo \"$-\"; shopt -o pipefail; false; echo not reached"],
+        vec![
+            "-euo",
+            "pipefail",
+            "-c",
+            "echo \"$-\"; shopt -o pipefail; false; echo not reached",
+        ],
         vec!["-c", "trap 'echo trap' EXIT; echo body; exit 3"],
-        vec!["-c", "compgen -v __before_enter; echo \"[$BASH_EXECUTION_STRING]\""],
+        vec![
+            "-c",
+            "compgen -v __before_enter; echo \"[$BASH_EXECUTION_STRING]\"",
+        ],
         vec!["-c", "stand-in --free"],
         vec!["-c", ""],
         vec!["-c", "\n\n"],
@@ -138,8 +157,16 @@ fn a_command_that_no_rule_matches_runs_as_without_the_hook() {
         let with: Output = run_bash(&words, true);
         let without: Output = run_bash(&words, false);
         assert_eq!(with.status.code(), without.status.code(), "{words:?}");
-        assert_eq!(common::stdout_text(&with), common::stdout_text(&without), "{words:?}");
-        assert_eq!(common::stderr_text(&with), common::stderr_text(&without), "{words:?}");
+        assert_eq!(
+            common::stdout_text(&with),
+            common::stdout_text(&without),
+            "{words:?}"
+        );
+        assert_eq!(
+            common::stderr_text(&with),
+            common::stderr_text(&without),
+            "{words:?}"
+        );
     }
 }
 
@@ -149,13 +176,19 @@ fn a_command_that_no_rule_matches_runs_as_without_the_hook() {
 fn a_changed_command_keeps_its_arguments_options_and_exit_code() {
     let define = "new() { echo \"new $* in $0\"; return 7; }; export -f new; ";
     let output: Output = run_bash(
-        &["-c", &format!("{define}exec bash -c 'old \"$1\"' name 'one two'")],
+        &[
+            "-c",
+            &format!("{define}exec bash -c 'old \"$1\"' name 'one two'"),
+        ],
         true,
     );
     assert_eq!(common::stdout_text(&output), "new one two in name\n");
     assert_eq!(output.status.code(), Some(7));
     let strict: Output = run_bash(
-        &["-c", &format!("{define}exec bash -ec 'old x; echo not reached'")],
+        &[
+            "-c",
+            &format!("{define}exec bash -ec 'old x; echo not reached'"),
+        ],
         true,
     );
     assert_eq!(common::stdout_text(&strict), "new x in bash\n");
@@ -185,19 +218,30 @@ fn a_stopped_command_is_recorded_with_its_program_and_rule() {
         .env("XDG_STATE_HOME", home.path().join("state"))
         .env(
             "PATH",
-            format!("{}:/usr/bin:/bin", binary.parent().expect("its folder").display()),
+            format!(
+                "{}:/usr/bin:/bin",
+                binary.parent().expect("its folder").display()
+            ),
         )
         .env("BASH_ENV", home.path().join("hook.bash"))
         .env_remove("BEFORE_ENTER")
         .output()
         .expect("start bash");
     assert_eq!(output.status.code(), Some(126));
-    let record: String =
-        fs::read_to_string(home.path().join("state/monochromatic-dev/before-enter/stopped-commands.log"))
-            .expect("read the record");
+    let record: String = fs::read_to_string(
+        home.path()
+            .join("state/monochromatic-dev/before-enter/stopped-commands.log"),
+    )
+    .expect("read the record");
     assert_eq!(record.lines().count(), 1, "{record}");
-    assert!(record.contains(&format!("(process {})", std::process::id())), "{record}");
-    assert!(record.ends_with("; rule \"held\": this is held\n"), "{record}");
+    assert!(
+        record.contains(&format!("(process {})", std::process::id())),
+        "{record}"
+    );
+    assert!(
+        record.ends_with("; rule \"held\": this is held\n"),
+        "{record}"
+    );
     assert!(!record.contains("my-password"), "{record}");
 }
 
@@ -212,8 +256,11 @@ fn the_program_is_found_without_the_search_path_and_may_be_missing() {
         let usual = home.path().join(".local/bin");
         fs::create_dir_all(&usual).expect("make the usual folder");
         if is_there {
-            std::os::unix::fs::symlink(env!("CARGO_BIN_EXE_before-enter"), usual.join("before-enter"))
-                .expect("put the program there");
+            std::os::unix::fs::symlink(
+                env!("CARGO_BIN_EXE_before-enter"),
+                usual.join("before-enter"),
+            )
+            .expect("put the program there");
         }
         let output: Output = Command::new("bash")
             .args(["-c", "stand-in --held"])
@@ -226,7 +273,12 @@ fn the_program_is_found_without_the_search_path_and_may_be_missing() {
             .output()
             .expect("start bash");
         // 127 is the code for a command that bash looked for and did not find, so it was run.
-        assert_eq!(output.status.code(), Some(code), "{}", common::stderr_text(&output));
+        assert_eq!(
+            output.status.code(),
+            Some(code),
+            "{}",
+            common::stderr_text(&output)
+        );
     }
 }
 
