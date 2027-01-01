@@ -110,10 +110,16 @@ class GeneratedFlickableSizedRowTest {
         // The wrapped line fills the width the layout assigned to the Flickable.
         val line = rule.onNodeWithContentDescription("Measured line").fetchSemanticsNode().boundsInRoot
         val lineWidth = line.width / density
-        assertTrue("line width was $lineWidth, expected over half of $CARD_WIDTH", lineWidth > CARD_WIDTH / 2f)
+        assertTrue(
+            "line width was $lineWidth (assigned ${state.body.assignedWidth}, card $cardHeight), expected over half of $CARD_WIDTH",
+            lineWidth > CARD_WIDTH / 2f,
+        )
         // The list row fills the width the layout assigned to the list.
         val row = rule.onNodeWithContentDescription("Measured list row").fetchSemanticsNode().boundsInRoot
         val rowWidth = row.width / density
-        assertTrue("list row width was $rowWidth, expected over half of $CARD_WIDTH", rowWidth > CARD_WIDTH / 2f)
+        assertTrue(
+            "list row width was $rowWidth (assigned ${state.list.assignedWidth}), expected over half of $CARD_WIDTH",
+            rowWidth > CARD_WIDTH / 2f,
+        )
     }
 }
