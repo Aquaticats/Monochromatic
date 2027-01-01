@@ -17,6 +17,8 @@
 // Why:  the trap script, the stand-in and `/bin/sh` are Unix calls.
 #![cfg(unix)]
 
+/// Import the JSON value type that writes the stand-in's world.
+use serde_json::Value;
 /// Import the filesystem calls that build the sandbox and its world file.
 use std::fs;
 /// Import `PermissionsExt` to make the trap `node` script executable.
@@ -46,23 +48,6 @@ use std::process::{
 /// Why:
 ///     The hanging case measures how long the Rust program waits before ending Beam.
 use std::time::Instant;
-
-/// Import the number of bytes each stream keeps from a started program.
-/// What:
-///     `STEP_OUTPUT_LIMIT` is the most bytes of one stream the shared runner keeps,
-///     the last ones.
-///     Its sibling is the whole-stream capture today's TypeScript program uses.
-/// Why:
-///     The long-answer case builds an answer just past this limit to check it is refused,
-/// not shortened.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { STEP_OUTPUT_LIMIT } from '@monochromatic-dev/starting-and-watching-programs';
-/// ```
-use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT;
-/// Import the JSON value type that writes the stand-in's world.
-use serde_json::Value;
 /// Import the disposable folder builder.
 use tempfile::{
     Builder,
@@ -566,47 +551,26 @@ fn trims_failure_words_as_javascript_does() {
     );
 }
 
-/// An answer longer than the shared runner keeps ends in a plain refusal,
-/// never in the shorter list its kept tail could still parse to.
+/// How many spaces stand before the list in the long answer.
+/// Why:
+///     A pipe holds 64 KiB on Linux,
+/// so a program that did not read while Beam still writes would wait for ever.
+const SPACES_BEFORE_A_LONG_ANSWER: usize = 1024 * 1024;
+
+/// An answer far longer than a pipe holds is read whole.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// it('refuses an answer longer than the kept limit', () => { ... });
+/// it('reads a long answer whole', () => { ... });
 /// ```
 #[test]
-fn refuses_an_answer_longer_than_the_kept_limit() {
-    // What: a valid machine list preceded by more spaces than the shared runner keeps.
-    // Why:  the kept tail of that answer is itself valid JSON, so only a refusal keeps it from printing a shorter list.
+fn reads_an_answer_longer_than_a_pipe_holds() {
     let list = Value::Array(vec![stand_in_machine("mvm-yd-99", 2, 4, "running")]).to_string();
-    let answer: String = format!("{}{list}", " ".repeat(STEP_OUTPUT_LIMIT));
-    // What: a world whose stand-in writes that long answer as its listing.
-    // Why:  the Rust program must refuse it without starting Node.
-    let sandbox: Sandbox = make_sandbox(
-        "mvm-beam-list-long-answer-",
+    let answer: String = format!("{}{list}", " ".repeat(SPACES_BEFORE_A_LONG_ANSWER));
+    check_both(
+        "a long answer",
+        &["list"],
         with_field(world(Vec::new()), "listAnswer", Value::from(answer)),
-    );
-    let node: PathBuf = node_on_path();
-    let output: Output = program_command(Path::new(BIN), &[], &["list"], &sandbox, node.as_path())
-        .output()
-        .expect("the Rust program must start");
-    assert!(
-        !sandbox.node_marker.exists(),
-        "the Rust program must answer a long listing without starting Node"
-    );
-    let stdout: String = String::from_utf8_lossy(output.stdout.as_slice()).into_owned();
-    let stderr: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
-    assert_eq!(
-        output.status.code(),
-        Some(1),
-        "a cut-off listing must be refused: stdout={stdout:?} stderr={stderr:?}"
-    );
-    assert!(
-        stdout.is_empty(),
-        "a cut-off listing must print no rows: {stdout:?}"
-    );
-    assert!(
-        stderr.starts_with("mvm: the beam command for vm list"),
-        "a cut-off listing must end in a plain refusal: {stderr:?}"
     );
 }
 

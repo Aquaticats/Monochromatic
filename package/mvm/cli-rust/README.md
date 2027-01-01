@@ -48,9 +48,8 @@ unreadable or older than a day;
 a disk size,
 named server type or location is refused in today's words without Node.
 No request to Beam is written here.
-`--backend beam list` and its `ls` alias are answered here from one `beam vm list` call through the shared bounded runner with the same words,
+`--backend beam list` and its `ls` alias are answered here from one `beam vm list` call with the same words,
 environment and sixty-second deadline today's program uses:
-a listing answer longer than the runner keeps is refused rather than shown shortened,
 the same rows,
 prefix filter and count,
 error words,
@@ -91,7 +90,7 @@ The hidden worker words and a `scan-a-branch` call with no `--live-listing` file
 `--backend gcloud sizes` reads the kept zone list,
 machine types and dated price list without Node when all three are young.
 `--backend beam sizes` reads the kept Beam dated price list without Node when it is young.
-`--backend beam list` runs one `beam vm list` call with today's words and deadline through the shared bounded runner without Node.
+`--backend beam list` runs one `beam vm list` call with today's words and deadline without Node.
 Every other call replaces itself with Node running `package/mvm/cli/src/cli.ts` in the checkout that holds it,
 including a call whose words after `--` belong to the machine's command.
 
