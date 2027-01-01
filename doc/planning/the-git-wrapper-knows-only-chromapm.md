@@ -1837,10 +1837,10 @@ were red on the tested base and green after the change on a rented machine,
 with `tests` over the touched modules and `checking_the_source_tree_against_the_rules`,
 `FMT 0` and `TESTS 0`.
 A test with the real built chromapm was added to
-`package/chromapm/cli/tests/package_links/a_tree_of_links_and_files.rs`,
-and it was not run in this round,
-and the compile,
-`siblings` and `container-tests` calls were not run before the round ended.
+`package/chromapm/cli/tests/package_links/a_tree_of_links_and_files.rs`;
+the compile,
+`siblings` and `container-tests` calls ran green on rented machines,
+and the chromapm package test was not run.
 
 ##### Does the choice need the owner
 
