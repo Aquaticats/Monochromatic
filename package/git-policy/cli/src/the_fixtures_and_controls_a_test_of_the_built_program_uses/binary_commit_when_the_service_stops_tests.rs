@@ -1309,7 +1309,8 @@ fn a_request_line_whose_newline_never_arrived_is_refused_and_lands_nothing() {
         before,
         "no commit was made"
     );
-    let journal: PathBuf = fixture.root.join("journal");
+    let journal: PathBuf =
+        crate::support_fixture_service_start::journal_of_a_worktree(&fixture, git_dir.as_path());
     let queued: Vec<(
         PathBuf,
         Option<git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent>,

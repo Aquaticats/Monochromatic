@@ -146,6 +146,23 @@ impl FixtureService {
             self.remember_the_worktree_the_command_starts(key);
             return;
         }
+        // What: the note beside the socket names this worktree, as provisioning writes it before production starts a
+        //       service, and the service is given the runtime folder holding it.
+        // Why:  the service reads the note to learn whose it is, so its start looks at this worktree's waiting records
+        //       without any command having to wake it; a folder whose Git directory is gone has no worktree to serve.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (exists(gitDir)) recordWorktree(runtime, instance, gitDir); service.env('XDG_RUNTIME_DIR', runtime);
+        // ```
+        if key.is_dir() {
+            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_files_of_a_stopped_instance_note_beside_socket::record_worktree(
+                self.runtime.as_path(),
+                instance.as_str(),
+                key.as_path(),
+            )
+            .expect("the note of the worktree this service serves");
+        }
         // A helper that an older program started has the earlier command word in its unit file.
         let words: &[&str] = if launch.earlier_command_word {
             git_policy_cli::what_happens_when_you_type_a_command::running_the_background_commit_service_and_the_work_after_each_commit::service_main::EARLIER_SERVICE_WORDS
@@ -164,9 +181,9 @@ impl FixtureService {
                 plain
             }
         };
-        command
-            .args(["--journal"])
-            .arg(fixture.root.join("journal"));
+        command.args(["--journal"]).arg(
+            crate::support_fixture_service_start::journal_of_a_worktree(fixture, key.as_path()),
+        );
         match &address {
             Bind::Path(path) => {
                 command.arg("--path").arg(path);
@@ -193,6 +210,14 @@ impl FixtureService {
                 format!("{}:/usr/bin:/bin", fixture.root.join("bin").display()),
             )
             .env("HOME", fixture.root.join("home"))
+            // What: the runtime folder of this fixture's services, which holds the worktree note beside the socket.
+            // Why:  the service reads its note from the runtime directory of the session it runs in.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // // process.env.XDG_RUNTIME_DIR = runtime;
+            // ```
+            .env("XDG_RUNTIME_DIR", self.runtime.as_path())
             .env("GIT_CONFIG_NOSYSTEM", "1")
             .env("GIT_CONFIG_GLOBAL", crate::support_program_names_and_time_bound::FIXTURE_GLOBAL_CONFIG)
             // The identity the person's own configuration gives their Git, which a push that merges (a lost race) needs.
