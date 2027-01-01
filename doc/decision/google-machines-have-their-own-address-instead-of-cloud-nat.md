@@ -48,6 +48,41 @@ These two sentences are **Written by Claude**.
   and the next cheapest region is asked.
 - `iap-nat` can still be named.
 
+## Why not without IPv4
+
+The owner,
+on 2027-01-01:
+"My impression is we don't even need ipv4."
+An external IPv6 address is free,
+and almost every server our machines download from has one:
+crates.io,
+the Rust toolchains,
+npm,
+Node,
+Ubuntu,
+CachyOS,
+Gradle,
+Maven,
+Docker and Python.
+GitHub has none,
+asked on 2027-01-01:
+not `github.com`,
+not its API,
+not the downloads of releases and large files,
+not `ghcr.io`.
+A machine that fetches a commit from GitHub needs IPv4.
+
+## Is 8 in a region enough
+
+The owner:
+"You also might want to ask Google for more concurrent IPs - if we need it."
+Counted from Google's list of 4,820 machines made between 2026-12-25 and 2027-01-01:
+at most 48 stood at once,
+and more than 8 in one region for 7.4 hours in all,
+over six regions.
+In those hours `mvm` takes the next cheapest region.
+So Google has not been asked.
+
 ## Nobody gets in from outside
 
 With an address of its own a machine can be reached from the internet,
