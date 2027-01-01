@@ -14050,6 +14050,9 @@ A quiet add still records its time.
 For a slow clone,
 read the [file preparation steps](SPEC.md#timing-logs) alongside `zfsFill`.
 Each duration excludes the time already charged to a nested step.
+The fill's parts,
+their source lines and their disk work are in
+[what the fill of a new worktree does](../../../doc/audit/what-the-fill-of-a-new-worktree-does.md).
 Git `0.6.1-alpha.101` is the first published version with these ZFS timings.
 For a slow `zfsLeaveOuts` step,
 read `notes.leaveOutWalkMs` and `notes.leaveOutMoveMs`:
