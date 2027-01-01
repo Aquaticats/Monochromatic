@@ -12,6 +12,12 @@
 export const MOST_MACHINES = 3;
 
 /**
+ What the machine's program ends with when a step before the tests failed there. Another machine would fail the same way.
+ No step of the leg ends with it, and `mvm` hands it on as the command's own status.
+ */
+export const PREPARATION_FAILED_STATUS = 90;
+
+/**
  How a machine is rented. A spot machine costs about a tenth, and its provider may take it back at any moment.
  */
 export type Rental = 'spot' | 'on-demand';
@@ -70,8 +76,8 @@ export function isSafeInACommandLine(value: string,): boolean {
 
  @param machine - which machine of the leg this was, counted from one
 
- @returns `ended` when the status is the tests' own, otherwise whether there is another machine to rent: this one was not
- to be had, could not be prepared or was taken back
+ @returns `ended` when the status is the tests' own, `cannot-be-prepared` when a step before them failed on the machine,
+ otherwise whether there is another machine to rent: this one was not to be had or was taken back
 
  @example
  ```ts
@@ -86,8 +92,9 @@ export function afterAMachine({
   readonly status: number;
   readonly tested: boolean;
   readonly machine: number;
-},): 'ended' | 'rent-the-next' | 'give-up' {
+},): 'ended' | 'cannot-be-prepared' | 'rent-the-next' | 'give-up' {
   if (tested || (status === 0)) return 'ended';
+  if (status === PREPARATION_FAILED_STATUS) return 'cannot-be-prepared';
   return machine < MOST_MACHINES ? 'rent-the-next' : 'give-up';
 }
 
