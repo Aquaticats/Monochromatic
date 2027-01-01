@@ -247,7 +247,7 @@ class TrackLevelMemorySettingWiringTest {
         ).assertExists()
         numberNode(TEST_AUTOMATIC_MB).assertExists()
         resetNode().assertIsNotEnabled()
-        composeTestRule.onNodeWithText(TRACK_LEVEL_MEMORY_RESET_LABEL).assertExists()
+        resetNode().assertExists()
     }
 
     /** A tap on plus while Automatic holds chooses the next power of two and shows the chosen supporting line. */

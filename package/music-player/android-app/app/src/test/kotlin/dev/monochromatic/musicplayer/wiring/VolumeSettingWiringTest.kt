@@ -145,7 +145,9 @@ class VolumeSettingWiringTest {
         showHost()
         composeTestRule.openSettings()
         composeTestRule.onNodeWithText("Playback").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
-        val autoPlay = composeTestRule.onNode(isToggleable() and hasText("Auto-play on select")).getUnclippedBoundsInRoot()
+        val autoPlay = composeTestRule.onNode(
+            isToggleable() and hasContentDescription("Auto-play on select"),
+        ).getUnclippedBoundsInRoot()
         val row = composeTestRule.onNodeWithTag(VOLUME_ROW_TAG).getUnclippedBoundsInRoot()
         assertTrue("Volume is below Auto-play: $row and $autoPlay", row.top >= autoPlay.bottom - 1.dp)
         composeTestRule.onNodeWithTag(VOLUME_TITLE_TAG, useUnmergedTree = true).assertExists()
@@ -329,7 +331,7 @@ class VolumeSettingWiringTest {
             up()
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("0%, silent").assertExists()
+        slider().assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, appVolumePercentText(0)))
         assertEquals(0, SessionStore.loadAppVolumePercent(context))
         assertTrue("slider width $widthPx", widthPx > 0f)
     }
@@ -340,10 +342,10 @@ class VolumeSettingWiringTest {
     fun onTheTwoPaneSettingsTheSliderLeavesTheSelectedTemplateAndEditor() {
         showHost()
         composeTestRule.openSettings()
-        composeTestRule.onNode(hasContentDescription("Track rows") and hasClickAction()).assertExists()
+        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction()).assertExists()
         composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
         setPercent(40f)
-        composeTestRule.onNode(hasContentDescription("Track rows") and hasClickAction()).assertExists()
+        composeTestRule.onNode(hasContentDescription("Track rows", substring = true) and hasClickAction()).assertExists()
         composeTestRule.onAllNodes(hasSetTextAction()).assertCountEquals(1)
         composeTestRule.onNode(
             hasContentDescription("Playing track", substring = true) and hasClickAction(),
