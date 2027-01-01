@@ -106,6 +106,20 @@ pub(crate) struct HostNote {
     pub(crate) raw: Value,
 }
 
+/// Keep one JSON string field as an owned value.
+/// What:
+///     `fn owned_optional_string(text: &str) -> Option<String>` wraps the text in `Some` as an owned `String`.
+/// Why:
+///     A present string field must be owned by the parsed note.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ownedOptionalString = (text: string) => text;
+/// ```
+fn owned_optional_string(text: &str) -> Option<String> {
+    return Some(text.to_owned());
+}
+
 /// Read one optional string field from a note's JSON object.
 /// What:
 ///     `fn optional_string` answers present text,
@@ -126,7 +140,7 @@ fn optional_string(
     let Some(value) = object.get(field) else {
         return Some(Option::None);
     };
-    return value.as_str().map(|text| return Some(text.to_owned()));
+    return value.as_str().map(owned_optional_string);
 }
 
 /// Whether a parsed JSON value is one whole host note.
@@ -207,8 +221,10 @@ pub(super) fn host_note_of(value: &Value) -> Option<HostNote> {
 /// const noteText = (note) => `${JSON.stringify(note)}\n`;
 /// ```
 pub(super) fn note_text(note: &HostNote) -> String {
-    let encoded: String =
-        serde_json::to_string(&note.raw).unwrap_or_else(|_error| return String::from("null"));
+    let encoded: String = match serde_json::to_string(&note.raw) {
+        Ok(text) => text,
+        Err(_error) => String::from("null"),
+    };
     return format!("{encoded}\n");
 }
 

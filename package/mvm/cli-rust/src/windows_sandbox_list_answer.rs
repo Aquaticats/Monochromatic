@@ -12,8 +12,12 @@
 //! // package/mvm/cli/src/list-command.ts, backend/hosts/host-list.ts and backend/windows-sandbox/end-sandbox.ts
 //! ```
 
-/// Declare the sandbox task and its host scripts.
+/// Declare the open-sandbox identifier parser.
+mod sandbox_identifiers;
+/// Declare the sandbox task.
 mod sandbox_task;
+/// Declare the PowerShell scripts one list task runs and answers with.
+mod sandbox_task_scripts;
 /// Declare the open-sandbox state question.
 mod states;
 

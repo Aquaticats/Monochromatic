@@ -299,6 +299,20 @@ struct CleanUpOutcome {
     machines: Vec<String>,
 }
 
+/// Whether one clean-up answer line is the maker-gone marker.
+/// What:
+///     `fn is_maker_gone_line(line: &String) -> bool` answers whether the line says `MAKER_GONE`.
+/// Why:
+///     Only that word proves the maker process ended.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isMakerGoneLine = (line: string) => line === 'MAKER_GONE';
+/// ```
+fn is_maker_gone_line(line: &String) -> bool {
+    return line == "MAKER_GONE";
+}
+
 /// Parse what the clean-up script printed.
 /// What:
 ///     `fn parse_clean_up_outcome(stdout: &str) -> CleanUpOutcome` reads trimmed non-empty lines for `MAKER_GONE`,
@@ -319,7 +333,7 @@ fn parse_clean_up_outcome(stdout: &str) -> CleanUpOutcome {
             lines.push(trimmed);
         }
     }
-    let maker_gone: bool = lines.iter().any(|line| return line == "MAKER_GONE");
+    let maker_gone: bool = lines.iter().any(is_maker_gone_line);
     let mut machines: Vec<String> = Vec::new();
     for line in lines.iter() {
         if line.starts_with("MACHINE ") {

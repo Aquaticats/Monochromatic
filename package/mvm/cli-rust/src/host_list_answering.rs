@@ -109,6 +109,20 @@ use crate::ssh_to_a_host::{
     socket_folder,
 };
 
+/// Whether one word is the `--` boundary between global flags and arguments.
+/// What:
+///     `fn is_boundary_word(word: &String) -> bool` answers whether the word is `--`.
+/// Why:
+///     The `--host` reader stops before the `--` boundary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isBoundaryWord = (word: string) => word === '--';
+/// ```
+fn is_boundary_word(word: &String) -> bool {
+    return word == "--";
+}
+
 /// Read the last `--host` value before the `--` boundary.
 /// What:
 ///     `pub(crate) fn host_alias_of(words: &[String]) -> Option<String>` answers the last alias named and nothing when absent or empty.
@@ -121,7 +135,7 @@ use crate::ssh_to_a_host::{
 /// function hostAliasOf(rawArgs) { let selected = ''; ... return selected === '' ? undefined : selected; }
 /// ```
 pub(crate) fn host_alias_of(words: &[String]) -> Option<String> {
-    let boundary: usize = match words.iter().position(|word| return word == "--") {
+    let boundary: usize = match words.iter().position(is_boundary_word) {
         Some(index) => index,
         None => words.len(),
     };

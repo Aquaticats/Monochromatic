@@ -55,20 +55,32 @@ use crate::notes_on_a_host::{
 /// ```
 use crate::ssh_to_a_host::HostSsh;
 
-/// Import the sandbox task helpers.
+/// Import the open-sandbox identifier list.
 /// What:
-///     `list_open_sandboxes` asks the host for open identifiers,
-/// `sandbox_id_path` names a note's identity file and `winapp_path` and `short_random_id` build the request.
-///     Their sibling is today's `listOpenSandboxes` and `power-shell.ts`.
+///     `list_open_sandboxes` asks the host for open identifiers.
+///     Its sibling is today's `listOpenSandboxes`.
 /// Why:
-///     One host list call and one identity read per making note answer the states.
+///     One host list call answers which sandbox identities are open.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { listOpenSandboxes } from './end-sandbox.ts';
 /// ```
+use super::sandbox_identifiers::list_open_sandboxes;
+
+/// Import the sandbox task helpers.
+/// What:
+///     `sandbox_id_path` names a note's identity file,
+/// `winapp_path` names winapp on the host and `state_task_name` builds the temporary task name.
+///     Their sibling is today's `power-shell.ts`.
+/// Why:
+///     The state question needs those paths and that task name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { sandboxIdPath, winappPath } from './power-shell.ts';
+/// ```
 use super::sandbox_task::{
-    list_open_sandboxes,
     sandbox_id_path,
     state_task_name,
     winapp_path,
@@ -152,10 +164,15 @@ pub(super) fn ask_sandbox_states(
         // ```ts
         // const running = (typeof id === 'string') && open.includes(id);
         // ```
-        let running: bool = match id.as_ref() {
-            Some(found) => open.iter().any(|held| return held == found),
-            None => false,
-        };
+        let mut running: bool = false;
+        if let Some(found) = id.as_ref() {
+            for held in open.iter() {
+                if held == found {
+                    running = true;
+                    break;
+                }
+            }
+        }
         let state: String = if running {
             String::from("running")
         } else {
