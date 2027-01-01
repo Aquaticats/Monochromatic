@@ -176,8 +176,8 @@ fn root_layout_cells_count_its_rows_and_conditions() {
     );
 }
 
-// What: `image_row_without_fixed_size_is_refused_by_line` checks the refusal of a row whose size needs drawing.
-// Why: a size function must never write a smaller number for an image whose natural size is known only after loading.
+// What: `image_row_without_fixed_size_is_refused_by_line` checks the refusal of a row whose picture file has no known size.
+// Why: a size function must never write a smaller number for an image whose natural size cannot be read from its source.
 #[test]
 fn image_row_without_fixed_size_is_refused_by_line() {
     // A disposable folder for the fixture.
@@ -195,4 +195,31 @@ fn image_row_without_fixed_size_is_refused_by_line() {
     assert!(refusal.contains("Image"), "refusal: {refusal}");
     assert!(refusal.contains("drawing"), "refusal: {refusal}");
     assert!(refusal.contains("image_row.slint:4"), "refusal: {refusal}");
+}
+
+// What: `image_row_with_a_readable_source_is_written` checks a conditional picture with a known file size is accepted.
+// Why: Slint gives such a picture the size of its file before drawing, so the layout size function can count it.
+#[test]
+fn image_row_with_a_readable_source_is_written() {
+    // A disposable folder for the fixture.
+    let folder = fixture_folder();
+    // Path of the fixture file.
+    let fixture = folder.path().join("picture_row.slint");
+    // Copy the example picture beside the fixture so its relative @image-url resolves.
+    std::fs::copy(
+        example_folder().join("picture_mark.svg"),
+        folder.path().join("picture_mark.svg"),
+    )
+    .expect("copying the picture");
+    // A conditional picture in a vertical layout, with no fixed width or height.
+    let source = "export component PictureRow inherits Window {\n    in-out property <bool> show: true;\n    width: 120px;\n    height: 80px;\n    VerticalLayout {\n        if root.show : Image { source: @image-url(\"picture_mark.svg\"); }\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&fixture, source).expect("writing the fixture");
+    // Ask the generator for it.
+    let files =
+        window_to_kotlin(&options_for(fixture)).expect("a readable picture must be written");
+    // The generated window binds the picture with its file's 32 by 16 natural size.
+    let text = &files[0].1;
+    assert!(text.contains("Img("), "text: {text}");
+    assert!(text.contains(", 32f, 16f)"), "text: {text}");
 }

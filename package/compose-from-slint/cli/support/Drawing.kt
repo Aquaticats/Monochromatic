@@ -624,8 +624,8 @@ fun Image(state: ImageState) {
     if (!state.visible.value) {
         return
     }
-    // Placeholder box keeps the picture's cell in the tree until a host loader is wired in.
-    Box(modifier = Modifier.slintAssignedSize(state).slintSemantics(state).slintTestTag(state))
+    // Placeholder box fills the picture's solved cell so its drawn and spoken bounds are Slint's.
+    Box(modifier = Modifier.fillMaxSize().slintAssignedSize(state).slintSemantics(state).slintTestTag(state))
 }
 
 // What: `@Composable fun Empty(state, content)` draws nothing and holds its children.
