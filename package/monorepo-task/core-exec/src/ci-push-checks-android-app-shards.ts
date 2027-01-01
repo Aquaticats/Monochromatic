@@ -196,8 +196,14 @@ export function androidAppShardCountOf({
    The compose-from-slint suites' time, when that check runs.
    */
   const composeMilliseconds = composeFromSlintRuns ? ANDROID_APP_COMPOSE_FROM_SLINT_MILLISECONDS : 0;
+  /**
+   What the job's work takes altogether, in milliseconds.
+   */
+  const estimatedMilliseconds = taskMilliseconds
+    + linterMilliseconds
+    + composeMilliseconds;
   return shardCountOfWork({
-    estimatedMilliseconds: taskMilliseconds + linterMilliseconds + composeMilliseconds,
+    estimatedMilliseconds,
     targetMilliseconds: ANDROID_APP_SHARD_TARGET_MILLISECONDS,
     setupMilliseconds: ANDROID_APP_SETUP_MILLISECONDS,
     packageCount: ANDROID_APP_TASKS.length,

@@ -333,8 +333,8 @@ await describe({
             },);
             expect(composeLegs,).toHaveLength(1,);
             const [composeLeg] = composeLegs;
-            expect(addressesOf(androidAppShardTasksOf({ shard: { index: composeLeg?.shard ?? 0, total: composeLeg?.shards ?? 0, }, },),),)
-              .toStrictEqual([UNIT_APP_TASK,],);
+            const composeTasks = androidAppShardTasksOf({ shard: { index: composeLeg?.shard ?? 0, total: composeLeg?.shards ?? 0, }, },);
+            expect(addressesOf(composeTasks,),).toStrictEqual([UNIT_APP_TASK,],);
             expect(toolWordsOf(composeLeg?.tools ?? '',),).toStrictEqual(androidAppToolsOfTasks({
               tasks: [UNIT_APP_TASK,],
               linterKotlin: false,
