@@ -61,6 +61,13 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
         "ListViewElement.kt",
         include_str!("../support/ListViewElement.kt"),
     ),
+    // The way a mouse wheel over a row reaches the list around it, by Slint's distance.
+    (
+        "SlintScrollContainer.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintScrollContainer.kt"
+        ),
+    ),
     // The list runtime state, its scroll projections and its lazy list with Slint's row places.
     (
         "SlintListView.kt",

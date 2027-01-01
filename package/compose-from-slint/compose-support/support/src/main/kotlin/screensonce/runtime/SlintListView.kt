@@ -716,27 +716,31 @@ fun SlintListView(
     }
     // The horizontal policy stays in the signature so generated lists pass what Slint declares;
     // a vertical list never scrolls sideways, so it shows no horizontal bar.
-    Box(modifier = Modifier) {
-        LazyColumn(
-            state = state.listState,
-            modifier = listModifier,
-        ) {
-            items(
-                count = count,
-                key = key ?: { index -> index },
-                contentType = contentType ?: { 0 },
-            ) { index ->
-                row(index)
+    // A mouse wheel turned over a row scrolls the list by Slint's distance.
+    SlintScrollContainer(state.listState) {
+        // The bar lies over the rows at the list's end edge.
+        Box(modifier = Modifier) {
+            LazyColumn(
+                state = state.listState,
+                modifier = listModifier,
+            ) {
+                items(
+                    count = count,
+                    key = key ?: { index -> index },
+                    contentType = contentType ?: { 0 },
+                ) { index ->
+                    row(index)
+                }
             }
+            SlintListVerticalBar(
+                state = state,
+                policy = verticalScrollbarPolicy,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(14.dp)
+                    .fillMaxHeight(),
+            )
         }
-        SlintListVerticalBar(
-            state = state,
-            policy = verticalScrollbarPolicy,
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .width(14.dp)
-                .fillMaxHeight(),
-        )
     }
 }
 

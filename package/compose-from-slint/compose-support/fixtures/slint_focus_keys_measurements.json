@@ -1,0 +1,310 @@
+{
+  "fixture": "focus_keys.slint",
+  "component": "FocusKeys",
+  "width": 320,
+  "height": 240,
+  "elements": {
+    "root-scope": {
+      "x": 0,
+      "y": 0,
+      "width": 320,
+      "height": 240
+    },
+    "list-scope": {
+      "x": 0,
+      "y": 0,
+      "width": 160,
+      "height": 120
+    },
+    "menu-scope": {
+      "x": 10,
+      "y": 10,
+      "width": 120,
+      "height": 40
+    },
+    "field-scope": {
+      "x": 10,
+      "y": 60,
+      "width": 120,
+      "height": 40
+    },
+    "skipped-scope": {
+      "x": 180,
+      "y": 0,
+      "width": 60,
+      "height": 50
+    },
+    "disabled-scope": {
+      "x": 250,
+      "y": 0,
+      "width": 60,
+      "height": 50
+    },
+    "trap-scope": {
+      "x": 180,
+      "y": 50,
+      "width": 60,
+      "height": 40
+    },
+    "forwarder": {
+      "x": 250,
+      "y": 50,
+      "width": 60,
+      "height": 40
+    },
+    "starter": {
+      "x": 180,
+      "y": 100,
+      "width": 64,
+      "height": 40
+    },
+    "focus-skipped": {
+      "x": 180,
+      "y": 140,
+      "width": 64,
+      "height": 40
+    },
+    "focus-disabled": {
+      "x": 250,
+      "y": 140,
+      "width": 64,
+      "height": 40
+    },
+    "focus-forward": {
+      "x": 180,
+      "y": 180,
+      "width": 64,
+      "height": 40
+    },
+    "clear-focus": {
+      "x": 250,
+      "y": 180,
+      "width": 64,
+      "height": 40
+    },
+    "click-no-focus": {
+      "x": 0,
+      "y": 180,
+      "width": 160,
+      "height": 40
+    },
+    "click-target": {
+      "x": 0,
+      "y": 130,
+      "width": 160,
+      "height": 40
+    }
+  },
+  "snapshots": {
+    "initial": {
+      "accepted": 0,
+      "focus-changes": 0,
+      "last-reason": "",
+      "log": "",
+      "owner": ""
+    },
+    "after_focus_list": {
+      "accepted": 0,
+      "focus-changes": 1,
+      "last-reason": "program",
+      "log": "G(list:program);",
+      "owner": "list"
+    },
+    "after_tab_1": {
+      "accepted": 0,
+      "focus-changes": 3,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);",
+      "owner": "menu"
+    },
+    "after_tab_2": {
+      "accepted": 0,
+      "focus-changes": 5,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);",
+      "owner": "field"
+    },
+    "after_tab_3": {
+      "accepted": 0,
+      "focus-changes": 7,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);",
+      "owner": "trap"
+    },
+    "after_tab_4": {
+      "accepted": 1,
+      "focus-changes": 7,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);",
+      "owner": "trap"
+    },
+    "after_tab_5": {
+      "accepted": 2,
+      "focus-changes": 7,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);",
+      "owner": "trap"
+    },
+    "after_backtab": {
+      "accepted": 2,
+      "focus-changes": 9,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);",
+      "owner": "field"
+    },
+    "after_backtab_from_tab_3": {
+      "accepted": 0,
+      "focus-changes": 9,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);",
+      "owner": "field"
+    },
+    "after_click_menu": {
+      "accepted": 2,
+      "focus-changes": 11,
+      "last-reason": "pointer",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);",
+      "owner": "menu"
+    },
+    "after_menu_return": {
+      "accepted": 3,
+      "focus-changes": 11,
+      "last-reason": "pointer",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);",
+      "owner": "menu"
+    },
+    "after_menu_escape": {
+      "accepted": 4,
+      "focus-changes": 11,
+      "last-reason": "pointer",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);",
+      "owner": "menu"
+    },
+    "after_press_x": {
+      "accepted": 4,
+      "focus-changes": 11,
+      "last-reason": "pointer",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);",
+      "owner": "menu"
+    },
+    "after_release_x": {
+      "accepted": 4,
+      "focus-changes": 11,
+      "last-reason": "pointer",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);",
+      "owner": "menu"
+    },
+    "after_delete": {
+      "accepted": 4,
+      "focus-changes": 11,
+      "last-reason": "pointer",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);",
+      "owner": "menu"
+    },
+    "after_field_focus": {
+      "accepted": 4,
+      "focus-changes": 17,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);",
+      "owner": "field"
+    },
+    "after_field_x": {
+      "accepted": 5,
+      "focus-changes": 17,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);",
+      "owner": "field"
+    },
+    "after_field_space": {
+      "accepted": 6,
+      "focus-changes": 17,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);",
+      "owner": "field"
+    },
+    "after_list_down": {
+      "accepted": 7,
+      "focus-changes": 19,
+      "last-reason": "program",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);",
+      "owner": "list"
+    },
+    "after_focus_skipped": {
+      "accepted": 7,
+      "focus-changes": 21,
+      "last-reason": "program",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);",
+      "owner": "skipped"
+    },
+    "after_tab_from_skipped": {
+      "accepted": 7,
+      "focus-changes": 23,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);cap(root:tab);key(skipped:tab);key(root:tab);L(skipped:tab);G(trap:tab);capr(root:tab);keyr(root:tab);",
+      "owner": "trap"
+    },
+    "after_focus_disabled": {
+      "accepted": 7,
+      "focus-changes": 25,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);cap(root:tab);key(skipped:tab);key(root:tab);L(skipped:tab);G(trap:tab);capr(root:tab);keyr(root:tab);L(trap:program);G(trap:tab);",
+      "owner": "trap"
+    },
+    "after_focus_forward": {
+      "accepted": 7,
+      "focus-changes": 27,
+      "last-reason": "program",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);cap(root:tab);key(skipped:tab);key(root:tab);L(skipped:tab);G(trap:tab);capr(root:tab);keyr(root:tab);L(trap:program);G(trap:tab);L(trap:program);G(field:program);",
+      "owner": "field"
+    },
+    "after_trap_tab": {
+      "accepted": 8,
+      "focus-changes": 35,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);cap(root:tab);key(skipped:tab);key(root:tab);L(skipped:tab);G(trap:tab);capr(root:tab);keyr(root:tab);L(trap:program);G(trap:tab);L(trap:program);G(field:program);L(field:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);",
+      "owner": "trap"
+    },
+    "after_click_target": {
+      "accepted": 8,
+      "focus-changes": 37,
+      "last-reason": "pointer",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);cap(root:tab);key(skipped:tab);key(root:tab);L(skipped:tab);G(trap:tab);capr(root:tab);keyr(root:tab);L(trap:program);G(trap:tab);L(trap:program);G(field:program);L(field:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);L(trap:pointer);G(click:pointer);",
+      "owner": "click"
+    },
+    "after_click_no_focus": {
+      "accepted": 8,
+      "focus-changes": 37,
+      "last-reason": "pointer",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);cap(root:tab);key(skipped:tab);key(root:tab);L(skipped:tab);G(trap:tab);capr(root:tab);keyr(root:tab);L(trap:program);G(trap:tab);L(trap:program);G(field:program);L(field:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);L(trap:pointer);G(click:pointer);",
+      "owner": "click"
+    },
+    "after_clear_focus": {
+      "accepted": 8,
+      "focus-changes": 37,
+      "last-reason": "pointer",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);cap(root:tab);key(skipped:tab);key(root:tab);L(skipped:tab);G(trap:tab);capr(root:tab);keyr(root:tab);L(trap:program);G(trap:tab);L(trap:program);G(field:program);L(field:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);L(trap:pointer);G(click:pointer);",
+      "owner": "click"
+    },
+    "after_click_target_tab": {
+      "accepted": 8,
+      "focus-changes": 39,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);cap(root:tab);key(skipped:tab);key(root:tab);L(skipped:tab);G(trap:tab);capr(root:tab);keyr(root:tab);L(trap:program);G(trap:tab);L(trap:program);G(field:program);L(field:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);L(trap:pointer);G(click:pointer);cap(root:tab);key(root:tab);L(click:tab);G(list:tab);capr(root:tab);keyr(list:tab);keyr(root:tab);",
+      "owner": "list"
+    },
+    "after_click_target_backtab": {
+      "accepted": 8,
+      "focus-changes": 41,
+      "last-reason": "tab",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);cap(root:tab);key(skipped:tab);key(root:tab);L(skipped:tab);G(trap:tab);capr(root:tab);keyr(root:tab);L(trap:program);G(trap:tab);L(trap:program);G(field:program);L(field:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);L(trap:pointer);G(click:pointer);cap(root:tab);key(root:tab);L(click:tab);G(list:tab);capr(root:tab);keyr(list:tab);keyr(root:tab);cap(root:shift);key(list:shift);key(root:shift);cap(root:btab);key(list:btab);key(root:btab);L(list:tab);G(click:tab);capr(root:btab);keyr(root:btab);capr(root:shift);keyr(root:shift);",
+      "owner": "click"
+    },
+    "after_clear_list_focus": {
+      "accepted": 8,
+      "focus-changes": 44,
+      "last-reason": "program",
+      "log": "G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);cap(root:shift);key(trap:shift);key(root:shift);cap(root:btab);key(trap:btab);key(root:btab);L(trap:tab);G(field:tab);capr(root:btab);keyr(field:btab);keyr(list:btab);keyr(root:btab);capr(root:shift);keyr(field:shift);keyr(list:shift);keyr(root:shift);L(field:pointer);G(menu:pointer);cap(root:ret);key(menu:ret);capr(root:ret);keyr(menu:ret);keyr(list:ret);keyr(root:ret);cap(root:esc);key(menu:esc);key(list:esc);key(root:esc);capr(root:esc);keyr(menu:esc);keyr(list:esc);keyr(root:esc);cap(root:x);key(menu:x);key(list:x);key(root:x);capr(root:x);keyr(menu:x);keyr(list:x);keyr(root:x);cap(root:del);capr(root:del);keyr(menu:del);keyr(list:del);keyr(root:del);L(menu:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:x);key(field:x);capr(root:x);keyr(field:x);keyr(list:x);keyr(root:x);cap(root:space);key(field:space);capr(root:space);keyr(field:space);keyr(list:space);keyr(root:space);L(field:program);G(list:program);cap(root:down);key(list:down);capr(root:down);keyr(list:down);keyr(root:down);L(list:program);G(skipped:program);cap(root:tab);key(skipped:tab);key(root:tab);L(skipped:tab);G(trap:tab);capr(root:tab);keyr(root:tab);L(trap:program);G(trap:tab);L(trap:program);G(field:program);L(field:program);G(list:program);cap(root:tab);key(list:tab);key(root:tab);L(list:tab);G(menu:tab);capr(root:tab);keyr(menu:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(menu:tab);key(list:tab);key(root:tab);L(menu:tab);G(field:tab);capr(root:tab);keyr(field:tab);keyr(list:tab);keyr(root:tab);cap(root:tab);key(field:tab);key(list:tab);key(root:tab);L(field:tab);G(trap:tab);capr(root:tab);keyr(root:tab);cap(root:tab);key(trap:tab);capr(root:tab);keyr(root:tab);L(trap:pointer);G(click:pointer);cap(root:tab);key(root:tab);L(click:tab);G(list:tab);capr(root:tab);keyr(list:tab);keyr(root:tab);cap(root:shift);key(list:shift);key(root:shift);cap(root:btab);key(list:btab);key(root:btab);L(list:tab);G(click:tab);capr(root:btab);keyr(root:btab);capr(root:shift);keyr(root:shift);L(click:program);G(list:program);L(list:program);",
+      "owner": ""
+    }
+  }
+}
