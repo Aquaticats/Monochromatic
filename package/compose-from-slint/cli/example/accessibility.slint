@@ -28,6 +28,8 @@ export component AccessibilitySample inherits Window {
         accessible-role: groupbox;
         accessible-label: "Folder controls";
         accessible-description: "Actions for the chosen folder";
+        // A group inherits a default action from its focus stop; it offers no click to a screen reader.
+        accessible-action-default => { }
 
         open-button := TouchArea {
             x: 0px;
@@ -88,6 +90,8 @@ export component AccessibilitySample inherits Window {
         accessible-label: "Folders";
         accessible-delegate-focus: 1;
         accessible-item-count: 2;
+        // A list inherits a default action from its focus stop; it offers no click to a screen reader.
+        accessible-action-default => { }
 
         folder-a := TouchArea {
             x: 0px;
@@ -129,6 +133,8 @@ export component AccessibilitySample inherits Window {
         accessible-label: "Play order";
         accessible-delegate-focus: root.mode-index;
         accessible-item-count: 2;
+        // A radio group inherits a default action from its focus stop; it offers no click to a screen reader.
+        accessible-action-default => { }
 
         repeat-mode := TouchArea {
             x: 0px;
@@ -174,6 +180,8 @@ export component AccessibilitySample inherits Window {
         accessible-value-step: 5;
         accessible-item-index: 1;
         accessible-item-count: 2;
+        // A slider inherits a default action from its focus stop; it offers no click to a screen reader.
+        accessible-action-default => { }
         accessible-action-set-value(value) => { root.value-set(value); }
         accessible-action-increment => { root.stepped(1); }
         accessible-action-decrement => { root.stepped(-1); }
@@ -208,6 +216,8 @@ export component AccessibilitySample inherits Window {
         accessible-value: "Title";
         accessible-placeholder-text: "Type a template";
         accessible-read-only: true;
+        // A text field offers no click action of its own.
+        accessible-action-default => { }
     }
 
     polite-note := Text {
