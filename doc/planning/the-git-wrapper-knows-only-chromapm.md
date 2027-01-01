@@ -1049,15 +1049,29 @@ chromapm.
 ### Part 6: the copied-folder repair in chromapm's worker
 
 Result:
-the pnpm relink,
-Cargo look and Cargo clean move from `fix-packages-after-copying-a-folder`
-into chromapm's background worker under `install --background`;
-the copying of Cargo's build folders goes to `cargo-shadow` instead
-([the owner's decision](../decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md));
-the old `install --frozen-lockfile` stays as it is.
+the pnpm relink moved from `fix-packages-after-copying-a-folder`
+into chromapm's background worker under `install --background`,
+sharing the library's pnpm relink as it stands;
+chromapm queues it when the folder has `pnpm-lock.yaml` and `node_modules`
+and a symbolic link directly under `node_modules` leads outside the folder and outside pnpm's store,
+prints `chromapm install: relinking packages in the background; status: chromapm fetch status --folder <folder>`,
+and records its state and cause in the fetch record,
+so a killed worker leaves the relink for the next install
+and a folder whose links already lead inside it is only read.
+The Cargo look and Cargo clean did not move to chromapm:
+a new folder brings no Cargo build folder along,
+and `cargo-shadow` fills and cleans build folders itself
+([the owner's decision](../decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md)).
+The old `install --frozen-lockfile` stays as it is.
+Done by Claude unapproved and non-final on 2027-01-01T09:14:37-05:00.
 Proof:
-a copied fixture worktree relinks its pnpm links;
-an old wrapper `0.6.1-alpha.154` with new chromapm still installs and relinks a fixture.
+`package/chromapm/cli/tests/background_package_relink.rs`
+relinks a copied fixture's pnpm links in the background worker,
+finishes a killed worker's relink on the next call,
+and leaves a folder whose links already lead inside it only read;
+the old command stays unchanged
+(`package/chromapm/cli/tests/a_worktrees_folders_follow_cd.rs`
+calls `chromapm install --frozen-lockfile` the installed wrapper's way).
 Depends:
 parts 3 and 5.
 Parallel:
