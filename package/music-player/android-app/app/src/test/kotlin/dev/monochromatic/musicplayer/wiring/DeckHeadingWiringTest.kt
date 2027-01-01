@@ -268,7 +268,7 @@ class DeckHeadingWiringTest {
             compose.waitForIdle()
             val shortLines: List<SemanticsNodeInteraction> = linesOf("title-text")
             assertEquals("short title lines at $fontScale", 1, shortLines.size)
-            val shortHeight: Float = placedWithTag("title-text").single().getUnclippedBoundsInRoot().height.value
+            val shortHeight = placedWithTag("title-text").single().getUnclippedBoundsInRoot().height
             track.value = FOLDER to LONG
             compose.waitForIdle()
             val longLines: List<SemanticsNodeInteraction> = linesOf("title-text")
