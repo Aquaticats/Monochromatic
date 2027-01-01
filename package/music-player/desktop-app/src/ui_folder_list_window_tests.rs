@@ -62,8 +62,8 @@ fn invented_folders() -> Vec<String> {
         "Cedar An invented folder name that takes two lines in the picker at the ordinary size/01 Song.flac"
             .to_owned(),
     );
-    names.push("音楽/01 Song.flac");
-    names.push("Zed/01 Song.flac");
+    names.push("音楽/01 Song.flac".to_owned());
+    names.push("Zed/01 Song.flac".to_owned());
     return names;
 }
 
@@ -174,7 +174,7 @@ fn list_text_and_controls(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
 
 /// Gives the accessible words a visible element carries.
 fn spoken_words(element: &ElementHandle) -> Option<String> {
-    let label: String = element.accessible_label()?;
+    let label: String = element.accessible_label()?.to_string();
     if label.is_empty() {
         return None;
     }
