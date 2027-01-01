@@ -216,6 +216,73 @@ open class ItemState : SlintLayoutInfoSource {
     var assignedWidth: Float by mutableStateOf(0f)
     // Height Compose actually assigned to this element, in logical pixels.
     var assignedHeight: Float by mutableStateOf(0f)
+    // What: `private var placedXState` holds the x a layout placed this element at, or NaN until a layout places it.
+    // Why: a binding reading this element's `x` gets the place the layout gave it, not its written default zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let placedXState = mutableStateOf<number>(NaN);
+    // ```
+    private var placedXState: Float by mutableStateOf(Float.NaN)
+    // What: `private var placedYState` holds the y a layout placed this element at, or NaN until a layout places it.
+    // Why: a binding reading this element's `y` gets the place the layout gave it, not its written default zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let placedYState = mutableStateOf<number>(NaN);
+    // ```
+    private var placedYState: Float by mutableStateOf(Float.NaN)
+    // What: `private var lastPlacedX` and `lastPlacedY` remember the last place written, avoiding state writes on
+    // every layout pass when the place did not change.
+    // Why: a layout measures on every frame, and an unchanged place must not invalidate its readers.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let lastPlacedX = NaN; let lastPlacedY = NaN;
+    // ```
+    private var lastPlacedX: Float = Float.NaN
+    private var lastPlacedY: Float = Float.NaN
+    // What: `val placedX` reads the x the layout gave this element, or its written x when no layout placed it.
+    // Why: generated expressions reading `x` use this one read, so a layout child and a free element both read right.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get placedX(): number { return Number.isNaN(placedXState.value) ? this.x.value : placedXState.value; }
+    // ```
+    val placedX: Float
+        get() = if (placedXState.isNaN()) x.value else placedXState
+    // What: `val placedY` reads the y the layout gave this element, or its written y when no layout placed it.
+    // Why: generated expressions reading `y` use this one read, so a layout child and a free element both read right.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // get placedY(): number { return Number.isNaN(placedYState.value) ? this.y.value : placedYState.value; }
+    // ```
+    val placedY: Float
+        get() = if (placedYState.isNaN()) y.value else placedYState
+    // What: `fun placeFromLayout(newX, newY)` records the place a layout gave this element, writing each axis only
+    // when it changed.
+    // Why: a layout child's x and y read the layout's place, and a still layout writes no state again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function placeFromLayout(newX: number, newY: number): void {
+    //   if (newX !== lastPlacedX) { lastPlacedX = newX; placedXState.value = newX; }
+    //   if (newY !== lastPlacedY) { lastPlacedY = newY; placedYState.value = newY; }
+    // }
+    // ```
+    fun placeFromLayout(newX: Float, newY: Float) {
+        // Write x only when the solved place differs from the last one.
+        if (newX != lastPlacedX) {
+            lastPlacedX = newX
+            placedXState = newX
+        }
+        // Write y only when the solved place differs from the last one.
+        if (newY != lastPlacedY) {
+            lastPlacedY = newY
+            placedYState = newY
+        }
+    }
     // What: `val absoluteX` is this element's left edge in the window in logical pixels.
     // Why: Slint's `absolute-position.x` places a menu at a touch area's pointer in the window.
     val absoluteX = Prop(0f)

@@ -204,6 +204,7 @@ impl Writer {
         // The component's own interface is the only one its state carries.
         self.current_component_uses = std::collections::BTreeSet::from([component.id.to_string()]);
         self.deferred_places = false;
+        self.layout_place_readers = std::collections::BTreeSet::new();
         self.current_scope = 0;
         self.in_composable = false;
         self.current_location = location_of_element(&component.root_element.borrow());

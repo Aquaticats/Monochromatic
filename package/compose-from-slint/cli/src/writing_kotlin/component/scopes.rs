@@ -437,9 +437,15 @@ impl Writer {
         if !is_popup_window(&owner) && !scope.is_list_view_delegate {
             let cell_view_name = format!("{view_name}_LayoutCell");
             let constraints = cell_constraint_arguments("state", &owner, None);
+            // A scope root whose x or y is read records the place its layout cell receives.
+            let place_argument = if self.place_read(&owner) {
+                ", onPlaced = { x, y -> state.placeFromLayout(x, y) }".to_string()
+            } else {
+                String::new()
+            };
             writeln!(
                 out,
-                "@Composable\nprivate fun SlintBoxScope.{cell_view_name}(state: {state_class}, focusOrder: List<Int>) {{\n    Cell(source = state, visible = state.visible.value, layoutOrder = state.layoutOrder.value, {constraints}) {{\n        {view_name}(state, focusOrder)\n    }}\n}}\n"
+                "@Composable\nprivate fun SlintBoxScope.{cell_view_name}(state: {state_class}, focusOrder: List<Int>) {{\n    Cell(source = state, visible = state.visible.value, layoutOrder = state.layoutOrder.value, {constraints}{place_argument}) {{\n        {view_name}(state, focusOrder)\n    }}\n}}\n"
             )
             .expect("writing into a String cannot fail");
         }

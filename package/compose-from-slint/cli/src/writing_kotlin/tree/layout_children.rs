@@ -160,8 +160,14 @@ impl Writer {
             let receiver = format!("state.{}", found_field.field);
             let constraints =
                 cell_constraint_arguments(&receiver, &found_field.element, Some(parent));
+            // A child whose x or y is read records the place the layout gives its cell; others write nothing.
+            let place_argument = if self.place_read(&found_field.element) {
+                format!(", onPlaced = {{ x, y -> {receiver}.placeFromLayout(x, y) }}")
+            } else {
+                String::new()
+            };
             let cell = format!(
-                "Cell(source = {receiver}, visible = {receiver}.visible.value, layoutOrder = {receiver}.layoutOrder.value, {constraints}) {{\n{inner}\n}}"
+                "Cell(source = {receiver}, visible = {receiver}.visible.value, layoutOrder = {receiver}.layoutOrder.value, {constraints}{place_argument}) {{\n{inner}\n}}"
             );
             cells.push(cell);
         }

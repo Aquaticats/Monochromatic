@@ -248,8 +248,9 @@ impl Writer {
         let object_name = names::type_name(&component.id);
         // Build the component's scope table; globals have only their root scope.
         let ctx = ComponentCtx::new(component);
-        // Globals need no app-drawn interfaces.
+        // Globals need no app-drawn interfaces and have no layout cells.
         self.current_component_uses = std::collections::BTreeSet::new();
+        self.layout_place_readers = std::collections::BTreeSet::new();
         // Globals write their bindings inside their root state class, not inside compose.
         self.current_scope = 0;
         self.in_composable = false;
@@ -301,6 +302,9 @@ impl Writer {
             .unwrap_or_default();
         // Animated components read element bounds in layout lambdas rather than recomposing per frame.
         self.deferred_places = super::animation::component_has_animation(component);
+        // Remember which elements of this component read their layout place.
+        self.layout_place_readers =
+            super::super::element_sizes_and_addresses::collect_layout_place_readers(component);
         // Component declarations and the root view use the root scope.
         self.current_scope = 0;
         self.in_composable = false;
