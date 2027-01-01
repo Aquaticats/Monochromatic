@@ -249,7 +249,7 @@ class GeneratedMotionTest {
                 println("generated timer debug frame=$frame clock=${rule.mainClock.currentTime} count=$actual")
             }
             if (actual != expected[frame - 1]) {
-                throw AssertionError("timer frame $frame expected ${expected[frame - 1]}, got $actual")
+                throw AssertionError("timer frame $frame clock ${rule.mainClock.currentTime} expected ${expected[frame - 1]}, got $actual")
             }
         }
     }
