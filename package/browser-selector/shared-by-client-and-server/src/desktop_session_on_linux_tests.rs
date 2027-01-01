@@ -72,17 +72,14 @@ fn the_same_folders_said_another_way_are_the_same_session() {
     }
 }
 
-/// Two X11 displays of one user are two sessions,
-/// a Wayland display goes before an X11 one,
-/// and no display is no session.
+/// A Wayland display names the session,
+/// an X11 display alone names none,
+/// and an X11 display beside a Wayland display changes nothing.
 #[test]
-fn x11_displays_tell_sessions_apart_where_there_is_no_wayland_display() {
-    let first = session(&[("DISPLAY", ":1"), HOME]);
-    assert_ne!(first, session(&[("DISPLAY", ":2"), HOME]));
-    assert_ne!(first, session(&[WAYLAND, ("DISPLAY", ":1"), HOME]));
-    assert_eq!(
-        session(&[WAYLAND, ("DISPLAY", ":1"), HOME]),
-        session(&[WAYLAND, HOME])
-    );
+fn only_a_wayland_display_names_a_session() {
+    let desktop = session(&[WAYLAND, HOME]);
+    assert_eq!(session(&[("DISPLAY", ":1"), HOME]), OsString::new());
+    assert_eq!(session(&[("DISPLAY", ":2"), HOME]), OsString::new());
+    assert_eq!(session(&[WAYLAND, ("DISPLAY", ":1"), HOME]), desktop);
     assert_eq!(session(&[HOME]), OsString::new());
 }

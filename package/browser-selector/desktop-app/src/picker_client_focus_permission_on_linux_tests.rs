@@ -53,36 +53,24 @@ fn permission_from(variables: &[(&str, &str)]) -> OsString {
 }
 
 /// What:
-///     The activation token is used before the startup identifier,
-///     and an empty one is passed over.
+///     Wayland's activation token is used,
+///     an empty one is passed over,
+///     and an older X11 startup identifier gives no permission.
 /// Why:
-///     A desktop may set both.
+///     The window speaks Wayland alone and takes the focus permission only from Wayland's variable.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// test('the token comes first', () => { });
+/// test('the activation token is used', () => { });
 /// ```
 #[test]
-fn the_token_comes_before_the_startup_identifier_and_an_empty_one_is_passed_over() {
+fn the_activation_token_is_used_and_empty_text_and_a_startup_identifier_are_no_permission() {
     // `assert_eq!` fails unless the two are equal; the `!` marks a macro, code that writes code.
     assert_eq!(
-        permission_from(&[
-            ("DESKTOP_STARTUP_ID", "startup"),
-            ("XDG_ACTIVATION_TOKEN", "token")
-        ]),
+        permission_from(&[("XDG_ACTIVATION_TOKEN", "token")]),
         "token"
     );
-    assert_eq!(
-        permission_from(&[
-            ("DESKTOP_STARTUP_ID", "startup"),
-            ("XDG_ACTIVATION_TOKEN", "")
-        ]),
-        "startup"
-    );
-    assert_eq!(
-        permission_from(&[("DESKTOP_STARTUP_ID", "startup")]),
-        "startup"
-    );
     assert_eq!(permission_from(&[("XDG_ACTIVATION_TOKEN", "")]), "");
+    assert_eq!(permission_from(&[("DESKTOP_STARTUP_ID", "startup")]), "");
     assert_eq!(permission_from(&[]), "");
 }

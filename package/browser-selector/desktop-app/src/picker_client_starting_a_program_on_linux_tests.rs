@@ -228,8 +228,7 @@ fn a_program_that_does_not_exist_is_named_either_way() {
 }
 
 /// What:
-///     A started program's environment leaves out both variables of the permission to take the focus and changes
-///     nothing else.
+///     A started program's environment leaves out Wayland's activation token and changes nothing else.
 /// Why:
 ///     The permission was used on the picker's window.
 ///
@@ -255,9 +254,6 @@ fn a_started_program_does_not_get_the_permission_to_take_the_focus() {
         .collect();
     assert_eq!(
         changes,
-        [
-            (OsStr::new("DESKTOP_STARTUP_ID"), false),
-            (OsStr::new("XDG_ACTIVATION_TOKEN"), false)
-        ]
+        [(OsStr::new("XDG_ACTIVATION_TOKEN"), false)]
     );
 }

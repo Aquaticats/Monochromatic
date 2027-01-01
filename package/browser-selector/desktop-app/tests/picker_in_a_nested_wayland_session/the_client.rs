@@ -326,8 +326,7 @@ fn a_profile_row_gives_the_browser_the_client_s_surroundings_and_it_outlives_the
         .arg(HOSTILE_PAGE)
         .current_dir(&pages)
         .env("MARKER", "of the second \"client\" #2 雪")
-        .env("XDG_ACTIVATION_TOKEN", "a-permission-of-this-test")
-        .env("DESKTOP_STARTUP_ID", "a-startup-of-this-test");
+        .env("XDG_ACTIVATION_TOKEN", "a-permission-of-this-test");
     let mut second = desk.start(command);
     desk.hosting.wait_for_windows(1);
     desk.hosting.wait_for_text("Helium · Work");
@@ -461,10 +460,10 @@ fn a_plain_row_that_fails_shows_the_program_s_words_and_another_row_still_works(
 }
 
 /// What:
-///     The permission to take the focus reaches the window,
-///     from either variable a desktop sets.
+///     The permission to take the focus reaches the window from Wayland's activation token,
+///     and an older X11 startup identifier gives none.
 /// Why:
-///     The client reads it from its environment and puts it into the request.
+///     The client reads Wayland's variable from its environment and puts it into the request.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -492,10 +491,10 @@ fn the_client_s_focus_permission_reaches_its_window() {
     assert_eq!(
         log.matches("window opened with its focus permission\n")
             .count(),
-        2,
+        1,
         "{log}"
     );
-    assert_eq!(log.matches("window opened\n").count(), 1, "{log}");
+    assert_eq!(log.matches("window opened\n").count(), 2, "{log}");
     for left in [2, 1, 0] {
         desk.hosting.key("esc");
         desk.hosting.wait_for_windows(left);
