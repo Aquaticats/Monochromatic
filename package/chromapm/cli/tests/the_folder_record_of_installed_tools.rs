@@ -786,6 +786,12 @@ fn a_take_over_removes_deleted_folders_allowances_and_keeps_a_forbidden_marker_a
         &forbidden_physical,
         &["list", "same-allowance-as", "forbidden"],
     );
+    let borrowed: PathBuf = directory.join("borrowed").join("gone");
+    fs::create_dir_all(&borrowed).expect("make the borrowed-only deleted folder");
+    let borrowed_physical: PathBuf =
+        fs::canonicalize(&borrowed).expect("resolve the borrowed-only deleted folder");
+    let borrowed_allowance: PathBuf =
+        fixture.write_allowance(&borrowed_physical, &["same-allowance-as"]);
     let away: PathBuf = directory.join("unmounted").join("away");
     fs::create_dir_all(&away).expect("make the folder on the missing-parent path");
     let away_physical: PathBuf =
@@ -802,6 +808,7 @@ fn a_take_over_removes_deleted_folders_allowances_and_keeps_a_forbidden_marker_a
     let below_allowance: PathBuf = fixture.write_allowance(&below_physical, &["list"]);
     fs::remove_dir_all(&deleted).expect("remove the deleted folder");
     fs::remove_dir_all(&forbidden).expect("remove the refused deleted folder");
+    fs::remove_dir_all(&borrowed).expect("remove the borrowed-only deleted folder");
     fs::remove_dir_all(directory.join("unmounted")).expect("remove the missing parent too");
     fs::remove_dir_all(&nested).expect("remove the nested folder");
     let installed = fixture.run_in(&fixture.checkout(), &["install", "--frozen-lockfile"]);
@@ -819,6 +826,10 @@ fn a_take_over_removes_deleted_folders_allowances_and_keeps_a_forbidden_marker_a
     assert!(
         !deleted_allowance.join("same-allowance-as").exists(),
         "the deleted folder's borrowed record is removed"
+    );
+    assert!(
+        !borrowed_allowance.exists(),
+        "a deleted folder's borrowed-only allowance goes too"
     );
     assert!(
         forbidden_allowance.join("forbidden").is_file(),

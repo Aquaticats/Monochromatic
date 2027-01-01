@@ -216,7 +216,7 @@ fn read_one_entry(file: &Path) -> Option<InstalledFolderEntry> {
 /// The folders a record without the older folders takes them from:
 /// the current scope's folder,
 /// the machine-wide config folder,
-/// and every folder that has an allowed copy under this account's allowed-lists folder.
+/// and every folder that has an allowance file under this account's allowed-lists folder.
 /// Why:
 /// A folder installed for before the record existed is known by its allowed copy,
 /// and the machine-wide config folder has its lock read by every run.
@@ -228,7 +228,7 @@ fn read_one_entry(file: &Path) -> Option<InstalledFolderEntry> {
 ///   if (scope.otherScopeLock) found.add(physicalFolderPath(dirname(scope.otherScopeLock)))
 ///   else found.add(physicalFolderPath(scope.root))
 ///   const allowed = scope.allowedListsRoot
-///   for (const list of filesNamedListUnder(allowed)) { const relative = relative(allowed, dirname(list)); found.add('/' + relative) }
+///   for (const file of allowanceFilesUnder(allowed)) { const relative = relative(allowed, dirname(file)); found.add('/' + relative) }
 ///   return [...found]
 /// }
 /// ```
@@ -260,7 +260,15 @@ fn seed_folders_of(scope: &Scope) -> BTreeSet<PathBuf> {
                 pending.push(path);
                 continue;
             }
-            if !kind.is_file() || entry.file_name() != "list" {
+            // What: the entry's own name, which says whether it is an allowance file.
+            // Why: a folder is known by its allowed copy or its borrowed-allowance record.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const name = entry.fileName()
+            // ```
+            let name: std::ffi::OsString = entry.file_name();
+            if !kind.is_file() || (name != "list" && name != "same-allowance-as") {
                 continue;
             }
             let Some(parent) = path.parent() else {
