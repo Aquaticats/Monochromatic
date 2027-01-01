@@ -43,8 +43,6 @@ internal fun wholeWindowDeck(
         window.state.shuffleFolderLabel.setIfChanged(deck.shuffleFolderLabel)
         window.state.position.setIfChanged(deck.positionSec.toFloat())
         window.state.duration.setIfChanged(deck.durationSec.toFloat())
-        window.state.positionText.setIfChanged(deckClockLabel(deck.positionSec))
-        window.state.durationText.setIfChanged(deckClockLabel(deck.durationSec))
         window.state.playing.setIfChanged(deck.playing)
         window.state.playbackMode.setIfChanged(deck.mode.ordinal)
         window.state.soundOutputMissing.setIfChanged(deck.outputMissing)
