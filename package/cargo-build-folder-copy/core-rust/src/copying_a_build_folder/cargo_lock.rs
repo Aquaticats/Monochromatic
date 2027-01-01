@@ -66,13 +66,16 @@
 /// Import the copy that survives the clean,
 /// and the write the program handed this repair,
 /// which every copy here is made with.
-use crate::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::{
+use crate::copying_a_build_folder::cargo_lock_keeping_the_bytes::{
     ExclusiveWrite,
     keep_the_bytes,
 };
-use crate::repairing_installed_packages::package_repair_cargo_lock_names::LOCK_FILE;
-use crate::repairing_installed_packages::package_repair_cargo_lock_never_replacing::Restored;
-use crate::repairing_installed_packages::package_repair_cargo_lock_never_replacing::replace_the_clean_s_own;
+/// Import the name the workspace's `Cargo.lock` holds.
+use crate::copying_a_build_folder::cargo_lock_names::LOCK_FILE;
+/// Import what putting the checked-out lock back did with the bytes that stood there.
+use crate::copying_a_build_folder::cargo_lock_never_replacing::Restored;
+/// Import the step that puts the checked-out lock back without replacing a file nobody kept.
+use crate::copying_a_build_folder::cargo_lock_never_replacing::replace_the_clean_s_own;
 /// Import the borrowed and owned filesystem paths a lock is read from and written to.
 use std::path::{
     Path,

@@ -24,8 +24,11 @@
 /// Import the owned,
 /// platform-native string a program argument and a variable are.
 use std::ffi::OsString;
-/// Import the owned filesystem path a run happens in.
-use std::path::PathBuf;
+/// Import the borrowed and owned filesystem paths a program and its directory are named by.
+use std::path::{
+    Path,
+    PathBuf,
+};
 /// Import the span of time a bound is written as.
 use std::time::Duration;
 /// What:
@@ -111,14 +114,21 @@ pub enum ToolEnd {
     /// The program did not start,
     /// or ended with a failure status;
     /// the text names the status and the tail of its output.
-    Failed(String),
+    Failed(
+        /// The status the program ended with and the tail of its output.
+        String,
+    ),
     /// The program showed no sign of work for its window,
     /// and was stopped.
     TimedOut,
     /// The program ran as long as the ceiling allows,
     /// whatever it showed,
     /// and was stopped with its whole process group.
-    CeilingReached(Duration),
+    CeilingReached(
+        /// The ceiling the program ran to,
+        /// which is the longest the wrapper lets one repair tool run.
+        Duration,
+    ),
 }
 
 /// What:
@@ -149,3 +159,21 @@ pub struct ToolRun {
     /// or nothing when it did not start or was stopped.
     pub exit_code: Option<i32>,
 }
+
+/// What:
+///  The synchronous runner a filling hands every tool run to:
+///  the program path,
+///  the command,
+///  and the bounds go in,
+///  and the end and what the run left come back.
+/// Why:
+///  A library that names no process runner of the program takes one as a value,
+///  the way the exclusive write and the copy of one file arrive;
+///  the wrapper hands its async runner's synchronous face
+///  and a future caller without tokio hands its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RunTool = (program: string, command: ToolCommand, limits: ToolLimits) => ToolRun;
+/// ```
+pub type RunTool = fn(&Path, &ToolCommand, ToolLimits) -> ToolRun;

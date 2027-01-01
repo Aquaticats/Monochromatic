@@ -446,6 +446,17 @@ struct SpelledWord {
     escaped: Vec<u8>,
 }
 
+/// What:
+///  The spelling of one word,
+///  built one run at a time.
+/// Why:
+///  The quoting loop closes the open run of one kind before it starts another,
+///  and the text spelled so far is what the finished word answers.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class SpelledWord { text = ''; literal = ''; escaped: number[] = []; }
+/// ```
 impl SpelledWord {
     /// What:
     ///  An empty spelling.
@@ -841,5 +852,5 @@ pub const WORDS_CEILING: std::time::Duration = std::time::Duration::from_secs(20
 
 /// Shell quoting controls stay out of the release executable.
 #[cfg(test)]
-#[path = "quoting_bytes_for_a_shell_command_tests.rs"]
+#[path = "shell_quotes_tests.rs"]
 pub(crate) mod tests;

@@ -20,12 +20,12 @@
 /// The one exclusive,
 /// synced write the program makes for a record this repair keeps,
 /// which the lock repair's two copies are written with.
-use crate::repairing_installed_packages::package_repair_cargo_lock_keeping_the_bytes::ExclusiveWrite;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_keeping_the_bytes::ExclusiveWrite;
 /// The program's own encoder of a path into the name a directory is made from,
 /// which names the directory a lock's displaced copies stand in.
-use crate::repairing_installed_packages::package_repair_cargo_lock_names::EncodedNameOfAPath;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_names::EncodedNameOfAPath;
 /// The two bounds one tool runs under.
-use crate::repairing_installed_packages::package_repair_command_answers::ToolLimits;
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolLimits;
 /// Operating-system text,
 /// and its borrowed form.
 use std::ffi::{

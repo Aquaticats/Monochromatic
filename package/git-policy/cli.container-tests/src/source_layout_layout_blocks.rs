@@ -35,6 +35,7 @@ use std::path::Path;
 
 /// The packages whose layout blocks and allow lists this repository keeps.
 pub const COVERED_PACKAGES: &[&str] = &[
+    "cargo-build-folder-copy",
     "dependent-version-bump-check",
     "disposable-test-folders",
     "fix-packages-after-copying-a-folder",
