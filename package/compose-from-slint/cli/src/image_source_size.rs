@@ -355,15 +355,18 @@ fn webp_size(bytes: &[u8]) -> Option<(f32, f32)> {
 fn svg_size(bytes: &[u8]) -> Option<(f32, f32)> {
     // Decode the document loosely; numeric attributes are ASCII.
     let text = String::from_utf8_lossy(bytes);
-    // Find the root `<svg` tag.
-    let Some(start) = text.find("<svg") else {
-        return None;
-    };
+    // What: `?` is Rust's try operator: on `None` it returns `None` from this function early.
+    // Why: a document without an `<svg` root tag is not a readable SVG, so the caller gets no size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // // return undefined from the enclosing function when nullish
+    // ```
+    let start = text.find("<svg")?;
     // Take only the root tag text before its closing `>`.
     let rest = &text[start..];
-    let Some(end) = rest.find('>') else {
-        return None;
-    };
+    // The same early `None` when a truncated root tag has no closing `>`.
+    let end = rest.find('>')?;
     let tag = &rest[..end];
     let pattern = tag.as_bytes();
     // Parsed width and height attributes and the viewBox fallback.
