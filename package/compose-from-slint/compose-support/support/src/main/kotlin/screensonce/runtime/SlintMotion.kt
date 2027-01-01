@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.SolidColor
 // ```
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.round
@@ -462,8 +463,9 @@ class SlintAnimationState<T>(
             val localMs = activeMs % durationMs
             return SlintAnimationSample(interpolated(iteration, localMs, durationMs), false)
         }
-        // Finished: the final value depends on which iteration ends the animation.
-        val finishedIteration = (activeMs / durationMs).coerceAtLeast(1L) - 1L
+        // Finished: the final value depends on the last iteration the animation ran.
+        val lastIteration = ceil(spec.iterationCount.toDouble()).toLong().coerceAtLeast(1L) - 1L
+        val finishedIteration = minOf((activeMs / durationMs).coerceAtLeast(1L) - 1L, lastIteration)
         return SlintAnimationSample(if (reversed(finishedIteration)) from else to, true)
     }
 
