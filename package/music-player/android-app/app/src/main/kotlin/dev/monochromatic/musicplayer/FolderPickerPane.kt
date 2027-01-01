@@ -101,6 +101,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -715,6 +716,10 @@ private fun railCellTarget(
             bringIntoView.bringIntoView()
         }
     }
+    /** Label style at weight 400, the base that the selected cell keeps while its grade turns bold (D218). */
+    val labelStyle: TextStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Normal)
+    /** Label style of the current cell, keeping weight 400 and taking grade 150. */
+    val selectedLabelStyle: TextStyle = emphasisedTextStyle(labelStyle)
     Box(
         modifier = Modifier
             .size(RAIL_CELL_SIZE)
@@ -745,7 +750,7 @@ private fun railCellTarget(
                     // ```
                     modifier = Modifier.tabletopChildBounds(child = cellIndex, hop = boundsOf, drawnUnder = hop),
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    style = selectedLabelStyle,
                 )
             }
         } else {
@@ -754,7 +759,7 @@ private fun railCellTarget(
                 // The rail's other cells report their own bounds the same way the selected one does (E3).
                 modifier = Modifier.tabletopChildBounds(child = cellIndex, hop = boundsOf, drawnUnder = hop),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelLarge,
+                style = labelStyle,
             )
         }
     }

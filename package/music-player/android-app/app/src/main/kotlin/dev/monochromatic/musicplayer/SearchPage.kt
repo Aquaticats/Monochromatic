@@ -601,6 +601,15 @@ import androidx.compose.ui.text.AnnotatedString
 // ```
 import androidx.compose.ui.text.SpanStyle
 
+// What:     `import androidx.compose.ui.text.TextStyle` is the type that carries a text style's size, weight and font.
+// Why:      A matched range takes the emphasis style of the line whose text size and family it is drawn in.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { TextStyle } from "compose/ui/text";
+// ```
+import androidx.compose.ui.text.TextStyle
+
 // What:     `import androidx.compose.ui.text.TextRange` names a caret or a selection by character offsets.
 // Why:      The field value is rebuilt with its caret at the end of the kept query.
 //
@@ -1054,23 +1063,30 @@ internal fun searchResultKey(result: SearchResult): String = when (result.kind) 
 }
 
 // What:     `internal fun searchHighlightedText(...)` paints each highlight range in an annotated string.
-// Why:      The title keeps its exact characters, and only valid ranges get the accent fill and bold text (D59).
+// Why:      The title keeps its exact characters, and only valid ranges get the accent fill and graded emphasis (D59).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const searchHighlightedText = (text, hs, fill, ink) => ({ text, spans: searchEmphasisSpans(text, hs).map(...) });
+// const searchHighlightedText = (text, hs, fill, ink, emphasis) =>
+//   ({ text, spans: searchEmphasisSpans(text, hs).map(...) });
 // ```
-/** Returns the text with each valid highlight range painted with the match fill and bold weight. */
+/** Returns the text with each valid highlight range painted with the match fill and [emphasis]'s graded weight. */
 internal fun searchHighlightedText(
     text: String,
     highlights: List<SearchHighlight>,
     fill: Color,
     ink: Color,
+    emphasis: TextStyle,
 ): AnnotatedString = buildAnnotatedString {
     append(text)
     searchEmphasisSpans(text, highlights).forEach { highlight ->
         addStyle(
-            SpanStyle(color = ink, background = fill, fontWeight = FontWeight.Bold),
+            SpanStyle(
+                color = ink,
+                background = fill,
+                fontWeight = emphasis.fontWeight,
+                fontFamily = emphasis.fontFamily,
+            ),
             highlight.start,
             highlight.end,
         )
@@ -1878,22 +1894,31 @@ private fun searchResultRow(
                     // ```
                     .tabletopChildBounds(child = child, hop = rowText, drawnUnder = hop),
             ) {
+                /** Style of the title line, body large plain or graded for the playing song. */
+                val titleStyle: TextStyle = listNameStyle(emphasised = titleEmphasised)
+                /** Graded style of the matched title letters, keeping the title line's text size. */
+                val titleEmphasis: TextStyle = emphasisedTextStyle(titleStyle)
                 Text(
-                    text = searchHighlightedText(result.name, result.nameHighlights, fill, ink),
-                    style = listNameStyle(emphasised = titleEmphasised),
+                    text = searchHighlightedText(result.name, result.nameHighlights, fill, ink, titleEmphasis),
+                    style = titleStyle,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 searchRowSecondLine(result)?.let { context ->
+                    /** Body medium role of the context line under the title. */
+                    val contextStyle: TextStyle = MaterialTheme.typography.bodyMedium
+                    /** Graded style of the matched context letters, keeping body medium's text size. */
+                    val contextEmphasis: TextStyle = emphasisedTextStyle(contextStyle)
                     Text(
                         text = searchHighlightedText(
                             text = context,
                             highlights = result.parentHighlights,
                             fill = fill,
                             ink = MaterialTheme.colorScheme.onSurfaceVariant,
+                            emphasis = contextEmphasis,
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = contextStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,

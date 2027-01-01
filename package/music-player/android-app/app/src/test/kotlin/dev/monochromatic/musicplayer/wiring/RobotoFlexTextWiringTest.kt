@@ -268,23 +268,31 @@ private fun lineEnds(layout: TextLayoutResult): List<Int> =
 private fun characterLefts(layout: TextLayoutResult): List<Float> =
     (0 until layout.layoutInput.text.length).map { offset -> layout.getBoundingBox(offset).left }
 
-/** Returns the one invented result for [query] in [name], with its middle match highlighted when it matches. */
-private fun searchResultFor(name: String, query: String, index: Int): SearchResult {
-    val start = name.indexOf(query, ignoreCase = true)
-    val highlights = if (query.isNotEmpty() && start >= 0) {
+/** Returns the context line that holds the same match as the title of [name]. */
+private fun searchContextFor(name: String): String = "P$name"
+
+/** Returns the highlight range of [query] inside [text], or an empty list when it does not match. */
+private fun highlightsFor(text: String, query: String): List<SearchHighlight> {
+    val start = text.indexOf(query, ignoreCase = true)
+    return if (query.isNotEmpty() && start >= 0) {
         listOf(SearchHighlight(start, start + query.length))
     } else {
         emptyList()
     }
+}
+
+/** Returns the one invented result for [query] in [name] and its context, with each middle match highlighted. */
+private fun searchResultFor(name: String, query: String, index: Int): SearchResult {
+    val context = searchContextFor(name)
     return SearchResult(
         kind = SearchResultKind.TRACK,
         name = name,
-        parentContext = null,
+        parentContext = context,
         indexInLibrary = index,
         folderName = null,
         tier = 0,
-        nameHighlights = highlights,
-        parentHighlights = emptyList(),
+        nameHighlights = highlightsFor(name, query),
+        parentHighlights = highlightsFor(context, query),
     )
 }
 
@@ -527,23 +535,29 @@ class RobotoFlexTextWiringTest {
         }
     }
 
-    /** Returns the layout of the one rail cell label [label], found right of the names list's own heading. */
+    /** Returns the layout of the one rail cell label [label], found left of the names list's own heading. */
     private fun railLabelLayout(label: String): TextLayoutResult {
         val nodes = composeTestRule.onAllNodes(hasText(label), useUnmergedTree = true).fetchSemanticsNodes()
-        val railNode = nodes.maxBy { node -> node.boundsInRoot.left }
+        val railNode = nodes.minBy { node -> node.boundsInRoot.left }
         return layoutOfNode(railNode)
     }
 
-    /** Types [query] into the Search field one character at a time, checking the plain width and steady letters. */
+    /** Types [query] into the Search field one character at a time, checking plain widths and steady letters. */
     private fun assertSearchMatchKeepsWidthAndSuffix(name: String, query: String) {
+        val context = searchContextFor(name)
         val keptQuery = mutableStateOf("")
         val state = mutableStateOf<SearchState>(SearchState.EmptyQuery)
-        val plainWidth = IntArray(1)
+        val plainTitleWidth = IntArray(1)
+        val plainContextWidth = IntArray(1)
         composeTestRule.setContent {
             playerTheme {
                 val measurer = rememberTextMeasurer()
-                val plainStyle = listNameStyle(emphasised = false)
-                plainWidth[0] = with(LocalDensity.current) { measurer.measure(name, plainStyle).size.width }
+                val plainTitleStyle = listNameStyle(emphasised = false)
+                val plainContextStyle = MaterialTheme.typography.bodyMedium
+                plainTitleWidth[0] = with(LocalDensity.current) { measurer.measure(name, plainTitleStyle).size.width }
+                plainContextWidth[0] = with(LocalDensity.current) {
+                    measurer.measure(context, plainContextStyle).size.width
+                }
                 searchPage(
                     creaseWidthPx = null,
                     state = state.value,
@@ -565,17 +579,31 @@ class RobotoFlexTextWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        var previousLefts: List<Float>? = null
+        var previousTitleLefts: List<Float>? = null
+        var previousContextLefts: List<Float>? = null
         for (end in 1..query.length) {
             composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL)
                 .performTextInput(query.substring(end - 1, end))
             composeTestRule.waitForIdle()
-            val layout = layoutOfText(name)
             val step = query.substring(0, end)
-            assertEquals("$name width with match \"$step\"", plainWidth[0], layout.size.width)
-            val lefts = characterLefts(layout)
-            previousLefts?.let { before -> assertEquals("$name letters after the match at \"$step\"", before, lefts) }
-            previousLefts = lefts
+            val titleLayout = layoutOfText(name)
+            val contextLayout = layoutOfText(context)
+            assertEquals("$name width with match \"$step\"", plainTitleWidth[0], titleLayout.size.width)
+            assertEquals(
+                "$context context width with match \"$step\"",
+                plainContextWidth[0],
+                contextLayout.size.width,
+            )
+            val titleLefts = characterLefts(titleLayout)
+            val contextLefts = characterLefts(contextLayout)
+            previousTitleLefts?.let { before ->
+                assertEquals("$name letters after the match at \"$step\"", before, titleLefts)
+            }
+            previousContextLefts?.let { before ->
+                assertEquals("$context context letters after the match at \"$step\"", before, contextLefts)
+            }
+            previousTitleLefts = titleLefts
+            previousContextLefts = contextLefts
         }
     }
 
