@@ -20,6 +20,7 @@ use cargo_shadow::lean_keyed_folder::{
     LEDGER_FILE,
     keyed_build_dir,
 };
+use cargo_shadow::lean_removal::TRASH_DIRECTORY_NAME;
 use monochromatic_cargo_build_folder_copy::copying_a_build_folder::the_names_a_filling_works_in::{
     MARKER_TEXT,
     marker_of,
@@ -707,6 +708,180 @@ fn two_builds_starting_together_wait_for_one_clean_and_both_build() {
         "the keyed folder was cleaned more than once: {log}"
     );
     assert_eq!(builds, 2, "both builds did not run cargo: {log}");
+}
+
+#[test]
+fn an_ordinary_repository_build_after_a_git_change_cleans_nothing_and_compiles_nothing() {
+    let world: RealWorld = real_world();
+    let first: Output = real_shadow_command(&world, &world.main, &["build", "--offline"])
+        .output()
+        .expect("start the shadow in the ordinary repository");
+    assert!(
+        first.status.success(),
+        "the first build failed: {}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    fs::write(world.main.join(".git/made-and-removed"), b"x").expect("file in .git");
+    fs::remove_file(world.main.join(".git/made-and-removed")).expect("remove the file in .git");
+    let second: Output = real_shadow_command(&world, &world.main, &["build", "--offline"])
+        .output()
+        .expect("start the second build in the ordinary repository");
+    let stderr: String = String::from_utf8_lossy(&second.stderr).to_string();
+    assert!(second.status.success(), "the second build failed: {stderr}");
+    assert!(
+        !stderr.contains("Compiling"),
+        "the second build compiled after a change in .git: {stderr}"
+    );
+}
+
+#[test]
+fn a_package_outside_any_repository_cleans_nothing_after_a_file_in_its_folder_changes() {
+    let world: FakeWorld = fake_world();
+    fs::remove_file(world.worktree.join(".git")).expect("remove the worktree's .git file");
+    let first: Output = run_shadow(&world, &world.worktree, &["build"]);
+    assert!(
+        first.status.success(),
+        "the first build failed: {}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    fs::write(world.worktree.join("made-and-removed"), b"x").expect("file in the package folder");
+    fs::remove_file(world.worktree.join("made-and-removed")).expect("remove the file");
+    let second: Output = run_shadow(&world, &world.worktree, &["build"]);
+    assert!(
+        second.status.success(),
+        "the second build failed: {}",
+        String::from_utf8_lossy(&second.stderr)
+    );
+    let log: String = fs::read_to_string(&world.log).expect("the stand-in log");
+    let lines: Vec<&str> = log.lines().collect();
+    assert_eq!(
+        lines,
+        ["build", "build"],
+        "a package outside a repository cleaned after a file in its folder changed: {log}"
+    );
+}
+
+#[test]
+fn a_clean_that_cannot_finish_drops_the_keyed_folder_and_builds_the_new_source() {
+    let world: FakeWorld = fake_world();
+    let worktree: &Path = &world.worktree;
+    fs::write(
+        worktree.join("src/lib.rs"),
+        "pub fn answer() -> u32 { 1 }\n",
+    )
+    .expect("old library source");
+    fs::write(
+        worktree.join("src/main.rs"),
+        "fn main() { println!(\"old source\"); }\n",
+    )
+    .expect("old program source");
+    let canonical: PathBuf = fs::canonicalize(worktree).expect("canonical worktree");
+    let folder: PathBuf = keyed_build_dir(&world.base, TOOLCHAIN, &canonical);
+    let toolchain_directory: PathBuf = Path::new(env!("CARGO"))
+        .parent()
+        .expect("toolchain folder")
+        .to_path_buf();
+    let path: String = format!("{}:/usr/bin:/bin", toolchain_directory.display());
+    let built: Output = Command::new(env!("CARGO"))
+        .args(["build", "--offline"])
+        .current_dir(worktree)
+        .env_clear()
+        .env("PATH", path)
+        .env("HOME", &world.root)
+        .env("CARGO_HOME", &world.cargo_home)
+        .env("CARGO_BUILD_BUILD_DIR", &folder)
+        .output()
+        .expect("compile the old source into the keyed folder");
+    assert!(
+        built.status.success(),
+        "the old build failed: {}",
+        String::from_utf8_lossy(&built.stderr)
+    );
+    let old_run: Output = Command::new(worktree.join("target/debug/app"))
+        .env_clear()
+        .output()
+        .expect("run the old program");
+    assert_eq!(String::from_utf8_lossy(&old_run.stdout), "old source\n");
+    fs::write(
+        worktree.join("src/lib.rs"),
+        "pub fn answer() -> u32 { 2 }\n",
+    )
+    .expect("new library source");
+    fs::write(
+        worktree.join("src/main.rs"),
+        "fn main() { println!(\"new source\"); }\n",
+    )
+    .expect("new program source");
+    set_file_time(&worktree.join("src/lib.rs"), OLD_TIME_SECONDS);
+    set_file_time(&worktree.join("src/main.rs"), OLD_TIME_SECONDS);
+    put(
+        &folder.join(LEDGER_FILE),
+        format!("{}\n", canonical.display()).as_bytes(),
+    );
+    set_file_time(&folder.join(LEDGER_FILE), OLD_TIME_SECONDS);
+    let fake: PathBuf = world.fake_directory.join("cargo");
+    fs::write(
+        &fake,
+        format!(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FAKE_CARGO_LOG\"\nif [ \"$1\" = metadata ]; then\n  printf '{{\"packages\":[{{\"name\":\"app\",\"source\":null}}]}}'\n  exit 0\nfi\nif [ \"$1\" = clean ]; then exit 1; fi\nunset RUSTUP_TOOLCHAIN\nPATH='{}':\"$PATH\"\nexport PATH\nexec '{}' \"$@\"\n",
+            toolchain_directory.display(),
+            env!("CARGO")
+        ),
+    )
+    .expect("fake cargo failing the clean and running real cargo for the build");
+    fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).expect("executable fake cargo");
+    let output: Output = shadow_command(&world, worktree, &["build", "--offline"])
+        .output()
+        .expect("start the shadow with a clean that fails");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(output.status.success(), "the build failed: {stderr}");
+    let run: Output = Command::new(worktree.join("target/debug/app"))
+        .env_clear()
+        .output()
+        .expect("run the program built after the failed clean");
+    assert_eq!(
+        String::from_utf8_lossy(&run.stdout),
+        "new source\n",
+        "the build did not run the new source"
+    );
+    assert!(
+        !folder.exists(),
+        "the keyed folder a failed clean left is still in use at {}",
+        folder.display()
+    );
+    assert!(
+        world
+            .base
+            .join(TRASH_DIRECTORY_NAME)
+            .read_dir()
+            .is_ok_and(|mut entries| return entries.next().is_some()),
+        "the keyed folder was not moved beside its base into the trash"
+    );
+}
+
+#[test]
+fn a_build_stops_when_the_folder_that_failed_its_clean_cannot_be_taken_away() {
+    let world: FakeWorld = fake_world();
+    let folder: PathBuf = stale_keyed_folder_of_fake_world(&world);
+    fs::write(world.base.join(TRASH_DIRECTORY_NAME), b"not a folder").expect("block the trash");
+    let output: Output = shadow_command(&world, &world.worktree, &["build"])
+        .env("FAKE_CARGO_FAIL_CLEAN", "1")
+        .output()
+        .expect("start the shadow with a clean that fails");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert_eq!(output.status.code(), Some(1), "the build did not stop: {stderr}");
+    assert!(
+        stderr.contains(&folder.display().to_string()),
+        "the stop did not name the folder: {stderr}"
+    );
+    assert!(
+        stderr.contains("what to do") && stderr.contains("rm -rf"),
+        "the stop did not give the command that helps: {stderr}"
+    );
+    assert!(
+        !String::from_utf8_lossy(&output.stdout).contains("fake-cargo-ran"),
+        "the build ran cargo after it could not take the folder away: {stderr}"
+    );
 }
 
 #[test]
