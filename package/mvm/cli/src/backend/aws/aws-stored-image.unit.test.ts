@@ -32,6 +32,7 @@ import {
   checkedSandboxEnvironment,
   createSandbox,
   MVM_UNDER_TEST,
+  type CliResult,
   type Sandbox,
 } from '../../fixture.cli-harness.ts';
 import {
@@ -95,6 +96,17 @@ function imageTags(
       Value: digest,
     },
   ];
+}
+
+/**
+ Both streams of one CLI run as one text, since a create writes its lines there.
+
+ @param result - result of one CLI run
+
+ @returns both streams joined
+ */
+function outputOf(result: CliResult,): string {
+  return `${result.stdout}\n${result.stderr}`;
 }
 
 /**
@@ -274,8 +286,8 @@ await describe({
           'us-east-1',
         ],);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stderr,).toContain('booting the stored AWS dev-tools image mvm-devtools-fresh in us-east-1',);
-        expect(result.stderr,).not.toContain('starts an image bake beside itself',);
+        expect(outputOf(result,),).toContain('booting the stored AWS dev-tools image mvm-devtools-fresh in us-east-1',);
+        expect(outputOf(result,),).not.toContain('starts an AWS dev-tools image bake beside itself',);
         expect(await launchedImageIdOf(made,),).toBe('ami-fresh',);
       },
     },),
@@ -317,9 +329,9 @@ await describe({
           'us-east-1',
         ],);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stderr,).toContain('booting the stored AWS dev-tools image mvm-devtools-current-recipe in us-east-1',);
-        expect(result.stderr,).not.toContain('booting the stored AWS dev-tools image mvm-devtools-other-recipe',);
-        expect(result.stderr,).not.toContain('starts an image bake beside itself',);
+        expect(outputOf(result,),).toContain('booting the stored AWS dev-tools image mvm-devtools-current-recipe in us-east-1',);
+        expect(outputOf(result,),).not.toContain('booting the stored AWS dev-tools image mvm-devtools-other-recipe',);
+        expect(outputOf(result,),).not.toContain('starts an AWS dev-tools image bake beside itself',);
         expect(await launchedImageIdOf(made,),).toBe('ami-current-recipe',);
       },
     },),
@@ -350,9 +362,9 @@ await describe({
           'us-east-1',
         ],);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stderr,).toContain('booting the stored AWS dev-tools image mvm-devtools-other-recipe in us-east-1',);
-        expect(result.stderr,).toContain('made from another recipe',);
-        expect(result.stderr,).toContain('starts an AWS dev-tools image bake beside itself',);
+        expect(outputOf(result,),).toContain('booting the stored AWS dev-tools image mvm-devtools-other-recipe in us-east-1',);
+        expect(outputOf(result,),).toContain('made from another recipe',);
+        expect(outputOf(result,),).toContain('starts an AWS dev-tools image bake beside itself',);
         expect(await launchedImageIdOf(made,),).toBe('ami-other-recipe',);
         expect(
           await filesIn(join(made.state, 'images', 'us-east-1',)),

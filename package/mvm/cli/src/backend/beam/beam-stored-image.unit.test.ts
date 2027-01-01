@@ -898,7 +898,7 @@ await describe({
             GIT_CONFIG_GLOBAL: '/dev/null',
             GIT_CONFIG_NOSYSTEM: '1',
             MVM_BEAM_COMMAND_START_WAIT_MS: '400',
-            PATH: `/usr/bin:${process.env.PATH ?? ''}`,
+            PATH: `${sandbox.bin}:/usr/bin:${process.env.PATH ?? ''}`,
           },
           sandbox,
         },);
@@ -951,7 +951,7 @@ await describe({
             GIT_CONFIG_GLOBAL: '/dev/null',
             GIT_CONFIG_NOSYSTEM: '1',
             MVM_BEAM_COMMAND_START_WAIT_MS: '400',
-            PATH: `/usr/bin:${process.env.PATH ?? ''}`,
+            PATH: `${sandbox.bin}:/usr/bin:${process.env.PATH ?? ''}`,
           },
           sandbox,
         },);

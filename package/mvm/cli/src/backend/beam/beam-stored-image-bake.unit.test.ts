@@ -714,7 +714,7 @@ await describe({
          Outcome of the bake reading the repository lock.
          */
         const outcome = await bakeBeamDevToolsImage({
-          nowMs: FIXED_NOW_MS,
+          nowMs: Date.now(),
           rl: QUIET_LOG,
         },);
         expect(outcome.state,).toBe('baked',);
