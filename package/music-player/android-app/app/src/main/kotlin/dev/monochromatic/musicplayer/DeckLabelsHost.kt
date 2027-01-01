@@ -1,0 +1,193 @@
+// The Android answers to the deck's pure Slint callbacks: the measured heading plan and the balanced middle cut of the
+// Shuffle folder label. The Compose measurer supplies the same font and sizes the generated screen draws with.
+
+package dev.monochromatic.musicplayer
+
+import android.icu.text.BreakIterator
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
+import dev.monochromatic.musicplayer.generated.S_HeadingColors
+import dev.monochromatic.musicplayer.generated.S_HeadingPlan
+import dev.monochromatic.musicplayer.generated.S_ShuffleSplit
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+
+/** Answers the generated deck's heading and Shuffle-cut callbacks with Compose's text measurer. */
+internal class DeckLabelsHost(
+    private val measurer: TextMeasurer,
+    private val density: Density,
+) {
+    /** Builds the style the generated screen draws text of [size] logical pixels at a medium weight in. */
+    private fun mediumStyle(size: Float): TextStyle {
+        /** Optical size after the system text scale, matching rememberSlintFontFamily. */
+        val opsz: Float = with(density) { size.sp.toDp().value }
+        return TextStyle(
+            fontFamily = robotoFlexFamily(listOf("opsz" to opsz, "GRAD" to 0f)),
+            fontSize = size.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.sp,
+            textMotion = TextMotion.Animated,
+        )
+    }
+
+    /** Measures one unwrapped fragment in [style] and returns its width in logical pixels, ceiled. */
+    private fun measure(fragment: String, style: TextStyle): Float {
+        if (fragment.isEmpty()) return 0f
+        return ceil(
+            measurer.measure(
+                text = fragment,
+                style = style,
+                overflow = TextOverflow.Clip,
+                softWrap = false,
+                maxLines = 1,
+                density = density,
+            ).size.width.toFloat() / density.density,
+        )
+    }
+
+    /** Returns the starts of every grapheme cluster in [text], in UTF-16 indices. */
+    private fun clusterStarts(text: String): List<Int> {
+        /** Android's character cluster iterator follows Unicode grapheme boundaries. */
+        val iterator = BreakIterator.getCharacterInstance()
+        iterator.setText(text)
+        /** Cluster starts found so far. */
+        val starts = ArrayList<Int>()
+        var at: Int = iterator.first()
+        while (at != BreakIterator.DONE) {
+            starts.add(at)
+            at = iterator.next()
+        }
+        return starts
+    }
+
+    /** Solves the heading's two columns around the slash as the desktop's Slint window does. */
+    fun heading(
+        folder: String,
+        title: String,
+        width: Float,
+        size: Float,
+        gap: Float,
+        colors: S_HeadingColors,
+    ): S_HeadingPlan {
+        /** Optical size and family the generated heading draws in. */
+        val opsz: Float = with(density) { size.sp.toDp().value }
+        /** Style of the title, with the folder and slash weights picked per face. */
+        val style = TextStyle(
+            fontFamily = robotoFlexFamily(listOf("opsz" to opsz, "GRAD" to 0f)),
+            fontSize = size.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.sp,
+            textMotion = TextMotion.Animated,
+        )
+        /** Ink threshold at which the title's visible stroke begins. */
+        val primary: Int = headingOpacity(colors.primary, colors.paper)
+        /** Ink threshold at which the folder and slash strokes begin. */
+        val secondary: Int = headingOpacity(colors.secondary, colors.paper)
+        /** Measured heading in physical pixels. */
+        val metrics = HeadingMetrics(
+            measurer = measurer,
+            style = style,
+            emPx = with(density) { size.sp.toPx() },
+            width = (width * density.density).roundToInt(),
+            inkThreshold = primary,
+            mutedThreshold = secondary,
+        )
+        metrics.fitWithGap(folder = folder, title = title, gap = (gap * density.density).roundToInt())
+        return metrics.headingPlan(
+            logicalPerPixel = 1f / density.density,
+            spacingPerPixel = 1f / (density.density * density.fontScale),
+        )
+    }
+
+    /** Cuts a Shuffle folder name in the middle around an ellipsis, keeping its prefix whole and both ends balanced. */
+    fun splitShuffleLabel(
+        folder: String,
+        prefix: String,
+        labelWidth: Float,
+        fontSize: Float,
+    ): S_ShuffleSplit {
+        if (folder.isEmpty()) return S_ShuffleSplit(cut = false, head = "", tail = "")
+        /** Style of the mode segment's label. */
+        val style = mediumStyle(fontSize)
+        /** Whole label width; if it fits, the name stays whole. */
+        val fullWidth: Float = measure(prefix + folder, style)
+        if (fullWidth <= labelWidth) return S_ShuffleSplit(cut = false, head = folder, tail = "")
+        /** Width of the drawn middle ellipsis. */
+        val ellipsisWidth: Float = measure("…", style)
+        /** Width of the fixed prefix alone. */
+        val prefixWidth: Float = measure(prefix, style)
+        /** Grapheme starts of the folder name, where a cut may fall. */
+        val starts: List<Int> = clusterStarts(folder)
+        /** Number of grapheme clusters in the folder name. */
+        val count: Int = starts.size
+        if (count == 0) return S_ShuffleSplit(cut = false, head = folder, tail = "")
+        /** Drawn width of prefix plus the first k clusters. */
+        val headCombined = FloatArray(count)
+        /** Drawn width of the name's first k clusters alone. */
+        val headName = FloatArray(count)
+        for (headCount in 0 until count) {
+            /** Label text for this head size. */
+            val combined: String = prefix + folder.substring(0, starts[headCount])
+            /** Drawn width of that label. */
+            val combinedWidth: Float = measure(combined, style)
+            headCombined[headCount] = combinedWidth
+            headName[headCount] = maxOf(0f, combinedWidth - prefixWidth)
+        }
+        /** Drawn width of the last m clusters, from m = 0 through the whole name. */
+        val tailWidths = FloatArray(count + 1)
+        for (tailCount in 0..count) {
+            /** Start of the suffix with this many clusters. */
+            val tailStart: Int = if (tailCount == 0) folder.length else starts[count - tailCount]
+            tailWidths[tailCount] = measure(folder.substring(tailStart), style)
+        }
+        /** Best cut pair found so far: head clusters, tail clusters, smaller end, difference, total. */
+        var bestHead: Int = -1
+        var bestTail: Int = -1
+        var bestSmaller: Float = -1f
+        var bestDifference: Float = Float.MAX_VALUE
+        var bestTotal: Float = -1f
+        for (headCount in 0 until count) {
+            /** Width of prefix plus this head. */
+            val combinedWidth: Float = headCombined[headCount]
+            if (combinedWidth + ellipsisWidth > labelWidth) continue
+            /** Tail counts that leave at least one cluster cut between head and tail. */
+            val maxTail: Int = count - headCount
+            for (tailCount in 0 until maxTail) {
+                /** Drawn width of this tail. */
+                val tailWidth: Float = tailWidths[tailCount]
+                if (combinedWidth + ellipsisWidth + tailWidth > labelWidth) continue
+                /** Width of the folder's own head. */
+                val headWidth: Float = headName[headCount]
+                /** Width of the shorter end. */
+                val smaller: Float = minOf(headWidth, tailWidth)
+                /** Difference of the two ends' widths. */
+                val difference: Float = abs(headWidth - tailWidth)
+                /** Combined width of both ends. */
+                val total: Float = headWidth + tailWidth
+                /** Whether this pair beats the best one: more of the shorter end, then evener, then more total. */
+                val better: Boolean = bestHead < 0 || smaller > bestSmaller ||
+                    (smaller == bestSmaller && difference < bestDifference) ||
+                    (smaller == bestSmaller && difference == bestDifference && total > bestTotal)
+                if (better) {
+                    bestHead = headCount
+                    bestTail = tailCount
+                    bestSmaller = smaller
+                    bestDifference = difference
+                    bestTotal = total
+                }
+            }
+        }
+        if (bestHead < 0) return S_ShuffleSplit(cut = true, head = "", tail = "")
+        /** End of the head in the folder string. */
+        val headEnd: Int = starts[bestHead]
+        /** Start of the tail in the folder string. */
+        val tailStart: Int = if (bestTail == 0) folder.length else starts[count - bestTail]
+        return S_ShuffleSplit(cut = true, head = folder.substring(0, headEnd), tail = folder.substring(tailStart))
+    }
+}

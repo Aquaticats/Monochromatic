@@ -12,6 +12,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
+import dev.monochromatic.musicplayer.generated.S_HeadingColumn
+import dev.monochromatic.musicplayer.generated.S_HeadingLine
+import dev.monochromatic.musicplayer.generated.S_HeadingPlan
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -32,6 +35,7 @@ internal data class HeadingLine(
     val left: Int,
     val right: Int,
     val baseline: Int,
+    val tracking: Float = 0f,
 )
 
 /** The layout holds only strings and geometry, never a canvas or a native reference. */
@@ -42,8 +46,11 @@ internal data class HeadingLayout(
 )
 
 /** Select exactly the face the visible Text uses, including fallback fonts. */
-internal fun TextStyle.forHeading(face: HeadingFace): TextStyle =
-    if (face == HeadingFace.Folder) copy(fontWeight = FontWeight.Medium) else this
+internal fun TextStyle.forHeading(face: HeadingFace): TextStyle = when (face) {
+    HeadingFace.Folder -> copy(fontWeight = FontWeight.Medium)
+    HeadingFace.Separator -> copy(fontWeight = FontWeight.Normal)
+    HeadingFace.Title -> copy(fontWeight = FontWeight.Bold)
+}
 
 /**
  * The native solver calls these methods synchronously while Compose remembers a new layout.
@@ -178,18 +185,23 @@ internal class HeadingMetrics(
         val styled = spaced(value, tracking)
         /** Align the baselines themselves even when fallback fonts change the ascent. */
         val baseline = layout(HeadingFace.entries[role], styled).firstBaseline.roundToInt()
-        lines[role].add(HeadingLine(styled, x, x + bearing, x + bearing + inkWidth, baseline))
+        lines[role].add(HeadingLine(styled, x, x + bearing, x + bearing + inkWidth, baseline, tracking))
     }
 
     /** One layout per pair of labels, size and width. No player data outlives this call. */
     fun fit(folder: String, title: String, padding: Int): HeadingLayout {
+        /** Visible span of the separator in the same pixel coordinates as both names. */
+        val sep = ink(HeadingFace.Separator.ordinal, "/", 0f)
+        /** The right coordinate is exclusive in the packed value. */
+        val extent = sep.toInt() - (sep shr Int.SIZE_BITS).toInt()
+        /** Distribute the slash's unused advance evenly across the two gaps. */
+        val gap = padding + (reference.size.width - extent).coerceAtLeast(0) / 2
+        return fitWithGap(folder = folder, title = title, gap = gap)
+    }
+
+    /** One layout per pair of labels with the gap from the slash ink to each column, in pixels. */
+    fun fitWithGap(folder: String, title: String, gap: Int): HeadingLayout {
         try {
-            /** Visible span of the separator in the same pixel coordinates as both names. */
-            val sep = ink(HeadingFace.Separator.ordinal, "/", 0f)
-            /** The right coordinate is exclusive in the packed value. */
-            val extent = sep.toInt() - (sep shr Int.SIZE_BITS).toInt()
-            /** Distribute the slash's unused advance evenly across the two gaps. */
-            val gap = padding + (reference.size.width - extent).coerceAtLeast(0) / 2
             /** The callback returns only after every visible line has been placed. */
             val success = NativeBridge.nativeHeading(this, folder, title, width, gap, emPx)
             check(success) { "The text renderer could not measure the deck heading." }
@@ -198,6 +210,33 @@ internal class HeadingMetrics(
             surface?.recycle()
             surface = null
         }
+    }
+
+    /** Returns the solved heading plan in logical pixels, with text spacing scaled as Android draws it. */
+    fun headingPlan(logicalPerPixel: Float, spacingPerPixel: Float): S_HeadingPlan {
+        /** Converts one placed line to Slint's logical coordinates. */
+        fun lineView(line: HeadingLine): S_HeadingLine = S_HeadingLine(
+            origin = line.origin * logicalPerPixel,
+            spacing = line.tracking * spacingPerPixel,
+            text = line.value.text,
+        )
+        /** Converts one column of at most two lines to Slint's plan record. */
+        fun column(lines: List<HeadingLine>): S_HeadingColumn {
+            if (lines.isEmpty()) return S_HeadingColumn()
+            return S_HeadingColumn(
+                edge = lines.first().left * logicalPerPixel,
+                first = lineView(lines.first()),
+                inkWidth = lines.maxOf { line -> line.right - line.left } * logicalPerPixel,
+                last = lines.getOrNull(1)?.let { line -> lineView(line) } ?: S_HeadingLine(),
+            )
+        }
+        return S_HeadingPlan(
+            folder = column(lines[HeadingFace.Folder.ordinal]),
+            ready = true,
+            separator = lines[HeadingFace.Separator.ordinal].firstOrNull()?.let { line -> lineView(line) }
+                ?: S_HeadingLine(),
+            title = column(lines[HeadingFace.Title.ordinal]),
+        )
     }
 
     /** The same signed coordinate packing as heading_jni.rs. */

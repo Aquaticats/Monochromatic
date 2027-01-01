@@ -2146,7 +2146,7 @@ private val LocalDeckEnabled: ProvidableCompositionLocal<Boolean> = compositionL
  * @param modifier outer modifier applied before background and padding
  */
 @Composable
-fun transportDeck(
+internal fun handWrittenTransportDeck(
     model: TransportDeckModel,
     actions: TransportDeckActions,
     modifier: Modifier = Modifier,

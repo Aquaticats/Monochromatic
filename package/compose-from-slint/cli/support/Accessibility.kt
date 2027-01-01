@@ -267,9 +267,10 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     val name = label ?: description
     // Add the name when the source wrote one.
     if (name != null) spokenNames.add(name)
-    // A list item's description says how it stands in its list, such as "Current track"; any other one explains its name.
+    // A list item's description says how it stands in its list, such as "Current track"; a slider's description is its
+    // spoken state on a host whose numeric value carries the place; any other one explains its name.
     val descriptionIsState = description != null && description != name && description != value &&
-        roleValue == AccessibleRole.ListItem
+        (roleValue == AccessibleRole.ListItem || roleValue == AccessibleRole.Slider)
     // An explanation follows the name.
     if (!descriptionIsState && description != null && description != name && description != value) {
         spokenNames.add(description)
@@ -278,8 +279,10 @@ private fun SemanticsPropertyReceiver.applySlintAccessibility(
     if (spokenNames.isNotEmpty()) this[SemanticsProperties.ContentDescription] = spokenNames
     // The state description parts, joined in the order they are spoken.
     val stateParts = ArrayList<String>()
+    // A slider with a description speaks that description as its state instead of its numeric range value.
+    val valueIsSpokenState = !(roleValue == AccessibleRole.Slider && description != null && description != value)
     // The authored value is spoken as the state.
-    if (value != null) stateParts.add(value)
+    if (value != null && valueIsSpokenState) stateParts.add(value)
     // Add a description that does not repeat the name or the value.
     if (descriptionIsState) stateParts.add(description)
     // An expandable element says whether it is open or closed.
