@@ -319,8 +319,13 @@ fn fills_parent_cross_axis(
         if !binding.from_source {
             continue;
         }
+        // Follow any cast the compiler wrapped around the property reference.
+        let mut expression = &binding.expression;
+        while let i_slint_compiler::expression_tree::Expression::Cast { from, .. } = expression {
+            expression = from;
+        }
         if let i_slint_compiler::expression_tree::Expression::PropertyReference(reference) =
-            &binding.expression
+            expression
             && reference.declared_name() == property
         {
             let target = reference.element();

@@ -15,7 +15,6 @@ package dev.monochromatic.musicplayer.wiring
 // import type { Context } from 'android/content';
 // import type { Configuration } from 'android/content/res';
 // ```
-import android.content.ContentResolver
 import androidx.activity.ComponentActivity
 import android.content.Context
 import android.content.res.Configuration
@@ -27,7 +26,6 @@ import android.content.res.Configuration
 // ```ts
 // import { Settings } from 'android/provider';
 // ```
-import android.os.Looper
 import android.provider.Settings
 
 // What:     `import androidx.compose.foundation.clickable` makes a real control for toggling the theme inversion.
@@ -492,7 +490,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 
 // What:     `private const val SYSTEM_ACCENT_A` and `B` are invented opaque system accent roots.
@@ -607,9 +604,6 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
-    /** Resolver the running composition observes motion scales on. */
-    private var scaleResolver: ContentResolver? = null
-
     /** Reads the bell disc's secondary-container fill inside its circle, away from the glyph path. */
     private fun bellDiscArgb(): Int {
         // Captured pixels of the 40 dp disc.
@@ -629,10 +623,9 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
     /** Sets one system motion scale and tells the host's observer it changed. */
     private fun setScale(name: String, value: Float) {
         composeTestRule.runOnUiThread {
-            val resolver = scaleResolver ?: composeTestRule.activity.contentResolver
+            val resolver = composeTestRule.activity.contentResolver
             Settings.Global.putFloat(resolver, name, value)
             resolver.notifyChange(Settings.Global.getUriFor(name), null)
-            shadowOf(Looper.getMainLooper()).idle()
         }
         composeTestRule.waitForIdle()
     }
@@ -810,7 +803,6 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
         // The screen's own reduced-motion property.
         val prop = Prop(false)
         composeTestRule.setContent {
-            scaleResolver = LocalContext.current.contentResolver
             playerTheme {
                 GeneratedScreenHost(fold = flatCrease(), reducedMotionProperty = prop) {
                     MotionProbe(prop)
