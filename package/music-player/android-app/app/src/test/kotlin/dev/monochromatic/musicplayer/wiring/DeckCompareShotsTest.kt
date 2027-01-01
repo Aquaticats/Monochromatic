@@ -20,13 +20,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.SemanticsNode
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -45,7 +43,6 @@ import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.transportDeck
 import java.io.File
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -112,14 +109,8 @@ class DeckCompareShotsTest {
     /** File name prefix of this run, "old" or "new". */
     private val prefix: String = System.getenv(SHOTS_PREFIX_VARIABLE) ?: "shot"
 
-    /** Bounds lines of every case of this run, written once at the end of each case. */
-    private val measurements: MutableList<String> = mutableListOf()
-
-    /** Clears the measurements file of any earlier run in the same folder. */
-    @Before
-    fun resetMeasurements() {
-        folder?.let { File(it, "$prefix-measurements.txt").writeText("") }
-    }
+    /** Text of the last drawn case's bounds, written to that case's measurements file. */
+    private var caseBounds: String = ""
 
     /** Returns the same configuration turned to night, for the dark pictures. */
     private fun nightConfiguration(context: Context): Configuration =
@@ -233,34 +224,12 @@ class DeckCompareShotsTest {
         /** Deck bounds in dp of this picture. */
         val deck = composeTestRule.onNodeWithTag(TRANSPORT_DECK_TAG, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        measurements.add(
-            "case=$name stagePx=${bitmap.width}x${bitmap.height} pxPerDp=$pxPerDp " +
-                "deckDp=(${deck.left / pxPerDp},${deck.top / pxPerDp}," +
-                "${deck.right / pxPerDp},${deck.bottom / pxPerDp}) " +
-                "deckW=${(deck.right - deck.left) / pxPerDp} deckH=${(deck.bottom - deck.top) / pxPerDp}",
-        )
-        /** Semantics tree of the drawn panel, flattened for the bounds lines below. */
-        val root = composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
-        fun walk(node: SemanticsNode, depth: Int) {
-            val config = node.config
-            val text = config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty()
-            val description = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
-            val role = config.getOrNull(SemanticsProperties.Role)?.toString().orEmpty()
-            val selected = config.getOrNull(SemanticsProperties.Selected)?.toString().orEmpty()
-            val tag = config.getOrNull(SemanticsProperties.TestTag).orEmpty()
-            if (text.isNotEmpty() || description.isNotEmpty() || tag.isNotEmpty()) {
-                val b = node.boundsInRoot
-                measurements.add(
-                    "  node d=$depth tag='$tag' text='$text' desc='$description' role=$role selected=$selected " +
-                        "boundsDp=(${b.left / pxPerDp},${b.top / pxPerDp}," +
-                        "${b.right / pxPerDp},${b.bottom / pxPerDp})",
-                )
-            }
-            node.children.forEach { walk(it, depth + 1) }
-        }
-        walk(root, 0)
-        File(target, "$prefix-measurements.txt").appendText(measurements.joinToString("\n") + "\n")
-        measurements.clear()
+        caseBounds = "case=$name stagePx=${bitmap.width}x${bitmap.height} pxPerDp=$pxPerDp " +
+            "deckDp=(${deck.left / pxPerDp},${deck.top / pxPerDp}," +
+            "${deck.right / pxPerDp},${deck.bottom / pxPerDp}) " +
+            "deckW=${(deck.right - deck.left) / pxPerDp} deckH=${(deck.bottom - deck.top) / pxPerDp}\n" +
+            composeTestRule.onRoot(useUnmergedTree = true).printToString(Int.MAX_VALUE)
+        File(target, "$prefix-$name.txt").writeText(caseBounds)
     }
 
     /** Draws the panel on a wide stage of two panes, the deck docked at the foot of the left one. */
@@ -321,11 +290,12 @@ class DeckCompareShotsTest {
         /** Deck bounds in dp of this picture. */
         val deck = composeTestRule.onNodeWithTag(TRANSPORT_DECK_TAG, useUnmergedTree = true)
             .fetchSemanticsNode().boundsInRoot
-        File(target, "$prefix-measurements.txt").appendText(
+        File(target, "$prefix-$name.txt").writeText(
             "case=$name stagePx=${bitmap.width}x${bitmap.height} pxPerDp=$pxPerDp " +
                 "deckDp=(${deck.left / pxPerDp},${deck.top / pxPerDp}," +
                 "${deck.right / pxPerDp},${deck.bottom / pxPerDp}) " +
-                "deckW=${(deck.right - deck.left) / pxPerDp} deckH=${(deck.bottom - deck.top) / pxPerDp}\n",
+                "deckW=${(deck.right - deck.left) / pxPerDp} deckH=${(deck.bottom - deck.top) / pxPerDp}\n" +
+                composeTestRule.onRoot(useUnmergedTree = true).printToString(Int.MAX_VALUE),
         )
     }
 
