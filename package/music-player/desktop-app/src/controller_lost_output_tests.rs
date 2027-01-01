@@ -90,7 +90,10 @@ struct Speaker {
 
 impl SoundOutput for Speaker {
     fn rest_when_quiet(&self) {
-        self.room.lock().expect("the room is not poisoned").asked_to_rest += 1;
+        self.room
+            .lock()
+            .expect("the room is not poisoned")
+            .asked_to_rest += 1;
     }
 
     fn flow(&self) -> Flow {
@@ -541,11 +544,20 @@ fn every_look_lets_the_open_output_rest() {
     rig.start(start);
     rig.play();
     rig.controller.handle_command(Command::Pause);
-    let before = rig.room.lock().expect("the room is not poisoned").asked_to_rest;
-    rig.controller.tend_sound_output(start + Duration::from_secs(1));
-    rig.controller.tend_sound_output(start + Duration::from_secs(2));
+    let before = rig
+        .room
+        .lock()
+        .expect("the room is not poisoned")
+        .asked_to_rest;
+    rig.controller
+        .tend_sound_output(start + Duration::from_secs(1));
+    rig.controller
+        .tend_sound_output(start + Duration::from_secs(2));
     assert_eq!(
-        rig.room.lock().expect("the room is not poisoned").asked_to_rest,
+        rig.room
+            .lock()
+            .expect("the room is not poisoned")
+            .asked_to_rest,
         before + 2
     );
 }

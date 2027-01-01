@@ -1244,6 +1244,7 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    driving CoreAudio on macOS and WASAPI on Windows).
    Both expose the identical `Output` surface (`new`,
    `set_playing`,
+   `rest_when_quiet`,
    `open`,
    `is_lost`);
    `open` builds an output stream at a track's native format around the read end of a lock-free ring buffer
@@ -1253,6 +1254,22 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   and opens it again after a loss through `OutputKeeper`
   (`package/sound-engine/core-rust/src/output_keeper.rs`);
   `src/controller_lost_output.rs` builds the ring and maps its notices to window messages.
+  An output opened while paused rests at once:
+   PipeWire connects the stream inactive and cpal leaves it
+  unstarted.
+   A pause keeps the stream running until half a second of silence has been written,
+   so the
+  sound already handed to the system has played out and nothing is cut off,
+   then calls PipeWire's
+  `set_active(false)` or cpal's `pause()`;
+   Play calls `set_active(true)` or cpal's `play()` again.
+  A resting stream keeps its place,
+   name and mixer volume and is not taken for a lost output.
+   On an ALSA
+  device whose PCM cannot pause,
+   the paused stream keeps running and the refusal is logged once
+  (`src/output_pipewire_rest.rs`,
+   `src/output_cpal_rest.rs`).
   Everything outside this boundary is platform-agnostic and only ever touches the ring's producer,
    so adding the cpal backend changed no engine,
    controller,

@@ -227,6 +227,9 @@ pub(super) struct ProcessData {
     /// draining: { value: boolean };
     /// ```
     pub(super) draining: Arc<AtomicBool>,
+    /// The callback's count of silent frames,
+    /// which lets a paused stream rest.
+    pub(super) silence: super::paused_rest::Silence,
     /// What:
     ///     `watched: Arc<Watched>`,
     ///     the shared record of what PipeWire said about the output.
@@ -431,8 +434,12 @@ pub(super) fn process_stream_buffer(
                     // const playing = Atomics.load(playingFlag, 0) !== 0;
                     // ```
                     // Silent too while it is in doubt whether the output was pulled out.
-                    let playing = pd.playing.load(Ordering::Relaxed)
-                        && !pd.watched.held.load(Ordering::Acquire);
+                    let wants_play = pd.playing.load(Ordering::Relaxed);
+                    // Enough silence since the pause: wake the engine thread, which sets the stream inactive.
+                    if pd.silence.note(wants_play, fill_frames as u64) {
+                        pd.worker.unpark();
+                    }
+                    let playing = wants_play && !pd.watched.held.load(Ordering::Acquire);
 
                     // What:     `let got = if playing { pd.consumer.pop_slice(&mut pd.scratch[..want]) } else { 0 };`.
                     //           When playing, pop up to `want` samples from the

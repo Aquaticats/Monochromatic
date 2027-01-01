@@ -339,6 +339,8 @@ pub struct Output {
     worker: Thread,
     /// The shared gain target of the app's own volume.
     app_volume: crate::app_volume::AppVolumeTarget,
+    /// How the present stream rests and what says when it may.
+    rest: paused_rest::Rest,
 }
 
 /// What:
@@ -463,6 +465,7 @@ impl Output {
             playing,
             worker,
             app_volume,
+            rest: paused_rest::Rest::default(),
         });
     }
 
@@ -509,6 +512,10 @@ impl Output {
         self.noted = Arc::new(AtomicU8::new(NOTHING));
         let noted = Arc::clone(&self.noted);
         let silenced = Arc::clone(&self.noted);
+        // Whether the stream opens active comes from the play flag.
+        let playing_now = self.playing.load(Ordering::Relaxed);
+        // A fresh stream starts its own silence count; an opened paused stream rests at once.
+        let silence = self.rest.begin(rate, playing_now);
         #[cfg(target_os = "windows")]
         {
             self.opened_on = self.device.id().ok().map(|id| return id.id().to_string());
@@ -649,8 +656,8 @@ impl Output {
                     // ```ts
                     // const isPlaying = Atomics.load(playingFlag, 0) !== 0;
                     // ```
-                    let is_playing = playing.load(Ordering::Relaxed)
-                        && silenced.load(Ordering::Acquire) == NOTHING;
+                    let wants_play = playing.load(Ordering::Relaxed);
+                    let is_playing = wants_play && silenced.load(Ordering::Acquire) == NOTHING;
 
                     // What:     `let got = if is_playing { consumer.pop_slice(data) } else { 0 };`.
                     //           When playing, `pop_slice(data)` pops up to `data.len()`
@@ -689,6 +696,11 @@ impl Output {
                     // if (got > 0) worker.postWakeUp();
                     // ```
                     if got > 0 {
+                        worker.unpark();
+                    }
+                    // Enough silence since the pause: wake the engine thread, which pauses the stream.
+                    let frames = (data.len() / usize::from(channels.max(1))) as u64;
+                    if silence.note(wants_play, frames) {
                         worker.unpark();
                     }
 
@@ -759,15 +771,17 @@ impl Output {
         //           streams are created paused). It returns `Result<(), PlayError>`;
         //           `.map_err` wraps any failure as our error and `?` returns it early.
         //           `()` is the empty "unit" value (like `void`).
-        // Why:      Begin pulling samples; without this the callback never fires.
+        // Why:      An opened paused stream rests; one opened while playing starts at once.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // stream.play(); // throws on failure
+        // if (playingNow) stream.play(); // throws on failure
         // ```
-        stream
-            .play()
-            .map_err(|e| return PlayerError::Audio(format!("stream play: {e:?}")))?;
+        if playing_now {
+            stream
+                .play()
+                .map_err(|e| return PlayerError::Audio(format!("stream play: {e:?}")))?;
+        }
 
         // What:     `self.stream = Some(stream);`. Store the new stream in the field,
         //           wrapping it in `Some` (the "has a value" case of `Option`). Moving it
@@ -818,11 +832,54 @@ impl Output {
         // Atomics.store(playingFlag, 0, on ? 1 : 0);
         // ```
         self.playing.store(on, Ordering::Relaxed);
+        // The flag is raised before the stream starts, so its first callback already plays.
+        if on {
+            self.wake_stream();
+        }
+    }
+
+    /// Starts a resting stream again,
+    /// or gives the output up when the device refuses.
+    fn wake_stream(&self) {
+        self.rest.reset_silence();
+        if !self.rest.take_resting() {
+            return;
+        }
+        let Some(stream) = self.stream.as_ref() else {
+            return;
+        };
+        if let Err(error) = stream.play() {
+            tracing::warn!(error = %error, "the resting sound stream did not play; the output is given up");
+            self.lost.store(true, Ordering::Release);
+            self.worker.unpark();
+            self.rest.mark_resting(true);
+        }
     }
 
     /// Lets a paused stream rest;
     /// asked at every engine look.
     pub fn rest_when_quiet(&self) {
+        let Some(stream) = self.stream.as_ref() else {
+            return;
+        };
+        if self.rest.is_resting()
+            || self.rest.is_refused()
+            || self.playing.load(Ordering::Relaxed)
+            || !self.rest.quiet_enough()
+        {
+            return;
+        }
+        if let Err(error) = stream.pause() {
+            tracing::warn!(
+                kind = ?error.kind(),
+                error = %error,
+                "this sound device cannot pause; the paused stream keeps running"
+            );
+            self.rest.refuse();
+            return;
+        }
+        tracing::info!("the paused sound stream rests");
+        self.rest.mark_resting(true);
     }
 
     /// What:
@@ -1012,6 +1069,10 @@ use judging::{
     note_for,
     pulled_out,
 };
+
+/// How a paused stream rests.
+#[path = "output_cpal_rest.rs"]
+mod paused_rest;
 
 /// Which reports end a stream.
 #[cfg(test)]

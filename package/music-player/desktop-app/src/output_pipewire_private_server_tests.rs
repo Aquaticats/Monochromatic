@@ -360,7 +360,10 @@ fn the_only_sink_taken_away_is_a_pull_out_and_never_reads_as_nowhere_to_play() {
 /// holding `frames` of a ramp that starts after `first`:
 /// frame `n` carries `(first + n + 1) / 2^23` on both channels,
 /// so each sample names its place.
-fn ramp(first: usize, frames: usize) -> RingHome {
+fn ramp(
+    first: usize,
+    frames: usize,
+) -> RingHome {
     let (mut producer, consumer) = HeapRb::<f32>::new(frames * 2).split();
     for n in first..first + frames {
         let sample = place(n);
@@ -379,7 +382,11 @@ fn place(n: usize) -> f32 {
 /// every ten milliseconds,
 /// for `how_long`.
 /// `rests` is off for the measurement's arm that stands for the player before the rest.
-fn look_for(output: &Output, how_long: Duration, rests: bool) {
+fn look_for(
+    output: &Output,
+    how_long: Duration,
+    rests: bool,
+) {
     let until = Instant::now() + how_long;
     while Instant::now() < until {
         if rests {
@@ -397,7 +404,9 @@ fn corked() -> bool {
 
 /// The server's own number of this process's stream.
 fn own_stream_id() -> String {
-    wait_until("the stream", || return node_named(env!("CARGO_PKG_NAME")).is_some());
+    wait_until("the stream", || {
+        return node_named(env!("CARGO_PKG_NAME")).is_some();
+    });
     return node_named(env!("CARGO_PKG_NAME")).expect("the stream")["id"].to_string();
 }
 
@@ -410,7 +419,10 @@ fn node_state() -> String {
 
 /// The recorded sound is the ramp from place `first` on,
 /// with nothing missing and nothing twice.
-fn assert_ramp(sound: &[f32], first: usize) {
+fn assert_ramp(
+    sound: &[f32],
+    first: usize,
+) {
     for (index, sample) in sound.iter().enumerate() {
         assert!(
             *sample == place(first + index),
@@ -516,7 +528,10 @@ impl Recorder {
     }
 
     /// When the first sample that is not silence arrived among the pieces after `since`.
-    fn first_sound_after(&self, since: Instant) -> Option<Instant> {
+    fn first_sound_after(
+        &self,
+        since: Instant,
+    ) -> Option<Instant> {
         return self
             .pieces
             .lock()
@@ -589,7 +604,10 @@ fn a_paused_stream_rests_and_play_goes_on_with_the_next_sample() {
                     node_state(),
                     output.flow()
                 );
-                assert!(corked(), "round {round}: a paused stream still counts as playing");
+                assert!(
+                    corked(),
+                    "round {round}: a paused stream still counts as playing"
+                );
                 assert_eq!(
                     output.flow(),
                     Flow::Flowing,
@@ -729,6 +747,53 @@ fn a_seek_while_the_stream_rests_plays_from_the_new_place() {
     );
 }
 
+#[test]
+#[ignore = "starts a private sound server of its own: the desktop sound check runs it, which installs PipeWire's programs"]
+fn an_output_chosen_while_the_stream_rests_plays_there() {
+    in_a_private_server(
+        module_path!(),
+        "an_output_chosen_while_the_stream_rests_plays_there",
+        || {
+            let ring = ramp(0, 6 * RATE as usize);
+            let output = open_output(&ring);
+            output.set_playing(true);
+            look_for(&output, Duration::from_millis(300), true);
+            output.set_playing(false);
+            look_for(&output, Duration::from_millis(1500), true);
+            assert!(corked(), "the stream rests");
+            output_of(
+                "pw-cli",
+                &[
+                    "create-node",
+                    "adapter",
+                    &format!(
+                        "{{ factory.name=support.null-audio-sink node.name={OTHER} media.class=Audio/Sink object.linger=true audio.position=[FL FR] }}"
+                    ),
+                ],
+            );
+            wait_until("the second sink", || return node_named(OTHER).is_some());
+            let stream = node_named(env!("CARGO_PKG_NAME")).expect("the stream")["id"].to_string();
+            let other =
+                node_named(OTHER).expect("the other sink")["info"]["props"]["object.serial"]
+                    .to_string();
+            output_of("pw-metadata", &[&stream, "target.object", &other, "Spa:Id"]);
+            look_for(&output, Duration::from_millis(300), true);
+            assert!(
+                corked(),
+                "the stream still rests after another output is chosen"
+            );
+            let recording = Recording::of(OTHER);
+            output.set_playing(true);
+            look_for(&output, Duration::from_millis(600), true);
+            assert!(linked_into(OTHER), "the stream links to the chosen sink");
+            assert!(
+                recording.frames_heard() > 0,
+                "the chosen sink hears the sound"
+            );
+        },
+    );
+}
+
 /// Long enough for a woken stream that does not play to be found out.
 const WAKE_LOOK: Duration = Duration::from_millis(3500);
 
@@ -777,44 +842,46 @@ fn a_sink_that_goes_while_the_stream_rests_is_noticed_at_play() {
 #[test]
 #[ignore = "a measurement, run by name against a private sound server"]
 fn measure_first_sound_after_play() {
-    in_a_private_server(
-        module_path!(),
-        "measure_first_sound_after_play",
-        || {
-            let number = |name: &str, otherwise: u64| {
-                return std::env::var(name)
-                    .ok()
-                    .and_then(|text| return text.parse().ok())
-                    .unwrap_or(otherwise);
-            };
-            let pause = Duration::from_millis(number("MUSIC_PLAYER_PAUSE_MS", 1000));
-            let rounds = number("MUSIC_PLAYER_ROUNDS", 10);
-            let seconds = (rounds * 2 * 3) as usize + 10;
-            let ring = ramp(0, seconds * RATE as usize);
-            let recorder = Recorder::start();
-            let output = open_output(&ring);
-            output.set_playing(true);
-            std::thread::sleep(Duration::from_millis(500));
-            for round in 0..rounds {
-                for rests in [false, true] {
-                    output.set_playing(false);
-                    // Uneven, so that Play lands anywhere in a graph cycle.
-                    look_for(&output, pause + Duration::from_millis(round * 7 % 23), rests);
-                    let corked_now = corked();
-                    let sink = node_named(SINK).expect("the sink")["info"]["state"].clone();
-                    let asked = Instant::now();
-                    output.set_playing(true);
-                    wait_until("sound", || return recorder.first_sound_after(asked).is_some());
-                    let took = recorder.first_sound_after(asked).expect("sound") - asked;
-                    println!(
-                        "first-sound pause_ms={} rests={rests} corked={corked_now} sink={sink} state={} micros={}",
-                        pause.as_millis(),
-                        node_state(),
-                        took.as_micros()
-                    );
-                    std::thread::sleep(Duration::from_millis(400));
-                }
+    in_a_private_server(module_path!(), "measure_first_sound_after_play", || {
+        let number = |name: &str, otherwise: u64| {
+            return std::env::var(name)
+                .ok()
+                .and_then(|text| return text.parse().ok())
+                .unwrap_or(otherwise);
+        };
+        let pause = Duration::from_millis(number("MUSIC_PLAYER_PAUSE_MS", 1000));
+        let rounds = number("MUSIC_PLAYER_ROUNDS", 10);
+        let seconds = (rounds * 2 * 3) as usize + 10;
+        let ring = ramp(0, seconds * RATE as usize);
+        let recorder = Recorder::start();
+        let output = open_output(&ring);
+        output.set_playing(true);
+        std::thread::sleep(Duration::from_millis(500));
+        for round in 0..rounds {
+            for rests in [false, true] {
+                output.set_playing(false);
+                // Uneven, so that Play lands anywhere in a graph cycle.
+                look_for(
+                    &output,
+                    pause + Duration::from_millis(round * 7 % 23),
+                    rests,
+                );
+                let corked_now = corked();
+                let sink = node_named(SINK).expect("the sink")["info"]["state"].clone();
+                let asked = Instant::now();
+                output.set_playing(true);
+                wait_until("sound", || {
+                    return recorder.first_sound_after(asked).is_some();
+                });
+                let took = recorder.first_sound_after(asked).expect("sound") - asked;
+                println!(
+                    "first-sound pause_ms={} rests={rests} corked={corked_now} sink={sink} state={} micros={}",
+                    pause.as_millis(),
+                    node_state(),
+                    took.as_micros()
+                );
+                std::thread::sleep(Duration::from_millis(400));
             }
-        },
-    );
+        }
+    });
 }
