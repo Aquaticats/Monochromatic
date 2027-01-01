@@ -26,43 +26,51 @@ use super::super::leaves_out::matches_cache_rule;
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// What:
-/// One file,
-/// link or folder path already written below the destination.
+/// Removes one folder whole without following a link inside it.
 /// Why:
-/// A failure halfway says what it wrote,
-/// so a caller knows what stands.
-pub(super) fn describe_written(written: &[PathBuf]) -> String {
-    if written.is_empty() {
-        return String::from("nothing");
-    }
-    let mut text: String = String::from("wrote ");
-    for (index, path) in written.iter().enumerate() {
-        if index > 0 {
-            text.push_str(", ");
+/// A folder this run filled is removed with every entry it holds and no traversal leaves the destination.
+fn remove_tree(root: &Path) -> std::io::Result<()> {
+    let mut pending: Vec<PathBuf> = vec![root.to_path_buf()];
+    let mut folders: Vec<PathBuf> = Vec::new();
+    while let Some(path) = pending.pop() {
+        let metadata: fs::Metadata = fs::symlink_metadata(path.as_path())?;
+        if metadata.is_dir() && !metadata.file_type().is_symlink() {
+            folders.push(path.clone());
+            for entry in fs::read_dir(path.as_path())? {
+                pending.push(entry?.path());
+            }
+        } else {
+            fs::remove_file(path.as_path())?;
         }
-        text.push_str(shown_in_a_sentence(path).as_str());
     }
-    return text;
+    for folder in folders.iter().rev() {
+        fs::remove_dir(folder.as_path())?;
+    }
+    return Ok(());
 }
 
 /// What:
-/// Removes the paths this run wrote,
-/// in reverse creation order,
-/// removing none it did not make.
+/// Removes the folders this run filled whole,
+/// then the parent folders it made while they are empty.
 /// Why:
-/// A failure halfway leaves nothing of this run behind,
+/// A failure halfway leaves nothing this run made behind,
 /// while every path that stood before stays.
-pub(super) fn remove_written(written: &[PathBuf]) {
-    for path in written.iter().rev() {
-        let Ok(metadata) = fs::symlink_metadata(path.as_path()) else {
-            continue;
-        };
-        if metadata.is_dir() {
-            let _removed = fs::remove_dir(path.as_path());
-        } else {
-            let _removed = fs::remove_file(path.as_path());
+pub(super) fn remove_created(
+    roots: &[PathBuf],
+    parents: &[PathBuf],
+) -> Option<PathBuf> {
+    let mut failed: Option<PathBuf> = None;
+    for root in roots.iter().rev() {
+        if remove_tree(root.as_path()).is_err() && failed.is_none() {
+            failed = Some(root.clone());
         }
     }
+    if failed.is_none() {
+        for parent in parents.iter().rev() {
+            let _removed = fs::remove_dir(parent.as_path());
+        }
+    }
+    return failed;
 }
 
 /// What:
@@ -73,7 +81,7 @@ pub(super) fn remove_written(written: &[PathBuf]) {
 pub(super) fn ensure_directory_in_destination(
     root: &Path,
     destination: &Path,
-    written: &mut Vec<PathBuf>,
+    made_parents: &mut Vec<PathBuf>,
 ) -> Result<(), String> {
     let relative: &Path = destination.strip_prefix(root).map_err(|_error| {
         return format!(
@@ -117,7 +125,9 @@ pub(super) fn ensure_directory_in_destination(
                         shown_in_a_sentence(current.as_path())
                     );
                 })?;
-                written.push(current.clone());
+                if current != destination {
+                    made_parents.push(current.clone());
+                }
             }
             Err(error) => {
                 return Err(format!(
@@ -142,7 +152,6 @@ fn copy_one_link(
     destination_root: &Path,
     from: &Path,
     to: &Path,
-    written: &mut Vec<PathBuf>,
 ) -> Result<(), String> {
     let target: PathBuf = match fs::canonicalize(from) {
         Ok(resolved) => match resolved.strip_prefix(source_root) {
@@ -167,7 +176,6 @@ fn copy_one_link(
     std::os::unix::fs::symlink(target.as_path(), to).map_err(|error| {
         return format!("cannot make the link {}: {error}", shown_in_a_sentence(to));
     })?;
-    written.push(to.to_path_buf());
     return Ok(());
 }
 
@@ -181,7 +189,6 @@ fn copy_regular_file(
     from: &Path,
     to: &Path,
     metadata: &fs::Metadata,
-    written: &mut Vec<PathBuf>,
 ) -> Result<(), String> {
     let mut source_file: fs::File = fs::File::open(from).map_err(|error| {
         return format!("cannot open {}: {error}", shown_in_a_sentence(from));
@@ -193,7 +200,6 @@ fn copy_regular_file(
         .map_err(|error| {
             return format!("cannot make {}: {error}", shown_in_a_sentence(to));
         })?;
-    written.push(to.to_path_buf());
     io::copy(&mut source_file, &mut destination_file).map_err(|error| {
         return format!(
             "cannot copy {} to {}: {error}",
@@ -222,9 +228,7 @@ pub(super) fn copy_dependencies(
     source: &Path,
     destination: &Path,
     leave_outs: &[PathBuf],
-    written: &mut Vec<PathBuf>,
 ) -> Result<(), String> {
-    ensure_directory_in_destination(destination_root, destination, written)?;
     let entries = fs::read_dir(source).map_err(|error| {
         return format!("cannot list {}: {error}", shown_in_a_sentence(source));
     })?;
@@ -255,14 +259,11 @@ pub(super) fn copy_dependencies(
             );
         })?;
         if metadata.file_type().is_symlink() {
-            copy_one_link(
-                source_root,
-                destination_root,
-                from.as_path(),
-                to.as_path(),
-                written,
-            )?;
+            copy_one_link(source_root, destination_root, from.as_path(), to.as_path())?;
         } else if metadata.is_dir() {
+            fs::create_dir(to.as_path()).map_err(|error| {
+                return format!("cannot make {}: {error}", shown_in_a_sentence(to.as_path()));
+            })?;
             copy_dependencies(
                 source_root,
                 destination_root,
@@ -270,10 +271,9 @@ pub(super) fn copy_dependencies(
                 from.as_path(),
                 to.as_path(),
                 leave_outs,
-                written,
             )?;
         } else if metadata.is_file() {
-            copy_regular_file(from.as_path(), to.as_path(), &metadata, written)?;
+            copy_regular_file(from.as_path(), to.as_path(), &metadata)?;
         }
     }
     return Ok(());

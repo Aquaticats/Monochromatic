@@ -115,11 +115,19 @@ pub(super) fn package_directories(
             let Some(name_text) = name.to_str() else {
                 continue;
             };
-            if SKIPPED_TRAVERSAL_NAMES.contains(&name_text) {
+            let child: PathBuf = relative.join(name);
+            let Some(child_text) = child.to_str() else {
+                continue;
+            };
+            let reach = workspace.directory_reach(child_text);
+            if !reach.could_hold_member {
+                continue;
+            }
+            if reach.below_wildcard && SKIPPED_TRAVERSAL_NAMES.contains(&name_text) {
                 continue;
             }
             if is_real_directory(entry.path().as_path()) {
-                children.push(relative.join(name));
+                children.push(child);
             }
         }
         if !relative.as_os_str().is_empty() && holds_git {

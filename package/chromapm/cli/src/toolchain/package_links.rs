@@ -36,11 +36,11 @@ mod the_copy_of_dependency_trees;
 /// The folders that hold packages and the leave-out path checks.
 mod the_package_folders;
 
-/// Imports the dependency-tree copier and the written-path sentence.
+/// Imports the dependency-tree copier and the cleanup helpers.
 use self::the_copy_of_dependency_trees::{
     copy_dependencies,
-    describe_written,
-    remove_written,
+    ensure_directory_in_destination,
+    remove_created,
 };
 /// Imports the workspace reader,
 /// package folder finder and leave-out normalizer.
@@ -68,9 +68,9 @@ const NODE_MODULES_NAME: &str = "node_modules";
 const MANIFEST_FILE_NAME: &str = "package.json";
 /// What:
 /// Directory names never holding a workspace package,
-/// skipped while finding them.
+/// skipped while finding them below a `**` pattern.
 /// Why:
-/// The walk must not descend into installed packages,
+/// A wildcard walk must not descend into installed packages,
 /// Cargo build output or tool caches.
 const SKIPPED_TRAVERSAL_NAMES: [&str; 6] = [
     "node_modules",
@@ -91,7 +91,7 @@ const SKIPPED_TRAVERSAL_NAMES: [&str; 6] = [
 /// One sentence when a folder is missing or refused,
 /// the workspace file cannot be read,
 /// a leave-out climbs out,
-/// or a copy fails halfway and names what it wrote.
+/// or a copy fails halfway and says that nothing was left or which folder could not be removed.
 pub fn copy_package_links(
     destination: &Path,
     source: &Path,
@@ -169,10 +169,23 @@ pub fn copy_package_links(
             roots.push(package_dependencies);
         }
     }
-    let mut written: Vec<PathBuf> = Vec::new();
+    let mut roots_written: Vec<PathBuf> = Vec::new();
+    let mut made_parents: Vec<PathBuf> = Vec::new();
     for root in &roots {
         let source_root: PathBuf = canonical_source.join(root.as_path());
         let destination_root: PathBuf = canonical_destination.join(root.as_path());
+        if let Err(reason) = ensure_directory_in_destination(
+            canonical_destination.as_path(),
+            destination_root.as_path(),
+            &mut made_parents,
+        ) {
+            return Err(after_failure(
+                reason,
+                roots_written.as_slice(),
+                made_parents.as_slice(),
+            ));
+        }
+        roots_written.push(destination_root.clone());
         if let Err(reason) = copy_dependencies(
             canonical_source.as_path(),
             canonical_destination.as_path(),
@@ -180,12 +193,31 @@ pub fn copy_package_links(
             source_root.as_path(),
             destination_root.as_path(),
             normalized_leave_outs.as_slice(),
-            &mut written,
         ) {
-            let written_sentence: String = describe_written(written.as_slice());
-            remove_written(written.as_slice());
-            return Err(format!("{reason}; wrote {written_sentence}"));
+            return Err(after_failure(
+                reason,
+                roots_written.as_slice(),
+                made_parents.as_slice(),
+            ));
         }
     }
     return Ok(());
+}
+
+/// What:
+/// The failure sentence after removing what this run made.
+/// Why:
+/// A caller learns the cause and whether anything was left behind.
+fn after_failure(
+    reason: String,
+    roots: &[PathBuf],
+    parents: &[PathBuf],
+) -> String {
+    return match remove_created(roots, parents) {
+        Some(failed) => format!(
+            "{reason}; the folder {} could not be removed",
+            shown_in_a_sentence(failed.as_path())
+        ),
+        None => format!("{reason}; nothing was left"),
+    };
 }
