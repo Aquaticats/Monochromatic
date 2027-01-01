@@ -332,7 +332,10 @@ pub(crate) fn node_on_path() -> PathBuf {
 /// not a capture:
 /// it treats `ControlMaster=auto` as creating the socket file,
 /// runs the remote line with `/bin/sh`,
-/// and reads `fail-ssh` and `break-command` from the state folder.
+/// refuses a numbered option whose value is no number with the words captured from
+/// OpenSSH 10.6 in `package/mvm/cli/src/backend/hosts/fixture.ssh-stand-in.ts:172`,
+/// and reads `fail-ssh`,
+/// `break-command` and `stale-socket` from the state folder.
 pub(crate) const SSH_STAND_IN: &str = r#"
 const fs = require('node:fs');
 const path = require('node:path');
@@ -341,6 +344,7 @@ const state = process.env.MVM_GCLOUD_EXEC_STATE;
 const args = process.argv.slice(2);
 fs.appendFileSync(path.join(state, 'ssh-calls.jsonl'), JSON.stringify(args) + '\n');
 const flags = {};
+const options = [];
 let E = null;
 let O = null;
 const operands = [];
@@ -357,6 +361,7 @@ while (i < args.length) {
   if (word === '-o') {
     const setting = args[i];
     i += 1;
+    options.push(setting);
     const equals = setting.indexOf('=');
     flags[setting.slice(0, equals)] = setting.slice(equals + 1);
     continue;
@@ -364,6 +369,23 @@ while (i < args.length) {
   if (word === '-i' || word === '-F') { i += 1; continue; }
   if (word.startsWith('-')) continue;
   operands.push(word);
+}
+const NUMBER_OPTION_REFUSALS = {
+  ConnectTimeout: 'command-line line 0: invalid time value.',
+  ControlPersist: 'command-line line 0: Bad ControlPersist argument.',
+  ServerAliveCountMax: 'command-line line 0: integer value invalid.',
+  ServerAliveInterval: 'command-line line 0: invalid time value.',
+};
+for (const option of options) {
+  const equals = option.indexOf('=');
+  const name = equals === -1 ? option : option.slice(0, equals);
+  const refusal = NUMBER_OPTION_REFUSALS[name];
+  if (refusal === undefined) continue;
+  const value = equals === -1 ? '' : option.slice(equals + 1);
+  if (value === '' || Number.isNaN(Number(value))) {
+    process.stderr.write(`${refusal}\n`);
+    process.exit(255);
+  }
 }
 function emit(text) {
   if (E !== null) {
@@ -374,10 +396,12 @@ function emit(text) {
 }
 const failFile = path.join(state, 'fail-ssh');
 const breakFile = path.join(state, 'break-command');
+const staleFile = path.join(state, 'stale-socket');
 const guest = path.join(state, 'guest');
 fs.mkdirSync(guest, { recursive: true });
 if (O !== null) {
   if (typeof flags.ControlPath === 'string') fs.rmSync(flags.ControlPath, { force: true });
+  fs.rmSync(staleFile, { force: true });
   process.exit(0);
 }
 const command = operands.length > 1 ? operands.slice(1).join(' ') : undefined;
@@ -393,6 +417,10 @@ if (flags.ControlMaster === 'auto') {
 }
 if (flags.ControlMaster === 'no' && typeof flags.ControlPath === 'string' && !fs.existsSync(flags.ControlPath)) {
   emit(`Control socket connect(${flags.ControlPath}): Connection refused\n`);
+  process.exit(255);
+}
+if (flags.ControlMaster === 'no' && fs.existsSync(staleFile)) {
+  emit('Connection reset by peer\n');
   process.exit(255);
 }
 if (fs.existsSync(failFile)) {
@@ -564,6 +592,168 @@ pub(crate) fn fail_ssh(
         .expect("the failure note must be writable");
 }
 
+/// Make the kept connection's socket exist while every call over it fails,
+/// as when a machine of the same name was made anew.
+pub(crate) fn stale_socket(sandbox: &Sandbox) {
+    fs::write(sandbox.state.join("stale-socket").as_path(), "stale\n")
+        .expect("the stale socket note must be writable");
+}
+
+/// Replace the sandbox's `node` with one that records the call and runs the real Node.
+pub(crate) fn use_passthrough_node(
+    sandbox: &Sandbox,
+    node: &Path,
+) {
+    let script: PathBuf = sandbox.bin.join("node");
+    fs::write(
+        script.as_path(),
+        format!(
+            "#!/bin/sh\nprintf 'started\\n' >> \"{}\"\nprintf '%s\\n' \"$@\" > \"{}\"\nexec \"{}\" \"$@\"\n",
+            sandbox.node_marker.display(),
+            sandbox.node_args.display(),
+            node.display()
+        ),
+    )
+    .expect("the passthrough node must be writable");
+    fs::set_permissions(script.as_path(), fs::Permissions::from_mode(0o700))
+        .expect("the passthrough node must be executable");
+}
+
+/// Remove the per-run logs and the trap's records so one call's counts stand alone.
+pub(crate) fn reset_logs(sandbox: &Sandbox) {
+    for file in [
+        "ssh-calls.jsonl",
+        "gcloud-calls.jsonl",
+        "guest-ran.jsonl",
+    ] {
+        fs::remove_file(sandbox.state.join(file)).ok();
+    }
+    fs::remove_dir_all(sandbox.state.join("guest")).ok();
+    fs::remove_file(sandbox.node_marker.as_path()).ok();
+    fs::remove_file(sandbox.node_args.as_path()).ok();
+}
+
+/// Clear the requests the stand-in server recorded so far.
+pub(crate) fn clear_requests(server: &TestServer) {
+    let mut held = server
+        .world
+        .lock()
+        .unwrap_or_else(|error| return error.into_inner());
+    held.requests.clear();
+}
+
+/// Replace the instance records the stand-in server answers with.
+pub(crate) fn set_instances(
+    server: &TestServer,
+    instances: Vec<Value>,
+) {
+    let mut held = server
+        .world
+        .lock()
+        .unwrap_or_else(|error| return error.into_inner());
+    held.instances = instances;
+}
+
+/// Read one JSON-lines file of recorded calls.
+fn recorded_lines(
+    sandbox: &Sandbox,
+    file: &str,
+) -> Vec<String> {
+    let Ok(text) = fs::read_to_string(sandbox.state.join(file).as_path()) else {
+        return Vec::new();
+    };
+    return text
+        .lines()
+        .filter(|line| return !line.trim().is_empty())
+        .map(str::to_owned)
+        .collect();
+}
+
+/// Read the `ssh` calls the sandbox's stand-in recorded.
+pub(crate) fn ssh_calls(sandbox: &Sandbox) -> Vec<Vec<String>> {
+    return recorded_lines(sandbox, "ssh-calls.jsonl")
+        .iter()
+        .map(|line| {
+            return serde_json::from_str::<Vec<String>>(line.as_str())
+                .expect("a recorded ssh call must be a JSON array of words");
+        })
+        .collect();
+}
+
+/// Read the `gcloud` calls the sandbox's stand-in recorded.
+pub(crate) fn gcloud_calls(sandbox: &Sandbox) -> Vec<Vec<String>> {
+    return recorded_lines(sandbox, "gcloud-calls.jsonl")
+        .iter()
+        .map(|line| {
+            return serde_json::from_str::<Vec<String>>(line.as_str())
+                .expect("a recorded gcloud call must be a JSON array of words");
+        })
+        .collect();
+}
+
+/// Read the commands the sandbox's stand-in guest ran.
+pub(crate) fn guest_commands(sandbox: &Sandbox) -> Vec<String> {
+    return recorded_lines(sandbox, "guest-ran.jsonl")
+        .iter()
+        .map(|line| {
+            return serde_json::from_str::<String>(line.as_str())
+                .expect("a recorded guest command must be a JSON string");
+        })
+        .collect();
+}
+
+/// Read the arguments the sandbox's `node` recorded when the Rust program handed a call over.
+pub(crate) fn node_arguments(sandbox: &Sandbox) -> Vec<String> {
+    let Ok(text) = fs::read_to_string(sandbox.node_args.as_path()) else {
+        return Vec::new();
+    };
+    return text
+        .lines()
+        .filter(|line| return !line.trim().is_empty())
+        .map(str::to_owned)
+        .collect();
+}
+
+/// Read one ssh call's words without its `-E <message file>` pair.
+pub(crate) fn without_message_file(args: &[String]) -> Vec<String> {
+    let mut kept: Vec<String> = Vec::new();
+    let mut index: usize = 0;
+    while index < args.len() {
+        if args[index] == "-E" {
+            index += 2;
+            continue;
+        }
+        kept.push(args[index].clone());
+        index += 1;
+    }
+    return kept;
+}
+
+/// Open one kept connection with today's program and clear its logs and requests.
+pub(crate) fn open_kept_connection(
+    sandbox: &Sandbox,
+    server: &TestServer,
+    node: &Path,
+) {
+    let output: Output = run_typescript(node, &["exec", NAME, "--", "true"], sandbox, server, &[]);
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "today's program must open the kept connection; stderr={:?}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    let folder: PathBuf = sandbox.runtime.join("mvm-gcloud-ssh");
+    let sockets: Vec<String> = fs::read_dir(folder.as_path())
+        .expect("the socket folder must exist after the connection opened")
+        .filter_map(|entry| entry.ok())
+        .map(|entry| return entry.file_name().to_string_lossy().into_owned())
+        .filter(|name| return !name.starts_with("log-"))
+        .collect();
+    assert!(!sockets.is_empty(), "a kept connection socket must stand");
+    reset_logs(sandbox);
+    clear_requests(server);
+}
+
 /// Make a command containing this marker break its connection in the middle.
 pub(crate) fn break_command(
     sandbox: &Sandbox,
@@ -649,7 +839,7 @@ pub(crate) fn run_typescript(
         .expect("the TypeScript program must start");
 }
 
-/// Run both programs over identical sandboxes and compare every result.
+/// Run both programs over identical sandboxes with a kept connection standing and compare every result.
 pub(crate) fn check_both(
     name: &str,
     args: &[&str],
@@ -660,6 +850,8 @@ pub(crate) fn check_both(
     let server: TestServer = start_server(instances);
     let rust_sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-", node.as_path());
     let ts_sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-ts-", node.as_path());
+    open_kept_connection(&rust_sandbox, &server, node.as_path());
+    open_kept_connection(&ts_sandbox, &server, node.as_path());
     let rust_output: Output = run_rust(args, &rust_sandbox, &server, extra_env);
     let ts_output: Output = run_typescript(node.as_path(), args, &ts_sandbox, &server, extra_env);
     assert_eq!(

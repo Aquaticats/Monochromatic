@@ -29,10 +29,14 @@ use gcloud_exec_support::{
     NAME,
     Sandbox,
     TestServer,
+    clear_requests,
+    gcloud_calls,
     make_sandbox,
     node_on_path,
+    open_kept_connection,
     ordinary_instance,
     program_command,
+    ssh_calls,
     start_server,
 };
 /// Import the comparison of two programs that take turns.
@@ -85,12 +89,14 @@ struct Programs {
     ts_sandbox: Sandbox,
 }
 
-/// Clear one turn's logs and kept socket folder so every turn starts alike.
+/// Clear one turn's logs so every turn starts alike while the kept connection still stands.
 fn reset_sandbox(sandbox: &Sandbox) {
     for file in ["ssh-calls.jsonl", "gcloud-calls.jsonl", "guest-ran.jsonl"] {
         fs::remove_file(sandbox.state.join(file)).ok();
     }
-    fs::remove_dir_all(sandbox.runtime.join("mvm-gcloud-ssh")).ok();
+    fs::remove_dir_all(sandbox.state.join("guest")).ok();
+    fs::remove_file(sandbox.node_marker.as_path()).ok();
+    fs::remove_file(sandbox.node_args.as_path()).ok();
 }
 
 /// Time one turn of the named side.
@@ -105,6 +111,7 @@ impl TimeASide for Programs {
             &self.ts_sandbox
         };
         reset_sandbox(sandbox);
+        clear_requests(&self._server);
         let args: [&str; 4] = ["exec", NAME, "--", "true"];
         let mut command: std::process::Command = if side == Side::Subject {
             program_command(
@@ -150,8 +157,14 @@ impl TimeASide for Programs {
         );
         assert!(
             !sandbox.node_marker.exists(),
-            "the Rust program must answer without starting Node"
+            "the program must answer without starting Node"
         );
+        assert_eq!(
+            ssh_calls(sandbox).len(),
+            2,
+            "the probe and the command must travel the kept connection"
+        );
+        assert!(gcloud_calls(sandbox).is_empty());
         return elapsed;
     }
 }
@@ -166,6 +179,8 @@ fn gcloud_exec_costs_at_most_a_quarter_over_running_todays_program_directly() {
     let server: TestServer = start_server(vec![ordinary_instance()]);
     let rust_sandbox: Sandbox = make_sandbox("mvm-fast-gcloud-exec-", node.as_path());
     let ts_sandbox: Sandbox = make_sandbox("mvm-fast-gcloud-exec-ts-", node.as_path());
+    open_kept_connection(&rust_sandbox, &server, node.as_path());
+    open_kept_connection(&ts_sandbox, &server, node.as_path());
     let mut programs: Programs = Programs {
         script_path,
         node_path: node,

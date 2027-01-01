@@ -4,11 +4,8 @@
 //!     over a local Compute Engine stand-in and stand-ins for `ssh` and `gcloud`,
 //!     comparing both programs' streams and exit status byte for byte.
 //! Why:
-//!     The Rust program runs the command in a Google machine without starting Node,
-//!     keeps today's output,
-//!     status,
-//!     words and hand-overs,
-//!     and opens the connection with `ssh` as today.
+//!     The Rust program answers the command over a kept connection that already stands,
+//!     and hands every other call whole to today's program before asking Google or starting `ssh`.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,23 +28,34 @@ use gcloud_exec_support::{
     FULL_NAME,
     INSTANCE_ID,
     NAME,
+    Sandbox,
+    TRAP_NODE_STATUS,
     TestServer,
     ZONE,
     break_command,
     check_both,
+    clear_requests,
     expect_handover,
-    fail_ssh,
+    gcloud_calls,
+    guest_commands,
     instance_value,
     make_sandbox,
+    node_arguments,
     node_on_path,
+    open_kept_connection,
     ordinary_instance,
     program_command,
     requests_of,
+    reset_logs,
     run_rust,
     run_typescript,
+    set_instances,
+    ssh_calls,
+    stale_socket,
     start_server,
+    use_passthrough_node,
+    without_message_file,
 };
-
 /// Import the filesystem call that checks the command's marker files.
 use std::fs;
 /// Import `ExitStatusExt` to read the signal that ended a program.
@@ -58,7 +66,10 @@ use std::path::{
     PathBuf,
 };
 /// Import the standard input/output handles for the signal test.
-use std::process::Stdio;
+use std::process::{
+    Output,
+    Stdio,
+};
 /// Import the thread sleep used by the signal test's waits.
 use std::thread;
 /// Import the time types that bound the signal test's waits.
@@ -77,6 +88,15 @@ fn wait_for(
         thread::sleep(Duration::from_millis(20));
     }
     assert!(path.exists(), "{what} must exist before the deadline");
+}
+
+/// The checkout's TypeScript program path as text.
+fn cli_path_text() -> String {
+    return fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
+        .expect("the checkout's TypeScript program must resolve")
+        .to_str()
+        .expect("the checkout path must be UTF-8")
+        .to_owned();
 }
 
 /// A command's exit status and both streams are forwarded unchanged.
@@ -148,6 +168,84 @@ fn delivers_output_that_arrived_before_the_command_ended() {
     assert_eq!(output.stdout.as_slice(), b"first\nsecond\n");
 }
 
+/// A kept connection carries the command with the very words today's program builds,
+/// starting no other program and asking Google nothing.
+#[test]
+fn a_kept_connection_carries_the_command_and_starts_no_other_program() {
+    let node: PathBuf = node_on_path();
+    let server: TestServer = start_server(vec![ordinary_instance()]);
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-kept-", node.as_path());
+    open_kept_connection(&sandbox, &server, node.as_path());
+    let args: [&str; 4] = ["exec", NAME, "--", "printf 'kept\\n'; exit 3"];
+    let rust_output: Output = run_rust(args.as_slice(), &sandbox, &server, &[]);
+    assert_eq!(rust_output.status.code(), Some(3));
+    assert_eq!(rust_output.stdout.as_slice(), b"kept\n");
+    assert_eq!(rust_output.stderr.as_slice(), b"");
+    let rust_calls: Vec<Vec<String>> = ssh_calls(&sandbox);
+    assert_eq!(
+        rust_calls.len(),
+        2,
+        "the probe and the command are the two ssh calls over the kept connection"
+    );
+    assert!(gcloud_calls(&sandbox).is_empty());
+    assert!(requests_of(&server).is_empty());
+    let probe: Vec<String> = without_message_file(rust_calls[0].as_slice());
+    assert_eq!(probe[0..2], ["-F", "/dev/null"]);
+    assert!(probe[3].starts_with("ControlPath=") && probe[3] != "ControlPath=none");
+    assert_eq!(
+        probe[4..12],
+        [
+            "-o",
+            "ControlMaster=no",
+            "-o",
+            "ProxyCommand=false",
+            "-o",
+            "LogLevel=DEBUG1",
+            "-o",
+            "BatchMode=yes",
+        ]
+    );
+    assert_eq!(
+        probe[12..],
+        ["-T", "mvm-kept", "--", "true"],
+        "the first call is the probe over the kept socket"
+    );
+    let carried: Vec<String> = without_message_file(rust_calls[1].as_slice());
+    assert_eq!(
+        carried[12..],
+        ["-T", "mvm-kept", "--", "printf 'kept\\n'; exit 3"],
+        "the second call carries the command over the kept socket"
+    );
+    reset_logs(&sandbox);
+    clear_requests(&server);
+    let ts_output: Output = run_typescript(node.as_path(), args.as_slice(), &sandbox, &server, &[]);
+    assert_eq!(
+        (
+            rust_output.status.code(),
+            rust_output.stdout.as_slice(),
+            rust_output.stderr.as_slice()
+        ),
+        (
+            ts_output.status.code(),
+            ts_output.stdout.as_slice(),
+            ts_output.stderr.as_slice()
+        ),
+        "both programs must answer over the kept connection alike"
+    );
+    let ts_calls: Vec<Vec<String>> = ssh_calls(&sandbox);
+    assert_eq!(ts_calls.len(), rust_calls.len());
+    for (index, call) in rust_calls.iter().enumerate() {
+        assert_eq!(
+            without_message_file(call.as_slice()),
+            without_message_file(ts_calls[index].as_slice()),
+            "ssh call {index} must carry today's words, including the socket's path"
+        );
+    }
+    assert_eq!(guest_commands(&sandbox), vec![String::from("printf 'kept\\n'; exit 3")]);
+    assert!(gcloud_calls(&sandbox).is_empty());
+    assert!(requests_of(&server).is_empty());
+}
+
 /// Ctrl-C sent to the started program alone ends both programs by SIGINT,
 /// while the guest's command keeps running.
 #[test]
@@ -156,6 +254,8 @@ fn ends_by_sigint_when_the_started_program_only_is_signalled() {
     let server: TestServer = start_server(vec![ordinary_instance()]);
     let rust_sandbox = make_sandbox("mvm-gcloud-exec-signal-", node.as_path());
     let ts_sandbox = make_sandbox("mvm-gcloud-exec-signal-ts-", node.as_path());
+    open_kept_connection(&rust_sandbox, &server, node.as_path());
+    open_kept_connection(&ts_sandbox, &server, node.as_path());
     let command: &str = "printf started > started; while [ ! -e hold-release ]; do sleep 0.05; done; printf done > done";
     let args: [&str; 4] = ["exec", NAME, "--", command];
     let mut rust_child = program_command(
@@ -172,12 +272,7 @@ fn ends_by_sigint_when_the_started_program_only_is_signalled() {
     .expect("the Rust program must start");
     let mut ts_child = program_command(
         node.as_path(),
-        &[
-            fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../cli/src/cli.ts"))
-                .expect("the checkout's TypeScript program must resolve")
-                .to_str()
-                .expect("the checkout path must be UTF-8"),
-        ],
+        &[cli_path_text().as_str()],
         args.as_slice(),
         &ts_sandbox,
         &server,
@@ -235,80 +330,21 @@ fn ends_by_sigint_when_the_started_program_only_is_signalled() {
     );
 }
 
-/// A name no machine holds gets today's refusal and starts no ssh.
-#[test]
-fn answers_a_machine_that_is_gone() {
-    let (rust_sandbox, _ts_sandbox, server, output) = check_both(
-        "a gone machine",
-        &["exec", NAME, "--", "true"],
-        Vec::new(),
-        &[],
-    );
-    assert_eq!(output.status.code(), Some(1));
-    assert_eq!(
-        String::from_utf8_lossy(output.stderr.as_slice()),
-        format!(
-            "mvm: no Google Cloud machine is named {FULL_NAME} in the selected zones ({ZONE}): list the machines with `mvm --backend gcloud list`\n"
-        )
-    );
-    assert!(!rust_sandbox.state.join("ssh-calls.jsonl").exists());
-    assert_eq!(requests_of(&server).len(), 2);
-    assert!(requests_of(&server).iter().all(|request| {
-        return request.method == "GET" && request.target.contains("/instances");
-    }));
-}
-
-/// A machine that is off fails with the connection's own words and status.
-#[test]
-fn answers_a_machine_that_is_off() {
-    let node: PathBuf = node_on_path();
-    let server: TestServer = start_server(vec![instance_value(
-        FULL_NAME,
-        ZONE,
-        "TERMINATED",
-        INSTANCE_ID,
-        &[("mvm", "true")],
-    )]);
-    let rust_sandbox = make_sandbox("mvm-gcloud-exec-off-", node.as_path());
-    let ts_sandbox = make_sandbox("mvm-gcloud-exec-off-ts-", node.as_path());
-    let failure: &str = "ssh: connect to host compute.111 port 22: Connection refused\n";
-    fail_ssh(&rust_sandbox, failure);
-    fail_ssh(&ts_sandbox, failure);
-    let args: [&str; 4] = ["exec", NAME, "--", "true"];
-    let rust_output: std::process::Output = run_rust(args.as_slice(), &rust_sandbox, &server, &[]);
-    let ts_output: std::process::Output =
-        run_typescript(node.as_path(), args.as_slice(), &ts_sandbox, &server, &[]);
-    assert_eq!(
-        (
-            rust_output.status.code(),
-            rust_output.stdout.as_slice(),
-            rust_output.stderr.as_slice()
-        ),
-        (
-            ts_output.status.code(),
-            ts_output.stdout.as_slice(),
-            ts_output.stderr.as_slice()
-        ),
-        "both programs must answer an off machine alike; rust={:?} ts={:?}",
-        String::from_utf8_lossy(rust_output.stderr.as_slice()),
-        String::from_utf8_lossy(ts_output.stderr.as_slice()),
-    );
-    assert_eq!(rust_output.status.code(), Some(255));
-    assert_eq!(rust_output.stderr.as_slice(), failure.as_bytes());
-}
-
-/// A connection that breaks in the middle keeps both outputs and the status.
+/// A connection that breaks in the middle keeps both outputs and the status,
+/// and the Rust program answers that over the kept connection rather than handing over.
 #[test]
 fn answers_a_connection_that_breaks_in_the_middle() {
     let node: PathBuf = node_on_path();
     let server: TestServer = start_server(vec![ordinary_instance()]);
     let rust_sandbox = make_sandbox("mvm-gcloud-exec-break-", node.as_path());
     let ts_sandbox = make_sandbox("mvm-gcloud-exec-break-ts-", node.as_path());
+    open_kept_connection(&rust_sandbox, &server, node.as_path());
+    open_kept_connection(&ts_sandbox, &server, node.as_path());
     break_command(&rust_sandbox, "break-now");
     break_command(&ts_sandbox, "break-now");
     let args: [&str; 4] = ["exec", NAME, "--", "echo break-now"];
-    let rust_output: std::process::Output = run_rust(args.as_slice(), &rust_sandbox, &server, &[]);
-    let ts_output: std::process::Output =
+    let rust_output: Output = run_rust(args.as_slice(), &rust_sandbox, &server, &[]);
+    let ts_output: Output =
         run_typescript(node.as_path(), args.as_slice(), &ts_sandbox, &server, &[]);
     assert_eq!(
         (
@@ -329,6 +365,278 @@ fn answers_a_connection_that_breaks_in_the_middle() {
     );
     assert_eq!(rust_output.status.code(), Some(255));
     assert_eq!(rust_output.stdout.as_slice(), b"partial-out\n");
+    assert_eq!(
+        rust_output.stderr.as_slice(),
+        b"partial-err\n\nConnection reset by peer"
+    );
+    assert_eq!(ssh_calls(&rust_sandbox).len(), 2);
+    assert!(gcloud_calls(&rust_sandbox).is_empty());
+    assert!(requests_of(&server).is_empty());
+}
+
+/// With no kept connection standing,
+/// the whole call goes to today's program
+/// before Google is asked or any program starts.
+#[test]
+fn hands_over_when_no_kept_connection_stands() {
+    let node: PathBuf = node_on_path();
+    let server: TestServer = start_server(vec![ordinary_instance()]);
+    let sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-handover-", node.as_path());
+    let args: [&str; 4] = ["exec", NAME, "--", "true"];
+    let output: Output = program_command(Path::new(BIN), &[], args.as_slice(), &sandbox, &server, &[])
+        .output()
+        .expect("the Rust program must start");
+    assert_eq!(
+        output.status.code(),
+        Some(TRAP_NODE_STATUS),
+        "the Rust program must hand the whole call over; stderr={:?}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+    assert!(sandbox.node_marker.exists());
+    assert_eq!(
+        node_arguments(&sandbox),
+        {
+            let mut expected: Vec<String> = vec![cli_path_text()];
+            expected.extend([
+                "--backend".to_owned(),
+                "gcloud".to_owned(),
+                "exec".to_owned(),
+                NAME.to_owned(),
+                "--".to_owned(),
+                "true".to_owned(),
+            ]);
+            expected
+        },
+        "the whole call reaches the TypeScript program unchanged"
+    );
+    assert!(ssh_calls(&sandbox).is_empty());
+    assert!(gcloud_calls(&sandbox).is_empty());
+    assert!(requests_of(&server).is_empty());
+}
+
+/// A name no machine holds is handed over whole before Google is asked.
+#[test]
+fn hands_over_a_machine_that_is_gone() {
+    let (_sandbox, server, _output) = expect_handover(
+        "a gone machine",
+        &["exec", NAME, "--", "true"],
+        Vec::new(),
+        &[],
+    );
+    assert!(requests_of(&server).is_empty());
+}
+
+/// A machine that is off is handed over whole before Google or ssh is asked.
+#[test]
+fn hands_over_a_machine_that_is_off() {
+    let (_sandbox, server, _output) = expect_handover(
+        "an off machine",
+        &["exec", NAME, "--", "true"],
+        vec![instance_value(
+            FULL_NAME,
+            ZONE,
+            "TERMINATED",
+            INSTANCE_ID,
+            &[("mvm", "true")],
+        )],
+        &[],
+    );
+    assert!(requests_of(&server).is_empty());
+}
+
+/// Two machines of one name are handed over whole before Google is asked.
+#[test]
+fn hands_over_two_machines_of_one_name() {
+    let other_zone: &str = "us-east1-b";
+    let instances: Vec<serde_json::Value> = vec![
+        ordinary_instance(),
+        instance_value(FULL_NAME, other_zone, "RUNNING", "222", &[("mvm", "true")]),
+    ];
+    let (_sandbox, _server, _output) = expect_handover(
+        "two machines of one name",
+        &["exec", NAME, "--", "true"],
+        instances,
+        &[("MVM_GCLOUD_ZONES", "us-central1-a,us-east1-b")],
+    );
+}
+
+/// A machine made anew under the same name:
+/// the dead kept connection stops the Rust program without asking Google,
+/// and today's program replaces the connection and answers.
+#[test]
+fn a_machine_made_anew_under_the_same_name() {
+    let node: PathBuf = node_on_path();
+    let args: [&str; 4] = ["exec", NAME, "--", "printf 'anew\\n'"];
+    let newer: Vec<serde_json::Value> = vec![instance_value(
+        FULL_NAME,
+        ZONE,
+        "RUNNING",
+        "222",
+        &[("mvm", "true")],
+    )];
+    let server: TestServer = start_server(vec![ordinary_instance()]);
+    let rust_sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-anew-", node.as_path());
+    let ts_sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-anew-ts-", node.as_path());
+    open_kept_connection(&rust_sandbox, &server, node.as_path());
+    open_kept_connection(&ts_sandbox, &server, node.as_path());
+    set_instances(&server, newer);
+    stale_socket(&rust_sandbox);
+    stale_socket(&ts_sandbox);
+    reset_logs(&rust_sandbox);
+    reset_logs(&ts_sandbox);
+    clear_requests(&server);
+    let ts_output: Output =
+        run_typescript(node.as_path(), args.as_slice(), &ts_sandbox, &server, &[]);
+    let ts_requests: usize = requests_of(&server).len();
+    let ts_ssh: usize = ssh_calls(&ts_sandbox).len();
+    assert_eq!(
+        (
+            ts_output.status.code(),
+            ts_output.stdout.as_slice(),
+            ts_output.stderr.as_slice()
+        ),
+        (Some(0), b"anew\n".as_slice(), b"".as_slice()),
+        "today's program must replace the connection and answer"
+    );
+    clear_requests(&server);
+    reset_logs(&rust_sandbox);
+    clear_requests(&server);
+    let trap_output: Output =
+        program_command(Path::new(BIN), &[], args.as_slice(), &rust_sandbox, &server, &[])
+            .output()
+            .expect("the Rust program must start");
+    assert_eq!(
+        trap_output.status.code(),
+        Some(TRAP_NODE_STATUS),
+        "the Rust program must hand the whole call over when the connection no longer answers"
+    );
+    assert!(rust_sandbox.node_marker.exists());
+    let probe_calls: Vec<Vec<String>> = ssh_calls(&rust_sandbox);
+    assert_eq!(probe_calls.len(), 1, "the Rust program only probes the dead socket");
+    let rust_probe: Vec<String> = without_message_file(probe_calls[0].as_slice());
+    assert_eq!(rust_probe[12..], ["-T", "mvm-kept", "--", "true"]);
+    assert!(gcloud_calls(&rust_sandbox).is_empty());
+    assert!(requests_of(&server).is_empty());
+    reset_logs(&rust_sandbox);
+    clear_requests(&server);
+    use_passthrough_node(&rust_sandbox, node.as_path());
+    let rust_output: Output =
+        program_command(Path::new(BIN), &[], args.as_slice(), &rust_sandbox, &server, &[])
+            .output()
+            .expect("the Rust program must start");
+    let rust_requests: usize = requests_of(&server).len();
+    let rust_ssh: usize = ssh_calls(&rust_sandbox).len();
+    assert!(rust_sandbox.node_marker.exists(), "the whole call went to Node");
+    assert_eq!(
+        (
+            rust_output.status.code(),
+            rust_output.stdout.as_slice(),
+            rust_output.stderr.as_slice()
+        ),
+        (
+            ts_output.status.code(),
+            ts_output.stdout.as_slice(),
+            ts_output.stderr.as_slice()
+        ),
+        "the handed-over call must answer as today's program does"
+    );
+    assert_eq!(
+        rust_requests, ts_requests,
+        "both programs must ask Google the same number of times"
+    );
+    assert_eq!(
+        rust_ssh,
+        ts_ssh + 1,
+        "the Rust program adds only its one probe before handing the call over"
+    );
+    assert_eq!(guest_commands(&rust_sandbox), guest_commands(&ts_sandbox));
+    assert!(gcloud_calls(&rust_sandbox).is_empty());
+}
+
+/// Two commands at once each travel the kept connection and keep their output apart.
+#[test]
+fn two_commands_at_once_travel_the_kept_connection() {
+    let node: PathBuf = node_on_path();
+    let server: TestServer = start_server(vec![ordinary_instance()]);
+    let rust_sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-concurrent-", node.as_path());
+    let ts_sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-concurrent-ts-", node.as_path());
+    open_kept_connection(&rust_sandbox, &server, node.as_path());
+    open_kept_connection(&ts_sandbox, &server, node.as_path());
+    let first: [&str; 4] = ["exec", NAME, "--", "sleep 0.2; printf 'first\\n'"];
+    let second: [&str; 4] = ["exec", NAME, "--", "printf 'second\\n'"];
+    let cli: String = cli_path_text();
+    let spawn_pair = |program: &Path, words: &[&str], sandbox: &Sandbox| {
+        let first_child = program_command(program, words, first.as_slice(), sandbox, &server, &[])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("the first program must start");
+        let second_child =
+            program_command(program, words, second.as_slice(), sandbox, &server, &[])
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .expect("the second program must start");
+        let first_output: Output = first_child
+            .wait_with_output()
+            .expect("the first program must end");
+        let second_output: Output = second_child
+            .wait_with_output()
+            .expect("the second program must end");
+        return (first_output, second_output);
+    };
+    let (rust_first, rust_second) = spawn_pair(Path::new(BIN), &[], &rust_sandbox);
+    let (ts_first, ts_second) = spawn_pair(node.as_path(), &[cli.as_str()], &ts_sandbox);
+    assert!(!rust_sandbox.node_marker.exists());
+    assert_eq!(
+        (
+            rust_first.status.code(),
+            rust_first.stdout.as_slice(),
+            rust_first.stderr.as_slice()
+        ),
+        (Some(0), b"first\n".as_slice(), b"".as_slice())
+    );
+    assert_eq!(
+        (
+            rust_second.status.code(),
+            rust_second.stdout.as_slice(),
+            rust_second.stderr.as_slice()
+        ),
+        (Some(0), b"second\n".as_slice(), b"".as_slice())
+    );
+    assert_eq!(
+        (
+            rust_first.status.code(),
+            rust_first.stdout.as_slice(),
+            rust_first.stderr.as_slice()
+        ),
+        (
+            ts_first.status.code(),
+            ts_first.stdout.as_slice(),
+            ts_first.stderr.as_slice()
+        )
+    );
+    assert_eq!(
+        (
+            rust_second.status.code(),
+            rust_second.stdout.as_slice(),
+            rust_second.stderr.as_slice()
+        ),
+        (
+            ts_second.status.code(),
+            ts_second.stdout.as_slice(),
+            ts_second.stderr.as_slice()
+        )
+    );
+    assert_eq!(ssh_calls(&rust_sandbox).len(), 4);
+    assert_eq!(ssh_calls(&ts_sandbox).len(), 4);
+    assert!(gcloud_calls(&rust_sandbox).is_empty());
+    assert!(requests_of(&server).is_empty());
+    let mut rust_ran: Vec<String> = guest_commands(&rust_sandbox);
+    let mut ts_ran: Vec<String> = guest_commands(&ts_sandbox);
+    rust_ran.sort();
+    ts_ran.sort();
+    assert_eq!(rust_ran, ts_ran);
 }
 
 /// `--stdin` is handed over before Google or ssh is asked.
@@ -478,10 +786,11 @@ fn hands_over_an_exec_with_no_command_before_any_request() {
     assert!(requests_of(&server).is_empty());
 }
 
-/// A machine a run-commit made is handed over before ssh is asked.
+/// With no kept connection standing,
+/// a machine a run-commit made is handed over whole.
 #[test]
 fn hands_over_a_run_commit_machine_before_ssh() {
-    let (_sandbox, _server, _output) = expect_handover(
+    let (_sandbox, server, _output) = expect_handover(
         "a run-commit machine",
         &["exec", NAME, "--", "true"],
         vec![instance_value(
@@ -493,12 +802,14 @@ fn hands_over_a_run_commit_machine_before_ssh() {
         )],
         &[],
     );
+    assert!(requests_of(&server).is_empty());
 }
 
-/// A machine whose record names no instance number is handed over before ssh is asked.
+/// With no kept connection standing,
+/// a machine whose record names no instance number is handed over whole.
 #[test]
 fn hands_over_a_machine_without_connection_facts_before_ssh() {
-    let (_sandbox, _server, _output) = expect_handover(
+    let (_sandbox, server, _output) = expect_handover(
         "a machine without an instance number",
         &["exec", NAME, "--", "true"],
         vec![instance_value(
@@ -510,26 +821,5 @@ fn hands_over_a_machine_without_connection_facts_before_ssh() {
         )],
         &[],
     );
-}
-
-/// Two machines of the name are refused in today's words and start no ssh.
-#[test]
-fn refuses_two_machines_of_one_name_and_starts_no_ssh() {
-    let other_zone: &str = "us-east1-b";
-    let instances: Vec<serde_json::Value> = vec![
-        ordinary_instance(),
-        instance_value(FULL_NAME, other_zone, "RUNNING", "222", &[("mvm", "true")]),
-    ];
-    let (rust_sandbox, _ts_sandbox, _server, output) = check_both(
-        "two machines of one name",
-        &["exec", NAME, "--", "true"],
-        instances,
-        &[("MVM_GCLOUD_ZONES", "us-central1-a,us-east1-b")],
-    );
-    assert_eq!(output.status.code(), Some(1));
-    assert!(
-        String::from_utf8_lossy(output.stderr.as_slice())
-            .contains("more than one Google Cloud machine is named")
-    );
-    assert!(!rust_sandbox.state.join("ssh-calls.jsonl").exists());
+    assert!(requests_of(&server).is_empty());
 }
