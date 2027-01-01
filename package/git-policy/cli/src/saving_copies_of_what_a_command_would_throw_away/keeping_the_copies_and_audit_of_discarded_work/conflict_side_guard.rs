@@ -133,9 +133,10 @@ fn waiting(layout: &RepoLayout) -> Option<(Operation, BTreeSet<Vec<u8>>)> {
 ///   Git resolves a pathspec below the directory the command runs in.
 ///  Magic (`:(glob)`,
 ///  `:/`),
-///  wildcards,
-///  a trailing slash and a directory are not a single file,
+///  wildcards and a trailing slash are not a single file,
 ///  so they resolve to nothing and add no name to the refusal.
+///  A folder named without a slash at its end resolves to its own path,
+///  and the judgement looks at every file below it.
 ///  `.` and `..` segments are folded;
 ///  a path that leaves the worktree resolves to nothing.
 ///
@@ -346,14 +347,22 @@ pub fn judge_conflict_sides(
     let mut hit_conflicted: Vec<String> = Vec::new();
     let mut hit_edited: Vec<String> = Vec::new();
     for path in &named {
-        if !worktree_paths.contains(path) && !index_paths.contains(path) {
-            continue;
-        }
-        let shown: String = String::from_utf8_lossy(path.as_slice()).into_owned();
-        if conflicted.contains(path) {
-            hit_conflicted.push(shown);
-        } else {
-            hit_edited.push(shown);
+        // A folder named without a slash at its end reads as a literal name too,
+        //  and the command replaces every file below it.
+        let below: Vec<u8> = [path.as_slice(), b"/"].concat();
+        for touched in worktree_paths.iter().chain(index_paths.iter()) {
+            if touched != path && !touched.starts_with(below.as_slice()) {
+                continue;
+            }
+            let shown: String = String::from_utf8_lossy(touched.as_slice()).into_owned();
+            let hits: &mut Vec<String> = if conflicted.contains(touched) {
+                &mut hit_conflicted
+            } else {
+                &mut hit_edited
+            };
+            if !hits.contains(&shown) {
+                hits.push(shown);
+            }
         }
     }
     if hit_conflicted.is_empty() && hit_edited.is_empty() {
