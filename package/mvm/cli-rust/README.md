@@ -191,7 +191,8 @@ Its speed tests compare a call it hands over (`mvm scan-a-branch --bogus`,
 which the branch scan's own parser refuses),
 `mvm spot-providers`,
 `mvm --backend gcloud sizes`,
-`mvm --backend beam sizes`
-and `mvm --backend beam list` with the same calls to `node package/mvm/cli/src/cli.ts` directly,
+`mvm --backend beam sizes`,
+`mvm --backend beam list`
+and `mvm --backend beam destroy` over the Beam stand-in with the same calls to `node package/mvm/cli/src/cli.ts` directly,
 in turns,
 and hold the program to at most `1.25` times the direct program's time.
