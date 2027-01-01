@@ -372,6 +372,8 @@ In PowerShell:
   A rule with a `rewrite` may leave it out and then acts wherever `replace` matches.
 - `on`:
   `"command"` looks at each command in the line by itself and is the default.
+  The commands in the text of `bash -c '...'`,
+  `eval '...'` and the like count too.
   `"line"` looks at the whole line.
 - `warn`:
   text to print.
@@ -560,6 +562,53 @@ PowerShell's PSReadLine queues keys typed ahead before the hook runs.
 The hook takes them away while a held line is asked about and puts them back when no question opens.
 The person sees that their keys were thrown away in the question.
 
+## Commands that programs run
+
+A program that wants one command run often starts `bash -c 'the command'`.
+Editors,
+build tools and coding agents do that.
+No key is pressed there,
+so the hook for Enter never sees it.
+
+`before-enter init --every-shell` covers these as well on Linux,
+from your next login on:
+
+- It writes a hook for bash into `~/.local/share/monochromatic-dev/before-enter/`,
+  and `~/.config/environment.d/60-monochromatic-before-enter.conf` names it in `BASH_ENV`.
+  bash reads that file before such a command.
+- All your rules apply.
+  Nobody can be asked,
+  so a command that a rule holds does not run.
+  The program gets exit code 126 and the messages on its error output.
+- A rule that changes a command without `hold` changes it there too.
+- `~/.local/state/monochromatic-dev/before-enter/stopped-commands.log` says when a command was stopped,
+  which program ran it and which rule stopped it.
+  The command itself is left out,
+  because it can hold a password.
+- When before-enter is missing,
+  fails or takes longer than two seconds,
+  the command runs as it was given.
+
+Each `bash -c` took about 3 thousandths of a second longer with it on a loaded computer.
+
+Some desktops drop a variable on the way from `environment.d` to your programs.
+After the login,
+see whether it arrived:
+
+```sh
+# a terminal
+printenv BASH_ENV
+```
+
+When another file in `environment.d` sets `BASH_ENV` already,
+`init` names that file and writes neither of its own.
+`before-enter init --no-shell` takes both files away.
+
+Not covered are script files,
+`sh -c`,
+the other shells,
+and a bash that is started with an emptied environment.
+
 ## Skip it
 
 `BEFORE_ENTER=off` in front of a command skips the rules for that command.
@@ -590,7 +639,8 @@ Exporting it turns the program off for that shell.
   and the question is asked on the terminal as in the other shells.
 
 It stores which mistakes in your rule files it already told you about,
-and never what you typed.
+and which rule stopped a command of which program,
+but never what you typed or what the program ran.
 
 ## What it costs
 
@@ -617,6 +667,11 @@ Single rounds lay mostly between 0.7 and 3.
 That was a few milliseconds for each Enter.
 
 ## Write a hook
+
+A hook for a shell without a prompt adds `--nobody-to-ask`.
+Its answer can be the word `stop`:
+a rule holds the command,
+and it must not run.
 
 `before-enter check --shell=<shell> --session=<token>` reads the typed text on standard input.
 One line end at the very end is taken off.

@@ -683,7 +683,10 @@ and the line is held.
   so the program removes them itself.
 - Commands inside `$(...)`,
   loops and conditions count as commands too.
-  Text in a here-document or a quoted string is not a command.
+  Text in a here-document or a quoted string is not a command,
+  unless a shell runs it:
+  the text of `bash -c` and of `eval` with one argument is read as a line of its own,
+  and a changed one is written back with new quotes.
 - Nothing is expanded:
   aliases,
   variables and `!!` are seen as typed.
