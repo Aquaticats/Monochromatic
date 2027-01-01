@@ -5438,3 +5438,108 @@ fn a_relink_during_a_hundred_slow_housekeeping_items_begins_within_one_items_bou
     );
     remove(repo.root.as_path());
 }
+
+/// Temporary measurement probe:
+/// the cost of one upkeep record of each kind.
+#[test]
+fn probe_the_cost_of_one_upkeep_record() {
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+        git_context,
+        git_text,
+    };
+    use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_git_handlers::GitHandlers;
+    use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_with_control;
+    use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_removal_records::LandedSweepControl;
+    use crate::extra_working_folders_for_one_project::making_a_worktree_quickly::worktree_landed_sweep_record::{
+        LandedCandidate,
+        LandedSweepRecord,
+        record_sweep,
+    };
+    use crate::extra_working_folders_for_one_project::filling_one_worktree_from_the_whole_source_and_reading_the_worktrees_already_there::worktree_landed_registrations::registered_before;
+    use crate::extra_working_folders_for_one_project::planning_a_worktree_add_and_what_git_made::worktree_added_by_the_wrapper::record;
+    use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::UNFINISHED_ADD_REFERENCE;
+    use std::time::Instant;
+
+    let root: PathBuf = fixture("probe-upkeep-cost");
+    let main: PathBuf = repository(root.as_path(), "repo");
+    let common: PathBuf = main.join(".git");
+    let handlers: GitHandlers = GitHandlers::new_for_a_test(git_context());
+    let main_item: WorkItem = WorkItem {
+        kind: WorkKind::Maintenance,
+        repository: main.clone(),
+        git_dir: common.clone(),
+        branch_ref: String::from(BRANCH),
+        oid: String::from(OID),
+        parent: String::new(),
+        created: String::from("2027-01-01T00:00:00.000Z"),
+        tries: 0,
+        transport: false,
+    };
+    let mut add_item: WorkItem = main_item.clone();
+    add_item.branch_ref = String::from(UNFINISHED_ADD_REFERENCE);
+    add_item.oid = String::from(OTHER_OID);
+    add_item.parent = String::from("topic");
+    let mut main_ms: Vec<u128> = Vec::new();
+    let mut add_ms: Vec<u128> = Vec::new();
+    for _ in 0..3 {
+        let started: Instant = Instant::now();
+        let _ = await_it(handlers.maintenance_awaiting(&main_item));
+        main_ms.push(started.elapsed().as_millis());
+        let started: Instant = Instant::now();
+        let _ = await_it(handlers.maintenance_awaiting(&add_item));
+        add_ms.push(started.elapsed().as_millis());
+    }
+    let worktree: PathBuf = root.join("feature");
+    git(
+        main.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            worktree.display().to_string().as_str(),
+        ],
+    );
+    let before = registered_before(common.as_path()).expect("registrations");
+    record(common.as_path(), worktree.as_path()).expect("wrapper record");
+    let old_head: String = git_text(main.as_path(), &["rev-parse", "HEAD"]);
+    git(
+        main.as_path(),
+        &["merge", "--quiet", "--no-ff", "--message=land", "feature"],
+    );
+    let new_head: String = git_text(main.as_path(), &["rev-parse", "HEAD"]);
+    let tip: String = git_text(worktree.as_path(), &["rev-parse", "HEAD"]);
+    let sweep: WorkItem = record_sweep(
+        common.as_path(),
+        &LandedSweepRecord {
+            landed_branch: String::from("main"),
+            before: old_head,
+            after: new_head,
+            source_root: Some(main.clone()),
+            candidates: vec![LandedCandidate {
+                reference: String::from("refs/heads/feature"),
+                tip,
+                kept_reason: None,
+            }],
+            registered_before: before.admins(),
+        },
+    )
+    .expect("sweep queued");
+    git(
+        main.as_path(),
+        &["worktree", "remove", "--force", worktree.display().to_string().as_str()],
+    );
+    let started: Instant = Instant::now();
+    let verdict = handle_landed_sweep_with_control(
+        Some(&handlers.context),
+        &sweep,
+        Path::new("/proc"),
+        &LandedSweepControl::none(),
+    );
+    let sweep_ms: u128 = started.elapsed().as_millis();
+    remove(root.as_path());
+    panic!("PROBE main_ms={main_ms:?} add_ms={add_ms:?} sweep_ms={sweep_ms} sweep_verdict={verdict:?}");
+}
