@@ -334,7 +334,7 @@ pub fn require_programs(names: &[&str]) {
     assert!(
         missing.is_empty(),
         "a hidden KWin session cannot run here: not found in PATH: {}. Install KWin (the package kwin-wayland on \
-         Ubuntu, kwin on Arch), dbus-daemon (dbus) and fontconfig (fc-cache).",
+         Ubuntu, kwin on Arch), dbus-daemon (dbus), fontconfig (fc-cache) and wl-clipboard (wl-paste).",
         missing.join(", ")
     );
 }
