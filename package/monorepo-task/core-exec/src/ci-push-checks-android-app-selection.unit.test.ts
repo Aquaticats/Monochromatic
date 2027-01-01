@@ -128,6 +128,53 @@ function starts(path: string,): boolean {
 }
 
 /**
+ The catalogue's compose-from-slint Kotlin tests check.
+
+ @returns the check
+
+ @throws {@link Error} When the catalogue holds none
+
+ @example
+ ```ts
+ composeFromSlintCheck().job;
+ ```
+ */
+function composeFromSlintCheck(): PushCheck {
+  /**
+   The catalogue's entry.
+   */
+  const check = CHECK_CATALOGUE.find(function isComposeFromSlint(candidate: PushCheck,): boolean {
+    return candidate.id === 'compose-from-slint-kotlin-tests';
+  },);
+  if (check === undefined) throw new Error('the catalogue holds no compose-from-slint-kotlin-tests check',);
+  return check;
+}
+
+/**
+ Whether a change to one path starts the compose-from-slint Kotlin tests check.
+
+ @param path - the changed path
+
+ @returns whether the check reads it
+
+ @example
+ ```ts
+ startsComposeFromSlint('package/compose-from-slint/cli/src/main.rs'); // true
+ ```
+ */
+function startsComposeFromSlint(path: string,): boolean {
+  return coverageOf({
+    check: composeFromSlintCheck(),
+    changed: {
+      start: 'a-commit',
+      paths: new Set([path,],),
+    },
+    graph: GRAPH,
+  },)
+    .changeCount > 0;
+}
+
+/**
  Each crate folder the app's native manifest names by a relative path.
 
  @returns each folder below the repository root
@@ -228,6 +275,7 @@ await describe({
                 return check.id;
               },),).toStrictEqual([
                 'closure-rust',
+                'compose-from-slint-kotlin-tests',
                 'linter-kotlin',
                 'music-player-android-app',
                 'music-player-android-device-tests',
@@ -292,6 +340,61 @@ await describe({
                 patterns,
               },);
             },),).toStrictEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'what starts the compose-from-slint Kotlin tests',
+      children: [
+        it({
+          name: 'starts on the generator, its support code, its examples, the compile-test suite and the player\'s .slint files',
+          fn: async () => {
+            for (const path of [
+              'package/compose-from-slint/cli/src/main.rs',
+              'package/compose-from-slint/cli/example/open_pill.slint',
+              'package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintPath.kt',
+              'package/compose-from-slint/compile-test/app/src/test/kotlin/dev/monochromatic/composeslints/GeneratedPlayerScreensCompileTest.kt',
+              'package/music-player/desktop-app/ui/app_window.slint',
+            ]) expect({ path, starts: startsComposeFromSlint(path,), },).toStrictEqual({ path, starts: true, },);
+          },
+        },),
+        it({
+          name: 'starts on every module its step imports, however far down',
+          fn: async () => {
+            const pending = ['ci-push-checks-check-tasks.ts',];
+            const read = new Set<string>();
+            const siblings = new Set(readdirSync(`${REPOSITORY_ROOT}${PROGRAM_FOLDER}`,),);
+            while (pending.length > 0) {
+              const name = pending.pop() ?? '';
+              if (read.has(name,)) continue;
+              read.add(name,);
+              for (const part of readFileSync(
+                `${REPOSITORY_ROOT}${PROGRAM_FOLDER}${name}`,
+                'utf8',
+              ).split("from './",)
+                .slice(1,)) {
+                const imported = part.slice(
+                  0,
+                  part.indexOf("'",),
+                );
+                if (siblings.has(imported,)) pending.push(imported,);
+              }
+            }
+            expect(read.size,).toBeGreaterThan(1,);
+            expect([...read,].filter(function isMissed(name: string,): boolean {
+              return !startsComposeFromSlint(`${PROGRAM_FOLDER}${name}`,);
+            },),).toStrictEqual([],);
+          },
+        },),
+        it({
+          name: 'does not start for a change of the app alone',
+          fn: async () => {
+            for (const path of [
+              'package/music-player/android-app/BUILD',
+              'package/music-player/android-app/app/src/main/AndroidManifest.xml',
+              'package/music-player/android-app/app/src/main/kotlin/dev/monochromatic/musicplayer/MainActivity.kt',
+            ]) expect({ path, starts: startsComposeFromSlint(path,), },).toStrictEqual({ path, starts: false, },);
           },
         },),
       ],

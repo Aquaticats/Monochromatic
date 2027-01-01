@@ -77,6 +77,26 @@ await describe({
             ],);
           },
         },),
+        it({
+          name: 'reads no item of a needs list as a step, though its items stand where a step starts',
+          fn: async () => {
+            /**
+             A job whose needs list holds two items at the indentation of a step's first line.
+             */
+            const jobText = [
+              '  a:',
+              '    needs:',
+              '      - other-job',
+              '      - another-job',
+              '    steps:',
+              '      - name: One',
+              '        run: x',
+            ].join('\n',);
+            expect(stepsOfJob(jobText,).map(function nameOf(step,): string {
+              return step.name;
+            },),).toStrictEqual(['One',],);
+          },
+        },),
       ],
     },),
     describe({

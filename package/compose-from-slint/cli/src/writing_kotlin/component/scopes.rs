@@ -436,7 +436,7 @@ impl Writer {
         // A layout child's Cell wrapper is its own composable, so unchanged rows are skipped when one row changes.
         if !is_popup_window(&owner) && !scope.is_list_view_delegate {
             let cell_view_name = format!("{view_name}_LayoutCell");
-            let constraints = cell_constraint_arguments("state", &owner);
+            let constraints = cell_constraint_arguments("state", &owner, None);
             writeln!(
                 out,
                 "@Composable\nprivate fun SlintBoxScope.{cell_view_name}(state: {state_class}, focusOrder: List<Int>) {{\n    Cell(source = state, visible = state.visible.value, layoutOrder = state.layoutOrder.value, {constraints}) {{\n        {view_name}(state, focusOrder)\n    }}\n}}\n"

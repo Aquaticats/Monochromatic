@@ -26,7 +26,9 @@ All public names live in package `screensonce.runtime`,
 the same package the generator copies its
 other support files into.
 
-- `LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)` holds Slint's six layout fields.
+- `LayoutInfo(min, preferred, max, minPercent, maxPercent, stretch)` holds Slint's six layout fields,
+  and `mergeLayoutInfo(first, second)` merges two budgets field by field
+  as Slint merges an element with a child it sizes from.
 - `BoxAlignment` (`Start`,
   `Center`,
   `End`,
@@ -273,6 +275,9 @@ beside the three runs of about 53 kB recorded above.
 pants --no-pantsd export-codegen //package/compose-from-slint/compose-support:test
 pants --no-pantsd export-codegen //package/compose-from-slint/compose-support:lint
 ```
+
+The push check `compose-from-slint-kotlin-tests` runs the `test` task of this package beside that of `compile-test`,
+in the Android app's job.
 
 The module builds with AGP 9.5.3,
 Kotlin 2.5.0,

@@ -349,23 +349,30 @@ fn config_directory_uses_xdg_then_home_and_refuses_both_unset() {
 }
 
 /// What:
-/// Checks that Unix still lets a relative `XDG_CONFIG_HOME` win.
+/// Checks that Unix passes over a relative `XDG_CONFIG_HOME` and refuses a relative home folder.
 /// Why:
-/// Linux keeps exactly its previous rule,
-/// which uses any non-empty XDG value without asking whether it is absolute.
+/// The XDG standard says to ignore a relative value.
+/// Either one would read the folder a person stands in,
+/// whose files could name commands to run.
 #[test]
-fn config_directory_on_unix_keeps_a_relative_xdg_config_home() {
+fn config_directory_on_unix_never_follows_a_relative_path() {
     let from_relative: PathBuf = config_directory_from(
         OperatingSystem::Unix,
         Some(OsStr::new("relative/xdg")),
         Some(OsStr::new("/example/home")),
         None,
     )
-    .expect("unix accepts a relative xdg value");
+    .expect("a relative xdg value leaves the home folder");
     assert_eq!(
         from_relative,
-        PathBuf::from("relative/xdg/monochromatic-dev/async-prompt")
+        PathBuf::from("/example/home/.config/monochromatic-dev/async-prompt")
     );
+    for home in ["", "relative/home"] {
+        let error: String =
+            config_directory_from(OperatingSystem::Unix, None, Some(OsStr::new(home)), None)
+                .expect_err("a home folder that is not absolute names no folder");
+        assert!(error.contains("HOME"), "{error}");
+    }
 }
 
 /// What:
@@ -477,32 +484,30 @@ fn config_directory_on_windows_joins_a_trailing_separator_once() {
 }
 
 /// What:
-/// Checks that Windows has no folder without `APPDATA` or an absolute `XDG_CONFIG_HOME`.
+/// Checks that Windows takes the usual folder below the home folder when `APPDATA` names none,
+/// and has no folder when nothing names one.
 /// Why:
-/// No usable variable leaves no configuration folder,
+/// Every tool of this repository does so,
 /// and a failed `start` makes the shell hook leave its plain prompt.
 #[test]
-fn config_directory_on_windows_has_no_folder_without_appdata_or_absolute_xdg() {
-    let error: String = config_directory_from(
-        OperatingSystem::Windows,
-        None,
-        Some(OsStr::new("C:\\Users\\example")),
-        None,
-    )
-    .expect_err("appdata is missing and xdg is unset");
-    assert!(error.contains("APPDATA"), "{error}");
-    assert!(error.contains("XDG_CONFIG_HOME"), "{error}");
-    let empty_appdata_error: String = config_directory_from(
-        OperatingSystem::Windows,
-        Some(OsStr::new("relative\\config")),
-        Some(OsStr::new("C:\\Users\\example")),
-        Some(OsStr::new("")),
-    )
-    .expect_err("appdata is empty and xdg is relative");
-    assert!(
-        empty_appdata_error.contains("APPDATA"),
-        "{empty_appdata_error}"
-    );
+fn config_directory_on_windows_falls_back_to_the_home_folder_and_then_to_none() {
+    for appdata in [None, Some(OsStr::new(""))] {
+        let below_home: PathBuf = config_directory_from(
+            OperatingSystem::Windows,
+            Some(OsStr::new("relative\\config")),
+            Some(OsStr::new("C:\\Users\\example")),
+            appdata,
+        )
+        .expect("the home folder is enough on windows");
+        assert_eq!(
+            below_home,
+            PathBuf::from("C:\\Users\\example\\AppData\\Roaming\\monochromatic-dev\\async-prompt")
+        );
+        let error: String = config_directory_from(OperatingSystem::Windows, None, None, appdata)
+            .expect_err("nothing names a folder");
+        assert!(error.contains("APPDATA"), "{error}");
+        assert!(error.contains("XDG_CONFIG_HOME"), "{error}");
+    }
 }
 
 /// What:

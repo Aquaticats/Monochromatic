@@ -36,6 +36,13 @@ export const TEST_TASKS_NO_JOB_RUNS_LINT_AND_INSPECT: readonly TestTasksNoJobRun
     ],
   },
   {
+    reason: 'compiles the module\'s Kotlin and its tests through Gradle, and the package\'s test task, which the compose-from-slint Kotlin tests check runs, compiles both before its tests',
+    tasks: [
+      '//package/compose-from-slint/compile-test:lint',
+      '//package/compose-from-slint/compose-support:lint',
+    ],
+  },
+  {
     reason: 'runs the source navigator\'s bundle checks on a built release executable and runtime, and their window checks need the nested compositor on a Wayland session with a hardware Vulkan GPU',
     tasks: [
       '//package/ide/app:inspect.bundle',

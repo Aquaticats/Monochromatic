@@ -158,7 +158,8 @@ impl Writer {
             let inner = self.render_item(&found_field, ctx, true, &child_path);
             // The cell carries its state's layout info, written visibility, order and constraints.
             let receiver = format!("state.{}", found_field.field);
-            let constraints = cell_constraint_arguments(&receiver, &found_field.element);
+            let constraints =
+                cell_constraint_arguments(&receiver, &found_field.element, Some(parent));
             let cell = format!(
                 "Cell(source = {receiver}, visible = {receiver}.visible.value, layoutOrder = {receiver}.layoutOrder.value, {constraints}) {{\n{inner}\n}}"
             );

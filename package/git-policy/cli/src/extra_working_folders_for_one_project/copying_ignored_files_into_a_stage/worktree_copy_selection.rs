@@ -462,16 +462,6 @@ pub(crate) fn select_roots_for_a_job(
 
 impl CopySelection {
     /// What:
-    ///  Whether this selection asks chromapm to name whole Cargo build folders
-    ///  instead of the filtered parts inside them.
-    /// Why:
-    ///  An ordinary file-by-file copy leaves out a Cargo build folder whole,
-    ///  while a snapshot or clone keeps it for its repair.
-    pub(crate) fn asks_for_whole_cargo_build_folders(&self) -> bool {
-        return matches!(self, CopySelection::MainCheckout | CopySelection::Ignored);
-    }
-
-    /// What:
     ///  The leave-out rule the selection's walk applies.
     /// Why:
     ///   The stage and the final source check must walk with the same rule,

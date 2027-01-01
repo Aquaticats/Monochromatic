@@ -97,6 +97,7 @@ use super::super::literals::kotlin_string;
 /// import { elementPtr, sourceBindingIsPercent } from '../mod';
 /// ```
 use super::super::element_sizes_and_addresses::{
+    element_is_layout,
     element_ptr,
     source_binding_is_percent,
 };
@@ -441,7 +442,8 @@ impl Writer {
             );
             let children = element.borrow().children.clone();
             if slot_in_layout && !children.is_empty() {
-                let body = self.layout_cells_lambda_body(ctx, scope_index, &children, None);
+                let body =
+                    self.layout_cells_lambda_body(ctx, scope_index, &element, &children, None);
                 let content_prefix = if field.is_root {
                     String::new()
                 } else {
@@ -470,7 +472,13 @@ impl Writer {
                 .as_ref()
                 .filter(|slot| return slot.parent_ptr == element_ptr(&element))
                 .map(|slot| return slot.insertion_index);
-            let body = self.layout_cells_lambda_body(ctx, scope_index, &children, slot_insertion);
+            let body = self.layout_cells_lambda_body(
+                ctx,
+                scope_index,
+                &element,
+                &children,
+                slot_insertion,
+            );
             let target = if field.is_root {
                 "cells".to_string()
             } else {
@@ -478,6 +486,19 @@ impl Writer {
             };
             writeln!(out, "{indent}{target} = {{ {body} }}")
                 .expect("writing into a String cannot fail");
+        }
+        // A non-layout element merges the unplaced children that contribute layout info into its own info.
+        if !element_is_layout(&element) {
+            for (horizontal, method) in
+                [(true, "addLayoutChildrenH"), (false, "addLayoutChildrenV")]
+            {
+                if let Some(body) =
+                    self.layout_children_lambda_body(ctx, scope_index, &element, horizontal)
+                {
+                    writeln!(out, "{indent}{prefix}{method} {{ {body} }}")
+                        .expect("writing into a String cannot fail");
+                }
+            }
         }
     }
 }

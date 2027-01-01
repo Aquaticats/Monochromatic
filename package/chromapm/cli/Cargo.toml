@@ -93,6 +93,8 @@ monochromatic-jsonc-edit = { version = "=0.2.1", path = "../../jsonc-edit/core-r
 
 # The catalog-specifier rule and its workspace catalog reader, shared with the Git wrapper's policy.
 monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
+# The copied-folder repair library's pnpm relink, shared with the Git wrapper until the wrapper stops relinking.
+monochromatic-fix-packages-after-copying-a-folder = { path = "../../fix-packages-after-copying-a-folder/core-rust", version = "=0.1.0-alpha.1" }
 
 # Puts this tool's hook into the start file of every shell, and takes it out.
 monochromatic-putting-a-hook-into-every-shell = { path = "../../putting-a-hook-into-every-shell/core-rust", version = "=0.1.0-alpha.1" }

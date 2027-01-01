@@ -261,6 +261,10 @@ const DECLARED_BY_EVERY_TASK_AND_NOT_READ: readonly string[] = [
  Inputs one check's tasks declare and do not load, by check.
  */
 const DECLARED_AND_NOT_READ_BY: Readonly<Record<string, readonly string[]>> = {
+  // The compose-from-slint Kotlin suites' tasks declare `//:gitignore`, and neither `./gradlew test` loads it.
+  'compose-from-slint-kotlin-tests': [
+    '.gitignore',
+  ],
   // The generated `BUILD` file declares these root files for every task of the linter's package, and `./gradlew test`
   // loads none of them.
   'linter-kotlin': [
@@ -290,7 +294,6 @@ const DECLARED_AND_NOT_READ_BY: Readonly<Record<string, readonly string[]>> = {
     '.gitignore',
     'browserslist-data.lock.json',
     'oxlint.config.ts',
-    'package/monorepo-task/core-exec/src/tsrs-filter.ts',
     'unit_test_exempt_packages.json',
   ],
   // The same task declarations as the keyboard suite's task, and the sound tests' task loads none of them either.
@@ -300,7 +303,6 @@ const DECLARED_AND_NOT_READ_BY: Readonly<Record<string, readonly string[]>> = {
     '.gitignore',
     'browserslist-data.lock.json',
     'oxlint.config.ts',
-    'package/monorepo-task/core-exec/src/tsrs-filter.ts',
     'unit_test_exempt_packages.json',
   ],
 };

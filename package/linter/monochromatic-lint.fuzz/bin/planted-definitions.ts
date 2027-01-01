@@ -43,6 +43,9 @@ export const inputs: readonly string[] = [
   'package/fs-path/tool-folders-rust/Cargo.toml',
   'package/fs-path/tool-folders-rust/Cargo.lock',
   'package/fs-path/tool-folders-rust/src',
+  'package/test-harness/empty-home-rust/Cargo.toml',
+  'package/test-harness/empty-home-rust/Cargo.lock',
+  'package/test-harness/empty-home-rust/src',
 ];
 
 /**
