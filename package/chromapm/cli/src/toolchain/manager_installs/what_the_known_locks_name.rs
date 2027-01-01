@@ -292,32 +292,34 @@ pub fn named_installs(
         rustup_host: rustup_host.map(str::to_string),
         ..NamedInstalls::default()
     };
-    let mut to_read: Vec<LockToRead> = locks
-        .discovered
-        .iter()
-        .map(|file| {
-            return LockToRead {
-                file: file.clone(),
-                named_by_caller: false,
-                family,
-            };
-        })
-        .collect();
-    to_read.extend(locks.explicit.iter().map(|file| {
-        return LockToRead {
+    let mut to_read: Vec<LockToRead> =
+        Vec::with_capacity(locks.discovered.len() + locks.explicit.len());
+    for file in &locks.discovered {
+        to_read.push(LockToRead {
+            file: file.clone(),
+            named_by_caller: false,
+            family,
+        });
+    }
+    for file in &locks.explicit {
+        to_read.push(LockToRead {
             file: file.clone(),
             named_by_caller: true,
             family,
-        };
-    }));
+        });
+    }
     let answers: Vec<LockReadAnswer> = read_side_by_side(to_read, read_one_lock);
     for answer in answers {
         match answer {
             LockReadAnswer::Missing => continue,
-            LockReadAnswer::CallerFileMissing(message) => {
+            LockReadAnswer::CallerFileMissing {
+                message,
+            } => {
                 return Err(ToolchainError::failure(message));
             }
-            LockReadAnswer::Unreadable(lock) => {
+            LockReadAnswer::Unreadable {
+                lock,
+            } => {
                 named.unreadable.push(lock);
                 continue;
             }

@@ -92,8 +92,10 @@ fn entry_belongs_to_another_scope(
     roots: &[PathBuf],
     index: usize,
 ) -> bool {
-    if naming.is_some_and(|found| return roots[found] == roots[index]) {
-        return false;
+    if let Some(found) = naming {
+        if roots[found] == roots[index] {
+            return false;
+        }
     }
     if naming.is_some() {
         return true;
@@ -243,8 +245,9 @@ pub(super) fn the_plan_before_the_locks(
                 continue;
             }
             let asking: Option<&LockedTool> = the_row_of(ctx, &entry.id, is_own_record);
-            if asking.is_some_and(|asks| return the_lock_still_asks(asks, entry)) {
-                // The row asks for this install again, so the record's current entry is the one that speaks for it.
+            if let Some(asks) = asking
+                && the_lock_still_asks(asks, entry)
+            {
                 continue;
             }
             judged.push(Judged {

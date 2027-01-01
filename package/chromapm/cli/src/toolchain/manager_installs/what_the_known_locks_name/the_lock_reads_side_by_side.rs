@@ -93,9 +93,15 @@ pub(super) enum LockReadAnswer {
     Missing,
     /// A lock the run could not read or parse,
     /// with its words.
-    Unreadable(UnreadableLock),
+    Unreadable {
+        /// The lock file and the words about its state and remedy.
+        lock: UnreadableLock,
+    },
     /// The `--lockfile` file a person named is not there.
-    CallerFileMissing(String),
+    CallerFileMissing {
+        /// The refusal naming the file and both ways out.
+        message: String,
+    },
 }
 
 /// What:
@@ -130,36 +136,42 @@ pub(super) fn read_one_lock(state: LockToRead) -> LockReadAnswer {
             else {
                 return LockReadAnswer::Missing;
             };
-            return LockReadAnswer::Unreadable(UnreadableLock {
+            return LockReadAnswer::Unreadable { lock: UnreadableLock {
                 file: file.to_path_buf(),
                 state: state_word,
                 remedy: "check where the link points and put its target back, or replace the link with the lock \
                          itself"
                     .to_string(),
-            });
+            } };
         }
         Err(error) if state.named_by_caller => {
-            return LockReadAnswer::CallerFileMissing(format!(
-                "the --lockfile file {} cannot be read: {error}; restore the file or correct its --lockfile path and retry",
-                shown_in_a_sentence(file)
-            ));
+            return LockReadAnswer::CallerFileMissing {
+                message: format!(
+                    "the --lockfile file {} cannot be read: {error}; restore the file or correct its --lockfile path and retry",
+                    shown_in_a_sentence(file)
+                ),
+            };
         }
         Err(error) => {
-            return LockReadAnswer::Unreadable(UnreadableLock {
-                file: file.to_path_buf(),
-                state: format!("cannot be read ({error})"),
-                remedy: the_remedy_for_a_lock_that_cannot_be_read(&error),
-            });
+            return LockReadAnswer::Unreadable {
+                lock: UnreadableLock {
+                    file: file.to_path_buf(),
+                    state: format!("cannot be read ({error})"),
+                    remedy: the_remedy_for_a_lock_that_cannot_be_read(&error),
+                },
+            };
         }
     };
     let in_lock: NamesInLock = match names_in_lock(&text, file, state.family) {
         Ok(parsed) => parsed,
         Err(error) => {
-            return LockReadAnswer::Unreadable(UnreadableLock {
-                file: file.to_path_buf(),
-                state: error.text(),
-                remedy: the_remedy_for_a_lock_that_is_not_a_lock(file),
-            });
+            return LockReadAnswer::Unreadable {
+                lock: UnreadableLock {
+                    file: file.to_path_buf(),
+                    state: error.text(),
+                    remedy: the_remedy_for_a_lock_that_is_not_a_lock(file),
+                },
+            };
         }
     };
     return LockReadAnswer::Read {

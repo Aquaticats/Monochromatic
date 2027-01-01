@@ -7,8 +7,7 @@
 //! and a checkout whose lock no longer declares the row still has to be able to remove that install;
 //! so the record travels with the lock the retirement already reads.
 //! An install with nothing to remove starts from its own lock,
-//! its own record and the programs the exposure
-//! folder holds,
+//! its own record and the programs the exposure folder holds,
 //! and reads no other folder's files unless one of those has an entry to judge.
 //! A caller imports from `manager_installs` and never from this file.
 //!
