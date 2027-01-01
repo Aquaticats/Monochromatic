@@ -35,7 +35,6 @@ import androidx.compose.ui.state.ToggleableState
 // import { createComposeRule, onNodeWithContentDescription, onNodeWithText, performClick, performSemanticsAction } from '@compose/ui/test';
 // ```
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -142,7 +141,7 @@ class AccessibilitySemanticsTest {
         // The spoken button node.
         val button = nodeWithLabel("Open folder")
         // The role is a button.
-        assertEquals(SemanticsProperties.Role, Role.Button, button.config.getOrNull(SemanticsProperties.Role))
+        assertEquals(Role.Button, button.config.getOrNull(SemanticsProperties.Role))
         // Name and description both reach TalkBack, each once.
         assertEquals(
             listOf("Open folder", "Shows the chosen folder"),
@@ -168,7 +167,7 @@ class AccessibilitySemanticsTest {
         // The switch node.
         val switch = nodeWithLabel("Play on select")
         // The switch role is a switch.
-        assertEquals(SemanticsProperties.Role, Role.Switch, switch.config.getOrNull(SemanticsProperties.Role))
+        assertEquals(Role.Switch, switch.config.getOrNull(SemanticsProperties.Role))
         // The label and its supporting description both read.
         assertEquals(
             listOf("Play on select", "Starts the chosen song"),
@@ -176,7 +175,6 @@ class AccessibilitySemanticsTest {
         )
         // It starts off.
         assertEquals(
-            SemanticsProperties.ToggleableState,
             ToggleableState.Off,
             switch.config.getOrNull(SemanticsProperties.ToggleableState),
         )
@@ -191,10 +189,10 @@ class AccessibilitySemanticsTest {
         )
         // The radio buttons say their role and checked state too.
         val repeat = nodeWithLabel("Repeat")
-        assertEquals(SemanticsProperties.Role, Role.RadioButton, repeat.config.getOrNull(SemanticsProperties.Role))
+        assertEquals(Role.RadioButton, repeat.config.getOrNull(SemanticsProperties.Role))
         assertEquals(ToggleableState.On, repeat.config.getOrNull(SemanticsProperties.ToggleableState))
         val shuffle = nodeWithLabel("Shuffle all")
-        assertEquals(SemanticsProperties.Role, Role.RadioButton, shuffle.config.getOrNull(SemanticsProperties.Role))
+        assertEquals(Role.RadioButton, shuffle.config.getOrNull(SemanticsProperties.Role))
         assertEquals(ToggleableState.Off, shuffle.config.getOrNull(SemanticsProperties.ToggleableState))
         // Selecting the other radio button changes both checked states.
         composeTestRule.onNodeWithContentDescription("Shuffle all").performClick()
@@ -279,9 +277,9 @@ class AccessibilitySemanticsTest {
         assertEquals("25", slider.config.getOrNull(SemanticsProperties.StateDescription))
         // The range and step size reach the screen reader.
         val range = slider.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
-        assertEquals(25f, range?.current)
+        assertEquals(25f, range?.current ?: Float.NaN)
         assertEquals(0f..100f, range?.range)
-        assertEquals(19, range?.steps)
+        assertEquals(19, range?.steps ?: -1)
         // The set-value action passes the requested value as text.
         composeTestRule.onNodeWithContentDescription("Volume").performSemanticsAction(SemanticsActions.SetProgress) { setProgress ->
             check(setProgress(40f))
@@ -300,7 +298,7 @@ class AccessibilitySemanticsTest {
         val spinbox = nodeWithLabel("Track size")
         assertEquals("14", spinbox.config.getOrNull(SemanticsProperties.StateDescription))
         val spinRange = spinbox.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo)
-        assertEquals(14f, spinRange?.current)
+        assertEquals(14f, spinRange?.current ?: Float.NaN)
         assertEquals(8f..32f, spinRange?.range)
         // It starts enabled and becomes disabled when its written enabled binding turns false.
         assertFalse(spinbox.config.contains(SemanticsProperties.Disabled))
