@@ -101,6 +101,16 @@ type StandInInstance = {
 };
 
 /**
+ One operation record the stand-in answers for `compute operations list`.
+ */
+type StandInOperation = {
+  readonly operationType: string;
+  readonly targetLink: string;
+  readonly status?: string;
+  readonly zone?: string;
+};
+
+/**
  One graphics card attached to an instance, as the listing record carries it.
  */
 type StandInAccelerator = {
@@ -393,6 +403,22 @@ type StandInWorld = {
    the pretend guest answers it, once, as Google taking it back before a pull.
    */
   readonly guestVanishesAfterCommand?: boolean;
+  /**
+   Operations the stand-in answers for `compute operations list`, in its own shape.
+   */
+  readonly operations?: readonly StandInOperation[];
+  /**
+   Failure words the stand-in answers for `compute operations list`, absent when it answers.
+   */
+  readonly operationsFails?: string;
+  /**
+   How many operation listings answer empty before the world's operations appear.
+   */
+  readonly operationListingsBeforeGoneOperation?: number;
+  /**
+   Which operation a vanished machine leaves: preempted by Google, delete by somebody, or none.
+   */
+  readonly vanishOperationType?: 'preempted' | 'delete' | 'none';
 };
 
 //endregion State
@@ -480,33 +506,55 @@ async function editWorld(change: (current: StandInWorld,) => StandInWorld,): Pro
 }
 
 /**
- A world without its instances, and without the disks their deletion removes with them, as a machine taken away loses its auto-deleted boot disk.
+ A world without its instances, without the disks their deletion removes with them, and with the operation Google records for each vanished machine.
 
  @param current - the world the machines vanish from
 
+ @param project - project id the operation's targetLink carries
+
+ @param operationType - operation a vanished machine leaves, or none
+
  @returns the world after the vanishing
  */
-function withoutAllInstances(current: StandInWorld,): StandInWorld {
+function withoutAllInstances(
+  current: StandInWorld,
+  project: string,
+  operationType: 'preempted' | 'delete' | 'none',
+): StandInWorld {
+  /**
+   Machines that vanish with this change.
+   */
+  const vanishing = current.instances ?? [];
   /**
    Disks attached with auto-delete to the machines that vanish.
    */
   const autoDeleted = new Set(
-    (current.instances ?? []).flatMap(function autoDisksOf(instance,) {
+    vanishing.flatMap(function autoDisksOf(instance,) {
       return instance.autoDeleteDisks ?? [];
     },),
   );
-  if (autoDeleted.size === 0) {
-    return {
-      ...current,
-      instances: [],
-    };
-  }
+  /**
+   Operations Google records for the vanished machines.
+   */
+  const operations = (operationType === 'none')
+    ? []
+    : vanishing.map(function operationOf(instance,) {
+      return {
+        operationType: (operationType === 'delete') ? 'delete' : 'compute.instances.preempted',
+        status: 'DONE',
+        targetLink: `${API_BASE}/${project}/zones/${instance.zone}/instances/${instance.name}`,
+        zone: `${API_BASE}/${project}/zones/${instance.zone}`,
+      };
+    },);
   return {
     ...current,
-    disks: (current.disks ?? []).filter(function keepsDisk(disk,) {
-      return !autoDeleted.has(disk.name,);
-    },),
+    disks: (autoDeleted.size === 0)
+      ? current.disks
+      : (current.disks ?? []).filter(function keepsDisk(disk,) {
+        return !autoDeleted.has(disk.name,);
+      },),
     instances: [],
+    ...((operations.length === 0) ? {} : { operations: [...(current.operations ?? []), ...operations,], }),
   };
 }
 
@@ -879,6 +927,48 @@ async function listOperations({
   readonly project: string;
   readonly world: StandInWorld;
 },): Promise<void> {
+  /**
+   Filter asking for one machine's operations by target link, when present.
+   */
+  const targetFilter = argv.find(function isTargetFilter(arg,) {
+    return arg.startsWith('--filter=',) && arg.includes('targetLink:instances/',);
+  },);
+  if (targetFilter !== undefined) {
+    if (world.operationsFails !== undefined) {
+      fail(world.operationsFails,);
+      return;
+    }
+    /**
+     Listings still to answer empty before the operations appear.
+     */
+    const before = world.operationListingsBeforeGoneOperation ?? 0;
+    if (before > 0) {
+      await editWorld(function takeOneEmptyListing(current,) {
+        return {
+          ...current,
+          operationListingsBeforeGoneOperation: before - 1,
+        };
+      },);
+      answerJson([],);
+      return;
+    }
+    /**
+     Machine name the filter asks operations for.
+     */
+    const targetName = targetFilter.slice(targetFilter.indexOf('instances/',) + 'instances/'.length,);
+    answerJson((world.operations ?? [])
+      .filter(function sameMachine(operation,) {
+        return operation.targetLink.endsWith(`/instances/${targetName}`,);
+      },)
+      .map(function withKind(operation,) {
+        return {
+          kind: 'compute#operation',
+          name: 'operation-gone',
+          ...operation,
+        };
+      },),);
+    return;
+  }
   /**
    Machines the listing did not carry yet.
    */
@@ -3292,7 +3382,7 @@ async function computeSsh({
   if (readinessProbe) {
     if (world.machineVanishesAfterReadinessProbe === true) {
       await editWorld(function vanishAfterProbe(current,) {
-        return withoutAllInstances(current,);
+        return withoutAllInstances(current, world.project ?? DEFAULT_PROJECT, world.vanishOperationType ?? 'preempted',);
       },);
     }
     return;
@@ -3314,7 +3404,7 @@ async function computeSsh({
       const { answerStandInGuestCommand, } = await import('./fixture.gcloud-guest-files.ts');
       if (world.guestVanishesWithTheCommand === true) {
         await editWorld(function vanishWithCommand(current,) {
-          return withoutAllInstances(current,);
+          return withoutAllInstances(current, world.project ?? DEFAULT_PROJECT, world.vanishOperationType ?? 'preempted',);
         },);
       }
       await answerStandInGuestCommand({
@@ -3324,9 +3414,8 @@ async function computeSsh({
       if (world.guestVanishesAfterCommand === true) {
         await editWorld(function vanishAfterCommand(current,) {
           return {
-            ...current,
+            ...withoutAllInstances(current, world.project ?? DEFAULT_PROJECT, world.vanishOperationType ?? 'preempted',),
             guestVanishesAfterCommand: false,
-            instances: [],
           };
         },);
       }
@@ -3381,7 +3470,7 @@ async function computeSsh({
     }
     if (world.guestVanishesWithTheCommand === true) {
       await editWorld(function vanishWithCommand(current,) {
-        return withoutAllInstances(current,);
+        return withoutAllInstances(current, world.project ?? DEFAULT_PROJECT, world.vanishOperationType ?? 'preempted',);
       },);
     }
   }

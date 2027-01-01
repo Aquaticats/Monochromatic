@@ -39,10 +39,9 @@ export type LostMachine = {
 export const LOSSES_BEFORE_NO_SPOT = 2;
 
 /**
- Whether the provider ended the machine without the command having a part in
- it. A provider that gives no reason counts, because Google names none when it
- takes a spot machine back; a machine that shut itself down, or that somebody
- ended, does not.
+ Whether the provider said it ended the machine without the command having a
+ part in it. A machine that shut itself down, that somebody ended, or whose
+ reason is unknown does not count.
 
  @param reason - provider's reason for the end, or nothing when the machine was not reported gone
 
@@ -56,7 +55,9 @@ export const LOSSES_BEFORE_NO_SPOT = 2;
 export function providerTookTheMachine(reason?: RunCommitMachineGoneReason,): boolean {
   if (reason === undefined)
     return false;
-  return (reason.kind !== 'because') || (reason.byProvider === true);
+  if (reason.kind === 'spot-taken-back')
+    return true;
+  return (reason.kind === 'because') && (reason.byProvider === true);
 }
 
 /**

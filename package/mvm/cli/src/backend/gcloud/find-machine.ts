@@ -23,6 +23,36 @@ export class GcloudMachineNotFoundError extends Error {
    Name a log prints beside the words.
    */
   override readonly name = 'GcloudMachineNotFoundError';
+
+  /**
+   Project the listing asked.
+   */
+  readonly project: GcloudProject;
+
+  /**
+   Zones the listing searched.
+   */
+  readonly zones: readonly string[];
+
+  /**
+   @param message - words a person reads
+
+   @param context - project and zones the listing asked
+   */
+  constructor(
+    message: string,
+    {
+      project,
+      zones,
+    }: {
+      readonly project: GcloudProject;
+      readonly zones: readonly string[];
+    },
+  ) {
+    super(message,);
+    this.project = project;
+    this.zones = zones;
+  }
 }
 
 /**
@@ -128,6 +158,10 @@ export async function findGcloudMachine({
   if (found.length === 0) {
     throw new GcloudMachineNotFoundError(
       `no Google Cloud machine is named ${fullName} in the selected zones (${zones.join(', ',)}): list the machines with \`mvm --backend gcloud list\``,
+      {
+        project,
+        zones,
+      },
     );
   }
   if (found.length > 1) {
