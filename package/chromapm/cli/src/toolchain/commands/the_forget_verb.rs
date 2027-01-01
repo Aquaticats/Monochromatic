@@ -87,26 +87,39 @@ pub(super) fn forget_verb(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // if (!folderIsDirectory(folder)) {
-    //   removeAllowanceOfAFolderThatIsGone(allowedListsRoot(env, home), physicalFolderPath(folder))
-    // }
+    // const allowanceRemoved = !folderIsDirectory(folder)
+    //   && removeAllowanceOfAFolderThatIsGone(allowedListsRoot(env, home), physicalFolderPath(folder))
     // ```
-    if !folder.is_dir() {
-        let physical: PathBuf = physical_folder_path(&folder);
-        remove_allowance_of_a_folder_that_is_gone(&allowed_lists_root(env, home), &physical, true);
-    }
+    let allowance_removed: bool = !folder.is_dir()
+        && remove_allowance_of_a_folder_that_is_gone(
+            &allowed_lists_root(env, home),
+            &physical_folder_path(&folder),
+            true,
+        );
+    // What: the end of the printed line.
+    // Why: a folder with no record can still lose its allowance, and the line must say that something went.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ending = allowanceRemoved ? '; removed its allowance' : ''
+    // ```
+    let ending: &str = if allowance_removed {
+        "; removed its allowance"
+    } else {
+        ""
+    };
     let state_dir: PathBuf = tool_state_dir(env, home);
     return match forget_folder(&state_dir, &folder) {
         Ok(true) => {
             crate::notices::report_line(&format!(
-                "chromapm forget: forgot {}",
+                "chromapm forget: forgot {}{ending}",
                 shown_in_a_sentence(&folder)
             ));
             0
         }
         Ok(false) => {
             crate::notices::report_line(&format!(
-                "chromapm forget: {} was not recorded",
+                "chromapm forget: {} was not recorded{ending}",
                 shown_in_a_sentence(&folder)
             ));
             0

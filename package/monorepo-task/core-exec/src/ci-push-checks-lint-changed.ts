@@ -16,7 +16,10 @@
  */
 
 import { lintChangedFiles, } from './ci-push-checks-lint-files.ts';
-import { WHOLE_TREE_START } from './ci-push-checks-types.ts';
+import {
+  LINT_CHANGED_FILES_ONLY,
+  WHOLE_TREE_START,
+} from './ci-push-checks-types.ts';
 import { checkWorkflowSecurity, } from './ci-push-checks-workflow-security.ts';
 import {
   runStep,
@@ -47,6 +50,7 @@ async function runLintCheck(): Promise<void> {
   const status = await lintChangedFiles({
     since,
     cwd: process.cwd(),
+    changedFilesOnly: process.env[LINT_CHANGED_FILES_ONLY] !== undefined,
   },);
   /**
    The status the security check of the workflows ended with, asked whatever the lint found so that one red hides no other.
