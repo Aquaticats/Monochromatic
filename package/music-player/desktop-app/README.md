@@ -3468,6 +3468,7 @@ Every text sets its optical size (`opsz`) to the size it is drawn at and keeps l
 with the same settings both players draw the same text equally wide.
 A text that turns bold while it stands on screen (the playing song,
 a match in Search,
+the current argument in the template editor's typing help,
 the chosen folder or the chosen Settings row) keeps weight 400 and sets `GRAD` 150,
 which changes no glyph's width,
 so a name's line break and row height stay put (D218).
