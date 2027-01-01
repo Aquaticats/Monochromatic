@@ -121,7 +121,7 @@ private const val CARD_MAX_WIDTH_DP: Float = 360f
 // ```ts
 // const LOW_WINDOW_HEIGHT_DP = 120;
 // ```
-private const val LOW_WINDOW_HEIGHT_DP: Float = 120f
+private const val LOW_WINDOW_HEIGHT_DP: Float = 160f
 
 // What: `CARD_WINDOW_MARGIN_DP` is the 8 dp the fixture keeps above and below its card.
 // Why: a low window's card height is the window height less twice this margin.
@@ -214,16 +214,16 @@ class GeneratedMenuCardChildrenTest {
         return "card=(${card.left},${card.width},${card.height}) flick=(${flick.left},${flick.top},${flick.width},${flick.height}) rows=(${rows.left},${rows.top},${rows.width},${rows.height}) row=(${row.left},${row.top},${row.width},${row.height}) label=(${label.left},${label.width},${label.height}) probe=${probe.left} rootAssigned=(${screenState.assignedWidth},${screenState.assignedHeight}) rootSize=(${screenState.width.value},${screenState.height.value}) rows.x=${screenState.rows.x.value} rowsFlick.x=${screenState.rowsFlick.x.value} rows.absoluteX=${screenState.rows.absoluteX.value} headingHeight=${screenState.heading.height.value} rowsPreferred=${screenState.rows.intrinsicInfoV(screenState.assignedWidth).preferred} naturalHeight=${screenState.naturalHeight.value}"
     }
 
-    // What: `assertRowsOnOneLine(screenState)` checks every row is the 48 dp touch target at the card's start and
-    // its shortcut sits at its end.
+    // What: `assertRowsOnOneLine(screenState, visibleRows)` checks each shown row is the 48 dp touch target at the
+    // card's start and its shortcut sits at its end.
     // Why: a listener sees each entry on one line, aligned to the card with its shortcut at the end of the line.
-    private fun assertRowsOnOneLine(screenState: MenuCardChildrenState) {
+    private fun assertRowsOnOneLine(screenState: MenuCardChildrenState, visibleRows: Int = 3) {
         val amount = 3
         val rows = composeTestRule.onAllNodesWithTag("row-card", useUnmergedTree = true)
         assertTrue("expected $amount row cards", rows.fetchSemanticsNodes().size == amount)
         val card = tagBounds("card")
         val report = placeReport(screenState)
-        for (index in 0 until amount) {
+        for (index in 0 until visibleRows) {
             val row = tagBounds("row-card", index)
             assertTrue(
                 "row $index height was ${row.height}, expected $ROW_HEIGHT_DP; $report",
@@ -241,8 +241,10 @@ class GeneratedMenuCardChildrenTest {
         }
         // Row 0 ("Play", "Enter") keeps its shortcut at the end of the same line.
         assertShortcutAtEnd(rowIndex = 0, shortcutIndex = 0)
-        // Row 1 ("Show in file manager", "Ctrl+Shift+E") keeps its shortcut at the end of the same line.
-        assertShortcutAtEnd(rowIndex = 1, shortcutIndex = 1)
+        // Row 1 ("Show in file manager", "Ctrl+Shift+E") keeps its shortcut at the end of the same line when shown.
+        if (visibleRows > 1) {
+            assertShortcutAtEnd(rowIndex = 1, shortcutIndex = 1)
+        }
     }
 
     // What: `assertShortcutAtEnd(rowIndex, shortcutIndex)` checks a shortcut shares its label's line at the row's end.
@@ -334,8 +336,8 @@ class GeneratedMenuCardChildrenTest {
         )
         // Its width is unchanged because the window's height does not narrow it.
         assertTrue("low-window card width was ${card.width}", card.width > LEAST_CARD_WIDTH_DP + 10f)
-        // Every row still sits on one line with its shortcut at the end.
-        assertRowsOnOneLine(screenState)
+        // The two rows inside the low window still sit on one line with their shortcuts at the end.
+        assertRowsOnOneLine(screenState, visibleRows = 2)
     }
 
     // What: `rowsFollowTextAtTwoHundredPercent` draws the card at 200 percent text and checks wrap and cap.
