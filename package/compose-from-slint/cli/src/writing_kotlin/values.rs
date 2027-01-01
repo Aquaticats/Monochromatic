@@ -23,6 +23,7 @@
 use super::{
     Writer,
     element::ComponentCtx,
+    element::is_popup_window,
     element_ptr,
     names,
     source_binding_is_length,
@@ -61,6 +62,14 @@ impl Writer {
         );
         if is_platform && name == "os" {
             return "SlintPlatform.os".to_string();
+        }
+        // Slint's is-open output reads the popup's open state directly.
+        if name == "is-open" && is_popup_window(&reference.element()) {
+            let element = reference.element();
+            let Some(prefix) = self.element_prefix(&element, ctx) else {
+                return "false".to_string();
+            };
+            return format!("{prefix}isOpen");
         }
         // Preferred size reads go through the element's info functions.
         if name == "preferred-width" || name == "preferred-height" {

@@ -274,6 +274,43 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+// What: `import androidx.compose.foundation.focusGroup` makes a non-focusable focus group target around a screen.
+// Why: the group saves which child had focus so a popup without a return element can restore it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { focusGroup } from '@compose/foundation';
+// ```
+import androidx.compose.foundation.focusGroup
+
+// What: `import androidx.compose.runtime.CompositionLocalProvider` provides the root focus requester to popups.
+// Why: a popup reads the nearest screen root's focus group from LocalSlintRootFocus.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CompositionLocalProvider } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
+
+// What: `import androidx.compose.runtime.remember` keeps one root focus requester across recompositions.
+// Why: the requester must stay attached to the root focus group for the screen's life.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { remember } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.remember
+
+// What: `import androidx.compose.ui.focus.FocusRequester` and `focusRequester` address the root focus group.
+// Why: a popup asks the root group to save and restore its previously focused child.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FocusRequester, focusRequester } from '@compose/ui/focus';
+// ```
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+
 // What: `@Composable fun Modifier.slintAssignedSize(state)` records the size Compose assigned to an element.
 // Why: a child binding that reads a parent's width or height needs the size the layout solved for that parent.
 //
@@ -383,18 +420,28 @@ fun SlintComponent(
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
+    // Hold one focus group around the outermost screen so a popup can restore the child that had focus.
+    val inheritedFocus = LocalSlintRootFocus.current
+    val createdFocus = remember { FocusRequester() }
+    val rootFocus = inheritedFocus ?: createdFocus
+    if (inheritedFocus == null) {
+        base = base.focusRequester(rootFocus).focusGroup()
+    }
     // Publish the window's default family and variations for every text below this root.
     val rootDefaults = state as? SlintRootState
     // The window's written default family, or empty to keep an enclosing default.
     val defaultFamily = rootDefaults?.defaultFontFamily?.value.orEmpty()
     // The window's written default variations, or empty to keep an enclosing default.
     val defaultVariations = rootDefaults?.defaultFontVariations?.value ?: emptyList()
-    ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
-        // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
-        Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
-            SlintHostAnswersHost {
-                SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
-                    content()
+    // The root's focus is in reach of every popup below it.
+    CompositionLocalProvider(LocalSlintRootFocus provides rootFocus) {
+        ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
+            // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
+            Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
+                SlintHostAnswersHost {
+                    SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
+                        content()
+                    }
                 }
             }
         }

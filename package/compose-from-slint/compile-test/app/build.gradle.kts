@@ -116,6 +116,15 @@ abstract class GenerateKotlinTask @Inject constructor(
             "window_icon.slint" to "*",
             "accent_color.slint" to "*",
             "flickable_animated_content_y.slint" to "*",
+            "popup_menu.slint" to "*",
+            "popup_in_if.slint" to "*",
+            "popup_in_for.slint" to "*",
+            "tooltip.slint" to "*",
+            "popup_contents_slot.slint" to "*",
+            "popup_in_supplied_contents.slint" to "*",
+            "popup_text_input.slint" to "*",
+            "tooltip_layout_cell.slint" to "*",
+            "popup_animated_place.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {

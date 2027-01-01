@@ -1,0 +1,56 @@
+// Shows tooltips on layout cells that carry a percent size, a minimum size and a stretch. The shapes come from the
+// player's permissions_page.slint, settings.slint and tip.slint with invented words.
+
+component CellTip inherits Rectangle {
+    in property <string> text;
+    width: 140px;
+    height: 28px;
+    background: #FF333333;
+    border-radius: 4px;
+    label := Text {
+        x: 6px;
+        y: 6px;
+        text: root.text;
+        font-size: 12px;
+        color: white;
+    }
+}
+
+export component TooltipLayoutCell inherits Window {
+    width: 260px;
+    height: 160px;
+    background: white;
+    in property <string> heading: "Shelf memory reserve";
+
+    column := VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding: 8px;
+        spacing: 8px;
+
+        header := Text {
+            width: 100%;
+            min-width: 120px;
+            horizontal-stretch: 1;
+            height: 24px;
+            text: root.heading;
+            font-size: 14px;
+            overflow: elide;
+            wrap: no-wrap;
+            Tooltip {
+                CellTip { text: "The heading is cut"; }
+            }
+        }
+        fixed := Rectangle {
+            preferred-width: 60px;
+            min-width: 40px;
+            height: 24px;
+            background: #AA3377;
+            accessible-role: text;
+            accessible-label: "fixed cell";
+            Tooltip {
+                CellTip { text: "The fixed cell"; }
+            }
+        }
+    }
+}

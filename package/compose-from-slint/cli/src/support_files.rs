@@ -345,6 +345,28 @@ pub const SUPPORT_FILES: &[(&str, &str)] = &[
             "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTimerRuntime.kt"
         ),
     ),
+    // What: `("PopupStates.kt", include_str!("../support/PopupStates.kt"))` embeds the generated popup state and content box.
+    // Why: generated screens hold a PopupWindow's place, size, close policy and open state through these types.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // ['PopupStates.kt', popupStatesSource]
+    // ```
+    ("PopupStates.kt", include_str!("../support/PopupStates.kt")),
+    // The Compose popup that holds a Slint PopupWindow.
+    (
+        "SlintPopupWindow.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintPopupWindow.kt"
+        ),
+    ),
+    // The Compose tooltip that stands in for Slint's Tooltip.
+    (
+        "SlintTooltip.kt",
+        include_str!(
+            "../../compose-support/support/src/main/kotlin/screensonce/runtime/SlintTooltip.kt"
+        ),
+    ),
 ];
 
 // What: `pub fn files(kotlin_package: &str) -> Vec<(String, String)>` returns each support file as

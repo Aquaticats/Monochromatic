@@ -51,6 +51,8 @@ The supported subset of this piece:
   `Flickable`,
   std-widget `ScrollView`,
   `TextInput`,
+  `PopupWindow`,
+  `Tooltip`,
   user components,
   `if` elements and `for` elements
 - conditions and repeaters:
@@ -234,8 +236,7 @@ so the cut lands at Slint's letter.
 Everything else is refused with its file and line,
 never skipped:
 
-- `GridLayout`,
-  and `PopupWindow`
+- `GridLayout`
 - a `ListView` with no `for` row model,
   one that sets `content-height`,
   `content-width`,
@@ -249,8 +250,7 @@ never skipped:
 - two-way bindings,
   spring easings,
   angle interpolation and states that change another element's property
-- popups,
-  menus,
+- menus,
   `double-clicked` and `KeyBinding` (`@keys`),
   `PointerEvent.modifiers`,
   custom fonts,
@@ -929,8 +929,7 @@ it gives `Color.Transparent`,
 never the Fold baseline hex:
 the shared screen and the Rust role derivation treat transparent as "use the baseline" (D108).
 The answer must be backed by Compose state (for example a `mutableStateOf` updated with the configuration),
-so a
-changed accent reaches `SlintHostAnswersHost` while the screen is composed.
+so a changed accent reaches `SlintHostAnswersHost` while the screen is composed.
 
 `ui/folders.slint` writes `animate content-y` on its rail `Flickable` with no `content-y:` binding.
 At the early document the compiler stores that block on an `Invalid` placeholder binding
@@ -979,3 +978,72 @@ the drawn rows move and the click jumps at once under reduced motion.
 `GeneratedAccentAndRailPerformanceTest` reports one accent change at zero screen compositions,
 zero unrelated reader compositions and zero window measures,
 and one rail animation at zero screen compositions and zero window measures.
+
+## Popups and tooltips
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+
+A `PopupWindow` becomes a `PopupWindowState` field with its `x`,
+`y`,
+`width`,
+`height` and `close-policy` bindings installed when it opens.
+Its children live in a content state remembered only while `is-open` is true,
+so their state and `init` callbacks are not made while the popup is closed.
+It draws through `SlintPopupWindow` with the host's window size,
+insets and fold from `LocalSlintContext`.
+`show()` and `close()` calls from handlers and functions call the state's own methods,
+and `is-open` reads its open state.
+Each generated root also holds a Compose focus group,
+so closing a popup returns focus to the child that had it before it opened.
+When a screen has a focus host,
+opening the popup moves Compose focus to the host's hidden sink
+so Compose does not put focus back on the first stop.
+A popup inside an `if` or a `for` lives in that scope and gets one state per branch or row.
+The example `popup_menu.slint` shows the place,
+size,
+close policy and both calls;
+`popup_in_if.slint` and `popup_in_for.slint` show the two scopes.
+
+A `Tooltip` wraps its owner in `SlintTooltip` with its authored `Tip` child in a
+content state remembered only while the tip is visible.
+The wrapper reads the hovering pointer answer and the window size from
+`LocalSlintContext`,
+and a conditional `Tooltip` passes its condition as `enabled`.
+The example `tooltip.slint` shows both a button tip and a conditional tip.
+
+`PopupWindow`'s deprecated `close-on-click`,
+a bound `is-open`,
+a `Tooltip` with the simple `text` property,
+a repeated `Tooltip`,
+a second `Tooltip` on one owner
+and a component inheriting `PopupWindow` are refused by name and line.
+The tests `tests/writing_popups_and_tooltips.rs` check the written shapes and
+those refusals,
+and the compile test draws the examples under Robolectric,
+reads the placement against host insets,
+checks the hovering and non-hovering tooltip answers,
+and checks both at 200 percent text and from right to left.
+
+A popup's own `x`,
+`y`,
+`width` and `height` bindings keep their `animate` blocks through the same animated property binding as other elements,
+and the popup state carries `stateInfo` for that animation.
+
+The combinations with the pieces that landed beside this one each have a small example cut from the player's files with invented words:
+`popup_contents_slot.slint` puts a component that takes contents in a popup and gives the popup's child and its layout cells a percent width,
+a minimum width and a stretch;
+`popup_in_supplied_contents.slint` writes a popup inside the contents one component supplies to another;
+`popup_text_input.slint` puts a text field in a popup whose edited handler writes a window property;
+`tooltip_layout_cell.slint` wraps tooltips around layout cells that carry a percent size,
+a minimum size and a stretch;
+and `popup_animated_place.slint` animates a popup's place between two authored edges.
+`tests/writing_popup_combinations.rs` checks each generated shape and that none of those places is refused,
+and `GeneratedPopupCombinationsTest` draws them under Robolectric with real clicks,
+typing,
+hover,
+200 percent text and right to left.
+One combination is left out:
+a popup written inside a `Tooltip`'s `Tip` child,
+because the player has no such place and a tip is itself a lazy popup scope,
+so the example would not correspond to any player screen.

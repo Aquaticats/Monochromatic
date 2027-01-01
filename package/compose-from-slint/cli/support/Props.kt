@@ -100,6 +100,105 @@ interface HostAnswers {
     // ```
     val accentColor: Color get() = Color.Transparent
 
+    // What: `val windowWidth: Float` is the window width in logical pixels, or NaN when the device does not say.
+    // Why: a popup is clamped inside the window and a tooltip stays inside it; NaN leaves the authored place unclamped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly windowWidth?: number;
+    // ```
+    val windowWidth: Float get() = Float.NaN
+
+    // What: `val windowHeight: Float` is the window height in logical pixels, or NaN when the device does not say.
+    // Why: a popup is clamped inside the window and a tooltip stays inside it; NaN leaves the authored place unclamped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly windowHeight?: number;
+    // ```
+    val windowHeight: Float get() = Float.NaN
+
+    // What: `val hasHover: Boolean` is true when the device offers a pointer that can hover and rest.
+    // Why: a device without a hovering pointer draws no tooltip.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly hasHover?: boolean;
+    // ```
+    val hasHover: Boolean get() = false
+
+    // What: `val insetLeft: Float` is the left system or gesture inset in logical pixels.
+    // Why: a popup stays inside the safe area the system bars leave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly insetLeft?: number;
+    // ```
+    val insetLeft: Float get() = 0f
+
+    // What: `val insetRight: Float` is the right system or gesture inset in logical pixels.
+    // Why: a popup stays inside the safe area the system bars leave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly insetRight?: number;
+    // ```
+    val insetRight: Float get() = 0f
+
+    // What: `val insetTop: Float` is the top system inset in logical pixels.
+    // Why: a popup stays inside the safe area the system bars leave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly insetTop?: number;
+    // ```
+    val insetTop: Float get() = 0f
+
+    // What: `val insetBottom: Float` is the bottom system or keyboard inset in logical pixels.
+    // Why: a popup stays inside the safe area the system bars and keyboard leave.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly insetBottom?: number;
+    // ```
+    val insetBottom: Float get() = 0f
+
+    // What: `val foldTop: Float` is the top of a lying fold band in window logical pixels, or NaN when none.
+    // Why: a popup stays on the side of a lying fold it opened on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly foldTop?: number;
+    // ```
+    val foldTop: Float get() = Float.NaN
+
+    // What: `val foldBottom: Float` is the bottom of a lying fold band in window logical pixels, or NaN when none.
+    // Why: a popup stays on the side of a lying fold it opened on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly foldBottom?: number;
+    // ```
+    val foldBottom: Float get() = Float.NaN
+
+    // What: `val foldLeft: Float` is the left of an upright fold band in window logical pixels, or NaN when none.
+    // Why: a popup stays on the side of an upright fold it opened on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly foldLeft?: number;
+    // ```
+    val foldLeft: Float get() = Float.NaN
+
+    // What: `val foldRight: Float` is the right of an upright fold band in window logical pixels, or NaN when none.
+    // Why: a popup stays on the side of an upright fold it opened on.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // readonly foldRight?: number;
+    // ```
+    val foldRight: Float get() = Float.NaN
+
     // What: `val image: (String) -> ImageBitmap?` loads a picture file by name, or answers null.
     // Why: the host app knows where its pictures live; a screen with no loader still draws.
     //
@@ -129,7 +228,7 @@ class SlintContext(
 )
 
 // What: `val LocalSlintContext` is the composition local carrying the device's answers to generated screens.
-// Why: a test or app provides one `SlintContext` and every generated component reads reduced motion from it.
+// Why: a test or app provides one `SlintContext` and every generated component reads host answers and reduced motion from it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
