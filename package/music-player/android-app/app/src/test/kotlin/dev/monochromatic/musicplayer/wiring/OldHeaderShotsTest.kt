@@ -4,6 +4,8 @@
 // Skipped unless MUSIC_PLAYER_OLD_HEADER_SHOTS names the folder the pictures go to.
 package dev.monochromatic.musicplayer.wiring
 
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -30,6 +33,7 @@ import dev.monochromatic.musicplayer.handWrittenCoverTopRow
 import dev.monochromatic.musicplayer.playerTheme
 import dev.monochromatic.musicplayer.handWrittenUnfoldedFoldersHeader
 import dev.monochromatic.musicplayer.handWrittenUnfoldedTrackHeader
+import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -59,9 +63,6 @@ private const val LONG_FOLDER: String = "Aster Vale Studio and the long way home
 
 /** App theme window qualifiers wide enough for every stage, light. */
 private const val LIGHT_WINDOW: String = "w1200dp-h400dp-mdpi"
-
-/** App theme window qualifiers of the dark theme. */
-private const val DARK_WINDOW: String = "w1200dp-h400dp-mdpi-night"
 
 /** Font scale of the 200 percent pictures. */
 private const val DOUBLE_TEXT_SCALE: Float = 2f
@@ -100,9 +101,15 @@ class OldHeaderShotsTest {
         fontScale: Float = 1f,
         direction: LayoutDirection = LayoutDirection.Ltr,
         title: String = FOLDER,
+        dark: Boolean = false,
     ) {
+        /** Application context whose configuration carries the day or night appearance. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        /** Configuration handed to the composition, night for the dark pictures. */
+        val configuration: Configuration = if (dark) nightConfiguration(context) else context.resources.configuration
         composeTestRule.setContent {
             CompositionLocalProvider(
+                LocalConfiguration provides configuration,
                 LocalDensity provides Density(1f, fontScale),
                 LocalLayoutDirection provides direction,
             ) {
@@ -136,9 +143,15 @@ class OldHeaderShotsTest {
         fontScale: Float = 1f,
         direction: LayoutDirection = LayoutDirection.Ltr,
         title: String = FOLDER,
+        dark: Boolean = false,
     ) {
+        /** Application context whose configuration carries the day or night appearance. */
+        val context: Context = ApplicationProvider.getApplicationContext()
+        /** Configuration handed to the composition, night for the dark pictures. */
+        val configuration: Configuration = if (dark) nightConfiguration(context) else context.resources.configuration
         composeTestRule.setContent {
             CompositionLocalProvider(
+                LocalConfiguration provides configuration,
                 LocalDensity provides Density(1f, fontScale),
                 LocalLayoutDirection provides direction,
             ) {
@@ -170,11 +183,10 @@ class OldHeaderShotsTest {
     }
 
     @Test
-    @Config(qualifiers = DARK_WINDOW)
     fun coverNarrowDark() {
         /** Output folder of the run. */
         val folder = outputFolder()
-        drawCover(NARROW_DP)
+        drawCover(NARROW_DP, dark = true)
         shoot(folder, "cover-narrow-dark-100")
     }
 
@@ -195,11 +207,10 @@ class OldHeaderShotsTest {
     }
 
     @Test
-    @Config(qualifiers = DARK_WINDOW)
     fun coverWideDark() {
         /** Output folder of the run. */
         val folder = outputFolder()
-        drawCover(WIDE_DP)
+        drawCover(WIDE_DP, dark = true)
         shoot(folder, "cover-wide-dark-100")
     }
 
@@ -236,11 +247,10 @@ class OldHeaderShotsTest {
     }
 
     @Test
-    @Config(qualifiers = DARK_WINDOW)
     fun unfoldedNarrowDark() {
         /** Output folder of the run. */
         val folder = outputFolder()
-        drawUnfolded(NARROW_DP)
+        drawUnfolded(NARROW_DP, dark = true)
         shoot(folder, "unfolded-narrow-dark-100")
     }
 
@@ -261,11 +271,10 @@ class OldHeaderShotsTest {
     }
 
     @Test
-    @Config(qualifiers = DARK_WINDOW)
     fun unfoldedWideDark() {
         /** Output folder of the run. */
         val folder = outputFolder()
-        drawUnfolded(WIDE_DP)
+        drawUnfolded(WIDE_DP, dark = true)
         shoot(folder, "unfolded-wide-dark-100")
     }
 
@@ -291,5 +300,10 @@ class OldHeaderShotsTest {
         val folder = outputFolder()
         drawUnfolded(NARROW_DP, title = LONG_FOLDER)
         shoot(folder, "unfolded-narrow-light-100-long-title")
+    }
+
+    /** Returns the night configuration of [context], as the app reads it when the system turns dark. */
+    private fun nightConfiguration(context: Context): Configuration = Configuration(context.resources.configuration).apply {
+        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
     }
 }

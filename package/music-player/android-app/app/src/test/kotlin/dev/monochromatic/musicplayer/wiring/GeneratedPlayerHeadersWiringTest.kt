@@ -170,7 +170,7 @@ class GeneratedPlayerHeadersWiringTest {
 
     /** Returns the one placed node with content description [name]. */
     private fun placedDescription(name: String): androidx.compose.ui.semantics.SemanticsNode =
-        composeTestRule.onAllNodesWithContentDescription(name, useUnmergedTree = true)
+        composeTestRule.onAllNodesWithContentDescription(name)
             .fetchSemanticsNodes()
             .single { node -> node.layoutInfo.isPlaced }
 

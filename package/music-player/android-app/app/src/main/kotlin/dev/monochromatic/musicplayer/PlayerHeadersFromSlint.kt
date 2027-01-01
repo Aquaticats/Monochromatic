@@ -86,6 +86,15 @@ import androidx.compose.foundation.layout.safeDrawing
 // ```
 import androidx.compose.runtime.Composable
 
+// What:     `import androidx.compose.runtime.CompositionLocalProvider` supplies the overwritten local values.
+// Why:      Each header stands beside hand-written controls, so the generated focus host must let Tab leave it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CompositionLocalProvider } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
+
 // What:     `import androidx.compose.runtime.SideEffect` runs after composition commits.
 // Why:      Screen state, callbacks, the shared text-size global and the header props are copied after composition,
 //           never while it runs.
@@ -231,6 +240,15 @@ import dev.monochromatic.musicplayer.generated.UnfoldedTrackHeader
 // ```
 import dev.monochromatic.musicplayer.generated.UnfoldedTrackHeaderState
 
+// What:     `import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow` names the host scope.
+// Why:      The headers stand beside the hand-written lists and deck, so Tab leaves a generated area at its edge.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalSlintFocusWholeWindow } from './generated/support/SlintFocusHost';
+// ```
+import dev.monochromatic.musicplayer.generated.support.LocalSlintFocusWholeWindow
+
 // What:     `internal val NO_CREASE` is the no-fold window report wrappers use when no host passes one.
 // Why:      The headers read their fold band and clearance from props, so building them in a preview, a test, or
 //           the starting player needs no extra window-layout subscription.
@@ -352,15 +370,17 @@ internal fun coverTopRow(
         actions.settings.f = { onSettings() }
     }
     generatedScreenHost(fold = fold) {
-        Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
-            CoverTopRow(state, Modifier.fillMaxWidth().height(totalHeightDp.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = actionsTopDp.dp)
-                    .height(rowHeightDp.dp),
-            ) {
-                HeaderActions(actions, Modifier.fillMaxSize())
+        CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
+            Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
+                CoverTopRow(state, Modifier.fillMaxWidth().height(totalHeightDp.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = actionsTopDp.dp)
+                        .height(rowHeightDp.dp),
+                ) {
+                    HeaderActions(actions, Modifier.fillMaxSize())
+                }
             }
         }
     }
@@ -414,8 +434,10 @@ internal fun unfoldedFoldersHeader(
         if (TextSize.paneTitle.value != paneTitleSp) TextSize.paneTitle.value = paneTitleSp
     }
     generatedScreenHost(fold = fold) {
-        Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
-            UnfoldedFoldersHeader(state, Modifier.fillMaxWidth().height(totalHeightDp.dp))
+        CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
+            Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
+                UnfoldedFoldersHeader(state, Modifier.fillMaxWidth().height(totalHeightDp.dp))
+            }
         }
     }
 }
@@ -491,15 +513,17 @@ internal fun unfoldedTrackHeader(
         if (TextSize.paneTitle.value != paneTitleSp) TextSize.paneTitle.value = paneTitleSp
     }
     generatedScreenHost(fold = fold) {
-        Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
-            UnfoldedTrackHeader(state, Modifier.fillMaxWidth().height(totalHeightDp.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = actionsTopDp.dp)
-                    .height(rowHeightDp.dp),
-            ) {
-                HeaderActions(actions, Modifier.fillMaxSize())
+        CompositionLocalProvider(LocalSlintFocusWholeWindow provides false) {
+            Box(modifier = modifier.fillMaxWidth().height(totalHeightDp.dp)) {
+                UnfoldedTrackHeader(state, Modifier.fillMaxWidth().height(totalHeightDp.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = actionsTopDp.dp)
+                        .height(rowHeightDp.dp),
+                ) {
+                    HeaderActions(actions, Modifier.fillMaxSize())
+                }
             }
         }
     }
