@@ -233,6 +233,19 @@ mod engine_command;
 /// ```
 pub(crate) use self::engine_command::Command;
 /// What:
+///     `#[path = "engine_pollers.rs"] mod engine_pollers;`
+///     declares the child module that holds the read-only state pollers Kotlin calls.
+/// Why:
+///     The pollers only read the shared control state,
+///     and they live in their own file so each engine file stays within the code-line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as enginePollers from "./engine_pollers";
+/// ```
+#[path = "engine_pollers.rs"]
+mod engine_pollers;
+/// What:
 ///     `#[path = "engine_quit.rs"] mod engine_quit;`
 ///     declares the child module that holds what dropping the engine does.
 /// Why:
@@ -245,6 +258,19 @@ pub(crate) use self::engine_command::Command;
 /// ```
 #[path = "engine_quit.rs"]
 mod engine_quit;
+/// What:
+///     `#[path = "engine_provider.rs"] mod provider;`
+///     declares the child module that holds the byte source reading a provider pipe while watching
+///     for a cancelled read.
+/// Why:
+///     A provider pipe can stay silent for a long time,
+///     so the worker waits on the pipe and a socket pair together;
+///     the provider lives in its own file so each engine file stays within the code-line budget.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as provider from "./engine_provider";
+/// ```
 #[path = "engine_provider.rs"]
 mod provider;
 
@@ -368,7 +394,9 @@ pub(crate) enum NextLoad {
 ///  The handle's methods:
 ///  construction,
 ///  the JNI-facing control surface (load/play/pause/seek/volume/normalization),
-///  and the pollers Kotlin reads (position/duration/is_playing/is_ended/play_when_ready).
+///  and the read-ahead handling of the playing and next tracks;
+///  the pollers Kotlin reads (position/duration/is_playing/is_ended/read_stopped and failure counts)
+///  live in `engine_pollers.rs`.
 /// Why:
 ///       Group everything Kotlin calls over JNI with the `Engine` type.
 ///
@@ -647,7 +675,9 @@ impl Engine {
         // ```
         // Read ahead from here on: a file that is in memory whole is closed.
         let metadata = file.metadata().ok();
-        if metadata.as_ref().is_some_and(|info| return !info.is_file()) {
+        if let Some(info) = metadata.as_ref()
+            && !info.is_file()
+        {
             // A provider pipe cannot satisfy the read-ahead drive's read_at calls.
             let (stream, cancel) = provider::Provider::new(file)?;
             self.read_ahead.forget_for_pipe();
@@ -658,7 +688,7 @@ impl Engine {
             return Ok(());
         }
         self.provider_wakeup = None;
-        let length = metadata.map(|found| return found.len());
+        let length = metadata.as_ref().map(std::fs::Metadata::len);
         // What:     `self.read_ahead.play_file(token, file, length)` hands the open file to the
         //           read-ahead list, which keeps its identity beside it.
         // Why:      A second open of the same file finds these held bytes instead of reading the
@@ -696,14 +726,15 @@ impl Engine {
         &self,
         folder: &std::path::Path,
     ) -> bool {
-        // `as_deref` lends the path out of the option; `is_some_and` asks only when there is one.
         // A track that is in memory whole needs no file any more.
         if self.read_ahead.playing_is_whole() {
             return false;
         }
-        return self.source_path.as_deref().is_some_and(|path| {
-            return crate::files_on_a_leaving_volume::is_on_volume(path, folder);
-        });
+        // `as_deref` lends the path out of the option; nothing loaded answers false.
+        let Some(path) = self.source_path.as_deref() else {
+            return false;
+        };
+        return crate::files_on_a_leaving_volume::is_on_volume(path, folder);
     }
 
     /// Takes the file of the track that can come next,
@@ -716,10 +747,12 @@ impl Engine {
         file: std::fs::File,
     ) -> bool {
         let metadata = file.metadata().ok();
-        if metadata.as_ref().is_some_and(|info| return !info.is_file()) {
+        if let Some(info) = metadata.as_ref()
+            && !info.is_file()
+        {
             return false;
         }
-        let length = metadata.map(|found| return found.len());
+        let length = metadata.as_ref().map(std::fs::Metadata::len);
         // What:     `self.read_ahead.hold_next_file(token, file, length)` lists the next held file
         //           under the open file's identity.
         // Why:      The estimate of the next track finds its held bytes too.
@@ -1070,231 +1103,6 @@ impl Engine {
         // try { this.tx.send({ kind: "setGain", gain }); } catch {}
         // ```
         let _ = self.tx.send(Command::SetNormalizationGain(gain));
-    }
-
-    /// What:
-    ///      `pub fn position_sec(&self) -> f64`.
-    ///  A read-only-borrow poller returning the current playback position in seconds as an `f64` (the wide double;
-    ///           sibling `f32` would lose precision for long-running positions).
-    /// Why:
-    ///       Kotlin polls this for the progress bar;
-    ///  0 when nothing is loaded.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// positionSec(): number { ... }
-    /// ```
-    pub fn position_sec(&self) -> f64 {
-        // A seek the worker has not taken up yet is the position now: the track it belongs to may not have
-        // published its frames, or the worker may not have applied the seek, so the plain frames read as 0.
-        let requested = self.control.seeks_requested.load(Ordering::Acquire);
-        let handled = self.control.seeks_handled.load(Ordering::Acquire);
-        if requested > handled {
-            return f64::from_bits(self.control.owed_seek_bits.load(Ordering::Acquire));
-        }
-        // What:     `let rate = self.control.rate.load(Ordering::Acquire);`. `.load(
-        //           Ordering::Acquire)` atomically READS the sample rate. `Ordering::Acquire`
-        //           means "and make visible all writes the writer published with a matching
-        //           `Release`" (sibling `Relaxed` would not establish that ordering).
-        // Why:      We need the rate to convert frames into seconds, and `Acquire` ensures
-        //           we see a coherent set of `rate`/`start_frame`/`frames_played`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const rate = Atomics.load(this.control.rate, 0);
-        // ```
-        let rate = self.control.rate.load(Ordering::Acquire);
-        // What:     `if rate == 0 { return 0.0; }`. A plain guard: if no track is loaded
-        //           (rate is the 0 sentinel), early-`return` the float `0.0`. `0.0` is an
-        //           `f64` literal (a float, matching the return type, not the integer `0`).
-        // Why:      Avoid dividing by zero and report "no position" cleanly.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (rate === 0) return 0;
-        // ```
-        if rate == 0 {
-            return 0.0;
-        }
-        // What:     `let frames = self.control.start_frame.load(Ordering::Acquire) +
-        //           self.control.frames_played.load(Ordering::Acquire);`. Two atomic
-        //           `.load(Ordering::Acquire)` reads (the seek base and frames played),
-        //           added with plain `+`. Both use `Acquire` so the pair is coherent with
-        //           the worker/callback's `Release` writes.
-        // Why:      Absolute position = where the stream started (the seek target) plus how
-        //           many frames have played since.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const frames =
-        //   Atomics.load(this.control.startFrame, 0) + Atomics.load(this.control.framesPlayed, 0);
-        // ```
-        let frames = self.control.start_frame.load(Ordering::Acquire)
-            + self.control.frames_played.load(Ordering::Acquire);
-        // What:     `frames as f64 / rate as f64`. `frames as f64` and `rate as f64` are
-        //           explicit numeric CASTS from the unsigned 64-bit integers to `f64`
-        //           floats (the `as` keyword); `/` is then floating-point division. No
-        //           trailing `;`, so this is the tail expression and the return value.
-        // Why:      Cast to float so the division yields fractional seconds, not truncated
-        //           integer division.
-        // Gotcha:   `as f64` on a `u64` can lose precision for astronomically huge frame
-        //           counts, but real audio never reaches that range.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return frames / rate; // both already floats in TS
-        // ```
-        return frames as f64 / rate as f64;
-    }
-
-    /// What:
-    ///      `pub fn duration_sec(&self) -> f64`.
-    ///  A read-only-borrow poller returning the loaded track's duration in seconds as an `f64`.
-    /// Why:
-    ///       Kotlin polls this for the progress bar's total length;
-    ///  0 when unknown.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// durationSec(): number { ... }
-    /// ```
-    pub fn duration_sec(&self) -> f64 {
-        // What:     `self.control.duration_ms.load(Ordering::Acquire) as f64 /
-        //           MILLIS_PER_SEC`. `.load(Ordering::Acquire)` atomically reads the
-        //           duration in milliseconds; `as f64` CASTS that `u64` to a float; `/
-        //           MILLIS_PER_SEC` divides by 1000.0 to get seconds. Tail expression, so
-        //           it is the return value.
-        // Why:      Convert the stored milliseconds into the seconds Kotlin's UI expects.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return Atomics.load(this.control.durationMs, 0) / MILLIS_PER_SEC;
-        // ```
-        return self.control.duration_ms.load(Ordering::Acquire) as f64 / MILLIS_PER_SEC;
-    }
-
-    /// What:
-    ///      `pub fn is_playing(&self) -> bool`.
-    ///  A read-only-borrow poller returning a plain `bool`:
-    ///  whether the engine is ACTUALLY sounding (playing and not yet ended),
-    ///  which differs from `play_when_ready` (mere intent).
-    /// Why:
-    ///       Kotlin polls this to know if sound is really coming out right now.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// isPlaying(): boolean { ... }
-    /// ```
-    pub fn is_playing(&self) -> bool {
-        // What:     `self.control.playing.load(Ordering::Acquire) &&
-        //           !self.control.ended.load(Ordering::Acquire)`. Two atomic
-        //           `.load(Ordering::Acquire)` reads combined with `&&` (boolean AND). The
-        //           `!` before the second is boolean NOT: "playing AND not ended". The third asks
-        //           that a track is loaded (rate 0 means none), the fourth that the output has not been
-        //           refused. Tail expression, so it is the return value.
-        // Why:      A track that played to its end is "not playing" even though the play
-        //           gate may still be set, so we AND in `!ended`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return (
-        //   Atomics.load(this.control.playing, 0) && !Atomics.load(this.control.ended, 0)
-        // );
-        // ```
-        return self.control.playing.load(Ordering::Acquire)
-            && !self.control.ended.load(Ordering::Acquire)
-            && self.control.rate.load(Ordering::Acquire) != 0
-            && !self.control.output_refused.load(Ordering::Acquire);
-    }
-
-    /// What:
-    ///      `pub fn is_ended(&self) -> bool`.
-    ///  A read-only-borrow poller returning a plain `bool`:
-    ///  whether the loaded track has played through to its end.
-    /// Why:
-    ///       Kotlin's poller de-duplicates this into a single `onTrackEnded` callback.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// isEnded(): boolean { ... }
-    /// ```
-    pub fn is_ended(&self) -> bool {
-        // What:     `self.control.ended.load(Ordering::Acquire)`. A single atomic
-        //           `.load(Ordering::Acquire)` of the `ended` flag. Tail expression, so it
-        //           is the return value.
-        // Why:      Report whether the callback has marked the track finished.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return Atomics.load(this.control.ended, 0);
-        // ```
-        return self.control.ended.load(Ordering::Acquire);
-    }
-
-    /// What:
-    ///      `pub fn read_stopped(&self) -> bool` borrows the engine read-only (`&self`) and answers yes or no.
-    /// Why:
-    ///      Kotlin has to know that the sound stopped because the file could not be read:
-    ///      decoding failed,
-    ///      and the callback has played out what it had and taken its one pause.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// readStopped(): boolean { return this.control.readFailed && !this.control.pauseForFailedRead; }
-    /// ```
-    pub fn read_stopped(&self) -> bool {
-        return self.control.read_failed.load(Ordering::Acquire)
-            && !self.control.pause_for_failed_read.load(Ordering::Acquire);
-    }
-
-    /// What:
-    ///      `pub fn handled_load(&self) -> u64`,
-    ///      the number of the last load the worker finished with.
-    pub fn handled_load(&self) -> u64 {
-        return self.control.handled_load.load(Ordering::Acquire);
-    }
-
-    /// What:
-    ///      `pub fn failed_load(&self) -> u64`.
-    ///  A read-only-borrow poller returning the sequence number of the most
-    ///           recent queued load that the worker could not open for playback,
-    ///  or 0 when none has failed.
-    /// Why:
-    ///       Kotlin compares it with the number of loads it has queued,
-    ///  and reports the load failure
-    ///           when the failed one is the load it is still waiting for.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// failedLoad(): number { ... }
-    /// ```
-    pub fn failed_load(&self) -> u64 {
-        // What:     `self.control.failed_load.load(Ordering::Acquire)`. One atomic load; tail expression.
-        // Why:      Report the worker's last load failure.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return Atomics.load(this.control.failedLoad, 0);
-        // ```
-        return self.control.failed_load.load(Ordering::Acquire);
-    }
-
-    /// How many times so far the output stayed away long enough for the app to be told.
-    /// Kotlin compares it with the count it saw last.
-    pub fn output_failures(&self) -> u64 {
-        return self.control.output_failures.load(Ordering::Acquire);
-    }
-
-    /// Whether the latest attempt to open the output was refused.
-    pub fn output_missing(&self) -> bool {
-        return self.control.output_refused.load(Ordering::Acquire);
-    }
-
-    /// Whether the failure last counted followed a play,
-    /// a seek or a load,
-    /// so that someone waits for the answer.
-    pub fn output_failure_was_asked(&self) -> bool {
-        return self.control.output_failure_asked.load(Ordering::Acquire);
     }
 }
 
