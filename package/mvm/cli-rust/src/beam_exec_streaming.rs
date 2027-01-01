@@ -106,6 +106,19 @@ use crate::beam_list_command::{
     BEAM_REMEDY,
     BeamCommand,
 };
+
+/// Import the shared missing-program sentence builder.
+/// What:
+///     `missing_program_sentence` builds today's two-line sentence for a missing executable and its advice line.
+///     Its sibling is `BEAM_REMEDY`,
+/// which this file passes as that advice line.
+/// Why:
+///     The sentence has one wording in the shared runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ExecutableNotFoundError } from './spawn-errors.ts';
+/// ```
 use crate::running_a_program_with_a_deadline::missing_program_sentence;
 
 /// Import the stream helpers that forward bytes and filter the end marker.

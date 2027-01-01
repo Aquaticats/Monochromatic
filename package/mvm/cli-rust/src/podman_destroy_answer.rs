@@ -190,6 +190,19 @@ use crate::podman_list_reading::{
 /// ```
 use crate::reading_provider_records::provider_records_dir;
 
+/// Import JavaScript's own whitespace trim.
+/// What:
+///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends.
+///     Its sibling `str::trim` follows Unicode White_Space and differs at U+FEFF and U+0085.
+/// Why:
+///     Today's timeout override is read after JavaScript trimmed it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// Number(process.env.MVM_PODMAN_DESTROY_TIMEOUT_MS ?? '');
+/// ```
+use monochromatic_javascript_text::trim_javascript;
+
 /// Import the deliberate pause between two confirmation reads.
 /// What:
 ///     `std::thread::sleep` stops this thread for a span of time.
@@ -204,19 +217,21 @@ use crate::reading_provider_records::provider_records_dir;
 /// ```
 use std::thread;
 
-/// Import the span type that names the confirmation pause.
+/// Import the span type that names the confirmation pause and wait bound.
 /// What:
-///     `Duration` is a length of time.
-///     Its sibling `Instant` is a moment on the clock,
-/// which this wait has no overall bound to compare.
+///     `Duration` is a length of time and `Instant` is a monotonic moment on the clock.
+///     Their sibling `SystemTime` is wall-clock time and can step.
 /// Why:
-///     Today's wait sleeps one fixed interval between confirmation reads.
+///     Today's wait sleeps one fixed interval between reads and gives up at its bound.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const intervalMs = 1_000;
+/// const deadline = Date.now() + timeoutMs;
 /// ```
-use std::time::Duration;
+use std::time::{
+    Duration,
+    Instant,
+};
 
 /// Longest one `podman rm --force` may take before mvm treats the removal as failed,
 /// copied from `RM_TIMEOUT_MS` in `package/mvm/cli/src/backend/podman/lifecycle.ts:60`.
@@ -244,6 +259,61 @@ const DESTROY_POLL_MS: u64 = 1_000;
 /// const SETTLED_GONE_READS = 2;
 /// ```
 const SETTLED_GONE_READS: u32 = 2;
+
+/// Longest a destroy keeps reading the listing for a container its delete was accepted for,
+/// copied from `DESTROY_TIMEOUT_MS` in `package/mvm/cli/src/backend/podman/lifecycle.ts`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DESTROY_TIMEOUT_MS = 120_000;
+/// ```
+const DESTROY_TIMEOUT_MS: u64 = 120_000;
+
+/// Environment variable overriding the gone wait bound in milliseconds,
+/// copying today's `DESTROY_TIMEOUT_ENV`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DESTROY_TIMEOUT_ENV = 'MVM_PODMAN_DESTROY_TIMEOUT_MS';
+/// ```
+const DESTROY_TIMEOUT_ENV: &str = "MVM_PODMAN_DESTROY_TIMEOUT_MS";
+
+/// Read the gone wait bound from the environment as today's `podmanDestroyTimeoutMs` does.
+/// What:
+///     `fn destroy_timeout_ms() -> u64` reads `MVM_PODMAN_DESTROY_TIMEOUT_MS`,
+///     truncates its numeric value toward zero as JavaScript's `Math.trunc` does
+///     and answers it when finite and positive,
+///     else today's 120000 ms.
+/// Why:
+///     A test overrides the bound,
+/// while an invalid or missing value keeps today's default.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function destroyTimeoutMs(): number { const configured = Math.trunc(Number(process.env.MVM_PODMAN_DESTROY_TIMEOUT_MS ?? '')); return Number.isFinite(configured) && configured > 0 ? configured : 120_000; }
+/// ```
+fn destroy_timeout_ms() -> u64 {
+    // What: the variable's value as text, empty when unset.
+    // Why:  an empty value parses to zero and keeps the default.
+    let raw: String = std::env::var(DESTROY_TIMEOUT_ENV).unwrap_or_default();
+    // What: the value with JavaScript's whitespace trimmed.
+    // Why:  Number ignores that same whitespace around a number.
+    let trimmed: &str = trim_javascript(raw.as_str());
+    // What: the parsed number, or NaN when the text is not one.
+    // Why:  a non-number keeps today's default.
+    let parsed: f64 = if trimmed.is_empty() {
+        0.0
+    } else {
+        trimmed.parse::<f64>().unwrap_or(f64::NAN)
+    };
+    // What: the number cut toward zero as `Math.trunc` does.
+    // Why:  today's function truncates before testing positivity.
+    let truncated: f64 = parsed.trunc();
+    if truncated.is_finite() && truncated > 0.0 {
+        return truncated as u64;
+    }
+    return DESTROY_TIMEOUT_MS;
+}
 
 /// Provider word whose record today's wrapper removes after a Podman destroy,
 /// matching `processOwnedBackend({ kind: 'podman' })` in `package/mvm/cli/src/backend/registry.ts:436`.
@@ -354,10 +424,22 @@ pub(crate) fn answer(
             ));
         }
     }
+    // What: how long this confirmation wait may keep reading the listing.
+    // Why:  today's bound ends a wait that never sees the container gone.
+    let timeout_ms: u64 = destroy_timeout_ms();
+    // What: when this wait gives up.
+    // Why:  the bound is monotonic so a clock step neither shortens nor lengthens it.
+    let deadline: Instant = Instant::now() + Duration::from_millis(timeout_ms);
     // What: confirmation reads in a row that found the container absent.
     // Why:  two in a row are today's confirmation that the container is gone.
     let mut gone_reads: u32 = 0;
-    loop {
+    // What: whether the last read still found the container.
+    // Why:  the timeout sentence says whether the listing still showed it.
+    let mut last_standing: bool = false;
+    // What: whether the two gone reads confirmed the removal.
+    // Why:  only a confirmed removal removes the provider record.
+    let mut confirmed: bool = false;
+    while Instant::now() < deadline {
         // What: what this confirmation `podman ps` answered, or the missing-program sentence.
         // Why:  a failure or timeout of the listing is today's refusal.
         let standing_answer: ProgramAnswer = match run_with(
@@ -389,17 +471,31 @@ pub(crate) fn answer(
                 break;
             }
         }
+        last_standing = standing;
         if standing {
             gone_reads = 0;
         } else {
             gone_reads += 1;
             if gone_reads >= SETTLED_GONE_READS {
+                confirmed = true;
                 break;
             }
         }
         // What: the deliberate pause before the next confirmation read.
         // Why:  today's wait reads the listing one second apart.
         thread::sleep(Duration::from_millis(DESTROY_POLL_MS));
+    }
+    if !confirmed {
+        // What: what the bound ended on, in today's words.
+        // Why:  a still-listed container and an unconfirmed absence have their own reason.
+        let reason: String = if last_standing {
+            format!("the listing still showed it after {timeout_ms}ms")
+        } else {
+            format!("the listing gave no confirming answer within {timeout_ms}ms")
+        };
+        return refused(format!(
+            "the destroy of {full_name} did not confirm it gone: {reason}. The container may still stand; check with `mvm --backend podman list` and end it with `mvm --backend podman destroy {name}`."
+        ));
     }
     // What: whether a valid provider record of this backend stands under the name.
     // Why:  today's wrapper reads the record after the destroy and removes only a Podman record.
