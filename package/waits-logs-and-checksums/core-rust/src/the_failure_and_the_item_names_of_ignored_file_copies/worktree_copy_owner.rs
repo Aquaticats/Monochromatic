@@ -23,7 +23,7 @@
 //! if (!CopyOwner.fromToken(token).isAlive(path)) { /* the item may be taken over */ }
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
+use crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
     ForeignStanding,
     current_pid_namespace,
     foreign_owner_standing,
@@ -32,7 +32,7 @@ use monochromatic_starting_and_watching_programs::which_programs_are_running_and
     current_birth_identity,
     process_birth_identity,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
+use crate::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_error::{
     WorktreeCopyError,
     failure_with_cause,
     raw_failure_of,
@@ -91,7 +91,7 @@ fn escape_field(field: &str) -> String {
         } else {
             written.push(ESCAPE);
             written.push_str(
-                crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_byte(byte).as_str(),
+                crate::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_byte(byte).as_str(),
             );
         }
     }

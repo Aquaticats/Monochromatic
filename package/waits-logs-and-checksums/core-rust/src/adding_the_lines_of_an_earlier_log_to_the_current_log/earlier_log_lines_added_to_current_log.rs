@@ -61,22 +61,22 @@
 //! await foldLog(gitDir, COMMIT_TIMING_LOG); // cli-git-commit-timing.jsonl is gone, its lines end the new log
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
 /// The journal a fold holds,
 /// the round it records and the call that holds it.
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_journal_held_and_recorded::{
+use crate::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_journal_held_and_recorded::{
     Round,
     hold_journal,
 };
 /// Whether a program still has the moved log open for writing.
-use crate::waits_logs_names_and_checksums_used_everywhere::which_release_is_newer_and_whether_a_writer_holds_a_file_open::file_open_for_write_by_any_process::{
+use crate::which_release_is_newer_and_whether_a_writer_holds_a_file_open::file_open_for_write_by_any_process::{
     WriterCheck,
     writer_check,
 };
 /// The rename that never replaces an existing name,
 /// and the sync that makes a folder's entries durable.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::the_lines_of_a_log_compared_and_appended::LogFold;
+use crate::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
+use crate::adding_the_lines_of_an_earlier_log_to_the_current_log::the_lines_of_a_log_compared_and_appended::LogFold;
 /// The bytes of a log:
 /// whether it exists,
 /// a range of it,
@@ -84,7 +84,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_a
 /// the append that adds a round,
 /// where it stands,
 /// and the record that leaves it for a later command.
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::the_lines_of_a_log_compared_and_appended::{
+use crate::adding_the_lines_of_an_earlier_log_to_the_current_log::the_lines_of_a_log_compared_and_appended::{
     append_block,
     grown_past,
     leave_for_a_later_command,
@@ -94,7 +94,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_a
     round_already_added,
 };
 /// The pair of spellings of the log's name.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::RenamedName;
+use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::RenamedName;
 /// Paths of the parent folder,
 /// the earlier log,
 /// its moved copy and the journal.

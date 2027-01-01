@@ -11,7 +11,7 @@
 //!  stops being waited for at `SCRATCH_REMOVAL_CEILING`,
 //!  and what it spent and what became of it go to the command's timing record.
 //!  A caller that collects the trees of killed commands uses the same ceiling
-//!  (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`).
+//!  (`saving_files_so_a_crash_leaves_no_half_file/a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`).
 //!  The threads such a removal leaves behind are bounded:
 //!  every removal that has not finished holds one of the process's places for blocking work,
 //!  and a removal that finds none leaves its entry to a later sweep instead of waiting.
@@ -26,9 +26,9 @@
 //! ```
 
 /// The recursive removal of a directory tree.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
 /// Debug lines for the removals that do not finish.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The two costs a command pays outside its phases,
 /// one of which is removing a scratch tree.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::note_scratch_removal;
@@ -224,8 +224,8 @@ pub(crate) fn remove_within_keeping<Kept: Send + 'static>(
             // What: A control may hold this thread before it deletes anything (`scratch_entry_removal_control_test_support.rs`).
             // Why:  What happens to a tree after its caller stopped waiting has to be observed from one known instant.
             //       Nothing arms this seam in a run.
-            #[cfg(test)]
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::test_hold::wait_before_the_deletion();
+            #[cfg(any(test, feature = "test-only-switches"))]
+            crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::test_hold::wait_before_the_deletion();
             // The place belongs to the removal's own work, so a removal its caller stopped waiting for keeps it until that work ends.
             let outcome: std::io::Result<()> = remove_entry(&target);
             // What this removal held goes with the work it did, and not before it: a caller that stopped waiting at the ceiling
@@ -290,9 +290,9 @@ fn remove_entry(path: &Path) -> std::io::Result<()> {
 
 /// The instant before a removal's thread deletes,
 /// for the control that holds it there.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 #[path = "scratch_entry_removal_control_test_support.rs"]
-pub(crate) mod test_hold;
+pub mod test_hold;
 
 /// The removal is controlled in the test module.
 #[cfg(test)]

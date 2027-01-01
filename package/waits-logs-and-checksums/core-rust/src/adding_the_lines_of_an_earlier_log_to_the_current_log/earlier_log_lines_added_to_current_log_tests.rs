@@ -18,12 +18,12 @@
 //! child.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_journal_held_and_recorded::{
+use crate::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_journal_held_and_recorded::{
     journal_text,
     parse_journal,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::the_lines_of_a_log_compared_and_appended::LogFold;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
+use crate::adding_the_lines_of_an_earlier_log_to_the_current_log::the_lines_of_a_log_compared_and_appended::LogFold;
+use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
 /// Starting a control's body in a child of its own,
 /// for the controls whose subject is the one lock of a fold.
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
@@ -179,7 +179,7 @@ fn a_kill_at_any_step_then_a_second_fold_loses_and_repeats_no_line() {
             // The sweep's subject is the steps of the fold and the lines they leave, not what a crash leaves, so its syncs are
             //  no-ops here: one walk of the whole fold made 306 `fsync` calls in its sibling sweep (`earlier_names_folded_into_current_tests.rs`),
             //  and the filesystem's commits decided whether that walk finished inside the run's own bound.
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
+            crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
             let expected: String = format!("{CURRENT_LINES}{EARLIER_LINES}");
             let mut limit: usize = 0;
             loop {
@@ -720,7 +720,7 @@ fn a_kill_at_any_step_with_a_writer_open_then_later_folds_loses_and_repeats_no_l
         "a_kill_at_any_step_with_a_writer_open_then_later_folds_loses_and_repeats_no_line",
         || {
             // As its sibling above: the steps and the lines are the subject, and the syncs of every step are not.
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
+            crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
             let expected: String = format!(
                 "{CURRENT_LINES}{EARLIER_LINES}{}",
                 std::str::from_utf8(LATE_LINE).expect("text")

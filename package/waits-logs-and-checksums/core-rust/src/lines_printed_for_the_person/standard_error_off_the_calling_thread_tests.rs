@@ -14,7 +14,7 @@ use super::{
     LONGEST_STRETCH_WITHOUT_AN_END,
     StandardErrorOffTheCallingThread,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::lines_written_by_a_thread::HandedOver;
+use crate::lines_printed_for_the_person::lines_written_by_a_thread::HandedOver;
 use std::cell::RefCell;
 use std::io::Write;
 use std::rc::Rc;
@@ -272,8 +272,8 @@ fn a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream() {
         module_path!(),
         "a_line_the_thread_of_this_process_refused_is_an_error_of_the_stream",
         || {
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::AStreamThatRefusesEveryByte,
+            crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
+                crate::lines_printed_for_the_person::fixture_notice_sinks::AStreamThatRefusesEveryByte,
             ));
             let mut stream = StandardErrorOffTheCallingThread::new();
             let refused: std::io::Result<()> = writeln!(stream, "a line nobody can read");
@@ -302,13 +302,13 @@ fn a_line_the_thread_of_this_process_took_is_no_error_of_the_stream() {
             // ```ts
             // stateTheWords({ messagePrefix: 'monochromatic-git-policy-cli', longestWait: WARNING_WRITE_CEILING });
             // ```
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
+            crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(
+                crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
                     message_prefix: "monochromatic-git-policy-cli",
-                    longest_wait: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING,
+                    longest_wait: crate::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING,
                 },
             );
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
+            crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
                 std::io::sink(),
             ));
             let mut stream = StandardErrorOffTheCallingThread::new();

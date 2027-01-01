@@ -28,15 +28,15 @@
 //! ```ts
 //! await writePrivateFile({ path, bytes }); await syncDirectory(dirname(path));
 //! ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_when_durable;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_when_durable;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
 /// The change that makes the staging file's permission bits exact,
 /// which every write of this file applies before the record appears.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::protect_when_asked;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::protect_when_asked;
 /// Diagnostics for a decision no failure reports.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The in-memory claim that makes the checked rename one step to the other threads of the process.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::name_held_while_one_thread_publishes_it::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::name_held_while_one_thread_publishes_it::{
     HeldName,
     hold_name_while_publishing,
 };
@@ -77,7 +77,7 @@ use std::time::{
 /// "3x worst case"),
 /// so about 18.1 s.
 /// Measurements:
-/// `waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/private_storage_hold_time_measurement_tests.rs`
+/// `saving_files_so_a_crash_leaves_no_half_file/private_storage_hold_time_measurement_tests.rs`
 ///  (20,000 publishes:
 /// median 181 us,
 /// 99.9th percentile 312143 us;
@@ -147,7 +147,7 @@ fn open_exclusively(staged: &std::path::Path) -> std::io::Result<std::fs::File> 
 /// ```ts
 /// await open(join(dirname(path), `.${basename(path)}.${random()}.partial`), O_CREAT | O_EXCL | O_RDWR, 0o600);
 /// ```
-pub(crate) fn staging_beside(path: &Path) -> std::io::Result<tempfile::NamedTempFile> {
+pub fn staging_beside(path: &Path) -> std::io::Result<tempfile::NamedTempFile> {
     let Some(name) = path.file_name() else {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
@@ -216,7 +216,7 @@ fn staging_prefix(name: &std::ffi::OsStr) -> OsString {
 /// ```ts
 /// const isStagingName = (name) => name.startsWith(LEADING_DOT) && name.endsWith(SUFFIX) && name.slice(1, -SUFFIX.length).includes(RANDOM_SEPARATOR);
 /// ```
-pub(crate) fn is_a_staging_name(name: &str) -> bool {
+pub fn is_a_staging_name(name: &str) -> bool {
     let Some(body) = name.strip_prefix(STAGING_LEADING_DOT) else {
         return false;
     };
@@ -240,7 +240,7 @@ pub(crate) fn is_a_staging_name(name: &str) -> bool {
 /// ```ts
 /// const isStagingNameFor = (name, record) => name.startsWith('.' + record + '.') && name.endsWith('.partial') && name.length > ('.' + record + '.partial').length;
 /// ```
-pub(crate) fn is_a_staging_name_for(
+pub fn is_a_staging_name_for(
     name: &str,
     record: &str,
 ) -> bool {
@@ -287,7 +287,7 @@ fn publish_by_checked_rename(
     if std::fs::symlink_metadata(path).is_ok() {
         return Err(std::io::Error::from(std::io::ErrorKind::AlreadyExists));
     }
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     BETWEEN_THE_CHECK_AND_THE_RENAME.with(|hook| {
         if let Some(pause) = hook.borrow().as_ref() {
             pause();
@@ -437,13 +437,13 @@ fn write_then_publish(
         // The record is read by its modification time as soon as its name exists, so the time is set before the publish.
         let _stamped: std::io::Result<()> = staged.as_file().set_modified(time);
     }
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         return hook.borrow().as_ref().map_or(Ok(()), |fail| {
             return fail();
         });
     })?;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     let outcome: Result<File, tempfile::PersistError> =
         if THE_FILESYSTEM_ANSWERS_NEITHER_EXCLUSIVE_PUBLISH.with(std::cell::Cell::get) {
             Err(tempfile::PersistError {
@@ -453,7 +453,7 @@ fn write_then_publish(
         } else {
             staged.persist_noclobber(path)
         };
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-only-switches")))]
     let outcome: Result<File, tempfile::PersistError> = staged.persist_noclobber(path);
     return settle_exclusive_publish(path, outcome);
 }
@@ -514,7 +514,7 @@ pub fn write_private_file_unsynced(
 /// ```ts
 /// await writePrivateFile({ path, bytes, sync: false, modified });
 /// ```
-pub(crate) fn write_private_file_unsynced_modified(
+pub fn write_private_file_unsynced_modified(
     path: &Path,
     bytes: &[u8],
     modified: SystemTime,
@@ -557,7 +557,7 @@ pub fn write_exclusive_synced(
 /// ```ts
 /// const staged = await stagingBeside(path); await writeAll(staged, bytes); await chmod(staged, mode); await publishExclusive(staged, path);
 /// ```
-pub(crate) fn write_exclusive_synced_with_mode(
+pub fn write_exclusive_synced_with_mode(
     path: &Path,
     bytes: &[u8],
     mode: u32,
@@ -592,22 +592,22 @@ pub fn write_exclusive_scratch(
     return Ok(());
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// A control may fail a publish on this thread after the staging file was made and written,
     /// which is where a full disk or a kill ends one.
-    pub(crate) static AFTER_THE_STAGING_FILE_IS_WRITTEN: std::cell::RefCell<Option<Box<dyn Fn() -> std::io::Result<()>>>> = const { std::cell::RefCell::new(None) };
+    pub static AFTER_THE_STAGING_FILE_IS_WRITTEN: std::cell::RefCell<Option<Box<dyn Fn() -> std::io::Result<()>>>> = const { std::cell::RefCell::new(None) };
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// A control may make every exclusive publish on this thread get the refusal of a filesystem with neither `renameat2` with
     ///  `RENAME_NOREPLACE` nor hard links (`s3fs-fuse` answers `ENOTSUP`),
     /// which no filesystem of a test host gives.
-    pub(crate) static THE_FILESYSTEM_ANSWERS_NEITHER_EXCLUSIVE_PUBLISH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub static THE_FILESYSTEM_ANSWERS_NEITHER_EXCLUSIVE_PUBLISH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// A control may stop the checked rename on this thread between its check and its rename,
     /// where a second publisher of the same name can slip in.
-    pub(crate) static BETWEEN_THE_CHECK_AND_THE_RENAME: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
+    pub static BETWEEN_THE_CHECK_AND_THE_RENAME: std::cell::RefCell<Option<Box<dyn Fn()>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Disposable-directory controls stay out of the release executable.

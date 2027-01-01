@@ -26,8 +26,8 @@
 //! appendLine(path, line); appendEntry(privateLogPath, entry);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
     LogRetention,
     install_generation,
     schedule_trim,
@@ -113,7 +113,7 @@ pub fn append_line(
 ///
 /// # Errors
 /// The system's error when the file cannot be opened or moved aside.
-pub(crate) fn rotate_a_full_log(
+pub fn rotate_a_full_log(
     target: &Path,
     retention: &LogRetention,
 ) -> std::io::Result<bool> {
@@ -153,7 +153,7 @@ pub fn append_entry(
     retention: &LogRetention,
 ) -> std::io::Result<()> {
     if let Some(directory) = target.parent() {
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(directory)?;
+        crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all(directory)?;
     }
     return append_block(target, block, retention, open_private_log_file, false);
 }
@@ -285,7 +285,7 @@ fn open_private_log_file(target: &Path) -> std::io::Result<std::fs::File> {
         // The trait adds `.mode` and `.custom_flags` to open options on Unix.
         use std::os::unix::fs::OpenOptionsExt;
         options
-            .mode(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE)
+            .mode(crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE)
             .custom_flags(libc::O_NOFOLLOW);
     }
     return options.open(target);

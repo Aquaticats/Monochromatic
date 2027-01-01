@@ -42,7 +42,7 @@ use std::sync::{
 /// ```ts
 /// type NoticeStream = Mutex<&mut (dyn Write + Send)>;
 /// ```
-pub(crate) type NoticeStream<'a> = Mutex<&'a mut (dyn Write + Send)>;
+pub type NoticeStream<'a> = Mutex<&'a mut (dyn Write + Send)>;
 
 /// What:
 ///  A writer over one shared stream that puts each line on it whole,
@@ -56,7 +56,7 @@ pub(crate) type NoticeStream<'a> = Mutex<&'a mut (dyn Write + Send)>;
 /// ```ts
 /// type SharedNoticeStream = { held: NoticeStream; quiet: boolean };
 /// ```
-pub(crate) struct SharedNoticeStream<'a, 'b> {
+pub struct SharedNoticeStream<'a, 'b> {
     /// The stream,
     /// held by the lock only while a line is written.
     pub(crate) held: &'a NoticeStream<'b>,

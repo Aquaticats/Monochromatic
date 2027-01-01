@@ -26,7 +26,7 @@
 //! endStep(entered);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
+use crate::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
 use std::cell::RefCell;
 use std::ffi::{
     OsStr,
@@ -105,8 +105,8 @@ pub struct EnteredStep {
 
 impl EnteredStep {
     /// Whether a recording took this step.
-    #[cfg(test)]
-    pub(crate) fn is_recorded(self) -> bool {
+    #[cfg(any(test, feature = "test-only-switches"))]
+    pub fn is_recorded(self) -> bool {
         return self.frame.is_some();
     }
 }
@@ -115,7 +115,7 @@ thread_local! {
     /// The notice this thread's add prints while it runs,
     /// which the recording's own end drops;
     /// none outside an add.
-    pub(crate) static NOTICE: RefCell<Option<crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::StandingNotice>> = const { RefCell::new(None) };
+    pub(crate) static NOTICE: RefCell<Option<crate::recording_where_worktree_add_spent_its_time::add_standing_notice::StandingNotice>> = const { RefCell::new(None) };
     /// Why an earlier route of this add declined to clone it,
     /// awaiting the ordinary route's recorder.
     static PENDING_NO_CLONE_REASON: RefCell<Option<String>> = const { RefCell::new(None) };
@@ -126,7 +126,7 @@ thread_local! {
 /// Why:
 ///  A declined ZFS attempt ends its own recorder without writing a line,
 ///  and the ordinary add's line must carry why no clone was made.
-pub(crate) fn set_no_clone_reason(reason: String) {
+pub fn set_no_clone_reason(reason: String) {
     PENDING_NO_CLONE_REASON.set(Some(reason));
 }
 
@@ -188,7 +188,7 @@ pub fn begin_on_route(
     // "nothing should ever wait forever or indefinitely").
     // The steps published below are what it
     //  names, so the recording is what starts and ends it.
-    NOTICE.set(Some(crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::begin_for(quiet)));
+    NOTICE.set(Some(crate::recording_where_worktree_add_spent_its_time::add_standing_notice::begin_for(quiet)));
     if let Ok(mut work) = WORK.lock() {
         *work = Some(Vec::new());
     }
@@ -200,7 +200,7 @@ pub fn begin_on_route(
         note("whyPlain", clause.as_str());
         let why: &str = pending_reason.as_deref().unwrap_or(clause.as_str());
         note("whyNoClone", why);
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::the_plain_add_began(clause.as_str(), began);
+        crate::recording_where_worktree_add_spent_its_time::add_standing_notice::the_plain_add_began(clause.as_str(), began);
     } else {
         note("cloneMade", "no");
         let why: String = match pending_reason {
@@ -250,7 +250,7 @@ pub fn begin_step(name: &str) -> EnteredStep {
     drop(recording);
     // The step is published for the notice a long wait prints, so the add's own thread never holds a stream for it.
     if let Some((began, innermost)) = standing {
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(innermost.as_deref(), began);
+        crate::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(innermost.as_deref(), began);
     }
     return entered;
 }
@@ -284,7 +284,7 @@ pub fn end_step(entered: EnteredStep) {
         Some((active.began, innermost_step(&active.recorder)));
     drop(recording);
     if let Some((began, innermost)) = standing {
-        crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(innermost.as_deref(), began);
+        crate::recording_where_worktree_add_spent_its_time::add_standing_notice::a_step_began(innermost.as_deref(), began);
     }
 }
 
@@ -312,7 +312,7 @@ fn innermost_step(recorder: &Recorder) -> Option<String> {
 /// ```ts
 /// ['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path'].includes(word)
 /// ```
-pub(crate) fn option_takes_value(word: &OsStr) -> bool {
+pub fn option_takes_value(word: &OsStr) -> bool {
     for known in [
         "-C",
         "-c",
@@ -343,7 +343,7 @@ pub fn note(
 
 /// Remove a fact noted earlier;
 /// nothing outside a recording.
-pub(crate) fn remove_note(key: &str) {
+pub fn remove_note(key: &str) {
     if let Ok(mut recording) = RECORDING.lock()
         && let Some(active) = recording.as_mut()
     {
@@ -353,7 +353,7 @@ pub(crate) fn remove_note(key: &str) {
 
 /// The value of a fact noted earlier;
 /// nothing outside a recording.
-pub(crate) fn note_value(key: &str) -> Option<String> {
+pub fn note_value(key: &str) -> Option<String> {
     if let Ok(mut recording) = RECORDING.lock()
         && let Some(active) = recording.as_mut()
     {

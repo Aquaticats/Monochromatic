@@ -25,7 +25,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
     TheWrappingAroundTheName,
     shown_so_it_cannot_rewrite_the_line,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+use crate::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     HolderState,
     holder_state,
     marker_of,

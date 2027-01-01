@@ -32,7 +32,7 @@
 /// ```ts
 /// const STEP_SENTENCES: [step: string, sentence: string][] = [['recover', 'it is settling ...'], ...]
 /// ```
-pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
+pub const STEP_SENTENCES: &[(&str, &str)] = &[
     (
         "recover",
         "it is settling what interrupted commands left in this repository",

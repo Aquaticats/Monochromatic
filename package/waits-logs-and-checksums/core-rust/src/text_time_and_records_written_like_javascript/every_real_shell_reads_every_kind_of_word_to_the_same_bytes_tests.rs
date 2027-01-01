@@ -8,7 +8,7 @@
 //! (`doc/planning/cli-git-source-layout-target-tree.md`,
 //! section "Tests that name a higher crate").
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use crate::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
 use monochromatic_quoting_a_word_for_every_shell::shell_quotes::printed_word_is_for_pwsh;
 use monochromatic_quoting_a_word_for_every_shell::what_pwsh_reads_differently_and_the_note_about_it::pwsh_note_for_line;
 use monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote;

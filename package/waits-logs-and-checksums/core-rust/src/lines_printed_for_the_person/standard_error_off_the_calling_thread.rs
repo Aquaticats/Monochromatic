@@ -39,10 +39,10 @@
 //! ```
 
 /// The door every line goes through.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_bytes;
+use crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_bytes;
 /// What the door answers about one line,
 /// which is what a write of this stream answers through its error.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::lines_written_by_a_thread::HandedOver;
+use crate::lines_printed_for_the_person::lines_written_by_a_thread::HandedOver;
 /// Writing one line into the thread that owns the stream,
 /// and the error a stream may give.
 use std::io::Write;

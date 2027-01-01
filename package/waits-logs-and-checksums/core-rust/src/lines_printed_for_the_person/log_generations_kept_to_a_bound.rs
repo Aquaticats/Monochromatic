@@ -29,7 +29,7 @@
 //! await trimGenerations(target, retention);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use std::collections::BTreeSet;
 use std::os::unix::fs::MetadataExt;
 use std::path::{
@@ -365,7 +365,7 @@ pub(crate) fn pass_ended(target: &Path) {
 
 /// Whether a pass for `target` runs in this process now,
 /// so a control that reads the generations after a rotation waits for the pass instead of racing it.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub fn a_pass_is_running(target: &Path) -> bool {
     return passes_in_flight().contains(target);
 }
@@ -389,7 +389,7 @@ pub fn a_pass_is_running(target: &Path) -> bool {
 ///
 /// # Errors
 /// The system's error when the directory cannot be read or a file cannot be removed for another reason.
-pub(crate) fn remove_a_log_and_its_generations(target: &Path) -> std::io::Result<()> {
+pub fn remove_a_log_and_its_generations(target: &Path) -> std::io::Result<()> {
     for piece in list_pieces(target)? {
         match std::fs::remove_file(&piece.path) {
             Ok(()) => {}

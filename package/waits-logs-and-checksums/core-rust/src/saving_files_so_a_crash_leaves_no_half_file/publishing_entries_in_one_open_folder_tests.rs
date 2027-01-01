@@ -6,7 +6,7 @@
 //! and the removal and the flush leave the folder without the staging name.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
     open_entry_for_reading,
     open_folder,
 };

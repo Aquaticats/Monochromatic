@@ -43,7 +43,7 @@
 //! // the_proof_that_says_which_process_holds_a_lock/index.ts: one `export * from './file'` per module below.
 //! ```
 /// Bounded names on one open directory and a saved position only for cleanup.
-pub(crate) mod next_holder_records_for_cleanup;
+pub mod next_holder_records_for_cleanup;
 
 /// The marker the service writes into the index lock and the questions asked of a marker.
 pub mod service_index_marker;
@@ -69,7 +69,7 @@ pub mod which_namespaces_this_process_stands_in;
 
 /// The boots a person has said are over,
 /// and what a record's holder is with that word added.
-pub(crate) mod boots_a_person_says_are_over;
+pub mod boots_a_person_says_are_over;
 
 /// The record a command writes about the processes it starts in a repository,
 /// and the proof that one of them is gone.

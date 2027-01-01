@@ -50,7 +50,7 @@ use std::path::Path;
 /// ```ts
 /// const THE_FIRST_USER_NAMESPACE = 'user:[4026531837]';
 /// ```
-pub(crate) const THE_FIRST_USER_NAMESPACE: &str = "user:[4026531837]";
+pub const THE_FIRST_USER_NAMESPACE: &str = "user:[4026531837]";
 
 /// What:
 ///  Where one of this process's namespaces stands against the machine's first one of its kind:
@@ -69,7 +69,7 @@ pub(crate) const THE_FIRST_USER_NAMESPACE: &str = "user:[4026531837]";
 /// type NamespaceStanding = 'first' | 'another' | 'unreadable';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum NamespaceStanding {
+pub enum NamespaceStanding {
     /// The service stands in the machine's first user namespace.
     First,
     /// The service stands in a child user namespace of the machine's first one.
@@ -99,7 +99,7 @@ pub(crate) enum NamespaceStanding {
 ///   }
 /// }
 /// ```
-pub(crate) fn user_namespace_standing(proc_root: &Path) -> NamespaceStanding {
+pub fn user_namespace_standing(proc_root: &Path) -> NamespaceStanding {
     // What: the kernel's namespace link for this process under the process table this caller named.
     // Why:  the link's target names the inode of this process's user namespace.
     //
@@ -162,7 +162,7 @@ pub(crate) fn user_namespace_standing(proc_root: &Path) -> NamespaceStanding {
 /// ```ts
 /// const THE_FIRST_PROCESS_NAMESPACE = 'pid:[4026531836]';
 /// ```
-pub(crate) const THE_FIRST_PROCESS_NAMESPACE: &str = "pid:[4026531836]";
+pub const THE_FIRST_PROCESS_NAMESPACE: &str = "pid:[4026531836]";
 
 /// What:
 ///  Where this process's process namespace stands against the machine's first one,
@@ -175,7 +175,7 @@ pub(crate) const THE_FIRST_PROCESS_NAMESPACE: &str = "pid:[4026531836]";
 /// ```ts
 /// function processNamespaceStanding(procRoot: string): NamespaceStanding
 /// ```
-pub(crate) fn process_namespace_standing(proc_root: &Path) -> NamespaceStanding {
+pub fn process_namespace_standing(proc_root: &Path) -> NamespaceStanding {
     let link: std::path::PathBuf = proc_root.join("self").join("ns").join("pid");
     // What: `match` takes the link's target, or the failure to read one.
     // Why:  only the first namespace's exact spelling is a yes.

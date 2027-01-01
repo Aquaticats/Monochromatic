@@ -219,8 +219,8 @@ fn the_debug_output_of_a_list_names_the_variables_and_never_a_value() {
         !shown.contains("A-VALUE-NOBODY-MAY-PRINT"),
         "no value reaches debug output: {shown}"
     );
-    let message: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Work {
+    let message: crate::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage =
+        crate::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::ClientMessage::Work {
             git_dir: PathBuf::from("/srv/repo/.git"),
             review_key: None,
             push_programs: vec![(
@@ -237,13 +237,13 @@ fn the_debug_output_of_a_list_names_the_variables_and_never_a_value() {
         !shown_message.contains("A-VALUE-NOBODY-MAY-PRINT"),
         "no value reaches the message's debug output: {shown_message}"
     );
-    let request: crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest {
+    let request: crate::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest =
+        crate::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::CommitRequest {
             id: String::from("0a1b2c3d-4e5f"),
             repository: PathBuf::from("/work/repo"),
             common_dir: PathBuf::from("/work/repo/.git"),
             git_dir: PathBuf::from("/work/repo/.git"),
-            reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
+            reference: crate::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName::from_text("refs/heads/main"),
             base: String::from("0123456789abcdef0123456789abcdef01234567"),
             changes: Vec::new(),
             message: String::from("subject\n"),

@@ -61,7 +61,7 @@ fn an_entry_reaches_the_receiver_as_the_client() {
     assert_eq!(found["SYSLOG_IDENTIFIER"], CLIENT_IDENTIFIER);
     assert_ne!(
         found["SYSLOG_IDENTIFIER"],
-        crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::IDENTIFIER,
+        crate::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::IDENTIFIER,
         "the service keeps its own name"
     );
     assert_eq!(found["PRIORITY"], Priority::Warning.number().to_string());
@@ -102,7 +102,7 @@ fn an_entry_can_carry_the_services_identifier() {
     let (socket, target) = receiver("service");
     assert!(send_entry_as(
         &target,
-        crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::IDENTIFIER,
+        crate::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::IDENTIFIER,
         Priority::Warning,
         "from the service",
         &[]

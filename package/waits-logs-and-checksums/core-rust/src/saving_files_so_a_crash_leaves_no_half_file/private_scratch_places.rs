@@ -33,11 +33,11 @@
 //! await sweepOlderThan(scratch, 24 * 60 * 60 * 1000);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
 /// The scratch names,
 /// the repository scratch preparation,
 /// its sweep and the paths a later attempt may use.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::{
     ScratchPlaceNames,
     THE_TREES_A_COMMAND_MAKES_AT_MOST,
     append_only,
@@ -45,25 +45,25 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 /// The tag this module's diagnostic lines carry,
 /// which the sweep's file defines.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::TAG;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::assert_private_directory;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::sweep_stale;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::TAG;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::assert_private_directory;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::sweep_stale;
 /// The private creation primitives shared by every durable record.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     create_private_directory,
     create_private_directory_all,
 };
 /// Debug lines for problems that never fail a command.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Removing one scratch entry within its ceiling,
 /// and which commit scratch trees a later command takes for abandoned.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
     Removal,
     SCRATCH_REMOVAL_CEILING,
     remove_within,
 };
 /// The environment lookup shared by the wrapper.
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use crate::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// OS strings,
 /// paths and time.
 use std::ffi::OsString;
@@ -267,7 +267,7 @@ pub fn prepare_commit_scratch(
 /// ```ts
 /// const [tree, claim] = prepareCommitScratchHolding(commonDir, gitDir, name, ceiling, names);
 /// ```
-pub(crate) fn prepare_commit_scratch_holding(
+pub fn prepare_commit_scratch_holding(
     common_dir: &Path,
     git_dir: &Path,
     name: &str,
@@ -276,7 +276,7 @@ pub(crate) fn prepare_commit_scratch_holding(
 ) -> std::io::Result<(
     PathBuf,
     Option<
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
+        crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
     >,
 )>{
     // What: A tree is made again when a sweep had already taken the one this attempt made.
@@ -308,17 +308,17 @@ pub(crate) fn prepare_commit_scratch_holding(
         //       (`a_private_scratch_folder_and_the_stale_entries_a_sweep_removes.rs`, `sweep_stale`).
         //       A volume that cannot answer leaves the tree to its modification time, as every tree was kept before the claim
         //       existed.
-        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::claim_a_made_tree(
+        match crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::claim_a_made_tree(
             tree,
         ) {
-            Ok(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::Claimed(claimed)) => {
+            Ok(crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::Claimed(claimed)) => {
                 let (made, claim): (
                     PathBuf,
-                    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
+                    crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
                 ) = claimed.into_parts();
                 return Ok((made, Some(claim)));
             }
-            Ok(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::TheVolumeCannotSay(unanswered)) => {
+            Ok(crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::ClaimOnAMadeTree::TheVolumeCannotSay(unanswered)) => {
                 debug(
                     TAG,
                     format!(
@@ -330,7 +330,7 @@ pub(crate) fn prepare_commit_scratch_holding(
                 return Ok((unanswered, None));
             }
             // The sweep took this tree first: it is going, and this attempt makes another rather than build in a tree a removal is emptying.
-            Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::TreeIsGoing) => {
+            Err(crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::TreeIsGoing) => {
                 debug(
                     TAG,
                     format!(
@@ -340,7 +340,7 @@ pub(crate) fn prepare_commit_scratch_holding(
                 );
                 attempt_name = format!(
                     "{name}-again-{}",
-                    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid()
+                    crate::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid()
                         .unwrap_or_default()
                 );
             }
@@ -415,7 +415,7 @@ fn make_a_commit_scratch(
         //  attempt's name could empty the tree this attempt makes next. The aside's name is one no attempt ever makes.
         let aside: PathBuf = directory.join(format!(
             "{name}.removing-{}",
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid().unwrap_or_default()
+            crate::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid().unwrap_or_default()
         ));
         match std::fs::rename(tree.as_path(), aside.as_path()) {
             Ok(()) => {
@@ -456,7 +456,7 @@ fn make_a_commit_scratch(
                 if !remove_within(tree.as_path(), ceiling).finished() {
                     let fresh: PathBuf = directory.join(format!(
                         "{name}-again-{}",
-                        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid().unwrap_or_default()
+                        crate::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid().unwrap_or_default()
                     ));
                     debug(
                         TAG,

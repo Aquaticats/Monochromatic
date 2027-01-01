@@ -207,7 +207,7 @@ fn read_plain_file_with(
     limit: u64,
     links: Links,
 ) -> std::io::Result<Vec<u8>> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     note_a_read(path);
     return read_bounded(opened_plain(path, links)?, limit);
 }
@@ -229,7 +229,7 @@ fn read_plain_file_with(
 /// # Errors
 /// Opening the file failed,
 /// or the open handle is not a regular file.
-pub(crate) fn open_plain_file_at(
+pub fn open_plain_file_at(
     directory: impl std::os::fd::AsFd,
     relative: &Path,
 ) -> std::io::Result<std::fs::File> {
@@ -258,12 +258,12 @@ pub(crate) fn open_plain_file_at(
 /// # Errors
 /// Opening the file failed,
 /// the open handle refused a read or the contents exceeded the limit.
-pub(crate) fn read_plain_file_at(
+pub fn read_plain_file_at(
     directory: impl std::os::fd::AsFd,
     relative: &Path,
     limit: u64,
 ) -> std::io::Result<Vec<u8>> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     note_a_read(relative);
     return read_bounded(open_plain_file_at(directory, relative)?, limit);
 }
@@ -283,13 +283,13 @@ pub(crate) fn read_plain_file_at(
 ///
 /// # Errors
 /// The file could not be read or it exceeded the caller's limit.
-pub(crate) fn read_bounded(
+pub fn read_bounded(
     file: std::fs::File,
     limit: u64,
 ) -> std::io::Result<Vec<u8>> {
     let mut bytes: Vec<u8> = Vec::new();
     std::io::Read::read_to_end(&mut std::io::Read::take(&file, limit + 1), &mut bytes)?;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     note_bytes_read(bytes.len());
     if bytes.len() as u64 > limit {
         return Err(std::io::Error::new(
@@ -347,11 +347,11 @@ const FIRST_LINE_READ_CHUNK: usize = 4096;
 /// ```ts
 /// function readPlainFileFirstLine(path: string, limit: number): Buffer; // throws
 /// ```
-pub(crate) fn read_plain_file_first_line(
+pub fn read_plain_file_first_line(
     path: &Path,
     limit: u64,
 ) -> std::io::Result<Vec<u8>> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     note_a_read(path);
     let mut file: std::fs::File = opened_plain(path, Links::NotFollowed)?;
     return read_first_line_bounded(&mut file, limit);
@@ -391,7 +391,7 @@ fn read_first_line_bounded(
         if count == 0 {
             return Ok(bytes);
         }
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-only-switches"))]
         note_bytes_read(count);
         let line_end: Option<usize> = chunk[..count].iter().position(|byte| return *byte == b'\n');
         let taken: usize = match line_end {
@@ -585,7 +585,7 @@ pub fn write_plain_file(
 /// ```ts
 /// const file = openPlainFileToHold(path); // throws when the name holds a link, a pipe, a device or a directory
 /// ```
-pub(crate) fn open_plain_file_to_hold(path: &Path) -> std::io::Result<std::fs::File> {
+pub fn open_plain_file_to_hold(path: &Path) -> std::io::Result<std::fs::File> {
     // What: `OpenOptions` is the builder of an open; `?` returns the error to the caller at once.
     //       No `.truncate(true)`, so what the file holds stays.
     //       `custom_flags` adds the Linux flags: do not block, close in child programs, do not follow a link.
@@ -610,7 +610,7 @@ pub(crate) fn open_plain_file_to_hold(path: &Path) -> std::io::Result<std::fs::F
 //       for; a step that reads a queue of thousands of records to use one of them shows here
 //       (`doc/planning/cli-git-commit-latency-alpha-11-against-alpha-10.md`). The record is per thread, so controls that
 //       nextest runs beside each other do not see one another's reads.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// The paths read on this thread since the last control took them.
     static READS: std::cell::RefCell<Vec<std::path::PathBuf>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -626,7 +626,7 @@ thread_local! {
 // ```ts
 // const BYTES_READ = 0;
 // ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// The bytes read on this thread since the last control took them.
     static BYTES_READ: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
@@ -636,7 +636,7 @@ thread_local! {
 /// Why:
 ///  Every bounded read records the bytes it took,
 ///  including the bytes one chunk holds past a first line break.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 fn note_bytes_read(count: usize) {
     BYTES_READ.with(|bytes| {
         bytes.set(bytes.get() + count as u64);
@@ -654,15 +654,15 @@ fn note_bytes_read(count: usize) {
 /// ```ts
 /// const bytes = takeBytesRead();
 /// ```
-#[cfg(test)]
-pub(crate) fn take_bytes_read() -> u64 {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn take_bytes_read() -> u64 {
     return BYTES_READ.with(|bytes| {
         return bytes.replace(0);
     });
 }
 /// Records one read of the thread's own list,
 /// which the controls read.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 fn note_a_read(path: &Path) {
     READS.with(|reads| {
         reads.borrow_mut().push(path.to_path_buf());
@@ -680,8 +680,8 @@ fn note_a_read(path: &Path) {
 /// ```ts
 /// const paths = takeReads();
 /// ```
-#[cfg(test)]
-pub(crate) fn take_reads() -> Vec<std::path::PathBuf> {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn take_reads() -> Vec<std::path::PathBuf> {
     return READS.with(|reads| {
         return std::mem::take(&mut *reads.borrow_mut());
     });
@@ -711,7 +711,7 @@ const COPY_CHUNK_BYTES: usize = 1 << 20;
 /// ```ts
 /// const copied = copyFileBytesByReadingAndWriting(source, destination); // throws on failure
 /// ```
-pub(crate) fn copy_file_bytes_by_reading_and_writing(
+pub fn copy_file_bytes_by_reading_and_writing(
     source: &Path,
     destination: &Path,
 ) -> std::io::Result<u64> {
@@ -765,7 +765,7 @@ const PERMISSION_BITS: u32 = 0o7777;
 /// ```ts
 /// let total = 0; for (;;) { const n = reader.read(buffer); if (n === 0) break; writer.write(buffer.subarray(0, n)); total += n; } return total;
 /// ```
-pub(crate) fn copy_open_bytes_by_reading_and_writing(
+pub fn copy_open_bytes_by_reading_and_writing(
     reader: &mut dyn std::io::Read,
     writer: &mut dyn std::io::Write,
 ) -> std::io::Result<u64> {

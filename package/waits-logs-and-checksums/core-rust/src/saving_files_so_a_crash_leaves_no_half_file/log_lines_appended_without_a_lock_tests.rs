@@ -26,7 +26,7 @@ use super::{
     move_aside_if_still_named,
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::path::{
     Path,

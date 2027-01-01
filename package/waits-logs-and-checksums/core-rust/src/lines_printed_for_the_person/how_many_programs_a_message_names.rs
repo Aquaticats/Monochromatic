@@ -22,4 +22,4 @@
 /// ```ts
 /// const SHARED_PROGRAMS_NAMED = 5;
 /// ```
-pub(crate) const SHARED_PROGRAMS_NAMED: usize = 5;
+pub const SHARED_PROGRAMS_NAMED: usize = 5;

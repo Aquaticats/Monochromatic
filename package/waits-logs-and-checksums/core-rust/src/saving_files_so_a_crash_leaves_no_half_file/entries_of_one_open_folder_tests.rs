@@ -5,7 +5,7 @@
 //! and a missing folder or a link at the folder's own name is refused.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::create_new_entry;
+use crate::saving_files_so_a_crash_leaves_no_half_file::publishing_entries_in_one_open_folder::create_new_entry;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use std::io::Write;

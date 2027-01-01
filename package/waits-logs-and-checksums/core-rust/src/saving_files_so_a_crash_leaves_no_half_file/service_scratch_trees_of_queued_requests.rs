@@ -62,7 +62,7 @@ pub(crate) struct HeldSends {
     pub(crate) id: String,
     /// The name of the tree the newest send of this identity named,
     /// which is the name a collection sees the tree by.
-    pub(crate) tree: OsString,
+    pub tree: OsString,
     /// How many sends of this identity the service has noted and not finished with.
     pub(crate) sends: usize,
 }

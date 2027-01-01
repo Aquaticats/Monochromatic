@@ -26,7 +26,7 @@
 //!  because `std::io::stderr()` is one lock for the whole process:
 //!  a thread blocked in a write through it would hold every other writer of this process
 //!  (`standard_error_descriptor.rs`).
-//!  The queue and its thread are `waits_logs_names_and_checksums_used_everywhere/lines_printed_for_the_person/lines_written_by_a_thread.rs`,
+//!  The queue and its thread are `lines_printed_for_the_person/lines_written_by_a_thread.rs`,
 //!  which the service's own log lines share;
 //!  this file is the policy that makes that mechanism the diagnostics' queue.
 //!  A process about to end waits,
@@ -61,21 +61,21 @@
 
 /// The current time in `toISOString` form,
 /// which the notice about a stopped reader is stamped with.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// The bounded queue,
 /// its thread,
 /// the reader's own state,
 /// and its control hooks,
 /// which this file gives the diagnostics' words and rules.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::lines_written_by_a_thread::{
+use crate::lines_printed_for_the_person::lines_written_by_a_thread::{
     HandedOver,
     hand,
     wait_until_written,
     write_what_waits as queue_write_what_waits,
 };
 /// The stream that is this process's standard error without the shared lock.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::{
+use crate::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor;
+use crate::lines_printed_for_the_person::the_queue_and_its_thread::{
     QueuePolicy,
     SharedQueue,
     start_the_queue,
@@ -83,8 +83,8 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 /// The queue's control hooks,
 /// and the one reader of its state,
 /// which only a control reads.
-#[cfg(test)]
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::{
+#[cfg(any(test, feature = "test-only-switches"))]
+use crate::lines_printed_for_the_person::the_queue_and_its_thread::{
     dropped_so_far as queue_dropped_so_far,
     give_the_thread as queue_give_the_thread,
     queued as queue_queued,
@@ -92,13 +92,13 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
 };
 /// The record of the lines this thread wrote,
 /// which every line said here is remembered in.
-#[cfg(test)]
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::remember_the_line;
+#[cfg(any(test, feature = "test-only-switches"))]
+use crate::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::remember_the_line;
 /// The words of a diagnostic line,
 /// the switch a debug record answers to,
 /// and the notice the queue says when its reader stopped,
 /// which are written below this file.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::{
+use crate::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::{
     diagnostic_line,
     the_reader_stopped_sentence,
     verbose_enabled,
@@ -342,8 +342,8 @@ pub fn write(line: &str) {
 /// ```ts
 /// process.stderr.write(line);
 /// ```
-pub(crate) fn write_line(line: &str) {
-    #[cfg(test)]
+pub fn write_line(line: &str) {
+    #[cfg(any(test, feature = "test-only-switches"))]
     remember_the_line(line);
     // The line is handed over and the caller goes on: a reader that stopped taking lines must not be able to hold
     //  whatever this command holds at this moment.
@@ -542,14 +542,14 @@ pub fn write_what_waits(within: std::time::Duration) -> bool {
 
 /// How many lines are waiting for the stream,
 /// which a control reads to show the queue is bounded.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub fn queued() -> usize {
     return queue_queued(queue());
 }
 
 /// How many lines have been dropped since the last one that got through,
 /// which a control reads.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub fn dropped_so_far() -> u64 {
     return queue_dropped_so_far(queue());
 }
@@ -565,14 +565,14 @@ pub fn dropped_so_far() -> u64 {
 /// ```ts
 /// giveTheThread(testWriter)
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub fn give_the_thread(writer: Box<dyn Write + Send>) {
     queue_give_the_thread(queue(), writer);
 }
 
 /// Whether a caller of this process stopped waiting for the reader,
 /// which a control reads and which says whether the notice is owed.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub fn the_reader_stopped() -> bool {
     return queue_the_reader_stopped(queue());
 }

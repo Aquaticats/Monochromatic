@@ -42,7 +42,7 @@ use std::time::{
 };
 
 /// The name the controls give the probe test in order to run it as a process of its own.
-const PROBE_NAME: &str = "waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::push_wait_tests::tcp_probe";
+const PROBE_NAME: &str = "how_long_the_program_waits_for_git_steps::push_wait_tests::tcp_probe";
 
 /// The variable that holds the port the probe connects to;
 /// without it the probe does nothing.
@@ -227,7 +227,7 @@ fn push_clock(pid: u32) -> Clock {
         pid,
         Patience::Progress {
             stall: STALL_WINDOW,
-            connected: crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
+            connected: crate::how_long_the_program_waits_for_git_steps::longest_waits::CONNECTED_PUSH_QUIET_WINDOW,
         },
     );
 }

@@ -29,7 +29,7 @@ use std::process::{
     Stdio,
 };
 /// Import the shared ceiling for one plumbing question a program answers.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+use crate::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 /// Import the one lookup of the chromapm program the wrapper uses everywhere.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_toolchain::install::find_chromapm_for_folder;
 /// Import the bounded capture of another program's output.
@@ -47,7 +47,7 @@ use monochromatic_starting_and_watching_programs::starting_programs_catching_sig
 /// type CacheFolder = { owner: string; kind: string; path: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct CacheFolder {
+pub struct CacheFolder {
     /// The package manager or tool that owns the folder.
     pub owner: String,
     /// What the folder holds,
@@ -74,7 +74,7 @@ pub(crate) struct CacheFolder {
 /// refused the question,
 /// failed,
 /// or answered a shape this reader refuses.
-pub(crate) fn cache_folders(
+pub fn cache_folders(
     folder: &Path,
     search_path: Option<&OsStr>,
     start_directory: &Result<PathBuf, String>,

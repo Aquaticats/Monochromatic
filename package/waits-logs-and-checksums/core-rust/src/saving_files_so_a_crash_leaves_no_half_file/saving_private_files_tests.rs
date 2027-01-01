@@ -2,14 +2,14 @@
 //!  each in its own disposable directory.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::flush_file_when_faithful;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::protect_path;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::flush_file_when_faithful;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::protect_path;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::remove_tree;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::file_size_limit_child_test_support::{
     LIMITED_DIRECTORY_VARIABLE,
     run_child_under_file_size_limit,
@@ -163,7 +163,7 @@ fn child_writes_a_record_past_the_size_limit() {
 fn a_write_cut_half_way_leaves_nothing_behind() {
     let root: PathBuf = fixture("private-cut-write");
     let status = run_child_under_file_size_limit(
-        "waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::tests::child_writes_a_record_past_the_size_limit",
+        "saving_files_so_a_crash_leaves_no_half_file::saving_private_files::tests::child_writes_a_record_past_the_size_limit",
         100,
         root.as_path(),
     );
@@ -415,7 +415,7 @@ fn the_durability_answer_decides_whether_a_file_is_flushed() {
                 refused.is_err(),
                 "a pipe holds no data to flush: {refused:?}"
             );
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
+            crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
             let kept: std::io::Result<()> =
                 flush_file_when_faithful(&write_end, Path::new("a pipe"));
             assert!(
@@ -445,7 +445,7 @@ fn the_durability_answer_decides_whether_a_file_is_flushed() {
     expected = "the switch that skips this process's durability syncs belongs to the whole process"
 )]
 fn the_durability_switch_refuses_a_process_that_is_not_its_child() {
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
+    crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::skip_the_durability_syncs_here();
 }
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;

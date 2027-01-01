@@ -15,7 +15,7 @@
 
 /// Record field readers,
 ///  the fatal decoder and the ordered writer.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::{
+use crate::text_time_and_records_written_like_javascript::compact_json_records::{
     ObjectWriter,
     decode_fatal,
     number_equals,
@@ -27,7 +27,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records
 /// which tells a live command from one of an earlier boot.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::holder_identity_parts_and_the_readers_own_facts::current_boot_id;
 /// The namespace an owner record names and the rule for an owner of another one.
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
+use crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::{
     ForeignStanding,
     current_pid_namespace,
     foreign_owner_standing,

@@ -91,7 +91,7 @@ use std::time::Instant;
 /// enum PushStep { Planning, TransferQuestions, LargeFileQuestions, PointerScan, LargeFileUpload, GitPush, AfterPush }
 /// ```
 #[derive(Clone, Copy)]
-pub(crate) enum PushStep {
+pub enum PushStep {
     /// Reading the settings and deciding what to send;
     /// every push starts here.
     Planning,
@@ -145,7 +145,7 @@ const STEPS: usize = STEP_FIELDS.len();
 /// type GitLfsWord = 'not_started' | 'found_objects' | 'no_layout' | /* ... */ 'object_not_stored';
 /// ```
 #[derive(Clone, Copy)]
-pub(crate) enum GitLfsWord {
+pub enum GitLfsWord {
     /// No `git-lfs` ran.
     NotStarted,
     /// The scan answered and named objects to upload.
@@ -201,7 +201,7 @@ const GIT_LFS_WORDS: &[&str] = &[
 /// ```ts
 /// class PushStepClock { started; markedNs = 0; step = PushStep.Planning; spentNs = [0, 0, 0, 0, 0, 0, 0]; scan = 0; gitLfs = 0; }
 /// ```
-pub(crate) struct PushStepClock {
+pub struct PushStepClock {
     /// When the push began.
     started: Instant,
     /// How far after `started` the current step began.
@@ -219,7 +219,7 @@ pub(crate) struct PushStepClock {
     /// Which steps began,
     /// one bit per position:
     /// a control's way to see a step too short to reach a millisecond.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     entered: AtomicUsize,
 }
 
@@ -242,7 +242,7 @@ tokio::task_local! {
 /// ```ts
 /// type PushTimes = { totalNs: number; spentNs: number[]; gitLfs: string };
 /// ```
-pub(crate) struct PushTimes {
+pub struct PushTimes {
     /// The whole push.
     total_ns: u64,
     /// Each step,
@@ -268,7 +268,7 @@ impl PushTimes {
     /// ```ts
     /// fields(): string { return `push_ms=${ms(total)} ${names.map((n, i) => `${n}=${ms(spent[i])}`).join(' ')} git_lfs=${word}`; }
     /// ```
-    pub(crate) fn fields(&self) -> String {
+    pub fn fields(&self) -> String {
         // `mut` lets the loop append to the text.
         let mut text: String = format!("push_ms={}", whole_milliseconds(self.total_ns));
         // `.iter().zip(...)` walks the two arrays together, one name with its time.
@@ -325,7 +325,7 @@ impl PushStepClock {
     /// ```ts
     /// const startPushClock = () => new PushStepClock(performance.now());
     /// ```
-    pub(crate) fn starting() -> Arc<PushStepClock> {
+    pub fn starting() -> Arc<PushStepClock> {
         // `Arc::new` moves the clock to the heap and counts its owners.
         return Arc::new(PushStepClock {
             started: Instant::now(),
@@ -334,7 +334,7 @@ impl PushStepClock {
             spent_ns: std::array::from_fn(no_time),
             scan: AtomicUsize::new(GitLfsWord::FoundObjects as usize),
             git_lfs: AtomicUsize::new(GitLfsWord::NotStarted as usize),
-            #[cfg(test)]
+            #[cfg(any(test, feature = "test-only-switches"))]
             entered: AtomicUsize::new(0),
         });
     }
@@ -353,7 +353,7 @@ impl PushStepClock {
     /// ```ts
     /// time<T>(push: () => Promise<T>): Promise<T> { return clockStore.run(this, push); }
     /// ```
-    pub(crate) async fn timing<F: std::future::Future>(
+    pub async fn timing<F: std::future::Future>(
         self: &Arc<Self>,
         push: F,
     ) -> F::Output {
@@ -386,8 +386,8 @@ impl PushStepClock {
     }
 
     /// Whether the push began `step`.
-    #[cfg(test)]
-    pub(crate) fn entered(
+    #[cfg(any(test, feature = "test-only-switches"))]
+    pub fn entered(
         &self,
         step: PushStep,
     ) -> bool {
@@ -406,7 +406,7 @@ impl PushStepClock {
     /// ```ts
     /// close(): PushTimes
     /// ```
-    pub(crate) fn close(&self) -> PushTimes {
+    pub fn close(&self) -> PushTimes {
         // The step that was running keeps being the current one; only its time is brought up to now.
         let total_ns: u64 = self.change(self.step.load(Ordering::Relaxed));
         let mut spent_ns: [u64; STEPS] = [0; STEPS];
@@ -455,7 +455,7 @@ fn running_clock() -> Option<Arc<PushStepClock>> {
 /// ```ts
 /// const withThisPushsClock = <T>(job: () => T) => { const clock = running(); return () => (clock ? clock.syncScope(job) : job()); };
 /// ```
-pub(crate) fn with_this_pushs_clock<T>(job: impl FnOnce() -> T) -> impl FnOnce() -> T {
+pub fn with_this_pushs_clock<T>(job: impl FnOnce() -> T) -> impl FnOnce() -> T {
     let clock: Option<Arc<PushStepClock>> = running_clock();
     return move || {
         return match clock {
@@ -475,12 +475,12 @@ pub(crate) fn with_this_pushs_clock<T>(job: impl FnOnce() -> T) -> impl FnOnce()
 /// ```ts
 /// const enter = (step) => running()?.change(step);
 /// ```
-pub(crate) fn enter(step: PushStep) {
+pub fn enter(step: PushStep) {
     if let Some(clock) = running_clock() {
         // `as usize` turns the variant into its position.
         clock.change(step as usize);
         // `1 << n` is the number whose bit `n` is set, and `fetch_or` sets it in place.
-        #[cfg(test)]
+        #[cfg(any(test, feature = "test-only-switches"))]
         clock
             .entered
             .fetch_or(1 << step as usize, Ordering::Relaxed);
@@ -498,7 +498,7 @@ pub(crate) fn enter(step: PushStep) {
 /// ```ts
 /// const scanSaid = (word) => { const clock = running(); if (clock) clock.scan = word; };
 /// ```
-pub(crate) fn scan_said(word: GitLfsWord) {
+pub fn scan_said(word: GitLfsWord) {
     if let Some(clock) = running_clock() {
         clock.scan.store(word as usize, Ordering::Relaxed);
     }
@@ -516,7 +516,7 @@ pub(crate) fn scan_said(word: GitLfsWord) {
 /// ```ts
 /// const gitLfsStarted = () => { if (clock.gitLfs <= FOUND_OBJECTS) clock.gitLfs = clock.scan; };
 /// ```
-pub(crate) fn git_lfs_started() {
+pub fn git_lfs_started() {
     let Some(clock) = running_clock() else {
         return;
     };

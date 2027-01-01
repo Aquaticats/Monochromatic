@@ -20,7 +20,7 @@
 //! // const refName = { bytes: Buffer.from(printed) }; refName.toString() /* lossy */; shellQuote(refName.bytes)
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
+use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::{
     argument_bytes,
     os_from_path_bytes,
 };
@@ -49,7 +49,7 @@ fn is_a_line_feed(byte: &u8) -> bool {
 
 /// The prefix of every local branch,
 /// which the wrapper's own words leave out.
-pub(crate) const HEADS_PREFIX: &str = "refs/heads/";
+pub const HEADS_PREFIX: &str = "refs/heads/";
 
 /// What:
 ///  One reference name,
@@ -127,7 +127,7 @@ impl RefName {
     pub fn from_hex(hex: &str) -> Option<Self> {
         return Some(Self {
             os: os_from_path_bytes(
-                crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::bytes_of_hex(hex)?.as_slice(),
+                crate::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::bytes_of_hex(hex)?.as_slice(),
             ),
         });
     }
@@ -173,7 +173,7 @@ impl RefName {
     /// Buffer.from(refName.os).toString('hex')
     /// ```
     pub fn hex(&self) -> String {
-        return crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(self.bytes());
+        return crate::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_bytes(self.bytes());
     }
 
     /// What:

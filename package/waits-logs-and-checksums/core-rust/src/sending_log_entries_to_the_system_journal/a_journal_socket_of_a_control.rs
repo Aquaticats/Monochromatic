@@ -3,7 +3,7 @@
 //!  and the readers that turn one entry and one `blocker-ended` line into the pairs they carry.
 //! Why:
 //!  A shipped call sends its entry to the socket `CLI_GIT_TEST_ONLY_JOURNAL_SOCKET` names
-//!  (`waits_logs_names_and_checksums_used_everywhere/keeping_a_line_the_wrapper_printed_in_the_journal/client_journal.rs`),
+//!  (`keeping_a_line_the_wrapper_printed_in_the_journal/client_journal.rs`),
 //!  so a control that proves what an ending records binds exactly that socket,
 //!  and this account's journal is written by nothing here.
 //!  The name reaches a shipped call through this process's environment,
@@ -22,7 +22,7 @@
 //! });
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use crate::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
 use std::collections::BTreeMap;
 use std::os::linux::net::SocketAddrExt;
 use std::os::unix::net::{
@@ -46,7 +46,7 @@ use std::time::Duration;
 /// ```ts
 /// const THE_PROTOCOLS_OWN_FIELDS = 3;
 /// ```
-pub(crate) const THE_PROTOCOLS_OWN_FIELDS: usize = 3;
+pub const THE_PROTOCOLS_OWN_FIELDS: usize = 3;
 
 /// What:
 ///  How long a control waits for the entry that must never come,
@@ -91,7 +91,7 @@ const THE_ENTRY_ARRIVES_WITHIN_SECONDS: u64 = 30;
 /// ```ts
 /// const named = `@cli-git-test-journal-${process.pid}-${about}`;
 /// ```
-pub(crate) fn a_socket_name(about: &str) -> String {
+pub fn a_socket_name(about: &str) -> String {
     return format!("@cli-git-test-journal-{}-{about}", std::process::id());
 }
 
@@ -108,7 +108,7 @@ pub(crate) fn a_socket_name(about: &str) -> String {
 /// const socket = dgram.createSocket('unix_dgram');
 /// socket.bind('\0' + named.slice(1));
 /// ```
-pub(crate) fn the_socket_of_the_entry() -> UnixDatagram {
+pub fn the_socket_of_the_entry() -> UnixDatagram {
     let named: String = std::env::var(TEST_SOCKET_VARIABLE)
         .expect("the child this body runs in was given the socket its control binds");
     let name: &str = named
@@ -130,7 +130,7 @@ pub(crate) fn the_socket_of_the_entry() -> UnixDatagram {
 /// ```ts
 /// const entry = theOneEntry(socket);
 /// ```
-pub(crate) fn the_one_entry(socket: &UnixDatagram) -> BTreeMap<String, String> {
+pub fn the_one_entry(socket: &UnixDatagram) -> BTreeMap<String, String> {
     socket
         .set_read_timeout(Some(Duration::from_secs(THE_ENTRY_ARRIVES_WITHIN_SECONDS)))
         .expect("a read timeout on the control's own socket");
@@ -152,7 +152,7 @@ pub(crate) fn the_one_entry(socket: &UnixDatagram) -> BTreeMap<String, String> {
 /// ```ts
 /// const quiet = nothingMoreArrived(socket);
 /// ```
-pub(crate) fn nothing_more_arrived(socket: &UnixDatagram) -> bool {
+pub fn nothing_more_arrived(socket: &UnixDatagram) -> bool {
     socket
         .set_read_timeout(Some(Duration::from_millis(
             THE_NOTHING_ARRIVED_WAIT_MILLISECONDS,
@@ -221,7 +221,7 @@ fn the_fields_of_an_entry(bytes: &[u8]) -> BTreeMap<String, String> {
 /// ```ts
 /// const pairs = new Map(line.split(' ').slice(2).map((token) => [token.slice(0, token.indexOf('=')), token.slice(token.indexOf('=') + 1).replace(/^'|'$/g, '')]));
 /// ```
-pub(crate) fn the_pairs_of_a_blocker_line(line: &str) -> BTreeMap<String, String> {
+pub fn the_pairs_of_a_blocker_line(line: &str) -> BTreeMap<String, String> {
     let mut pairs: BTreeMap<String, String> = BTreeMap::new();
     for token in line.split(' ').skip(2) {
         let (key, value) = token

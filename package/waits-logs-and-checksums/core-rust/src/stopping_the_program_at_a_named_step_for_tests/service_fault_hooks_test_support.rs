@@ -26,21 +26,21 @@ thread_local! {
 }
 
 /// Make the step at `point` fail on this thread's landings until `clear_failures`.
-pub(crate) fn fail_at(point: &str) {
+pub fn fail_at(point: &str) {
     FAILING.with(|failing| {
         failing.borrow_mut().push(point.to_string());
     });
 }
 
 /// Let every step succeed again.
-pub(crate) fn clear_failures() {
+pub fn clear_failures() {
     FAILING.with(|failing| {
         failing.borrow_mut().clear();
     });
 }
 
 /// Whether the step at `point` fails.
-pub(crate) fn failing(point: &str) -> bool {
+pub fn failing(point: &str) -> bool {
     return FAILING.with(|failing| {
         return failing.borrow().iter().any(|named| {
             return named == point;
@@ -49,14 +49,14 @@ pub(crate) fn failing(point: &str) -> bool {
 }
 
 /// Run nothing at any point again.
-pub(crate) fn clear() {
+pub fn clear() {
     HOOK.with(|hook| {
         *hook.borrow_mut() = None;
     });
 }
 
 /// Run `code` whenever the landing of this thread reaches `point`.
-pub(crate) fn set(
+pub fn set(
     point: &str,
     code: std::rc::Rc<dyn Fn()>,
 ) {
@@ -66,7 +66,7 @@ pub(crate) fn set(
 }
 
 /// Remember that `event` happened.
-pub(crate) fn record(event: &str) {
+pub fn record(event: &str) {
     EVENTS.with(|events| {
         events.borrow_mut().push(event.to_string());
     });
@@ -74,14 +74,14 @@ pub(crate) fn record(event: &str) {
 
 /// The steps reported on this thread since the last call,
 /// in order.
-pub(crate) fn take_events() -> Vec<String> {
+pub fn take_events() -> Vec<String> {
     return EVENTS.with(|events| {
         return std::mem::take(&mut *events.borrow_mut());
     });
 }
 
 /// Run the hook if it is for `point`.
-pub(crate) fn run(point: &str) {
+pub fn run(point: &str) {
     let found: Option<std::rc::Rc<dyn Fn()>> = HOOK.with(|hook| {
         return hook
             .borrow()
@@ -114,13 +114,13 @@ pub(crate) fn run(point: &str) {
 /// ```ts
 /// holdOnAnyThread({ point: 'in-the-instance-read', reached, letGo })
 /// ```
-pub(crate) struct HoldOnAnyThread {
+pub struct HoldOnAnyThread {
     /// The point this hold is for.
-    pub(crate) point: String,
+    pub point: String,
     /// Where the thread that reached the point says so.
-    pub(crate) reached: tokio::sync::oneshot::Sender<()>,
+    pub reached: tokio::sync::oneshot::Sender<()>,
     /// The end that lets the held thread go on.
-    pub(crate) let_go: std::sync::mpsc::Receiver<()>,
+    pub let_go: std::sync::mpsc::Receiver<()>,
 }
 
 /// What:
@@ -156,7 +156,7 @@ static HELD_ON_ANY_THREAD: std::sync::Mutex<Vec<HoldOnAnyThread>> =
 /// ```ts
 /// const [reached, reachedWait] = channel(); const [letGo, held] = channel(); holdOnAnyThread({ point, reached, letGo: held });
 /// ```
-pub(crate) fn hold_on_any_thread(held: HoldOnAnyThread) {
+pub fn hold_on_any_thread(held: HoldOnAnyThread) {
     let point: String = held.point.clone();
     // What:     the arming and the question of whether this point is already held happen under the one lock, so two
     //           controls of one process cannot both add a hold for one point.
@@ -196,7 +196,7 @@ pub(crate) fn hold_on_any_thread(held: HoldOnAnyThread) {
 /// ```ts
 /// const [reached, letGo] = holdThePoint('the-read-at-a-start');
 /// ```
-pub(crate) fn hold_the_point(
+pub fn hold_the_point(
     point: &str
 ) -> (
     tokio::sync::oneshot::Receiver<()>,
@@ -229,13 +229,13 @@ pub(crate) fn hold_the_point(
 /// ```ts
 /// holdAwaiting({ point: 'inside-a-slow-step', reached, letGo })
 /// ```
-pub(crate) struct HoldAwaitingOnAnyThread {
+pub struct HoldAwaitingOnAnyThread {
     /// The point this hold is for.
-    pub(crate) point: String,
+    pub point: String,
     /// Where the task that reached the point says so.
-    pub(crate) reached: tokio::sync::oneshot::Sender<()>,
+    pub reached: tokio::sync::oneshot::Sender<()>,
     /// The end that lets the held task go on.
-    pub(crate) let_go: tokio::sync::oneshot::Receiver<()>,
+    pub let_go: tokio::sync::oneshot::Receiver<()>,
 }
 
 /// What:
@@ -265,7 +265,7 @@ static HELD_AWAITING: std::sync::Mutex<Vec<HoldAwaitingOnAnyThread>> =
 /// ```ts
 /// const [reached, reachedWait] = channel(); const [letGo, held] = channel(); holdAwaiting({ point, reached, letGo: held });
 /// ```
-pub(crate) fn hold_awaiting_on_any_thread(held: HoldAwaitingOnAnyThread) {
+pub fn hold_awaiting_on_any_thread(held: HoldAwaitingOnAnyThread) {
     let point: String = held.point.clone();
     // What:     the awaiting hold is armed under the same lock and with the same refusal as the thread's hold.
     // Why:      a run reads one answer for a point armed twice, whichever of the two kinds of hold it is.
@@ -305,7 +305,7 @@ pub(crate) fn hold_awaiting_on_any_thread(held: HoldAwaitingOnAnyThread) {
 /// ```ts
 /// const held = holdFor(point); if (!held) return; held.reached.send(); await held.letGo;
 /// ```
-pub(crate) async fn await_on_any_thread(point: &str) {
+pub async fn await_on_any_thread(point: &str) {
     let taken: Option<HoldAwaitingOnAnyThread> = {
         let mut registry = HELD_AWAITING.lock().expect("the hold registry");
         let found: Option<usize> = registry.iter().position(|held| return held.point == point);
@@ -329,7 +329,7 @@ pub(crate) async fn await_on_any_thread(point: &str) {
 /// ```ts
 /// const held = holdFor(point); if (!held) return; held.reached.send(); held.letGo.recv();
 /// ```
-pub(crate) fn run_on_any_thread(point: &str) {
+pub fn run_on_any_thread(point: &str) {
     let taken: Option<HoldOnAnyThread> = {
         let mut registry = HELD_ON_ANY_THREAD.lock().expect("the hold registry");
         let found: Option<usize> = registry.iter().position(|held| return held.point == point);

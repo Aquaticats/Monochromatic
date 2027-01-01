@@ -1511,6 +1511,7 @@ dependencies = [
  "monochromatic-parallel-work-within-a-budget",
  "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-starting-and-watching-programs",
+ "monochromatic-waits-logs-and-checksums",
  "monochromatic-zfs-request-to-openzfs-kernel-device",
  "rustix",
  "rustls",
@@ -1601,6 +1602,28 @@ dependencies = [
 [[package]]
 name = "monochromatic-tool-folders"
 version = "0.1.0"
+
+[[package]]
+name = "monochromatic-waits-logs-and-checksums"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "getrandom 0.4.4",
+ "jiff",
+ "libc",
+ "monochromatic-fix-packages-after-copying-a-folder",
+ "monochromatic-javascript-text",
+ "monochromatic-jsonc-edit",
+ "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
+ "monochromatic-starting-and-watching-programs",
+ "rustix",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "tempfile",
+ "tokio",
+ "tracing",
+]
 
 [[package]]
 name = "monochromatic-zfs-request-to-openzfs-kernel-device"

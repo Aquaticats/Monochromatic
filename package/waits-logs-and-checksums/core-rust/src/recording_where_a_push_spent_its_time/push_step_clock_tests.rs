@@ -1,6 +1,7 @@
 //! Controls for the clock of one push,
 //! and the reading of a push's journal line that the controls of the service share.
 
+#[cfg(test)]
 use super::push_step_clock::{
     GitLfsWord,
     PushStep,
@@ -9,7 +10,9 @@ use super::push_step_clock::{
     git_lfs_started,
     scan_said,
 };
+#[cfg(test)]
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::await_it;
+#[cfg(test)]
 use std::time::Duration;
 
 /// What:
@@ -47,19 +50,19 @@ const STEP_FIELDS: &[&str] = &[
 /// type PushLine = { pushMs: number; steps: number[]; gitLfs: string };
 /// ```
 #[derive(Debug)]
-pub(crate) struct PushLine {
+pub struct PushLine {
     /// The whole push.
-    pub(crate) push_ms: u128,
+    pub push_ms: u128,
     /// One number per name of `STEP_FIELDS`,
     /// in that order.
-    pub(crate) steps: Vec<u128>,
+    pub steps: Vec<u128>,
     /// The word of `git_lfs=`.
-    pub(crate) git_lfs: String,
+    pub git_lfs: String,
 }
 
 impl PushLine {
     /// The time of the step the line calls `field`.
-    pub(crate) fn step(
+    pub fn step(
         &self,
         field: &str,
     ) -> u128 {
@@ -108,7 +111,7 @@ fn value_of<'a>(
 /// ```ts
 /// function readAddingUp(line: string): PushLine
 /// ```
-pub(crate) fn read_adding_up(line: &str) -> PushLine {
+pub fn read_adding_up(line: &str) -> PushLine {
     // `.parse::<u128>()` turns the digits into a number, and a field that is not one ends the control.
     let number = |name: &str| {
         return value_of(line, name)
@@ -133,6 +136,7 @@ pub(crate) fn read_adding_up(line: &str) -> PushLine {
 }
 
 /// The line of a clock that ran `push`.
+#[cfg(test)]
 fn line_after<F: std::future::Future>(push: F) -> PushLine {
     let clock = PushStepClock::starting();
     let _answer = await_it(clock.timing(push));

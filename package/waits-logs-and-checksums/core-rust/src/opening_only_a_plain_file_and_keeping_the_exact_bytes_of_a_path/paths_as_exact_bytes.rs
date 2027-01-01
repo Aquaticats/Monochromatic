@@ -131,7 +131,7 @@ fn an_escape_is_needed(byte: u8) -> bool {
 /// ```ts
 /// const quotedPathText = (bytes: Buffer): string => bytes.some(needsQuoting) ? `"${bytes.map(escape_one).join('')}"` : bytes.toString('ascii');
 /// ```
-pub(crate) fn quoted_path_text(bytes: &[u8]) -> String {
+pub fn quoted_path_text(bytes: &[u8]) -> String {
     let mut quoting_needed: bool = false;
     for byte in bytes {
         if an_escape_is_needed(*byte) {

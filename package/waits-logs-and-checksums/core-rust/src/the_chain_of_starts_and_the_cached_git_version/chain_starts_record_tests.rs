@@ -241,7 +241,7 @@ fn a_record_never_takes_the_descriptor_a_child_reads_as_standard_input() {
     let environment: [(&str, &std::ffi::OsStr); 1] =
         [(DESCRIPTOR_CHILD_VARIABLE, std::ffi::OsStr::new("1"))];
     monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::passed(monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest {
-        exact_test: "waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::tests::a_record_never_takes_the_descriptor_a_child_reads_as_standard_input",
+        exact_test: "the_chain_of_starts_and_the_cached_git_version::chain_starts_record::tests::a_record_never_takes_the_descriptor_a_child_reads_as_standard_input",
         environment: environment.as_slice(),
         ..monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::child_test_process::ChildTest::default()
     });

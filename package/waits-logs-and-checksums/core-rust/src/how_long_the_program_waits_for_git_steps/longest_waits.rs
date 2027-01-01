@@ -117,7 +117,7 @@ pub const HAND_OVER_GREETING_WAIT: Duration = Duration::from_secs(2);
 /// while thirteen did not claim within 2 s and the add then ran the tools itself
 /// (`doc/planning/where-a-worktree-add-spends-its-time.md`).
 /// 250 ms is more than three times the slowest measured claim.
-pub(crate) const RELINK_CLAIM_WAIT: Duration = Duration::from_millis(250);
+pub const RELINK_CLAIM_WAIT: Duration = Duration::from_millis(250);
 
 /// The longest a removal waits when the only programs working in the worktree are the wrapper's own commit service
 /// or processes of its unit,
@@ -144,7 +144,7 @@ pub const OWN_SERVICE_RELINK_WAIT: Duration = Duration::from_secs(15);
 ///  removals of ZFS clones here took 1.2 to 3.6 seconds,
 ///  and one that found a holder took 9.8 seconds;
 ///  50 seconds is 5.1 times that longest removal.
-pub(crate) const ANOTHER_REMOVALS_CLAIM_WAIT: Duration = Duration::from_secs(50);
+pub const ANOTHER_REMOVALS_CLAIM_WAIT: Duration = Duration::from_secs(50);
 
 /// The longest the look at the running processes (`names_kept_from_the_earlier_release/reading_one_process_command_line_to_find_the_earlier_service/earlier_service_process_look.rs`) takes before the adoption of an
 ///  earlier helper's journal counts the answer as "a service may be running".
@@ -267,7 +267,7 @@ pub const LANDING_LOCK_CEILING: Duration = whole_minutes_at_least(Duration::from
 ///  which took 17 to 28 seconds and said nothing true
 ///  (2026-11-09,
 ///  a killed `git update-ref --stdin` holding `refs/heads/main.lock`).
-pub const REFERENCE_LOCK_WAIT: Duration = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::MARGIN;
+pub const REFERENCE_LOCK_WAIT: Duration = crate::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_judge_limits::MARGIN;
 
 /// The slowest `git commit` step of the scratch repository that ended by itself,
 /// in this repository's commit timing log and every generation the rotation kept.
@@ -413,7 +413,7 @@ const fn at_least(
 /// const stallCeilingOf = (ceiling) => atLeast(ceiling, SCRATCH_COMMIT_STEP_STALL_CEILING);
 /// ```
 pub fn stall_ceiling_of(ceiling: Duration) -> Duration {
-    #[cfg(all(test, target_os = "linux"))]
+    #[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
     if let Some(planted) = the_stall_ceiling_control::the_stall_ceiling_the_control_planted() {
         return planted;
     }
@@ -421,9 +421,9 @@ pub fn stall_ceiling_of(ceiling: Duration) -> Duration {
 }
 
 /// The plant of the stall ceiling a control uses on a Linux test build.
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux"))]
 #[path = "longest_waits_control_window.rs"]
-pub(crate) mod the_stall_ceiling_control;
+pub mod the_stall_ceiling_control;
 
 /// The longest the settling of an earlier service's open batches took in the commit service's journal:
 /// the `settle_ms` of the `answered` lines since 2026-11-01 (3,630 lines,
@@ -850,7 +850,7 @@ pub const ROUTE_STATE_CEILING: Duration = START_CEILING;
 ///  It costs a working system nothing:
 /// the ceiling is what the caller waits for an answer,
 /// never a pause it takes first.
-pub(crate) const LOCATION_READ_CEILING: Duration = START_CEILING;
+pub const LOCATION_READ_CEILING: Duration = START_CEILING;
 
 /// The longest a preparation's own file read waits:
 /// the `-F` file of a commit message,
@@ -1324,4 +1324,4 @@ pub const REPORT_SCAN_CEILING: Duration = Duration::from_secs(5);
 ///  which the shutdown's last line says
 ///  (`SPEC.md`,
 ///  "Removing the lock and what is made durable").
-pub(crate) const SWEEP_CEILING: Duration = Duration::from_millis(1250);
+pub const SWEEP_CEILING: Duration = Duration::from_millis(1250);

@@ -17,12 +17,12 @@
 //! `PRIORITY=${n}\nSYSLOG_IDENTIFIER=${identifier}\nMESSAGE=${message}\n${fields.map(([k, v]) => `${k}=${v}\n`).join('')}`
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_bounds_of_one_entry::{
+use crate::sending_log_entries_to_the_system_journal::journald_native_the_bounds_of_one_entry::{
     FIELD_LIMIT,
     FIELD_NAME_LIMIT,
     MESSAGE_LIMIT,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::{
+use crate::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::{
     Priority,
     cut,
 };

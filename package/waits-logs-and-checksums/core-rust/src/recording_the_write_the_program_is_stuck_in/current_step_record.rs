@@ -27,7 +27,7 @@
 /// The detail of the next write,
 /// and the guard that clears it.
 /// A small text file read without ever waiting on a named pipe.
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use std::cell::RefCell;
 /// A write of one whole file by a rename.
 use std::io::Write;
@@ -45,7 +45,7 @@ use std::time::{
 };
 
 /// The file that names the write the landing thread is inside.
-pub(crate) const STEP_FILE: &str = "step";
+pub const STEP_FILE: &str = "step";
 
 /// Milliseconds since 1970,
 /// or zero when the clock is before it.
@@ -53,7 +53,7 @@ pub(crate) const STEP_FILE: &str = "step";
 /// whose sibling `u64` wraps around in the year 584942417355;
 /// the step file holds this value in decimal,
 /// and the reader subtracts it from another.
-pub(crate) fn now_millis() -> u128 {
+pub fn now_millis() -> u128 {
     return match SystemTime::now().duration_since(UNIX_EPOCH) {
         Ok(elapsed) => elapsed.as_millis(),
         Err(_before_the_epoch) => 0,
@@ -115,7 +115,7 @@ impl CurrentStepRecord {
     /// ```ts
     /// const record: CurrentStepRecord = { directory };
     /// ```
-    pub(crate) fn in_the_landing_at(directory: PathBuf) -> CurrentStepRecord {
+    pub fn in_the_landing_at(directory: PathBuf) -> CurrentStepRecord {
         return CurrentStepRecord {
             directory: Some(directory),
         };
@@ -132,7 +132,7 @@ impl CurrentStepRecord {
     /// ```ts
     /// const onALanding = record.directory !== undefined;
     /// ```
-    pub(crate) fn on_a_landing(&self) -> bool {
+    pub fn on_a_landing(&self) -> bool {
         return self.directory.is_some();
     }
 
@@ -149,7 +149,7 @@ impl CurrentStepRecord {
     /// ```ts
     /// using step = record.enter(commandText);
     /// ```
-    pub(crate) fn enter(
+    pub fn enter(
         &self,
         command: &str,
     ) -> Option<StepGuard> {
@@ -191,7 +191,7 @@ impl CurrentStepRecord {
 /// ```ts
 /// theNextWrite.run(undefined, body);
 /// ```
-pub(crate) fn with_the_next_write_named<Output>(body: impl FnOnce() -> Output) -> Output {
+pub fn with_the_next_write_named<Output>(body: impl FnOnce() -> Output) -> Output {
     return THE_NEXT_WRITE.sync_scope(RefCell::new(None), body);
 }
 
@@ -212,7 +212,7 @@ pub(crate) fn with_the_next_write_named<Output>(body: impl FnOnce() -> Output) -
         reason = "`tokio::task::LocalKey::sync_scope` accepts only a callable with no arguments, and it must carry the arguments and the function; see package/git-policy/cli/doc/closure-lint-suppressions.md"
     )
 )]
-pub(crate) fn with_the_next_write_named_with<Arguments, Output>(
+pub fn with_the_next_write_named_with<Arguments, Output>(
     arguments: Arguments,
     body: fn(Arguments) -> Output,
 ) -> Output {
@@ -236,7 +236,7 @@ pub(crate) fn with_the_next_write_named_with<Arguments, Output>(
 /// ```ts
 /// await theNextWrite.run(undefined, future);
 /// ```
-pub(crate) async fn with_the_next_write_named_awaiting<Output>(
+pub async fn with_the_next_write_named_awaiting<Output>(
     future: impl std::future::Future<Output = Output>
 ) -> Output {
     return THE_NEXT_WRITE.scope(RefCell::new(None), future).await;
@@ -266,7 +266,7 @@ fn the_next_write() -> Option<String> {
 }
 
 /// Clears the detail when the work it describes is over.
-pub(crate) struct DetailGuard;
+pub struct DetailGuard;
 
 impl Drop for DetailGuard {
     fn drop(&mut self) {
@@ -285,7 +285,7 @@ impl Drop for DetailGuard {
 /// ```ts
 /// using described = detail(text);
 /// ```
-pub(crate) fn detail(text: String) -> DetailGuard {
+pub fn detail(text: String) -> DetailGuard {
     if let Ok(slot) = THE_NEXT_WRITE.try_with(pointer_to_the_next_write) {
         // SAFETY: `try_with` ran on this task's own slot and answered a pointer to it; no await separates
         // that call from this write, so the scope that owns the slot is still on this task's stack.
@@ -343,7 +343,7 @@ fn pointer_to_the_next_write(slot: &RefCell<Option<String>>) -> *const RefCell<O
 /// Clears the running step when the write ends,
 /// however it ends,
 /// and gives back the record of the step around it where there is one.
-pub(crate) struct StepGuard {
+pub struct StepGuard {
     /// The file that names the step.
     file: PathBuf,
     /// The record of the step this one runs inside,
@@ -382,7 +382,7 @@ impl Drop for StepGuard {
 /// ```ts
 /// const oneLine = (text: string) => text.split(/\s+/).filter(Boolean).join(' ');
 /// ```
-pub(crate) fn one_line(text: &str) -> String {
+pub fn one_line(text: &str) -> String {
     return text.split_whitespace().collect::<Vec<&str>>().join(" ");
 }
 

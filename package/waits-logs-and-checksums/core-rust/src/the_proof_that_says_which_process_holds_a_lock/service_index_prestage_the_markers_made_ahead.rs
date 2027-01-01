@@ -47,7 +47,7 @@ use tokio::task::JoinHandle;
 /// type WrittenMarker = { device: number; inode: number; size: number; bornNs?: bigint; changeTimeSeconds: number; changeTimeNanoseconds: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct WrittenMarker {
+pub struct WrittenMarker {
     /// The device of the file the making wrote.
     pub(crate) device: u64,
     /// The inode of the file the making wrote.
@@ -75,7 +75,7 @@ pub(crate) struct WrittenMarker {
 /// ```ts
 /// const birthNs = (meta: Metadata) => { try { return BigInt(meta.createdMs) * 1000000n } catch { return undefined } };
 /// ```
-pub(crate) fn birth_ns_of(on_disk: &std::fs::Metadata) -> Option<u128> {
+pub fn birth_ns_of(on_disk: &std::fs::Metadata) -> Option<u128> {
     let born: std::time::SystemTime = on_disk.created().ok()?;
     return match born.duration_since(std::time::UNIX_EPOCH) {
         Ok(elapsed) => Some(elapsed.as_nanos()),
@@ -93,7 +93,7 @@ pub(crate) fn birth_ns_of(on_disk: &std::fs::Metadata) -> Option<u128> {
 /// ```ts
 /// function writtenMarkerOf(onDisk: Metadata): WrittenMarker
 /// ```
-pub(crate) fn written_marker_of(on_disk: &std::fs::Metadata) -> WrittenMarker {
+pub fn written_marker_of(on_disk: &std::fs::Metadata) -> WrittenMarker {
     return WrittenMarker {
         device: on_disk.dev(),
         inode: on_disk.ino(),
@@ -116,7 +116,7 @@ pub(crate) fn written_marker_of(on_disk: &std::fs::Metadata) -> WrittenMarker {
 /// ```ts
 /// function namesTheWrittenMarker(identity: WrittenMarker, onPath: Metadata): boolean
 /// ```
-pub(crate) fn names_the_written_marker(
+pub fn names_the_written_marker(
     identity: &WrittenMarker,
     on_path: &std::fs::Metadata,
 ) -> bool {
@@ -146,16 +146,16 @@ pub struct Prestaged {
 }
 
 /// The marker being made or made for one lock path and one batch.
-pub(crate) struct Slot {
-    pub(crate) lock: PathBuf,
-    pub(crate) seq: u64,
+pub struct Slot {
+    pub lock: PathBuf,
+    pub seq: u64,
     /// Whether the marker is still wanted:
     /// a caller that will not use it,
     /// or the service's end,
     /// clears it,
     /// so the job makes no file and no thread waits for the making.
-    pub(crate) wanted: std::sync::Arc<AtomicBool>,
-    pub(crate) work: JoinHandle<Result<std::io::Result<Prestaged>, BlockingJobError>>,
+    pub wanted: std::sync::Arc<AtomicBool>,
+    pub work: JoinHandle<Result<std::io::Result<Prestaged>, BlockingJobError>>,
 }
 
 /// What:
@@ -185,7 +185,7 @@ pub(crate) struct Slot {
 /// ```ts
 /// let madeAhead: { lock: string; seq: number; path: string; identity: WrittenMarker }[] = [];
 /// ```
-pub(crate) static MADE_AHEAD: std::sync::Mutex<Vec<MadeAhead>> = std::sync::Mutex::new(Vec::new());
+pub static MADE_AHEAD: std::sync::Mutex<Vec<MadeAhead>> = std::sync::Mutex::new(Vec::new());
 
 /// What:
 ///  The one step in which a marker's file is created and recorded,
@@ -215,11 +215,11 @@ pub(super) static CREATING_AND_RECORDING: std::sync::Mutex<()> = std::sync::Mute
 /// Whether the service has stopped keeping markers made ahead:
 /// from its last sweep on no file is made,
 /// so no marker can outlive the sweep that would have removed it.
-pub(crate) static SERVICE_ENDS: AtomicBool = AtomicBool::new(false);
+pub static SERVICE_ENDS: AtomicBool = AtomicBool::new(false);
 
 /// One file made ahead and where it was written.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct MadeAhead {
+pub struct MadeAhead {
     /// The lock whose marker it is,
     /// so the slot that made it finds its own file here.
     pub(crate) lock: PathBuf,
@@ -227,7 +227,7 @@ pub(crate) struct MadeAhead {
     pub(crate) seq: u64,
     /// The pathname of the file,
     /// which the landing thread renames onto the lock.
-    pub(crate) path: PathBuf,
+    pub path: PathBuf,
     /// The identity of the file written there.
     pub(crate) identity: WrittenMarker,
 }
@@ -248,7 +248,7 @@ pub(crate) struct MadeAhead {
 /// ```ts
 /// const step = creatingAndRecording.lock()
 /// ```
-pub(crate) fn in_the_step_of_creating_and_recording() -> std::sync::MutexGuard<'static, ()> {
+pub fn in_the_step_of_creating_and_recording() -> std::sync::MutexGuard<'static, ()> {
     return CREATING_AND_RECORDING
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -256,7 +256,7 @@ pub(crate) fn in_the_step_of_creating_and_recording() -> std::sync::MutexGuard<'
 
 /// Records a file that was just made,
 /// so a stop that runs on another thread removes it.
-pub(crate) fn record_the_file(
+pub fn record_the_file(
     lock: &Path,
     seq: u64,
     made: &Prestaged,
@@ -280,7 +280,7 @@ pub(crate) fn record_the_file(
 /// before its file was made:
 /// nothing waits for such a job,
 /// so no caller reads this.
-pub(crate) fn no_longer_wanted() -> std::io::Error {
+pub fn no_longer_wanted() -> std::io::Error {
     return std::io::Error::other("the marker made ahead is no longer wanted");
 }
 
@@ -289,7 +289,7 @@ pub(crate) fn no_longer_wanted() -> std::io::Error {
 /// A file that took the same device and inode after the marker was removed is another file,
 /// and the birth time,
 /// size and change time the record holds tell them apart.
-pub(crate) fn remove_the_recorded_file(made: MadeAhead) {
+pub fn remove_the_recorded_file(made: MadeAhead) {
     let Ok(on_path) = std::fs::symlink_metadata(made.path.as_path()) else {
         return;
     };
@@ -300,7 +300,7 @@ pub(crate) fn remove_the_recorded_file(made: MadeAhead) {
 
 /// Whether a commit has begun to wait for the marker being made,
 /// so a control can hold the flush until a commit is waiting for it instead of racing a timer against the flush.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub static COMMIT_WAITING: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
@@ -327,7 +327,7 @@ pub static COMMIT_WAITING: std::sync::atomic::AtomicBool =
 /// ```ts
 /// const on = await lstat(path); namesTheWrittenMarker(made.identity, on)
 /// ```
-pub(crate) fn still_there(made: &Prestaged) -> bool {
+pub fn still_there(made: &Prestaged) -> bool {
     let Ok(on_path) = std::fs::symlink_metadata(&made.staged) else {
         return false;
     };
@@ -336,7 +336,7 @@ pub(crate) fn still_there(made: &Prestaged) -> bool {
 
 /// Takes the record of the marker made for batch `seq` of the lock at `lock`,
 /// so the removal of its file runs with nothing held.
-pub(crate) fn take_the_record_of(
+pub fn take_the_record_of(
     lock: &Path,
     seq: u64,
 ) -> Option<MadeAhead> {
@@ -369,7 +369,7 @@ pub(crate) fn take_the_record_of(
 /// ```ts
 /// const held = open(made.staged, O_RDWR | O_NOFOLLOW); stat(held) matches made ? held : undefined
 /// ```
-pub(crate) fn open_the_made_marker(made: &Prestaged) -> Option<std::fs::File> {
+pub fn open_the_made_marker(made: &Prestaged) -> Option<std::fs::File> {
     let opened: std::fs::File = std::fs::OpenOptions::new()
         .read(true)
         .write(true)
@@ -389,7 +389,7 @@ pub(crate) fn open_the_made_marker(made: &Prestaged) -> Option<std::fs::File> {
 /// or the runtime could not be entered.
 /// The service's landing thread is the one that waits,
 /// outside the runtime.
-pub(crate) fn made_marker(
+pub fn made_marker(
     work: JoinHandle<Result<std::io::Result<Prestaged>, BlockingJobError>>
 ) -> Option<Prestaged> {
     return match run_on_runtime(work) {

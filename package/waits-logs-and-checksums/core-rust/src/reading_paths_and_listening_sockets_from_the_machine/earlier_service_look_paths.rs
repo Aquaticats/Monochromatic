@@ -26,7 +26,7 @@ use std::path::{
 /// The bytes of a path,
 /// as a command line word spells it.
 #[cfg(unix)]
-pub(crate) fn path_word(path: &Path) -> Vec<u8> {
+pub fn path_word(path: &Path) -> Vec<u8> {
     use std::os::unix::ffi::OsStrExt;
     return path.as_os_str().as_bytes().to_vec();
 }
@@ -35,7 +35,7 @@ pub(crate) fn path_word(path: &Path) -> Vec<u8> {
 /// as a command line word spells it,
 /// for a platform whose paths are not bytes.
 #[cfg(not(unix))]
-pub(crate) fn path_word(path: &Path) -> Vec<u8> {
+pub fn path_word(path: &Path) -> Vec<u8> {
     return path.to_string_lossy().into_owned().into_bytes();
 }
 
@@ -65,7 +65,7 @@ type FileIdentity = (u64, u64);
 /// const resolvedSoFar = (word: string): string => { let at = word; const below: string[] = []; for (;;) { try { return join(realpathSync(at), ...below) } catch (e) { if (e.code !== 'ENOENT') throw e; below.unshift(basename(at)); at = dirname(at) } } }
 /// ```
 #[cfg(unix)]
-pub(crate) fn resolved_as_far_as_the_file_system_knows(word: &Path) -> std::io::Result<PathBuf> {
+pub fn resolved_as_far_as_the_file_system_knows(word: &Path) -> std::io::Result<PathBuf> {
     let mut below: Vec<&std::ffi::OsStr> = Vec::new();
     let mut at: &Path = word;
     loop {
@@ -93,7 +93,7 @@ pub(crate) fn resolved_as_far_as_the_file_system_knows(word: &Path) -> std::io::
 /// The identity of each earlier journal that exists,
 /// or `None` when one cannot be looked at for a reason other than its absence.
 #[cfg(unix)]
-pub(crate) fn journal_identities(journals: &[PathBuf]) -> Option<Vec<FileIdentity>> {
+pub fn journal_identities(journals: &[PathBuf]) -> Option<Vec<FileIdentity>> {
     use std::os::unix::fs::MetadataExt;
     let mut identities: Vec<FileIdentity> = Vec::new();
     for journal in journals {

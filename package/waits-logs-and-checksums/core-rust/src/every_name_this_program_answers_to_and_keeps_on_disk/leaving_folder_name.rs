@@ -22,7 +22,7 @@ use std::path::Path;
 /// ```ts
 /// const LEAVING_FOLDER_PREFIX = 'cli-git-deleting-';
 /// ```
-pub(crate) const LEAVING_FOLDER_PREFIX: &str = "cli-git-deleting-";
+pub const LEAVING_FOLDER_PREFIX: &str = "cli-git-deleting-";
 
 /// What:
 ///  The number of hexadecimal digits after the prefix.
@@ -44,7 +44,7 @@ const IDENTIFIER_DIGITS: usize = 16;
 /// ```ts
 /// const mine = /^cli-git-deleting-[0-9a-f]{16}$/.test(path.basename(path));
 /// ```
-pub(crate) fn is_a_leaving_name(path: &Path) -> bool {
+pub fn is_a_leaving_name(path: &Path) -> bool {
     let Some(found) = path.file_name() else {
         return false;
     };

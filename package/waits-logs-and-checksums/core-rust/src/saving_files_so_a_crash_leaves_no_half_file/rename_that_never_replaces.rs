@@ -25,7 +25,7 @@ use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_b
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_jobs_within_the_budget::run_blocking_job_within_the_budget;
 /// The rename that never replaces the name it lands on,
 /// which the private-file primitives keep beside the rest of their publishing rules.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
+use crate::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::rename_noreplace;
 /// A borrowed `Path`,
 /// and an owned `PathBuf` for the job that outlives the caller's borrow.
 use std::path::{

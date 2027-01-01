@@ -6,7 +6,7 @@
 use super::*;
 /// The bound a control gives the stream's last line,
 ///  which the program's caller passes in.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
+use crate::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 use std::sync::{
     Arc,
     Mutex,

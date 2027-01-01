@@ -78,7 +78,7 @@ const GIT_MAX_CONFIG_COUNT: u64 = 2_147_483_647;
 /// ```ts
 /// const nonEmptyPathVariable = (name: string) => process.env[name] ? process.env[name] : undefined;
 /// ```
-pub(crate) fn non_empty_path_variable(name: &str) -> Option<PathBuf> {
+pub fn non_empty_path_variable(name: &str) -> Option<PathBuf> {
     return match std::env::var_os(name) {
         Some(value) if !value.is_empty() => Some(PathBuf::from(value)),
         _ => None,

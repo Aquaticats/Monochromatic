@@ -125,7 +125,7 @@ start-probe-raised-deadline = []
 # The measurements and the ceiling are in doc/decision/cli-git-zfs-lost-event-triggers-hook-nudge-and-cost-cap.md.
 # A build without default features is the comparison that retires answered attempts without asking for another sweep.
 default = ["zfs-lost-event-nudge"]
-zfs-lost-event-nudge = []
+zfs-lost-event-nudge = ["monochromatic-waits-logs-and-checksums/zfs-lost-event-nudge"]
 # Every `CLI_GIT_TEST_ONLY_*` variable the release code reads is compiled out of the release, because a variable that arms
 # a fault can kill or stall the commit service and a unit's `Environment=` line can set one. Every read goes through
 # `waits_logs_names_and_checksums_used_everywhere/the_one_read_every_test_only_switch_of_the_program_goes_through/test_only_switches.rs`, which answers nothing without this feature; the controls that arm a variable, and
@@ -153,6 +153,9 @@ monochromatic-parallel-work-within-a-budget = { path = "../../parallel-work-with
 # the program's release files start children and read their end, so it is a dependency of the program and not a
 # test-only one.
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
+# The bottom shelf of the program: waits, log lines, journal entries, release names, times, byte questions,
+# checksums, durable file saving, lock marker, protocol values and small shared records.
+monochromatic-waits-logs-and-checksums = { path = "../../waits-logs-and-checksums/core-rust", version = "=0.1.0-alpha.1" }
 # The ECMAScript text rules shared by the Git packages and the mutation tooling: trim, Number,
 # UTF-16 order, JSON string quoting and Math.min and Math.max. Defined once in that package.
 monochromatic-javascript-text = { path = "../../javascript-text/core-rust", version = "=0.1.0-alpha.1" }
@@ -301,6 +304,9 @@ monochromatic-fix-packages-after-copying-a-folder = { path = "../../fix-packages
 monochromatic-cargo-build-folder-copy = { path = "../../cargo-build-folder-copy/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 # The quoting library's one real-shell ceiling, which a control of this crate gives the shells it starts.
 monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-for-every-shell/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
+# The waits library's own test hooks: the seams and fixtures a control of this crate calls, which compile only when
+# its switch is on because a `#[cfg(test)]` module of a dependency is not compiled in this crate's test build.
+monochromatic-waits-logs-and-checksums = { path = "../../waits-logs-and-checksums/core-rust", version = "=0.1.0-alpha.1", features = ["test-only-switches"] }
 
 [lints.clippy]
 complexity = { level = "allow", priority = -1 }

@@ -27,7 +27,7 @@ use std::path::Path;
 /// type FolderStanding = 'private' | 'not-a-directory' | { mode: number } | { ownedBy: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum FolderStanding {
+pub enum FolderStanding {
     /// A directory owned by the expected account with mode `0700`.
     Private,
     /// A path that is not a directory.
@@ -51,7 +51,7 @@ pub(crate) enum FolderStanding {
 /// ```ts
 /// const owner = statSync(folder).uid; // 0 where the platform has no Unix accounts
 /// ```
-pub(crate) fn account_owning_folder(folder: &Path) -> std::io::Result<u32> {
+pub fn account_owning_folder(folder: &Path) -> std::io::Result<u32> {
     let metadata: std::fs::Metadata = std::fs::metadata(folder)?;
     #[cfg(unix)]
     {
@@ -79,7 +79,7 @@ pub(crate) fn account_owning_folder(folder: &Path) -> std::io::Result<u32> {
 /// ```ts
 /// const standing = folderStanding(folder, owner);
 /// ```
-pub(crate) fn folder_standing(
+pub fn folder_standing(
     folder: &Path,
     owner: u32,
 ) -> std::io::Result<FolderStanding> {
@@ -116,7 +116,7 @@ pub(crate) fn folder_standing(
 /// type RecordStanding = 'owned-by-the-folder-account' | { ownedBy: number };
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum RecordStanding {
+pub enum RecordStanding {
     /// The record's owner is the expected account.
     OwnedByTheFolder,
     /// The record is owned by another account.
@@ -134,7 +134,7 @@ pub(crate) enum RecordStanding {
 /// ```ts
 /// const standing = recordStanding(metadata, folderOwner);
 /// ```
-pub(crate) fn record_standing(
+pub fn record_standing(
     metadata: &std::fs::Metadata,
     owner: u32,
 ) -> RecordStanding {

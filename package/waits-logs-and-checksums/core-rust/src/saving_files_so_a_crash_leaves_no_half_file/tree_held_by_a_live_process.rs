@@ -61,7 +61,7 @@ use std::path::Path;
 /// class HeldTree { #file; } // close() releases the claim
 /// ```
 #[derive(Debug)]
-pub(crate) struct HeldTree {
+pub struct HeldTree {
     /// The descriptor the kernel's lock is held through.
     ///  Nothing reads it:
     ///  holding it is the whole of the claim.
@@ -81,9 +81,9 @@ pub(crate) struct HeldTree {
 /// ```ts
 /// type WhetherHeld = 'a-process-holds-it' | 'no-process-holds-it' | 'cannot-be-asked';
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum WhetherHeld {
+pub enum WhetherHeld {
     /// A live process holds the tree,
     ///  so no age may remove it.
     ByALiveProcess,
@@ -109,7 +109,7 @@ pub(crate) enum WhetherHeld {
 /// class AClaimedTree { #tree; #claim; path(); intoParts() }
 /// ```
 #[derive(Debug)]
-pub(crate) struct AClaimedTree {
+pub struct AClaimedTree {
     /// Where the tree is.
     tree: std::path::PathBuf,
     /// The claim that keeps every sweep off it while this value lives.
@@ -118,7 +118,7 @@ pub(crate) struct AClaimedTree {
 
 impl AClaimedTree {
     /// Where the tree is.
-    pub(crate) fn path(&self) -> &Path {
+    pub fn path(&self) -> &Path {
         return self.tree.as_path();
     }
 
@@ -143,7 +143,7 @@ impl AClaimedTree {
 /// type ClaimOnAMadeTree = { claimed: AClaimedTree } | { theVolumeCannotSay: Path }
 /// ```
 #[derive(Debug)]
-pub(crate) enum ClaimOnAMadeTree {
+pub enum ClaimOnAMadeTree {
     /// The tree is this holder's until the claim goes,
     ///  and a sweep that arrives meanwhile is refused.
     Claimed(AClaimedTree),
@@ -166,7 +166,7 @@ pub(crate) enum ClaimOnAMadeTree {
 /// class TreeIsGoing {} // no path, by construction
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) struct TreeIsGoing;
+pub struct TreeIsGoing;
 
 /// What:
 ///  Takes this maker's claim on a tree it has just made,
@@ -182,7 +182,7 @@ pub(crate) struct TreeIsGoing;
 /// ```ts
 /// claimAMadeTree(tree) // claimed | the volume cannot say | throws TreeIsGoing
 /// ```
-pub(crate) fn claim_a_made_tree(tree: std::path::PathBuf) -> Result<ClaimOnAMadeTree, TreeIsGoing> {
+pub fn claim_a_made_tree(tree: std::path::PathBuf) -> Result<ClaimOnAMadeTree, TreeIsGoing> {
     return match hold(tree.as_path()) {
         ClaimTaken::Yes(claim) => Ok(ClaimOnAMadeTree::Claimed(AClaimedTree {
             tree,
@@ -208,10 +208,10 @@ pub(crate) fn claim_a_made_tree(tree: std::path::PathBuf) -> Result<ClaimOnAMade
 /// type SweptRemoval = { removed: Removal } | { heldByALiveProcess: true }
 /// ```
 #[derive(Debug)]
-pub(crate) enum SweptRemoval {
+pub enum SweptRemoval {
     /// The claim was taken and the removal ran;
     ///  the removal says whether the tree is gone.
-    Removed(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal),
+    Removed(crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal),
     /// A live holder has the tree,
     ///  so nothing was removed and the next sweep asks again.
     HeldByALiveProcess,
@@ -227,7 +227,7 @@ pub(crate) enum SweptRemoval {
 /// ```ts
 /// interface SweepRemovalBody { remove(path: Path, claim: Option<HeldTree>): Removal }
 /// ```
-pub(crate) trait SweepRemovalBody {
+pub trait SweepRemovalBody {
     /// What:
     ///  Remove the tree under the claim and answer how the removal ended.
     /// Why:
@@ -241,7 +241,7 @@ pub(crate) trait SweepRemovalBody {
         self,
         path: &Path,
         claim: Option<HeldTree>,
-    ) -> crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal;
+    ) -> crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal;
 }
 
 /// Any closure that removes one tree is a removal body.
@@ -250,13 +250,13 @@ where
     Body: FnOnce(
             &Path,
             Option<HeldTree>,
-        ) -> crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal,
+        ) -> crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal,
 {
     fn remove(
         self,
         path: &Path,
         claim: Option<HeldTree>,
-    ) -> crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal {
+    ) -> crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal {
         return self(path, claim);
     }
 }
@@ -287,7 +287,7 @@ where
 /// ```ts
 /// removeAsASweep(tree, (path, claim) => removeWithin(path, ceiling, claim)) // removed | heldByALiveProcess
 /// ```
-pub(crate) fn remove_as_a_sweep<F>(
+pub fn remove_as_a_sweep<F>(
     tree: &Path,
     remove: F,
 ) -> SweptRemoval
@@ -299,7 +299,7 @@ where
         ClaimTaken::BeingTaken => return SweptRemoval::HeldByALiveProcess,
         // A tree that is not there is one this sweep has nothing to remove.
         ClaimTaken::Gone => {
-            return SweptRemoval::Removed(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished);
+            return SweptRemoval::Removed(crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished);
         }
         ClaimTaken::CannotBeAsked => {
             debug_claim(
@@ -315,7 +315,7 @@ where
     //       (`scratch_entry_removal.rs`, `remove_within`).
     //       So the caller of this function never holds it after the removal started: either the removal ended and the
     //       claim is spent, or it is still running and the claim is its own.
-    let outcome: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal =
+    let outcome: crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal =
         remove.remove(tree, claim);
     return SweptRemoval::Removed(outcome);
 }
@@ -449,8 +449,8 @@ fn take_to_remove(tree: &Path) -> ClaimTaken {
 /// ```ts
 /// whetherHeld(tree) // 'a-process-holds-it' | 'no-process-holds-it' | 'cannot-be-asked'
 /// ```
-#[cfg(test)]
-pub(crate) fn whether_held(tree: &Path) -> WhetherHeld {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn whether_held(tree: &Path) -> WhetherHeld {
     return match lock_without_waiting(tree, Share::Alone) {
         // The claim was free, so no live process holds the tree; giving it back is the whole of the release.
         Ok(_free) => WhetherHeld::ByNobody,
@@ -630,7 +630,7 @@ fn debug_claim(
     tree: &Path,
     words: &str,
 ) {
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+    crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
         "treeClaim",
         format!("{}: {words}", tree.display()).as_str(),
     );

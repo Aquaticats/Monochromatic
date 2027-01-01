@@ -12,4 +12,4 @@
 //! // asking_chromapm_for_cache_folders/index.ts: one `export * from './file'` per module below.
 //! ```
 /// The question `chromapm cache-folders` and the reading of its answer.
-pub(crate) mod cache_folder_question;
+pub mod cache_folder_question;

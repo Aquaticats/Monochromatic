@@ -19,7 +19,7 @@
 //! ```
 
 /// Where the landing a run serves writes the step it is inside.
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
+use crate::recording_the_write_the_program_is_stuck_in::current_step_record::CurrentStepRecord;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes.
 use std::ffi::{
     OsStr,
@@ -380,7 +380,7 @@ fn names_update_ref(word: &OsString) -> bool {
 /// ```ts
 /// const COMMAND_WORDS_SHOWN = 12;
 /// ```
-pub(crate) const COMMAND_WORDS_SHOWN: usize = 12;
+pub const COMMAND_WORDS_SHOWN: usize = 12;
 
 /// What:
 ///  The arguments of a request as display text,
@@ -435,11 +435,11 @@ pub fn command_text(arguments: &[OsString]) -> String {
 /// which no test-support package can name,
 ///  and reads the real Git,
 /// the overlay and the fixture root from the test-support package.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 impl GitContext {
     /// Builds the context of one fixture from the test-support package's real Git,
     /// overlay and fixture root.
-    pub(crate) fn for_a_control_fixture() -> Self {
+    pub fn for_a_control_fixture() -> Self {
         return Self {
             real_git: PathBuf::from(
                 monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT,

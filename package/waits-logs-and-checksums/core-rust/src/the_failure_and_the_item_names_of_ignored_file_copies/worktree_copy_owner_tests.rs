@@ -87,7 +87,7 @@ fn the_running_process_is_alive_and_a_killed_one_is_dead() {
     let anchor: &Path = Path::new("/");
     assert!(here.is_alive(anchor).expect("answer"));
     assert!(
-        !crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner()
+        !crate::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner()
             .is_alive(anchor)
             .expect("answer")
     );
@@ -121,7 +121,7 @@ fn only_a_proven_dead_or_nameless_owner_is_dead() {
     assert!(
         token_owner_is_dead(
             Some(
-                crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner()
+                crate::the_failure_and_the_item_names_of_ignored_file_copies::the_copy_owner_of_a_process_that_was_killed::dead_copy_owner()
                     .token()
                     .as_str()
             ),
@@ -170,7 +170,7 @@ fn an_owner_of_another_namespace_with_an_old_item_is_refused_and_named() {
         .expect("open")
         .set_modified(
             std::time::SystemTime::now()
-                - crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
+                - crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::FOREIGN_OWNER_PATIENCE
                 - std::time::Duration::from_secs(300),
         )
         .expect("age");
@@ -213,14 +213,14 @@ fn an_owner_of_another_namespace_is_judged_from_one_reading_of_its_item() {
         birth_identity: String::from("linux:1"),
         pid_namespace: Some(String::from("pid:[1]")),
     };
-    crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::STANDING_LOOKUPS.with(|count| {
+    crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::STANDING_LOOKUPS.with(|count| {
         count.set(0);
     });
     let dead: bool = token_owner_is_dead(Some(foreign.token().as_str()), item.as_path())
         .expect("a young foreign item");
     assert!(!dead, "a young item of another namespace is alive");
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::STANDING_LOOKUPS.with(std::cell::Cell::get),
+        crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::STANDING_LOOKUPS.with(std::cell::Cell::get),
         1,
         "the age was read once for the decision"
     );

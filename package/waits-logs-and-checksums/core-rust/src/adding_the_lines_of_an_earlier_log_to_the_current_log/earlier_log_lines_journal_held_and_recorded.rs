@@ -36,7 +36,7 @@ pub(crate) struct Round {
     /// The first byte of the moved log that the round adds.
     pub(crate) from: u64,
     /// One past the last byte of the moved log that the round adds.
-    pub(crate) to: u64,
+    pub to: u64,
 }
 
 /// The journal's text for a round:
@@ -112,7 +112,7 @@ pub(crate) fn hold_journal(path: &Path) -> std::io::Result<Option<HeldJournal>> 
             .write(true)
             .create(true)
             .truncate(false)
-            .mode(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE)
+            .mode(crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::PRIVATE_FILE_MODE)
             .custom_flags(libc::O_NOFOLLOW)
             .open(path)?;
         // SAFETY: the descriptor is open for the call.
@@ -177,7 +177,7 @@ impl HeldJournal {
         self.file.seek(SeekFrom::End(0))?;
         self.file.write_all(line.as_slice())?;
         // A control whose subject is not what a crash leaves skips the flush, which on a bad disk costs a second and more.
-        if crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncing_is_faithful() {
+        if crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncing_is_faithful() {
             self.file.sync_all()?;
         }
         return Ok(());
@@ -193,7 +193,7 @@ impl HeldJournal {
     pub(crate) fn clear(&mut self) -> std::io::Result<()> {
         self.file.set_len(0)?;
         self.file.seek(SeekFrom::Start(0))?;
-        if crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncing_is_faithful() {
+        if crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncing_is_faithful() {
             self.file.sync_all()?;
         }
         return Ok(());

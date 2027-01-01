@@ -21,12 +21,12 @@
 
 /// How the wrapper names its own data folder inside a Git directory,
 ///  and whether an identifier is one of its transaction names.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
+use crate::saving_files_so_a_crash_leaves_no_half_file::random_names::is_canonical_uuid;
+use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::DATA_FOLDER;
 /// The absent hooks directory the wrapper's own overrides use.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY;
+use crate::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::hooks_off::NO_HOOKS_DIRECTORY;
 /// The two names the wrapper's shadow hooks-off path spells.
-use crate::waits_logs_names_and_checksums_used_everywhere::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::{
+use crate::naming_a_hidden_git_folder_and_the_requests_that_run_git_inside_it::shadow_git::{
     SHADOW_NO_HOOKS_NAME,
     SHADOW_ROOT_NAME,
 };
@@ -54,7 +54,7 @@ const COMMAND_SCOPE: &str = "command";
 /// ```ts
 /// bytes.endsWith('\n') ? bytes.slice(0, -1) : bytes
 /// ```
-pub(crate) fn without_the_terminator(answer: &[u8]) -> &[u8] {
+pub fn without_the_terminator(answer: &[u8]) -> &[u8] {
     return match answer.strip_suffix(b"\n".as_slice()) {
         Some(body) => body,
         None => answer,
@@ -74,7 +74,7 @@ pub(crate) fn without_the_terminator(answer: &[u8]) -> &[u8] {
 /// ```ts
 /// bytes.subarray(0, bytes.length - (/[\r\n]*$/.exec(bytes.toString('latin1'))?.[0].length ?? 0))
 /// ```
-pub(crate) fn without_trailing_newlines(bytes: &[u8]) -> &[u8] {
+pub fn without_trailing_newlines(bytes: &[u8]) -> &[u8] {
     let mut end: usize = bytes.len();
     while end > 0 && (bytes[end - 1] == b'\n' || bytes[end - 1] == b'\r') {
         end -= 1;
@@ -94,7 +94,7 @@ pub(crate) fn without_trailing_newlines(bytes: &[u8]) -> &[u8] {
 /// Buffer.from(bytes); // Node pathnames are byte strings
 /// ```
 #[cfg(unix)]
-pub(crate) fn path_answer(bytes: &[u8]) -> PathBuf {
+pub fn path_answer(bytes: &[u8]) -> PathBuf {
     use std::os::unix::ffi::OsStrExt;
     return PathBuf::from(std::ffi::OsStr::from_bytes(bytes));
 }
@@ -111,7 +111,7 @@ pub(crate) fn path_answer(bytes: &[u8]) -> PathBuf {
 /// new TextDecoder().decode(bytes);
 /// ```
 #[cfg(not(unix))]
-pub(crate) fn path_answer(bytes: &[u8]) -> PathBuf {
+pub fn path_answer(bytes: &[u8]) -> PathBuf {
     return PathBuf::from(String::from_utf8_lossy(bytes).into_owned());
 }
 
@@ -215,7 +215,7 @@ pub fn is_wrapper_hooks_path(
 /// const records = (await git(['config', '--type=path', '--null', '--show-scope', '--get-all', 'core.hooksPath'])).split('\0').slice(0, -1);
 /// for (let at = 0; at + 1 < records.length; at += 2) if (!isWrapperHooksPath(records[at], records[at + 1])) chosen = records[at + 1];
 /// ```
-pub(crate) fn configured_hooks_directory(listing: &[u8]) -> Option<PathBuf> {
+pub fn configured_hooks_directory(listing: &[u8]) -> Option<PathBuf> {
     // Git terminates every record with a NUL, so the empty piece after the last one is no record of its own.
     let body: &[u8] = match listing.strip_suffix(0u8.to_be_bytes().as_slice()) {
         Some(rest) => rest,

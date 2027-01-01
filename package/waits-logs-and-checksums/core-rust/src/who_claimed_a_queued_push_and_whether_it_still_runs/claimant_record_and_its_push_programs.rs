@@ -33,7 +33,7 @@
 /// ```ts
 /// import { mkdir } from 'node:fs/promises'; // mkdir(path, { recursive: true, mode: 0o700 })
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory_all;
 /// Import the writer that replaces a private file in one step.
 /// What:
 ///     `replace_private_file_unsynced` writes beside the file and renames over it,
@@ -46,7 +46,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { writeFile, rename } from 'node:fs/promises';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
+use crate::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 /// Import the maker of random identifiers.
 /// What:
 ///     `random_uuid` answers a random identifier as text.
@@ -57,7 +57,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { randomUUID } from 'node:crypto';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
+use crate::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// Import the reader of a small plain file.
 /// What:
 ///     `read_plain_text` reads a file as text and refuses a named pipe or a device at its name.
@@ -68,7 +68,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { readFile } from 'node:fs/promises';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
+use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 /// Import the name of a process that survives the reuse of its number.
 /// What:
 ///     `CopyOwner` is a process number,
@@ -81,7 +81,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// ```ts
 /// type ProcessName = { pid: number; startedAt: string; namespace?: string };
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{
+use crate::the_failure_and_the_item_names_of_ignored_file_copies::worktree_copy_owner::{
     CopyOwner,
     copy_owner_of_process,
     current_copy_owner,
@@ -97,7 +97,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_failure_and_the_i
 /// ```ts
 /// import { readlink } from 'node:fs/promises'; // readlink('/proc/self/ns/pid')
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace;
+use crate::who_owns_a_transaction_folder::process_numbers_in_other_containers::current_pid_namespace;
 /// Import the printer of warnings.
 /// What:
 ///     `warn` writes a tagged warning to standard error.
@@ -109,7 +109,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::who_owns_a_transactio
 /// ```ts
 /// console.warn(message);
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::warn;
 /// Import the reader of when a process started.
 /// What:
 ///     `process_birth_identity` answers the start time of a process,
@@ -169,14 +169,14 @@ use std::sync::{
 };
 
 /// How many characters of a claim's generation name the process that took it.
-pub(crate) const TAG_LENGTH: usize = 16;
+pub const TAG_LENGTH: usize = 16;
 
 /// How many characters the random part of a claim's generation has:
 /// a random identifier without its dashes.
 const RANDOM_LENGTH: usize = 32;
 
 /// The folder of a work directory that holds the records.
-pub(crate) const CLAIMANTS: &str = "claimants";
+pub const CLAIMANTS: &str = "claimants";
 
 /// The file of a record that names the process.
 const PROCESS_FILE: &str = "process";
@@ -209,7 +209,7 @@ static ANNOUNCED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 /// ```ts
 /// const processTag = (): string | undefined => (tag ??= randomUUID().replaceAll('-', '').slice(0, 16));
 /// ```
-pub(crate) fn process_tag() -> Option<&'static str> {
+pub fn process_tag() -> Option<&'static str> {
     // What: `OnceLock<Option<String>>` is set on the first call and read by every later one.
     // Why:  One process must keep one tag.
     static TAG: OnceLock<Option<String>> = OnceLock::new();
@@ -291,7 +291,7 @@ fn folder_of(
 /// ```ts
 /// function announceClaimant(workDir: string): void
 /// ```
-pub(crate) fn announce_claimant(work_dir: &Path) {
+pub fn announce_claimant(work_dir: &Path) {
     // What: `let Some(tag) = ... else { return }` takes the present value or leaves the function.
     // Why:  A process without a tag has nothing to record.
     let Some(tag) = process_tag() else {
@@ -362,7 +362,7 @@ fn write_the_process_record(
 /// class PushProgram { files: string[]; [Symbol.dispose]() { for (const f of this.files) rmSync(f); } }
 /// ```
 #[derive(Debug)]
-pub(crate) struct PushProgram {
+pub struct PushProgram {
     /// The record files,
     /// one per work directory.
     files: Vec<PathBuf>,
@@ -378,7 +378,7 @@ pub(crate) struct PushProgram {
 /// ```ts
 /// function pushProgramStarting(): PushProgram
 /// ```
-pub(crate) fn push_program_starting() -> PushProgram {
+pub fn push_program_starting() -> PushProgram {
     static NEXT: AtomicUsize = AtomicUsize::new(0);
     let mut files: Vec<PathBuf> = Vec::new();
     // What: A command's own push announced nothing, so this loop does nothing there.
@@ -420,7 +420,7 @@ impl PushProgram {
     /// ```ts
     /// started(pid: number): void
     /// ```
-    pub(crate) fn started(
+    pub fn started(
         &self,
         pid: u32,
     ) {
@@ -452,7 +452,7 @@ impl Drop for PushProgram {
 /// type Claimant = 'runs' | 'gone' | 'push-runs' | 'unjudged';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum Claimant {
+pub enum Claimant {
     /// The process that took the claim still runs.
     Runs,
     /// It ended,
@@ -504,7 +504,7 @@ fn still_runs(record: &str) -> Option<bool> {
 /// ```ts
 /// function claimantOf(workDir: string, generation: string): Claimant
 /// ```
-pub(crate) fn claimant_of(
+pub fn claimant_of(
     work_dir: &Path,
     generation: &str,
 ) -> Claimant {
@@ -597,7 +597,7 @@ fn a_claim_names(
 /// ```ts
 /// function forgetEndedClaimants(workDir: string, generations: string[]): void
 /// ```
-pub(crate) fn forget_ended_claimants(
+pub fn forget_ended_claimants(
     work_dir: &Path,
     generations: &[String],
 ) {

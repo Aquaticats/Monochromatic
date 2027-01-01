@@ -452,5 +452,4 @@ pub fn pinned_first_batch() -> Option<u64> {
 /// on the thread that reaches the point;
 /// never part of the release executable.
 #[cfg(test)]
-#[path = "../../waits_logs_names_and_checksums_used_everywhere/stopping_the_program_at_a_named_step_for_tests/service_fault_hooks_test_support.rs"]
-pub(crate) mod hooks;
+pub(crate) use monochromatic_waits_logs_and_checksums::stopping_the_program_at_a_named_step_for_tests::service_fault_hooks_test_support as hooks;

@@ -50,7 +50,7 @@ const CONTROL_PATIENCE: Duration = Duration::from_secs(5);
 /// ```ts
 /// const release = holdTheNextRemoval(); // the next removal waits until release.send(undefined)
 /// ```
-pub(crate) fn hold_the_next_removal_for_a_control() -> Sender<()> {
+pub fn hold_the_next_removal_for_a_control() -> Sender<()> {
     let (release, waited): (Sender<()>, Receiver<()>) = channel();
     *WAITING
         .lock()

@@ -171,7 +171,7 @@ pub const SERVICE_UNIT: RenamedName = RenamedName {
 /// Why:
 ///  The scratch location library reads no program name of its own,
 ///  so every caller that keeps scratch passes this value
-///  (`waits_logs_names_and_checksums_used_everywhere/saving_files_so_a_crash_leaves_no_half_file/private_scratch_places.rs`,
+///  (`saving_files_so_a_crash_leaves_no_half_file/private_scratch_places.rs`,
 ///  `ScratchPlaceNames`):
 ///  the state folder and the word this program's sentences begin with are its own name,
 ///  the two repository folders are the pair below,
@@ -181,8 +181,8 @@ pub const SERVICE_UNIT: RenamedName = RenamedName {
 /// ```ts
 /// const SCRATCH_PLACES = { stateFolder: PROGRAM.current, messagePrefix: MESSAGE_PREFIX.current, repositoryFolder: REPOSITORY_SCRATCH.current, earlierRepositoryFolder: REPOSITORY_SCRATCH.earlier, commitTreePrefix: SERVICE_SCRATCH_PREFIX };
 /// ```
-pub const SCRATCH_PLACES: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::ScratchPlaceNames<'static> =
-    crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::ScratchPlaceNames {
+pub const SCRATCH_PLACES: crate::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::ScratchPlaceNames<'static> =
+    crate::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::ScratchPlaceNames {
         state_folder: PROGRAM.current,
         message_prefix: MESSAGE_PREFIX.current,
         repository_folder: REPOSITORY_SCRATCH.current,

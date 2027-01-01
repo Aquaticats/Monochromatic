@@ -496,7 +496,7 @@ fn an_add_takes_its_own_snapshot_and_waits_for_none_made_ahead() {
         "nothing bounds a wait the add does not make"
     );
     let ceilings: &str = include_str!(
-        "../waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs"
+        "../../../../waits-logs-and-checksums/core-rust/src/how_long_the_program_waits_for_git_steps/longest_waits.rs"
     );
     assert!(
         !ceilings.contains("SNAPSHOT_AHEAD_CEILING"),

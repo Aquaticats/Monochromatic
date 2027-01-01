@@ -25,7 +25,7 @@
 
 /// Replaces the userinfo of every URL in a message,
 /// as the relays of Git's and `git-lfs` words do.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
+use crate::lines_about_worktrees_and_large_files::hiding_passwords_in_urls::mask_url_secrets_text;
 
 /// What:
 ///  Whether debug diagnostics are on:
@@ -161,7 +161,7 @@ pub(crate) fn the_reader_stopped_sentence(within: std::time::Duration) -> String
     );
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 thread_local! {
     /// The lines this thread wrote,
     /// for a control whose subject is the words a command says.
@@ -180,7 +180,7 @@ thread_local! {
 /// ```ts
 /// linesWritten.push(line);
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub(crate) fn remember_the_line(line: &str) {
     LINES_WRITTEN.with(|lines| {
         lines.borrow_mut().push(line.to_owned());
@@ -197,8 +197,8 @@ pub(crate) fn remember_the_line(line: &str) {
 /// ```ts
 /// const lines = linesWritten.splice(0);
 /// ```
-#[cfg(test)]
-pub(crate) fn take_lines_written() -> Vec<String> {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn take_lines_written() -> Vec<String> {
     return LINES_WRITTEN.with(|lines| {
         return std::mem::take(&mut *lines.borrow_mut());
     });

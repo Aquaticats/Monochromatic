@@ -33,10 +33,10 @@
 //! if (sameFile(process.env.JOURNAL_STREAM, stderr)) socket.send(`PRIORITY=6\nMESSAGE=${line}\n`); else console.error(line);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::datagram;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_where_an_entry_goes::{
+use crate::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
+use crate::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::datagram;
+use crate::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use crate::sending_log_entries_to_the_system_journal::journald_native_where_an_entry_goes::{
     stderr_identity,
     stream_matches,
 };
@@ -225,7 +225,7 @@ impl Sink {
     pub fn from_environment() -> Self {
         let variable: Option<String> = std::env::var(STREAM_VARIABLE).ok();
         // A test-only setting that is not set (or not text) leaves the journal's own socket; no release build reads it.
-        let socket: Target = match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(TEST_SOCKET_VARIABLE)
+        let socket: Target = match crate::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(TEST_SOCKET_VARIABLE)
         {
             Some(text) => Target::parse(text.as_str()),
             None => Target::journal(),
@@ -256,7 +256,7 @@ impl Sink {
     /// ```ts
     /// sink.alsoPlain // true when the journal and the plain line both keep each entry
     /// ```
-    pub(crate) fn also_plain(&self) -> bool {
+    pub fn also_plain(&self) -> bool {
         return self.also_plain;
     }
 

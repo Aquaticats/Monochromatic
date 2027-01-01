@@ -35,7 +35,7 @@ thread_local! {
 /// ```ts
 /// named.push(path);
 /// ```
-pub(crate) fn note(path: &Path) {
+pub fn note(path: &Path) {
     NAMED.with(|named| {
         named.borrow_mut().push(path.to_path_buf());
     });

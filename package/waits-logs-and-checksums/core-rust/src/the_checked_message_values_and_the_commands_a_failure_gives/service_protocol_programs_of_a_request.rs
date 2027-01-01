@@ -308,7 +308,7 @@ impl PushPrograms {
 /// ```ts
 /// const programsOf = (entry) => ({ transport: entry.transport === true, notText: (entry.not_text ?? []).map(checkName), variables: entry.variables.map(([name, value]) => { if (!CARRIED.includes(name)) throw ...; return [name, value]; }) });
 /// ```
-pub(crate) fn programs_of(entry: &Value) -> Result<PushPrograms, String> {
+pub fn programs_of(entry: &Value) -> Result<PushPrograms, String> {
     let mut variables: Vec<(String, String)> = Vec::new();
     for item in entry
         .get("variables")

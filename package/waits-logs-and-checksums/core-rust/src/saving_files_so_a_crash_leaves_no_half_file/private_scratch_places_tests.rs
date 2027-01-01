@@ -3,26 +3,26 @@
 
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::{
     ScratchPlaceNames,
     prepare_repository_scratch as prepare_the_repository_scratch,
     sweep_repository_scratch,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::sweep_stale;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::sweep_stale;
 /// The mode a private directory ends with,
 /// and the call that sets a looser one,
 /// which the controls below use to make a folder they loosen.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
 /// How often a waiting command renews its folder,
 ///  which the renewal's own file states.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
+use crate::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::SCRATCH_REFRESH_EVERY;
 /// The renewal of a folder's modification time,
 ///  which the places' own file no longer holds.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
+use crate::saving_files_so_a_crash_leaves_no_half_file::scratch_location_renewal::renew;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::time_spent_outside_the_phases::outside_the_phases;
 /// What:
 ///  The program's own wait for a child,
@@ -553,8 +553,8 @@ fn a_sweep_keeps_a_tree_that_may_still_be_read_and_takes_one_that_is_abandoned()
     // The client that made this tree was killed a moment ago, and nothing a marker says can take the tree from its landing.
     let gone: String = format!(
         "{}{}0 0 1.1:0\n",
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER,
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION
+        crate::the_proof_that_says_which_process_holds_a_lock::service_index_marker::LOCK_MARKER,
+        crate::the_proof_that_says_which_process_holds_a_lock::service_index_marker::MARKER_VERSION
     );
     std::fs::write(read_by_a_landing.join("owner"), gone.as_bytes())
         .expect("a marker naming a process that is gone");
@@ -563,7 +563,7 @@ fn a_sweep_keeps_a_tree_that_may_still_be_read_and_takes_one_that_is_abandoned()
     std::fs::create_dir_all(&abandoned).expect("a tree no command writes any more");
     age(
         abandoned.as_path(),
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREE_ABANDONED_AFTER
+        crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREE_ABANDONED_AFTER
             + Duration::from_secs(60),
     );
     let removed: usize = sweep_until(
@@ -901,8 +901,8 @@ fn a_write_to_a_scratch_file_after_it_was_emptied_lands_at_the_start_and_leaves_
 #[test]
 fn the_staleness_bound_outlasts_the_longest_wait() {
     for class in [
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass::Plumbing,
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass::Object,
+        crate::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass::Plumbing,
+        crate::how_long_the_program_waits_for_git_steps::kinds_of_git_step::ChildClass::Object,
     ] {
         assert!(SCRATCH_STALE_AFTER > class.default_limit(), "{class:?}");
     }
@@ -1444,7 +1444,7 @@ fn a_tree_a_maker_claimed_is_not_swept_for_its_age() {
     let (tree, claim): (
         PathBuf,
         Option<
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
+            crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
         >,
     ) = super::prepare_commit_scratch_holding(
         common.as_path(),
@@ -1457,7 +1457,7 @@ fn a_tree_a_maker_claimed_is_not_swept_for_its_age() {
     assert!(claim.is_some(), "the maker claims the tree it made");
     age(
         tree.as_path(),
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREE_ABANDONED_AFTER
+        crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_TREE_ABANDONED_AFTER
             + Duration::from_secs(60),
     );
     let removed: usize = sweep_stale(
@@ -1518,7 +1518,7 @@ fn a_maker_whose_tree_a_sweep_took_first_makes_another() {
     let (made, claim): (
         PathBuf,
         Option<
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
+            crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree,
         >,
     ) = super::prepare_commit_scratch_holding(
         common.as_path(),

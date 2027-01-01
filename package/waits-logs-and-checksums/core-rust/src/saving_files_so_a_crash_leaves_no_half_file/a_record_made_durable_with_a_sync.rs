@@ -18,7 +18,7 @@
 //! ```
 
 /// Diagnostics for a decision no failure reports.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// An open file handle,
 /// which a flush needs and which opens a folder for its sync.
 use std::fs::File;
@@ -28,15 +28,15 @@ use std::path::Path;
 /// Whether this process's syncs must reach the disk;
 /// always,
 /// in the release executable.
-#[cfg(test)]
-pub(crate) fn syncing_is_faithful() -> bool {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn syncing_is_faithful() -> bool {
     return syncs_test_support::syncing_is_faithful();
 }
 
 /// Always,
 /// in the release executable.
-#[cfg(not(test))]
-pub(crate) fn syncing_is_faithful() -> bool {
+#[cfg(not(any(test, feature = "test-only-switches")))]
+pub fn syncing_is_faithful() -> bool {
     return true;
 }
 
@@ -56,14 +56,14 @@ pub(crate) fn syncing_is_faithful() -> bool {
 /// ```ts
 /// const flushFileWhenFaithful = async (handle: FileHandle, path: string) => { recordFileSync(path); if (isFaithful()) await handle.sync(); };
 /// ```
-pub(crate) fn flush_file_when_faithful(
+pub fn flush_file_when_faithful(
     file: &File,
     path: &Path,
 ) -> std::io::Result<()> {
     // The path is read only by the test-only record; a release build leaves it unused.
-    #[cfg(not(test))]
+    #[cfg(not(any(test, feature = "test-only-switches")))]
     let _path_for_tests: &Path = path;
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     record_file_sync(path);
     if !syncing_is_faithful() {
         return Ok(());
@@ -167,7 +167,7 @@ pub(crate) fn settle_directory_sync(
 /// async function syncDirectory(path: string): Promise<void>;
 /// ```
 pub fn sync_directory(path: &Path) -> std::io::Result<()> {
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     record_directory_sync(path);
     if !syncing_is_faithful() {
         return Ok(());
@@ -187,10 +187,10 @@ pub fn sync_directory(path: &Path) -> std::io::Result<()> {
     return Ok(());
 }
 
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 #[path = "private_storage_syncs_test_support.rs"]
-pub(crate) mod syncs_test_support;
-#[cfg(test)]
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::record_directory_sync;
-#[cfg(test)]
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::record_file_sync;
+pub mod syncs_test_support;
+#[cfg(any(test, feature = "test-only-switches"))]
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::record_directory_sync;
+#[cfg(any(test, feature = "test-only-switches"))]
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncs_test_support::record_file_sync;

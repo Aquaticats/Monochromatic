@@ -35,7 +35,7 @@
 /// ```ts
 /// import { openFolder, openEntryForReading, readEntryBytes } from './entries-of-one-open-folder';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::{
     open_entry_for_reading,
     open_folder,
     read_entry_bytes,
@@ -51,7 +51,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 /// ```ts
 /// import { SMALL_FILE_LIMIT } from './plain-file';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
+use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
 /// Import the commit service's judgement of a holder.
 /// What:
 ///  `holder_state` answers gone,
@@ -65,7 +65,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_
 /// ```ts
 /// import { holderState, type HolderState } from './service-index-identity';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+use crate::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     HolderState,
     holder_state,
 };
@@ -105,7 +105,7 @@ use std::path::Path;
 
 /// The file below the common Git directory where a person writes the boots that are over,
 /// one boot ID per line.
-pub(crate) const ENDED_BOOTS_FILE: &str = "cli-git-lock-holder-boots-that-are-over";
+pub const ENDED_BOOTS_FILE: &str = "cli-git-lock-holder-boots-that-are-over";
 
 /// How many hexadecimal digits a boot ID has once its dashes are gone:
 /// the kernel prints 128 random bits.

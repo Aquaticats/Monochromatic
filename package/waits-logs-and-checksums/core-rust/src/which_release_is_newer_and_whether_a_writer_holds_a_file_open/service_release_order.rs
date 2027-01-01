@@ -74,7 +74,7 @@ struct Release {
 /// ```ts
 /// compare(one, other) // 'less' | 'equal' | 'greater' | undefined
 /// ```
-pub(crate) fn compare(
+pub fn compare(
     one: &str,
     other: &str,
 ) -> Option<std::cmp::Ordering> {
@@ -113,7 +113,7 @@ pub(crate) fn compare(
 /// ```ts
 /// not_orderable_notice('nonsense', '0.6.1-alpha.60') // '... cannot order the two ...'
 /// ```
-pub(crate) fn not_orderable_notice(
+pub fn not_orderable_notice(
     theirs: &str,
     ours: &str,
 ) -> String {

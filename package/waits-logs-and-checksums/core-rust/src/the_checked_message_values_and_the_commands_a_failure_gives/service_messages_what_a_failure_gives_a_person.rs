@@ -131,7 +131,7 @@ pub fn path_text(path: &Path) -> String {
 /// ```ts
 /// `The commit ${name} was built and is in this repository, and no branch names it: \`git show -- ${name}\` reads it, and \`git update-ref -- refs/heads/<the name you want> ${name}\` gives it a branch.`
 /// ```
-pub(crate) fn the_built_commit_stands(name: &str) -> String {
+pub fn the_built_commit_stands(name: &str) -> String {
     return format!(
         "The commit {name} was built and is in this repository, and no branch names it: `git show -- {name}` reads it, \
          and `git update-ref -- refs/heads/<the name you want> {name}` gives it a branch."

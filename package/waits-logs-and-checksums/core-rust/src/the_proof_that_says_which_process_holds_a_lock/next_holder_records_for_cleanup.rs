@@ -156,7 +156,7 @@ pub(super) fn listed_records(
 /// ```ts
 /// type Group = { names: [string, bigint][]; next?: bigint; ended: boolean };
 /// ```
-pub(crate) struct Group {
+pub struct Group {
     /// The regular files of the group.
     pub(crate) names: Vec<(OsString, u64)>,
     /// The kernel's position after the last entry of a full group.
@@ -176,7 +176,7 @@ pub(crate) struct Group {
 /// ```ts
 /// const group = nextGroup(folder, entries, limit);
 /// ```
-pub(crate) fn next_group(
+pub fn next_group(
     folder: &File,
     entries: &mut Dir,
     limit: usize,
@@ -219,12 +219,12 @@ pub(crate) fn next_group(
 /// ```ts
 /// const names = readGroup(open(path), limit, cleanup).map(entry => entry.name);
 /// ```
-#[cfg(all(test, target_os = "linux", target_pointer_width = "64"))]
-pub(crate) fn next_names(
+#[cfg(all(any(test, feature = "test-only-switches"), target_os = "linux", target_pointer_width = "64"))]
+pub fn next_names(
     path: &std::path::Path,
     limit: usize,
 ) -> Option<Vec<OsString>> {
-    use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
+    use crate::saving_files_so_a_crash_leaves_no_half_file::entries_of_one_open_folder::open_folder;
     let folder = open_folder(path).ok()?;
     let names = listed_records(&folder, limit, Reading::Cleanup)?;
     return Some(

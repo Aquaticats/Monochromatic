@@ -32,7 +32,7 @@
 //! ```
 
 /// Both creating and appending a note stay in one open directory.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::{
     entries_of_one_open_folder::open_folder,
     publishing_entries_in_one_open_folder::create_new_entry,
 };
@@ -47,7 +47,7 @@ const RECORD_CREATION_MODE: u32 = 0o666;
 
 /// The one identity spelling the commit service's marker uses,
 /// so one reader judges both.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
+use crate::the_proof_that_says_which_process_holds_a_lock::service_index_identity::{
     BOOT_SEPARATOR,
     current_pid_scope,
     own_identity,
@@ -70,16 +70,16 @@ use std::path::{
 };
 
 /// The folder below a repository's common Git directory that holds the records.
-pub(crate) const HOLDER_FOLDER: &str = "cli-git-lock-holders";
+pub const HOLDER_FOLDER: &str = "cli-git-lock-holders";
 
 /// The first line of every record.
 pub const RECORD_HEADER: &str = "monochromatic-git-policy-cli lock-holder-record v1";
 
 /// What a line naming the writing process is called.
-pub(crate) const SELF_KIND: &str = "self";
+pub const SELF_KIND: &str = "self";
 
 /// What a line naming a Git the writing process started is called.
-pub(crate) const CHILD_KIND: &str = "child";
+pub const CHILD_KIND: &str = "child";
 
 /// What:
 ///  The repository this command works in,
@@ -303,7 +303,7 @@ pub fn record_line(
 fn record_name_of_this_process() -> Option<OsString> {
     let identity: String = own_identity().ok()?;
     let digest: String =
-        crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes(
+        crate::the_proof_that_says_which_process_holds_a_lock::service_index_identity::digest_of_bytes(
             identity.as_bytes(),
         );
     return Some(OsString::from(format!("{}.{digest}", std::process::id())));

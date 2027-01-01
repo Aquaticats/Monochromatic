@@ -31,7 +31,7 @@ pub mod plain_file;
 /// The account that owns a folder,
 /// where a folder stands against its private mode,
 /// and whether an open record belongs to that account.
-pub(crate) mod folder_and_record_ownership;
+pub mod folder_and_record_ownership;
 
 /// Exact repository path bytes as the operating system takes them,
 /// and as text for messages.

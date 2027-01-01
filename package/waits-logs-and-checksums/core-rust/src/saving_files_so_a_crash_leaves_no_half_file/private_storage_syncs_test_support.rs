@@ -41,7 +41,7 @@ static SYNCING_IS_FAITHFUL: std::sync::atomic::AtomicBool =
 ///  or that one reached the disk,
 ///  fails by which test ran first unless the switch is set in a child of the control's own;
 ///  that is why this refuses anywhere else (issue 6498).
-pub(crate) fn skip_the_durability_syncs_here() {
+pub fn skip_the_durability_syncs_here() {
     monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::refuse_outside_the_child(
         "the switch that skips this process's durability syncs",
     );
@@ -49,7 +49,7 @@ pub(crate) fn skip_the_durability_syncs_here() {
 }
 
 /// Whether this process's syncs must reach the disk.
-pub(crate) fn syncing_is_faithful() -> bool {
+pub fn syncing_is_faithful() -> bool {
     return SYNCING_IS_FAITHFUL.load(std::sync::atomic::Ordering::SeqCst);
 }
 

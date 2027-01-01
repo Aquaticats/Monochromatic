@@ -25,10 +25,10 @@
 /// the identity cannot.
 use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::process_birth_identity;
 /// The marker whose chain this walk follows.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMarker;
+use crate::the_chain_of_starts_and_the_cached_git_version::start_marker::StartMarker;
 /// The parse of a marker's value,
 /// and the lookup of one in an environment.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::marker_of;
+use crate::the_chain_of_starts_and_the_cached_git_version::start_marker::marker_of;
 /// What:
 ///  `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes (siblings `&str`/`String` must be UTF-8).
 /// Why:
@@ -317,7 +317,7 @@ pub(super) fn environment_of(pid: u32) -> Option<Vec<(OsString, OsString)>> {
 /// Number(readFileSync(`/proc/${pid}/stat`, 'utf8').slice(readFileSync(...).lastIndexOf(')') + 2).split(' ')[1])
 /// ```
 #[cfg(unix)]
-pub(crate) fn parent_of(pid: u32) -> Option<u32> {
+pub fn parent_of(pid: u32) -> Option<u32> {
     let text: String = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
     let after_name: &str = &text[text.rfind(')')? + 1..];
     let mut fields = after_name.split_whitespace();

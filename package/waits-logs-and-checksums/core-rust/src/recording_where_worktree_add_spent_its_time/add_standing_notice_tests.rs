@@ -12,9 +12,9 @@
 //! and never prints after the add answered.
 
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ADD_STANDING_NOTICE_AFTER;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::step_sentence;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time as add_timing;
+use crate::how_long_the_program_waits_for_git_steps::longest_waits::ADD_STANDING_NOTICE_AFTER;
+use crate::recording_where_worktree_add_spent_its_time::add_standing_notice::step_sentence;
+use crate::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time as add_timing;
 
 use std::path::PathBuf;
 use std::sync::mpsc::{
@@ -90,15 +90,15 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
         || {
             let root: PathBuf =
                 monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-published");
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
+            crate::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
             the_add_ended();
             assert_eq!(
                 published(),
                 None,
                 "no step is published before one is entered"
             );
-            let outer = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("copyIgnored");
-            let inner = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("git ls-files");
+            let outer = crate::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("copyIgnored");
+            let inner = crate::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("git ls-files");
             assert_eq!(
                 published().map(|(step, _began, _plain)| {
                     return step;
@@ -106,7 +106,7 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
                 Some(Some(String::from("git ls-files"))),
                 "the innermost step is the one named"
             );
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(inner);
+            crate::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(inner);
             assert_eq!(
                 published().map(|(step, _began, _plain)| {
                     return step;
@@ -114,7 +114,7 @@ fn the_add_s_own_steps_are_what_the_notice_names() {
                 Some(Some(String::from("copyIgnored"))),
                 "leaving a step names the one that encloses it"
             );
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(outer);
+            crate::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(outer);
             assert_eq!(
                 published().map(|(step, _began, _plain)| {
                     return step;
@@ -150,8 +150,8 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
         || {
             let root: PathBuf =
                 monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-printed");
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
-            let standing = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("gitAdd");
+            crate::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
+            let standing = crate::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("gitAdd");
             let (announced, heard): (std::sync::mpsc::Sender<String>, Receiver<String>) = channel();
             let notice: StandingNotice = begin_after(
                 Box::new(move |line: String| {
@@ -174,7 +174,7 @@ fn a_notice_is_printed_once_the_wait_is_over_and_stops_with_its_value() {
                 said[0]
             );
             drop(notice);
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(standing);
+            crate::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(standing);
             add_timing::finish(0);
             monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
         },
@@ -224,7 +224,7 @@ fn the_line_counts_the_seconds_and_says_the_step_in_words() {
 #[test]
 fn the_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise() {
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::notice_after_from(Some("30"), ADD_STANDING_NOTICE_AFTER),
+        crate::how_long_the_program_waits_for_git_steps::longest_waits::notice_after_from(Some("30"), ADD_STANDING_NOTICE_AFTER),
         Duration::from_secs(30)
     );
     for meaningless in [
@@ -236,7 +236,7 @@ fn the_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise() {
         Some("1.5"),
     ] {
         assert_eq!(
-            crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::notice_after_from(
+            crate::how_long_the_program_waits_for_git_steps::longest_waits::notice_after_from(
                 meaningless,
                 ADD_STANDING_NOTICE_AFTER
             ),
@@ -245,7 +245,7 @@ fn the_notice_takes_a_positive_setting_and_the_shipped_wait_otherwise() {
         );
     }
     assert_eq!(
-        crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::ADD_STANDING_NOTICE_VARIABLE,
+        crate::how_long_the_program_waits_for_git_steps::longest_waits::ADD_STANDING_NOTICE_VARIABLE,
         "CLI_GIT_ADD_NOTICE_SECONDS"
     );
 }
@@ -269,8 +269,8 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
         || {
             let root: PathBuf =
                 monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("add-standing-quiet");
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
-            let standing = crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("gitAdd");
+            crate::recording_where_worktree_add_spent_its_time::add_timing_steps::begin(root.join("common"), false);
+            let standing = crate::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_step("gitAdd");
             let (quiet_lines, quiet_heard): (std::sync::mpsc::Sender<String>, Receiver<String>) =
                 channel();
             let quiet: StandingNotice = begin_quiet_after(
@@ -302,7 +302,7 @@ fn a_quiet_add_prints_no_line_and_a_loud_one_does() {
                 "the same add without `--quiet` prints the line: {said:?}"
             );
             drop(loud);
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(standing);
+            crate::recording_where_worktree_add_spent_its_time::add_timing_steps::end_step(standing);
             add_timing::finish(0);
             monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove(root.as_path());
         },

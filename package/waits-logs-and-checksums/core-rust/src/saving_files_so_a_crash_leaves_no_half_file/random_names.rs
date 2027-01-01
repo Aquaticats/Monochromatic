@@ -51,7 +51,7 @@ pub fn format_uuid_v4(bytes: [u8; 16]) -> String {
             text.push('-');
         }
         // Each byte is two digits, from the crate's one encoder of bytes as hexadecimal (`hexadecimal_of_bytes.rs`).
-        crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::write_hexadecimal(&mut text, *byte);
+        crate::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::write_hexadecimal(&mut text, *byte);
     }
     return text;
 }

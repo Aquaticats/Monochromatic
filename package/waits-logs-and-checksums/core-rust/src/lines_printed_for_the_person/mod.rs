@@ -67,7 +67,7 @@
 pub mod how_many_paths_a_message_names;
 
 /// How many programs one message names before it says how many more there are.
-pub(crate) mod how_many_programs_a_message_names;
+pub mod how_many_programs_a_message_names;
 
 /// Line-oriented debug and warning diagnostics on standard error:
 /// the door that chooses a level and asks for its line to be written.
@@ -78,7 +78,7 @@ pub mod debug_and_warning_lines_on_standard_error;
 /// the policy that says how one queue differs from the other,
 /// the thread that takes lines and writes them,
 /// and the state a control reads.
-pub(crate) mod the_queue_and_its_thread;
+pub mod the_queue_and_its_thread;
 
 /// The line a process whose process limit refused the queue's thread writes on the thread that says it,
 /// as much of it as the stream takes at once and never in a wait for a reader.
@@ -129,5 +129,5 @@ pub mod standard_error_off_the_calling_thread;
 pub mod standard_error_a_reader_can_read;
 
 /// The sinks a control reads a notice from.
-#[cfg(test)]
-pub(crate) mod fixture_notice_sinks;
+#[cfg(any(test, feature = "test-only-switches"))]
+pub mod fixture_notice_sinks;

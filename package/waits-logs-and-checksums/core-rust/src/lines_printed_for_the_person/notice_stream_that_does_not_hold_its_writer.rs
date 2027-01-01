@@ -17,7 +17,7 @@
 //! const notices = new NoticeStreamThatDoesNotHoldItsWriter(sink); notices.write(line); notices.finish();
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use std::io::Write;
 use std::sync::mpsc::{
     Receiver,
@@ -47,7 +47,7 @@ const WRITER_THREAD_NAME: &str = "notice-lines";
 /// 1 in 6),
 /// and writing one line to a pipe whose reader drains it took 0.006 ms at the median and 3.6 ms at the slowest of 200,
 ///  the measurement the program's ceiling for one warning line rests on
-///  (`waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs`,
+///  (`how_long_the_program_waits_for_git_steps/longest_waits.rs`,
 /// measured on this host,
 /// 2026-11-09),
 /// so four lines are 14.4 ms of the writer's work at its slowest measured pace.

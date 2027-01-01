@@ -70,6 +70,6 @@ pub const MARGIN: Duration = Duration::from_secs(
 /// disks and memory of this machine.
 /// A network or user-space file system can be written by a Git on another machine,
 /// whose process numbers mean nothing here.
-pub(crate) const LOCAL_FILE_SYSTEMS: &[&str] = &[
+pub const LOCAL_FILE_SYSTEMS: &[&str] = &[
     "btrfs", "ext4", "xfs", "f2fs", "tmpfs", "overlay", "zfs", "bcachefs",
 ];

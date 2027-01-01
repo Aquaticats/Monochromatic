@@ -26,8 +26,8 @@
 /// and the sync of the directory it lands in,
 /// which the primitives of `private_storage` give every publish of this folder.
 use super::saving_private_files::staging_beside;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_when_durable;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_directory;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::sync_when_durable;
 use std::io::Write;
 use std::path::Path;
 
@@ -96,7 +96,7 @@ pub fn replace_private_file_unsynced(
     staged.as_file_mut().write_all(bytes)?;
     // The same point `write_then_publish` lets a control fail at: the bytes are staged and the name still holds what it held,
     //  which is where a full disk ends a rewrite.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     super::saving_private_files::AFTER_THE_STAGING_FILE_IS_WRITTEN.with(|hook| {
         return hook.borrow().as_ref().map_or(Ok(()), |fail| {
             return fail();

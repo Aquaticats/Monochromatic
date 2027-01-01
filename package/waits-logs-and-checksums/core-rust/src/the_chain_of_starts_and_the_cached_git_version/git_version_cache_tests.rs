@@ -19,7 +19,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 fn a_compiled_git_has_an_identity() {
     // What:     `run_the_body_in_a_child_of_its_own(module_path!(), name, body)` starts this test binary
     //           on this one test, in a process of its own, and runs `body` there; `module_path!()` is
-    //           `waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::tests`, and the starter drops the crate's own first
+    //           `the_chain_of_starts_and_the_cached_git_version::git_version_cache::tests`, and the starter drops the crate's own first
     //           segment to name the test the way libtest prints it.
     //           `|| { .. }` is a closure: a block of code handed over as a value, which the starter
     //           calls once in the child and this parent never calls at all.

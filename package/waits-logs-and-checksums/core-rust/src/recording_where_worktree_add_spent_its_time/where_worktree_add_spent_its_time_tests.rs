@@ -23,8 +23,8 @@ use super::{
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::process_wide_state_child_test_support::run_the_body_in_a_child_of_its_own;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+use crate::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
+use crate::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin,
     begin_step,
     end_step,
@@ -354,7 +354,7 @@ fn an_add_the_ladder_does_not_serve_records_the_route_it_took() {
             std::fs::create_dir(common.as_path()).expect("a common directory");
             let clause: String =
                 String::from("because the folder it goes in, \"/never/made\", does not exist yet");
-            crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_on_route(
+            crate::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_on_route(
                 common.clone(),
                 false,
                 Some(clause.clone()),
@@ -390,7 +390,7 @@ fn plain_route_record(label: &str) -> serde_json::Value {
     let root: PathBuf = fixture(format!("add-timing-fields-{label}").as_str());
     let common: PathBuf = root.join("common");
     std::fs::create_dir_all(common.as_path()).expect("a common directory");
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_on_route(
+    crate::recording_where_worktree_add_spent_its_time::add_timing_steps::begin_on_route(
         common.clone(),
         true,
         Some(String::from("ordinary checkout")),

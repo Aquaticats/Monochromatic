@@ -42,7 +42,7 @@
 /// ```ts
 /// const isNulByte = (byte: number): boolean => byte === 0x00;
 /// ```
-pub(crate) fn is_nul_byte(byte: &u8) -> bool {
+pub fn is_nul_byte(byte: &u8) -> bool {
     // `*byte` is the byte the borrow points at, read out of it.
     return *byte == 0;
 }
@@ -62,7 +62,7 @@ pub(crate) fn is_nul_byte(byte: &u8) -> bool {
 /// ```ts
 /// const isLineFeedByte = (byte: number): boolean => byte === 0x0a;
 /// ```
-pub(crate) fn is_line_feed_byte(byte: &u8) -> bool {
+pub fn is_line_feed_byte(byte: &u8) -> bool {
     // The borrow read out, as above.
     return *byte == b'\n';
 }
@@ -85,7 +85,7 @@ pub(crate) fn is_line_feed_byte(byte: &u8) -> bool {
 /// ```ts
 /// const isSpaceByte = (byte: number): boolean => byte === 0x20;
 /// ```
-pub(crate) fn is_space_byte(byte: &u8) -> bool {
+pub fn is_space_byte(byte: &u8) -> bool {
     // The borrow read out, as above.
     return *byte == b' ';
 }
@@ -104,7 +104,7 @@ pub(crate) fn is_space_byte(byte: &u8) -> bool {
 /// ```ts
 /// const isSlash = (byte: number): boolean => byte === 0x2f;
 /// ```
-pub(crate) fn is_slash(byte: &u8) -> bool {
+pub fn is_slash(byte: &u8) -> bool {
     // The borrow read out, as above.
     return *byte == b'/';
 }
@@ -127,7 +127,7 @@ pub(crate) fn is_slash(byte: &u8) -> bool {
 /// ```ts
 /// const isGitSpaceByte = (byte: number): boolean => [' ', '\t', '\n', '\r'].includes(String.fromCharCode(byte));
 /// ```
-pub(crate) fn is_git_space_byte(byte: &u8) -> bool {
+pub fn is_git_space_byte(byte: &u8) -> bool {
     // The borrow read out once, then tested against four byte literals with one pattern.
     let value: u8 = *byte;
     // `matches!` tests the value against the four alternatives a `switch` would have to spell out.
@@ -151,7 +151,7 @@ pub(crate) fn is_git_space_byte(byte: &u8) -> bool {
 /// ```ts
 /// const isSlashCharacter = (character: string): boolean => character === '/';
 /// ```
-pub(crate) fn is_slash_character(character: char) -> bool {
+pub fn is_slash_character(character: char) -> bool {
     return character == '/';
 }
 

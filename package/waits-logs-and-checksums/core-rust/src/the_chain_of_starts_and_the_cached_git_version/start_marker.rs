@@ -17,7 +17,7 @@
 //! ```
 
 /// The one lookup of a named variable in an injected environment.
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use crate::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// `OsStr`/`OsString` are borrowed/owned operating-system text of raw bytes (siblings `&str`/`String` must be UTF-8).
 use std::ffi::{
     OsStr,

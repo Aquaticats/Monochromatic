@@ -20,7 +20,7 @@
 
 /// The queue a refused thread's lines are taken from,
 /// and the streams they go to.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::SharedQueue;
+use crate::lines_printed_for_the_person::the_queue_and_its_thread::SharedQueue;
 /// Writing one line into a stream,
 /// which a control of the queue gives the thread.
 use std::io::Write;
@@ -132,7 +132,7 @@ pub(crate) fn write_where_it_is_said(
 ///  So every write on the thread that says a line is bounded by this figure,
 ///  and a line that does not fit costs its tail rather than the caller.
 ///  The service's journal writes are bounded by the same figure for the same reason,
-///  the `PIPE_CHUNK` of `waits_logs_names_and_checksums_used_everywhere/sending_log_entries_to_the_system_journal/writing_to_the_system_journal.rs`.
+///  the `PIPE_CHUNK` of `sending_log_entries_to_the_system_journal/writing_to_the_system_journal.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

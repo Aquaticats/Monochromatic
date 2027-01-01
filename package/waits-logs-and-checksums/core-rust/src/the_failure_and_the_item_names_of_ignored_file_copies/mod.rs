@@ -33,5 +33,5 @@ pub mod worktree_copy_owner;
 
 /// The owner of a process that really started and was then killed,
 /// a fixture of the controls beside it.
-#[cfg(test)]
-pub(crate) mod the_copy_owner_of_a_process_that_was_killed;
+#[cfg(any(test, feature = "test-only-switches"))]
+pub mod the_copy_owner_of_a_process_that_was_killed;

@@ -8,7 +8,7 @@
 
 use super::*;
 /// The parser that names the subcommand and where it stands past the caller's global options.
-use crate::waits_logs_names_and_checksums_used_everywhere::parsing_the_words_of_a_git_step::transaction_git_step_words::subcommand_of;
+use crate::parsing_the_words_of_a_git_step::transaction_git_step_words::subcommand_of;
 /// What:
 ///  `output_of_within_bound` runs a command this control built and answers its output,
 ///  waiting on this thread for no longer than the ceiling it is given;
@@ -484,7 +484,7 @@ fn installed_git_release(repo: &Path) -> (u64, u64, u64) {
             &["--version"],
         );
     assert!(answer.status.success(), "git --version");
-    return crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version(
+    return crate::the_chain_of_starts_and_the_cached_git_version::git_version_cache::parse_git_version(
         answer.stdout.as_slice(),
     )
     .expect("the host Git names its release");

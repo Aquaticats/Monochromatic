@@ -29,7 +29,7 @@ pub fn decimal_attempt(text: &str) -> Option<i64> {
         return None;
     }
     let value: i64 = text.parse::<i64>().ok()?;
-    if !(1..=crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::MAX_SAFE_INTEGER).contains(&value) {
+    if !(1..=crate::text_time_and_records_written_like_javascript::compact_json_records::MAX_SAFE_INTEGER).contains(&value) {
         return None;
     }
     return Some(value);

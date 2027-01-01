@@ -29,9 +29,9 @@
 
 /// Debug lines for cache problems,
 ///  which never fail a command.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// The environment lookup shared by the wrapper.
-use crate::waits_logs_names_and_checksums_used_everywhere::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
+use crate::environment_variables_for_git_children::environment_variables_for_git_children::environment_value;
 /// OS strings and paths.
 use std::ffi::OsString;
 use std::path::{
@@ -86,7 +86,7 @@ pub const VERSION_KIND: &str = "git-version";
 ///  a file in another layout,
 /// or of another kind,
 /// is ignored.
-pub(crate) fn file_tag(kind: &str) -> String {
+pub fn file_tag(kind: &str) -> String {
     return format!("monochromatic-git-policy-cli {kind} cache 1\n");
 }
 
@@ -324,7 +324,7 @@ pub fn read_cached_text(
         return None;
     }
     let bytes: Vec<u8> =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
+        crate::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::read_regular_file(
             path.as_path(),
             4096,
         )
@@ -378,7 +378,7 @@ pub fn store_cached_text(
         );
         return;
     }
-    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(directory)
+    if let Err(error) = crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory(directory)
         && error.kind() != std::io::ErrorKind::AlreadyExists
     {
         debug(
@@ -387,7 +387,7 @@ pub fn store_cached_text(
         );
         return;
     }
-    let unique: String = match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
+    let unique: String = match crate::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid() {
         Ok(id) => id,
         Err(error) => {
             debug(
@@ -404,7 +404,7 @@ pub fn store_cached_text(
     bytes.extend_from_slice(identity.text.as_bytes());
     bytes.push(b'\n');
     bytes.extend_from_slice(text);
-    if let Err(error) = crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_scratch(
+    if let Err(error) = crate::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_scratch(
         temporary.as_path(),
         bytes.as_slice(),
     ) {

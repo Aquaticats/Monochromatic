@@ -76,7 +76,7 @@ use std::sync::{
 /// ```ts
 /// type SharedQueue = { lines: Pending[]; written: number; dropped: number; writer?: Writable };
 /// ```
-pub(crate) type SharedQueue = &'static (Mutex<Queue>, Condvar);
+pub type SharedQueue = &'static (Mutex<Queue>, Condvar);
 
 /// What:
 ///  How one queue differs from the other:
@@ -94,7 +94,7 @@ pub(crate) type SharedQueue = &'static (Mutex<Queue>, Condvar);
 /// ```ts
 /// type QueuePolicy = { threadName: string; droppedNotice: (n: number) => Uint8Array; defaultStream: () => Writable; callersWait: boolean; retriesOnATick: boolean; endsWhenTheStreamIsGone: boolean; threadRefused?: [string, string]; tag: string };
 /// ```
-pub(crate) struct QueuePolicy {
+pub struct QueuePolicy {
     /// The name the thread carries,
     /// which is what a person sees beside the process's threads.
     pub(crate) thread_name: &'static str,
@@ -145,7 +145,7 @@ pub(crate) struct Pending {
 
 /// What the queue of one process holds,
 /// and where the lines of a control go.
-pub(crate) struct Queue {
+pub struct Queue {
     /// The lines waiting for the stream,
     /// oldest first.
     pub(crate) lines: VecDeque<Pending>,
@@ -240,7 +240,7 @@ pub(crate) const THE_END_ASKS_AGAIN_EVERY: std::time::Duration =
 /// ```ts
 /// const startTheQueue = (policy, prefix) => { const queue = { lines: [], written: 0, dropped: 0, writer: null, policy, prefix }; spawn(policy.threadName, () => writeEveryLine(queue)); return queue };
 /// ```
-pub(crate) fn start_the_queue(
+pub fn start_the_queue(
     policy: &'static QueuePolicy,
     prefix: &'static str,
 ) -> SharedQueue {
@@ -668,8 +668,8 @@ fn wait_to_be_asked_again(
 
 /// How many lines are waiting for the stream,
 /// which a control reads to show the queue is bounded.
-#[cfg(test)]
-pub(crate) fn queued(queue: SharedQueue) -> usize {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn queued(queue: SharedQueue) -> usize {
     let (held_queue, _ready) = queue;
     return held_queue
         .lock()
@@ -680,8 +680,8 @@ pub(crate) fn queued(queue: SharedQueue) -> usize {
 
 /// How many lines have been dropped since the last one that got through,
 /// which a control reads.
-#[cfg(test)]
-pub(crate) fn dropped_so_far(queue: SharedQueue) -> u64 {
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn dropped_so_far(queue: SharedQueue) -> u64 {
     let (held_queue, _ready) = queue;
     return held_queue
         .lock()
@@ -699,8 +699,8 @@ pub(crate) fn dropped_so_far(queue: SharedQueue) -> u64 {
 /// ```ts
 /// giveTheThread(testWriter)
 /// ```
-#[cfg(test)]
-pub(crate) fn give_the_thread(
+#[cfg(any(test, feature = "test-only-switches"))]
+pub fn give_the_thread(
     queue: SharedQueue,
     writer: Box<dyn Write + Send>,
 ) {
@@ -730,7 +730,7 @@ pub(crate) fn give_the_thread(
 ///  A control reads it to show a stopped reader is remembered;
 ///  a release path never asks,
 ///  because the caller that finds the bound passed is the one that knows.
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub(crate) fn the_reader_stopped(queue: SharedQueue) -> bool {
     let (held_queue, _ready) = queue;
     return held_queue

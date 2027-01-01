@@ -44,7 +44,7 @@ static STALL_CEILING: AtomicI64 = AtomicI64::new(-1);
 /// Why:
 ///  A control takes the notice window before it plants anything,
 ///  and the window clears what another control left.
-pub(crate) fn clear_the_stall_ceiling() {
+pub fn clear_the_stall_ceiling() {
     STALL_CEILING.store(-1, Ordering::SeqCst);
 }
 
@@ -60,7 +60,7 @@ pub(crate) fn clear_the_stall_ceiling() {
 /// ```ts
 /// // plantTheStallCeiling(2_000);
 /// ```
-pub(crate) fn plant_the_stall_ceiling(bound: Duration) {
+pub fn plant_the_stall_ceiling(bound: Duration) {
     STALL_CEILING.store(
         i64::try_from(bound.as_millis()).unwrap_or(i64::MAX),
         Ordering::SeqCst,

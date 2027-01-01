@@ -20,4 +20,4 @@
 pub mod wrapper_names_old_and_new;
 
 /// The shape of the name a removal gives a folder it renames aside for the service.
-pub(crate) mod leaving_folder_name;
+pub mod leaving_folder_name;

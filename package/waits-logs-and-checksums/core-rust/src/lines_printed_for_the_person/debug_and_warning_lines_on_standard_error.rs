@@ -41,16 +41,16 @@
 
 /// The one write a diagnostic line takes,
 ///  which the queue's own notice takes as well.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_line;
+use crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_line;
 /// The current time in `toISOString` form.
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 /// The builder of a diagnostic line's words,
 ///  which hides a URL's userinfo before it turns control characters into spaces.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::diagnostic_line;
+use crate::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::diagnostic_line;
 /// The switch a debug record answers to.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::verbose_enabled;
+use crate::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::verbose_enabled;
 /// The switch a warning answers to.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::warnings_suppressed;
+use crate::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::warnings_suppressed;
 /// The one lock that makes installing the layer happen once for a process,
 ///  whose straddling sibling `Mutex` would also serialize every read after it.
 use std::sync::OnceLock;
@@ -89,7 +89,7 @@ use tracing::{
 /// ```ts
 /// const THE_SERVICE_LOG_ROUTE = 'service-log';
 /// ```
-pub(crate) const THE_SERVICE_LOG_ROUTE: &str = "service-log";
+pub const THE_SERVICE_LOG_ROUTE: &str = "service-log";
 
 /// What:
 ///  `EntryOfTheServiceLog` is the shape of the function the program states for a line that asks for the service log's
@@ -162,7 +162,7 @@ fn the_service_log_entry() -> Option<EntryOfTheServiceLog> {
 /// const prefix = () => theWords()?.messagePrefix ?? '';
 /// ```
 fn prefix() -> &'static str {
-    return match crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::the_words() {
+    return match crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::the_words() {
         Some(words) => words.message_prefix,
         None => "",
     };

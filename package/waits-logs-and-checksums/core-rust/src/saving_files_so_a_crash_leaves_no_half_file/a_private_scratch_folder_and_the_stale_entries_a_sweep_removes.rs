@@ -41,26 +41,26 @@
 /// which only Unix has.
 #[cfg(unix)]
 #[cfg(unix)]
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::{
     PRIVATE_DIRECTORY_MODE,
     protect_path,
 };
 /// Debug lines for problems that never fail a command.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// What a sweep's removal body is.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweepRemovalBody;
+use crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweepRemovalBody;
 /// What one removal answered,
 /// and the call that removes one entry within the ceiling the caller gives it.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
     Removal,
 };
 /// The record of which paths a preparation proved private,
 /// which the check below notes in a test build.
 #[cfg(test)]
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::test_proofs;
+use crate::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places::test_proofs;
 /// Whether a request the service holds still names a tree,
 /// which a tree is spared by.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held;
+use crate::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::is_held;
 /// The folder's path and the path of one entry in it,
 /// and the clock their ages are measured on.
 use std::path::{
@@ -388,12 +388,12 @@ pub fn sweep_stale(
         // Why:  A forward step of the wall clock makes a tree a command wrote moments ago look hours old;
         //       a sweep that looked and let go would then remove the tree under the live command that claimed it in between
         //       (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
-        match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::remove_as_a_sweep(
+        match crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::remove_as_a_sweep(
             path.as_path(),
             RemovalWithinCeiling { ceiling },
         ) {
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Finished) => removed += 1,
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Unfinished) => debug(
+            crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Finished) => removed += 1,
+            crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Unfinished) => debug(
                 TAG,
                 format!(
                     "the stale {} was still being removed after {ceiling:?}",
@@ -401,11 +401,11 @@ pub fn sweep_stale(
                 )
                 .as_str(),
             ),
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Failed(error)) => debug(
+            crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(Removal::Failed(error)) => debug(
                 TAG,
                 format!("could not remove the stale {}: {error}", path.display()).as_str(),
             ),
-            crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::HeldByALiveProcess => {}
+            crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::HeldByALiveProcess => {}
         }
     }
     return removed;
@@ -429,9 +429,9 @@ impl SweepRemovalBody for RemovalWithinCeiling {
     fn remove(
         self,
         path: &Path,
-        claim: Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>,
+        claim: Option<crate::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>,
     ) -> Removal {
-        return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::remove_within_keeping(
+        return crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::remove_within_keeping(
             path,
             self.ceiling,
             claim,

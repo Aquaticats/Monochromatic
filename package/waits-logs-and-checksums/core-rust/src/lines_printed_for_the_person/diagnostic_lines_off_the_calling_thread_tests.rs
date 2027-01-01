@@ -23,7 +23,7 @@
 use super::*;
 /// The program's own ceiling for one warning line,
 ///  which these controls read the queue's wait against.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
+use crate::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 
 /// What:
 ///  The words and the bound a control's own process states,
@@ -47,7 +47,7 @@ fn state_the_programs_words() {
 
 /// The lines this thread has written,
 /// which is where the notice about a stopped reader is read.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written;
+use crate::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written;
 /// Reading what a stream already holds,
 /// which is how a control sees a line without waiting for a thread.
 use std::io::Read;
@@ -509,7 +509,7 @@ fn a_pipe_with_whole_pages_free(pages: usize) -> (std::io::PipeReader, std::io::
     let mut room: Vec<u8> = vec![
         0;
         pages.saturating_mul(
-            crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_line_a_refused_thread_writes_where_it_is_said::THE_MOST_A_PIPE_TAKES_WHEN_IT_SHOWS_ROOM,
+            crate::lines_printed_for_the_person::the_line_a_refused_thread_writes_where_it_is_said::THE_MOST_A_PIPE_TAKES_WHEN_IT_SHOWS_ROOM,
         )
     ];
     reader
@@ -552,7 +552,7 @@ fn a_line_longer_than_the_stream_s_room_is_settled_at_once() {
                 "a_line_longer_than_the_stream_s_room_is_settled_at_once",
                 || {
                     let page: usize =
-                        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_line_a_refused_thread_writes_where_it_is_said::THE_MOST_A_PIPE_TAKES_WHEN_IT_SHOWS_ROOM;
+                        crate::lines_printed_for_the_person::the_line_a_refused_thread_writes_where_it_is_said::THE_MOST_A_PIPE_TAKES_WHEN_IT_SHOWS_ROOM;
                     // What: The child's first standard error, kept under a number of its own.
                     // Why:  A judgement this control makes after the write must be readable, so descriptor 2
                     //       goes back to this before any assertion.
@@ -656,7 +656,7 @@ fn a_line_a_closed_stream_refused_is_answered_unwritten() {
         || {
             state_the_programs_words();
             give_the_thread(Box::new(
-                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::AStreamThatRefusesEveryByte,
+                crate::lines_printed_for_the_person::fixture_notice_sinks::AStreamThatRefusesEveryByte,
             ));
             let answered: HandedOver = write_bytes(b"[warn] a line nobody can read\n");
             assert_eq!(

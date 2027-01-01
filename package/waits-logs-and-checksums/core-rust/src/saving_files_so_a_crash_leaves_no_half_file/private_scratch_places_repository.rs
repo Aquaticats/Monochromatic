@@ -12,18 +12,18 @@
 //! ```
 
 /// The stale age and the sweep of stale entries.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::{
     SCRATCH_STALE_AFTER,
     TAG,
     assert_private_directory,
     sweep_stale,
 };
 /// Private directory creation.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_or_folder_the_account_alone_may_read_and_write::create_private_directory;
 /// Debug lines for problems that never fail a command.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// Removing one scratch entry within its ceiling.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::{
     Removal,
     SCRATCH_REMOVAL_CEILING,
     remove_within,
@@ -130,7 +130,7 @@ pub(crate) const THE_TREES_A_COMMAND_MAKES_AT_MOST: usize = 3;
 /// ```ts
 /// const path = thePathTheNextAttemptMayUse(tree, ceiling); // the path, or undefined
 /// ```
-pub(crate) fn the_path_the_next_attempt_may_use(
+pub fn the_path_the_next_attempt_may_use(
     tree: PathBuf,
     ceiling: Duration,
 ) -> Option<PathBuf> {
@@ -146,7 +146,7 @@ pub(crate) fn the_path_the_next_attempt_may_use(
     };
     let aside: PathBuf = parent.join(format!(
         "{name}.going-{}",
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid()
+        crate::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid()
             .unwrap_or_default()
     ));
     match std::fs::rename(tree.as_path(), aside.as_path()) {

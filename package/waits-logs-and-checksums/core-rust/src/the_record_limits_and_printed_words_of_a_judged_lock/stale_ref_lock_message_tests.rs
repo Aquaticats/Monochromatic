@@ -34,7 +34,7 @@ use std::process::Command;
 /// const QUOTED_CLEAR_BOUND = PLUMBING_STEP_CEILING;
 /// ```
 const QUOTED_CLEAR_BOUND: std::time::Duration =
-    crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
+    crate::how_long_the_program_waits_for_git_steps::longest_waits::PLUMBING_STEP_CEILING;
 
 /// A finding with the facts the notice words,
 /// and none that vary between runs.
@@ -77,7 +77,7 @@ fn awkward_names() -> Vec<OsString> {
 #[test]
 fn quoted_names_name_exactly_their_files_in_a_real_shell() {
     if !in_a_fixture_root_taking_any_name(
-        "waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::tests::quoted_names_name_exactly_their_files_in_a_real_shell",
+        "the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::tests::quoted_names_name_exactly_their_files_in_a_real_shell",
     ) {
         return;
     }

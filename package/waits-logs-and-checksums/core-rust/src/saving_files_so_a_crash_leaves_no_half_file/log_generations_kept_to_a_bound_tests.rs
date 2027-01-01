@@ -23,8 +23,8 @@ use super::{
     move_aside_between,
 };
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
+use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::COMMIT_TIMING_LOG;
+use crate::lines_printed_for_the_person::log_generations_kept_to_a_bound::{
     LOG_HISTORY_BYTES,
     UNPINNED_LOG,
     a_pass_is_running,
@@ -32,9 +32,9 @@ use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the
     pass_ended,
     trim_generations,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PUSH_TRIGGER_LOG;
+use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::PUSH_TRIGGER_LOG;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
+use crate::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE;
 use std::path::{
     Path,
     PathBuf,

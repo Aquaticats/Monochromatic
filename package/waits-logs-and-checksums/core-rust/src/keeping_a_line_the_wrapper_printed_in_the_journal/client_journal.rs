@@ -18,12 +18,12 @@
 //! try { socket.send(`PRIORITY=4\nSYSLOG_IDENTIFIER=monochromatic-git-policy-cli\nMESSAGE=${message}\n`) } catch { /* nothing waits for the journal */ }
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::datagram_as;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
-use crate::waits_logs_names_and_checksums_used_everywhere::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::sending_log_entries_to_the_system_journal::writing_to_the_system_journal::CLIENT_IDENTIFIER;
+use crate::sending_log_entries_to_the_system_journal::where_journal_entries_are_sent::Target;
+use crate::sending_log_entries_to_the_system_journal::journald_native_the_fields_of_one_entry::datagram_as;
+use crate::sending_log_entries_to_the_system_journal::journald_native_the_sink::TEST_SOCKET_VARIABLE;
+use crate::sending_log_entries_to_the_system_journal::journald_native_the_words_of_one_entry::Priority;
 use std::os::unix::net::UnixDatagram;
 
 /// Tag used for diagnostics from this module.
@@ -46,8 +46,8 @@ const TAG: &str = "clientJournal";
 /// ```ts
 /// const target = testOnly('CLI_GIT_TEST_ONLY_JOURNAL_SOCKET') ?? (isUnitTest ? undefined : '/run/systemd/journal/socket');
 /// ```
-pub(crate) fn target() -> Option<Target> {
-    return match crate::waits_logs_names_and_checksums_used_everywhere::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(TEST_SOCKET_VARIABLE) {
+pub fn target() -> Option<Target> {
+    return match crate::the_one_read_every_test_only_switch_of_the_program_goes_through::test_only_switches::text(TEST_SOCKET_VARIABLE) {
         Some(text) => Some(Target::parse(text.as_str())),
         None if cfg!(test) => None,
         None => Some(Target::journal()),

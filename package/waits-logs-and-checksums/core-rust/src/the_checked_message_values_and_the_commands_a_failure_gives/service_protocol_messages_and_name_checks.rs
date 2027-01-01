@@ -14,12 +14,12 @@
 //! // protocol/types.ts: export type CommitRequest, ClientMessage, ServiceMessage; export function isObjectName(), isPlainPath()
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
+use crate::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::common_directory_of_a_git_directory::common_directory_of;
+use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::REPOSITORY_SCRATCH;
+use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
+use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes;
+use crate::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records as path_bytes;
+use crate::the_review_credential_that_hides_its_value::service_review_key::ReviewKey;
 use serde_json::Value;
 use std::path::{
     Path,
@@ -200,7 +200,7 @@ pub struct CommitRequest {
     pub git_dir: PathBuf,
     /// Full name of the branch the commit goes on,
     /// by the bytes Git printed for its name.
-    pub reference: crate::waits_logs_names_and_checksums_used_everywhere::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
+    pub reference: crate::what_a_commondir_file_says_and_a_ref_name_as_git_printed_it::ref_name::RefName,
     /// The commit the client prepared against.
     pub base: String,
     /// The paths to change.
@@ -308,7 +308,7 @@ pub struct CommitRequest {
     /// and the record of a push keeps the flag alone.
     /// Nothing means the request of a release that did not carry them,
     /// and the push it queues searches the service's own list.
-    pub programs: Option<crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>,
+    pub programs: Option<crate::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms>,
 }
 
 /// A commit the service landed and when its bytes were captured,
@@ -347,7 +347,7 @@ impl CommitRequest {
 /// ```ts
 /// const namedPathsOfRequest = (value) => value.namedPaths === undefined ? [] : value.namedPaths.map((entry) => readPathField(entry, 'path'));
 /// ```
-pub(crate) fn named_paths_of_request(value: &Value) -> Vec<PathBuf> {
+pub fn named_paths_of_request(value: &Value) -> Vec<PathBuf> {
     let mut named_paths: Vec<PathBuf> = Vec::new();
     let Some(entries) = value.get("namedPaths").and_then(Value::as_array) else {
         return named_paths;
@@ -481,7 +481,7 @@ pub enum ClientMessage {
         /// Empty for a wake about other work.
         push_programs: Vec<(
             String,
-            crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
+            crate::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_programs_of_a_request::PushPrograms,
         )>,
     },
     /// What:
@@ -703,7 +703,7 @@ pub enum ServiceMessage {
     Heartbeat,
 }
 
-pub(crate) fn field<'a>(
+pub fn field<'a>(
     value: &'a Value,
     name: &str,
 ) -> Result<&'a str, String> {
@@ -735,7 +735,7 @@ pub fn is_object_name(text: &str) -> bool {
 fn is_plain_part(part: &[u8]) -> bool {
     return !part.is_empty() && part != b"." && part != b".." && part != b".git";
 }
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::is_identity_byte;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::is_identity_byte;
 
 /// What:
 ///  Whether one component of a directory path is a normal step:

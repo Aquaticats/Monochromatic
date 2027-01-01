@@ -20,7 +20,7 @@
 /// Why:
 ///  A control shows a notice through the release stream
 ///  to read what a record does whose line never reached the person.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
+use crate::lines_printed_for_the_person::standard_error_off_the_calling_thread::{
     StandardErrorHand,
     StandardErrorOffTheCallingThread,
 };
@@ -142,7 +142,7 @@ impl std::io::Write for ActionSink {
 /// ```ts
 /// class AStreamThatRefusesEveryByte { write() { throw brokenPipe } flush() { throw brokenPipe } }
 /// ```
-pub(crate) struct AStreamThatRefusesEveryByte;
+pub struct AStreamThatRefusesEveryByte;
 
 impl std::io::Write for AStreamThatRefusesEveryByte {
     /// Refuse the bytes,
@@ -177,9 +177,9 @@ impl std::io::Write for AStreamThatRefusesEveryByte {
 /// ```ts
 /// giveTheThread(new AStreamThatRefusesEveryByte()); return new StandardErrorOffTheCallingThread()
 /// ```
-pub(crate) fn standard_error_whose_writer_refuses_every_line()
+pub fn standard_error_whose_writer_refuses_every_line()
 -> StandardErrorOffTheCallingThread<StandardErrorHand> {
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
+    crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::give_the_thread(Box::new(
         AStreamThatRefusesEveryByte,
     ));
     return StandardErrorOffTheCallingThread::new();

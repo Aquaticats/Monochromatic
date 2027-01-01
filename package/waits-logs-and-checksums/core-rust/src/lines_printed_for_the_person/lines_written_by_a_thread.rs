@@ -34,11 +34,11 @@
 //! ```
 /// The line a refused thread writes where it is said,
 /// which the hand-over below writes when that thread is gone.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_line_a_refused_thread_writes_where_it_is_said::write_where_it_is_said;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::Pending;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::Queue;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::SharedQueue;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_queue_and_its_thread::THE_END_ASKS_AGAIN_EVERY;
+use crate::lines_printed_for_the_person::the_line_a_refused_thread_writes_where_it_is_said::write_where_it_is_said;
+use crate::lines_printed_for_the_person::the_queue_and_its_thread::Pending;
+use crate::lines_printed_for_the_person::the_queue_and_its_thread::Queue;
+use crate::lines_printed_for_the_person::the_queue_and_its_thread::SharedQueue;
+use crate::lines_printed_for_the_person::the_queue_and_its_thread::THE_END_ASKS_AGAIN_EVERY;
 
 /// What:
 ///  Whether the stream took the line a caller handed over.
@@ -76,7 +76,7 @@ pub enum HandedOver {
 /// ```ts
 /// const hand = (line) => { lock(); if (refused) { const said = refusal.shift(); unlock(); if (said) writeWhereItIsSaid(said); return writeWhereItIsSaid(line) } if (queue.length >= bound) { dropped++; return undefined } queue.push({ ticket: next++, line }); unlock(); notify(); return ticket }
 /// ```
-pub(crate) fn hand(
+pub fn hand(
     queue: SharedQueue,
     line: Vec<u8>,
     bound: usize,
@@ -300,7 +300,7 @@ fn the_answer_the_queue_holds(
 /// ```ts
 /// const writeWhatWaits = (within) => (queueEmpty && !writing) || waitedAsLongAs(within)
 /// ```
-pub(crate) fn write_what_waits(
+pub fn write_what_waits(
     queue: SharedQueue,
     within: std::time::Duration,
 ) -> bool {

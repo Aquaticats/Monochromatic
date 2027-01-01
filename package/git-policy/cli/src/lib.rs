@@ -286,7 +286,7 @@ pub mod the_parts_that_run_as_root_and_the_scans_they_make;
 /// the values both ends of the commit protocol check,
 /// what a start carries so the wrapper cannot start itself,
 /// and the other small things every other entry may use.
-pub mod waits_logs_names_and_checksums_used_everywhere;
+pub use monochromatic_waits_logs_and_checksums as waits_logs_names_and_checksums_used_everywhere;
 /// The messages,
 /// log lines and saved still-to-do notes that pass between a command and the background commit helper:
 /// the protocol lines and the sentence of each failure,

@@ -35,14 +35,14 @@
 //!  and both were split out because this module was over the line limit,
 //!  with every name they defined re-exported here so no caller changes.
 
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::WORKTREE_ADD_TIMING_LOG;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::log_generations_kept_to_a_bound::UNPINNED_LOG;
+use crate::saving_files_so_a_crash_leaves_no_half_file::log_lines_appended_without_a_lock::append_line;
+use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::WORKTREE_ADD_TIMING_LOG;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::drain;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::TAG;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+use crate::recording_where_worktree_add_spent_its_time::add_timing_record::Recorder;
+use crate::recording_where_worktree_add_spent_its_time::add_timing_steps::TAG;
+use crate::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     NOTICE,
     WORK,
     take_recording,
@@ -135,7 +135,7 @@ pub fn finish(exit_code: i32) {
 
 /// End the notice and clear the shared work list even when a route hands the add back.
 /// Only the route that answers writes a line with an exit code.
-pub(crate) fn finish_attempt(outcome: Option<i32>) {
+pub fn finish_attempt(outcome: Option<i32>) {
     // No notice from this attempt can outlive its answer or its handoff.
     NOTICE.set(None);
     let taken: Option<(Instant, Recorder)> = take_recording();
@@ -151,7 +151,7 @@ pub(crate) fn finish_attempt(outcome: Option<i32>) {
     }
     recorder.quiet = drain();
     // No step is published once the add answered, so a notice that arrives after the answer cannot name one.
-    crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice::the_add_ended();
+    crate::recording_where_worktree_add_spent_its_time::add_standing_notice::the_add_ended();
     let Some(exit_code) = outcome else {
         return;
     };

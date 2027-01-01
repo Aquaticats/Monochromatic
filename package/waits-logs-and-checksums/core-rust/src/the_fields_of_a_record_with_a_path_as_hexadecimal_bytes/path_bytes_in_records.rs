@@ -68,7 +68,7 @@ pub const GITDIR_HEX_PREFIX: &str = "gitdirHex=";
 /// const pathBytesHex = (path: string) => Buffer.from(path).toString('hex');
 /// ```
 pub fn hex_of_path(path: &Path) -> String {
-    return hex_of_bytes(crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path));
+    return hex_of_bytes(crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::paths_as_exact_bytes::path_bytes_of(path));
 }
 
 /// What:
@@ -83,7 +83,7 @@ pub fn hex_of_path(path: &Path) -> String {
 /// ```
 pub fn hex_of_bytes(bytes: &[u8]) -> String {
     // What: the one encoder of bytes as hexadecimal digits answers here too (issue 1672).
-    return crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
+    return crate::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes(bytes);
 }
 
 /// What:
@@ -257,10 +257,10 @@ pub fn field_fragment(
     path: &[u8],
 ) -> String {
     return match std::str::from_utf8(path) {
-        Ok(text) => format!("\"{key}\":{}", crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(text)),
+        Ok(text) => format!("\"{key}\":{}", crate::text_time_and_records_written_like_javascript::compact_json_records::quote(text)),
         Err(_not_text) => format!(
             "\"{key}{HEX_SUFFIX}\":{}",
-            crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(hex_of_bytes(path).as_str())
+            crate::text_time_and_records_written_like_javascript::compact_json_records::quote(hex_of_bytes(path).as_str())
         ),
     };
 }
@@ -297,7 +297,7 @@ pub fn list_fragment(
     if !every_name_is_text {
         let mut hexes: Vec<String> = Vec::with_capacity(paths.len());
         for path in paths {
-            hexes.push(crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(
+            hexes.push(crate::text_time_and_records_written_like_javascript::compact_json_records::quote(
                 hex_of_bytes(path).as_str(),
             ));
         }
@@ -305,7 +305,7 @@ pub fn list_fragment(
     }
     let mut quoted: Vec<String> = Vec::with_capacity(all_text.len());
     for text in all_text {
-        quoted.push(crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote(text));
+        quoted.push(crate::text_time_and_records_written_like_javascript::compact_json_records::quote(text));
     }
     return format!("\"{key}\":[{}]", quoted.join(","));
 }

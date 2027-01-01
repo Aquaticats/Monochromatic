@@ -32,7 +32,7 @@
 
 /// Text for a record that cannot be made,
 /// which never fails a command.
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 /// OS text,
 /// which a marker and a path both are.
 use std::ffi::OsStr;
@@ -141,7 +141,7 @@ impl ChainRecord {
 
     /// The descriptor this record holds,
     /// for the controls that read the record back.
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-only-switches"))]
     pub fn descriptor(&self) -> i32 {
         return self.descriptor;
     }
@@ -195,7 +195,7 @@ pub fn remember_marker(marker: &OsStr) {
 /// ```ts
 /// writeMarkerForControls(fd, markerText) // what the wrapper does before it starts its Git
 /// ```
-#[cfg(test)]
+#[cfg(any(test, feature = "test-only-switches"))]
 pub fn write_marker_for_controls(
     descriptor: i32,
     marker: &str,

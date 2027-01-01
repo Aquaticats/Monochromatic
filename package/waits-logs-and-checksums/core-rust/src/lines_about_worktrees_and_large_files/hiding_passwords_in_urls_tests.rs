@@ -3,9 +3,9 @@
 
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::host_of;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::hosts_in;
+use crate::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK;
+use crate::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::host_of;
+use crate::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::hosts_in;
 
 /// The text with its credentials hidden.
 fn masked(text: &str) -> String {

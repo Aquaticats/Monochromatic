@@ -35,11 +35,11 @@
 //! split out because this module was over the line limit,
 //! and the table and its lookup are re-exported here so no caller changes.
 
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::{
+use crate::how_long_the_program_waits_for_git_steps::longest_waits::{
     ADD_STANDING_NOTICE_REPEAT,
     add_standing_notice_after,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_standing_notice_step_words::STEP_SENTENCES;
+use crate::recording_where_worktree_add_spent_its_time::add_standing_notice_step_words::STEP_SENTENCES;
 use std::io::Write;
 
 use std::sync::atomic::{
@@ -168,7 +168,7 @@ pub fn the_plain_add_began(
     began: Instant,
 ) {
     let Ok(mut standing) = STANDING.lock() else {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "addStandingNotice",
             "the plain route of the add could not be published for the notice",
         );
@@ -202,7 +202,7 @@ fn publish(
     began: Instant,
 ) {
     let Ok(mut standing) = STANDING.lock() else {
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
+        crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug(
             "addStandingNotice",
             "the step of the add could not be published for the notice",
         );
@@ -346,8 +346,8 @@ fn say_nothing(_line: String) {}
 /// ```
 fn write_to_standard_error(line: String) {
     // Terminal output error: a notice is advisory and must never fail the add it describes.
-    let mut stream: crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor =
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor;
+    let mut stream: crate::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor =
+        crate::lines_printed_for_the_person::standard_error_descriptor::StandardErrorDescriptor;
     let _written = writeln!(stream, "{line}");
 }
 

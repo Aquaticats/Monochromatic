@@ -26,7 +26,7 @@
 use super::*;
 /// The program's own ceiling for one diagnostic line,
 ///  which is the bound each child body of this file hands the wait at its end.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
+use crate::how_long_the_program_waits_for_git_steps::longest_waits::WARNING_WRITE_CEILING;
 /// Reading the child's stream of lines from a thread of this control's own,
 ///  which is what lets it drain while the child is still there to write.
 use std::io::Read as _;
@@ -77,7 +77,7 @@ const MANY_LINES_REPORT_TAG: &str = "manyLinesSaid";
 ///  and a parent that reads fewer has read what the writing thread lost.
 ///  A larger count would have the queue drop lines,
 ///  and a shortfall would then say nothing about the end.
-const MANY_LINES: usize = crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::QUEUED_LINES;
+const MANY_LINES: usize = crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::QUEUED_LINES;
 
 /// What:
 ///  The bytes of filler each of those lines carries beyond its own fields.
@@ -123,7 +123,7 @@ fn child_prints_a_debug_and_a_warning_line_naming_a_remote() {
     //       where it stands: whole library runs of 2026-12-08 lost this body's warning line that way, and the parent's
     //       assertion reads an empty stream for it.
     assert!(
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits(
+        crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits(
             WARNING_WRITE_CEILING
         ),
         "the two lines this body said are in the stream before it returns"
@@ -151,7 +151,7 @@ fn child_says_many_warning_lines_and_reports_when_it_has_said_them() {
     // Why:  without it most of the lines this body said are lost, which is what the parent counts
     //       (`every_line_a_child_says_reaches_the_parent_when_the_child_ends_as_the_program_does`).
     assert!(
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits(
+        crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits(
             WARNING_WRITE_CEILING
         ),
         "every line this body said is in the stream before it returns"
@@ -205,7 +205,7 @@ fn git_words_in_a_verbose_debug_line_reach_standard_error_without_the_userinfo()
     assert!(!verbose.contains(FAKE_USER), "{verbose}");
     assert!(!verbose.contains(FAKE_PASSWORD), "{verbose}");
     assert!(
-        verbose.contains(crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK),
+        verbose.contains(crate::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK),
         "{verbose}"
     );
     // The positive control for the switch: without it the debug line is absent, so the line above came from the switch.
@@ -426,7 +426,7 @@ fn child_says_a_routed_line_in_a_process_that_states_no_entry() {
     //       that returns ends that thread where it stands: three whole library runs of 2026-12-08 read this child's
     //       standard error as nothing, and the many-line arm is that same loss made to happen on purpose.
     assert!(
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits(
+        crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::write_what_waits(
             WARNING_WRITE_CEILING
         ),
         "every line this body said is in the stream before it returns"
@@ -674,10 +674,10 @@ fn the_time_of_a_line(
 fn a_line_said_through_the_output_layer_is_the_line_the_builder_builds_with_the_userinfo_hidden() {
     // This thread's record, cleared so the line read below is this control's own.
     let _cleared: Vec<String> =
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+        crate::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     // The words this process's diagnostics are said under, stated as this program's start states them.
-    crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
+    crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::state_the_words(
+        crate::lines_printed_for_the_person::diagnostic_lines_off_the_calling_thread::DiagnosticWords {
             message_prefix: THE_PROGRAMS_FIELD,
             longest_wait: A_BOUND_NO_LINE_REACHES,
         },
@@ -698,7 +698,7 @@ fn a_line_said_through_the_output_layer_is_the_line_the_builder_builds_with_the_
     tracing::warn!(tag = LAYER_TAG, message = message.as_str());
     tracing::error!(tag = LAYER_TAG, message = message.as_str());
     let said: Vec<String> =
-        crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
+        crate::lines_printed_for_the_person::the_words_of_a_diagnostic_line_and_the_lines_this_thread_wrote::take_lines_written();
     assert_eq!(
         said.len(),
         2,
@@ -730,7 +730,7 @@ fn a_line_said_through_the_output_layer_is_the_line_the_builder_builds_with_the_
             "the line carries the URL's userinfo: {line}"
         );
         assert!(
-            line.contains(crate::waits_logs_names_and_checksums_used_everywhere::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK),
+            line.contains(crate::lines_about_worktrees_and_large_files::lfs_output_mask_url_parts::CREDENTIALS_MASK),
             "the line does not say that the userinfo was hidden: {line}"
         );
         assert!(

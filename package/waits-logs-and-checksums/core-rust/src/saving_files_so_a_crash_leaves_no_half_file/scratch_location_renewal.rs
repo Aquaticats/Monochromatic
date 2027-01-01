@@ -16,9 +16,9 @@
 //! await utimes(path, new Date(), new Date())
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::TAG;
-use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::SCRATCH_STALE_AFTER;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_private_scratch_folder_and_the_stale_entries_a_sweep_removes::TAG;
+use crate::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use std::path::Path;
 use std::time::{
     Duration,
@@ -51,10 +51,10 @@ pub const SCRATCH_REFRESH_EVERY: Duration =
 /// ```
 pub fn renew(path: &Path) {
     // The modification time is set only when the file opened; an open failure is the result as it was.
-    // The open is the non-blocking one (`crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_without_blocking`): a scratch entry may be a directory, and a
+    // The open is the non-blocking one (`crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_without_blocking`): a scratch entry may be a directory, and a
     //  name that holds a named pipe answers at once instead of waiting for a writer that may never come.
     let renewed: std::io::Result<()> =
-        match crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_without_blocking(path) {
+        match crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::open_without_blocking(path) {
             Ok(opened) => opened.set_modified(SystemTime::now()),
             Err(error) => Err(error),
         };

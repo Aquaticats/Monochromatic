@@ -26,7 +26,7 @@
 //! const identity = recordedIdentity(commonDir, pid); const gone = provenGone(commonDir, pid); sweep(commonDir, pidsInUse);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::next_holder_records_for_cleanup::{Reading, listed_records};
+use crate::the_proof_that_says_which_process_holds_a_lock::next_holder_records_for_cleanup::{Reading, listed_records};
 /// Import the boots a person has said are over.
 /// What:
 ///  `EndedBoots` is the one reading of that file,
@@ -38,18 +38,18 @@ use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_w
 /// ```ts
 /// import { EndedBoots } from './boots-a-person-says-are-over';
 /// ```
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::boots_a_person_says_are_over::EndedBoots;
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::{
+use crate::the_proof_that_says_which_process_holds_a_lock::boots_a_person_says_are_over::EndedBoots;
+use crate::saving_files_so_a_crash_leaves_no_half_file::{
     entries_of_one_open_folder::{open_folder, open_entry_for_reading, read_entry_bytes},
     publishing_entries_in_one_open_folder::remove_entry,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
+use crate::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::SMALL_FILE_LIMIT;
 use rustix::fs::{statat, AtFlags, FileType};
 use std::fs::File;
 use std::ffi::OsString;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_identity::HolderState;
+use crate::the_proof_that_says_which_process_holds_a_lock::service_index_identity::HolderState;
 /// The record files and their lines.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
+use crate::the_proof_that_says_which_process_holds_a_lock::lock_holder_records::{
     CHILD_KIND,
     SELF_KIND,
     folder_of,
@@ -75,7 +75,7 @@ use std::path::Path;
 ///  which is the count this bound and not the folder sets;
 ///  the measurement and the arms are in
 ///  `doc/the-record-folder-one-pass-lists-a-bounded-window-and-later-passes-walk-the-rest-2026-12-06.md`.
-pub(crate) const MOST_ENTRIES_READ: usize = 512;
+pub const MOST_ENTRIES_READ: usize = 512;
 
 /// The longest record one read takes.
 const RECORD_LIMIT: u64 = SMALL_FILE_LIMIT;
@@ -184,12 +184,12 @@ fn records_of(
 /// ```ts
 /// type Swept = { removed: number; unjudged: string[] };
 /// ```
-pub(crate) struct Swept {
+pub struct Swept {
     /// How many records went.
-    pub(crate) removed: usize,
+    pub removed: usize,
     /// The boot of each record kept because no command can judge it,
     /// one entry per record.
-    pub(crate) unjudged: Vec<String>,
+    pub unjudged: Vec<String>,
 }
 
 /// What:
@@ -215,7 +215,7 @@ pub(crate) struct Swept {
 /// ```ts
 /// const records = RecordedHolders.read(commonDir); records.identitiesOf(42); records.provedGone(42);
 /// ```
-pub(crate) struct RecordedHolders {
+pub struct RecordedHolders {
     /// Hold this descriptor through cleanup so a rename cannot redirect a later removal.
     folder: Option<File>,
     /// Records with at least one holder in file-name order.
@@ -271,7 +271,7 @@ impl RecordedHolders {
     /// ```ts
     /// const records = RecordedHolders.ofNames(commonDir, folder, names);
     /// ```
-    pub(crate) fn of_names(
+    pub fn of_names(
         common_dir: &Path,
         folder: File,
         names: Vec<(OsString, u64)>,
@@ -377,7 +377,7 @@ impl RecordedHolders {
     /// ```ts
     /// records.sweep(pidsInUse);
     /// ```
-    pub(crate) fn sweep(
+    pub fn sweep(
         &self,
         pids_in_use: &[i64],
     ) -> usize {
@@ -421,7 +421,7 @@ impl RecordedHolders {
     /// ```ts
     /// records.sweepNamingUnjudgedBoots(pidsInUse); // { removed: 3, unjudged: ['9f…'] }
     /// ```
-    pub(crate) fn sweep_naming_unjudged_boots(
+    pub fn sweep_naming_unjudged_boots(
         &self,
         pids_in_use: Option<&[i64]>,
     ) -> Swept {

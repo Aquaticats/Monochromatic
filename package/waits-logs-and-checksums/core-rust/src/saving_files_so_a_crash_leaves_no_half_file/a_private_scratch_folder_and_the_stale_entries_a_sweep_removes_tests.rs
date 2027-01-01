@@ -22,14 +22,14 @@ use super::{
 };
 /// The prefix a commit's tree is named with,
 /// which the program states and the rule takes as one value.
-use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_proof_that_says_which_process_holds_a_lock::service_index_marker::{
+use crate::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SERVICE_SCRATCH_PREFIX;
+use crate::the_proof_that_says_which_process_holds_a_lock::service_index_marker::{
     LOCK_MARKER,
     MARKER_VERSION,
 };
 /// The record of the trees this service's requests hold,
 /// and its two ends.
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::{
+use crate::saving_files_so_a_crash_leaves_no_half_file::service_scratch_trees_of_queued_requests::{
     note,
     release,
 };

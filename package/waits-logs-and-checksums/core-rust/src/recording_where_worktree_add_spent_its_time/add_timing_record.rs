@@ -23,10 +23,10 @@
 //! const line = recorder.line(total, exitCode);
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::compact_json_records::quote;
+use crate::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+use crate::text_time_and_records_written_like_javascript::compact_json_records::quote;
 use monochromatic_starting_and_watching_programs::watching_a_started_program_until_it_stops_making_progress::longest_quiet_gaps::object_json;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE;
+use crate::the_checked_message_values_and_the_commands_a_failure_gives::service_protocol_messages_and_name_checks::RELEASE;
 use std::path::{
     Path,
     PathBuf,
@@ -326,7 +326,7 @@ impl Recorder {
 
     /// Remove a fact noted earlier,
     /// when the add's later work made it untrue.
-    pub(crate) fn remove_note(
+    pub fn remove_note(
         &mut self,
         key: &str,
     ) {
@@ -340,7 +340,7 @@ impl Recorder {
     }
 
     /// The value of a fact noted earlier.
-    pub(crate) fn note_value(
+    pub fn note_value(
         &self,
         key: &str,
     ) -> Option<String> {

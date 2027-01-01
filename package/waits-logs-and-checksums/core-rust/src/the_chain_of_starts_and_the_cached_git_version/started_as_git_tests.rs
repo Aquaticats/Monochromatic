@@ -30,14 +30,14 @@ use super::{
 };
 /// The walk over the process records above this one,
 /// which the controls of the chain read directly.
-use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::started_as_git_the_process_chain::{
+use crate::the_chain_of_starts_and_the_cached_git_version::started_as_git_the_process_chain::{
     ANCESTORS_ASKED_FOR_THE_CHAIN,
     ancestor_environments,
     environment_of,
     parent_of,
     record_continues,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::start_marker::{
+use crate::the_chain_of_starts_and_the_cached_git_version::start_marker::{
     FIELD_SEPARATOR,
     MOST_STARTS_IN_ONE_CHAIN,
     STARTED_AS_GIT_VARIABLE,
@@ -654,7 +654,7 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
             //       guard read the test process's record instead of this one (issue 6514, measured: the inherited record at
             //       descriptor 3 named the parent, the control's at 4 named the child, and the lookup answered 3).
             while let Some(inherited) =
-                crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::inherited_descriptor()
+                crate::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::inherited_descriptor()
             {
                 // SAFETY: `close` takes one descriptor this process holds, reads no memory of it, and cannot fail.
                 let _closed = unsafe { libc::close(inherited) };
@@ -664,10 +664,10 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
             // What: the one record this process makes, which the guard then reads.
             // Why:  a launcher that `exec`s the wrapper out of its own process leaves no second process to ask, so the marker
             //       of that re-entering start survives only in this record.
-            let inherited: i32 = crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::create_descriptor()
+            let inherited: i32 = crate::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::create_descriptor()
                 .expect("a record is made");
             assert_eq!(
-                crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::inherited_descriptor(),
+                crate::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::inherited_descriptor(),
                 Some(inherited),
                 "this process holds the record it made and no other, which is the one the guard reads"
             );
@@ -676,7 +676,7 @@ fn a_record_of_this_process_is_read_even_when_an_older_marker_sits_above() {
                     .to_string_lossy()
                     .into_owned();
             assert!(
-                crate::waits_logs_names_and_checksums_used_everywhere::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::write_marker_for_controls(
+                crate::the_chain_of_starts_and_the_cached_git_version::chain_starts_record::write_marker_for_controls(
                     inherited,
                     written.as_str()
                 ),

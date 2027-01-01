@@ -11,12 +11,12 @@
 //! ```
 
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::add_timing_steps::{
+use crate::recording_where_worktree_add_spent_its_time::add_timing_steps::{
     begin,
     begin_step,
     end_step,
 };
-use crate::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{
+use crate::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::{
     ADD_TIMING_FILE,
     finish,
 };

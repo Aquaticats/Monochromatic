@@ -60,5 +60,5 @@ pub mod where_journal_entries_are_sent;
 /// The journal socket one control binds to read back the entry a shipped call sends,
 /// and the readers that turn one entry and one line of an act into their pairs;
 /// never part of the release executable.
-#[cfg(test)]
-pub(crate) mod a_journal_socket_of_a_control;
+#[cfg(any(test, feature = "test-only-switches"))]
+pub mod a_journal_socket_of_a_control;

@@ -113,11 +113,11 @@ fn a_tree_whose_removal_has_not_finished_is_still_claimed() {
     std::fs::write(tree.join("refs"), b"a file of the tree").expect("a file in the tree");
     // The removal's thread waits before it deletes until this control releases it.
     let release: std::sync::mpsc::Sender<()> =
-        crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::test_hold::hold_the_next_removal_for_a_control();
+        crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::test_hold::hold_the_next_removal_for_a_control();
     let swept: SweptRemoval = remove_as_a_sweep(
         tree.as_path(),
         |path: &Path, claim: Option<HeldTree>| {
-            return crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::remove_within_keeping(
+            return crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::remove_within_keeping(
             path,
             std::time::Duration::from_micros(1),
             claim,
@@ -127,7 +127,7 @@ fn a_tree_whose_removal_has_not_finished_is_still_claimed() {
     assert!(
         matches!(
             swept,
-            SweptRemoval::Removed(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Unfinished)
+            SweptRemoval::Removed(crate::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Unfinished)
         ),
         "the removal is still going when its ceiling passes: {swept:?}"
     );

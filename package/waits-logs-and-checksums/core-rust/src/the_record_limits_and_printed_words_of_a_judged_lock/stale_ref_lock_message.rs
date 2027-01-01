@@ -14,8 +14,8 @@
 //! process.stderr.write(outcome.notice()); // "monochromatic-git-policy-cli: left the reference lock ... alone: ...\nmonochromatic-git-policy-cli:   rm -- '...'\n"
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
-use crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::{
+use crate::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::format_iso_milliseconds;
+use crate::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_found::{
     Found,
     Outcome,
     PidFile,

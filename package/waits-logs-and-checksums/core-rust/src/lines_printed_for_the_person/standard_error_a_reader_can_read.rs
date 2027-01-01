@@ -47,7 +47,7 @@ use std::os::fd::AsFd;
 /// ```ts
 /// const wordsReachAPerson = carriesItsWords(stderr);
 /// ```
-pub(crate) fn standard_error_carries_its_words() -> bool {
+pub fn standard_error_carries_its_words() -> bool {
     return carries_its_words(&std::io::stderr());
 }
 

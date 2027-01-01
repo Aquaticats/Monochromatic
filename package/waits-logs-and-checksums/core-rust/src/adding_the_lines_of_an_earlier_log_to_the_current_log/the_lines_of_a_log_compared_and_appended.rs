@@ -31,11 +31,11 @@
 
 // Whether a byte ends a line.
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 /// The journal a fold holds,
 /// and the round it records.
-use crate::waits_logs_names_and_checksums_used_everywhere::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_journal_held_and_recorded::{
+use crate::adding_the_lines_of_an_earlier_log_to_the_current_log::earlier_log_lines_journal_held_and_recorded::{
     HeldJournal,
     Round,
 };
@@ -227,7 +227,7 @@ pub(crate) fn append_block(
     }
     file.write_all(block.as_slice())?;
     // A control whose subject is not what a crash leaves skips the flush, which on a bad disk costs a second and more.
-    if crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncing_is_faithful() {
+    if crate::saving_files_so_a_crash_leaves_no_half_file::a_record_made_durable_with_a_sync::syncing_is_faithful() {
         file.sync_all()?;
     }
     return Ok(());

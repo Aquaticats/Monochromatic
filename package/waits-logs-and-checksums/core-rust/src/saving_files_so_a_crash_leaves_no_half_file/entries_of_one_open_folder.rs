@@ -17,7 +17,7 @@
 //! const bytes = readEntry(folder, 'record', 262538); // at most that many bytes, or a refusal
 //! ```
 
-use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
+use crate::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal;
 use std::ffi::{
     OsStr,
     OsString,
@@ -197,7 +197,7 @@ pub fn entry_names(folder: &std::fs::File) -> std::io::Result<Vec<OsString>> {
 ///
 /// # Errors
 /// The system's own answer for a folder that cannot be listed.
-pub(crate) fn entry_names_up_to(
+pub fn entry_names_up_to(
     folder: &std::fs::File,
     bound: usize,
 ) -> std::io::Result<(Vec<OsString>, bool)> {

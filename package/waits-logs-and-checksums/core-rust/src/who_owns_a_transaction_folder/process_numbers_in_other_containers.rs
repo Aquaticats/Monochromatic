@@ -15,7 +15,7 @@
 
 /// The longest a merge waits for a foreign program's `index.lock`,
 /// which the patience is derived from.
-use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
+use crate::how_long_the_program_waits_for_git_steps::longest_waits::MERGE_LOCK_CEILING;
 use std::path::Path;
 use std::time::{
     Duration,
@@ -383,7 +383,7 @@ impl RefusedForeignRecord {
              remove the record with `rm -- {path}` and run the command again.",
             record = self.record.display(),
             namespace = self.namespace,
-            path = crate::waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(self.record.as_path())
+            path = crate::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote(self.record.as_path())
         );
     }
 }

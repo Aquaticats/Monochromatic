@@ -14,9 +14,9 @@
 //! ```
 
 /// The clock of one push.
-pub(crate) mod push_step_clock;
+pub mod push_step_clock;
 
 /// The controls of the clock,
 /// and the reading of a push's line that the service's controls share.
-#[cfg(test)]
-pub(crate) mod push_step_clock_tests;
+#[cfg(any(test, feature = "test-only-switches"))]
+pub mod push_step_clock_tests;

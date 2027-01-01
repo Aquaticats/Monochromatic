@@ -1,20 +1,30 @@
-//! How long the program waits for a Git step and where that time went,
-//! the log lines and journal entries it writes,
-//! the names of this release and of what it keeps on disk,
-//! the times,
-//! the text and the byte questions other programs read,
-//! checksums,
-//! a path kept as exact or hexadecimal bytes,
-//! saving a file so a crash leaves no half of it,
-//! the arguments that switch hooks off,
-//! the marker that proves who holds a lock,
-//! the words of one Git step,
-//! the hidden Git folder a request runs in and the Git folder a worktree shares,
-//! one read of a test-only switch,
-//! the values both ends of the commit protocol check and the review credential they hide,
-//! what a start carries so the wrapper cannot start itself,
-//! the folders chromapm names for the environment,
-//! and the other small things every other entry may use.
+//! What:
+//!  The crate root of the waits,
+//!  logs,
+//!  names and checksums library:
+//!  it declares every folder of the shared waits,
+//!  log lines,
+//!  journal entries,
+//!  release names,
+//!  times,
+//!  byte questions,
+//!  checksums,
+//!  durable file saving,
+//!  lock marker,
+//!  protocol values and small records the Git policy program uses.
+//! Why:
+//!  A crate needs one root,
+//!  and the bottom shelf of the program became this package so each other part names it as a dependency.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // src/index.ts
+//! export * from './each folder';
+//! ```
+
+/// Gives this test binary an empty home before main.
+#[cfg(test)]
+use monochromatic_empty_home as _;
 
 pub mod adding_the_lines_of_an_earlier_log_to_the_current_log;
 pub mod answering_the_byte_questions_a_scan_of_git_output_asks;

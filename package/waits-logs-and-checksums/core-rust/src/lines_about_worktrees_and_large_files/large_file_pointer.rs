@@ -16,13 +16,13 @@
 // `&u8` borrows the byte,
 // as `split` hands it over.
 // The answer is the shared one: `is_line_feed_byte`.
-use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
+use crate::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_line_feed_byte;
 
 /// The blob size from which a blob is never read as a pointer.
 pub const BLOB_SIZE_CUTOFF: usize = 1024;
 
 /// The object name of an `sha256:<64 digits>` value.
-pub(crate) fn parse_oid(value: &[u8]) -> Option<String> {
+pub fn parse_oid(value: &[u8]) -> Option<String> {
     let digits: &[u8] = value.strip_prefix(b"sha256:")?;
     if digits.len() != 64 {
         return None;
@@ -57,7 +57,7 @@ const PLAIN_SIZE_HEAD: &[u8] = b"size ";
 /// type PlainPointer = { oid: string; size: bigint };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct PlainPointer {
+pub struct PlainPointer {
     /// The content's SHA-256,
     /// 64 lower-case hexadecimal digits.
     pub(crate) oid: String,
@@ -78,7 +78,7 @@ pub(crate) struct PlainPointer {
 /// ```ts
 /// function plainPointer(blob: Uint8Array): PlainPointer | undefined;
 /// ```
-pub(crate) fn plain_pointer(blob: &[u8]) -> Option<PlainPointer> {
+pub fn plain_pointer(blob: &[u8]) -> Option<PlainPointer> {
     // What: `strip_prefix` gives the bytes after the prefix, or `None`; `?` then leaves the function with `None`.
     // Why:  the first line and the start of the second are fixed.
     //
