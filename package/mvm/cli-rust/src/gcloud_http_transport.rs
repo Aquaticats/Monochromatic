@@ -112,13 +112,9 @@ fn url_parts(url: &str) -> Option<(bool, String, u16, String)> {
     let secure: bool = url.starts_with("https://");
     // What: the URL after its scheme.
     // Why:  the host and path follow the scheme.
-    let rest: &str = match url.strip_prefix("https://") {
-        Some(after) => after,
-        None => match url.strip_prefix("http://") {
-            Some(after) => after,
-            None => return None,
-        },
-    };
+    let rest: &str = url
+        .strip_prefix("https://")
+        .or(url.strip_prefix("http://"))?;
     // What: the authority before the path, and the path with query.
     // Why:  the host and port are joined for connecting and the path goes on the request line.
     let (authority, path): (&str, String) = match rest.find('/') {

@@ -30,14 +30,14 @@ sha2 = { workspace = true }
 terminal_size = { workspace = true }
 # Runs one Beam command to its end or its deadline, the same way on Linux, macOS and Windows.
 tokio = { workspace = true, features = ["process", "rt", "time"] }
-# Sends the authenticated Compute Engine HTTPS reads with the TLS client the listing needs.
-rustls = { workspace = true, default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
-# Trusts the public roots for Google Cloud's HTTPS certificate, embedded so nothing is read from the system.
-webpki-roots = { workspace = true }
 
 [target.'cfg(unix)'.dependencies]
 # Reads process birth identities and namespace facts for provider-record owners, on Unix only.
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
+# Sends the authenticated Compute Engine HTTPS reads with the TLS client the listing needs, on Unix only.
+rustls = { workspace = true, default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+# Trusts the public roots for Google Cloud's HTTPS certificate, embedded so nothing is read from the system.
+webpki-roots = { workspace = true }
 
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
