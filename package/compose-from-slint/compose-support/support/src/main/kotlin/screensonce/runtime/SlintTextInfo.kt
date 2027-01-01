@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 // What: `androidx.compose.ui.text.style.TextMotion` turns on Android's linear subpixel advances.
 // Why: Slint lays text out with fractional advances, so measurement must use the same motion setting.
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 // What: `androidx.compose.ui.text.style.TextOverflow` chooses clipping for text too long for its width.
 // Why: Slint's default overflow is clip.
@@ -196,15 +197,26 @@ class SlintTextMetrics(
         fontFamily: FontFamily? = null,
         // Slint's line-height-factor, one for the font's natural line height.
         lineHeightFactor: Float = 1f,
-    ): TextStyle = baseStyle.copy(
-        fontFamily = fontFamily ?: baseStyle.fontFamily,
-        fontSize = fontSize.sp,
-        fontWeight = FontWeight(fontWeight),
-        fontStyle = if (fontItalic) FontStyle.Italic else FontStyle.Normal,
-        letterSpacing = letterSpacing.sp,
-        lineHeight = lineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor),
-        textMotion = TextMotion.Animated,
-    )
+    ): TextStyle {
+        // The line height Slint's factor asks for, or unspecified for the font's natural height.
+        val line = lineHeight(fontSize, fontWeight, fontItalic, fontFamily, lineHeightFactor)
+        return baseStyle.copy(
+            fontFamily = fontFamily ?: baseStyle.fontFamily,
+            fontSize = fontSize.sp,
+            fontWeight = FontWeight(fontWeight),
+            fontStyle = if (fontItalic) FontStyle.Italic else FontStyle.Normal,
+            letterSpacing = letterSpacing.sp,
+            lineHeight = line,
+            // Slint gives every line, first and last included, the whole factor-scaled line height; Compose's
+            // default trims both ends, so a fixed line height with no trim keeps each line whole.
+            lineHeightStyle = if (line == TextUnit.Unspecified) {
+                baseStyle.lineHeightStyle
+            } else {
+                LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+            },
+            textMotion = TextMotion.Animated,
+        )
+    }
 }
 
 // What: `fun rememberSlintTextMetrics(fontFamily)` returns the one text metrics object for a composition.
