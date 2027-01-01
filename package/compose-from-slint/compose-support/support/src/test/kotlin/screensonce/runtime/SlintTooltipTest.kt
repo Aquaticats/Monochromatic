@@ -51,7 +51,6 @@ import androidx.compose.ui.platform.testTag
 // ```ts
 // import { assertDoesNotExist, createComposeRule, onNodeWithTag, performMouseInput, waitUntil } from '@compose/ui-test';
 // ```
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performMouseInput
