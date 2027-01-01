@@ -330,8 +330,8 @@ void keyboard_leave(void *data, struct wl_keyboard *kb, uint32_t serial, struct 
 }
 void pointer_enter(void *data, struct wl_pointer *ptr, uint32_t serial, struct wl_surface *surface, wl_fixed_t x, wl_fixed_t y) {
   pointer_focus = surface_name(surface);
-  char line[64];
-  snprintf(line, sizeof(line), "pointer-enter %s", pointer_focus);
+  char line[96];
+  snprintf(line, sizeof(line), "pointer-enter %s %d %d", pointer_focus, wl_fixed_to_int(x), wl_fixed_to_int(y));
   say(line);
 }
 void pointer_leave(void *data, struct wl_pointer *ptr, uint32_t serial, struct wl_surface *surface) {

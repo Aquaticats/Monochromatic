@@ -765,9 +765,11 @@ fn a_grabbing_popup_gets_the_keys_and_the_window_gets_them_back() -> Result<()> 
     // What:     `assert_eq!(ask(&session, "move 50 50")?, "ok");` moves the pointer after the popup closed.
     // Why:      A stale popup pointer grab would replace this move with the old pointer position.
     assert_eq!(ask(&session, "move 50 50")?, "ok");
-    // What:     `wait_for_line(&session, "motion 50 50")?;` waits for the pointer at the real new point.
-    // Why:      The window is at the origin, so the new point is its local (50, 50).
-    wait_for_line(&session, "motion 50 50")?;
+    // What:     `wait_for_line(&session, "pointer-enter window 50 50")?;` waits for the pointer to
+    //           enter the window at the real new point.
+    // Why:      Entering a surface reports its local coordinates; the move must not be replaced by
+    //           a restored motion at the old popup position.
+    wait_for_line(&session, "pointer-enter window 50 50")?;
     // What:     `assert_eq!(ask(&session, "key c")?, "ok");` sends a key after the popup closed.
     // Why:      The window must get the keys back.
     assert_eq!(ask(&session, "key c")?, "ok");
