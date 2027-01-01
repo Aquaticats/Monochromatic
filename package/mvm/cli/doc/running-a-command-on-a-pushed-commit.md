@@ -57,6 +57,7 @@ whose machines run on computers of your own that nobody takes away.
 With the option,
 a run whose provider took the machine back,
 or whose machine went away for a reason that is not the command's own,
+including after the command ended and before a named `--pull` file came back,
 runs the command again from the beginning,
 at `--backend auto` on the next offer with the provider that just lost a spot machine last in the spot order,
 and at one named provider on that provider in another zone or region than the lost machine when it offers one,
@@ -434,6 +435,18 @@ Each `--pull PATH` names a guest file to copy to the caller's working folder und
 a relative path starts at the checkout root.
 A named file that cannot be copied out is reported,
 and a run whose command succeeded exits 1 when a named file did not come back.
+When a pull fails because the machine is gone,
+as a provider's answer says,
+that loss counts as a machine loss:
+the run says the machine is gone,
+ends with status 121,
+saves no template,
+logs a spot machine as taken away,
+and with `--again-when-taken-away` runs the command again on a new machine.
+A command that itself failed before its machine was lost has both said,
+the command's status and the machine's loss,
+and ends with the loss status.
+A file missing on a machine that stands keeps the pull failure words and status above.
 
 On Google Cloud the worktree template is one Compute Engine boot disk named
 from the worktree template under mvm's prefix,
