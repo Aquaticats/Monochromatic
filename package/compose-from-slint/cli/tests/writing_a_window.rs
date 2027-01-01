@@ -497,6 +497,83 @@ fn list_what_is_missing_names_every_refusal_once_without_writing() {
     );
 }
 
+// What: the path example writes both a commands string and child command elements with their fills and strokes.
+// Why: a Path drawn from SVG commands and a Path drawn from MoveTo, LineTo, ArcTo, CubicTo and Close children
+// must keep their written names, viewbox, fill rule and stroke settings in the generated state.
+#[test]
+fn path_example_writes_commands_children_and_stroke() {
+    // Generated window text for both Path elements.
+    let (text, _support, _name) = generate("path.slint");
+    // Each Path keeps its written element id and draws through the support Path view.
+    assert!(text.contains("val mark = PathState()"), "text: {text}");
+    assert!(text.contains("val outline = PathState()"), "text: {text}");
+    assert!(text.contains("Path(state.mark)"), "text: {text}");
+    assert!(text.contains("Path(state.outline)"), "text: {text}");
+    // The commands string, fill, fill rule and viewbox bind on the state class.
+    assert!(
+        text.contains("mark.commands.bind { \"M4 4 L20 4 L20 20 L4 20 Z M8 8 L16 8 L16 16 L8 16 Z\" }"),
+        "text: {text}"
+    );
+    assert!(text.contains("mark.fillRule.bind { FillRule.EvenOdd }"), "text: {text}");
+    assert!(text.contains("mark.viewboxWidth.bind { 24f }"), "text: {text}");
+    assert!(text.contains("mark.viewboxHeight.bind { 24f }"), "text: {text}");
+    // The child command grammar becomes one list of path commands with its bound coordinates.
+    assert!(text.contains("outline.elements.bind { listOf("), "text: {text}");
+    assert!(text.contains("PathMoveTo(x = 0.5f, y = 0.5f)"), "text: {text}");
+    assert!(text.contains("PathLineTo(x = 71.5f, y = 0.5f)"), "text: {text}");
+    assert!(text.contains("PathArcTo("), "text: {text}");
+    assert!(text.contains("radiusX = 8f"), "text: {text}");
+    assert!(text.contains("radiusY = 8f"), "text: {text}");
+    assert!(text.contains("sweep = true"), "text: {text}");
+    assert!(text.contains("PathCubicTo("), "text: {text}");
+    assert!(text.contains("control1X = 0.5f"), "text: {text}");
+    assert!(text.contains("control2Y = 0.5f"), "text: {text}");
+    assert!(text.contains("PathClose()"), "text: {text}");
+    // Fill, stroke, width, caps and joins bind under their written property names.
+    assert!(text.contains("outline.fill.bind { SolidColor(Color(0xFFDDE2F9)) }"), "text: {text}");
+    assert!(text.contains("outline.stroke.bind { SolidColor(Color(0xFF353B4D)) }"), "text: {text}");
+    assert!(text.contains("outline.strokeWidth.bind { 1f }"), "text: {text}");
+    assert!(text.contains("outline.strokeLineCap.bind { LineCap.Butt }"), "text: {text}");
+    assert!(text.contains("outline.strokeLineJoin.bind { LineJoin.Round }"), "text: {text}");
+}
+
+// What: the drop shadow example binds its blur, offsets, colour and rounded corner radius.
+// Why: a raised Rectangle must keep all four drop-shadow properties in its generated state.
+#[test]
+fn drop_shadow_example_binds_all_four_properties() {
+    // Generated window text for the raised card.
+    let (text, _support, _name) = generate("drop_shadow.slint");
+    // The rectangle keeps its written field and draws through the support Rectangle view.
+    assert!(text.contains("val card = RectangleState()"), "text: {text}");
+    assert!(text.contains("Rectangle(state.card)"), "text: {text}");
+    // Blur, offsets and colour bind under their written property names.
+    assert!(text.contains("card.dropShadowBlur.bind { 8f }"), "text: {text}");
+    assert!(text.contains("card.dropShadowOffsetX.bind { 2f }"), "text: {text}");
+    assert!(text.contains("card.dropShadowOffsetY.bind { 3f }"), "text: {text}");
+    assert!(text.contains("card.dropShadowColor.bind { Color(0x66000000) }"), "text: {text}");
+    assert!(text.contains("card.borderRadius.bind { 12f }"), "text: {text}");
+}
+
+// What: Slint parts of Path and drop-shadow that this piece does not write are refused by name and line.
+// Why: QuadraticTo, a Path property outside the written list and drop-shadow-spread must never be skipped silently.
+#[test]
+fn path_and_shadow_refuse_their_unwritten_parts_by_name() {
+    // QuadraticTo is a Path command element Slint allows and this piece leaves out.
+    refused_fixture("Path { QuadraticTo { } }", "`QuadraticTo`");
+    // A Path property outside viewbox, fill, stroke and line ends/joins.
+    refused_fixture("Path { fit: contain; }", "property `fit` of `Path`");
+    // A stroke detail outside width, line cap and line join.
+    refused_fixture(
+        "Path { stroke-miter-limit: 4; }",
+        "property `stroke-miter-limit` of `Path`",
+    );
+    // Drop-shadow spread is outside the four written drop-shadow properties.
+    refused_fixture(
+        "Rectangle { drop-shadow-spread: 2px; }",
+        "property `drop-shadow-spread` of `Rectangle`",
+    );
+}
+
 // What: asking for a component the file does not declare stops the run naming the component and file.
 // Why: a mistyped window name must not produce an empty output in silence.
 #[test]

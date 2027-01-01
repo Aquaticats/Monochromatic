@@ -1,0 +1,22 @@
+// Shows a lifted rounded card with the four drop-shadow properties, cut from the player's raised deck rectangle
+// with invented words and colours.
+export component DropShadowSample inherits Window {
+    width: 160px;
+    height: 120px;
+    background: white;
+
+    card := Rectangle {
+        x: 24px;
+        y: 20px;
+        width: 96px;
+        height: 56px;
+        border-radius: 12px;
+        background: #3366AA;
+        drop-shadow-blur: 8px;
+        drop-shadow-offset-x: 2px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: #00000066;
+        accessible-role: image;
+        accessible-label: "Lifted card";
+    }
+}
