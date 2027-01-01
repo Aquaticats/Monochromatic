@@ -158,9 +158,9 @@ function isVanishedProcessError(error: unknown,): boolean {
 }
 ```
 
-This is what `package/monorepo-task/core-exec/src/process-ids-by-cmdline.ts` does,
-and the tree already used the same pair in `package/ide/app/bin/inspect-watch-limit.ts`
-before this was written up.
+`package/ide/app/bin/inspect-watch-limit.ts` uses the same pair.
+`package/monorepo-task/core-exec/src/process-ids-by-cmdline.ts` did too,
+until it was deleted on 2027-01-01 because only its own test still called it.
 Tradeoffs:
 a thrown non-error carrying `code: 'ESRCH'` still propagates,
 because a value this code cannot read as an operating-system error names a bug elsewhere.
@@ -169,9 +169,10 @@ which is right,
 since the scan then cannot see other users' processes at all.
 
 Keep the defect reproducible by injecting the read instead of racing a real process.
-The unit test in `package/monorepo-task/core-exec/src/process-ids-by-cmdline.unit.test.ts`
-passes a reader that throws each error,
-so the classification is proven without starting a child:
+The unit test of that deleted file
+(`git log -- package/monorepo-task/core-exec/src/process-ids-by-cmdline.unit.test.ts` finds it)
+passed a reader that throws each error,
+so the classification was proven without starting a child:
 
 ```ts
 processIdsWithCmdline({

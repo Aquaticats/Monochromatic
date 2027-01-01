@@ -314,6 +314,16 @@ refactor-mvm-cli-uses-the-shared-gradle-switch-of-libraries | mvm-uses-shared-ef
 
 The template holds the pinned toolchain and the checkout:
 a run boots from the template when it exists.
+Each run prints one plain line when its machine starts and one when it ends.
+The start line says it starts from what was kept for the template on that provider,
+or that it starts from nothing and why.
+The end line says what it kept for the next run of this name and until when,
+or that it kept nothing and why.
+On Beam the template is kept until it is removed with `mvm --backend beam remove-template <template name>`.
+On Google Cloud the boot disk is kept 24 hours after it was made and removed sooner with `mvm --backend gcloud remove-template <template name>`.
+On Amazon,
+Hyper-V,
+UTM and in a container no template is kept between runs.
 On Beam and Google Cloud the run executes setup as one guest phase and the typed command as the next.
 On Google Cloud,
 when the worktree has no template yet,
@@ -593,7 +603,7 @@ and tries that region once more;
 with no unused kept disk there it moves to the next region as before.
 `mvm --backend gcloud leftovers` names each kept template disk with its zone,
 label and age,
-and `mvm --backend gcloud destroy --all` reports fresh ones as kept templates
+and `mvm --backend gcloud destroy --all --no-enforce-one-round` reports fresh ones as kept templates
 and ends expired ones.
 `mvm --backend gcloud remove-template <template name>` removes a kept disk that
 carries the `mvm=true` and `mvm-template=<template name>` labels and that no running machine has attached;
@@ -605,7 +615,8 @@ A `destroy` given a template's name says it is a template and names that command
 A Google Cloud `run-commit` that receives `SIGINT`,
 `SIGTERM` or `SIGHUP` removes its machine and the disk it made,
 then ends with a failure;
-a disk already saved as the worktree's template stays.
+a disk already saved as the worktree's template is removed with it too,
+because the run boots that disk itself.
 A later signal only says that the removal is still going,
 and a gone reader of its output does not stop it.
 A removal that fails is said so,
@@ -651,7 +662,7 @@ then shut the guest down
 convert the machine's disk into a hidden part file and rename it over the template while the worktree lock is held,
 so a failed conversion leaves the old template whole.
 `mvm --backend libvirt leftovers` names kept local templates,
-and `mvm --backend libvirt destroy --all` reports them as kept templates rather than deleting a warm cache.
+and `mvm --backend libvirt destroy --all --no-enforce-one-round` reports them as kept templates rather than deleting a warm cache.
 `mvm --backend libvirt remove-template <template name>` removes one kept local
 template from `~/.local/share/mvm/run-commit/`;
 it refuses a name that is not a file in that store or that names a machine,

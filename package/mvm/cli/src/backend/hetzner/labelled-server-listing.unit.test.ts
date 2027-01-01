@@ -788,7 +788,7 @@ await describe({
           { recursive: true, },
         );
         const destroyed = await runCli({
-          args: ['destroy', '--all',],
+          args: ['destroy', '--all', '--no-enforce-one-round',],
           backendWords: ['--backend', 'hetzner',],
           env: hetznerChildEnv({ state, },),
           sandbox,
@@ -826,7 +826,7 @@ await describe({
         expect(listed.exitCode,).toBe(0,);
         expect(listed.stdout,).toContain(READABLE_NAME,);
         const destroyed = await runCli({
-          args: ['destroy', '--all',],
+          args: ['destroy', '--all', '--no-enforce-one-round',],
           backendWords: ['--backend', 'hetzner',],
           env: hetznerChildEnv({ state, },),
           sandbox,

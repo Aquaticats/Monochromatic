@@ -126,6 +126,11 @@ as the program that opens a link does.
   `press_keysym`,
   `press_keysym_chord` and `click`:
   keys and pointer clicks sent into the session through KWin's fake input protocol.
+- `clipboard_text` and `kwin_clipboard::read_text`:
+  the text on the session's clipboard,
+  read as a Wayland client of `ext_data_control_manager_v1` over the session's socket.
+  An empty clipboard answers nothing;
+  a read that does not answer within `STEP_LIMIT` stops the test with a message naming the socket.
 
 KWin answers a frame callback after it drew the frame into its output,
 before the screen's next refresh
@@ -163,7 +168,7 @@ and refuses permissions while another window has the keyboard.
 ```sh
 # The reading of captured lines and of this process's own counts.
 pants --no-pantsd export-codegen //package/hidden-kwin-session/starting-a-program-in-a-test-rust:test
-# A hidden KWin starts, serves its programs and grants permissions.
+# A hidden KWin starts, serves its programs, grants permissions and reads its clipboard.
 pants --no-pantsd export-codegen //package/hidden-kwin-session/starting-a-program-in-a-test-rust:test.kwin
 ```
 

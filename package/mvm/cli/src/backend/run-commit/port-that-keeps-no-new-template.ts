@@ -30,6 +30,7 @@ export function keepingNoNewTemplate(port: RunCommitPort,): RunCommitPort {
   return {
     ...port,
     keepsNoNewTemplate: true,
+    noKeptTemplateReason: port.noKeptTemplateReason ?? 'this job could run in a container, and containers keep nothing, so no template is kept for it on a virtual machine',
     async createTemplate(input,): Promise<void> {
       if (input.templatePresent)
         await port.createTemplate(input,);
