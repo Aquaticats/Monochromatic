@@ -123,6 +123,12 @@ mod ui_permissions_window_tests;
 #[path = "ui_template_editor_fit_window_tests.rs"]
 mod ui_template_editor_fit_window_tests;
 
+/// Window tests of the template editor placed by layouts,
+/// clear of a fold and growing with the text (D214).
+#[cfg(test)]
+#[path = "ui_template_editor_layout_window_tests.rs"]
+mod ui_template_editor_layout_window_tests;
+
 /// Window tests of the empty,
 /// reading and failure states.
 #[cfg(test)]
