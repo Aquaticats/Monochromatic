@@ -29,7 +29,7 @@
 //!   untracked: number;
 //!   typeChanged: number;
 //! };
-//! type GitBranchStatus = { head: GitBranchHead; upstream?: GitUpstream };
+//! type GitBranchStatus = { head: GitBranchHead; commitId?: string; upstream?: GitUpstream };
 //! type GitBranchHead =
 //!   | { kind: 'on-branch'; name: string }
 //!   | { kind: 'detached' }
@@ -46,7 +46,7 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type GitBranchStatus = { head: GitBranchHead; upstream?: GitUpstream };
+/// type GitBranchStatus = { head: GitBranchHead; commitId?: string; upstream?: GitUpstream };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct GitBranchStatus {
@@ -61,6 +61,19 @@ pub struct GitBranchStatus {
     /// const head: GitBranchHead = { kind: 'on-branch', name: 'main' };
     /// ```
     pub head: GitBranchHead,
+
+    /// What:
+    /// The full id of the commit from `# branch.oid`,
+    /// or `None` in a repository with no commit yet.
+    /// Why:
+    /// A detached head has no branch name,
+    /// so `git-branch` shows the start of this id.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const commitId: string | undefined = '9c1185a5c5e9fc54612808977ee8f548b2258d31';
+    /// ```
+    pub commit_id: Option<String>,
 
     /// What:
     /// The upstream branch's name and its ahead and behind counts,
