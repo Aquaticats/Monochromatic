@@ -2,7 +2,8 @@
 
 Unapproved and non-final.
 Written by Pi (model Writer) on 2027-01-01.
-Updated by Claude on 2027-01-01 with the hidden-layout and assigned-width mends;
+Updated by Claude on 2027-01-01 with the hidden-layout and assigned-width mends,
+and by Pi on 2027-01-01 with the layout-place mend;
 still unapproved and non-final.
 Decided by none;
 this is an audit record,
@@ -94,8 +95,14 @@ the cause was Compose focusing the 936 dp tall `list-focus` stop inside the view
 whose bottom `SlintFlickableState.bringRectIntoView` scrolled into view.
 `FlickableState.kt` now keeps the top edge of a focused rectangle at least as tall as the viewport,
 fixed in `f38622592ff`.
+The scroll bar now starts under the 64 dp header at y 64 dp and spans the 827 dp list viewport:
+the track runs from y 64 to 891 dp,
+the thumb from y 64 to 795 dp,
+and `zone-touch` stands at (399, 64) dp,
+where before the mend both started at y 0 dp.
 Verdict:
-**same** for the heading and the first two rows' places and sizes;
+**same** for the heading,
+the first two rows and the scroll bar's places and sizes;
 remaining differences are text box widths,
 missing `body-flick`,
 `volume-path`,
@@ -107,8 +114,18 @@ with the drawn check in `compile-test` `GeneratedSettingsPageTest`.
 The three settings shapes were mended in `e47b418a31f` and `0f35e40a47a`:
 per-corner radii in `support/Drawing.kt` with missing corners bound from `border-radius`,
 conditional implicit-size centering in `writing_kotlin/tree/mod.rs`,
-and assigned size on hidden roots and Flickables in `Drawing.kt` and `FlickableView.kt`;
-the scroll bar's vertical offset remains because a layout child's `y` still reads 0.
+and assigned size on hidden roots and Flickables in `Drawing.kt` and `FlickableView.kt`.
+The scroll bar's vertical offset was mended in `5b3b1a8b045`:
+a layout cell now reports the logical x and y it gave its child to a state whose bindings read them,
+only when the place changed,
+`GeneratedSettingsPageTest` checks the scroll bar at y 64 dp and height 827 dp,
+and `GeneratedLayoutPlaceReadsTest` checks the place reads in padding,
+nested layouts,
+a hidden cell,
+a hidden layout,
+a flexbox row,
+a marker placed from a read,
+and right to left.
 Screen reader:
 `list-focus` has no Compose list role (Compose has none) and offers no click;
 the volume slider has no Compose slider role and offers no click,
@@ -122,7 +139,9 @@ the scroll bar's `thumb` and `zone-touch` are named now;
 `volume-path` is missing (Path tag),
 and section headings named by label in Slint are untagged in Compose.
 Picture:
-`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-compose-right.webp`.
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-compose-right-after-layout-places.webp`
+(before:
+`compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/settings-page-slint-left-compose-right.webp`).
 
 ### `FirstRunPane`: the headline is not drawn at all
 
@@ -979,6 +998,33 @@ or before `init`.
     `example/rounded_corners.slint`,
     `example/centered_text.slint` and `example/scrollbar_visibility.slint`
     with `GeneratedSettingsShapesTest` in `compile-test` check the drawn pixels.
+18. **Give a layout child the place its layout gave it** (mended).
+    `SettingsPage`'s scroll bar starts at y 64 dp under the header and spans 827 dp,
+    and nothing reads 64 wrongly:
+    before the mend it stood at y 0 dp.
+    Slint 1.19.1 measured that a layout child's `x` and `y` are its place relative to the
+    immediate layout,
+    including that layout's padding,
+    in a nested layout relative to the nested layout,
+    for a hidden cell,
+    and 0,0 inside a hidden layout.
+    Slint has no layout direction;
+    on a right-to-left device Compose mirrors the place it gives cells and the read follows it.
+    `package/compose-from-slint/cli/support/Items.kt` holds one lazily allocated place state only for
+    an element whose `x` or `y` is read,
+    and writes it only when the place changed.
+    `SlintBoxLayout.kt` and `SlintFlexboxLayout.kt` call each cell's `onPlaced` before measuring any child,
+    and the generator passes that callback only for an element whose `x` or `y` is read.
+    A binding that reads a layout place is placed through `SlintPlaced` so the write stays in
+    Compose's layout phase and composes no page again.
+    `example/layout_place_reads.slint`,
+    `compose-support/fixtures/slint_layout_place_reads_measurements.json` and
+    `GeneratedLayoutPlaceReadsTest` hold the measured places left to right and mirrored right to left;
+    `GeneratedSettingsPageTest` checks the scroll bar at y 64 dp and height 827 dp.
+    `GeneratedLayoutRowsPerformanceTest` still reports 0 screen compositions and 0 window measures
+    when one row is added at ten and at a thousand rows,
+    and `GeneratedAccentAndRailPerformanceTest` still reports 0 screen compositions and 0 window measures
+    for an accent change and a rail animation frame.
 
 ## What was not done
 
@@ -1020,6 +1066,7 @@ On Compose the whole window draws its folded and unfolded parts on top of each o
 and loses its deck,
 SearchPage now puts its header and result rows where Slint draws them while its named tree and screen reader still differ,
 SettingsPage keeps its Templates heading and two template rows at Slint's places,
+its scroll bar now starts under the header at Slint's place,
 FirstRunPane loses its headline and TrackMenu's card grows and wraps,
 while the screen reader now gets the roles,
 names and states that the hand-written app gives it,
