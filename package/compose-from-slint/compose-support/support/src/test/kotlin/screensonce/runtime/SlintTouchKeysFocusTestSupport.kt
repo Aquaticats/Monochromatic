@@ -583,31 +583,33 @@ internal fun TouchInputScreen(state: TouchInputScreenState) {
         SlintTestPlace(240, 100, 80, 120) {
             SlintTouchArea(state.blockerTouch, modifier = Modifier.testTag("blocker-touch"))
         }
-        // The scrolling list whose rows reject wheel scrolling.
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .absoluteOffset(0.dp, 100.dp)
-                .requiredSize(320.dp, 120.dp)
-                .testTag("scroll-list"),
-        ) {
-            items(6) { index ->
-                // Each row has its own touch area state, as each repeated Slint row does.
-                val rowTouch = remember {
-                    SlintTouchAreaState().also { touch ->
-                        touch.scrollEvent = {
-                            state.rowScrolls += 1
-                            SlintEventResult.Reject
+        // The scrolling list whose rows reject wheel scrolling, in a SlintScrollContainer so its wheel moves like Flickable.
+        SlintScrollContainer(listState) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .absoluteOffset(0.dp, 100.dp)
+                    .requiredSize(320.dp, 120.dp)
+                    .testTag("scroll-list"),
+            ) {
+                items(6) { index ->
+                    // Each row has its own touch area state, as each repeated Slint row does.
+                    val rowTouch = remember {
+                        SlintTouchAreaState().also { touch ->
+                            touch.scrollEvent = {
+                                state.rowScrolls += 1
+                                SlintEventResult.Reject
+                            }
+                            touch.clicked = { state.rowClicks += 1 }
                         }
-                        touch.clicked = { state.rowClicks += 1 }
                     }
-                }
-                Box(
-                    modifier = Modifier
-                        .requiredSize(320.dp, 100.dp)
-                        .background(if (index % 2 == 0) Color.LightGray else Color.Gray),
-                ) {
-                    SlintTouchArea(rowTouch, modifier = Modifier.testTag("row-touch-$index"))
+                    Box(
+                        modifier = Modifier
+                            .requiredSize(320.dp, 100.dp)
+                            .background(if (index % 2 == 0) Color.LightGray else Color.Gray),
+                    ) {
+                        SlintTouchArea(rowTouch, modifier = Modifier.testTag("row-touch-$index"))
+                    }
                 }
             }
         }
@@ -726,6 +728,8 @@ internal fun slintKeyNameKey(text: String): String = when (text) {
     SlintKey.Backtab -> "btab"
     SlintKey.Delete -> "del"
     SlintKey.Space -> "space"
+    SlintKey.Shift -> "shift"
+    SlintKey.ShiftR -> "shift-r"
     "x" -> "x"
     else -> "other"
 }

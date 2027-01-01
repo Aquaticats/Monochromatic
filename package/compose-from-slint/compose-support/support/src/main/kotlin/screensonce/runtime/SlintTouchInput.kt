@@ -365,6 +365,8 @@ fun SlintTouchArea(
     val gesture = remember { SlintTouchGesture() }
     // The pointer icon of the current cursor property.
     val icon = pointerIconFor(state.mouseCursor)
+    // The nearest scroll container's wheel callback, or null outside a SlintScrollContainer.
+    val wheelScroll = LocalSlintWheelScroll.current
     // The authored box fills its Slint parent; the pointer node may grow to 48 dp centered inside it.
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -381,7 +383,7 @@ fun SlintTouchArea(
                     state.absoluteY = position.y / scale
                 }
                 .pointerHoverIcon(icon)
-                .pointerInput(state.enabled) {
+                .pointerInput(state.enabled, wheelScroll) {
                     try {
                     // Wait on each pointer event in the Main pass, where the touch area runs before its parents.
                     awaitPointerEventScope {
@@ -511,6 +513,11 @@ fun SlintTouchArea(
                                     ) ?: SlintEventResult.Reject
                                     if (result == SlintEventResult.Accept) {
                                         change.consume()
+                                    } else if (wheelScroll != null) {
+                                        // The parent is a SlintScrollContainer, so hand it the Slint pixel delta rather
+                                        // than letting Compose multiply the wheel by Android's scroll factor.
+                                        change.consume()
+                                        wheelScroll(change.scrollDelta.x, change.scrollDelta.y)
                                     }
                                 }
                                 else -> {

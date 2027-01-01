@@ -623,16 +623,18 @@ fun SlintListView(
     val listModifier = modifier.semantics {
         collectionInfo = CollectionInfo(rowCount = count, columnCount = 1)
     }
-    LazyColumn(
-        state = state.listState,
-        modifier = listModifier,
-    ) {
-        items(
-            count = count,
-            key = key ?: { index -> index },
-            contentType = contentType ?: { 0 },
-        ) { index ->
-            row(index)
+    SlintScrollContainer(state.listState) {
+        LazyColumn(
+            state = state.listState,
+            modifier = listModifier,
+        ) {
+            items(
+                count = count,
+                key = key ?: { index -> index },
+                contentType = contentType ?: { 0 },
+            ) { index ->
+                row(index)
+            }
         }
     }
 }

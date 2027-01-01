@@ -293,6 +293,11 @@ All public names live in package `screensonce.runtime`.
   `Accept` consumes it so the parent does not scroll,
   and `Reject` lets it through.
   Compose wheel deltas are negated into Slint's sign.
+- `SlintScrollContainer(state, content)` provides a scrollable parent to its descendant TouchAreas;
+  a rejected wheel scrolls it by the Slint pixel delta instead of Compose's Android scroll factor,
+  which had moved the same wheel several times too far.
+  `SlintListView` uses it,
+  and the touch fixture wraps its list with it.
 - Hover sets `hasHover` and reports pointer moves;
   touch has no hover.
 - `mouseCursor` maps `Pointer`,
