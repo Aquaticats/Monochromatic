@@ -554,10 +554,11 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     // ```ts
     // if ((kept[0] === 'destroy' || kept[0] === 'rm') && rawBeforeBoundary.some((w) => w === '--prefix' || w.startsWith('--prefix='))) return { kind: 'handOver' };
     // ```
-    let prefix_boundary: usize = match issued.raw_words.iter().position(is_double_dash) {
-        Some(index) => index,
-        None => issued.raw_words.len(),
-    };
+    let prefix_boundary: usize = issued
+        .raw_words
+        .iter()
+        .position(is_double_dash)
+        .unwrap_or(issued.raw_words.len());
     // What: whether any raw word before `--` is `--prefix` or `--prefix=...`.
     // Why:  that word alone decides whether a destroy call is handed over here.
     let mut names_prefix: bool = false;
