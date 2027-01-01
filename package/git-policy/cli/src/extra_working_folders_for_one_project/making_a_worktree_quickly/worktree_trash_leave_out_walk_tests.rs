@@ -645,9 +645,7 @@ fn the_leave_out_moves_the_same_folders_in_the_same_order_from_git_folders_and_t
             "the chromapm leave-out is gone"
         );
         assert!(
-            !repo
-                .join(format!(".claude/worktrees/{STAGE_PREFIX}table"))
-                .exists(),
+            !repo.join(format!("{STAGE_PREFIX}table")).exists(),
             "the stage container is gone"
         );
         assert!(repo.join("empty").is_dir(), "the empty folder stays");
