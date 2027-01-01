@@ -40,6 +40,8 @@ tokio = { workspace = true, features = ["process", "rt", "time"] }
 [target.'cfg(unix)'.dependencies]
 # Sends signals to process groups and reads the account's user id without unsafe, on Unix only.
 rustix = { workspace = true, features = ["process"] }
+# Reads the operating system random source for request ids and launch markers.
+getrandom = { workspace = true }
 # Reads process birth identities and namespace facts for provider-record owners, on Unix only.
 monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
 # Reads gcloud's cached access token from its SQLite database read-only; bundled SQLite links its C source.
@@ -82,6 +84,7 @@ shadow_unrelated = "deny"
 [workspace.dependencies]
 base64 = ">=0.23.1"
 clap = ">=4.6.10"
+getrandom = ">=0.4.4"
 hmac = ">=0.13.0"
 jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.192"

@@ -72,7 +72,7 @@ fn a_held_push(name: &str) -> HeldPush {
         setup.repo.as_path(),
         &["commit", "--quiet", "-m", "next", "--", "a.txt"],
     );
-    command.env("XDG_RUNTIME_DIR", &setup.service.runtime);
+    command.env("XDG_RUNTIME_DIR", setup.runtime());
     // Not observed: the observation waits for the after-commit work, and this control holds that work open.
     let within: Duration = line_bound_of(&command).kept;
     let committed = output_of_within_bound(&mut command, within).expect("the wrapped commit runs");
@@ -100,7 +100,18 @@ fn kill_the_service_and_start_the_next(
     with_its_push: bool,
 ) -> Instant {
     {
-        let mut children = held.setup.service.children.lock().expect("the services");
+        let mut service = held
+            .setup
+            .fixture
+            .service
+            .lock()
+            .expect("the fixture's service lock");
+        let mut children = service
+            .as_mut()
+            .expect("the fixture's service")
+            .children
+            .lock()
+            .expect("the services");
         for (_git_dir, child) in children.drain() {
             let number: libc::pid_t = child.id().try_into().expect("a process ID fits");
             // SAFETY: `kill` reads no memory; the number is of a service this control started and has not reaped.
@@ -113,9 +124,7 @@ fn kill_the_service_and_start_the_next(
         std::fs::remove_file(held.setup.fixture.root.join("hold")).expect("release");
     }
     let killed: Instant = Instant::now();
-    held.setup
-        .service
-        .serve(&held.setup.fixture, git_dir(&held.setup).as_path());
+    held.setup.start_the_service(git_dir(&held.setup).as_path());
     return killed;
 }
 

@@ -1,0 +1,273 @@
+//! What:
+//!     Reads Google Cloud disk records and lists every disk in the selected zones over HTTPS.
+//! Why:
+//!     A destroy waits until its machine's boot disk leaves the listing,
+//!     and a kept template disk is named in the template refusal and left standing.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // package/mvm/cli/src/backend/gcloud/{machine-presence,records}.ts
+//! ```
+
+/// Import the JSON value type the disk records are read from.
+use serde_json::Value;
+
+/// Import the map holding a disk's labels.
+/// What:
+///     `HashMap` looks a label value up by its key in constant expected time.
+///     Its sibling `BTreeMap` keeps keys sorted instead of hashed.
+/// Why:
+///     The wait and the template scan read the `mvm-template` label and the ownership label by key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Record<string, string>.
+/// ```
+use std::collections::HashMap;
+
+/// Import the command answer type the listing built for the parser.
+use crate::gcloud_https_client::GcloudAnswer;
+
+/// Import the page reader and retry wait shared with the instance listing.
+/// What:
+///     `ask_until_answers` repeats an unanswered listing until its bound passes,
+///     `list_timeout_ms` reads one listing's deadline,
+///     `GcloudReadError` carries the failure message and retry flag,
+///     and `encode_component` encodes one path segment.
+///     Their sibling is today's `askGcloudUntilItAnswers`.
+/// Why:
+///     A disk listing keeps the same retry,
+/// deadline and failure words as an instance listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { askGcloudUntilItAnswers } from './a-gcloud-call-that-got-no-answer.ts';
+/// ```
+use crate::gcloud_https_pages::{
+    GcloudReadError,
+    ask_until_answers,
+    list_timeout_ms,
+};
+
+/// Import the read context the listing shares.
+use crate::gcloud_https_token::GcloudReadContext;
+
+/// Import the answer builder and JSON parser of the instance listing.
+/// What:
+///     `answer_with_items` wraps listed records as a command answer,
+///     and `value_of_answer` parses that answer and words its failure.
+///     Their sibling is the zone reader that asks each zone's pages side by side.
+/// Why:
+///     A disk listing is read through the same answer shapes as an instance listing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseGcloudJson } from './gcloud-answer-json.ts';
+/// ```
+use crate::gcloud_list_requests::{
+    answer_with_items,
+    value_of_answer,
+};
+
+/// Import the resource-reference basename reader.
+/// What:
+///     `basename_of` answers the text after the last slash of a reference.
+///     Its sibling is the region reader this file does not need.
+/// Why:
+///     A disk's zone arrives as a resource URL whose basename is the zone name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basenameOf } from './record-fields.ts';
+/// ```
+use crate::gcloud_list_reading::basename_of;
+
+/// Import the side-by-side per-zone reader.
+/// What:
+///     `read_zoned` asks each zone's pages and answers their items in zone order.
+///     Its sibling is `read_all_pages` for one path without zones.
+/// Why:
+///     The disks listing asks every selected zone side by side,
+/// as instances do.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readZonedList } from './gcloud-https-resources.ts';
+/// ```
+use crate::gcloud_zone_requests::read_zoned;
+
+/// One Google Cloud disk as the destroy reads it.
+/// What:
+///     `GcloudDisk` holds the disk's name,
+///     status and string labels.
+///     Its sibling is today's `GcloudDisk` type,
+/// which also carries its zone,
+/// creation times,
+/// size and users.
+/// Why:
+///     The wait and the template scan need only these three fields.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GcloudDisk = { name: string; status: string; labels: Record<string, string> };
+/// ```
+pub(crate) struct GcloudDisk {
+    /// Disk name Compute Engine printed.
+    pub(crate) name: String,
+    /// State Compute Engine printed,
+    /// kept as printed.
+    pub(crate) status: String,
+    /// String labels the disk carries.
+    pub(crate) labels: HashMap<String, String>,
+}
+
+/// Read one Compute Engine disk record.
+/// What:
+///     `fn disk_of_record(value, what) -> Result<GcloudDisk, String>` checks the object,
+///     name and zone,
+///     and reads status and string labels.
+///     Its sibling is today's `diskOfRecord`.
+/// Why:
+///     A malformed disk record fails the listing with the same sentence today's parser gives.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function diskOfRecord({ value, what }): GcloudDisk { ... }
+/// ```
+fn disk_of_record(
+    value: &Value,
+    what: &str,
+) -> Result<GcloudDisk, String> {
+    let Some(object) = value.as_object() else {
+        return Err(format!(
+            "the gcloud command for {what} answered a record that is not an object"
+        ));
+    };
+    let Some(name) = object.get("name").and_then(Value::as_str) else {
+        return Err(format!(
+            "the gcloud command for {what} answered a record with no name"
+        ));
+    };
+    let Some(zone_reference) = object.get("zone").and_then(Value::as_str) else {
+        return Err(format!(
+            "the gcloud command for {what} answered a record with no zone"
+        ));
+    };
+    let zone: String = basename_of(zone_reference);
+    if zone.is_empty() {
+        return Err(format!(
+            "the gcloud command for {what} answered a record with an empty zone"
+        ));
+    }
+    let status: String = object
+        .get("status")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    // What: every label of the record whose value is text.
+    // Why:  today's reader keeps only string label values.
+    let mut labels: HashMap<String, String> = HashMap::new();
+    if let Some(label_object) = object.get("labels").and_then(Value::as_object) {
+        for (key, label_value) in label_object {
+            if let Some(text) = label_value.as_str() {
+                labels.insert(key.clone(), text.to_owned());
+            }
+        }
+    }
+    return Ok(GcloudDisk {
+        name: name.to_owned(),
+        status,
+        labels,
+    });
+}
+
+/// Read every disk record an answer carries.
+/// What:
+///     `pub(crate) fn disks_from_list_answer(parsed, what) -> Result<Vec<GcloudDisk>, String>`
+///     requires a JSON list and reads each record.
+///     Its sibling is today's `disksFromListAnswer`.
+/// Why:
+///     A listing that is not a list fails in today's words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function disksFromListAnswer({ answer, project }): readonly GcloudDisk[] { ... }
+/// ```
+pub(crate) fn disks_from_list_answer(
+    parsed: &Value,
+    what: &str,
+) -> Result<Vec<GcloudDisk>, String> {
+    let Some(rows) = parsed.as_array() else {
+        return Err(format!(
+            "the gcloud command for {what} answered JSON that is not a list"
+        ));
+    };
+    let mut disks: Vec<GcloudDisk> = Vec::with_capacity(rows.len());
+    for row in rows {
+        disks.push(disk_of_record(row, what)?);
+    }
+    return Ok(disks);
+}
+
+/// Read one disks listing attempt.
+/// What:
+///     `fn read_disks_attempt(project, zones, base) -> Result<Vec<GcloudDisk>, GcloudReadError>`
+///     asks every selected zone's disks pages and parses the joined records.
+///     Its sibling is the per-attempt instance listing reader.
+/// Why:
+///     Each try gets its own deadline and parses the same answer today's program parses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function askOnce(project, zones): Promise<readonly GcloudDisk[]> { ... }
+/// ```
+fn read_disks_attempt(
+    project: &str,
+    zones: &[String],
+    base: &GcloudReadContext,
+) -> Result<Vec<GcloudDisk>, GcloudReadError> {
+    let context: GcloudReadContext = base.for_deadline(list_timeout_ms());
+    let items: Vec<Value> = read_zoned(
+        &context,
+        project,
+        zones,
+        "disks",
+        "compute.disks.list",
+        "disks list",
+        None,
+        &[],
+    )?;
+    let answer: GcloudAnswer = answer_with_items(items.as_slice());
+    let value: Value = value_of_answer(&answer, project, "disks list")?;
+    return disks_from_list_answer(&value, "disks list").map_err(|message| {
+        return GcloudReadError {
+            message,
+            not_whole: false,
+        };
+    });
+}
+
+/// Read every disk in the selected zones.
+/// What:
+///     `pub(crate) fn read_disks(project, zones, base) -> Result<Vec<GcloudDisk>, String>`
+///     repeats an unanswered listing until its wait ends.
+///     Its sibling is today's `listGcloudDisks`.
+/// Why:
+///     A listing that got no answer says nothing about any disk.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function listGcloudDisks({ project, zones }): Promise<readonly GcloudDisk[]> { ... }
+/// ```
+pub(crate) fn read_disks(
+    project: &str,
+    zones: &[String],
+    base: &GcloudReadContext,
+) -> Result<Vec<GcloudDisk>, String> {
+    return ask_until_answers("the disks list", || {
+        return read_disks_attempt(project, zones, base);
+    })
+    .map_err(|error| {
+        return error.message;
+    });
+}
