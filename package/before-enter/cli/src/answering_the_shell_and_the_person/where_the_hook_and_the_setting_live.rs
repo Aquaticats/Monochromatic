@@ -35,7 +35,7 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Shell } from '@monochromatic-dev/putting-a-hook-into-every-shell-core-rust';
+/// import { SettingsFile, Shell } from '@monochromatic-dev/putting-a-hook-into-every-shell-core-rust';
 /// ```
 use monochromatic_putting_a_hook_into_every_shell::the_shells::Shell as ShellWithAHook;
 
