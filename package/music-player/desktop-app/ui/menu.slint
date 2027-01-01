@@ -194,8 +194,6 @@ export component TrackMenu inherits Rectangle {
         // The heading takes the height its name line, padding and any fold strip ask for, never the card's height.
         height: heading.preferred-height;
         heading-row := HorizontalLayout {
-            // The heading row spans the card's width.
-            width: parent.width;
             padding-left: 16px + root.start-inset;
             padding-right: 16px;
             padding-top: 8px;

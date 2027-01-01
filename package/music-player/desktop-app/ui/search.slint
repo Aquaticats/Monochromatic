@@ -283,7 +283,7 @@ export component SearchPage inherits Rectangle {
                     min-width: 0px;
                     min-height: Theme.touch-target;
                     preferred-height: max(Theme.touch-target, field-row.preferred-height);
-                    accessible-role: root.field-speaks-for-itself ? none : text-input;
+                    accessible-role: text-input;
                     accessible-label: "Search music";
                     accessible-value: field.text;
                     accessible-delegate-focus: root.ring;
@@ -304,7 +304,7 @@ export component SearchPage inherits Rectangle {
                             horizontal-stretch: 1;
                             // The enclosing element takes the text-input role and describes this input's text on the
                             // desktop; Android's own text field carries it when field-speaks-for-itself is true.
-                            accessible-role: root.field-speaks-for-itself ? text-input : none;
+                            accessible-role: none;
                             accessible-label: root.field-speaks-for-itself ? "Search music" : "";
                             font-size: Theme.body-large;
                             color: Theme.on-surface;
