@@ -1,0 +1,81 @@
+// A menu card sized by its row, a row whose height follows its one-line label, and hidden text whose preferred width
+// measures a whole unwrapped line, with invented words.
+export component MenuCardChildren inherits Window {
+    width: 411px;
+    height: 300px;
+
+    card := Rectangle {
+        x: 0px;
+        y: 0px;
+        width: min(360px, max(280px, column.preferred-width));
+        height: column.preferred-height;
+
+        column := VerticalLayout {
+            row-card := Rectangle {
+                height: max(48px, row.preferred-height);
+
+                row := HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    spacing: 12px;
+
+                    row-label := StyledText {
+                        text: "Show in the song folder";
+                        default-font-size: 14px;
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        min-width: 12px;
+                    }
+                    row-shortcut := Text {
+                        text: "Ctrl+Shift+Tab";
+                        font-size: 12px;
+                        wrap: no-wrap;
+                        accessible-role: none;
+                    }
+                }
+                // A hidden copy measures the whole label line without taking room in the row.
+                measure-box := Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: 0px;
+                    height: 0px;
+                    visible: false;
+                    label-measure := StyledText {
+                        width: 100000px;
+                        text: "Show in the song folder";
+                        default-font-size: 14px;
+                        accessible-role: none;
+                    }
+                    value-measure := Text {
+                        width: 100000px;
+                        text: "Invented value";
+                        font-size: 14px;
+                        wrap: no-wrap;
+                        accessible-role: none;
+                    }
+                }
+                row-touch := TouchArea {
+                    accessible-role: button;
+                    accessible-label: "Show in the song folder";
+                    accessible-description: "Ctrl+Shift+Tab";
+                }
+            }
+        }
+    }
+
+    measure-probe := Rectangle {
+        x: 0px;
+        y: 200px;
+        width: label-measure.preferred-width;
+        height: 1px;
+    }
+    value-probe := Rectangle {
+        x: 0px;
+        y: 210px;
+        width: value-measure.preferred-width;
+        height: 1px;
+    }
+}
