@@ -137,4 +137,18 @@ data class PlayerUiState(
 
     /** Measures of the tracks read so far, keyed by track URI; a track with no entry has not been read yet. */
     val measures: Map<String, TrackMeasure> = emptyMap(),
+
+    // What:     `val unplayable: Set<String>` holds the URIs of tracks whose file could not be opened for playback.
+    // Why:      D122 keeps the row's second line as the only in-window sign of an unplayable file, and TalkBack reads
+    //           that visible line with the row; a new list or a successful measurement forgets the entry as desktop
+    //           does.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // unplayable: ReadonlySet<string>;
+    // ```
+    /**
+     * URIs of tracks whose file could not be opened for playback; cleared when the track decodes or the list changes.
+     */
+    val unplayable: Set<String> = emptySet(),
 )

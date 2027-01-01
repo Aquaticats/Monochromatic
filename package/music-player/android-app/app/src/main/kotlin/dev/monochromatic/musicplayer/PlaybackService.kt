@@ -1714,7 +1714,7 @@ class PlaybackService : MediaSessionService() {
                 publish = { built ->
                     // A list that takes the walk's place is installed once, whole.
                     if (indexed == null && !listTookPlace) {
-                        installs.part { controller.reconcileBuilt(built, feedSearch = false) }
+                        installs.part { controller.reconcileBuilt(built, feedSearch = false, whole = false) }
                     }
                 },
                 replacesBatches = { listTookPlace },
@@ -2209,7 +2209,7 @@ class PlaybackService : MediaSessionService() {
                 publish = { built ->
                     // A folder read again keeps its whole list until the new one is whole.
                     if (indexed == null && showsBatches) {
-                        installs.part { controller.openBuilt(built, feedSearch = false) }
+                        installs.part { controller.openBuilt(built, feedSearch = false, whole = false) }
                     }
                 },
             )

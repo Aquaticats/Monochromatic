@@ -13,7 +13,7 @@
 /// Imports the template editor state that the model reads.
 use music_player::template_editor_state::TemplateEditorState;
 /// Imports the template kind that a row stands for.
-use music_player::template_model::TemplateKind;
+use row_templates::template_model::TemplateKind;
 
 /// What:
 /// `SettingsRow` is one Templates row:

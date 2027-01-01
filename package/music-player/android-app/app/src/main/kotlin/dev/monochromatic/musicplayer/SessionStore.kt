@@ -64,12 +64,12 @@ import dev.monochromatic.musicplayer.core.Session
 // ```
 import android.util.Log
 
-// What:     `TemplateKind` and the template engine types validate stored template text.
+// What:     `TemplateKind` and the template bindings validate stored template text.
 // Why:      A stored template is used only when it parses and applies, so the store needs the engine and its samples.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { TemplateKind, evaluateTemplate, parseTemplate } from "./core/TrackTemplate";
+// import { TemplateKind, evaluateTemplateText } from "./core/TemplateBridge";
 // ```
 // What:     `import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT` names the default and ceiling of the
 //           app-volume preference.
@@ -93,13 +93,10 @@ import dev.monochromatic.musicplayer.core.ReadOnlyFolderSituation
 import dev.monochromatic.musicplayer.core.TEMPLATE_SAMPLE_TRACKS
 import dev.monochromatic.musicplayer.core.TRACK_LEVEL_MEMORY_MIN_MB
 import dev.monochromatic.musicplayer.core.TemplateKind
-import dev.monochromatic.musicplayer.core.TemplateResult
-import dev.monochromatic.musicplayer.core.TemplateTrack
 import dev.monochromatic.musicplayer.core.TrackFields
 import dev.monochromatic.musicplayer.core.TrackLevelMemoryLimit
 import dev.monochromatic.musicplayer.core.clampTrackLevelMemoryLimitMb
-import dev.monochromatic.musicplayer.core.evaluateTemplate
-import dev.monochromatic.musicplayer.core.parseTemplate
+import dev.monochromatic.musicplayer.core.evaluateTemplateText
 import java.util.concurrent.ConcurrentHashMap
 
 // What:     `object` creates one stateless singleton, unlike an instantiable `class`.
@@ -113,6 +110,37 @@ import java.util.concurrent.ConcurrentHashMap
 object SessionStore {
     /** App-private preferences file name. */
     private const val PREFS_NAME: String = "session"
+
+    // What:     `private const val SETTINGS_PREFS_NAME: String = "settings"` names the preference file that holds the
+    //           settings travelling to a new phone.
+    // Why:      Android backup rules select whole preference files, so settings must live apart from the session.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const SETTINGS_PREFS_NAME = "settings";
+    // ```
+    /** App-private preferences file name that holds the settings sent to a new phone. */
+    private const val SETTINGS_PREFS_NAME: String = "settings"
+
+    // What:     `private const val KEY_SETTINGS_SPLIT_MIGRATED` marks the one-way move out of the old session file.
+    // Why:      A moved or reset setting must not be copied back from an old key the update left behind.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const KEY_SETTINGS_SPLIT_MIGRATED = "settings_split_migrated";
+    // ```
+    /** Session preference key marking that the update moved the settings into their own file. */
+    private const val KEY_SETTINGS_SPLIT_MIGRATED: String = "settings_split_migrated"
+
+    // What:     `private val settingsSplitLock: Any = Any()` guards the one-time settings move across threads.
+    // Why:      Warm-up and the first screen may read settings at the same time, and only one may move them.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const settingsSplitLock = {};
+    // ```
+    /** Monitor object guarding the one-time move of settings out of the session preference file. */
+    private val settingsSplitLock: Any = Any()
 
     /** Base64 AES-256-GCM sealed selected URI and display path. */
     private const val KEY_SELECTED_SEALED: String = "selected_sealed"
@@ -1117,22 +1145,23 @@ object SessionStore {
         }
     }
 
-    // What:     `fun startReading(context: Context)` opens the session file, which Android then reads on its own
-    //           thread.
-    // Why:      The process start needs one saved value early and has other work to do while the file is read.
+    // What:     `fun startReading(context: Context)` opens the session and settings files, which Android then reads
+    //           on its own thread.
+    // Why:      The process start needs saved values early and has other work to do while the files are read.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // function startReading(): void { void storage.readAll(); }
     // ```
-    /** Starts reading the saved session values without waiting for them. */
+    /** Starts reading the saved session and settings values without waiting for them. */
     fun startReading(context: Context) {
         prefs(context)
+        settingsPrefs(context)
     }
 
-    // What:     `fun warmUp(context: Context)` reads the session file in full.
-    // Why:      The first-run decision and the restore read it on the main thread; reading it first on a worker thread
-    //           leaves it in memory, so those reads do not touch the disk (StrictMode flagged 529 ms there).
+    // What:     `fun warmUp(context: Context)` reads the session and settings files in full.
+    // Why:      The first-run decision and the restore read them on the main thread; reading them first on a worker
+    //           thread leaves them in memory, so those reads do not touch the disk (StrictMode flagged 529 ms there).
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -1192,11 +1221,11 @@ object SessionStore {
     }
 
     /** An absent preference keeps following the system theme. */
-    fun loadInvertTheme(context: Context): Boolean = prefs(context).getBoolean(KEY_INVERT_THEME, false)
+    fun loadInvertTheme(context: Context): Boolean = settingsPrefs(context).getBoolean(KEY_INVERT_THEME, false)
 
     /** Write only the appearance preference so playback and template saves stay independent. */
     fun saveInvertTheme(context: Context, enabled: Boolean) {
-        prefs(context).edit { putBoolean(KEY_INVERT_THEME, enabled) }
+        settingsPrefs(context).edit { putBoolean(KEY_INVERT_THEME, enabled) }
     }
 
     // What:     `fun loadAutoPlayOnSelect(context: Context): Boolean` reads the Auto-play on select setting.
@@ -1209,7 +1238,7 @@ object SessionStore {
     // ```
     /** Returns whether selecting a track also starts it, or true when nothing was saved. */
     fun loadAutoPlayOnSelect(context: Context): Boolean =
-        prefs(context).getBoolean(KEY_AUTO_PLAY_ON_SELECT, true)
+        settingsPrefs(context).getBoolean(KEY_AUTO_PLAY_ON_SELECT, true)
 
     // What:     `fun saveAutoPlayOnSelect(context: Context, enabled: Boolean)` writes the setting.
     // Why:      The Settings switch calls this on every toggle, so the choice survives a restart; it sits outside
@@ -1221,7 +1250,7 @@ object SessionStore {
     // ```
     /** Persists the Auto-play on select setting under its own preference key. */
     fun saveAutoPlayOnSelect(context: Context, enabled: Boolean) {
-        prefs(context).edit {
+        settingsPrefs(context).edit {
             putBoolean(KEY_AUTO_PLAY_ON_SELECT, enabled)
         }
     }
@@ -1242,7 +1271,7 @@ object SessionStore {
     /** Returns the kept app-volume percentage, or 100 when nothing readable was saved. */
     fun loadAppVolumePercent(context: Context): Int {
         /** Raw value the preference file holds under the key, or null when the key is absent. */
-        val stored: Any? = prefs(context).all[KEY_APP_VOLUME_PERCENT]
+        val stored: Any? = settingsPrefs(context).all[KEY_APP_VOLUME_PERCENT]
         if (stored == null) {
             return FULL_APP_VOLUME_PERCENT
         }
@@ -1269,13 +1298,13 @@ object SessionStore {
     // ```
     /** Persists the app-volume [percent] under its own preference key. */
     fun saveAppVolumePercent(context: Context, percent: Int) {
-        prefs(context).edit {
+        settingsPrefs(context).edit {
             putInt(KEY_APP_VOLUME_PERCENT, percent.coerceIn(0, FULL_APP_VOLUME_PERCENT))
         }
     }
 
     // What:     `fun loadTrackLevelMemoryLimit(context, deviceMemoryMb)` reads the memory limit setting.
-    // Why:      D144 stores a chosen whole-MB size in the session preferences; a missing or unreadable value means
+    // Why:      D144 stores a chosen whole-MB size in the settings preferences; a missing or unreadable value means
     //           Automatic, and a readable size above this device's memory is clamped to the device's own memory.
     //
     // In TS you'd write (pseudocode):
@@ -1296,7 +1325,7 @@ object SessionStore {
         // const stored: unknown = preferences.all[KEY];
         // ```
         /** `stored` is the raw preference value as the preference file holds it, or null when absent. */
-        val stored: Any? = prefs(context).all[KEY_TRACK_LEVEL_MEMORY_LIMIT]
+        val stored: Any? = settingsPrefs(context).all[KEY_TRACK_LEVEL_MEMORY_LIMIT]
         if (stored == null) {
             return TrackLevelMemoryLimit.Automatic
         }
@@ -1333,7 +1362,7 @@ object SessionStore {
     // ```
     /** Persists the memory limit for track levels, removing the key when the choice is Automatic. */
     fun saveTrackLevelMemoryLimit(context: Context, limit: TrackLevelMemoryLimit) {
-        prefs(context).edit {
+        settingsPrefs(context).edit {
             when (limit) {
                 TrackLevelMemoryLimit.Automatic -> remove(KEY_TRACK_LEVEL_MEMORY_LIMIT)
                 is TrackLevelMemoryLimit.Chosen -> putInt(KEY_TRACK_LEVEL_MEMORY_LIMIT, limit.megabytes)
@@ -1485,7 +1514,7 @@ object SessionStore {
             return cached
         }
         /** Text saved under this template's key, or null when nothing is saved. */
-        val stored: String? = prefs(context).getString(templateKey(kind), null)
+        val stored: String? = settingsPrefs(context).getString(templateKey(kind), null)
         /** Text the screens use: the stored text when it applies, otherwise the kind's default. */
         val text: String = templateOrDefault(stored = stored, kind = kind)
         if (stored != null && text != stored) {
@@ -1505,7 +1534,7 @@ object SessionStore {
     /** Persists the text of one template under its own preference key. */
     fun saveTemplate(context: Context, kind: TemplateKind, text: String) {
         templateCache[kind] = text
-        prefs(context).edit {
+        settingsPrefs(context).edit {
             putString(templateKey(kind), text)
         }
     }
@@ -1540,25 +1569,17 @@ object SessionStore {
     // ```
     /** Whether the text parses and shows on every validation track for the given template kind. */
     internal fun templateApplies(text: String, kind: TemplateKind): Boolean {
-        if (parseTemplate(text).errors.isNotEmpty()) {
-            return false
-        }
+        /** Whether the template is the playing template with place and folder total. */
+        val playing: Boolean = kind == TemplateKind.PLAYING_TRACK
         return TEMPLATE_VALIDATION_TRACKS.all { track ->
-            evaluateTemplate(text, templateTrackFor(kind, track), kind.fields) is TemplateResult.Shown
+            evaluateTemplateText(
+                template = text,
+                fields = track.track,
+                playing = playing,
+                placeInFolder = track.placeInFolder,
+                tracksInFolder = track.tracksInFolder,
+            ) != null
         }
-    }
-
-    // What:     `private fun templateTrackFor(kind, track): TemplateTrack` picks the field source a template reads.
-    // Why:      Track rows read the track alone, and the playing track also reads its place in the folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const templateTrackFor = (kind, track) => (kind === "trackRows" ? track.track : track);
-    // ```
-    /** The field source that one template kind reads for a validation track. */
-    private fun templateTrackFor(kind: TemplateKind, track: PlayingTrackFields): TemplateTrack = when (kind) {
-        TemplateKind.TRACK_ROWS -> track.track
-        TemplateKind.PLAYING_TRACK -> track
     }
 
     // What:     `private fun templateKey(kind: TemplateKind): String` names the preference key of one template.
@@ -1581,4 +1602,136 @@ object SessionStore {
     /** Opens the app-private session preference file. */
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    // What:     `private fun settingsPrefs(context: Context): SharedPreferences` opens the settings file and moves
+    //           today's settings keys out of the old session file once.
+    // Why:      Every settings read and write goes through one place, so the update migration cannot be skipped.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function settingsPrefs(context: Context): SharedPreferences {
+    //   const settings = openSettings(context);
+    //   migrateSettingsFromSession(context, settings);
+    //   return settings;
+    // }
+    // ```
+    /** Opens the app-private settings preference file after the one-time move from the old session file. */
+    private fun settingsPrefs(context: Context): SharedPreferences {
+        /** Application context that resolves the preference files. */
+        val appContext: Context = context.applicationContext
+        /** Settings preference file the caller reads or writes. */
+        val settings: SharedPreferences = appContext.getSharedPreferences(SETTINGS_PREFS_NAME, Context.MODE_PRIVATE)
+        migrateSettingsFromSession(context = appContext, settings = settings)
+        return settings
+    }
+
+    // What:     `private fun migrateSettingsFromSession(context, settings)` copies every setting out of today's
+    //           session preference file and removes those old keys once.
+    // Why:      An update must keep every stored setting, and a later reset must not read an old key back again.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function migrateSettingsFromSession(context, settings) {
+    //   const old = openSession(context);
+    //   if (old.getBoolean(KEY_SETTINGS_SPLIT_MIGRATED, false)) return;
+    //   const keys = [...old.keys()].filter(isSettingKey);
+    //   if (keys.length === 0) return;
+    //   synchronized(settingsSplitLock, () => {
+    //     if (old.getBoolean(KEY_SETTINGS_SPLIT_MIGRATED, false)) return;
+    //     copy(settings, old, keys);
+    //     old.remove(keys); old.putBoolean(KEY_SETTINGS_SPLIT_MIGRATED, true);
+    //   });
+    // }
+    // ```
+    /** Moves today's settings keys from the session preference file into [settings] once, keeping every value. */
+    private fun migrateSettingsFromSession(context: Context, settings: SharedPreferences) {
+        /** Session preference file that held the settings before the split. */
+        val oldPreferences: SharedPreferences = prefs(context)
+        if (oldPreferences.getBoolean(KEY_SETTINGS_SPLIT_MIGRATED, false)) {
+            return
+        }
+        // What:     `synchronized(settingsSplitLock) { ... }` runs the check and the move under one lock.
+        // Why:      Two first reads on different threads could otherwise copy and remove the same keys twice.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // synchronized(settingsSplitLock, () => { /* migrate once */ });
+        // ```
+        synchronized(settingsSplitLock) {
+            /** Session preference file read again under the lock. */
+            val lockedOld: SharedPreferences = prefs(context)
+            if (lockedOld.getBoolean(KEY_SETTINGS_SPLIT_MIGRATED, false)) {
+                return
+            }
+            /** All values as the old session file holds them. */
+            val oldValues: Map<String, *> = lockedOld.all
+            /** Old keys that belong to the settings file. */
+            val settingKeys: List<String> = oldValues.keys.filter { key -> isSettingKey(key) }
+            if (settingKeys.isEmpty()) {
+                return
+            }
+            /** Editor that writes the missing settings into their own file. */
+            val settingsEditor: SharedPreferences.Editor = settings.edit()
+            for (key in settingKeys) {
+                if (settings.contains(key)) {
+                    continue
+                }
+                /** Old value copied under its own key. */
+                val value: Any? = oldValues[key]
+                when (value) {
+                    is Boolean -> settingsEditor.putBoolean(key, value)
+                    is Int -> settingsEditor.putInt(key, value)
+                    is Long -> settingsEditor.putLong(key, value)
+                    is Float -> settingsEditor.putFloat(key, value)
+                    is String -> settingsEditor.putString(key, value)
+                    else -> Log.w(LOG_TAG, "settings value of unknown type left out key=$key")
+                }
+            }
+            // What:     `if (!settingsEditor.commit()) { ... return }` writes the new file before the old keys go.
+            // Why:      A crash or failed write must leave the old values in place for the next launch to retry.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!settingsEditor.commit()) return;
+            // ```
+            if (!settingsEditor.commit()) {
+                Log.w(LOG_TAG, "could not write the settings file after the split")
+                return
+            }
+            /** Editor that removes the moved keys from the session file and records the move. */
+            val oldEditor: SharedPreferences.Editor = lockedOld.edit()
+            for (key in settingKeys) {
+                oldEditor.remove(key)
+            }
+            oldEditor.putBoolean(KEY_SETTINGS_SPLIT_MIGRATED, true)
+            // What:     `if (!oldEditor.commit()) { ... }` removes the old keys and records the one-time move.
+            // Why:      Without the marker a later reset to Automatic could read an old key back from this file.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // if (!oldEditor.commit()) console.warn("could not finish the settings move");
+            // ```
+            if (!oldEditor.commit()) {
+                Log.w(LOG_TAG, "could not finish moving the settings out of the session file")
+            }
+        }
+    }
+
+    // What:     `private fun isSettingKey(key: String): Boolean` recognizes every key that moves to the settings file.
+    // Why:      One list keeps the move and the settings file's own keys in agreement.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function isSettingKey(key: string): boolean {
+    //   const exact = ["auto_play_on_select", "app_volume_percent", "invert_theme", "track_level_memory_limit"];
+    //   return key.startsWith("template_") || exact.includes(key);
+    // }
+    // ```
+    /** Whether [key] is a settings key that must move out of the session preference file. */
+    private fun isSettingKey(key: String): Boolean =
+        key.startsWith(KEY_TEMPLATE_PREFIX) ||
+            key == KEY_AUTO_PLAY_ON_SELECT ||
+            key == KEY_APP_VOLUME_PERCENT ||
+            key == KEY_INVERT_THEME ||
+            key == KEY_TRACK_LEVEL_MEMORY_LIMIT
 }

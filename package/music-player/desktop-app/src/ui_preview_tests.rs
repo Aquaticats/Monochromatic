@@ -76,11 +76,16 @@ fn every_preview_row_fills_every_declared_field() {
                         path.display()
                     ));
                 }
-            } else if trimmed.contains("title-segments:") {
+            } else if trimmed.contains("title-first:") {
                 search_rows += 1;
-                if !trimmed.contains("spoken:") {
+                if !trimmed.contains("spoken:")
+                    || !trimmed.contains("title-cut:")
+                    || !trimmed.contains("parent-cut:")
+                    || !trimmed.contains("title-full:")
+                    || !trimmed.contains("parent-full:")
+                {
                     incomplete.push(format!(
-                        "{}:{number} search row has no spoken label",
+                        "{}:{number} search row has an omitted field",
                         path.display()
                     ));
                 }

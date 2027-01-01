@@ -478,6 +478,8 @@ const EVERY_PLATFORM: readonly string[] = PLATFORMS.map(function idOf(platform: 
  
  @param version - The product version, which every release file name carries
 
+ @param onGitHubMachines - Whether the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true` and sends the Mac leg to GitHub's runner
+
  @returns the plan every later job reads
 
  @throws {@link ReleasePlatformRequestError} When a real release is asked for a subset
@@ -494,12 +496,14 @@ export function decide(
     onMain,
     changedPaths,
     version,
+    onGitHubMachines = false,
   }: {
     readonly request: readonly string[];
     readonly dryRun: boolean;
     readonly onMain: boolean;
     readonly changedPaths: readonly string[];
     readonly version: string;
+    readonly onGitHubMachines?: boolean;
   },
 ): ReleasePlan {
   if ((!dryRun) && (request.length !== EVERY_PLATFORM.length))
@@ -523,6 +527,21 @@ export function decide(
    */
   const chosen = platformsOf(selected,);
   /**
+   The platforms with the runner each build job claims on this run: GitHub's arm64 Mac while the way back is on.
+   */
+  const chosenForRun = onGitHubMachines
+    ? chosen.map(function withGitHubRunner(platform: Platform,): Platform {
+      if ((platform.family !== 'desktop') || (platform.githubRunner === undefined)) return platform;
+      return {
+        ...platform,
+        leg: {
+          ...platform.leg,
+          runner: platform.githubRunner,
+        },
+      };
+    },)
+    : chosen;
+  /**
    The Linux x64 glibc leg from the platform table.
    */
   const [linuxX64Leg,] = desktopLegs(platformsOf([LINUX_X64_PLATFORM_ID,],),);
@@ -541,7 +560,7 @@ export function decide(
       },),
     unclaimed: changedPaths.filter(unclaimedPath,),
     matrices: {
-      desktop: legsOrPlaceholder(desktopHosts(chosen,),),
+      desktop: legsOrPlaceholder(desktopHosts(chosenForRun,),),
       linuxX64: linuxX64Leg,
     },
     jobs: Object.fromEntries(RELEASE_JOBS.map(function runsOf(job: ReleaseJob,) {

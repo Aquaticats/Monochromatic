@@ -170,7 +170,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 // What:     `import androidx.compose.ui.semantics.isTraversalGroup` marks one pane as a group Android traverses whole.
 // Why:      The wide Settings page reads the whole left list before it moves to the right pane.
@@ -192,7 +191,6 @@ import androidx.compose.ui.semantics.semantics
 // ```
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -1118,8 +1116,7 @@ internal fun settingsLinkRow(
                 } else {
                     MaterialTheme.colorScheme.onSurface
                 },
-                fontWeight = if (chosen) FontWeight.Bold else FontWeight.Normal,
-                style = MaterialTheme.typography.bodyLarge,
+                style = listNameStyle(emphasised = chosen),
                 // What:     `a ?: b` gives `b` when `a` is null.
                 // Why:      Without a caller's limit the row keeps its own.
                 //
@@ -1389,8 +1386,8 @@ private fun settingsIconOf(template: TemplateKind): ImageVector = when (template
 // ```
 /**
  * Draws one row: a 40 dp icon circle, the label and the line it yields now.
- * [selected] is null in the single form; in the wide form the chosen row gets the secondary-container fill and a bold
- * label, and its label is sized by a hidden bold copy so choosing it moves nothing.
+ * [selected] is null in the single form; in the wide form the chosen row gets the secondary-container fill and a
+ * graded bold label, which changes no letter's width, so choosing it moves nothing (D218).
  *
  * @param textBounds modifier that reports the row's own text to its form, which answers the hinge strip from it (E3).
  */
@@ -1503,36 +1500,23 @@ internal fun settingsIconCircle(icon: ImageVector, testTag: String? = null) {
     }
 }
 
-// What:     `@Composable private fun settingsRowTitle(...)` draws a row's label, bold when its row is chosen.
-// Why:      A bold label is wider, so a transparent bold copy sizes the label for every state and choosing a row
-//           moves no text, the same technique as the Folders panel.
+// What:     `@Composable private fun settingsRowTitle(...)` draws a row's label, graded bold when its row is chosen.
+// Why:      The grade changes no letter's width, so the label keeps one width and one line break in both states
+//           (D218).
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// <span><span style={{ fontWeight: 700, color: 'transparent' }} aria-hidden>{text}</span>{text}</span>
+// <span style={{ fontFamily: robotoFlex, fontWeight: 400,
+//   fontVariationSettings: bold ? "GRAD 150" : "GRAD 0" }}>{text}</span>
 // ```
-/** Draws the label at bold weight when [bold], and always sizes it by its bold width. */
+/** Draws the label in Roboto Flex, graded 150 when [bold]. */
 @Composable
 private fun settingsRowTitle(text: String, bold: Boolean) {
-    Box {
-        Text(
-            text = text,
-            modifier = Modifier.clearAndSetSemantics {},
-            color = Color.Transparent,
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = text,
-            color = MaterialTheme.colorScheme.onSurface,
-            style = if (bold) {
-                MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold)
-            } else {
-                MaterialTheme.typography.bodyLarge
-            },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.onSurface,
+        style = listNameStyle(emphasised = bold),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }

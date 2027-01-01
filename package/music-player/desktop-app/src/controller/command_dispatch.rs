@@ -306,6 +306,10 @@ impl Controller {
             // ```ts
             // case "rescan": this.rescanEverything(); break;
             // ```
+            Command::RestoredFromTrash {
+                trashed,
+                restored,
+            } => self.restored_from_trash(&trashed, &restored),
             Command::Rescan => self.rescan_everything(),
             // What:     `Command::SourceChanged(change) => self.handle_source_changed(change)`. Refresh what the watcher named.
             // Why:      D113: the cost of a refresh follows what changed, not the size of the library.
@@ -380,6 +384,7 @@ impl Controller {
             Command::WatchFileDetails(path) => self.watch_file_details(path),
             Command::Quit => {}
             Command::WindowLostFront => self.flush_listening_state_now(),
+            Command::WindowCameFront => self.look_again_when_the_window_comes_back(),
         }
         // A test build waits here for the drive's answer, so the next line of a test reads the result.
         #[cfg(test)]

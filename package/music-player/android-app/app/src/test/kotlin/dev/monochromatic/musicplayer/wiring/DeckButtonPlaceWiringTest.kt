@@ -166,7 +166,7 @@ class DeckButtonPlaceWiringTest {
         sections = listOf(
             RailSection(
                 script = RailScript.LATIN,
-                label = RailScript.LATIN.label,
+                label = "A",
                 cells = listOf(RailCell(key = "latin-a", label = "A", names = List(MANY) { folderName(it) })),
             ),
         ),

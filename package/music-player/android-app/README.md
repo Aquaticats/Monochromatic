@@ -152,12 +152,21 @@ and keeps track URIs in a snapshot tagged with the library number.
 Search reads the published index while a scan appends tracks.
 Replacing the library requires a newer number,
 so a delayed writer cannot roll the index back to a discarded URI table.
-The folder picker requests the same ICU4X sort keys in one batch per group.
+The folder picker builds its rail from the shared [`folder-rail`](../folder-rail/README.md) crate through its
+UniFFI-generated `dev.monochromatic.musicplayer.rail` bindings in one call for the whole list,
+with each cell naming its folder names by their position in the list Android already holds.
+The folder index requests the same ICU4X sort keys in one batch per group.
 Ties keep the rail's first-seen order and the folder index's code point order.
 
 `:app:generateUniffiKotlin` generates Kotlin from Rust.
-The [loader setting](../search-core/uniffi.toml) selects the application loader for every build.
-[The R8 rules](app/proguard-rules.pro) keep the generated runtime and search bindings in release APKs.
+The [search loader setting](../search-core/uniffi.toml),
+[theme loader setting](../theme-roles/uniffi.toml) and
+[folder rail loader setting](../folder-rail/uniffi.toml)
+select the application loader for every build.
+[The R8 rules](app/proguard-rules.pro) keep the generated runtime,
+search,
+file-facts,
+theme and folder rail bindings in release APKs.
 `:app:generateUniffiKotlin` and `:app:buildHeadingHost` are cacheable Gradle tasks.
 Gradle keys them by the checkout-relative files of every local crate `cargo metadata` names,
 `.cargo/config.toml`,
@@ -605,7 +614,11 @@ a refused write and a full card to distinct `io::ErrorKind` values
 `PermissionDenied`,
 `StorageFull`).
 The app's own folder `music-folder-library` holds the notes and installation writer number
-and is excluded from backup and device transfer in both `backup_rules.xml` and `data_extraction_rules.xml`.
+and stays off a new phone:
+both `backup_rules.xml` and `data_extraction_rules.xml` include only the settings preference file `settings.xml`,
+so the opened folder,
+the saved song and its place,
+caches and the ledger are not copied.
 
 ## The kept list of a folder of another provider
 
@@ -815,10 +828,16 @@ pants --no-pantsd run //package/music-player/android-app:test.instrumented.devic
   a crate it is built from or its toolchain changed,
   and once a day
   ([what the check does](../../monorepo-task/core-exec/README.md#the-android-app-check)).
-  They run no test on a device.
+  The host checks run no test on a device;
+  the separate `music-player-android-device-tests` check boots a disposable headless emulator
+  and runs `test:instrumented` and `test:instrumented:device`
+  once a night when something it reads changed since its last green night,
+  never on a push or a request
+  ([what the check does](../../monorepo-task/core-exec/README.md#the-android-device-tests-check)).
 - `test:instrumented:build` builds the app and instrumented-test APKs without running them.
 - `test:instrumented` rebuilds the native libraries and runs the full instrumented suite on a connected device
   through `bin/instrumented-runner.ts`.
+  The push check runs it on an emulator of the app's target API.
   Set `ANDROID_SERIAL` when more than one device is attached.
   The runner installs both APKs with `adb install -r` (keeping app data and grants),
   generates disposable synthetic 440 Hz ten-second `.flac`,
@@ -883,7 +902,10 @@ They cover the Compose call sites that no pure function can reach:
   the keyboard ring sits just inside the rounded row (outer ring at the edge,
   near ring inside it,
   corner bare),
-  and the row clips its indication to the rounded shape.
+  the row clips its indication to the rounded shape,
+  and the result of the playing song has the track list's current-row fill on its rounded shape,
+  a 4 dp `primary` bar along that shape's start edge cut by its corners,
+  and a bold title while the other rows stay flat and plain.
   The window insets are dispatched to the composition root with `ViewCompat.dispatchApplyWindowInsets`,
   and keyboard focus needs `InputModeManager.requestInputMode(InputMode.Keyboard)` first,
   because a Compose test starts in touch mode,
@@ -904,6 +926,9 @@ They cover the Compose call sites that no pure function can reach:
   the end side ends at one x under an end clearance,
   the playing row's fill begins at root pixel 0 and its keyboard ring (outer ring at pixel 0,
   near ring inside it) keeps at least 8 dp from the text,
+  the playing row carries a 4 dp accent bar 8 dp left of its title on the cover,
+  beside the crease and at 200% text,
+  no other row and no heading carries one,
   and the
   template editor's first field row starts its text under the `Fields` heading with and without the crease inset.
 
@@ -1231,6 +1256,12 @@ the first play of such a song can go over the `-1 dBTP` ceiling.
 A native lookup or measurement that cannot run answers `UNMEASURED_START_GAIN` too.
 
 `RustEngine.load` reads the table once and starts the lookup while the descriptor opens.
+At most three gain lookups decode at once.
+So the playing song is measured beside two that a skip left,
+and after three quick skips it waits for the first of them to end:
+a lookup whose song a skip left ends before opening the file when a newer song has started and no place was free,
+and one already decoding finishes and keeps its level for the next play,
+while the background sweep measures the songs a listener skipped at idle.
 `RustEngine.finishLoad` reads the table once more just before the native load when that first read found nothing,
 without a lock and without waiting,
 so a table filled during the open still supplies the starting gain with `source=table`.
@@ -1331,8 +1362,18 @@ Use durable decisions for architecture and maintenance context:
 
 Invert theme starts off.
 Turn it on to use the light palette while the system is dark and the dark palette while it is light.
-The player remembers the switch in its session preferences and follows subsequent system changes.
+The player remembers the switch in its settings preferences and follows subsequent system changes.
 Text stays at the system size.
+
+The app draws its Compose text in the bundled Roboto Flex (D218),
+with each style's text size also setting its optical size.
+A chosen folder,
+a chosen Settings row and the playing song's title in the list or Search take the font's grade 150,
+which reads as bold and changes no letter's width or line break,
+and every digit has one width so the clocks keep their width as they run.
+Text outside Compose (notifications and media controls) keeps the phone's font,
+as do glyphs of scripts Roboto Flex lacks,
+which fall back to the phone's fonts.
 
 ## Volume in Settings
 
@@ -1355,7 +1396,7 @@ The arrow keys move by one percentage and Page Up and Page Down by ten,
 counted in percentages and not in places on the bar,
 so they leave both ends as well.
 The change is heard while the slider moves through a ramp only long enough not to click,
-and the percentage is written to the session preferences under `app_volume_percent` when the drag ends.
+and the percentage is written to the settings preferences under `app_volume_percent` when the drag ends.
 A kept value that is missing or unreadable counts as 100%,
 a value below zero counts as 100%,
 and a value over 100 counts as 100.
@@ -1398,7 +1439,7 @@ and an empty field keeps the old value.
 While Automatic holds,
 the number shows Automatic's size,
 and touching a button or typing chooses a size.
-The choice is stored in the session preferences,
+The choice is stored in the settings preferences,
 where a missing or unreadable value reads as Automatic,
 and is applied once at start and at each change through `applyTrackLevelMemoryLimit` in
 [`TrackLevelMemoryLimitApplier.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackLevelMemoryLimitApplier.kt).
@@ -1440,7 +1481,8 @@ and [`PermissionsPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/Per
 Settings ends with an About group whose last row,
 Licenses,
 opens the license notices of the app.
-The text is the APK asset `THIRD-PARTY-LICENSES.txt`.
+The text is the APK asset `THIRD-PARTY-LICENSES.txt`;
+the release notices carry Roboto Flex's SIL Open Font License 1.1 with the bundled font.
 `ThirdPartyLicensesAssetTask` in [`app/build.gradle.kts`](app/build.gradle.kts) packs it into every variant:
 the file from `pants --no-pantsd export-codegen //package/music-player/android-app:notices` when
 `app/build/third-party-licenses/THIRD-PARTY-LICENSES.txt` exists,
@@ -1508,17 +1550,19 @@ D108).
 On API 31 and later the root is the middle tone of the system accent palette,
 `android.R.color.system_accent1_500`,
 and below that it is the Fold baseline `#4E5E8B`.
-Every role is then derived from the root in OKLCH by
-[`core/ThemeRoles.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/ThemeRoles.kt),
-using the one OKLCH implementation in
-[`core/OklchColor.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/OklchColor.kt).
-Both are ports of the desktop's `oklch.rs` and `theme_roles.rs`,
-and `app/src/test/resources/theme-roles-vector.txt` (written by the Rust code,
-with its source hashes in the header) proves that the same root gives the same sRGB roles in Kotlin and Rust.
-[`PlayerTheme.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerTheme.kt) maps the roles onto every
-Material 3 slot,
+Every role is then derived from the root in OKLCH by the shared [`theme-roles`](../theme-roles/README.md) crate,
+called from Kotlin through its UniFFI-generated `dev.monochromatic.musicplayer.theme` bindings
+on the same JNI backend and application loader Search uses.
+[`PlayerTheme.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerTheme.kt) keeps the system-accent reader,
+the Material 3 slot mapping,
+the day/night switch and the baseline palette used when the native library does not load.
+If the native theme bindings cannot load,
+the app still opens with that baseline palette.
+It maps the roles onto every Material 3 slot,
 so the platform's `dynamicLightColorScheme` and `dynamicDarkColorScheme` are not used,
 and carries the roles Material has no slot for (the Search match fill) in `LocalThemeRoles`.
+`app/src/test/resources/theme-roles-vector.txt` (written by the Rust code,
+with its source hashes in the header) is checked by the shared crate's `theme_roles_fixture_tests.rs`.
 Dark keeps a pure-black canvas under every root (D41) and light keeps a white canvas (D34).
 Every other gray,
 the dark deck included,
@@ -1560,9 +1604,11 @@ after it,
 and backgrounds and containers still span the band.
 A window with no crease keeps the ordinary insets.
 Beside the crease only text dodges it (D130):
-a track row's box (the current row's fill,
+a track row's box (the current row's fill and 4 dp accent bar,
 the state layers and the ring) spans the pane from edge to edge,
-and its text starts in the column of the subfolder headings and the title bar
+and its text starts in the column of the subfolder headings and the title bar;
+the bar sits 8 dp left of the text,
+so it stays clear of the text at every width and text size
 ([`core/TrackRowGeometry.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TrackRowGeometry.kt)).
 
 The same split carries the tabletop band.
@@ -2026,7 +2072,7 @@ row menu and feedback timers.
 ### A second crate through UniFFI
 
 The existing generator serves every UniFFI crate in the Android Rust crate,
-so File details' facts surface is the pattern the next one follows.
+so File details' facts surface and the theme colors' role surface follow this pattern.
 The crate enables `uniffi` behind its own feature in its `Cargo.toml`,
 with the pinned `uniffi` workspace dependency and `uniffi::setup_scaffolding!()` behind the same feature.
 It owns a `uniffi.toml` whose `[bindings.kotlin]` sets `package_name` for its generated package,
@@ -2041,6 +2087,28 @@ R8 keep rules name the new generated package:
 `-keepclasseswithmembers` with `native <methods>` for its scaffolding,
 `-keep class <package>.uniffi.UniffiKt { public static *; }` for its lift functions,
 and `-keep class <package>.** { *; }` for its generated classes.
+
+## Shared row templates
+
+The template parser,
+evaluator,
+mistake sentences,
+typing help and parsed-template cache live in the shared
+[`row-templates`](../row-templates/README.md) crate.
+Android reaches it through JNI entries in
+[`rust/src/template_jni.rs`](rust/src/template_jni.rs)
+and a thin Kotlin binding in
+[`core/TemplateBridge.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/TemplateBridge.kt);
+the Kotlin template engine copy is gone.
+A block of thirty-two neighboring rows evaluates as one batch call when its first row is composed,
+so a row that scrolls into view and every row of a list that opens in its middle have their line
+and final height in their first frame,
+and blocks far from the view are let go;
+one template edit reads its validation,
+mistakes,
+preview rows,
+fields,
+help and Settings lines from one snapshot call.
 
 ## The feedback overlay
 
@@ -2201,8 +2269,9 @@ The D117 focus ring around the `Undo` and dismiss controls takes `inversePrimary
 The ring is drawn just inside the controls' edge,
 as the list rows draw theirs (`FocusRingPlacement.INSIDE`),
 because each control fills the 48 dp pill and a ring outside it would land on the list.
-`FeedbackOverlayModelTest` reads the three colours and the ring pair in both appearances,
-`ThemeRolesTest` holds the pill's text and action pairs to AA at rest and under both layers,
+`FeedbackOverlayModelTest` reads the three colours and the ring pair in both appearances.
+The shared `theme-roles` crate's contrast tests hold the pill's text and action pairs to AA at rest
+and under both layers,
 and `FocusRingContrastTest` holds both rings to 3 to 1 on the pill.
 
 Unapproved and non-final:
@@ -2624,7 +2693,7 @@ A Search result for a track follows the same rule (D127):
 through `activateRow`,
 so it also starts with the setting on) and toggles with `togglePlay` for the current one;
 `wiring/PlayerHostWiringTest` taps a result through the real host.
-The setting is stored by `SessionStore` in the `session` preferences under `auto_play_on_select`,
+The setting is stored by `SessionStore` in the `settings` preferences under `auto_play_on_select`,
 outside `Session`
 (a missing key is on,
 D133),
@@ -2841,9 +2910,10 @@ on its own low-importance channel `analysis-failure`,
 and tapping it opens the app.
 When it cannot be posted (the notification permission is denied,
 notifications or the channel are off,
-or the post fails) nothing is shown in the app:
-one warning without file names goes to the log,
-and the file keeps no row mark.
+or the post fails) no notification is shown:
+one warning without file names goes to the log.
+The failed file's row still says "Can't be played" in its second line,
+as on the desktop (D122).
 The tap-time message `Could not play <file>` stays in the app.
 The measures that the open page shows are read again when the analysis measured their tracks (`MeasureInvalidation`).
 
@@ -2908,11 +2978,21 @@ the geometry is in
 The status strip,
 the header and the results are the canvas color (pure white or pure black),
 with a 1 dp `outlineVariant` divider under the 72 dp header.
-A result row is flat on the canvas with a 40 dp `secondaryContainer` circle holding its 24 dp glyph,
+A result row that is not the current track is flat on the canvas with a 40 dp `secondaryContainer` circle holding its
+24 dp glyph,
 centered in the same 48 dp slot as Back (D58),
 and a rounded 21.3 dp shape that starts 8 dp before the content
-and carries the press indication and the keyboard ring just inside its edge (D117,
+and carries the fill,
+the press indication and the keyboard ring just inside its edge (D117,
 D120).
+The result of the current track carries the track list's mark (D36):
+the playing-row fill (`surfaceContainerLow`) on its rounded shape,
+a 4 dp `primary` bar on the shape's start edge cut by its corners,
+drawn by
+[`PlayingRowBar.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayingRowBar.kt),
+and a bold title.
+Its activation pauses or resumes the music (D73,
+D127).
 The empty and no-result states put a 32 dp magnifier in a 72 dp `secondaryContainer` circle
 above a `titleMedium` title at weight 500.
 They start 72 dp under the divider on both panels,

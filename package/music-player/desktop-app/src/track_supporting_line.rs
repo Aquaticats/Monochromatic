@@ -8,30 +8,30 @@
 //!  so the template engine is reached only through this module.
 
 /// What:
-///      `use crate::template_eval::evaluate_parsed_template;` imports the one function that shows a parsed template's text.
+///      `use row_templates::template_eval::evaluate_parsed_template;` imports the one function that shows a parsed template's text.
 /// Why:
 ///       Evaluation is the only place that reads field values and runs functions,
 ///  so this module reuses it.
-use crate::template_eval::evaluate_parsed_template;
+use row_templates::template_eval::evaluate_parsed_template;
 /// What:
-///      `use crate::template_model::{...};` imports the field list,
+///      `use row_templates::template_model::{...};` imports the field list,
 ///  the result type,
 ///  and the track fields.
 /// Why:
 ///       The track rows template reads these fields,
 ///  and the result says whether the template applied.
-use crate::template_model::{
+use row_templates::template_model::{
     TemplateField,
     TemplateResult,
     TrackFields,
     track_template_fields,
 };
 /// What:
-///      `use crate::template_parse::{ParsedTemplate, parse_template};` imports the parser.
+///      `use row_templates::template_parse::{ParsedTemplate, parse_template};` imports the parser.
 /// Why:
 ///       The template is parsed once when the function is built,
 /// not once per row.
-use crate::template_parse::{
+use row_templates::template_parse::{
     ParsedTemplate,
     parse_template,
 };

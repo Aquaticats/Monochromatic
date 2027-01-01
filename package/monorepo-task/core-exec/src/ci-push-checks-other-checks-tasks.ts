@@ -57,8 +57,8 @@ export const CHECK_OF_TYPE_CHECK_AMONG_OTHER_STEPS: ReadonlyMap<string, string> 
 
 /**
  The test tasks a job runs among its own steps, which the catalogue does not name: the logger and toml-edit fuzz checks
- and the host-evidence checks in the workflow, the Kotlin linter's publish workflow and the pnpr configuration drift
- check.
+ and the host-evidence checks in the workflow, the Kotlin linter's publish workflow, the pnpr configuration drift
+ check, and the second task of the Android app's device tests, of which the catalogue names the first.
  */
 const TEST_TASKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
   '//package/logger/core:test:burst-capacity',
@@ -71,6 +71,7 @@ const TEST_TASKS_RUN_AMONG_OTHER_STEPS: readonly string[] = [
   '//package/search-fetch/pi-plugin:verify:extension',
   '//package/linter/kotlin:verify:publication',
   '//package/config/pnpr:check:config',
+  '//package/music-player/android-app:test:instrumented:device',
 ];
 
 /**

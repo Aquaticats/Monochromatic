@@ -17,7 +17,7 @@ package dev.monochromatic.musicplayer
 // import { PlaybackMode } from "core/PlaybackMode";
 // ```
 import dev.monochromatic.musicplayer.core.NO_SOUND_OUTPUT_TEXT
-import dev.monochromatic.musicplayer.core.RoleSet
+import dev.monochromatic.musicplayer.theme.RoleSet
 import dev.monochromatic.musicplayer.core.PlaybackMode
 import dev.monochromatic.musicplayer.core.shuffleFolderRoomPx
 import dev.monochromatic.musicplayer.core.shuffleFolderTextWidthPx
@@ -1020,8 +1020,8 @@ private fun seekRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CONTROL_SPACING),
     ) {
-        /** Tabular-figure style so the clock digits do not shift width while playing. */
-        val timeStyle = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum")
+        /** Roboto Flex gives every digit one width, so the clock does not shift while playing. */
+        val timeStyle = MaterialTheme.typography.labelMedium
         Text(
             text = deckClockLabel(positionSec),
             // The elapsed clock belongs to the seek row, which the deck moves whole when the band would cut it (E3).

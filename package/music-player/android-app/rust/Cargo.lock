@@ -449,6 +449,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "folder-rail"
+version = "0.1.0"
+dependencies = [
+ "search-core",
+ "unicode-normalization",
+ "uniffi",
+]
+
+[[package]]
 name = "fs-err"
 version = "3.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -908,6 +917,7 @@ dependencies = [
 name = "musicplayer-native"
 version = "0.2.1-alpha.6"
 dependencies = [
+ "folder-rail",
  "jni",
  "libc",
  "monochromatic-audio-decode",
@@ -919,8 +929,10 @@ dependencies = [
  "paired-text",
  "paranoid-android",
  "ringbuf",
+ "row-templates",
  "search-core",
  "sound-output-recovery",
+ "theme-roles",
  "tracing",
  "tracing-subscriber",
  "truepeak-core",
@@ -1230,6 +1242,10 @@ dependencies = [
  "portable-atomic",
  "portable-atomic-util",
 ]
+
+[[package]]
+name = "row-templates"
+version = "0.1.0"
 
 [[package]]
 name = "rustc-hash"
@@ -1546,6 +1562,14 @@ checksum = "6ecfad6c3abc80a577f2b91c1e412ee57e7a060d430b553c1b0c940974ebcd49"
 dependencies = [
  "smawk",
  "unicode-width",
+]
+
+[[package]]
+name = "theme-roles"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+ "uniffi",
 ]
 
 [[package]]

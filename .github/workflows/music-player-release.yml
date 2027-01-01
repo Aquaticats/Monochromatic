@@ -191,6 +191,9 @@ jobs:
         BASE_SHA: ${{ github.event.before }}
         REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         VERSION: ${{ steps.detect.outputs.version }}
+        # The way back of doc/decision/ci-provider.md: while it is true the plan gives the Mac leg GitHub's arm64 macos-15
+        # instead of the Namespace Mac, whose runner label also changes the job name and the cache key.
+        PUSH_CHECKS_ON_GITHUB_MACHINES: ${{ vars.PUSH_CHECKS_ON_GITHUB_MACHINES }}
       run: node package/monorepo-task/core-exec/src/music-player-release-plan.ts
 
     # The legs of the `android-checks` job and the tools of each, divided as the push checks divide them. Like the plan
@@ -373,7 +376,8 @@ jobs:
     runs-on: ${{ matrix.runner }}
     # Longest of 6 successful runs of each runner: 50.8 minutes (ubuntu-24.04-arm), then 44.9 (ubuntu-24.04 and
     # windows-2025), 26.8 (windows-11-arm) and 18.3 (the Mac before 2026-12-26, on GitHub's macos-15), measured
-    # 2026-12-24. Since D186 the Mac job runs on nscloud-macos-sequoia-arm64-6x14, a Namespace machine.
+    # 2026-12-24. Since D186 the Mac job runs on nscloud-macos-sequoia-arm64-6x14, a Namespace machine, while
+    # PUSH_CHECKS_ON_GITHUB_MACHINES is false; while it is true the plan gives the Mac leg GitHub's arm64 macos-15.
     timeout-minutes: 90
     permissions:
       contents: read

@@ -1601,6 +1601,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1"
 
 [[package]]
+name = "folder-rail"
+version = "0.1.0"
+dependencies = [
+ "search-core",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "foldhash"
 version = "0.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3312,6 +3320,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "monochromatic-hidden-kwin-session-starting-a-program-in-a-test"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
+ "wayland-client",
+ "wayland-protocols",
+]
+
+[[package]]
 name = "monochromatic-media-controls"
 version = "0.1.0"
 dependencies = [
@@ -3452,6 +3469,7 @@ dependencies = [
  "clap",
  "cpal",
  "directories",
+ "folder-rail",
  "futures-util",
  "i-slint-backend-testing",
  "i-slint-backend-winit",
@@ -3470,6 +3488,7 @@ dependencies = [
  "monochromatic-drive-unmount-notice",
  "monochromatic-file-read-ahead",
  "monochromatic-fs-id",
+ "monochromatic-hidden-kwin-session-starting-a-program-in-a-test",
  "monochromatic-media-controls",
  "monochromatic-mounted-volumes",
  "monochromatic-nested-wayland-session-starting-a-program-in-a-test",
@@ -3486,6 +3505,7 @@ dependencies = [
  "pipewire",
  "rfd",
  "ringbuf",
+ "row-templates",
  "search-core",
  "serde",
  "serde_json",
@@ -3493,6 +3513,7 @@ dependencies = [
  "slint-build",
  "sound-output-recovery",
  "swash",
+ "theme-roles",
  "tracing",
  "tracing-subscriber",
  "truepeak-core",
@@ -3502,6 +3523,7 @@ dependencies = [
  "windows 0.101.0",
  "windows-core 0.101.0",
  "winresource",
+ "x11rb",
  "zbus 6.10.0",
 ]
 
@@ -4943,6 +4965,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "row-templates"
+version = "0.1.0"
+
+[[package]]
 name = "rowan"
 version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5729,6 +5755,13 @@ name = "text-size"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f18aa187839b2bdb1ad2fa35ead8c4c2976b64e4363c386d45ac0f7ee85c9233"
+
+[[package]]
+name = "theme-roles"
+version = "0.1.0"
+dependencies = [
+ "tracing",
+]
 
 [[package]]
 name = "thiserror"
