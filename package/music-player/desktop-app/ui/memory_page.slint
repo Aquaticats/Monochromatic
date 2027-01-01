@@ -245,7 +245,9 @@ export component MemoryPage inherits Rectangle {
             fold-memory-row := RowClearOfLyingFold {
                 band-top: Fold.band-top(root.width, root.height);
                 band-bottom: Fold.band-bottom(root.width, root.height);
-                origin-top: header.height + body-flick.content-y;
+                // The row's top is the scrolled body's top plus its top padding; its text starts inside the row.
+                row-top: header.height + body-flick.content-y + body.padding-top;
+                row-height: memory-row.height;
                 text-inset: memory-row.text-top;
                 text-height: memory-row.text-height;
 
@@ -273,7 +275,9 @@ export component MemoryPage inherits Rectangle {
             fold-reset-row := RowClearOfLyingFold {
                 band-top: Fold.band-top(root.width, root.height);
                 band-bottom: Fold.band-bottom(root.width, root.height);
-                origin-top: header.height + body-flick.content-y;
+                // The reset row starts one row gap below the first row's unshifted bottom.
+                row-top: fold-memory-row.next-row-top + body.spacing;
+                row-height: reset-row.height;
                 text-inset: reset-row.text-top;
                 text-height: reset-row.text-height;
                 strip-taken: fold-memory-row.strip-taken-after;
