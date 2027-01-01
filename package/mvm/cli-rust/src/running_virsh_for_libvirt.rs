@@ -365,6 +365,56 @@ pub(crate) fn probe_daemon(tool: &VirshTool) -> ProbeOutcome {
     };
 }
 
+/// What asking whether the session daemon answers came to,
+/// for a command that hands its call over when none answers.
+/// What:
+///     `Answered` means a daemon answered,
+///     `HandOver` means today's program would start a daemon or name a missing virsh,
+///     and `Failed` carries today's sentence for another failure.
+///     Its sibling is `ProbeOutcome`,
+///which tells the same cases apart for a caller that keeps them.
+/// Why:
+///     A command such as destroy answers only one of the three outcomes itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type DaemonAnswer = 'answered' | 'handOver' | { message: string };
+/// ```
+pub(crate) enum DaemonAnswer {
+    /// A session daemon answered the question.
+    Answered,
+    /// This program does not answer this call itself.
+    HandOver,
+    /// The question failed with today's sentence.
+    Failed {
+        /// The message without the `mvm: ` prefix.
+        message: String,
+    },
+}
+
+/// Ask the session daemon question for a command that hands the call over when none answers.
+/// What:
+///     `pub(crate) fn ask_daemon` runs `probe_daemon` and folds its four outcomes into three.
+///     Its sibling is `probe_daemon`.
+/// Why:
+///     A caller that prints only its own failure sentence reads one match of three arms.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const askDaemon = (tool) => probeDaemon(tool);
+/// ```
+pub(crate) fn ask_daemon(tool: &VirshTool) -> DaemonAnswer {
+    return match probe_daemon(tool) {
+        ProbeOutcome::Answered => DaemonAnswer::Answered,
+        ProbeOutcome::Absent | ProbeOutcome::CannotStart => DaemonAnswer::HandOver,
+        ProbeOutcome::Failed {
+            message,
+        } => DaemonAnswer::Failed {
+            message,
+        },
+    };
+}
+
 /// Run one virsh call for a destroy with today's words,
 /// environment and deadline.
 /// What:
@@ -435,6 +485,33 @@ pub(crate) fn run_virsh_with_deadline(
     return CallOutcome::Failed {
         command_line,
         failure: finished,
+    };
+}
+
+/// Read a call's trimmed output,
+/// or a word for its failure.
+/// What:
+///     `pub(crate) fn output_or` answers the trimmed standard output of a successful call
+///     and `fallback` for any other ending.
+///     Its sibling is `run_virsh`,
+///     which answers the call it reads.
+/// Why:
+///     A caller such as destroy treats every answer but success as one word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const outputOr = (outcome, fallback) => outcome.kind === 'success' ? outcome.output : fallback;
+/// ```
+pub(crate) fn output_or(
+    outcome: CallOutcome,
+    fallback: &str,
+) -> String {
+    return match outcome {
+        CallOutcome::Success {
+            output,
+            ..
+        } => output,
+        _other => fallback.to_owned(),
     };
 }
 

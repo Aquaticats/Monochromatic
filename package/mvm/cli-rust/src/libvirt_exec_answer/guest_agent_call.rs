@@ -126,7 +126,7 @@ use std::time::{
 /// ```ts
 /// import { GuestAgentProtocolError } from './agent-command.ts';
 /// ```
-use crate::libvirt_guest_command_texts::protocol_error_message;
+use crate::libvirt_exec_answer::guest_command_texts::protocol_error_message;
 
 /// Longest one guest agent request may wait in libvirt,
 /// copied from `agentCallTimeoutSeconds` in `package/mvm/cli/src/guest-exec.ts:95`.

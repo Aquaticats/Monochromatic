@@ -499,33 +499,6 @@ mod libvirt_destroy_texts;
 mod running_virsh_for_libvirt;
 
 /// What:
-///     Sends one request to a libvirt guest's guest agent and builds its launch marker and request JSON.
-/// Why:
-///     Every agent request shares its shape,
-///     environment and failure kinds,
-///     and the status answer needs decoding.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { agentCommand } from './agent-command.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_guest_agent_call;
-
-/// What:
-///     Words every guest agent failure of a libvirt machine in today's exact sentences.
-/// Why:
-///     A refused launch,
-///     a lost result and an unattributed result each print several lines with quoted requests.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { GuestExecLaunchError } from './guest-exec-errors.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_guest_command_texts;
-
-/// What:
 ///     Runs one command in a Linux libvirt guest through the QEMU guest agent and words its failures.
 /// Why:
 ///     The guest agent's marker,
@@ -534,18 +507,6 @@ mod libvirt_guest_command_texts;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { runGuestCommand } from './guest-exec.ts';
-/// ```
-#[cfg(unix)]
-mod libvirt_guest_command;
-
-/// What:
-///     Answers `mvm --backend libvirt exec` for a Linux machine from one marked guest agent run.
-/// Why:
-///     The command's streams and status are printed without starting Node while other families are handed over.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { exec } from './exec.ts';
 /// ```
 #[cfg(unix)]
 mod libvirt_exec_answer;

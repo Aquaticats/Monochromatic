@@ -11,6 +11,42 @@
 //! // package/mvm/cli/src/cli.ts, run-exec-command.ts, exec.ts and backend/libvirt/index.ts
 //! ```
 
+/// Declare the guest agent request and the helpers its answers need.
+/// What:
+///     `guest_agent_call` sends one agent command and reads its answer.
+/// Why:
+///     Every request shares its shape,
+///     environment and failure kinds,
+///     and each answer needs decoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { agentCommand } from './agent-command.ts';
+/// ```
+mod guest_agent_call;
+/// Declare the run that launches one marked command and reads its marked result.
+/// What:
+///     `guest_command` holds the launch and status loop through the guest agent.
+/// Why:
+///     The exec answer reads one finished result or today's failure sentence.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGuestCommand } from './guest-exec.ts';
+/// ```
+mod guest_command;
+/// Declare the failure sentences of a guest agent run.
+/// What:
+///     `guest_command_texts` words each failure in today's exact lines.
+/// Why:
+///     A refused launch and a lost result each print several quoted lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { GuestExecLaunchError } from './guest-exec-errors.ts';
+/// ```
+mod guest_command_texts;
+
 /// Import clap's parsed option values of the `exec` command.
 /// What:
 ///     `ArgMatches` holds each option's value by its id.
@@ -106,7 +142,7 @@ use crate::gcloud_sizes_settings::SizesAnswer;
 /// ```ts
 /// import { runGuestCommand } from './guest-exec.ts';
 /// ```
-use crate::libvirt_guest_command::{
+use crate::libvirt_exec_answer::guest_command::{
     GuestCommandOutcome,
     run_guest_command,
 };

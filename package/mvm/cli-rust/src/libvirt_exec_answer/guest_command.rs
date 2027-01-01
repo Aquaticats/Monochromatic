@@ -85,7 +85,7 @@ use crate::shell_line_from_exec_words::shell_line_from_words;
 /// ```ts
 /// import { agentCommand } from './agent-command.ts';
 /// ```
-use crate::libvirt_guest_agent_call::{
+use crate::libvirt_exec_answer::guest_agent_call::{
     AGENT_CALL_TIMEOUT_SECONDS,
     AgentAnswer,
     STATE_UNKNOWN_TO_LIBVIRT,
@@ -111,7 +111,7 @@ use crate::libvirt_guest_agent_call::{
 /// ```ts
 /// import { GuestExecLaunchError } from './guest-exec-errors.ts';
 /// ```
-use crate::libvirt_guest_command_texts::{
+use crate::libvirt_exec_answer::guest_command_texts::{
     DiscardedResult,
     attribution_message,
     launch_refused_message,
