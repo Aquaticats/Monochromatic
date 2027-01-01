@@ -20,6 +20,7 @@ import {
 } from './github-actions-step-support.ts';
 import { ownArtifactPatternsOf, } from './music-player-app-packages-tests-artifacts.ts';
 import { readAppCargoMetadata, } from './music-player-app-packages-tests-metadata.ts';
+import { copyOfTheTestSongs, } from './music-player-windows-tests-action-copied-songs.ts';
 
 /**
  The desktop crate folder the window steps ran in.
@@ -183,6 +184,14 @@ export async function launchAndCheckStaysUp(): Promise<void> {
    */
   const logPath = `${runnerTemp}/launch.log`;
   /**
+   The copy of the test songs the player opens.
+   */
+  const music = await copyOfTheTestSongs({
+    appFolder: APP_FOLDER,
+    runnerTemp,
+    name: 'music-player-launch-fixture-copy',
+  },);
+  /**
    The open launch log both streams merge into.
    */
   await using logHandle = await open(
@@ -194,7 +203,7 @@ export async function launchAndCheckStaysUp(): Promise<void> {
    */
   const child = spawn(
     exe,
-    ['fixture',],
+    [music,],
     {
       cwd: APP_FOLDER,
       stdio: [

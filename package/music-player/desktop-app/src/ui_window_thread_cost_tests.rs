@@ -37,8 +37,6 @@ thread_local! {
     static FREES: Cell<u64> = const { Cell::new(0) };
     // The bytes this thread asked for and has not given back.
     static LIVE_BYTES: Cell<i64> = const { Cell::new(0) };
-    // The bytes this thread has asked the allocator for in total.
-    static ALLOCATED_BYTES: Cell<u64> = const { Cell::new(0) };
 }
 
 /// The system's allocator,
@@ -50,14 +48,11 @@ struct CountingAllocator;
 fn count(
     asked: u64,
     bytes: i64,
-    allocated: u64,
 ) {
     let _ending: Result<(), std::thread::AccessError> =
         ALLOCATIONS.try_with(|cell| cell.set(cell.get() + asked));
     let _also_ending: Result<(), std::thread::AccessError> =
         LIVE_BYTES.try_with(|cell| cell.set(cell.get() + bytes));
-    let _still_ending: Result<(), std::thread::AccessError> =
-        ALLOCATED_BYTES.try_with(|cell| cell.set(cell.get() + allocated));
 }
 
 // SAFETY: every call is handed to the system's allocator unchanged, and counting allocates nothing.
@@ -66,7 +61,7 @@ unsafe impl GlobalAlloc for CountingAllocator {
         &self,
         layout: Layout,
     ) -> *mut u8 {
-        count(1, layout.size() as i64, layout.size() as u64);
+        count(1, layout.size() as i64);
         // SAFETY: the caller's promises are the system allocator's.
         return unsafe { System.alloc(layout) };
     }
@@ -76,7 +71,7 @@ unsafe impl GlobalAlloc for CountingAllocator {
         pointer: *mut u8,
         layout: Layout,
     ) {
-        count(0, -(layout.size() as i64), 0);
+        count(0, -(layout.size() as i64));
         let _ending: Result<(), std::thread::AccessError> =
             FREES.try_with(|cell| cell.set(cell.get() + 1));
         // SAFETY: the pointer came from the system allocator through this type.
@@ -89,7 +84,7 @@ unsafe impl GlobalAlloc for CountingAllocator {
         layout: Layout,
         new_size: usize,
     ) -> *mut u8 {
-        count(1, new_size as i64 - layout.size() as i64, new_size as u64);
+        count(1, new_size as i64 - layout.size() as i64);
         // SAFETY: the pointer came from the system allocator through this type.
         return unsafe { System.realloc(pointer, layout, new_size) };
     }
@@ -102,17 +97,14 @@ static COUNTING: CountingAllocator = CountingAllocator;
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Cost {
     pub(crate) allocations: u64,
-    pub(crate) bytes: u64,
 }
 
 /// Runs `call` and says what it cost this thread.
 pub(crate) fn cost_of(call: impl FnOnce()) -> Cost {
     let allocations: u64 = ALLOCATIONS.get();
-    let bytes: u64 = ALLOCATED_BYTES.get();
     call();
     return Cost {
         allocations: ALLOCATIONS.get() - allocations,
-        bytes: ALLOCATED_BYTES.get() - bytes,
     };
 }
 

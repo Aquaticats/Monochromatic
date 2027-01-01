@@ -503,9 +503,10 @@ await describe({
             // The program writes a file once it has printed its word, and the stand-in `sleep` ends only then, so the step
             // kills a program that has said it started, however slowly Node starts.
             const startedPath = join(fixture.runnerTemp, 'launched-program.started',);
+            await writeFile(join(fixture.checkout, 'package/music-player/desktop-app/fixture/song.flac',), 'a song',);
             await writeScript({
               path: exe,
-              source: `console.log("started"); process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(startedPath,)}, 'yes'); setInterval(function wait() {}, 1000);`,
+              source: `console.log("started"); console.log("opened " + process.argv[2]); process.getBuiltinModule('node:fs').writeFileSync(${JSON.stringify(startedPath,)}, 'yes'); setInterval(function wait() {}, 1000);`,
             },);
             await fixture.writeProgram({
               name: 'sleep',
@@ -525,6 +526,10 @@ const deadline = Date.now() + ${LAUNCHED_PROGRAM_REAP_WAIT_MILLISECONDS};
             expect(run.status,).toBe(0,);
             expect(run.stdout,).toContain('still running after 15 seconds');
             expect(run.stdout,).toContain('started');
+            // The player leaves its cache folder where it is pointed, so it must be a copy and hold the songs.
+            const opened = join(fixture.runnerTemp, 'music-player-launch-fixture-copy',);
+            expect(run.stdout,).toContain(`opened ${opened}`,);
+            expect(await readFile(join(opened, 'song.flac',), 'utf8',),).toBe('a song',);
             expect(run.stdout,).toContain('the log file holds no escape sequence');
             expect(await recordsOf(fixture, 'sleep',),).toEqual([['15',],],);
           },
