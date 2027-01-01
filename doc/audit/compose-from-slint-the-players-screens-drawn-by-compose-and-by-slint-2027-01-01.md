@@ -987,7 +987,6 @@ with `HeaderActions` passing all four of its variants.
     `example/rounded_corners.slint`,
     `example/centered_text.slint` and `example/scrollbar_visibility.slint`
     with `GeneratedSettingsShapesTest` in `compile-test` check the drawn pixels.
->>>>>>> origin/feat/music-player-android-app-its-screens-come-from-the-desktops-files
 
 ## What was not done
 
