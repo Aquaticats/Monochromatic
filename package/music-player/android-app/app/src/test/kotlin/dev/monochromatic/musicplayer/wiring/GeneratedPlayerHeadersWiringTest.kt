@@ -100,6 +100,9 @@ private const val CAMERA_CUTOUT_TOP_PX: Int = 80
 /** Invented folder name of the header cases. */
 private const val FOLDER_NAME: String = "Aster Vale"
 
+/** Invented folder name of the second page, so the shared prefix trim keeps the folder names. */
+private const val OTHER_FOLDER_NAME: String = "Birch Row"
+
 /** Bottom edge of the invented lying-fold band in pixels, across the first row of a header. */
 private const val LYING_BAND_BOTTOM_PX: Int = 40
 
@@ -161,7 +164,7 @@ class GeneratedPlayerHeadersWiringTest {
             controller.openLibrary(
                 listOf(
                     Track(uri = "content://invented/0", displayPath = "$FOLDER_NAME/${titleOf(0)}.mp3"),
-                    Track(uri = "content://invented/1", displayPath = "$FOLDER_NAME/${titleOf(1)}.mp3"),
+                    Track(uri = "content://invented/1", displayPath = "$OTHER_FOLDER_NAME/${titleOf(1)}.mp3"),
                 ),
             )
         }
