@@ -428,7 +428,7 @@ const ARGUMENTS_CALL = 'pantsExportCodegenArgsOf(';
 /**
  The file that declares that call, which holds no start of its own.
  */
-const DECLARING_FILE = 'package/monorepo-task/core-exec/src/pants-task-invocation.ts';
+const DECLARING_FILE = 'package/pants-task-invocation/core/src/pants-task-invocation.ts';
 
 /**
  The Pants tasks one program starts, and the starts whose task cannot be read.

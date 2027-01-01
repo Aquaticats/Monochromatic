@@ -591,7 +591,7 @@ pub(crate) fn remove_host_file(
 /// ```ts
 /// const folderOf = (path) => path.slice(0, Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\')));
 /// ```
-fn folder_of(path: &str) -> String {
+pub(crate) fn folder_of(path: &str) -> String {
     let slash: Option<usize> = path.rfind('/');
     let backslash: Option<usize> = path.rfind('\\');
     let cut: Option<usize> = match (slash, backslash) {

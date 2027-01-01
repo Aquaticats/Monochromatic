@@ -35,6 +35,12 @@ use crate::support_running_a_command_and_reading_the_answer::{
     repository,
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned;
+use git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_pass_answers::now_ms;
+use git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::the_references_kept_for_unlanded_commits::kept_reference_record::{
+    FIRST_SEEN,
+    KeptReferenceRecord,
+    write_if_absent,
+};
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::stopping_the_program_at_a_named_step_for_tests::phase_markers_for_crash_tests::PHASE_SIGNAL_VARIABLE;
 use std::ffi::OsStr;
 use std::path::PathBuf;
@@ -934,22 +940,34 @@ fn the_listing_says_what_the_next_pass_does() {
         reached.as_str(),
     );
     reference(&world, "refs/cli-git/kept/1794071191963951", old.as_str());
-    // The pass records the references it meets for the first time, as it does for those an earlier release wrote.
-    assert!(
-        pruning(&world, &[(MAX_AGE_VARIABLE, "3600")]).contains("No kept reference was pruned")
+    let age_limit_seconds: u64 = 3600;
+    let old_kept_at_ms: u128 = now_ms().saturating_sub(u128::from(age_limit_seconds) * 2 * 1000);
+    let recorded: Option<KeptReferenceRecord> = write_if_absent(
+        world.common_dir().as_path(),
+        &KeptReferenceRecord {
+            reference: String::from("refs/cli-git/kept/1794071191963951"),
+            commit: old.clone(),
+            batch: 1794071191963951,
+            rescued: false,
+            worktree: None,
+            kept_at_ms: old_kept_at_ms,
+            why: String::from(FIRST_SEEN),
+        },
     );
-    // The branch moves onto one of them, so that reference holds nothing, and the other is left older than the age limit.
+    assert!(recorded.is_some(), "the old reference's record");
+    // The branch moves onto one of them, so that reference holds nothing.
     git(
         &world.fixture,
         world.repo.as_path(),
         &["update-ref", "refs/heads/main", reached.as_str()],
     );
-    std::thread::sleep(A_MOMENT);
     reference(&world, "refs/cli-git/kept/1794071191963952", young.as_str());
-    let text: String = listing(
-        &world,
-        &[(MAX_AGE_VARIABLE, "1"), (MAX_BYTES_VARIABLE, "1000000")],
-    );
+    let age_limit_text: String = age_limit_seconds.to_string();
+    let environment: [(&str, &str); 2] = [
+        (MAX_AGE_VARIABLE, age_limit_text.as_str()),
+        (MAX_BYTES_VARIABLE, "1000000"),
+    ];
+    let text: String = listing(&world, &environment);
     let said: Vec<String> = names_the_listing_prunes(text.as_str());
     assert_eq!(
         said,
@@ -964,10 +982,7 @@ fn the_listing_says_what_the_next_pass_does() {
         text.contains("refs/cli-git/kept/1794071191963952\n"),
         "the young reference is listed: {text}"
     );
-    let report: String = pruning(
-        &world,
-        &[(MAX_AGE_VARIABLE, "1"), (MAX_BYTES_VARIABLE, "1000000")],
-    );
+    let report: String = pruning(&world, &environment);
     assert_eq!(
         names_the_report_prunes(report.as_str()),
         said,

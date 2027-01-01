@@ -108,18 +108,18 @@ use super::settings::SshSettings;
 pub(crate) struct HostSshAnswer {
     /// Exit status,
     /// or nothing when a signal or the deadline ended the program.
-    pub(super) status: Option<i32>,
+    pub(crate) status: Option<i32>,
     /// Standard output of the remote command.
-    pub(super) stdout: String,
+    pub(crate) stdout: String,
     /// Standard error of the remote command.
-    pub(super) stderr: String,
+    pub(crate) stderr: String,
     /// Whether the deadline or a signal ended the call.
-    pub(super) timed_out: bool,
+    pub(crate) timed_out: bool,
     /// Client messages OpenSSH wrote to `-E`'s file.
-    pub(super) messages: String,
+    pub(crate) messages: String,
     /// Address that answered during reach,
     /// when one did.
-    pub(super) address_that_answered: Option<String>,
+    pub(crate) address_that_answered: Option<String>,
 }
 
 /// Counter part of the unique message-file names.

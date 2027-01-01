@@ -39,11 +39,16 @@ use std::path::{
     PathBuf,
 };
 
+/// Whether the folder record lists another living folder.
+mod a_folder_the_record_lists;
 /// The entries on disk and how their folders' evidence stands.
 mod the_entries_it_reads;
 /// The question of whether a missing folder's entry counts as deleted.
 mod the_entry_provably_deleted;
 
+/// Imports the question whether the record already lists one folder,
+/// which lets a copied entry stay untouched without reading another folder's files.
+pub(in crate::toolchain) use self::a_folder_the_record_lists::the_record_lists_this_folder;
 /// Imports what answers the recorded evidence of every folder.
 pub use self::the_entries_it_reads::{
     FolderEvidence,
