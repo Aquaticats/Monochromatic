@@ -877,8 +877,8 @@ fn round_button_text_boxes(app: &AppWindow) -> Vec<(f32, f32, f32, f32)> {
 #[test]
 fn the_round_button_grows_with_its_text_at_every_width() {
     for width in [443.0_f32, 850.0, 1100.0] {
-        let (small, _host) = short_app_at(width, SHORT.1, 1.0);
-        let (large, _host) = short_app_at(width, SHORT.1, 2.0);
+        let (small, _small_host) = short_app_at(width, SHORT.1, 1.0);
+        let (large, _large_host) = short_app_at(width, SHORT.1, 2.0);
         let small_face = box_of(&round_button_face(&small));
         let large_face = box_of(&round_button_face(&large));
         assert!(
