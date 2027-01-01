@@ -40,6 +40,11 @@ export const TEST_TASKS_RUN_AS_A_PROGRAM: readonly TestTaskRunAsAProgram[] = [
     text: '--test how_fast_a_prompt_is',
   },
   {
+    task: '//package/browser-selector/desktop-app:test.speed',
+    file: '.github/actions/release-rust-tests/action.yml',
+    text: 'product-release-speed-tasks.ts',
+  },
+  {
     task: '//package/ssg/aquati.cat:publish.verify',
     file: SITE_PUBLISH,
     text: 'package/ssg/aquati.cat/publish/verify-task.ts',
