@@ -58,6 +58,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 // What:     `private const val SURFACE_QUALIFIER` sizes every rendered surface.
 // Why:      At one physical pixel per dp a band's pixels are the dp the case reads from a node, so no conversion hides
@@ -112,6 +113,7 @@ private fun inventedResult(name: String, index: Int): SearchResult = SearchResul
 /** Renders each text surface with a tabletop hinge band and reads the text boxes back. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = SURFACE_QUALIFIER)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TabletopTextCoverageWiringTest {
     /** Compose test rule that hosts each case's content in an empty activity. */
     @get:Rule
