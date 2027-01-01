@@ -55,6 +55,7 @@ export async function beamSizes({
   location,
   memoryGiB,
   overrideFlag,
+  rental,
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
@@ -94,6 +95,7 @@ export async function beamSizes({
       allocation,
       floors,
       prices,
+      ...((rental === undefined) ? {} : { rental, }),
     },),
   };
 }

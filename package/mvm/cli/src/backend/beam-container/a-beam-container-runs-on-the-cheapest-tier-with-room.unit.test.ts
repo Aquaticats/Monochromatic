@@ -36,7 +36,7 @@ import {
  const { tiers } = await createAtBeam({});
  ```
  */
-async function createAtBeam(scenario: Omit<BeamWorld, 'machines'>,) {
+async function createAtBeam(scenario: Omit<BeamWorld, 'machines'>, rental?: string,) {
   await using sandbox = await createSandbox({},);
   const state = await prepareBeamWorld({
     machines: {},
@@ -44,7 +44,7 @@ async function createAtBeam(scenario: Omit<BeamWorld, 'machines'>,) {
     scenario,
   },);
   const result = await runCli({
-    args: ['--backend', 'beam-container', 'create', '--vcpus', '4', '--memory', '8', 'dev-01',],
+    args: ['--backend', 'beam-container', 'create', '--vcpus', '4', '--memory', '8', ...(rental === undefined ? [] : ['--rental', rental,]), 'dev-01',],
     backendWords: [],
     env: beamEnv({ state, },),
     sandbox,
@@ -91,6 +91,26 @@ await describe({
         expect(tiers,).toEqual(['spot',],);
         expect(containers,).toEqual([],);
         expect(result.stderr,).toContain('cpu quota exceeded',);
+      },
+    },),
+    it({
+      name: 'asks shared for on-demand, names the kind and asks no spot tier',
+      fn: async () => {
+        const { result, tiers, } = await createAtBeam({}, 'on-demand',);
+        expect(result.exitCode,).toBe(0,);
+        expect(tiers,).toEqual(['shared',],);
+        expect(`${result.stdout}${result.stderr}`,).toContain('on the shared tier',);
+        expect(`${result.stdout}${result.stderr}`,).toContain('rented as on-demand',);
+        expect(`${result.stdout}${result.stderr}`,).not.toContain('on the spot tier',);
+      },
+    },),
+    it({
+      name: 'asks spot alone for spot and refuses when spot has no room',
+      fn: async () => {
+        const { result, tiers, } = await createAtBeam({ containerTiersWithoutRoom: ['spot',], }, 'spot',);
+        expect(result.exitCode,).not.toBe(0,);
+        expect(tiers,).toEqual(['spot',],);
+        expect(`${result.stdout}${result.stderr}`,).toContain('on the spot tier',);
       },
     },),
     it({

@@ -100,20 +100,17 @@ export function ownedRunRecordPort({
     ...port,
     async createMachine(request,): Promise<CreatedMachine> {
       /**
-       This process's identity, including its start time.
-       */
-      const identity = await records.identity();
-      /**
        Record of this run's machine, written before the provider is asked.
        */
       const creating = providerRecordOf({
         attempt: randomUUID(),
         createdAt: isoWithOffset(new Date(),),
-        identity,
+        identity: await records.identity(),
         name: request.name,
         owner: 'run',
         provider,
         providerName: port.fullNameOf(request.name,),
+        ...(request.rental === undefined ? {} : { rental: request.rental, }),
         state: 'creating',
         ...((request.worktree === undefined) ? {} : { worktree: request.worktree, }),
       },);
@@ -131,6 +128,7 @@ export function ownedRunRecordPort({
         creating,
         ...(created.providerName === undefined ? {} : { providerName: created.providerName, }),
         ...(created.project === undefined ? {} : { project: created.project, }),
+        ...((created.rental ?? request.rental) === undefined ? {} : { rental: created.rental ?? request.rental, }),
         ...(created.zone === undefined ? {} : { zone: created.zone, }),
       },);
       await records.writeReplacing(ready,);

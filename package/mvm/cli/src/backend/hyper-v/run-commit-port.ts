@@ -131,6 +131,7 @@ export function createHyperVRunCommitPort({
   readonly host?: string;
 } = {},): RunCommitPort {
   return createHostRunCommitPort({
+    extras: { runsCommandsAsRoot: true, },
     fullNameOf(name: string,): string {
       return `${VM_PREFIX}${name}`;
     },
@@ -287,6 +288,7 @@ export function createHyperVRunCommitWindowsPort({
     extras: {
       guestCheckoutDir: WINDOWS_RUN_COMMIT_REPOSITORY_DIR,
       guestPathStyle: 'windows',
+      normalUserRefusal: 'Windows has no normal Linux user account with sudo',
       guestScriptsOf({
         source,
         words,

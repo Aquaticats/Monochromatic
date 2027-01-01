@@ -31,6 +31,7 @@ import {
 } from './create.ts';
 import { gcloudRunExec, } from './exec.ts';
 import { priceOfJobFromList, } from './size-line.ts';
+import { refuseSpotOnOnDemandBackend, } from '../rental-kind.ts';
 import type {
   Backend,
   DestroyTarget,
@@ -398,6 +399,11 @@ export async function gcloudRunDestroyAll(): Promise<void> {
  ```
  */
 export async function gcloudRunSizes(args: SizesRequest,): Promise<SizesAnswer> {
+  if (args.rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'gcloud-run',
+      rental: args.rental,
+    },);
   /**
    Job size chosen for this request.
    */
@@ -448,6 +454,11 @@ export async function gcloudRunSizes(args: SizesRequest,): Promise<SizesAnswer> 
  ```
  */
 export function gcloudRunRun(args: Parameters<Backend['run']>[0],): Promise<RunOutcome> {
+  if (args.rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'gcloud-run',
+      rental: args.rental,
+    },);
   return ephemeralRun({
     ...args,
     ops: {

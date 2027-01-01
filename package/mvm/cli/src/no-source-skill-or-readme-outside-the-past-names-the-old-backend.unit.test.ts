@@ -56,9 +56,17 @@ const PAST_RECORD_PAGES: ReadonlySet<string> = new Set([
 ],);
 
 /**
- The one source place that refuses the old word and names auto.
+ The source place of today's program that refuses the old word and names auto.
  */
 const REFUSAL_PLACE = 'package/mvm/cli/src/backend/registry.ts';
+
+/**
+ The same refusal in the Rust program in front of it, and the test that pins its words.
+ */
+const RUST_REFUSAL_PLACES: ReadonlySet<string> = new Set([
+  'package/mvm/cli-rust/src/backend_refusal.rs',
+  'package/mvm/cli-rust/tests/refusal_answering.rs',
+],);
 
 await describe({
   name: 'the old name of the combined provider',
@@ -90,6 +98,8 @@ await describe({
          */
         const unexpected = paths.filter(function notAllowed(path,) {
           if ((path === REFUSAL_PLACE) || PAST_RECORD_PAGES.has(path,))
+            return false;
+          if (RUST_REFUSAL_PLACES.has(path,))
             return false;
           return !PAST_RECORD_PREFIXES.some(function hasPrefix(prefix,) {
             return path.startsWith(prefix,);

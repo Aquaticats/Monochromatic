@@ -49,6 +49,7 @@ export function hetznerCreatedAnswer({
   return {
     machineKind: 'virtual-machine',
     osFamily: 'linux',
+    rental: 'on-demand',
     size: {
       ...((hour === NOT_OFFERED)
         ? {}

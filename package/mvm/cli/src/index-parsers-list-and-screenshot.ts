@@ -1,6 +1,7 @@
 /**
- Command-line parsers for the `list` and `ls` commands and the `screenshot`
- command, kept out of `index-parsers-cmds.ts` for its line budget.
+ Command-line parsers for the `list`, `ls` and `spot-providers` commands and
+ the `screenshot` command, kept out of `index-parsers-cmds.ts` for its line
+ budget.
 
  @module
  */
@@ -82,6 +83,21 @@ export const lsCmd: SubcommandParser = command(
     },
   ),
   { hidden: true, },
+);
+
+/**
+ TODO: deprecate Optique
+ Parser for `spot-providers`
+ */
+export const spotProvidersCmd: SubcommandParser = command(
+  'spot-providers',
+  map(
+    object({},),
+    function toSpotProvidersArgs(): MvmArgs {
+      return { cmd: 'spotProviders', };
+    },
+  ),
+  { brief: message`Show each spot provider this computer rented from as good or naughty, with its kept and taken-away counts and its naughty window`, },
 );
 
 /**

@@ -21,6 +21,11 @@ import {
 import { removeIgnoredFilesNoToolChecksLineOf, } from './remove-ignored-files-no-tool-checks.ts';
 import { commandStatusPathIn, } from './run-commit-command-status.ts';
 import {
+  normalUserAccountLinesOf,
+  normalUserCommandLineOf,
+  normalUserOwnershipLinesOf,
+} from './normal-user.ts';
+import {
   exportedNamesOf,
   exportedValuesPathOf,
   readExportedValuesLineOf,
@@ -173,6 +178,7 @@ export function runCommitEnvironmentLinesOf({
  ```
  */
 export function runCommitSetupScriptOf({
+  asNormalUser = false,
   earlyWriteback = false,
   fetchLowSpeedLimitBytesPerSecond,
   freshTemporary,
@@ -182,6 +188,7 @@ export function runCommitSetupScriptOf({
   gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
   home = '/root',
 }: {
+  readonly asNormalUser?: boolean;
   readonly earlyWriteback?: boolean;
   readonly fetchLowSpeedLimitBytesPerSecond?: number;
   readonly freshTemporary?: FreshTemporaryFolder;
@@ -261,7 +268,9 @@ export function runCommitSetupScriptOf({
     `mkdir --parents ${phaseQuotedWord(dirname(gitConfigPath,),)}`,
     `: > ${phaseQuotedWord(gitConfigPath,)}`,
     `rm --force ${statusPath}`,
-    `chown --recursive "$(id --user):$(id --group)" ${dir} ${lockDirectory} 2>/dev/null || true`,
+    ...((asNormalUser)
+      ? []
+      : [`chown --recursive "$(id --user):$(id --group)" ${dir} ${lockDirectory} 2>/dev/null || true`,]),
     `if ! test -d ${dir}/.git; then`,
     `  rm --recursive --force ${dir}`,
     `  mkdir --parents ${dir}`,
@@ -298,6 +307,23 @@ export function runCommitSetupScriptOf({
     String.raw`  printf '%s\n' "$mvm_metrics_checkout_up" 2>/dev/null > "$MVM_RUN_METRICS_CHECKOUT" || true`,
     'fi',
     ...preparation,
+    ...((asNormalUser)
+      ? [
+        ...normalUserAccountLinesOf(),
+        ...normalUserOwnershipLinesOf({
+          checkoutDirectory: repositoryDir,
+          gitConfigPath,
+          markerDirectory,
+          rootHome: home,
+          temporaryFolders: ((freshTemporary === undefined)
+            ? ['/tmp',]
+            : [
+              freshTemporary.directory,
+              freshTemporary.mountPoint,
+            ]),
+        },),
+      ]
+      : []),
     ...recordExportedValuesLinesOf({
       names: exportedNamesOf(preparation,),
       path: phaseQuotedWord(exportedValuesPathOf(gitConfigPath,),),
@@ -328,12 +354,14 @@ export function runCommitSetupScriptOf({
  ```
  */
 export function runCommitCommandScriptOf({
+  asNormalUser = false,
   flush = false,
   words,
   repositoryDir = RUN_COMMIT_REPOSITORY_DIR,
   gitConfigPath = RUN_COMMIT_GIT_CONFIG_PATH,
   home = '/root',
 }: {
+  readonly asNormalUser?: boolean;
   readonly flush?: boolean;
   readonly words: readonly string[];
   readonly repositoryDir?: string;
@@ -392,7 +420,9 @@ export function runCommitCommandScriptOf({
     // only once the line has ended. A trap on EXIT would not do: bash runs it for a shell that a signal ends too,
     // with the status of the step before, so a command cut off half way would leave a zero.
     '(',
-    commandLine,
+    ...((asNormalUser)
+      ? [normalUserCommandLineOf(commandLine,),]
+      : [commandLine,]),
     ')',
     'run_commit_status=$?',
     `printf '%s\\n' "$run_commit_status" > "$mvm_command_status_path"`,

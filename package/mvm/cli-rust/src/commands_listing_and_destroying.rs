@@ -1,6 +1,7 @@
 //! What:
 //!     The `list`,
 //!     `ls`,
+//!     `spot-providers`,
 //!     `leftovers`,
 //!     `update`,
 //!     `scan-a-branch`,
@@ -76,6 +77,29 @@ pub(crate) fn list_command() -> Command {
     return subcommand("list")
         .about("Show all VMs and their state; --prefix shows only one round's own machines and counts the others without naming them")
         .arg(prefix_option())
+        ;
+}
+
+/// What:
+///     `pub(crate) fn spot_providers_command() -> Command` builds `spot-providers` and its options,
+///     positionals and sentences.
+/// Why:
+///     The command's help is printed from this declaration and compared with today's parser.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const spot_providers_command = () => command('spot-providers', object({ ... }), { brief: message`...` });
+/// ```
+pub(crate) fn spot_providers_command() -> Command {
+    // What: `subcommand` starts the command with its hidden help flag.
+    // Why:  every command answers `--help` the same way.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return command('spot-providers', ...);
+    // ```
+    return subcommand("spot-providers")
+        .about("Show each spot provider this computer rented from as good or naughty, with its kept and taken-away counts and its naughty window")
         ;
 }
 
