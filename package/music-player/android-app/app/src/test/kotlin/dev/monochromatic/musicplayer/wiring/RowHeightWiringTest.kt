@@ -16,7 +16,9 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -27,6 +29,7 @@ import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
+import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.TemplateKind
 import dev.monochromatic.musicplayer.core.TrackMeasure
@@ -178,11 +181,15 @@ class RowHeightWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Count of drawn text nodes whose exact text is [text], read from the unmerged semantics tree. */
+    /** Matches nodes inside the app's track list, so the transport deck's copy of a title is never read as a row. */
+    private fun inTrackList(): SemanticsMatcher = hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))
+
+    /** Count of drawn text nodes in the track list whose exact text is [text], read from the unmerged tree. */
     private fun textNodeCount(text: String): Int =
-        composeTestRule.onAllNodes(hasText(text), useUnmergedTree = true).fetchSemanticsNodes().count { node ->
-            node.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == text } == true
-        }
+        composeTestRule.onAllNodes(hasText(text) and inTrackList(), useUnmergedTree = true)
+            .fetchSemanticsNodes().count { node ->
+                node.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == text } == true
+            }
 
     /** Waits until both measured rows have drawn their invented supporting lines. */
     private fun awaitSupportingLines(playingLine: String, subfolderLine: String) {
@@ -193,7 +200,7 @@ class RowHeightWiringTest {
     /** Bounds in root pixels of the drawn text node whose exact visible text is [text]. */
     private fun textBounds(text: String): Rect {
         /** The drawn text node of [text] that carries a text layout result. */
-        val node: SemanticsNode = composeTestRule.onAllNodes(hasText(text), useUnmergedTree = true)
+        val node: SemanticsNode = composeTestRule.onAllNodes(hasText(text) and inTrackList(), useUnmergedTree = true)
             .fetchSemanticsNodes().first { candidate ->
                 candidate.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == text } == true &&
                     candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
@@ -203,18 +210,19 @@ class RowHeightWiringTest {
 
     /** Bounds in root pixels of the clickable song row whose merged text holds [title]. */
     private fun songRowBounds(title: String): Rect =
-        composeTestRule.onNode(hasClickAction() and hasText(title, substring = true)).fetchSemanticsNode().boundsInRoot
+        composeTestRule.onNode(hasClickAction() and hasText(title, substring = true) and inTrackList())
+            .fetchSemanticsNode().boundsInRoot
 
     /** Bounds in root pixels of the subfolder heading row whose merged text holds [name]. */
     private fun headingRowBounds(name: String): Rect =
         composeTestRule.onNode(
-            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasText(name, substring = true),
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading) and hasText(name, substring = true) and inTrackList(),
         ).fetchSemanticsNode().boundsInRoot
 
     /** Layout result of the drawn text node whose exact text is [text], read from the real Compose layout. */
     private fun lineCountOf(text: String): Int {
         /** The drawn text node of [text] that carries a text layout result. */
-        val node: SemanticsNode = composeTestRule.onAllNodes(hasText(text), useUnmergedTree = true)
+        val node: SemanticsNode = composeTestRule.onAllNodes(hasText(text) and inTrackList(), useUnmergedTree = true)
             .fetchSemanticsNodes().first { candidate ->
                 candidate.config.getOrNull(SemanticsProperties.Text)?.any { part -> part.text == text } == true &&
                     candidate.config.getOrNull(SemanticsActions.GetTextLayoutResult) != null
