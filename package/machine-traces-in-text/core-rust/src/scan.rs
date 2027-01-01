@@ -223,15 +223,17 @@ fn is_a_test_or_fixture_file(path: &str) -> bool {
         Some(found) => found,
         None => path,
     };
-    if TEST_FILE_SUFFIXES
-        .iter()
-        .any(|suffix| return base.ends_with(suffix))
-    {
-        return true;
+    for suffix in TEST_FILE_SUFFIXES {
+        if base.ends_with(suffix) {
+            return true;
+        }
     }
-    return FIXTURE_FILE_PREFIXES
-        .iter()
-        .any(|prefix| return base.starts_with(prefix));
+    for prefix in FIXTURE_FILE_PREFIXES {
+        if base.starts_with(prefix) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -289,16 +291,21 @@ pub fn refusing_classes_in_line(
     let exempt = defines_a_constant_in_a_test_file(line, path, shapes.as_slice());
     if !exempt {
         let names_an_identifier = holds_a_machine_identifier_word(line);
-        let holds_an_identifier_shape = shapes
-            .iter()
-            .any(|shape| return shape.shape == IdentifierShape::Uuid || names_an_identifier);
+        let mut holds_an_identifier_shape = !shapes.is_empty() && names_an_identifier;
+        let mut holds_a_thirty_two_hex_shape = false;
+        for shape in shapes.as_slice() {
+            if shape.shape == IdentifierShape::Uuid {
+                holds_an_identifier_shape = true;
+            }
+            if shape.shape == IdentifierShape::ThirtyTwoHex {
+                holds_a_thirty_two_hex_shape = true;
+            }
+        }
         if holds_a_provider_machine_host_name(line) || holds_an_identifier_shape {
             classes.push(RefusingClass::MachineIdentifier);
         }
-        let names_a_project_identifier = shapes
-            .iter()
-            .any(|shape| return shape.shape == IdentifierShape::ThirtyTwoHex)
-            && holds_a_project_or_account_word(line);
+        let names_a_project_identifier =
+            holds_a_thirty_two_hex_shape && holds_a_project_or_account_word(line);
         if holds_a_project_or_account_shape(line) || names_a_project_identifier {
             classes.push(RefusingClass::ProjectOrAccount);
         }

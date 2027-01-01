@@ -172,10 +172,7 @@ fn is_a_label_body(byte: u8) -> bool {
 pub(crate) fn label_length_at_start_of(line: &str) -> usize {
     let bytes = line.as_bytes();
     for offset in 0..ROUND_PREFIX_LETTERS {
-        if !bytes
-            .get(offset)
-            .is_some_and(|byte| return is_a_lower_letter(*byte))
-        {
+        if !bytes.get(offset).copied().is_some_and(is_a_lower_letter) {
             return 0;
         }
     }
@@ -230,10 +227,7 @@ pub(crate) fn state_length_at_start_of(body: &str) -> usize {
 fn number_length_at_start_of(text: &str) -> usize {
     let bytes = text.as_bytes();
     let mut index: usize = 0;
-    while bytes
-        .get(index)
-        .is_some_and(|byte| return is_a_digit(*byte))
-    {
+    while bytes.get(index).copied().is_some_and(is_a_digit) {
         index += 1;
     }
     if index == 0 {
@@ -243,10 +237,7 @@ fn number_length_at_start_of(text: &str) -> usize {
         return index;
     }
     let mut after_point = index + 1;
-    while bytes
-        .get(after_point)
-        .is_some_and(|byte| return is_a_digit(*byte))
-    {
+    while bytes.get(after_point).copied().is_some_and(is_a_digit) {
         after_point += 1;
     }
     if after_point == index + 1 {
@@ -408,10 +399,7 @@ pub(crate) fn digits_end_at_start_of(
 ) -> usize {
     let bytes = text.as_bytes();
     let mut index = from;
-    while bytes
-        .get(index)
-        .is_some_and(|byte| return is_a_digit(*byte))
-    {
+    while bytes.get(index).copied().is_some_and(is_a_digit) {
         index += 1;
     }
     if index == from {
@@ -421,10 +409,7 @@ pub(crate) fn digits_end_at_start_of(
         return index;
     }
     let mut after_point = index + 1;
-    while bytes
-        .get(after_point)
-        .is_some_and(|byte| return is_a_digit(*byte))
-    {
+    while bytes.get(after_point).copied().is_some_and(is_a_digit) {
         after_point += 1;
     }
     return after_point;

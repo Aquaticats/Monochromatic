@@ -277,9 +277,12 @@ const IDENTIFIER_FIELD_SUFFIXES: [&str; 16] = [
 /// carriesAnIdentifierFieldName('sessionId'); // true
 /// ```
 fn carries_an_identifier_field_name(text: &str) -> bool {
-    return IDENTIFIER_FIELD_SUFFIXES
-        .iter()
-        .any(|suffix| return text.ends_with(suffix));
+    for suffix in IDENTIFIER_FIELD_SUFFIXES {
+        if text.ends_with(suffix) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -292,13 +295,16 @@ fn carries_an_identifier_field_name(text: &str) -> bool {
 /// holdsAMachineIdentifierWord('the image id was 0f8fad5b'); // true
 /// ```
 pub fn holds_a_machine_identifier_word(line: &str) -> bool {
-    return tokens_in(line).iter().any(|token| {
+    for token in tokens_in(line).iter() {
         let lower = token.text.to_ascii_lowercase();
         if MACHINE_IDENTIFIER_WORDS.contains(&lower.as_str()) {
             return true;
         }
-        return carries_an_identifier_field_name(token.text);
-    });
+        if carries_an_identifier_field_name(token.text) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -351,15 +357,13 @@ fn holds_a_machine_number(label: &str) -> bool {
 /// ```
 fn looks_like_a_provider_machine_host(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
-    let domain_end = match PROVIDER_MACHINE_DOMAIN_ENDS
-        .iter()
-        .find(|candidate| return lower.ends_with(*candidate))
-    {
-        Some(candidate) => *candidate,
-        None => return false,
-    };
-    let first_label = &lower[..lower.len() - domain_end.len()];
-    return holds_a_machine_number(first_label);
+    for candidate in PROVIDER_MACHINE_DOMAIN_ENDS {
+        if lower.ends_with(candidate) {
+            let first_label = &lower[..lower.len() - candidate.len()];
+            return holds_a_machine_number(first_label);
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -372,8 +376,11 @@ fn looks_like_a_provider_machine_host(text: &str) -> bool {
 /// holdsAProviderMachineHostName(`it answered as ${host}`);
 /// ```
 pub fn holds_a_provider_machine_host_name(line: &str) -> bool {
-    return tokens_in(line).iter().any(|token| {
+    for token in tokens_in(line).iter() {
         let text = without_trailing_dots(token.text);
-        return looks_like_a_provider_machine_host(text);
-    });
+        if looks_like_a_provider_machine_host(text) {
+            return true;
+        }
+    }
+    return false;
 }

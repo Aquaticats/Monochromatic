@@ -71,9 +71,12 @@ fn is_a_project_or_account_word(text: &str) -> bool {
 /// holdsAProjectOrAccountWord(`the account number ${number} billed it`);
 /// ```
 pub fn holds_a_project_or_account_word(line: &str) -> bool {
-    return tokens_in(line)
-        .iter()
-        .any(|token| return is_a_project_or_account_word(token.text));
+    for token in tokens_in(line).iter() {
+        if is_a_project_or_account_word(token.text) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:
@@ -173,11 +176,10 @@ fn holds_a_number_named_by_a_word(tokens: &[crate::characters::Token<'_>]) -> bo
 /// ```
 pub fn holds_a_project_or_account_shape(line: &str) -> bool {
     let tokens = tokens_in(line);
-    if tokens
-        .iter()
-        .any(|token| return looks_like_an_account_handle(token.text))
-    {
-        return true;
+    for token in tokens.as_slice() {
+        if looks_like_an_account_handle(token.text) {
+            return true;
+        }
     }
     return holds_a_number_named_by_a_word(tokens.as_slice());
 }

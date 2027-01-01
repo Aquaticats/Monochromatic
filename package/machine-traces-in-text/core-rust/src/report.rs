@@ -69,10 +69,13 @@ fn count_of(
     additions: &[ScannedText],
     matches_kind: fn(&ScanLocation) -> bool,
 ) -> usize {
-    return additions
-        .iter()
-        .filter(|addition| return matches_kind(&addition.location))
-        .count();
+    let mut count: usize = 0;
+    for addition in additions {
+        if matches_kind(&addition.location) {
+            count += 1;
+        }
+    }
+    return count;
 }
 
 /// What:
@@ -153,10 +156,13 @@ pub fn count_of_class(
     class: RefusingClass,
     findings: &[Finding],
 ) -> usize {
-    return findings
-        .iter()
-        .filter(|finding| return finding.class == class)
-        .count();
+    let mut count: usize = 0;
+    for finding in findings {
+        if finding.class == class {
+            count += 1;
+        }
+    }
+    return count;
 }
 
 /// What:

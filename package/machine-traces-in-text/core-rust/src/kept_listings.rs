@@ -105,8 +105,8 @@ fn is_a_listing_place(
     place: &ScanLocation,
     places: &[ScanLocation],
 ) -> bool {
-    return places.iter().any(|candidate| {
-        return match (candidate, place) {
+    for candidate in places {
+        let matches_place = match (candidate, place) {
             (
                 ScanLocation::CommitMessageLine {
                     commit: candidate_commit,
@@ -137,7 +137,11 @@ fn is_a_listing_place(
             ) => candidate_path == place_path,
             _other_pair => false,
         };
-    });
+        if matches_place {
+            return true;
+        }
+    }
+    return false;
 }
 
 /// What:

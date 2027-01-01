@@ -71,7 +71,10 @@ pub fn holds_a_live_name(
     line: &str,
     names: &[String],
 ) -> bool {
-    return names
-        .iter()
-        .any(|name| return holds_an_unbroken_occurrence(line, name.as_str()));
+    for name in names {
+        if holds_an_unbroken_occurrence(line, name.as_str()) {
+            return true;
+        }
+    }
+    return false;
 }

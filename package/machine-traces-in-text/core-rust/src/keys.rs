@@ -184,8 +184,11 @@ pub fn holds_key_material(line: &str) -> bool {
             return true;
         }
     }
-    return tokens_in(line).iter().any(|token| {
+    for token in tokens_in(line).iter() {
         let text = without_trailing_dots(token.text);
-        return looks_like_an_ephemeral_key_name(text);
-    });
+        if looks_like_an_ephemeral_key_name(text) {
+            return true;
+        }
+    }
+    return false;
 }

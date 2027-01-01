@@ -137,11 +137,10 @@ fn is_an_address_to_report(text: &str) -> bool {
         }
     }
     let start = format!("{}.{}.{}.", groups[0], groups[1], groups[2]);
-    if PLACEHOLDER_ADDRESS_STARTS
-        .iter()
-        .any(|candidate| return start.starts_with(*candidate))
-    {
-        return false;
+    for candidate in PLACEHOLDER_ADDRESS_STARTS {
+        if start.starts_with(candidate) {
+            return false;
+        }
     }
     let first = match groups[0].parse::<u32>() {
         Ok(parsed) => parsed,
@@ -240,7 +239,12 @@ fn holds_the_groups_an_address_needs(
 /// isAZeroGroup('0000'); // true
 /// ```
 fn is_a_zero_group(group: &str) -> bool {
-    return group.bytes().all(|byte| return byte == b'0');
+    for byte in group.bytes() {
+        if byte != b'0' {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:
@@ -292,11 +296,12 @@ fn looks_like_a_global_version_six_address(text: &str) -> bool {
         return false;
     }
     let groups: Vec<&str> = head.split(':').collect();
-    let written: Vec<&str> = groups
-        .iter()
-        .copied()
-        .filter(|group| return !group.is_empty())
-        .collect();
+    let mut written: Vec<&str> = Vec::new();
+    for group in groups.as_slice() {
+        if !group.is_empty() {
+            written.push(*group);
+        }
+    }
     for group in written.as_slice() {
         if group.len() > 4 {
             return false;
@@ -316,8 +321,17 @@ fn looks_like_a_global_version_six_address(text: &str) -> bool {
     if starts_with_compression && spells_few_groups {
         return false;
     }
-    if !written.is_empty() && written.iter().all(|group| return is_a_zero_group(group)) {
-        return false;
+    if !written.is_empty() {
+        let mut holds_only_zero_groups = true;
+        for group in written.as_slice() {
+            if !is_a_zero_group(group) {
+                holds_only_zero_groups = false;
+                break;
+            }
+        }
+        if holds_only_zero_groups {
+            return false;
+        }
     }
     let first_group = match written.first() {
         Some(group) => (*group).to_ascii_lowercase(),
@@ -340,8 +354,11 @@ fn looks_like_a_global_version_six_address(text: &str) -> bool {
 /// holdsIpv6Address(`it answered on [${answer}]`);
 /// ```
 pub fn holds_ipv6_address(line: &str) -> bool {
-    return tokens_in(line).iter().any(|token| {
+    for token in tokens_in(line).iter() {
         let text = without_trailing_dots(token.text);
-        return looks_like_a_global_version_six_address(text);
-    });
+        if looks_like_a_global_version_six_address(text) {
+            return true;
+        }
+    }
+    return false;
 }
