@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/monorepo-task-core-exec",
-  "description": "CLI utilities for Pants tasks: the Oxlint wrapper, the Playwright image step, the chromapm runner, daily update and plugin bundle tools.",
+  "description": "CLI utilities for Pants tasks: the Oxlint fix-until-stable loop, the Playwright image step, the chromapm runner, daily update and plugin bundle tools.",
   "type": "module",
   "private": true,
   "pants": {

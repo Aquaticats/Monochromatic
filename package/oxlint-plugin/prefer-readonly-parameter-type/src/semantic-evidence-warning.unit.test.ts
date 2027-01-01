@@ -114,7 +114,7 @@ await describe({
         expect(warning,).toContain('api-unavailable: SemanticBridgeError: TypeScript API stopped.');
         expect(warning,).toContain('\n    at ');
       },
-    },
+    },),
   ],
 },);
 
