@@ -13,9 +13,14 @@ import {
   noLockPlainTemplateNoteOf,
 } from './dev-tools-image.ts';
 import {
+  devToolsOtherRecipeLine,
   devToolsPlainFallbackLine,
   startDevToolsTemplateBake,
 } from './dev-tools-template-bake-start.ts';
+import {
+  clearDevToolsTemplateBakeFailure,
+  readDevToolsTemplateBakeFailedDigest,
+} from './dev-tools-template-bake.ts';
 import {
   devToolsReleaseDiffLineOf,
   devToolsReleaseRowsFromLock,
@@ -23,6 +28,7 @@ import {
 } from './dev-tools-template-releases.ts';
 import {
   devToolsDigestOfTemplateName,
+  installedFixedImageTemplates,
   newestFixedImageTemplate,
   NO_DEV_TOOLS_DIGEST,
   NO_FIXED_IMAGE_TEMPLATE,
@@ -30,6 +36,11 @@ import {
 import { removeOldFixedImageTemplates, } from './fixed-image-template-removal.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
 import { reactosTemplateForCreate, } from './reactos-templates.ts';
+import {
+  NO_RECIPE_DIGEST,
+  storedImageChoiceOf,
+  storedImageRecipeDigestOf,
+} from './backend/stored-cloud-images/index.ts';
 import { NO_LOCK_ROOT, } from './backend/run-commit/run-commit-work-needs.ts';
 import type {
   FixedImageSpec,
@@ -117,24 +128,91 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
       },);
     }
     /**
-     Newest dev-tools template of this image, whatever digest it carries.
+     Recipe digest this checkout's lock names, with the virtualization tools the
+     bake installs.
      */
-    const newest = await newestFixedImageTemplate(spec,);
-    if (newest !== NO_FIXED_IMAGE_TEMPLATE) {
+    const digest = await storedImageRecipeDigestOf({
+      addVirtualizationTools: true,
+      rl,
+      system,
+    },);
+    if (digest === NO_RECIPE_DIGEST) {
+      rl.info(noLockPlainTemplateNoteOf(system,),);
+      return await plainTemplateFor({
+        rl,
+        spec,
+      },);
+    }
+    /**
+     Standing dev-tools templates of this image, newest first.
+     */
+    const templates = await installedFixedImageTemplates(spec,);
+    /**
+     Standing templates with the recipe digest each name carries.
+     */
+    const images = templates.flatMap(function templateWithDigest(template,) {
+      /**
+       Recipe digest the template's name carries.
+       */
+      const templateDigest = devToolsDigestOfTemplateName({
+        name: template.name,
+        spec,
+      },);
+      return ((typeof templateDigest) === 'string')
+        ? [{
+          digest: templateDigest,
+          path: template.path,
+        },]
+        : [];
+    },);
+    /**
+     Template this create boots and whether a bake starts beside it.
+     */
+    const {
+      chosen,
+      startBake,
+    } = storedImageChoiceOf({
+      digest,
+      images,
+    });
+    if (chosen !== undefined) {
       /**
        Release rows the caller's lock and the chosen template name.
        */
       const [currentReleases, templateReleases,] = await Promise.all([
         devToolsReleaseRowsFromLock({ root, },),
-        readDevToolsTemplateReleases({ templatePath: newest, },),
+        readDevToolsTemplateReleases({ templatePath: chosen.path, },),
       ],);
       rl.info(devToolsReleaseDiffLineOf({
         currentReleases,
         lockRoot: root,
-        templatePath: newest,
+        templatePath: chosen.path,
         templateReleases,
       },),);
-      return newest;
+      if (startBake) {
+        /**
+         Whether an earlier bake of this recipe failed and is not tried again.
+         */
+        const failedBefore = (await readDevToolsTemplateBakeFailedDigest({ system, },)) === digest;
+        /**
+         Whether the background dev-tools bake unit started.
+         */
+        const started = failedBefore
+          ? false
+          : await startDevToolsTemplateBake({
+            rl,
+            root,
+            system,
+          },);
+        rl.info(devToolsOtherRecipeLine({
+          failedBefore,
+          root,
+          started,
+          system,
+          templatePath: chosen.path,
+        },),);
+      }
+      return chosen.path;
     }
     /**
      Plain template the create boots at once while the dev-tools bake runs beside it.
@@ -144,14 +222,21 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
       spec,
     },);
     /**
+     Whether an earlier bake of this recipe failed and is not tried again.
+     */
+    const failedBefore = (await readDevToolsTemplateBakeFailedDigest({ system, },)) === digest;
+    /**
      Whether the background dev-tools bake unit started.
      */
-    const started = await startDevToolsTemplateBake({
-      rl,
-      root,
-      system,
-    },);
+    const started = failedBefore
+      ? false
+      : await startDevToolsTemplateBake({
+        rl,
+        root,
+        system,
+      },);
     rl.info(devToolsPlainFallbackLine({
+      failedBefore,
       plainTemplatePath: plainPath,
       root,
       started,
@@ -314,6 +399,7 @@ export async function refreshTemplate(
      Path of the new dated template bake just published.
      */
     const templatePath = await ensureLinuxTemplate(spec,);
+    await clearDevToolsTemplateBakeFailure({ system, },);
     await removeOldFixedImageTemplates({
       keepPath: templatePath,
       spec,

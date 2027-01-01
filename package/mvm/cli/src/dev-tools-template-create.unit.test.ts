@@ -613,13 +613,13 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
           digest: '3'.repeat(32,),
           when: new Date('2099-01-02T00:00:00.000Z',),
         },);
-        try {
-          expect(await ensureTemplate(devToolsUbuntuSpec(),),).toBe(own,);
-        }
-        finally {
-          await rm(own, { force: true, },);
-          await rm(other, { force: true, },);
-        }
+        /**
+         Template path the create chose.
+         */
+        const chosen = await ensureTemplate(devToolsUbuntuSpec(),);
+        expect(chosen,).toBe(own,);
+        await rm(own, { force: true, },);
+        await rm(other, { force: true, },);
       },
     },),
     it({
@@ -646,49 +646,45 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
          */
         const convertsBefore = (await textOr({ fallback: '', path: process.env.MVM_DEV_TOOLS_QEMU_LOG ?? '', },)).trim()
           .split('\n',)
-          .filter(function kept(line,) {
-            return line !== '';
+          .filter(function kept(row,) {
+            return row !== '';
           },)
           .length;
-        try {
-          /**
-           Template path the create chose.
-           */
-          const chosen = await ensureTemplate(devToolsUbuntuSpec(),);
-          expect(chosen,).toBe(standing,);
-          /**
-           One line the create logs about the template of another recipe.
-           */
-          const line = devToolsOtherRecipeLine({
-            root: lockRoot,
-            started: true,
-            system: 'ubuntu',
-            templatePath: standing,
-          },);
-          expect(line,).toContain(standing,);
-          expect(line,).toContain('another recipe',);
-          expect(line,).toContain('a new dev-tools template is being made',);
-          /**
-           Recorded systemd-run unit start.
-           */
-          const call = await waitForSystemdRunCalls({
-            readCalls: systemdRunCalls,
-            unitName: 'mvm-libvirt-dev-tools-template-bake',
-          },);
-          expect(call,).toContain('bake-dev-tools-template',);
-          expect(call,).toContain(`--setenv=MVM_DEV_TOOLS_LOCK_ROOT=${lockRoot}`,);
-          expect(
-            (await textOr({ fallback: '', path: process.env.MVM_DEV_TOOLS_QEMU_LOG ?? '', },)).trim()
-              .split('\n',)
-              .filter(function kept(line,) {
-                return line !== '';
-              },)
-              .length,
-          ).toBe(convertsBefore,);
-        }
-        finally {
-          await rm(standing, { force: true, },);
-        }
+        /**
+         Template path the create chose.
+         */
+        const chosen = await ensureTemplate(devToolsUbuntuSpec(),);
+        expect(chosen,).toBe(standing,);
+        /**
+         One line the create logs about the template of another recipe.
+         */
+        const line = devToolsOtherRecipeLine({
+          root: lockRoot,
+          started: true,
+          system: 'ubuntu',
+          templatePath: standing,
+        },);
+        expect(line,).toContain(standing,);
+        expect(line,).toContain('another recipe',);
+        expect(line,).toContain('a new dev-tools template is being made',);
+        /**
+         Recorded systemd-run unit start.
+         */
+        const call = await waitForSystemdRunCalls({
+          readCalls: systemdRunCalls,
+          unitName: 'mvm-libvirt-dev-tools-template-bake',
+        },);
+        expect(call,).toContain('bake-dev-tools-template',);
+        expect(call,).toContain(`--setenv=MVM_DEV_TOOLS_LOCK_ROOT=${lockRoot}`,);
+        expect(
+          (await textOr({ fallback: '', path: process.env.MVM_DEV_TOOLS_QEMU_LOG ?? '', },)).trim()
+            .split('\n',)
+            .filter(function kept(row,) {
+              return row !== '';
+            },)
+            .length,
+        ).toBe(convertsBefore,);
+        await rm(standing, { force: true, },);
       },
     },),
     it({
@@ -720,25 +716,25 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
           when: new Date('2100-01-01T00:00:00.000Z',),
         },);
         await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
-        try {
-          expect(await ensureTemplate(devToolsUbuntuSpec(),),).toBe(standing,);
-          /**
-           One line naming the earlier failed bake.
-           */
-          const line = devToolsOtherRecipeLine({
-            failedBefore: true,
-            root: lockRoot,
-            started: false,
-            system: 'ubuntu',
-            templatePath: standing,
-          },);
-          expect(line,).toContain('earlier bake',);
-          expect(await systemdRunCalls(),).toEqual([],);
-        }
-        finally {
-          await clearDevToolsTemplateBakeFailure({ system: 'ubuntu', },);
-          await rm(standing, { force: true, },);
-        }
+        /**
+         Template path the create chose.
+         */
+        const chosen = await ensureTemplate(devToolsUbuntuSpec(),);
+        expect(chosen,).toBe(standing,);
+        /**
+         One line naming the earlier failed bake.
+         */
+        const line = devToolsOtherRecipeLine({
+          failedBefore: true,
+          root: lockRoot,
+          started: false,
+          system: 'ubuntu',
+          templatePath: standing,
+        },);
+        expect(line,).toContain('earlier bake',);
+        expect(await systemdRunCalls(),).toEqual([],);
+        await clearDevToolsTemplateBakeFailure({ system: 'ubuntu', },);
+        await rm(standing, { force: true, },);
       },
     },),
   ],

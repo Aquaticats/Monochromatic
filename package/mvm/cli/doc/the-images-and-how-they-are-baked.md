@@ -602,7 +602,14 @@ An Ubuntu template carrying the dev tools has a dated name with the digest,
 `template-ubuntu-<date>-<digest>.qcow2`;
 a plain template keeps `template-ubuntu-<date>.qcow2`.
 A create never waits for a bake:
-it uses the newest dev-tools template or Podman image of its system that stands,
+a local libvirt create uses the newest dev-tools template of this checkout's recipe when one stands,
+else the newest dev-tools template of any recipe at once,
+and starts a dev-tools bake in a user unit of its own beside it;
+its line names the template used,
+that another recipe made it,
+and that a new one is being made.
+A recipe whose bake failed is not baked again by a create until the lock changes or an update bakes it.
+A local Podman create uses the newest Podman image of its system that stands,
 whatever digest it carries,
 and logs one line naming the releases that differ from the caller's `chromapm.lock.json`.
 When none stands,

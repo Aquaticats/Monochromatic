@@ -74,6 +74,8 @@ const SUBJECT = 'the dev-tools template bake';
  One line a create logs when no dev-tools template stands, naming the plain
  template it uses and whether the background bake started.
 
+ @param failedBefore - whether an earlier bake of this recipe failed
+
  @param plainTemplatePath - plain template the create uses
 
  @param root - folder holding the caller's lock
@@ -90,11 +92,13 @@ const SUBJECT = 'the dev-tools template bake';
  ```
  */
 export function devToolsPlainFallbackLine({
+  failedBefore = false,
   plainTemplatePath,
   root,
   started,
   system = 'ubuntu',
 }: {
+  readonly failedBefore?: boolean;
   readonly plainTemplatePath: string;
   readonly root: string;
   readonly started: boolean;
@@ -108,8 +112,59 @@ export function devToolsPlainFallbackLine({
    What the line says about the plain template.
    */
   const head = `no dev-tools template stands for ${root}, so this create uses the plain template ${plainTemplatePath}`;
+  if (failedBefore)
+    return `${head}; an earlier bake of this recipe failed, so this create starts no new one`;
   return started
     ? `${head} and started a dev-tools template bake in the background unit ${unitName}.service`
+    : `${head}; the dev-tools template bake could not start`;
+}
+
+/**
+ One line a create logs when it boots a dev-tools template made from another
+ recipe, saying whether a new one is being made beside it.
+
+ @param failedBefore - whether an earlier bake of this recipe failed
+
+ @param root - folder holding the caller's lock
+
+ @param started - whether the background bake unit started
+
+ @param system - system the background bake prepares; Ubuntu when omitted
+
+ @param templatePath - template the create boots
+
+ @returns one line with no newline
+
+ @example
+ ```ts
+ devToolsOtherRecipeLine({ root: '/work', started: true, templatePath: '/images/template-ubuntu-2026-12-23T00-00-00.000Z-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.qcow2' });
+ ```
+ */
+export function devToolsOtherRecipeLine({
+  failedBefore = false,
+  root,
+  started,
+  system = 'ubuntu',
+  templatePath,
+}: {
+  readonly failedBefore?: boolean;
+  readonly root: string;
+  readonly started: boolean;
+  readonly system?: DevToolsSystem;
+  readonly templatePath: string;
+},): string {
+  /**
+   Unit name the background bake runs in.
+   */
+  const unitName = devToolsTemplateBakeUnitOf(system,);
+  /**
+   What the line says about the template.
+   */
+  const head = `the dev-tools template ${templatePath} was made from another recipe than ${root}/chromapm.lock.json`;
+  if (failedBefore)
+    return `${head}, and an earlier bake of this recipe failed, so this create starts no new one`;
+  return started
+    ? `${head}, so a new dev-tools template is being made in the background unit ${unitName}.service`
     : `${head}; the dev-tools template bake could not start`;
 }
 
