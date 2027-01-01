@@ -158,12 +158,15 @@ pub fn run_program(
         command.env(GUARD_VARIABLE, value);
     }
     // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
-    crate::lean_keyed_folder::apply_keyed_build_dir(
+    if let Err(message) = crate::lean_keyed_folder::apply_keyed_build_dir(
         &mut command,
         arguments,
         &env::current_dir().unwrap_or_default(),
         vetted.spelled(),
-    );
+    ) {
+        eprintln!("{message}");
+        return Ok(crate::constants::INSTALL_FAILED_EXIT_CODE);
+    }
     crate::shadow_identity::mark_start(
         &mut command,
         crate::shadow_identity::StartMode::Spawn,

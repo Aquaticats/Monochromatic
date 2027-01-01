@@ -656,7 +656,7 @@ fn a_line_a_closed_stream_refused_is_answered_unwritten() {
         || {
             state_the_programs_words();
             give_the_thread(Box::new(
-                crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_notice_sinks::AStreamThatRefusesEveryByte,
+                crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::fixture_notice_sinks::AStreamThatRefusesEveryByte,
             ));
             let answered: HandedOver = write_bytes(b"[warn] a line nobody can read\n");
             assert_eq!(

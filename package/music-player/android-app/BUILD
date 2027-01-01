@@ -1565,9 +1565,8 @@ adhoc_tool(
 # Check the host runner and its tests independently of Gradle and a connected device.
 adhoc_tool(
     name="lint.types",
-    runnable="//:node",
+    runnable="//:tsrs",
     args=[
-        "../../monorepo-task/core-exec/src/tsrs-filter.ts",
         "--ignoreConfig",
         "--noEmit",
         "--allowImportingTsExtensions",

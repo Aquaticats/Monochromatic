@@ -343,10 +343,11 @@ const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
     },
 ];
 
-/// The files that define the bounded helpers this guard names,
-/// which must stay inside the scope for the guard to mean anything.
-const HELPERS_IN_SCOPE: &[&str] =
-    &["the_real_git_and_the_stand_ins_a_control_starts/fixture_git_bounded_query.rs"];
+/// The test source the guard reads that proves its scope still reaches the code the ban is about,
+/// since the bounded helper file itself moved to the test-support package.
+const HELPERS_IN_SCOPE: &[&str] = &[
+    "package/git-policy-test-fixtures/core-rust/src/the_fixtures_a_git_policy_test_starts/fixture_git_commands_tests.rs",
+];
 
 /// What:
 ///  `struct SourceTree { ... }` is one source tree this guard reads:
@@ -1360,7 +1361,7 @@ fn every_excused_site_is_still_a_wait() {
 #[test]
 fn the_scan_finds_a_planted_wait_and_passes_a_bounded_one() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-bounds");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-bounds");
     let planted: String = PLANTED_WAITS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
@@ -1382,7 +1383,7 @@ fn the_scan_finds_a_planted_wait_and_passes_a_bounded_one() {
 #[test]
 fn a_planted_start_through_the_bounded_helper_is_not_reported() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-helper");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-helper");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::Output {",
         "    return command.output().expect(\"the fixture Git runs\");",
@@ -1413,7 +1414,7 @@ fn a_planted_start_through_the_bounded_helper_is_not_reported() {
 #[test]
 fn a_planted_wait_with_a_duration_the_scan_sees_is_not_reported() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-duration");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-duration");
     let planted: &[&str] = &[
         "fn bounded_by_a_duration() -> std::process::Output {",
         "    return ended_within(child.wait().expect(\"the child ends\"), Duration::from_secs(5));",
@@ -1480,7 +1481,7 @@ const PLANTED_WAITS_BESIDE_A_BOUND: &[&str] = &[
 #[test]
 fn a_planted_wait_with_a_duration_beside_it_that_it_is_not_given_is_reported() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-beside");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-beside");
     let planted: String = PLANTED_WAITS_BESIDE_A_BOUND.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
@@ -1519,7 +1520,7 @@ const A_WAIT_IN_EACH_OF_TWO_FOLDERS: &[&str] = &[
 #[test]
 fn a_ledger_entry_in_a_second_file_of_the_ledger_folder_is_read() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-ledger-two-files");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-ledger-two-files");
     let planted: String = A_WAIT_IN_EACH_OF_TWO_FOLDERS.join("\n");
     write_tree(
         root.as_path(),
@@ -1595,7 +1596,7 @@ fn a_ledger_entry_in_a_second_file_of_the_ledger_folder_is_read() {
 #[test]
 fn a_ledger_line_whose_site_is_gone_is_reported() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-ledger-stale");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-ledger-stale");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::ExitStatus {",
         "    return child.wait().expect(\"the child ends\");",
@@ -1636,7 +1637,7 @@ fn a_ledger_line_whose_site_is_gone_is_reported() {
 #[test]
 fn a_new_site_the_ledger_does_not_name_is_reported() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-ledger-new");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-ledger-new");
     let planted: &[&str] = &[
         "fn unbounded() -> std::process::ExitStatus {",
         "    return child.wait().expect(\"the child ends\");",
@@ -1708,7 +1709,7 @@ const LEDGER_OF_ONE_FUNCTION: &str = "planted_tests.rs | first | .wait( | a wait
 #[test]
 fn a_wait_in_another_function_of_a_listed_file_is_reported() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-ledger-place");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-ledger-place");
     let planted: String = PLANTED_WAITS_IN_TWO_FUNCTIONS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
@@ -1746,7 +1747,7 @@ fn a_wait_in_another_function_of_a_listed_file_is_reported() {
 #[test]
 fn a_ledger_line_that_names_no_wait_call_is_an_error() {
     let root: std::path::PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-ledger-misspelt");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("source-guard-test-wait-ledger-misspelt");
     let planted: String = PLANTED_WAITS_IN_TWO_FUNCTIONS.join("\n");
     write_tree(root.as_path(), &[("planted_tests.rs", planted.as_str())]);
     let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
@@ -1894,7 +1895,7 @@ const A_PROGRAM_TEST_SOURCE_WITH_NO_WAIT: &str = "fn nothing_here() -> u8 {\n   
 /// function aTreeWithALiftedPackage(name: string): [string, SourceTree[]]  // throws Error
 /// ```
 fn a_tree_with_a_lifted_package(name: &str) -> (PathBuf, Vec<SourceTree>) {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
     let wait: String = A_WAIT_IN_A_LIFTED_PACKAGE.join("\n");
     // What: the decision file's own text, which names the two libraries in the order the real one names its five.
     // Why:  the guard reads that list at run time, so the fixture hands it the same shape of document.
@@ -2172,7 +2173,7 @@ fn findings_of_a_planted_tree(
     text: &str,
     excused: &[&Harness],
 ) -> Vec<String> {
-    let root: std::path::PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(name);
+    let root: std::path::PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(name);
     write_tree(root.as_path(), &[("planted_tests.rs", text)]);
     let roots: Vec<CrateRoot> = vec![test_root("planted_tests.rs")];
     let trees: Vec<SourceTree> = planted_trees(root.as_path(), roots);

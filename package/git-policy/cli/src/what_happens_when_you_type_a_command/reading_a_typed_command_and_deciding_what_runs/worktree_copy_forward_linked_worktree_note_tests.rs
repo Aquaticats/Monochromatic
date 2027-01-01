@@ -4,7 +4,7 @@ use super::{
         linked_worktree_note_when_main_served,
     };
     use crate::running_the_real_git_program::the_repository_locations_and_worktree_command_plans_of_one_command::worktree_command_facts::AddPlan;
-    use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
+    use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
     use crate::understanding_the_git_command_you_typed::what_each_git_command_accepts::command_test_support::{
         fixture,
         git,

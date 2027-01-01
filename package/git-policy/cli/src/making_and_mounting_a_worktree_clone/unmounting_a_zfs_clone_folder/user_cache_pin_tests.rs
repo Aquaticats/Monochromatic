@@ -11,7 +11,7 @@
 //! checkUserCacheMount(cache, pin, { source: 'pool/cache', root: '/' });
 //! ```
 
-use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_pin;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::{
@@ -71,7 +71,7 @@ fn one_pin_survives_its_text() {
 #[test]
 fn an_absent_pin_is_refused() {
     let path: PathBuf =
-        crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("user-cache-pin-absent/pin");
+        monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join("user-cache-pin-absent/pin");
     assert!(matches!(
         read_pin(path.as_path()),
         Err(crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_record::PinRefusal::Missing { .. })
@@ -89,7 +89,7 @@ fn a_foreign_pin_is_refused() {
 /// The cache descriptor reaches a fixture's `.cache` and the pin passes on the fixture's own mount.
 #[test]
 fn the_cache_descriptor_and_the_pin_agree() {
-    let home: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("user-cache-pin-home");
+    let home: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join("user-cache-pin-home");
     let cache_path: PathBuf = home.join(".cache");
     std::fs::create_dir_all(cache_path.as_path()).expect("the fixture's cache is made");
     let cache: std::fs::File = open_cache(home.as_path()).expect("the fixture's cache opens");
@@ -103,7 +103,7 @@ fn the_cache_descriptor_and_the_pin_agree() {
 /// A pin of another source fails on the source and names both.
 #[test]
 fn a_pin_of_another_source_is_refused() {
-    let home: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("user-cache-pin-source");
+    let home: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join("user-cache-pin-source");
     std::fs::create_dir_all(home.join(".cache").as_path()).expect("the fixture's cache is made");
     let cache: std::fs::File = open_cache(home.as_path()).expect("the fixture's cache opens");
     let inode: u64 = cache
@@ -121,7 +121,7 @@ fn a_pin_of_another_source_is_refused() {
 /// A pin whose root inode is another folder fails on the inode.
 #[test]
 fn a_pin_of_another_inode_is_refused() {
-    let home: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_root().join("user-cache-pin-inode");
+    let home: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_root().join("user-cache-pin-inode");
     std::fs::create_dir_all(home.join(".cache").as_path()).expect("the fixture's cache is made");
     let cache: std::fs::File = open_cache(home.as_path()).expect("the fixture's cache opens");
     let inode: u64 = cache

@@ -202,7 +202,6 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                         input.clone_root.to_path_buf(),
                         input.source.clean.index_bytes.clone(),
                         input.source.clean.hash_length,
-                        false,
                     ),
                     package_leave_outs_from_index_in_thread,
                 ),
@@ -274,7 +273,6 @@ pub(crate) fn fill_the_clone_telling_a_proof_refusal(
                 input.clone_root,
                 input.source.clean.index_bytes.as_slice(),
                 input.source.clean.hash_length,
-                false,
             ),
         };
         let left_out: Option<TrashManifest> = end_step_with(

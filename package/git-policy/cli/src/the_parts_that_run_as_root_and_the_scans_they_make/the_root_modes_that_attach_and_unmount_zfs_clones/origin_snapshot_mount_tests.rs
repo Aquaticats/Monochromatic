@@ -107,7 +107,7 @@ struct Fixture {
 
 impl Fixture {
     fn made(name: &str) -> Self {
-        let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+        let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
             format!("origin-snapshot-{name}").as_str(),
         );
         let _ = std::fs::remove_dir_all(root.as_path());
@@ -996,7 +996,7 @@ fn a_request_from_another_process_namespace_is_refused_at_once() {
 /// so a record changed while the claim was awaited is acted on as it now stands.
 #[test]
 fn the_reconcile_reads_a_record_again_after_it_holds_the_claim() {
-    let phase: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+    let phase: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
         "origin-snapshot-before-claim-phase",
     );
     std::fs::create_dir_all(phase.as_path()).expect("phase folder");
@@ -1081,7 +1081,7 @@ fn the_reconcile_reads_a_record_again_after_it_holds_the_claim() {
 /// so the event pass acts on no clone at the same moment.
 #[test]
 fn a_boot_pass_holds_the_slots_claim_for_a_suffixed_clone() {
-    let phase: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+    let phase: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
         "origin-snapshot-before-act-phase",
     );
     std::fs::create_dir_all(phase.as_path()).expect("phase folder");
@@ -1399,7 +1399,7 @@ fn a_held_slot_skips_reconciliation_of_its_record() {
 /// the system's own words and AppArmor's rules.
 #[test]
 fn a_refusal_whose_folders_cannot_be_made_is_filed_in_the_clone_results_folder() {
-    let root: PathBuf = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture(
+    let root: PathBuf = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture(
         "origin-snapshot-locked",
     );
     let _ = std::fs::remove_dir_all(root.as_path());

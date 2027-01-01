@@ -439,12 +439,15 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
         let mut command: Command = vetted.command();
         command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
         // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
-        crate::lean_keyed_folder::apply_keyed_build_dir(
+        if let Err(message) = crate::lean_keyed_folder::apply_keyed_build_dir(
             &mut command,
             &arguments,
             &env::current_dir().unwrap_or_default(),
             vetted.spelled(),
-        );
+        ) {
+            eprintln!("{message}");
+            return INSTALL_FAILED_EXIT_CODE;
+        }
         crate::shadow_identity::mark_start(
             &mut command,
             crate::shadow_identity::StartMode::Exec,

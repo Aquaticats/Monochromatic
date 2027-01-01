@@ -250,20 +250,20 @@ fn a_restart_says_each_batch_it_settled() {
     use crate::the_background_commit_helper::landing_commits::service_journal::write_intent;
     use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_note_of_the_held_commit_and_the_scratch_an_open_batch_keeps::service_journal_intent_text_and_parse::Intent;
     use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
-    let root = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture("server-settled");
+    let root = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture("server-settled");
     let journal = root.join("journal");
     std::fs::create_dir_all(&journal).expect("journal");
     // A real repository whose branch is still at the intent's old value: the batch never landed and Git says so. (A repository
     //  Git cannot read gives no answer, and the batch then stays open with an error entry instead.)
-    let worktree = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
+    let worktree = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository(
         root.as_path(),
         "worktree",
     );
     let git_dir = worktree.join(".git");
-    let head = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(worktree.as_path(), &["rev-parse", "HEAD"]);
+    let head = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(worktree.as_path(), &["rev-parse", "HEAD"]);
     // The batch's commit, which the intent names because the objects are written before it: nothing points at it while the
     //  branch stays where it was.
-    let built = crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_text(
+    let built = monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::git_text(
         worktree.as_path(),
         &[
             "commit-tree",
