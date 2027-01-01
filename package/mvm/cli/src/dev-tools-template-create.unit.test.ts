@@ -18,6 +18,7 @@ import {
   mkdir,
   mkdtemp,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
@@ -82,6 +83,10 @@ assertMvmFoldersInsideHome({
   mvmFolders: mvm,
 },);
 const {
+  clearDevToolsTemplateBakeFailure,
+  datedTemplateFileName,
+  devToolsImageChoiceOf,
+  devToolsOtherRecipeLine,
   devToolsPlainFallbackLine,
   devToolsReleaseDiffLineOf,
   devToolsReleaseRowsFromLock,
@@ -89,6 +94,7 @@ const {
   ensureTemplate,
   IMAGES,
   readDevToolsTemplateReleases,
+  recordDevToolsTemplateBakeFailure,
 } = mvm;
 
 /**
@@ -112,6 +118,48 @@ function devToolsUbuntuSpec(): LinuxImageSpec {
     },
     url: 'https://images.invalid/test-ubuntu.img',
   };
+}
+
+/**
+ Writes one standing dev-tools template of the Ubuntu dev-tools image with the
+ given recipe digest and bake moment.
+
+ @param digest - recipe digest the template name carries
+
+ @param when - bake moment that dates the name
+
+ @returns the template's absolute path
+
+ @example
+ ```ts
+ const path = await writeStandingDevToolsTemplate({ digest: 'a'.repeat(32), when: new Date('2099-01-01T00:00:00.000Z') });
+ ```
+ */
+async function writeStandingDevToolsTemplate({
+  digest,
+  when,
+}: {
+  readonly digest: string;
+  readonly when: Date;
+},): Promise<string> {
+  /**
+   Images folder of this test's disposable home.
+   */
+  const images = join(home, 'cache', 'mvm', 'images',);
+  await mkdir(images, { recursive: true, },);
+  /**
+   Path of the standing template.
+   */
+  const path = join(
+    images,
+    datedTemplateFileName({
+      digest,
+      spec: devToolsUbuntuSpec(),
+      when,
+    },),
+  );
+  await writeFile(path, WHOLE_TEMPLATE,);
+  return path;
 }
 
 /**
@@ -376,7 +424,7 @@ await describe({
       },
     },),
     it({
-      name: 'logs one line naming the differing releases in a CLI create and starts no bake beside it',
+      name: 'logs the differing releases and the bake a CLI create starts for a template of another recipe',
       fn: async () => {
         /**
          Cache folder this test set, restored around the sandbox's socket path so it stays short.
@@ -461,12 +509,15 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
         expect(`${result.stdout}${result.stderr}`).toContain(
           `releases differing from ${lockRoot}/chromapm.lock.json: node 1.0.0 in the template, ${callerRows.node ?? ''} in the lock`,
         );
+        expect(`${result.stdout}${result.stderr}`).toContain('made from another recipe');
+        expect(`${result.stdout}${result.stderr}`).toContain('a new dev-tools template is being made');
         const systemdCalls = await textOr({ fallback: '', path: join(sandbox.home, 'cli-systemd-run.jsonl',), },);
-        expect(systemdCalls,).toBe('',);
+        expect(systemdCalls,).toContain('bake-dev-tools-template');
+        expect(systemdCalls,).toContain('mvm-libvirt-dev-tools-template-bake');
       },
     },),
     it({
-      name: 'reuses the newest standing template for a second lock without baking and names the differing releases',
+      name: 'reuses the newest standing template for a second lock without a second qemu conversion and names the differing releases',
       fn: async ctx => {
         await seedBaseImage(ctx,);
         await writeScenario('create-bake-a',);
@@ -476,7 +527,8 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
          */
         const rootA = await writeLockRoot('lock-a',);
         /**
-         Lock root B, whose Node release differs and must not trigger a bake.
+         Lock root B, whose Node release differs and starts a background bake
+         beside the reused template.
          */
         const rootB = await writeLockRoot('lock-b', '99.0.0',);
         process.env.MVM_DEV_TOOLS_LOCK_ROOT = rootA;
@@ -528,6 +580,165 @@ appendFileSync(${JSON.stringify(join(sandbox.home, 'cli-systemd-run.jsonl',),)},
         expect(line,).not.toContain('\n',);
         expect(line,).toContain(`node ${rowsA.node} in the template, 99.0.0 in the lock`,);
         expect(await readFile(templateA, 'utf8',)).toBe(WHOLE_TEMPLATE,);
+      },
+    },),
+    it({
+      name: 'takes the newest template of its own recipe even when a newer template of another recipe stands',
+      fn: async ctx => {
+        await seedBaseImage(ctx,);
+        await writeScenario('create-recipe-pick',);
+        await writeQemuImg();
+        /**
+         Lock root whose recipe differs from the repository lock's.
+         */
+        const lockRoot = await writeLockRoot('lock-recipe-pick', '98.0.0',);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockRoot;
+        /**
+         Recipe choice the lock root names.
+         */
+        const choice = await devToolsImageChoiceOf({ spec: devToolsUbuntuSpec(), },);
+        if (choice.kind !== 'dev-tools')
+          throw new Error('the lock root names no dev-tools recipe',);
+        /**
+         Older standing template carrying this lock's recipe digest.
+         */
+        const own = await writeStandingDevToolsTemplate({
+          digest: choice.digest,
+          when: new Date('2099-01-01T00:00:00.000Z',),
+        },);
+        /**
+         Newer standing template carrying another recipe digest.
+         */
+        const other = await writeStandingDevToolsTemplate({
+          digest: '3'.repeat(32,),
+          when: new Date('2099-01-02T00:00:00.000Z',),
+        },);
+        try {
+          expect(await ensureTemplate(devToolsUbuntuSpec(),),).toBe(own,);
+        }
+        finally {
+          await rm(own, { force: true, },);
+          await rm(other, { force: true, },);
+        }
+      },
+    },),
+    it({
+      name: 'boots the newest template of another recipe at once and starts a bake beside it',
+      fn: async ctx => {
+        await seedBaseImage(ctx,);
+        await writeScenario('create-other-recipe',);
+        await writeQemuImg();
+        /**
+         Lock root whose recipe differs from every standing template.
+         */
+        const lockRoot = await writeLockRoot('lock-other-recipe', '97.0.0',);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockRoot;
+        /**
+         Newest standing template, made from another recipe.
+         */
+        const standing = await writeStandingDevToolsTemplate({
+          digest: '4'.repeat(32,),
+          when: new Date('2100-01-01T00:00:00.000Z',),
+        },);
+        await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
+        /**
+         qemu-img conversions before this create.
+         */
+        const convertsBefore = (await textOr({ fallback: '', path: process.env.MVM_DEV_TOOLS_QEMU_LOG ?? '', },)).trim()
+          .split('\n',)
+          .filter(function kept(line,) {
+            return line !== '';
+          },)
+          .length;
+        try {
+          /**
+           Template path the create chose.
+           */
+          const chosen = await ensureTemplate(devToolsUbuntuSpec(),);
+          expect(chosen,).toBe(standing,);
+          /**
+           One line the create logs about the template of another recipe.
+           */
+          const line = devToolsOtherRecipeLine({
+            root: lockRoot,
+            started: true,
+            system: 'ubuntu',
+            templatePath: standing,
+          },);
+          expect(line,).toContain(standing,);
+          expect(line,).toContain('another recipe',);
+          expect(line,).toContain('a new dev-tools template is being made',);
+          /**
+           Recorded systemd-run unit start.
+           */
+          const call = await waitForSystemdRunCalls({
+            readCalls: systemdRunCalls,
+            unitName: 'mvm-libvirt-dev-tools-template-bake',
+          },);
+          expect(call,).toContain('bake-dev-tools-template',);
+          expect(call,).toContain(`--setenv=MVM_DEV_TOOLS_LOCK_ROOT=${lockRoot}`,);
+          expect(
+            (await textOr({ fallback: '', path: process.env.MVM_DEV_TOOLS_QEMU_LOG ?? '', },)).trim()
+              .split('\n',)
+              .filter(function kept(line,) {
+                return line !== '';
+              },)
+              .length,
+          ).toBe(convertsBefore,);
+        }
+        finally {
+          await rm(standing, { force: true, },);
+        }
+      },
+    },),
+    it({
+      name: 'starts no second bake after an earlier bake of this recipe failed',
+      fn: async ctx => {
+        await seedBaseImage(ctx,);
+        await writeScenario('create-failed-bake',);
+        await writeQemuImg();
+        /**
+         Lock root whose recipe differs from every standing template.
+         */
+        const lockRoot = await writeLockRoot('lock-failed-bake', '96.0.0',);
+        process.env.MVM_DEV_TOOLS_LOCK_ROOT = lockRoot;
+        /**
+         Recipe choice the lock root names.
+         */
+        const choice = await devToolsImageChoiceOf({ spec: devToolsUbuntuSpec(), },);
+        if (choice.kind !== 'dev-tools')
+          throw new Error('the lock root names no dev-tools recipe',);
+        await recordDevToolsTemplateBakeFailure({
+          digest: choice.digest,
+          system: 'ubuntu',
+        },);
+        /**
+         Standing template made from another recipe.
+         */
+        const standing = await writeStandingDevToolsTemplate({
+          digest: '5'.repeat(32,),
+          when: new Date('2100-01-01T00:00:00.000Z',),
+        },);
+        await rm(join(home, 'systemd-run-calls.jsonl',), { force: true, },);
+        try {
+          expect(await ensureTemplate(devToolsUbuntuSpec(),),).toBe(standing,);
+          /**
+           One line naming the earlier failed bake.
+           */
+          const line = devToolsOtherRecipeLine({
+            failedBefore: true,
+            root: lockRoot,
+            started: false,
+            system: 'ubuntu',
+            templatePath: standing,
+          },);
+          expect(line,).toContain('earlier bake',);
+          expect(await systemdRunCalls(),).toEqual([],);
+        }
+        finally {
+          await clearDevToolsTemplateBakeFailure({ system: 'ubuntu', },);
+          await rm(standing, { force: true, },);
+        }
       },
     },),
   ],
