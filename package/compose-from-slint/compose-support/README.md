@@ -295,7 +295,8 @@ Giving both fold kinds at once is refused.
   `no-auto-close` leaves clicks and Escape open until `close()` is called.
   Android's back gesture closes under the same policies as Escape.
 - Focus moves to the popup when it opens and returns to the `returnFocus` element when it closes,
-  or to the focus node that had focus before it opened when no requester is given,
+  or to the previously focused child of the root focus group given through `LocalSlintRootFocus`
+  when no requester is given,
   the round trip the Slint viewer measured.
 - A host that answers no window size leaves that axis unclamped,
   and an authored `width` or `height` is only capped when the window size is known.

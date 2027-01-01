@@ -302,6 +302,8 @@ It draws through `SlintPopupWindow` with the host's window size,
 insets and fold from `LocalSlintContext`.
 `show()` and `close()` calls from handlers and functions call the state's own methods,
 and `is-open` reads its open state.
+Each generated root also holds a Compose focus group,
+so closing a popup returns focus to the child that had it before it opened.
 A popup inside an `if` or a `for` lives in that scope and gets one state per branch or row.
 The example `popup_menu.slint` shows the place,
 size,

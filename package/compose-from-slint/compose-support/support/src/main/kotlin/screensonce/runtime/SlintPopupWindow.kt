@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,9 +71,7 @@ import androidx.compose.ui.draw.clipToBounds
 // ```ts
 // import { FocusRequester } from '@compose/ui/focus';
 // ```
-import androidx.compose.ui.focus.FocusOwner
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.FocusTargetNode
 // What: `androidx.compose.ui.focus.focusRequester` binds a FocusRequester to the popup root.
 // Why: the effect requests focus after the popup root is attached.
 //
@@ -356,6 +355,15 @@ internal fun placeSlintPopup(
     )
 }
 
+// What: `val LocalSlintRootFocus` is the focus requester of the nearest screen root's focus group.
+// Why: a generated screen's root holds a focus group so a popup without a return element restores its previous focus.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const LocalSlintRootFocus = createContext<FocusRequester | null>(null);
+// ```
+val LocalSlintRootFocus = compositionLocalOf<FocusRequester?> { null }
+
 // What: `class SlintPopupTapTracker` remembers one pointer gesture's start and whether it became a scroll or drag.
 // Why: a release closes a CloseOnClick popup only when the whole gesture stayed a tap on its row.
 //
@@ -438,20 +446,18 @@ fun SlintPopupWindow(
 ) {
     // The parent window's focus manager, used to clear the old focus on open.
     val focusManager = LocalFocusManager.current
-    // The focus owner behind that manager, so an element whose node had focus can take it back.
-    val focusOwner = focusManager as? FocusOwner
+    // The nearest root focus group's requester, used to remember and restore the previously focused child.
+    val rootFocus = LocalSlintRootFocus.current
     // The focus requester of the popup root, attached while the popup is open.
     val popupFocus = remember { FocusRequester() }
     // Whether the popup has been open, so focus returns once when it closes.
     var wasOpen by remember { mutableStateOf(false) }
-    // The focused element's node before the popup opened, used when no return requester was given.
-    var previousFocus by remember { mutableStateOf<FocusTargetNode?>(null) }
     // Remember an open and return focus to the previous element after the popup closes.
     LaunchedEffect(state.isOpen) {
         if (state.isOpen) {
             wasOpen = true
             if (returnFocus == null) {
-                previousFocus = focusOwner?.activeFocusTargetNode
+                rootFocus?.saveFocusedChild()
             }
             focusManager.clearFocus(force = true)
         } else if (wasOpen) {
@@ -460,9 +466,8 @@ fun SlintPopupWindow(
             if (requester != null) {
                 requester.requestFocus()
             } else {
-                previousFocus?.requestFocus()
+                rootFocus?.restoreFocusedChild()
             }
-            previousFocus = null
         }
     }
     // A closed popup draws nothing.

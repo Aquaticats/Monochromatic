@@ -22,6 +22,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.focusGroup
 import android.view.MotionEvent
 import org.robolectric.shadow.api.Shadow
 import org.robolectric.shadows.ShadowWindowManagerImpl
@@ -47,6 +48,7 @@ import androidx.compose.material3.Text
 // ```ts
 // import { remember } from '@compose/runtime';
 // ```
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -209,6 +211,7 @@ class SlintPopupBehaviorTest {
     private fun setBehaviorScreen(
         policy: SlintPopupClosePolicy,
         returnFocus: FocusRequester? = null,
+        passReturnFocus: Boolean = true,
     ): PopupBehaviorState {
         // The state the test inspects after its actions.
         val behavior = PopupBehaviorState()
@@ -220,10 +223,14 @@ class SlintPopupBehaviorTest {
                 val popup = remember {
                     SlintPopupWindowState().also { behavior.popup = it }
                 }
+                val rootFocus = remember { FocusRequester() }
+                CompositionLocalProvider(LocalSlintRootFocus provides rootFocus) {
                 Box(
                     Modifier
                         .requiredSize(400.dp, 300.dp)
                         .background(Color.White)
+                        .focusRequester(rootFocus)
+                        .focusGroup()
                         .testTag("background"),
                 ) {
                     Box(
@@ -249,7 +256,7 @@ class SlintPopupBehaviorTest {
                         width = 180f,
                         height = 120f,
                         closePolicy = policy,
-                        returnFocus = returnFocus ?: triggerFocus,
+                        returnFocus = if (passReturnFocus) (returnFocus ?: triggerFocus) else null,
                         modifier = Modifier.testTag("popup"),
                     ) {
                         Box(
@@ -261,6 +268,7 @@ class SlintPopupBehaviorTest {
                                 .clickable { behavior.rowClicked = true },
                         )
                     }
+                }
                 }
             }
         }
@@ -413,6 +421,32 @@ class SlintPopupBehaviorTest {
         rule.runOnUiThread { behavior.popup.close() }
         rule.waitForIdle()
         rule.onNodeWithTag("status").assertTextEquals("CLOSED")
+    }
+
+    // What: `focusGoesBackToThePreviouslyFocusedElementWithoutAReturnRequester` checks the same round trip.
+    // Why: a generated PopupWindow names no return element, so the popup keeps the previous focus node itself.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('focus comes back without a requester', () => { ... });
+    // ```
+    @Test
+    fun focusGoesBackToThePreviouslyFocusedElementWithoutAReturnRequester() {
+        // The behavior screen with no return requester passed to the popup.
+        val behavior = setBehaviorScreen(SlintPopupClosePolicy.CloseOnClick, passReturnFocus = false)
+        // Put keyboard focus on the trigger first.
+        rule.runOnIdle { behavior.triggerFocus.requestFocus() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("trigger").assertIsFocused()
+        // Opening moves focus into the popup.
+        rule.onNodeWithTag("trigger").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("popup").assertIsFocused()
+        // Closing with Escape returns focus to the trigger it came from.
+        rule.onNodeWithTag("popup").performKeyInput { pressKey(Key.Escape) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("status").assertTextEquals("CLOSED")
+        rule.onNodeWithTag("trigger").assertIsFocused()
     }
 
     // What: `focusGoesIntoThePopupAndComesBackToTheTrigger` checks the focus round trip.

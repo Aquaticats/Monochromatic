@@ -211,6 +211,43 @@ import androidx.compose.ui.text.style.TextOverflow as ComposeTextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+// What: `import androidx.compose.foundation.focusGroup` makes a non-focusable focus group target around a screen.
+// Why: the group saves which child had focus so a popup without a return element can restore it.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { focusGroup } from '@compose/foundation';
+// ```
+import androidx.compose.foundation.focusGroup
+
+// What: `import androidx.compose.runtime.CompositionLocalProvider` provides the root focus requester to popups.
+// Why: a popup reads the nearest screen root's focus group from LocalSlintRootFocus.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CompositionLocalProvider } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.CompositionLocalProvider
+
+// What: `import androidx.compose.runtime.remember` keeps one root focus requester across recompositions.
+// Why: the requester must stay attached to the root focus group for the screen's life.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { remember } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.remember
+
+// What: `import androidx.compose.ui.focus.FocusRequester` and `focusRequester` address the root focus group.
+// Why: a popup asks the root group to save and restore its previously focused child.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { FocusRequester, focusRequester } from '@compose/ui/focus';
+// ```
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+
 // What: `fun Modifier.slintTestTag(state)` attaches the element's written id as a test tag when one is present.
 // Why: the conformance bench and UI tests find each drawn element by the id written in the `.slint` file.
 //
@@ -283,9 +320,14 @@ fun SlintComponent(
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
-    // Draw the root and its written children at Slint's physical top left.
-    Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
-        content()
+    // Hold one focus group around the screen so a popup can restore the child that had focus.
+    val rootFocus = remember { FocusRequester() }
+    base = base.focusRequester(rootFocus).focusGroup()
+    // Draw the root and its written children at Slint's physical top left, with the root focus local.
+    CompositionLocalProvider(LocalSlintRootFocus provides rootFocus) {
+        Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
+            content()
+        }
     }
 }
 
