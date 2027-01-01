@@ -580,6 +580,11 @@ from your next login on:
   Nobody can be asked,
   so a command that a rule holds does not run.
   The program gets exit code 126 and the messages on its error output.
+- bash passes over `BASH_ENV` and reads `~/.bashrc` when its input is a socket and no shell is around it.
+  Programs on Node that you start from the desktop do that,
+  so a line in `~/.bashrc` reads the hook there.
+  In your terminals that line does nothing.
+  A `~/.bashrc` that returns early in shells without a prompt never comes to it.
 - A rule that changes a command without `hold` changes it there too.
 - `~/.local/state/monochromatic-dev/before-enter/stopped-commands.log` says when a command was stopped,
   which program ran it and which rule stopped it.

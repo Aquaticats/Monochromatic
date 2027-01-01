@@ -848,6 +848,39 @@ fn only_something_wrong_is_red() {
     }
 }
 
+/// The branch `git status` named is drawn like one read from `HEAD`,
+/// wins over what `HEAD` gave,
+/// and is not shown before it arrived.
+#[test]
+fn the_branch_git_status_named_wins_over_head() {
+    // `scratch` owns this test's disposable folders.
+    let scratch: RenderScratch = RenderScratch::new("branch-from-status");
+    let folder: PathBuf = scratch.dir("repo");
+    let config = configuration_from(
+        &scratch,
+        r#"{"lines": [{"start": ["git-branch"], "end": []}]}"#,
+    );
+    // `drawn` renders the one row for what `HEAD` gave and what `git status` named.
+    let drawn = |from_head: Option<&str>, from_status: Option<&str>| -> String {
+        let mut input: PromptRenderInput =
+            prompt_input(config.clone(), folder.clone(), PromptShell::Fish, 100);
+        input.known_at_once.git_branch =
+            from_head.map(|name| return BranchFromHead::OnBranch(String::from(name)));
+        if let Some(name) = from_status {
+            input
+                .results
+                .insert(String::from("git-branch"), String::from(name));
+        }
+        return render_the_prompt(&input).rows.join("\n");
+    };
+    let read_from_head: String = drawn(Some("main"), None);
+    assert!(read_from_head.contains("main"), "{read_from_head:?}");
+    // The placeholder of a reftable repository gives no branch from `HEAD`.
+    assert_eq!(drawn(None, Some("main")), read_from_head);
+    assert_eq!(drawn(Some("old"), Some("main")), read_from_head);
+    assert!(!drawn(None, None).contains("main"));
+}
+
 /// The owner's observed row draws its segments with single spaces and the clock at the right edge.
 #[test]
 fn the_owner_row_draws_single_spaces_between_segments_and_keeps_the_clock_at_the_right_edge() {
