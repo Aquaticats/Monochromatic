@@ -246,7 +246,9 @@ fn tree_fields_at_index_time_within(
                     && match judge.converting_attributes(entry.path.as_slice(), parents) {
                         Ok(found) => {
                             !found.is_empty()
-                                && found.iter().all(|(token, _label)| token == "filter=lfs")
+                                && found
+                                    .iter()
+                                    .all(|(token, _label)| return token == "filter=lfs")
                         }
                         Err(_) => false,
                     };

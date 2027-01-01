@@ -559,7 +559,7 @@ impl<'a> ContentJudge<'a> {
         }
         // What: the pointer and the blob bytes that hold it, when the index blob is a plain pointer.
         // Why:  both the named size and digest and the pointer's own bytes settle an unchanged file.
-        let pointer: Option<(PlainPointer, Vec<u8>)> = match self.database.as_ref() {
+        let found_pointer: Option<(PlainPointer, Vec<u8>)> = match self.database.as_ref() {
             None => None,
             Some(database) => match database.read_no_longer_than(id, BLOB_SIZE_CUTOFF - 1) {
                 Some(ShortObject::Whole(object)) => match plain_pointer(object.bytes.as_slice()) {
@@ -569,7 +569,7 @@ impl<'a> ContentJudge<'a> {
                 _ => None,
             },
         };
-        let Some((pointer, blob)) = pointer else {
+        let Some((pointer, blob)) = found_pointer else {
             return Err(content_unproven(format!(
                 "{shown} cannot be compared by content: the attribute filter=lfs from {label} may change its bytes on the way into the index"
             )));
@@ -676,7 +676,10 @@ impl<'a> ContentJudge<'a> {
             .converting_attributes(entry.path.as_slice(), place.parents)
             .map_err(content_unproven)?;
         if !found.is_empty() {
-            if found.iter().all(|(token, _label)| token == "filter=lfs") {
+            if found
+                .iter()
+                .all(|(token, _label)| return token == "filter=lfs")
+            {
                 let label: &str = found[0].1.as_str();
                 return self.agrees_with_pointer(
                     place,
