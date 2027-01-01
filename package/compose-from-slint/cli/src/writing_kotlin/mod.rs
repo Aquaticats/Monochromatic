@@ -309,29 +309,7 @@ fn fills_parent_cross_axis(
     element: &ElementRc,
     property: &str,
 ) -> bool {
-    // The component root is the parent whose layout solves the cross axis.
-    let enclosing = element.borrow().enclosing_component.upgrade();
-    let Some(root_component) = enclosing else {
-        return false;
-    };
-    // The cross axis property of each box layout root.
-    let cross_property = match &root_component.root_element.borrow().base_type {
-        i_slint_compiler::element_type::ElementType::Builtin(builtin)
-            if builtin.name == "VerticalLayout" =>
-        {
-            "width"
-        }
-        i_slint_compiler::element_type::ElementType::Builtin(builtin)
-            if builtin.name == "HorizontalLayout" =>
-        {
-            "height"
-        }
-        _ => return false,
-    };
-    if property != cross_property {
-        return false;
-    }
-    // The binding must be exactly the component root's same property, as `parent.width` writes.
+    // The property name each parent layout owns on its cross axis.
     let borrowed = element.borrow();
     for (name, cell) in borrowed.real_bindings() {
         if name.as_str() != property {
@@ -344,9 +322,24 @@ fn fills_parent_cross_axis(
         if let i_slint_compiler::expression_tree::Expression::PropertyReference(reference) =
             &binding.expression
             && reference.declared_name() == property
-            && std::rc::Rc::ptr_eq(&reference.element(), &root_component.root_element)
         {
-            return true;
+            let target = reference.element();
+            let target_is_parent_cross_layout = match &target.borrow().base_type {
+                i_slint_compiler::element_type::ElementType::Builtin(builtin)
+                    if builtin.name == "VerticalLayout" && property == "width" =>
+                {
+                    true
+                }
+                i_slint_compiler::element_type::ElementType::Builtin(builtin)
+                    if builtin.name == "HorizontalLayout" && property == "height" =>
+                {
+                    true
+                }
+                _ => false,
+            };
+            if target_is_parent_cross_layout && !std::rc::Rc::ptr_eq(&target, element) {
+                return true;
+            }
         }
     }
     return false;

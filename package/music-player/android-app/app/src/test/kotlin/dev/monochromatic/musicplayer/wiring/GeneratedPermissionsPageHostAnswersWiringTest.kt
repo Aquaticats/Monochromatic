@@ -16,6 +16,7 @@ package dev.monochromatic.musicplayer.wiring
 // import type { Configuration } from 'android/content/res';
 // ```
 import android.content.ContentResolver
+import androidx.activity.ComponentActivity
 import android.content.Context
 import android.content.res.Configuration
 
@@ -230,7 +231,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 // ```ts
 // import { createComposeRule } from '@compose/ui/test/junit4';
 // ```
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 
 // What:     `import androidx.compose.ui.test.onNodeWithTag` finds generated nodes by their written ids.
 // Why:      the generated screen and the probe carry tags.
@@ -604,7 +605,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
     // ```
     /** Compose test fixture for the generated page scenes. */
     @get:Rule
-    val composeTestRule = createComposeRule()
+    val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     /** Resolver the running composition observes motion scales on. */
     private var scaleResolver: ContentResolver? = null
@@ -628,7 +629,7 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
     /** Sets one system motion scale and tells the host's observer it changed. */
     private fun setScale(name: String, value: Float) {
         composeTestRule.runOnUiThread {
-            val resolver = scaleResolver ?: ApplicationProvider.getApplicationContext<Context>().contentResolver
+            val resolver = scaleResolver ?: composeTestRule.activity.contentResolver
             Settings.Global.putFloat(resolver, name, value)
             resolver.notifyChange(Settings.Global.getUriFor(name), null)
             shadowOf(Looper.getMainLooper()).idle()
