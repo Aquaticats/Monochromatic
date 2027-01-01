@@ -96,13 +96,13 @@ fn generation_of(
     return std::str::from_utf8(digits).ok()?.parse().ok();
 }
 
-/// What:
-///  How many times this thread listed a folder of claims.
-/// Why:
-///  A control of a look over many records compares this count with the count of a look over one,
-///  which no clock of a busy computer can move.
 #[cfg(test)]
 thread_local! {
+    /// What:
+    ///  How many times this thread listed a folder of claims.
+    /// Why:
+    ///  A control of a look over many records compares this count with the count of a look over one,
+    ///  which no clock of a busy computer can move.
     static FOLDERS_LISTED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
