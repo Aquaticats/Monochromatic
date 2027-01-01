@@ -1,0 +1,284 @@
+/**
+ The macOS job user creation and removal scripts on stand-ins for macOS's own
+ commands: a second create changes nothing, a failed create takes back what it
+ made, and removal refuses a user it did not make. Files are real, in a
+ throwaway folder; no Mac is reached.
+ */
+
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { homedir, } from 'node:os';
+import { join, } from 'node:path';
+
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+import {
+  createMacosJobUser,
+  removeMacosJobUser,
+  type CommandRunner,
+} from '../../../dist/final/node/index.mjs';
+
+/**
+ One fake macOS machine: records every command, keeps users and groups, and
+ lets a test make one command fail.
+ */
+function fakeMac({ failCommand = '', }: { readonly failCommand?: string } = {}) {
+  const calls: { command: string; args: readonly string[]; input?: string }[] = [];
+  const users = new Map<string, number>();
+  const groups = new Map<string, number>();
+  const runner: CommandRunner = async (command, _args, input?) => {
+    const args = _args;
+    calls.push({ args, command, ...(input === undefined ? {} : { input, }), },);
+    if (failCommand !== '' && `${command} ${args.join(' ',)}`.includes(failCommand,)) {
+      return { code: 1, stderr: `${command} failed`, stdout: '', };
+    }
+    if (command === 'dscl' && args[1] === '-read' && (args[2] ?? '').startsWith('/Users/',)) {
+      const name = (args[2] ?? '').slice('/Users/'.length,);
+      const uid = users.get(name,);
+      return uid === undefined
+        ? { code: 1, stderr: 'not found', stdout: '', }
+        : { code: 0, stderr: '', stdout: `UniqueID: ${String(uid,)}\n`, };
+    }
+    if (command === 'dscl' && args[1] === '-read' && (args[2] ?? '').startsWith('/Groups/',)) {
+      const name = (args[2] ?? '').slice('/Groups/'.length,);
+      if (name === 'com.apple.access_ssh') {
+        return { code: 0, stderr: '', stdout: 'RecordName: com.apple.access_ssh\n', };
+      }
+      return groups.has(name,)
+        ? { code: 0, stderr: '', stdout: `PrimaryGroupID: ${String(groups.get(name,),)}\n`, }
+        : { code: 1, stderr: 'not found', stdout: '', };
+    }
+    if (command === 'dscl' && args[1] === '-list' && args[2] === '/Users') {
+      return {
+        code: 0,
+        stderr: '',
+        stdout: [...users,].map(([n, u,]) => `${n} ${String(u,)}`)
+          .concat(['root 0', 'mvm 501',],)
+          .join('\n',),
+      };
+    }
+    if (command === 'dscl' && args[1] === '-list' && args[2] === '/Groups') {
+      return {
+        code: 0,
+        stderr: '',
+        stdout: [...groups,].map(([n, g,]) => `${n} ${String(g,)}`)
+          .concat(['root 0', 'staff 20',],)
+          .join('\n',),
+      };
+    }
+    if (command === 'dscl' && args[1] === '-create') {
+      return { code: 0, stderr: '', stdout: '', };
+    }
+    if (command === 'dseditgroup' && args[0] === '-o') {
+      const verb = args[1];
+      if (verb === 'create') {
+        const gidAt = args.indexOf('-i',);
+        groups.set(args[args.length - 1] ?? '', Number(args[gidAt + 1],),);
+        return { code: 0, stderr: '', stdout: '', };
+      }
+      if (verb === 'delete') {
+        const name = args[2] ?? '';
+        if (!groups.has(name,)) {
+          return { code: 64, stderr: 'Group not found.', stdout: '', };
+        }
+        groups.delete(name,);
+        return { code: 0, stderr: '', stdout: '', };
+      }
+      if (verb === 'checkmember') {
+        return { code: 1, stderr: '', stdout: '', };
+      }
+      if (verb === 'edit') {
+        return { code: 0, stderr: '', stdout: '', };
+      }
+    }
+    if (command === 'sysadminctl' && args[0] === '-addUser') {
+      const name = args[1] ?? '';
+      const gidAt = args.indexOf('-GID',);
+      const gid = Number(args[gidAt + 1],);
+      users.set(name, 600 + users.size,);
+      groups.set(name, gid,);
+      return { code: 0, stderr: '', stdout: '', };
+    }
+    if (command === 'sysadminctl' && args[0] === '-deleteUser') {
+      users.delete(args[1] ?? '',);
+      return { code: 0, stderr: '', stdout: '', };
+    }
+    if (command === 'ssh-keygen') {
+      const at = args.indexOf('-f',);
+      const keyPath = args[at + 1] ?? '';
+      await mkdir(join(keyPath, '..',), { recursive: true, },);
+      await writeFile(keyPath, 'PRIVATE KEY\n', { mode: 0o600, },);
+      await writeFile(`${keyPath}.pub`, 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITest jobuser\n',);
+      return { code: 0, stderr: '', stdout: '', };
+    }
+    if (command === 'chown' || command === 'chmod') {
+      return { code: 0, stderr: '', stdout: '', };
+    }
+    return { code: 0, stderr: '', stdout: '', };
+  };
+  return {
+    calls,
+    groups,
+    runner,
+    users,
+  };
+}
+
+await describe({
+  name: 'the macOS job user scripts',
+  children: [
+    it({
+      name: 'create makes a group, user, key, profile and marker, with the password only on standard input',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const mac = fakeMac();
+          const lines: string[] = [];
+          await createMacosJobUser({
+            log: (line) => lines.push(line,),
+            markerDir: join(folder, 'markers',),
+            name: 'jobuser',
+            root: join(folder, 'users',),
+            run: mac.runner,
+          },);
+          expect(mac.users.has('jobuser',),).toBe(true,);
+          expect(mac.groups.get('jobuser',),).toBeGreaterThan(0,);
+          expect(lines.length,).toBeGreaterThan(0,);
+          const add = mac.calls.find((call,) => call.command === 'sysadminctl' && call.args[0] === '-addUser',);
+          expect(add,).toBeDefined();
+          const passwordLine = (add?.input ?? '').trim();
+          expect(passwordLine.length,).toBeGreaterThan(24,);
+          expect(add?.args.join(' ',).includes(passwordLine,),).toBe(false,);
+          const marker = JSON.parse(await readFile(join(folder, 'markers', 'jobuser.json',), 'utf8',),);
+          expect(marker.name,).toBe('jobuser',);
+          expect(await readFile(join(folder, 'users', 'jobuser', 'home', '.ssh', 'authorized_keys',), 'utf8',),).toContain('ssh-ed25519',);
+          expect(await readFile(join(folder, 'users', 'jobuser', 'job-user.sb',), 'utf8',),).toContain('/Volumes/MacData',);
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'a second create changes nothing and says each step is already there',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const mac = fakeMac();
+          const options = {
+            log: (_line: string,) => {},
+            markerDir: join(folder, 'markers',),
+            name: 'jobuser',
+            root: join(folder, 'users',),
+            run: mac.runner,
+          };
+          await createMacosJobUser(options,);
+          const count = mac.calls.length;
+          const lines: string[] = [];
+          await createMacosJobUser({ ...options, log: (line) => lines.push(line,), },);
+          const mutating = mac.calls.slice(count,).filter((call,) => [
+            'sysadminctl',
+            'ssh-keygen',
+          ].includes(call.command,) || (call.command === 'dseditgroup' && call.args[2] !== 'checkmember'),);
+          expect(mutating,).toEqual([],);
+          expect(lines.some((line,) => line.includes('already',),),).toBe(true,);
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'a failed step takes back the group, user, folder and marker',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const mac = fakeMac({ failCommand: 'ssh-keygen', },);
+          await expect(createMacosJobUser({
+            log: () => {},
+            markerDir: join(folder, 'markers',),
+            name: 'jobuser',
+            root: join(folder, 'users',),
+            run: mac.runner,
+          },),).rejects.toThrow();
+          expect(mac.users.has('jobuser',),).toBe(false,);
+          expect(mac.groups.has('jobuser',),).toBe(false,);
+          await expect(lstat(join(folder, 'users', 'jobuser',),)).rejects.toThrow();
+          await expect(lstat(join(folder, 'markers', 'jobuser.json',),)).rejects.toThrow();
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'remove refuses a name that has no creation marker',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const mac = fakeMac();
+          mac.users.set('stranger', 700,);
+          await expect(removeMacosJobUser({
+            log: () => {},
+            markerDir: join(folder, 'markers',),
+            name: 'stranger',
+            run: mac.runner,
+          },),).rejects.toThrow(/refus/i,);
+          expect(mac.users.has('stranger',),).toBe(true,);
+          expect(mac.calls.some((call,) => call.args.includes('-deleteUser',),),).toBe(false,);
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+    it({
+      name: 'remove deletes the created user, group, key folder and marker and leaves a sibling alone',
+      fn: async () => {
+        const folder = await mkdtemp(join(homedir(), 'temp', 'agent', 'jobuser-test-',),);
+        try {
+          const mac = fakeMac();
+          await createMacosJobUser({
+            log: () => {},
+            markerDir: join(folder, 'markers',),
+            name: 'jobuser',
+            root: join(folder, 'users',),
+            run: mac.runner,
+          },);
+          const sibling = join(folder, 'users', 'other', 'kept.txt',);
+          await mkdir(join(folder, 'users', 'other',), { recursive: true, },);
+          await writeFile(sibling, 'kept',);
+          await removeMacosJobUser({
+            log: () => {},
+            markerDir: join(folder, 'markers',),
+            name: 'jobuser',
+            run: mac.runner,
+          },);
+          expect(mac.users.has('jobuser',),).toBe(false,);
+          expect(mac.groups.has('jobuser',),).toBe(false,);
+          await expect(lstat(join(folder, 'users', 'jobuser',),)).rejects.toThrow();
+          await expect(lstat(join(folder, 'markers', 'jobuser.json',),)).rejects.toThrow();
+          expect(await readFile(sibling, 'utf8',),).toBe('kept',);
+        }
+        finally {
+          await rm(folder, { force: true, recursive: true, },);
+        }
+      },
+      timeout: 30_000,
+    },),
+  ],
+},);

@@ -156,6 +156,22 @@ export {
   type HostMachineStateAnswer,
 } from './host-machine.ts';
 export {
+  createMacosJobUser,
+  DEFAULT_JOB_USER_ROOT,
+  DEFAULT_MARKER_DIR,
+  defaultRunner,
+  JOB_USER_NAME_PATTERN,
+  jobUserSandboxProfile,
+  type CommandAnswer,
+  type CommandRunner,
+  type CreateJobUserOptions,
+  type JobUserMarker,
+} from './create-macos-job-user.ts';
+export {
+  removeMacosJobUser,
+  type RemoveJobUserOptions,
+} from './remove-macos-job-user.ts';
+export {
   hostBackend,
   refuseHostBackendOperation,
   type HostBackendOperations,
