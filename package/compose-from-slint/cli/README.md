@@ -211,39 +211,6 @@ cd ../compile-test
 ../../music-player/android-app/gradlew --project-dir . :app:testDebugUnitTest --no-daemon --console=plain
 ```
 
-## Flickable and ScrollView
-
-A `Flickable` writes a `FlickableElementState` field and calls `SlintFlickableElement` with its children.
-The state exposes `contentX`,
-`contentY`,
-`contentWidth`,
-`contentHeight`,
-`viewportX`,
-`viewportY`,
-`viewportWidth`,
-`viewportHeight`,
-`interactive`,
-`mouseDragPanEnabled` and `flicked`,
-and `changed content-x` or `changed content-y` handlers observe those live properties.
-Its runtime is `rememberSlintFlickableState()` from the support package,
-which uses Compose's `ScrollState` so a finger flings as Android flings,
-and adds wheel scrolling,
-Page Up,
-Page Down,
-Home and End keys,
-focus reveal,
-and screen-reader scroll actions.
-A std-widget `ScrollView` writes a `ScrollViewElementState` field and calls `SlintScrollViewElement`,
-which draws its vertical and horizontal bars over the same scrolling content.
-
-Slint's `Flickable.scroll-to` function is refused by name at its line:
-the compile-test fixture `flickable_scroll_to` shows the refusal.
-Other Flickable or ScrollView properties and functions outside the list above are refused by their name and line.
-
-`example/flickable.slint` is cut from the player's Settings page with invented words,
-and `example/scroll_view.slint` wraps an invented page body in a ScrollView with its bars.
-The compile test generates both.
-
 ## Status
 
 Unapproved and non-final (rule `SGO`).
@@ -312,3 +279,36 @@ The examples `functions.slint`,
 `element_reference.slint` still lists the timer and its restart function as refused
 by the timers piece,
 while the element reference itself is no longer refused.
+
+## Flickable and ScrollView
+
+A `Flickable` writes a `FlickableElementState` field and calls `SlintFlickableElement` with its children.
+The state exposes `contentX`,
+`contentY`,
+`contentWidth`,
+`contentHeight`,
+`viewportX`,
+`viewportY`,
+`viewportWidth`,
+`viewportHeight`,
+`interactive`,
+`mouseDragPanEnabled` and `flicked`,
+and `changed content-x` or `changed content-y` handlers observe those live properties.
+Its runtime is `rememberSlintFlickableState()` from the support package,
+which uses Compose's `ScrollState` so a finger flings as Android flings,
+and adds wheel scrolling,
+Page Up,
+Page Down,
+Home and End keys,
+focus reveal,
+and screen-reader scroll actions.
+A std-widget `ScrollView` writes a `ScrollViewElementState` field and calls `SlintScrollViewElement`,
+which draws its vertical and horizontal bars over the same scrolling content.
+
+Slint's `Flickable.scroll-to` function is refused by name at its line:
+the compile-test fixture `flickable_scroll_to` shows the refusal.
+Other Flickable or ScrollView properties and functions outside the list above are refused by their name and line.
+
+`example/flickable.slint` is cut from the player's Settings page with invented words,
+and `example/scroll_view.slint` wraps an invented page body in a ScrollView with its bars.
+The compile test generates both.

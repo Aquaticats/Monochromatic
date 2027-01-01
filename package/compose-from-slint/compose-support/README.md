@@ -512,16 +512,28 @@ wheel scrolling with `interactive: false`,
 page keys and focus reveal,
 the screen-reader scroll range and action,
 ScrollView bar drawing and dragging,
-text growth keeping the top place,
+mouse drag panning only while `mouse-drag-pan-enabled` is true,
+mouse drag pan disabled leaving touch panning on,
+text growth at 200 percent keeping the top place,
 clipping and state restoration,
 and right-to-left drawing.
+`SlintFlickablePerformanceTest` changes content-y by 40 px and measured
+0 content compositions,
+0 child measures and 51,096 bytes allocated on the test thread
+on the rented 4-vCPU Beam machine on 2027-01-01.
+
+The listing run of the merged generator over the player's twenty screens
+on the fix branch player tree refuses no `Flickable` or `ScrollView` place.
+The `Flickable.scroll-to` function is refused by name and line.
+`scroll-event` on `TouchArea` and `animate content-y` stay refused by the
+touch-events and animations pieces.
 
 Some behavior differs from Slint on purpose:
 ScrollView bars use Material 3 colors and overlay the viewport,
 Page Up,
 Page Down,
 Home and End are handled by the scroll support as well as by authored handlers,
-and `Flickable.scroll-to` is not written by the generator,
-which refuses it by name and line.
+and a mouse drag pans without Slint's fling momentum.
 
 Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
