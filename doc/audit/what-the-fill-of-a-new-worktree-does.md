@@ -63,7 +63,7 @@ the record flushes,
 the private index write and the exchange tail inside that remainder.
 No line of the log alone measured which of those spent the seconds;
 the new step names let a guest add show it.
-The rested cause is not named here:
+No cause is named here:
 a cause is named only when a measurement shows it.
 
 ## The fill's steps in order, and what contains what
@@ -483,7 +483,7 @@ No suggestion here was done in this task.
 `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs`
 makes one fresh snapshot add in the guest,
 reads the add's timing line,
-requires each part row above that a fresh add enters,
+requires every fill part this page names that a fresh add enters,
 and checks that the sum of those parts fits in the fill with the untimed rest within
 the larger of five percent of the parts or 250 ms.
 The guest suite runs it through the `asRoot` list in
