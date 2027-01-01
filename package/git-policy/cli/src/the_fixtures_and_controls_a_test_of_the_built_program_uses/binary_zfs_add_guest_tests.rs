@@ -8525,6 +8525,504 @@ fn an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_work
     restore.forget();
 }
 
+//region How many write rounds of the pool one add waits for
+
+/// The folder under the guest's root where this arm keeps the syscall trace of one add.
+/// Why:
+///  `--output-separately` writes one file per traced process or thread,
+///  so one tracee's line can never be split across two lines by another tracee's syscall;
+///  the folder lies outside the fixture's own pool,
+///  so writing it moves no transaction group the arm counts.
+const WRITE_ROUNDS_TRACE_PATH: &str = "/root/zfs-write-rounds-trace";
+
+/// How many committed transaction groups one `ZFS_IOC_POOL_SYNC` waits for at the least.
+/// Why:
+///  OpenZFS's `txg_wait_synced(dp, 0)` targets `tx_open_txg + TXG_DEFER_SIZE`
+///  (`module/zfs/txg.c:724` at tag `zfs-2.4.5`),
+///  and `TXG_DEFER_SIZE` is 2
+///  (`include/sys/txg.h:49`),
+///  so the open group and two after it finish:
+///  three.
+const POOL_SYNC_WRITE_ROUNDS: usize = 3;
+
+/// How many `ZFS_IOC_SET_PROP` requests one ordinary add makes.
+/// Why:
+///  the add writes the slot property (`add_route_steps_clone.rs:126`),
+///  the origin snapshot mount request (`add_route_origin_snapshot_mount.rs:137`),
+///  the clone mount intent (`add_route_steps.rs:106`) and,
+///  beside the repair,
+///  the origin snapshot unmount request (`add_route_origin_snapshot_mount.rs:279`).
+const SET_PROP_REQUESTS: usize = 4;
+
+/// One traced syscall of the add,
+/// with the wall-clock seconds it started and returned.
+struct TracedSyscall {
+    /// The syscall name strace printed.
+    /// It is `ioctl`,
+    /// `fsync`,
+    /// `fdatasync`,
+    /// `syncfs` or `sync`.
+    name: String,
+    /// The raw ioctl request number for an `ioctl`,
+    /// and nothing for another syscall.
+    ioctl_code: Option<u64>,
+    /// When the syscall entered,
+    /// in seconds since the Unix epoch.
+    start: f64,
+    /// When the syscall returned,
+    /// in seconds since the Unix epoch.
+    end: f64,
+}
+
+/// `CLOCK_MONOTONIC_RAW` in nanoseconds,
+/// the clock OpenZFS `gethrtime()` reads.
+/// What:
+///  `CLOCK_MONOTONIC_RAW` is the guest's unadjusted monotonic clock;
+///  OpenZFS's `gethrtime()` calls `ktime_get_raw_ts64` (`include/os/linux/spl/sys/time.h:94` at `zfs-2.4.5`),
+///  so txg `birth` values are readings of this same clock.
+/// Why:
+///  the test converts each txg's birth and durations to the wall clock strace stamps its calls with,
+///  and reading the same clock takes the clock skew out of that conversion.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ns = process.hrtime.bigint();
+/// ```
+fn monotonic_raw_nanoseconds() -> i128 {
+    let mut read: libc::timespec = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: `read` is a valid pointer for the one `timespec` the call writes, and the clock number is a constant.
+    let answer: libc::c_int =
+        unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC_RAW, &raw mut read) };
+    assert_eq!(
+        answer, 0,
+        "clock_gettime(CLOCK_MONOTONIC_RAW) must answer the guest's raw monotonic clock"
+    );
+    return i128::from(read.tv_sec) * 1_000_000_000 + i128::from(read.tv_nsec);
+}
+
+/// Seconds since the Unix epoch at the raw monotonic clock's zero.
+/// What:
+///  subtracting `CLOCK_MONOTONIC_RAW` from the wall clock gives the epoch second OpenZFS's ns-since-boot
+///  `birth` starts at.
+/// Why:
+///  each committed txg row of `/proc/spl/kstat/zfs/<pool>/txgs` can then be placed in a traced request's interval.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const offset = Date.now() / 1000 - Number(process.hrtime.bigint()) / 1e9;
+/// ```
+fn boot_offset_seconds() -> f64 {
+    let wall: std::time::Duration = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .expect("the guest clock is after 1970");
+    let wall_nanos: i128 = i128::try_from(wall.as_nanos()).expect("the wall clock fits in i128");
+    return (wall_nanos - monotonic_raw_nanoseconds()) as f64 / 1_000_000_000.0;
+}
+
+/// Every committed transaction group the pool's `txgs` file holds,
+/// keyed by its number,
+/// with the wall-clock second it finished.
+/// What:
+///  `/proc/spl/kstat/zfs/<pool>/txgs` has one row per transaction group,
+///  and a row's `birth` plus its `otime`,
+///  `qtime`,
+///  `wtime` and `stime` is the moment its write cycle ended
+///  (the columns of the earlier watch of `/proc/spl/kstat/zfs/zpcachyos/txgs`).
+/// Why:
+///  comparing the file before and after the add names every write round the add's requests caused,
+///  and each row's finish time assigns it to the request whose syscall enclosed that moment.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function committedTxgs(pool: string): Map<bigint, number> {
+///   const offset = bootOffsetSeconds();
+///   return new Map(txgsText(pool).split('\n').filter(isCommitted).map((row) => [row.txg, offset + row.endNs / 1e9]));
+/// }
+/// ```
+fn committed_txgs(pool: &str) -> BTreeMap<u64, f64> {
+    let path: String = format!("/proc/spl/kstat/zfs/{pool}/txgs");
+    let text: String = std::fs::read_to_string(path.as_str())
+        .unwrap_or_else(|error| panic!("{path} must be readable in the guest: {error}"));
+    let offset: f64 = boot_offset_seconds();
+    let mut rows: BTreeMap<u64, f64> = BTreeMap::new();
+    for row in text.lines() {
+        let fields: Vec<&str> = row.split_whitespace().collect();
+        if fields.len() != 12 || fields[2] != "C" {
+            continue;
+        }
+        let Ok(txg) = fields[0].parse::<u64>() else {
+            continue;
+        };
+        let birth: i128 = fields[1]
+            .parse::<i128>()
+            .expect("a txg birth is nanoseconds");
+        let otime: i128 = fields[8]
+            .parse::<i128>()
+            .expect("a txg otime is nanoseconds");
+        let qtime: i128 = fields[9]
+            .parse::<i128>()
+            .expect("a txg qtime is nanoseconds");
+        let wtime: i128 = fields[10]
+            .parse::<i128>()
+            .expect("a txg wtime is nanoseconds");
+        let stime: i128 = fields[11]
+            .parse::<i128>()
+            .expect("a txg stime is nanoseconds");
+        let finished_ns: i128 = birth + otime + qtime + wtime + stime;
+        rows.insert(txg, offset + (finished_ns as f64) / 1_000_000_000.0);
+    }
+    return rows;
+}
+
+/// Every completed traced syscall in the files strace wrote for the add.
+/// What:
+///  strace runs with `--follow-forks`,
+///  `--output-separately`,
+///  `--absolute-timestamps=unix,us`,
+///  `--syscall-times` and `--raw=ioctl`;
+///  each tracee has its own file,
+///  so a line holds the epoch start (after the pid when the line has one),
+///  the syscall,
+///  and its duration in `<...>`.
+/// Why:
+///  the syscall interval tells which round belongs to each ZFS request.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tracedSyscalls(folder: string): TracedSyscall[] {
+///   return readdirSync(folder).flatMap((name) => readFileSync(join(folder, name), 'utf8').split('\n').flatMap(parseCompletedTraceLine));
+/// }
+/// ```
+fn traced_syscalls(folder: &Path) -> Vec<TracedSyscall> {
+    let entries = std::fs::read_dir(folder)
+        .unwrap_or_else(|error| panic!("{} cannot be listed: {error}", folder.display()));
+    let mut calls: Vec<TracedSyscall> = Vec::new();
+    for listed in entries {
+        let entry = listed.unwrap_or_else(|error| panic!("a trace file cannot be listed: {error}"));
+        let text: String = std::fs::read_to_string(entry.path())
+            .unwrap_or_else(|error| panic!("{} cannot be read: {error}", entry.path().display()));
+        for row in text.lines() {
+            let fields: Vec<&str> = row.split_whitespace().collect();
+            let stamp_index: usize = if fields
+                .first()
+                .and_then(|word| return word.parse::<f64>().ok())
+                .is_some()
+            {
+                0
+            } else {
+                1
+            };
+            if fields.len() < stamp_index + 4 {
+                continue;
+            }
+            let Ok(start) = fields[stamp_index].parse::<f64>() else {
+                continue;
+            };
+            let invocation: &str = fields[stamp_index + 1];
+            let Some(open) = invocation.find('(') else {
+                continue;
+            };
+            let name: &str = &invocation[..open];
+            if !matches!(name, "ioctl" | "fsync" | "fdatasync" | "syncfs" | "sync") {
+                continue;
+            }
+            let Some(last) = fields.last() else {
+                continue;
+            };
+            let Some(duration_text) = last
+                .strip_prefix('<')
+                .and_then(|rest| return rest.strip_suffix('>'))
+            else {
+                continue;
+            };
+            let Ok(duration) = duration_text.parse::<f64>() else {
+                continue;
+            };
+            let ioctl_code: Option<u64> = if name == "ioctl" {
+                let marker: &str = "ioctl(";
+                let after_open: &str =
+                    &row[row.find(marker).expect("an ioctl line names ioctl(") + marker.len()..];
+                let comma: usize = after_open
+                    .find(',')
+                    .expect("an ioctl call has a descriptor before its request");
+                let after_comma: &str = after_open[comma + 1..].trim_start();
+                let end: usize = after_comma
+                    .find(|character: char| return character == ',' || character.is_whitespace())
+                    .expect("an ioctl request number ends before its pointer");
+                let word: &str = &after_comma[..end];
+                let hex: &str = word.trim_start_matches("0x").trim_start_matches("0X");
+                u64::from_str_radix(hex, 16).ok()
+            } else {
+                None
+            };
+            calls.push(TracedSyscall {
+                name: name.to_string(),
+                ioctl_code,
+                start,
+                end: start + duration,
+            });
+        }
+    }
+    return calls;
+}
+
+/// How many committed transaction groups finished inside each call of one ioctl request number.
+/// What:
+///  every traced `ioctl` with `code`,
+///  each with the count of newly committed txg rows whose finish time lies between its entry and its return.
+/// Why:
+///  a request that returns only when the pool has finished a write round shows at least the round it waited for.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function txgsInsideIoctl(calls, txgs, code): number[] {
+///   return calls.filter(c => c.name === 'ioctl' && c.ioctlCode === code)
+///     .map(c => [...txgs.values()].filter(t => t >= c.start && t <= c.end).length);
+/// }
+/// ```
+fn txgs_inside_ioctl(
+    calls: &[TracedSyscall],
+    txgs: &BTreeMap<u64, f64>,
+    code: u64,
+) -> Vec<usize> {
+    let mut counts: Vec<usize> = Vec::new();
+    for call in calls {
+        if call.name != "ioctl" || call.ioctl_code != Some(code) {
+            continue;
+        }
+        let mut inside: usize = 0;
+        for finished in txgs.values() {
+            if *finished >= call.start && *finished <= call.end {
+                inside += 1;
+            }
+        }
+        counts.push(inside);
+    }
+    return counts;
+}
+
+/// How many committed transaction groups finished inside each call of one named syscall.
+/// What:
+///  every traced `fsync`,
+///  `syncfs` or `sync` call,
+///  each with the count of newly committed txg rows whose finish time lies between its entry and its return.
+/// Why:
+///  the add's flushes are checked for whether the pool finished a write round during them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function txgsInsideSyscall(calls, txgs, name): number[] {
+///   return calls.filter(c => c.name === name)
+///     .map(c => [...txgs.values()].filter(t => t >= c.start && t <= c.end).length);
+/// }
+/// ```
+fn txgs_inside_syscall(
+    calls: &[TracedSyscall],
+    txgs: &BTreeMap<u64, f64>,
+    name: &str,
+) -> Vec<usize> {
+    let mut counts: Vec<usize> = Vec::new();
+    for call in calls {
+        if call.name != name {
+            continue;
+        }
+        let mut inside: usize = 0;
+        for finished in txgs.values() {
+            if *finished >= call.start && *finished <= call.end {
+                inside += 1;
+            }
+        }
+        counts.push(inside);
+    }
+    return counts;
+}
+
+/// Print one line of the write-round table the page quotes.
+/// What:
+///  the label,
+///  how many calls the trace has,
+///  the txg count of each call and their total.
+/// Why:
+///  a reader of the guest log gets every number without reopening the trace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// console.log(`WRITE_ROUNDS ${label} calls=${counts.length} txgs_each=${JSON.stringify(counts)} txgs_total=${sum(counts)}`);
+/// ```
+fn print_write_rounds(
+    label: &str,
+    counts: &[usize],
+) {
+    let total: usize = counts.iter().sum();
+    println!(
+        "WRITE_ROUNDS {label} calls={} txgs_each={counts:?} txgs_total={total}",
+        counts.len()
+    );
+}
+
+/// Count the committed transaction groups each ZFS request of one ordinary add waited for.
+/// What:
+///  runs one whole add in the throwaway guest under strace,
+///  reads `/proc/spl/kstat/zfs/<pool>/txgs` before and after it,
+///  and counts every new committed row inside each traced request's interval.
+/// Why:
+///  the answer is a count of write rounds,
+///  not a wall time host load changes:
+///  the snapshot,
+///  the clone,
+///  the pool sync and the four property writes each return only after a txg finished.
+///  `--suite-only how_many_write_rounds` selects this control.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = committedTxgs(pool);
+/// const trace = runAddUnderStrace();
+/// const after = committedTxgs(pool);
+/// assertSnapshotCloneSyncAndPropsWaited(trace, after, before);
+/// ```
+#[test]
+fn how_many_write_rounds_one_add_waits_for() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let name: &str = "write-rounds";
+    fixture.clear_the_slot(name);
+    let trace: PathBuf = PathBuf::from(WRITE_ROUNDS_TRACE_PATH);
+    let _stale: std::io::Result<()> = std::fs::remove_dir_all(trace.as_path());
+    std::fs::create_dir_all(trace.as_path()).expect("the trace folder is made");
+    let before: BTreeMap<u64, f64> = committed_txgs(fixture.pool.as_str());
+    let add: Command = fixture.add_command(name, None);
+    let strace: PathBuf =
+        super::strace::strace_program().expect("strace is installed in the guest");
+    let mut traced: Command = Command::new(strace);
+    traced
+        .arg("--follow-forks")
+        .arg("--output-separately")
+        .arg("--absolute-timestamps=unix,us")
+        .arg("--syscall-times")
+        .arg("--trace=ioctl,fsync,fdatasync,syncfs,sync")
+        .arg("--raw=ioctl")
+        .arg(format!("--output={}/trace", trace.display()))
+        .arg(add.get_program())
+        .args(add.get_args());
+    traced.env_clear();
+    for (key, setting) in add.get_envs() {
+        if let Some(value) = setting {
+            traced.env(key, value);
+        }
+    }
+    if let Some(directory) = add.get_current_dir() {
+        traced.current_dir(directory);
+    }
+    traced.stdout(Stdio::piped()).stderr(Stdio::piped());
+    let child: Child = spawn_owned(&mut traced).expect("the traced add starts");
+    fixture.mount_when_the_clone_appears(name, &child);
+    let output: Output = output_of_the_started_child(child);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(
+        output.status.success(),
+        "the traced add must finish before its write rounds are counted: {said}"
+    );
+    let after: BTreeMap<u64, f64> = committed_txgs(fixture.pool.as_str());
+    let before_max: Option<u64> = before.keys().max().copied();
+    let after_max: Option<u64> = after.keys().max().copied();
+    let mut finished_during_add: BTreeMap<u64, f64> = BTreeMap::new();
+    for (txg, when) in &after {
+        if !before.contains_key(txg) {
+            finished_during_add.insert(*txg, *when);
+        }
+    }
+    let calls: Vec<TracedSyscall> = traced_syscalls(trace.as_path());
+    let snapshot_code: u64 =
+        monochromatic_zfs_request_to_openzfs_kernel_device::Operation::Snapshot.code();
+    let clone_code: u64 =
+        monochromatic_zfs_request_to_openzfs_kernel_device::Operation::Clone.code();
+    let pool_sync_code: u64 =
+        monochromatic_zfs_request_to_openzfs_kernel_device::Operation::PoolSync.code();
+    let set_prop_code: u64 =
+        monochromatic_zfs_request_to_openzfs_kernel_device::Operation::SetProp.code();
+    let snapshot: Vec<usize> = txgs_inside_ioctl(&calls, &finished_during_add, snapshot_code);
+    let clone: Vec<usize> = txgs_inside_ioctl(&calls, &finished_during_add, clone_code);
+    let pool_sync: Vec<usize> = txgs_inside_ioctl(&calls, &finished_during_add, pool_sync_code);
+    let set_prop: Vec<usize> = txgs_inside_ioctl(&calls, &finished_during_add, set_prop_code);
+    print_write_rounds("ioctl SNAPSHOT", snapshot.as_slice());
+    print_write_rounds("ioctl CLONE", clone.as_slice());
+    print_write_rounds("ioctl POOL_SYNC", pool_sync.as_slice());
+    print_write_rounds("ioctl SET_PROP", set_prop.as_slice());
+    assert_eq!(snapshot.len(), 1, "an ordinary add asks for one snapshot");
+    assert!(
+        snapshot[0] >= 1,
+        "the snapshot request waits for at least one committed txg: {snapshot:?}"
+    );
+    assert_eq!(clone.len(), 1, "an ordinary add asks for one clone");
+    assert!(
+        clone[0] >= 1,
+        "the clone request waits for at least one committed txg: {clone:?}"
+    );
+    assert_eq!(pool_sync.len(), 1, "an ordinary add asks for one pool sync");
+    assert!(
+        pool_sync[0] >= POOL_SYNC_WRITE_ROUNDS,
+        "the pool sync request waits for the open group and TXG_DEFER_SIZE after it: {pool_sync:?}"
+    );
+    assert_eq!(
+        set_prop.len(),
+        SET_PROP_REQUESTS,
+        "an ordinary add writes four properties: the slot, the origin mount request, the mount intent and the origin unmount request"
+    );
+    assert!(
+        set_prop.iter().all(|count| return *count >= 1),
+        "every property write waits for at least one committed txg: {set_prop:?}"
+    );
+    let destroy_code: u64 =
+        monochromatic_zfs_request_to_openzfs_kernel_device::Operation::Destroy.code();
+    let destroy_snaps_code: u64 =
+        monochromatic_zfs_request_to_openzfs_kernel_device::Operation::DestroySnaps.code();
+    let channel_program_code: u64 =
+        monochromatic_zfs_request_to_openzfs_kernel_device::Operation::ChannelProgram.code();
+    for (label, code) in [
+        ("DESTROY", destroy_code),
+        ("DESTROY_SNAPS", destroy_snaps_code),
+        ("CHANNEL_PROGRAM", channel_program_code),
+    ] {
+        let counts: Vec<usize> = txgs_inside_ioctl(&calls, &finished_during_add, code);
+        assert!(
+            counts.is_empty(),
+            "an ordinary successful add sends no {label} request: {counts:?}"
+        );
+    }
+    let fsync: Vec<usize> = txgs_inside_syscall(&calls, &finished_during_add, "fsync");
+    print_write_rounds("fsync", fsync.as_slice());
+    assert!(
+        !fsync.is_empty(),
+        "the add flushes its records with fsync, and the trace must show them"
+    );
+    let syncfs: Vec<usize> = txgs_inside_syscall(&calls, &finished_during_add, "syncfs");
+    print_write_rounds("syncfs", syncfs.as_slice());
+    assert!(
+        syncfs.is_empty(),
+        "an ordinary successful add calls no syncfs: {syncfs:?}"
+    );
+    let sync: Vec<usize> = txgs_inside_syscall(&calls, &finished_during_add, "sync");
+    print_write_rounds("sync", sync.as_slice());
+    assert!(
+        sync.is_empty(),
+        "an ordinary successful add calls no sync: {sync:?}"
+    );
+    println!(
+        "WRITE_ROUNDS summary committed_during_add={} before_max={before_max:?} after_max={after_max:?}",
+        finished_during_add.len()
+    );
+    let _gone: std::io::Result<()> = std::fs::remove_dir_all(trace.as_path());
+    fixture.retire_the_services_of_this_guest();
+    fixture.clear_the_slot(name);
+}
+
+//endregion How many write rounds of the pool one add waits for
+
 /// Guest controls for files somebody writes into the new worktree while the add runs.
 #[path = "binary_zfs_add_kept_writers_guest_tests.rs"]
 mod kept_writers;

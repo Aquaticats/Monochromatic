@@ -75,17 +75,13 @@ impl TakeATurn for Batch<'_> {
 }
 
 /// What:
-/// Verify PCM,
-/// then time cold starts and whole-file decoding independently.
+/// Verify PCM against the previous player.
 /// Why:
-/// Neither the average across formats nor extra work on one side can hide a regression.
-/// In TypeScript,
-/// `assert(median(shared) <= median(reference))`.
-fn measure(
+/// Neither the average across formats nor extra work on one side can hide a wrong sample.
+fn verify(
     name: &str,
     bytes: &[u8],
     is_opus: bool,
-    failures: &mut Vec<String>,
 ) {
     let old = previous_player::decode(bytes, false);
     let new = shared(bytes, false);
@@ -117,6 +113,19 @@ fn measure(
             .all(|(a, b)| return (a - b).abs() <= tolerance),
         "{name}: PCM"
     );
+}
+
+/// What:
+/// Time cold starts and whole-file decoding independently.
+/// Why:
+/// Neither the average across formats nor extra work on one side can hide a regression.
+/// In TypeScript,
+/// `assert(median(shared) <= median(reference))`.
+fn time(
+    name: &str,
+    bytes: &[u8],
+    failures: &mut Vec<String>,
+) {
     for first in [true, false] {
         let phase = if first { "first" } else { "whole" };
         let old_chunk = previous_player::decode(bytes, first);
@@ -143,15 +152,13 @@ fn measure(
 
 /// Files are compiled into the test so the same artifact can run under Android's shell.
 #[test]
-fn no_reader_or_decoder_takes_longer_than_the_previous_player() {
-    let mut failures = Vec::new();
+fn no_reader_or_decoder_changes_the_previous_players_samples() {
     macro_rules! compare {
         ($name:literal,$opus:literal) => {
-            measure(
+            verify(
                 $name,
                 include_bytes!(concat!("../../../music-player/desktop-app/fixture/", $name)),
                 $opus,
-                &mut failures,
             )
         };
     }
@@ -170,5 +177,35 @@ fn no_reader_or_decoder_takes_longer_than_the_previous_player() {
     compare!("tone-short-2.5.mka", true);
     compare!("test-pattern-with-sound.webm", true);
     compare!("offset.opus", true);
+}
+
+/// Files are compiled into the test so the same artifact can run under Android's shell.
+#[test]
+fn how_fast_every_reader_and_decoder_is_beside_the_previous_player() {
+    let mut failures = Vec::new();
+    macro_rules! compare {
+        ($name:literal) => {
+            time(
+                $name,
+                include_bytes!(concat!("../../../music-player/desktop-app/fixture/", $name)),
+                &mut failures,
+            )
+        };
+    }
+    compare!("tone.wav");
+    compare!("seek.wav");
+    compare!("tone.flac");
+    compare!("tone-cover.flac");
+    compare!("seek.flac");
+    compare!("loud-32-bit-mid-side.flac");
+    compare!("invented-flac-768khz.flac");
+    compare!("tone.opus");
+    compare!("seek.opus");
+    compare!("tone-short-2.5.opus");
+    compare!("seek.webm");
+    compare!("tone.mka");
+    compare!("tone-short-2.5.mka");
+    compare!("test-pattern-with-sound.webm");
+    compare!("offset.opus");
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
