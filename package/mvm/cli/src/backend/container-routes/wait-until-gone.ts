@@ -51,30 +51,32 @@ export async function waitUntilGone({
    Moment the wait ends, on a clock no time change moves.
    */
   const deadline = performance.now() + timeoutMs;
-  /**
-   Consecutive reads that found the machine gone.
-   */
-  let goneReads = 0;
-  /**
-   Whether the last read still found the machine.
-   */
-  let lastStanding = false;
-  while (performance.now() < deadline) {
-    // oxlint-disable-next-line no-await-in-loop -- each read follows the interval after the one before it
-    lastStanding = await check();
-    goneReads = lastStanding ? 0 : goneReads + 1;
-    if (goneReads >= settledReads)
-      return;
-    // oxlint-disable-next-line no-await-in-loop -- interval between two reads
-    await wait(intervalMs,);
-  }
-  /**
-   What the last read showed when the time was up.
-   */
-  const reason = lastStanding
-    ? `the listing still showed it after ${String(timeoutMs,)}ms`
-    : `the listing gave no confirming answer within ${String(timeoutMs,)}ms`;
-  throw new Error(`the destroy of ${machine} did not confirm it gone: ${reason}. ${remedy}`,);
+  await (async function poll(): Promise<void> {
+    /**
+     Consecutive reads that found the machine gone.
+     */
+    let goneReads = 0;
+    /**
+     What the last read showed, in the words of the failure.
+     */
+    let reason = `the listing gave no confirming answer within ${String(timeoutMs,)}ms`;
+    while (performance.now() < deadline) {
+      /**
+       Whether this read still found the machine.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- each read follows the interval after the one before it
+      const standing = await check();
+      goneReads = standing ? 0 : goneReads + 1;
+      if (goneReads >= settledReads)
+        return;
+      reason = standing
+        ? `the listing still showed it after ${String(timeoutMs,)}ms`
+        : `the listing gave no confirming answer within ${String(timeoutMs,)}ms`;
+      // oxlint-disable-next-line no-await-in-loop -- interval between two reads
+      await wait(intervalMs,);
+    }
+    throw new Error(`the destroy of ${machine} did not confirm it gone: ${reason}. ${remedy}`,);
+  })();
 }
 
 //endregion Waiting
