@@ -677,18 +677,20 @@ val composeFromSlintScreens: List<String> = listOf(
     "FolderPickerPane",
     "FolderNameLine",
     "FolderNameHeading",
+    "AppWindow",
 )
 
 // What:
 // `composeFromSlintAppDrawn` names the components whose bodies the app draws itself with its own Compose parts.
 // Why:
-// Android hosts the folder names list in its own lazy list while its rows still come from the shared Slint file.
+// Android hosts the folder names and the song list in lazy lists of its own, while their rows come from the shared Slint
+// files (D214); the generated window and the folder picker ask the app for these two.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// const composeFromSlintAppDrawn = ['FolderNames'];
+// const composeFromSlintAppDrawn = ['FolderNames', 'TrackListPane'];
 // ```
-val composeFromSlintAppDrawn: List<String> = listOf("FolderNames")
+val composeFromSlintAppDrawn: List<String> = listOf("FolderNames", "TrackListPane")
 
 // What:
 // `composeFromSlintWindow` is the desktop window the generator reads, and `composeFromSlintScreenInputs` lists every `.slint` file and embedded picture it can read.
