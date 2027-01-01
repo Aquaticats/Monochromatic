@@ -76,13 +76,12 @@ plus the animation capture gap and the shared support faults below.
 Slint took 15810 ms to draw this window,
 more than the bench's 10000 ms limit,
 so the screen is also marked as taking too long.
-Mended on 2027-01-01:
-the bench waits for the 383 ms travel,
-so Compose's picture and tree now show the deck
-and 142 lines differ at 100 percent light instead of 143;
-Slint drew this window in 2,225 ms,
-well inside the 30 s limit.
-The layout faults above remain.
+Still open at the tested commit (2027-01-01):
+Compose's deck is still hidden at its first frame because  resets the runtime after the state starts its init animation;
+the last commit wraps each example's state in an outer ,
+unrun.
+Slint drew this window in 2,225 ms;
+142 lines differ at 100 percent light.
 Picture (new pair):
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/app-window-slint-left-compose-right.webp`.
 
@@ -387,11 +386,10 @@ Mode labels are 1 dp lower and 1 dp shorter (line-height rounding).
 Verdict:
 **same** to the eye once the animation settles,
 **worse** to a screen reader for the missing roles.
-Mended on 2027-01-01:
-the picture is captured after the 150 ms check animation,
-so Compose's check mark is drawn;
-the role faults remain
-(28 lines at 100 percent light and 72 at 200 percent).
+Still open at the tested commit (2027-01-01):
+the check animation is still at its first frame for the same  reset reason;
+the last commit's outer wrapper was unrun.
+The role faults remain (28 lines at 100 percent light and 72 at 200 percent).
 Picture (new pair):
 `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/transport-deck-slint-left-compose-right.webp`.
 
@@ -746,7 +744,8 @@ with `HeaderActions` passing all four of its variants.
     `LicensesPage` loses its blank notice line and shifts the next line 17 dp;
     place `support/SlintTextInfo.kt` `textInfoV` and
     `RowClearOfLyingFold` min-height handling.
-12. **Capture animations settled** (done 2027-01-01).
+12. **Capture animations settled** (attempted;
+    unverified at the end of this run).
     `ComposeBenchTest.kt` now turns the test clock's automatic advance off and advances it three fixed 1,000 ms steps
     after each case;
     `slint.ts` waits 600 ms after the state is applied and gives each session a private
