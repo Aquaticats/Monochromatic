@@ -18,7 +18,7 @@ export component TooltipSample inherits Window {
     width: 240px;
     height: 160px;
     background: white;
-    in-out property <string> title: "Long invented name";
+    in-out property <string> heading: "Long invented name";
     in-out property <bool> cut: true;
     callback tip-made();
 
@@ -27,13 +27,13 @@ export component TooltipSample inherits Window {
         y: 8px;
         width: 120px;
         height: 24px;
-        text: root.title;
+        text: root.heading;
         font-size: 14px;
         overflow: elide;
         wrap: no-wrap;
         if root.cut : Tooltip {
             Tip {
-                text: root.title;
+                text: root.heading;
                 init => { root.tip-made(); }
             }
         }

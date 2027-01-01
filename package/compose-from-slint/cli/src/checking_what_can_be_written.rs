@@ -395,7 +395,6 @@ fn check_element(
                 "{}: `Tooltip` without one child can't be written as Compose yet",
                 location_of_element(element)
             ));
-            return;
         }
     }
     // A builtin outside the supported list is refused by its own name and line.

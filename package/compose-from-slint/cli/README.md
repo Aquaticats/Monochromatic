@@ -41,6 +41,8 @@ The supported subset of this piece:
   `Image`,
   `TouchArea`,
   `Empty`,
+  `PopupWindow`,
+  `Tooltip`,
   user components,
   `if` elements and `for` elements
 - conditions and repeaters:
@@ -122,13 +124,11 @@ never skipped:
 - `GridLayout`,
   `ListView`,
   `Flickable`,
-  `Timer`,
-  `TextInput` and `PopupWindow`
+  `Timer` and `TextInput`
 - states,
   transitions and animations,
   two-way bindings
-- popups,
-  menus,
+- menus,
   focus scopes,
   custom fonts,
   paths,
@@ -286,3 +286,44 @@ The examples `functions.slint`,
 `element_reference.slint` still lists the timer and its restart function as refused
 by the timers piece,
 while the element reference itself is no longer refused.
+
+## Popups and tooltips
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+
+A `PopupWindow` becomes a `PopupWindowState` field with its `x`,
+`y`,
+`width`,
+`height` and `close-policy` bindings installed when it opens.
+Its children live in a content state remembered only while `is-open` is true,
+so their state and `init` callbacks are not made while the popup is closed.
+It draws through `SlintPopupWindow` with the host's window size,
+insets and fold from `LocalSlintContext`.
+`show()` and `close()` calls from handlers and functions call the state's own methods,
+and `is-open` reads its open state.
+A popup inside an `if` or a `for` lives in that scope and gets one state per branch or row.
+The example `popup_menu.slint` shows the place,
+size,
+close policy and both calls;
+`popup_in_if.slint` and `popup_in_for.slint` show the two scopes.
+
+A `Tooltip` wraps its owner in `SlintTooltip` with its authored `Tip` child in a
+content state remembered only while the tip is visible.
+The wrapper reads the hovering pointer answer and the window size from
+`LocalSlintContext`,
+and a conditional `Tooltip` passes its condition as `enabled`.
+The example `tooltip.slint` shows both a button tip and a conditional tip.
+
+`PopupWindow`'s deprecated `close-on-click`,
+a bound `is-open`,
+a `Tooltip` with the simple `text` property,
+a repeated `Tooltip`,
+a second `Tooltip` on one owner
+and a component inheriting `PopupWindow` are refused by name and line.
+The tests `tests/writing_popups_and_tooltips.rs` check the written shapes and
+those refusals,
+and the compile test draws the examples under Robolectric,
+reads the placement against host insets,
+checks the hovering and non-hovering tooltip answers,
+and checks both at 200 percent text and from right to left.

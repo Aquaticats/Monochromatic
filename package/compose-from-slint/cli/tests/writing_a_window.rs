@@ -107,7 +107,7 @@ fn generate(name: &str) -> (String, Vec<(String, String)>, String) {
 }
 
 // What: a temporary fixture with one element at line 3 is refused naming that element and line.
-// Why: FlexboxLayout, ListView, Timer, TextInput and PopupWindow must stop by name and line.
+// Why: ListView, Timer, TextInput and GridLayout must stop by name and line.
 fn refused_fixture(
     element: &str,
     expected_name: &str,
@@ -400,7 +400,6 @@ fn unsupported_elements_are_refused_by_name_and_line() {
     refused_fixture("ListView { }", "ListView");
     refused_fixture("Timer { interval: 100ms; }", "Timer");
     refused_fixture("TextInput { }", "TextInput");
-    refused_fixture("PopupWindow { }", "PopupWindow");
     refused_fixture("GridLayout { Rectangle { } }", "GridLayout");
 }
 

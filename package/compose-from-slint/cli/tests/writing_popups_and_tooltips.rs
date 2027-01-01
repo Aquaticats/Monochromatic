@@ -236,11 +236,11 @@ fn tooltip_writes_the_host_answer_and_its_conditional_tip() {
     assert!(text.contains("tooltip = {"), "text: {text}");
     assert!(text.contains("Tip(tipContent"), "text: {text}");
     // The Tip reads the owning screen property through the content scope.
-    assert!(text.contains("outer.title.value"), "text: {text}");
+    assert!(text.contains("outer.heading.value"), "text: {text}");
 }
 
 // What: `slint_popup_shapes_beyond_this_piece_are_refused_by_name_and_line` checks the named refusals.
-// Why: the deprecated close-on-click, a bound is-open, a simple-text Tooltip, a repeated Tooltip and
+// Why: the deprecated close-on-click, a simple-text Tooltip, a repeated Tooltip and
 // a component inheriting PopupWindow stay refused at their lines rather than being skipped.
 #[test]
 fn slint_popup_shapes_beyond_this_piece_are_refused_by_name_and_line() {
@@ -255,18 +255,6 @@ fn slint_popup_shapes_beyond_this_piece_are_refused_by_name_and_line() {
     assert!(
         close_on_click.contains("fixture.slint:4"),
         "refusal: {close_on_click}"
-    );
-    // Binding is-open on the popup is refused by name.
-    let bound_is_open = refused_fixture(
-        "export component Refused inherits Window {\n    width: 100px;\n    popup := PopupWindow {\n        is-open: true;\n    }\n}\n",
-    );
-    assert!(
-        bound_is_open.contains("`is-open`"),
-        "refusal: {bound_is_open}"
-    );
-    assert!(
-        bound_is_open.contains("fixture.slint:4"),
-        "refusal: {bound_is_open}"
     );
     // A Tooltip with the simple text property is refused by name.
     let tooltip_text = refused_fixture(

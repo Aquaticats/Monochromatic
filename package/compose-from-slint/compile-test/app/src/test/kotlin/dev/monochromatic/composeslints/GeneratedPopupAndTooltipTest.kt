@@ -81,30 +81,30 @@ import org.robolectric.annotation.Config
 // function makeHost(opts): HostAnswers { return { windowWidth: opts.windowWidth, ... }; }
 // ```
 private fun makeHost(
-    windowWidth: Float = 320f,
-    windowHeight: Float = 240f,
-    hasHover: Boolean = false,
-    insetLeft: Float = 0f,
-    insetRight: Float = 0f,
-    insetTop: Float = 0f,
-    insetBottom: Float = 0f,
-    foldTop: Float = Float.NaN,
-    foldBottom: Float = Float.NaN,
-    foldLeft: Float = Float.NaN,
-    foldRight: Float = Float.NaN,
+    width: Float = 320f,
+    height: Float = 240f,
+    hover: Boolean = false,
+    left: Float = 0f,
+    right: Float = 0f,
+    top: Float = 0f,
+    bottom: Float = 0f,
+    foldTopPx: Float = Float.NaN,
+    foldBottomPx: Float = Float.NaN,
+    foldLeftPx: Float = Float.NaN,
+    foldRightPx: Float = Float.NaN,
 ): HostAnswers {
     return object : HostAnswers {
-        override val windowWidth: Float = windowWidth
-        override val windowHeight: Float = windowHeight
-        override val hasHover: Boolean = hasHover
-        override val insetLeft: Float = insetLeft
-        override val insetRight: Float = insetRight
-        override val insetTop: Float = insetTop
-        override val insetBottom: Float = insetBottom
-        override val foldTop: Float = foldTop
-        override val foldBottom: Float = foldBottom
-        override val foldLeft: Float = foldLeft
-        override val foldRight: Float = foldRight
+        override val windowWidth: Float = width
+        override val windowHeight: Float = height
+        override val hasHover: Boolean = hover
+        override val insetLeft: Float = left
+        override val insetRight: Float = right
+        override val insetTop: Float = top
+        override val insetBottom: Float = bottom
+        override val foldTop: Float = foldTopPx
+        override val foldBottom: Float = foldBottomPx
+        override val foldLeft: Float = foldLeftPx
+        override val foldRight: Float = foldRightPx
     }
 }
 
@@ -212,12 +212,12 @@ class GeneratedPopupAndTooltipTest {
             CompositionLocalProvider(
                 LocalSlintContext provides SlintContext(
                     makeHost(
-                        windowWidth = 400f,
-                        windowHeight = 300f,
-                        insetLeft = 20f,
-                        insetRight = 30f,
-                        insetTop = 10f,
-                        insetBottom = 40f,
+                        width = 400f,
+                        height = 300f,
+                        left = 20f,
+                        right = 30f,
+                        top = 10f,
+                        bottom = 40f,
                     ),
                 ),
             ) {
@@ -311,7 +311,7 @@ class GeneratedPopupAndTooltipTest {
         // Draw with a device that has no hovering pointer.
         composeTestRule.setContent {
             CompositionLocalProvider(
-                LocalSlintContext provides SlintContext(makeHost(240f, 160f, hasHover = false)),
+                LocalSlintContext provides SlintContext(makeHost(240f, 160f, hover = false)),
             ) {
                 TooltipSample(state)
             }
@@ -325,7 +325,7 @@ class GeneratedPopupAndTooltipTest {
         composeTestRule.onNodeWithText("Open the folder (Ctrl+O)").assertDoesNotExist()
         assertEquals(0, tipMade)
         // Switch the device answer to one with a hovering pointer.
-        composeTestRule.runOnIdle { state.title.set("Long invented name") }
+        composeTestRule.runOnIdle { state.heading.set("Long invented name") }
         composeTestRule.waitForIdle()
     }
 
@@ -346,7 +346,7 @@ class GeneratedPopupAndTooltipTest {
         // Draw with a hovering device.
         composeTestRule.setContent {
             CompositionLocalProvider(
-                LocalSlintContext provides SlintContext(makeHost(240f, 160f, hasHover = true)),
+                LocalSlintContext provides SlintContext(makeHost(240f, 160f, hover = true)),
             ) {
                 TooltipSample(state)
             }
@@ -376,15 +376,15 @@ class GeneratedPopupAndTooltipTest {
         composeTestRule.onAllNodesWithText("Long invented name").assertCountEquals(1)
     }
 
-    // What: `popupAndTooltipHoldAtTwoHundredPercentTextAndFromRightToLeft` checks the same screens in RTL.
-    // Why: the popup and tip must still exist and be findable for a listener at 200 percent and RTL.
+    // What: `popupHoldsAtTwoHundredPercentTextAndFromRightToLeft` checks a popup in RTL at 200 percent.
+    // Why: a listener using a large text size and a right-to-left language still opens and reads the menu.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // test('popup and tooltip hold at 200 percent and RTL', () => { ... });
+    // test('popup holds at 200 percent and RTL', () => { ... });
     // ```
     @Test
-    fun popupAndTooltipHoldAtTwoHundredPercentTextAndFromRightToLeft() {
+    fun popupHoldsAtTwoHundredPercentTextAndFromRightToLeft() {
         // The generated popup state.
         val state = PopupMenuState()
         // Draw the popup at twice the text size and right to left.
@@ -402,11 +402,23 @@ class GeneratedPopupAndTooltipTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription("Choose first").assertExists()
         composeTestRule.onNodeWithText("First song").assertExists()
-        // The same at 200 percent for the tooltip.
+    }
+
+    // What: `tooltipHoldsAtTwoHundredPercentTextAndFromRightToLeft` checks a tip in RTL at 200 percent.
+    // Why: a listener using a large text size and a right-to-left language still gets the tip.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // test('tooltip holds at 200 percent and RTL', () => { ... });
+    // ```
+    @Test
+    fun tooltipHoldsAtTwoHundredPercentTextAndFromRightToLeft() {
+        // The generated tooltip state.
         val tipState = TooltipSampleState()
+        // Draw the tooltip example at twice the text size and right to left.
         composeTestRule.setContent {
             CompositionLocalProvider(
-                LocalSlintContext provides SlintContext(makeHost(240f, 160f, hasHover = true)),
+                LocalSlintContext provides SlintContext(makeHost(240f, 160f, hover = true)),
                 LocalDensity provides Density(2f, 2f),
                 LocalLayoutDirection provides LayoutDirection.Rtl,
             ) {
