@@ -13,7 +13,13 @@ use i_slint_backend_testing::{
     AccessibleRole,
     ElementHandle,
 };
-use music_player::fold::FoldAnswer;
+use music_player::fold::{
+    Fold,
+    FoldAnswer,
+    FoldBounds,
+    FoldOcclusion,
+    FoldOrientation,
+};
 use music_player::settings_layout::{
     SIDE_MARGIN,
     list_pane_width,
@@ -44,6 +50,10 @@ const WIDTHS: [f32; 3] = [443.0, 850.0, 1100.0];
 const SCALES: [f32; 2] = [1.0, 2.0];
 /// The smallest side a hit area may have.
 const TARGET_SIZE: f32 = 48.0;
+/// Height of the made-up lying fold band used by the Settings fold tests.
+const LYING_FOLD_HEIGHT: f32 = 40.0;
+/// Slack in px for two edges that must meet or stay inside a bound.
+const FOLD_SLACK: f32 = 0.5;
 /// A window tall enough to draw the whole Settings list at 200 percent text.
 const WINDOW_HEIGHT: f32 = 1800.0;
 
@@ -147,6 +157,91 @@ fn upright_fold(
         separating: true,
         occlusion: music_player::fold::FoldOcclusion::Hides,
     });
+}
+
+/// A made-up lying fold across the whole window width at `centre_y`,
+/// `height` logical pixels tall.
+fn lying_fold(
+    centre_y: f32,
+    height: f32,
+    width: f32,
+) -> FoldAnswer {
+    return FoldAnswer::Fold(Fold {
+        bounds: FoldBounds {
+            left: 0.0,
+            top: centre_y - height / 2.0,
+            right: width,
+            bottom: centre_y + height / 2.0,
+        },
+        orientation: FoldOrientation::Lying,
+        separating: true,
+        occlusion: FoldOcclusion::Hides,
+    });
+}
+
+/// Asserts a made-up lying fold across the target's text moves the whole target row below the band and leaves no
+/// visible text of the Settings page on the band.
+fn assert_lying_fold_hops_row(
+    app: &AppWindow,
+    width: f32,
+    height: f32,
+    id: &str,
+    index: usize,
+    label: &str,
+) {
+    let target = roots(app, id)
+        .into_iter()
+        .nth(index)
+        .unwrap_or_else(|| panic!("{label} is drawn"));
+    let before_box = box_of(&target);
+    let before_texts = text_boxes_of(&target);
+    assert!(!before_texts.is_empty(), "{label} draws text");
+    let text_top = before_texts
+        .iter()
+        .map(|text| return text.1)
+        .fold(f32::INFINITY, f32::min);
+    let text_bottom = before_texts
+        .iter()
+        .map(|text| return text.1 + text.3)
+        .fold(f32::NEG_INFINITY, f32::max);
+    let fold = lying_fold((text_top + text_bottom) / 2.0, LYING_FOLD_HEIGHT, width);
+    let band = music_player::fold::lying_band(&fold, width, height)
+        .expect("the lying fold crosses the window");
+    crate::ui_fold::apply_answer(app, &fold);
+    settle();
+    advance(200);
+    let page = ElementHandle::find_by_element_type_name(app, "SettingsPage")
+        .next()
+        .expect("the Settings page is drawn");
+    for (x, y, text_width, text_height) in text_boxes_of(&page) {
+        let bottom = y + text_height;
+        let touches = bottom > band.0 + FOLD_SLACK && y < band.1 - FOLD_SLACK;
+        assert!(
+            !touches,
+            "{label}: a text box at x {x}, y {y}..{bottom} (width {text_width}) sits on the lying fold band {band:?}"
+        );
+    }
+    let moved = roots(app, id)
+        .into_iter()
+        .nth(index)
+        .unwrap_or_else(|| panic!("{label} is still drawn"));
+    let moved_box = box_of(&moved);
+    assert!(
+        moved_box.1 > before_box.1 + FOLD_SLACK,
+        "{label} did not hop below the band at width {width}: y {} became {}",
+        before_box.1,
+        moved_box.1
+    );
+    for (_x, y, _text_width, _text_height) in text_boxes_of(&moved) {
+        assert!(
+            y >= band.1 - FOLD_SLACK,
+            "{label}: text at y {y} sits above the band bottom {}",
+            band.1
+        );
+    }
+    crate::ui_fold::apply_answer(app, &FoldAnswer::NoFoldKnown);
+    settle();
+    advance(200);
 }
 
 /// The name Settings reports for the row under the keyboard.
@@ -477,6 +572,58 @@ fn an_upright_fold_keeps_every_row_clear_of_its_band() {
                     }
                 }
             }
+        }
+    }
+}
+
+/// A made-up lying fold at each Settings row,
+/// template rows included,
+/// hops that whole row and the rows after it below
+/// the band at every width and text size.
+#[test]
+fn a_lying_fold_moves_every_settings_row_off_its_band() {
+    const FOLD_WINDOW_HEIGHT: f32 = 2000.0;
+    for width in WIDTHS {
+        for scale in SCALES {
+            let app = settings_at(width, FOLD_WINDOW_HEIGHT, scale);
+            for (id, index, label) in [
+                ("SettingsPage::row-box", 0, "first template row"),
+                ("SettingsPage::row-box", 1, "second template row"),
+                ("SettingsPage::switch-row", 0, "Auto-play row"),
+                ("SettingsPage::volume-row", 0, "Volume row"),
+                ("SettingsPage::invert-row", 0, "Invert theme row"),
+                ("SettingsPage::size-toggle", 0, "Text size row"),
+                ("SettingsPage::memory-row", 0, "Memory row"),
+                ("SettingsPage::permissions-row", 0, "Permissions row"),
+                ("SettingsPage::licenses-row", 0, "Licenses row"),
+            ] {
+                assert_lying_fold_hops_row(&app, width, FOLD_WINDOW_HEIGHT, id, index, label);
+            }
+        }
+    }
+}
+
+/// A made-up lying fold at the notice card above the list hops the whole card and the rows after it below the band at
+/// every width and text size.
+#[test]
+fn a_lying_fold_moves_the_notice_above_the_list_off_its_band() {
+    const FOLD_WINDOW_HEIGHT: f32 = 2000.0;
+    for width in WIDTHS {
+        for scale in SCALES {
+            let app = settings_at(width, FOLD_WINDOW_HEIGHT, scale);
+            app.set_keystore_notice(
+                "The system keystore is unavailable, so the session cannot be saved yet.".into(),
+            );
+            settle();
+            advance(200);
+            assert_lying_fold_hops_row(
+                &app,
+                width,
+                FOLD_WINDOW_HEIGHT,
+                "SettingsPage::keystore-notice-card",
+                0,
+                "keystore notice",
+            );
         }
     }
 }
