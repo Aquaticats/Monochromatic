@@ -313,6 +313,15 @@ export component SeekRow inherits HorizontalLayout {
                     root.seek-to(min(root.duration-seconds, root.position-seconds + 5));
                     return true;
                 }
+                // Page Up and Page Down go a tenth of the song on and back (D217).
+                if (event.text == Key.PageUp) {
+                    root.seek-to(min(root.duration-seconds, root.position-seconds + root.duration-seconds / 10));
+                    return true;
+                }
+                if (event.text == Key.PageDown) {
+                    root.seek-to(max(0, root.position-seconds - root.duration-seconds / 10));
+                    return true;
+                }
                 if (event.text == Key.Home) {
                     root.seek-to(0);
                     return true;
