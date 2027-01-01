@@ -1438,6 +1438,7 @@ version = "0.1.0-alpha.1"
 dependencies = [
  "libc",
  "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
  "rustix",
  "serde_json",
  "tracing",
@@ -1470,6 +1471,7 @@ dependencies = [
  "libc",
  "monochromatic-cargo-build-folder-copy",
  "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-starting-and-watching-programs",
  "rustix",
  "serde_json",
@@ -1501,6 +1503,7 @@ dependencies = [
  "monochromatic-jsonc-edit",
  "monochromatic-lint",
  "monochromatic-parallel-work-within-a-budget",
+ "monochromatic-quoting-a-word-for-every-shell",
  "monochromatic-starting-and-watching-programs",
  "monochromatic-zfs-request-to-openzfs-kernel-device",
  "rustix",
@@ -1554,6 +1557,10 @@ dependencies = [
  "tokio",
  "tracing",
 ]
+
+[[package]]
+name = "monochromatic-quoting-a-word-for-every-shell"
+version = "0.1.0-alpha.1"
 
 [[package]]
 name = "monochromatic-starting-and-watching-programs"

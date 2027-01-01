@@ -111,7 +111,12 @@ pub(crate) fn words_of(arguments: &[OsString]) -> String {
         if index > 0 {
             text.push(' ');
         }
-        text.push_str(monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(word.as_bytes()).as_str());
+        text.push_str(
+            monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                word.as_bytes(),
+            )
+            .as_str(),
+        );
     }
     return text;
 }

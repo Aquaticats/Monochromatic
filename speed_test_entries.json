@@ -407,6 +407,12 @@
       "reason": "its cost is the caller's: the speed test of package/git-policy/cli runs through it."
     }
   },
+  "package/quoting-a-word-for-every-shell/core-rust": {
+    "covered-by": {
+      "package": "package/git-policy/cli",
+      "reason": "its cost is the caller's: the speed test of package/git-policy/cli runs through it."
+    }
+  },
   "package/parallel-work-within-a-budget/core-rust": {
     "covered-by": {
       "package": "package/music-player/desktop-app",

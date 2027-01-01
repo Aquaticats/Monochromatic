@@ -19,8 +19,7 @@ writing a control character or a byte that is not UTF-8 through the shell's own 
 and `operand_under_a_dot_slash` puts `./` before a word that starts with a dash for a program that refuses `--`.
 
 Where no spelling is read alike by all five shells,
-the word keeps the four shells' form and the process remembers the
-fallback spelling (`remember_fallback`).
+the word keeps the four shells' form and the process remembers the fallback spelling (`remember_fallback`).
 `pwsh_note_for_line` answers the one short sentence a line adds then,
 naming the word to type in pwsh or that pwsh cannot pass the name.
 The registry keeps only the newest fallback words a line can need,

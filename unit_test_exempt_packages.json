@@ -32,6 +32,10 @@
     "rust-windows-clippy": "used on Linux only: its tests depend on disposable-test-folders, which does not compile for Windows",
     "rust-macos-clippy": "used on Linux only: its tests depend on disposable-test-folders, which does not compile for macOS"
   },
+  "package/quoting-a-word-for-every-shell/core-rust": {
+    "rust-windows-clippy": "used on Linux only: its tests depend on starting-and-watching-programs and std::os::unix, which do not compile for Windows",
+    "rust-macos-clippy": "used on Linux only: its tests depend on starting-and-watching-programs, which does not compile for macOS"
+  },
   "package/fix-packages-after-copying-a-folder/core-rust": {
     "rust-windows-clippy": "used on Linux only: it depends on parallel-work-within-a-budget and disposable-test-folders, which do not compile for Windows",
     "rust-macos-clippy": "used on Linux only: it depends on starting-and-watching-programs and disposable-test-folders, which do not compile for macOS"

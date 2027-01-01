@@ -82,7 +82,7 @@ pub(super) fn the_holders_see_the_clone(stop: &RemovalStop) -> String {
     // Why:   a slot is a folder name a person typed and may hold a space, a quote, a `$` or a `;`, so printed bare it
     //        reaches a shell as several words or as shell syntax, and one that begins with a dash reaches
     //        `cancel-worktree-removal` as an option rather than as its slot.
-    // Gotcha: this folder may not take `monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes` itself, because `rust/folder-uses-links` closes it against
+    // Gotcha: this folder may not take `monochromatic_quoting_a_word_for_every_shell::shell_quotes` itself, because `rust/folder-uses-links` closes it against
     //        the folder that holds the quoter, so the line asks the delegation the crate keeps beside it,
     //        `waits_logs_names_and_checksums_used_everywhere::the_record_limits_and_printed_words_of_a_judged_lock::stale_ref_lock_message::shell_quote`, which takes a path's own bytes to the one quoter and decides
     //        no spelling of its own.
