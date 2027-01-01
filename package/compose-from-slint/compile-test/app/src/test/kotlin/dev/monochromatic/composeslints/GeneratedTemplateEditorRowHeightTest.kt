@@ -191,6 +191,9 @@ class GeneratedTemplateEditorRowHeightTest {
         return rowHeights()
     }
 
+    private fun heightsPrinted(): List<String> = rowHeights().also { println("HEIGHTS probe $it") }
+
+
     @Test
     fun aStandingPageKeepsTheHeightsItHasWhenDrawnFresh() {
         Sp.to.value = baseTable()
