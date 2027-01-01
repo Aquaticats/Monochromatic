@@ -126,7 +126,7 @@ fn shorten_argument(argument: &str) -> String {
 /// ```ts
 /// const renderCommandLine = (command, args) => [command, ...args.map(shorten)].join(' ');
 /// ```
-fn render_command_line(
+pub(crate) fn render_command_line(
     command: &str,
     args: &[String],
 ) -> String {

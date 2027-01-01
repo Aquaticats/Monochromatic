@@ -126,44 +126,38 @@ use std::process;
 /// ```
 use crate::beam_text_masking::excerpt_of_command_output;
 
-/// Import the libvirt connection words shared with the listing.
+/// Import the shared libvirt call runner.
 /// What:
-///     `LIBVIRT_URI` is the session daemon's address,
-///     `VIRSH_DEADLINE_MS` the listing's own deadline,
-///     `virsh_env` forces libvirt's language and forbids on-demand start,
-///     `invoked_words` builds the command line a failure names.
-///     Their sibling is today's `LIBVIRT_URI`,
-/// `VIRSH_DEADLINE_MS` and `libvirtEnv`.
+///     `run_virsh` runs one libvirt call with today's connection words and 120-second deadline,
+///     `run_virsh_with_deadline` the same with a chosen deadline,
+///     and `CallOutcome` says how the call ended.
+///     Its sibling is today's `virsh` and `virshAnswer`.
 /// Why:
-///     Every virsh call of this crate asks the same session daemon with the same environment.
+///     The listing,
+///     ending machines and running commands through the guest agent share one place that knows virsh's words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LIBVIRT_URI } from './config.ts';
+/// import { virshAnswer } from './virsh.ts';
 /// ```
-use crate::libvirt_list_command::{
-    LIBVIRT_URI,
-    VIRSH_DEADLINE_MS,
-    invoked_words,
-    virsh_env,
+use crate::running_virsh_for_libvirt::{
+    CallOutcome,
+    run_virsh,
+    run_virsh_with_deadline,
 };
 
-/// Import the two virsh failure messages the listing shares.
+/// Import the start advice a virsh call that cannot reach the daemon adds.
 /// What:
-///     `unresponsive_message` builds today's stopped-at-deadline sentence,
-///     and `session_daemon_advice` the start advice a missing daemon adds.
-///     Their sibling is the agent's own "no answer" sentence built here.
+///     `session_daemon_advice` builds the lines naming how to start libvirt's session daemon by hand.
+///     Its sibling is this module's own agent failure sentences.
 /// Why:
-///     A virsh stopped at its deadline and a daemon that cannot be reached print today's same lines.
+///     A status request that found the daemon gone prints today's advice with its words.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { LibvirtUnresponsiveError, sessionDaemonAdvice } from './libvirt-errors.ts';
+/// import { sessionDaemonAdvice } from './libvirt-errors.ts';
 /// ```
-use crate::libvirt_list_failure_texts::{
-    session_daemon_advice,
-    unresponsive_message,
-};
+use crate::libvirt_list_failure_texts::session_daemon_advice;
 
 /// Import the chosen virsh command.
 /// What:
@@ -178,21 +172,6 @@ use crate::libvirt_list_failure_texts::{
 /// import type { ToolCommand } from './libvirt-tools.ts';
 /// ```
 use crate::libvirt_tool::VirshTool;
-
-/// Import the shared runner of one program with a deadline.
-/// What:
-///     `run_program` starts a program with its words and environment,
-///     stops it at the deadline and answers its streams and status.
-///     Its sibling is today's `spawn`,
-///which trims the output and raises typed errors.
-/// Why:
-///     Each guest agent request is one virsh run with a deadline of its own.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { spawn } from './spawn.ts';
-/// ```
-use crate::running_a_program_with_a_deadline::run_program;
 
 /// Import the shell-line builder shared with Beam's and Podman's exec.
 /// What:
@@ -260,15 +239,6 @@ const AGENT_ANSWERED_WITH_ERROR: &str = "unable to execute QEMU agent command";
 /// const ANSWER_TOO_LARGE = 'Unable to encode message payload';
 /// ```
 const ANSWER_TOO_LARGE: &str = "Unable to encode message payload";
-
-/// Text virsh prints first when it cannot reach libvirt at all,
-/// copied from `CANNOT_CONNECT_TEXT` in `package/mvm/cli/src/libvirt-errors.ts:20`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const CANNOT_CONNECT_TEXT = 'failed to connect to the hypervisor';
-/// ```
-const CANNOT_CONNECT_TEXT: &str = "failed to connect to the hypervisor";
 
 /// State text used when libvirt cannot report the domain's state,
 /// copied from `STATE_UNKNOWN_TO_LIBVIRT` in `package/mvm/cli/src/guest-exec-status.ts:293`.
@@ -873,11 +843,9 @@ fn agent_request(
     // What: the timeout in seconds as virsh's argument reads it.
     // Why:  virsh takes the number as text.
     let timeout_text: String = timeout_seconds.to_string();
-    // What: the words after virsh's executable and leading arguments.
-    // Why:  today's `invoked` puts the connection first, then the agent command.
-    let args: [&str; 7] = [
-        "--connect",
-        LIBVIRT_URI,
+    // What: the words after virsh's connect pair.
+    // Why:  today's `args` names the agent command, its timeout, the domain and the request.
+    let args: [&str; 5] = [
         "qemu-agent-command",
         "--timeout",
         timeout_text.as_str(),
@@ -887,53 +855,47 @@ fn agent_request(
     // What: the milliseconds virsh may run before this run kills it.
     // Why:  a stuck virsh must not hold the caller without an end.
     let deadline_ms: u64 = (timeout_seconds + VIRSH_MARGIN_SECONDS) * 1_000;
-    let env_entries = virsh_env();
-    // What: virsh's finished answer, or the error that kept it from starting.
-    // Why:  both outcomes are classified into today's failure kinds.
-    let answer = match run_program(
-        tool.executable.as_str(),
-        tool.leading.as_slice(),
-        args.as_slice(),
-        env_entries.as_slice(),
-        Some(deadline_ms),
-    ) {
-        Ok(finished) => finished,
-        Err(cannot_start) => {
-            return AgentAnswer::Unreachable {
-                stderr: cannot_start.to_string(),
-            };
+    // What: how the one virsh call ended, with its output trimmed on success.
+    // Why:  today's agent request classifies each ending into its own failure kind.
+    return match run_virsh_with_deadline(tool, args.as_slice(), deadline_ms) {
+        CallOutcome::Success {
+            output,
+        } => AgentAnswer::Answer {
+            stdout: output,
+        },
+        CallOutcome::Failed {
+            failure,
+            ..
+        } => {
+            if failure.stderr.contains(AGENT_ANSWERED_WITH_ERROR) {
+                return AgentAnswer::ReplyError {
+                    stderr: failure.stderr,
+                };
+            }
+            if failure.stderr.contains(ANSWER_TOO_LARGE) {
+                return AgentAnswer::TooLarge {
+                    stderr: failure.stderr,
+                };
+            }
+            AgentAnswer::Unreachable {
+                stderr: failure.stderr,
+            }
         }
-    };
-    if answer.timed_out {
-        // What: the full command line today's stopped-at-deadline sentence names.
-        // Why:  the sentence quotes the call's words, cutting a long argument.
-        let invoked: Vec<String> = invoked_words(tool, args.as_slice());
-        return AgentAnswer::TimedOut {
-            message: unresponsive_message(tool, invoked.as_slice(), deadline_ms),
-        };
-    }
-    if answer.status != Some(0) {
-        if answer.stderr.contains(AGENT_ANSWERED_WITH_ERROR) {
-            return AgentAnswer::ReplyError {
-                stderr: answer.stderr,
-            };
-        }
-        if answer.stderr.contains(ANSWER_TOO_LARGE) {
-            return AgentAnswer::TooLarge {
-                stderr: answer.stderr,
-            };
-        }
-        if answer.stderr.contains(CANNOT_CONNECT_TEXT) {
-            return AgentAnswer::SessionUnavailable {
-                stderr: answer.stderr,
-            };
-        }
-        return AgentAnswer::Unreachable {
-            stderr: answer.stderr,
-        };
-    }
-    return AgentAnswer::Answer {
-        stdout: trim_javascript(answer.stdout.as_str()).to_owned(),
+        CallOutcome::Unresponsive {
+            message,
+        } => AgentAnswer::TimedOut {
+            message,
+        },
+        CallOutcome::SessionUnavailable {
+            stderr,
+        } => AgentAnswer::SessionUnavailable {
+            stderr,
+        },
+        // What: no answer and no words, when virsh cannot start after the daemon question ran it.
+        // Why:  today's program would name the missing executable, which the probe already handed over.
+        CallOutcome::CannotStart => AgentAnswer::Unreachable {
+            stderr: String::new(),
+        },
     };
 }
 
@@ -953,25 +915,17 @@ fn domain_state(
     tool: &VirshTool,
     domain: &str,
 ) -> String {
-    // What: the words after virsh's executable and leading arguments.
+    // What: the words after virsh's connect pair.
     // Why:  domstate names the one domain whose state is asked.
-    let args: [&str; 4] = ["--connect", LIBVIRT_URI, "domstate", domain];
-    let env_entries = virsh_env();
-    // What: virsh's finished answer, or nothing when it could not start.
+    let args: [&str; 2] = ["domstate", domain];
+    // What: how the one virsh call ended, with its output trimmed on success.
     // Why:  libvirt's inability to report a state reads as the unknown text.
-    let Ok(answer) = run_program(
-        tool.executable.as_str(),
-        tool.leading.as_slice(),
-        args.as_slice(),
-        env_entries.as_slice(),
-        Some(VIRSH_DEADLINE_MS),
-    ) else {
-        return String::from(STATE_UNKNOWN_TO_LIBVIRT);
+    return match run_virsh(tool, args.as_slice()) {
+        CallOutcome::Success {
+            output,
+        } => output,
+        _other => String::from(STATE_UNKNOWN_TO_LIBVIRT),
     };
-    if answer.timed_out || answer.status != Some(0) {
-        return String::from(STATE_UNKNOWN_TO_LIBVIRT);
-    }
-    return trim_javascript(answer.stdout.as_str()).to_owned();
 }
 
 /// Read the `return` value of one agent answer.

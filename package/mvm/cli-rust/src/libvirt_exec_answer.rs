@@ -111,7 +111,7 @@ use crate::libvirt_guest_command::{
     run_guest_command,
 };
 
-/// Import the daemon question shared with the libvirt listing.
+/// Import the daemon question shared with the libvirt listing and destroy.
 /// What:
 ///     `probe_daemon` asks whether libvirt's session daemon answers,
 ///     and `ProbeOutcome` tells an answering daemon from an absent one or a failure.
@@ -124,7 +124,7 @@ use crate::libvirt_guest_command::{
 /// ```ts
 /// import { ensureSessionDaemon } from './session-daemon.ts';
 /// ```
-use crate::libvirt_list_command::{
+use crate::running_virsh_for_libvirt::{
     ProbeOutcome,
     probe_daemon,
 };
