@@ -99,8 +99,9 @@ serde_json = { workspace = true }
 # and the call in src/main_startup_backend.rs once a parley release after 0.14.0 (or the Slint release
 # carrying it) includes parley PR #689.
 # The target tables below choose the winit backend feature: Linux gets `backend-winit-wayland` alone and the other
-# systems keep `backend-winit` (doc/decision/no-x11.md).
-slint = { workspace = true, features = [ "renderer-femtovg", "renderer-software", "unstable-fontique-012", ] }
+# systems keep `backend-winit` (doc/decision/no-x11.md). `default-features = false` leaves out Slint's `backend-default`,
+# which would switch `backend-winit` (and X11) back on; the default features needed are listed here instead.
+slint = { workspace = true, default-features = false, features = [ "std", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-2", "system-tray", "unstable-fontique-012", ] }
 # A file read into memory ahead of whoever reads it (package/file-read-ahead/core-rust): the playing track
 # and the next one are held through it (src/read_ahead.rs). A path dependency like truepeak-core because it
 # is an unpublished in-repo crate with its own empty [workspace] table.
@@ -195,7 +196,7 @@ zbus = { workspace = true }
 futures-util = { workspace = true, default-features = false }
 # Wayland only on Linux (doc/decision/no-x11.md): `backend-winit-wayland` turns on winit's Wayland backend without
 # the X11 backend `backend-winit` also brings. Copy filename goes through the window's own Slint clipboard there.
-slint = { workspace = true, features = ["backend-winit-wayland"] }
+slint = { workspace = true, default-features = false, features = ["backend-winit-wayland"] }
 # Raising the standing window on Wayland (src/wayland_activation.rs), Linux only: winit's backend takes an activation token
 # only while it creates a window, so the player opens its own wayland-client connection on winit's display.
 wayland-backend = { workspace = true, features = ["client_system"] }
@@ -223,7 +224,7 @@ cpal = { workspace = true, optional = true }
 # Debug-print them, so no change needed there).
 [target.'cfg(not(target_os = "linux"))'.dependencies]
 # Windows, macOS and Android keep the full Slint winit desktop feature they had before.
-slint = { workspace = true, features = ["backend-winit"] }
+slint = { workspace = true, default-features = false, features = ["backend-winit"] }
 # Copy filename on Windows, macOS and Android keeps its system clipboard through arboard.
 arboard = { workspace = true }
 cpal = { workspace = true }
