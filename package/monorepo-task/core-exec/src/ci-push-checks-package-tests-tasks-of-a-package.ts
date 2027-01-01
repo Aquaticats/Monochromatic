@@ -24,6 +24,7 @@ import {
 import {
   ownTargetsRunBy,
   runsNode,
+  startsTheCompiler,
   runsOxlint,
   runsRepositoryLinter,
   runsRust,
@@ -306,6 +307,18 @@ export function packageTasksOf({
             targets,
             name,
           },)
+          // A type check of a Rust package can run Cargo on its way to the TypeScript compiler. This job has no Rust
+          // toolchain; the Rust lint job does that part, and the package's type check of its own does the rest.
+          || (startsTheCompiler({
+            targets,
+            name,
+          },)
+            && [...reached,].some(function compilesRust(reachedName: string,): boolean {
+              return runsRust({
+                targets,
+                name: reachedName,
+              },);
+            },))
           || ((!toolLints.includes(name,)) && (!runsNode({
             targets,
             name,

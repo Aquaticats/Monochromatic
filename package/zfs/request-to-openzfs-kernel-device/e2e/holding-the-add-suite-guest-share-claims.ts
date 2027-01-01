@@ -87,13 +87,13 @@ export async function holdTheAddSuiteGuestShareClaims({
   readonly folder: string;
 },): Promise<void> {
   /**
-   The stand-in run of `--suite-guests 5`, which must be refused before any mvm call.
+   The stand-in run of the removed `--suite-guests` option, which must be refused before any mvm call.
    */
-  const tooManyGuests = await runTheGuestRecipe({
+  const oldGuestCount = await runTheGuestRecipe({
     scenario: {
-      name: 'zfs-add-suite with too many suite guests',
+      name: 'zfs-add-suite with the removed suite guest option',
       backend: 'libvirt',
-      machineName: 'suite-guests-too-many',
+      machineName: 'suite-guests-option',
       controls: {},
     },
     step: 'zfs-add-suite',
@@ -103,50 +103,18 @@ export async function holdTheAddSuiteGuestShareClaims({
     ],
   },);
   /**
-   The calls the too-many-guests run made.
+   The calls the old-option run made.
    */
-  const tooManyCalls = tooManyGuests.calls;
+  const oldGuestCountCalls = oldGuestCount.calls;
   /**
-   What the too-many-guests run said.
+   What the old-option run said.
    */
-  const tooManySaid = tooManyGuests.said;
+  const oldGuestCountSaid = oldGuestCount.said;
   hold({
-    claim: '--suite-guests above the most is refused while options are read, before any mvm call or create',
-    holds: tooManySaid.includes('--suite-guests',)
-      && tooManySaid.includes('5',)
-      && (createCallsOf(tooManyCalls,) === 0)
-      && (tooManyCalls.length === 0),
-  },);
-  /**
-   The stand-in run of a `--suite-guests` word that is no number, which must be refused before any mvm call.
-   */
-  const noNumberGuests = await runTheGuestRecipe({
-    scenario: {
-      name: 'zfs-add-suite with a suite guest word',
-      backend: 'libvirt',
-      machineName: 'suite-guests-word',
-      controls: {},
-    },
-    step: 'zfs-add-suite',
-    extraArguments: [
-      '--suite-guests',
-      'many',
-    ],
-  },);
-  /**
-   The calls the no-number-guests run made.
-   */
-  const noNumberCalls = noNumberGuests.calls;
-  /**
-   What the no-number-guests run said.
-   */
-  const noNumberSaid = noNumberGuests.said;
-  hold({
-    claim: 'a --suite-guests word that is no number is refused while options are read, before any mvm call or create',
-    holds: noNumberSaid.includes('--suite-guests',)
-      && noNumberSaid.includes('many',)
-      && (createCallsOf(noNumberCalls,) === 0)
-      && (noNumberCalls.length === 0),
+    claim: 'the removed --suite-guests option is refused while options are read, before any mvm call or create',
+    holds: oldGuestCountSaid.includes('--suite-guests',)
+      && (createCallsOf(oldGuestCountCalls,) === 0)
+      && (oldGuestCountCalls.length === 0),
   },);
   /**
    The share that ends successfully through the stand-in `mvm`.

@@ -35,9 +35,7 @@
 //!   the relink a merge hands the commit service when it moves `pnpm-lock.yaml`,
 //!   and the stale-packages line when no service can take it.
 //! - `the_git_facts_a_package_repair_is_given.rs`:
-//!   the directories of a worktree's tracked manifests,
-//!   which a package repair's caller asks Git for before it calls the repair,
-//!   and the ask for the repository's common Git directory that the repair makes only where it reads it.
+//!   the ask for the repository's common Git directory that the repair makes only where it reads it.
 //!
 
 /// The record one worktree's relink is queued as,
@@ -95,7 +93,5 @@ pub mod package_repair_relink_failure;
 /// and the lines a later command in that worktree shows of it.
 pub mod package_repair_relink_notice;
 
-/// The directories of a worktree's tracked manifests,
-/// which a package repair's caller asks Git for before it calls the repair,
-/// and the ask for the repository's common Git directory that the repair makes only where it reads it.
+/// The ask for the repository's common Git directory that the repair makes only where it reads it.
 pub mod the_git_facts_a_package_repair_is_given;

@@ -272,12 +272,15 @@ export async function podmanDestroy(target: DestroyTarget,): Promise<void> {
    */
   const fullName = podmanContainerName(name,);
   /**
-   What `podman rm --force` answered.
+   What `podman rm --force` answered. The time is zero because nothing in a
+   machine answers the stop signal Podman would wait ten seconds for.
    */
   const removed = await runPodman({
     args: [
       'rm',
       '--force',
+      '--time',
+      '0',
       fullName,
     ],
     deadlineMs: RM_TIMEOUT_MS,
