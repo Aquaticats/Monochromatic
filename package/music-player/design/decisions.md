@@ -8156,7 +8156,7 @@ What a listener can notice:
 - Both apps draw with the same generator,
   so the same start gives the same order.
   Nobody is promised a certain order,
-  and a running session keeps the one it has.
+  and the session file does not keep one.
 
 How the two sides talk,
 so that a library of a million songs stays fast:
