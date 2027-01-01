@@ -7,6 +7,7 @@
  */
 
 import { repositoryRootFrom, } from '../../repository-root.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyTarget, } from '../types.ts';
 import { hostsForBackend, } from '../hosts/config.ts';
 import { hostRootFolder, } from '../hosts/host-files.ts';
@@ -99,6 +100,8 @@ async function destroyOnHost({
  ```
  */
 export async function destroyWindowsSandbox(target: DestroyTarget,): Promise<void> {
+  if (target.by === 'run-name')
+    refuseRunNameReading({ kind: 'windows-sandbox', },);
   /**
    The host this call reaches.
    */

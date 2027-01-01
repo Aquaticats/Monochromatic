@@ -1,6 +1,6 @@
 # Music player: current state and open work
 
-State of 2027-01-01T13:46:40-05:00.
+State of 2027-01-01T14:48:00-05:00.
 Whoever works on the player next keeps this current,
 and an item that lands is deleted here.
 The decisions are in [`decisions.md`](../../package/music-player/design/decisions.md),
@@ -23,6 +23,10 @@ The issues 7340,
 One alpha comes when everything of this stretch is finished,
 by the owner's word
 ([D221](../../package/music-player/design/decisions.md) lists what that is).
+Offered an alpha without the whole window,
+or one at once and a second one later,
+the owner chose on 2027-01-01 "As planned,
+everything in one".
 On `main` since 2027-01-01T02:38 (`86fcce58e64`),
 and in no release:
 Roboto Flex in both apps with bold titles by grade (D218;
@@ -87,23 +91,37 @@ on the shared branch or on branches based on it:
   Memory (gives way to another row while a number is typed),
   the first start (the old drawing goes),
   the messages (six of their tests were red),
-  the song menu,
-  the template page and Settings.
-  Then Search,
+  Settings (in the app,
+  13 of its 70 tests red),
+  the template page (in the app,
+  3 of 22 red),
+  the song menu (its tests are written,
+  the popup still shows the old drawing),
+  Search,
   the folder list,
   the player panel,
-  the headers and the round button,
-  the whole window last.
+  the headers and the round button.
+  Each of them then gets an agent for its pictures,
+  the time it needs to open and its record.
+  The whole window comes last.
   The Tab key must get out of a generated area that stands beside hand-written ones
   (`fix/compose-from-slint-the-tab-key-leaves-a-generated-area`).
+- **Faults seen in the pictures of all nineteen screens** on 2027-01-01:
+  at 200 percent text only the letters grow,
+  not the rows,
+  so words are cut
+  (`fix/compose-from-slint-the-generated-screens-hold-double-sized-text`;
+  the four pages on `main` have the same cause and hardly show it),
+  and the words of the song menu stand too low in their rows
+  (`fix/compose-from-slint-the-song-menus-words-stand-in-the-middle-of-their-rows`).
 - **The song list with the desktop's rows** in Android's own list.
-  All tests were green,
-  and the test tablet showed two faults on 2027-01-01:
-  rows of the first drawing are about 49 dp tall where they need 72
-  (`fix/music-player-android-app-the-song-rows-hold-both-lines`),
-  and a slow swipe opens the song menu
-  (`fix/compose-from-slint-a-press-that-becomes-a-scroll-is-cancelled`).
-  When both are mended,
+  The test tablet showed two faults on 2027-01-01,
+  rows too low for their two lines and a slow swipe that opened the song menu.
+  Both are mended and have tests;
+  the whole generated window still fails with a size that is not a number
+  (`fix/music-player-android-app-the-mended-song-rows-draw-the-whole-window`).
+  When that is done,
+  this session looks at the list on the tablet again,
   the profile for compiling ahead is recorded on the tablet
   (`node bin/record-baseline-profile.ts --keep-app-data`),
   and the list goes in when it scrolls as smoothly as today's.
@@ -114,14 +132,26 @@ on the shared branch or on branches based on it:
   measured in turns on a rented machine.
   The Licenses page opens on the tablet with a longest frame of about 60 ms before and after that;
   the hand-written page had 25.
-  The time goes into what Compose records about each property
-  (`perf/compose-from-slint-opening-a-generated-page-does-less-bookkeeping`).
+  The time goes into what Compose records about each property.
+  `perf/compose-from-slint-opening-a-generated-page-does-less-bookkeeping` creates 257 state cells for that page instead of 10,955;
+  all 76 pictures are the same with and without it.
+  It waits for two mends:
+  a value without a state cell can change unnoticed when it is linked in both directions,
+  and when it is assigned after its expression was read.
   At the end the generated classes go into the profile for compiling ahead.
-- **Opacity** dims only an element's content in Compose,
-  not its background
-  (`fix/compose-from-slint-opacity-dims-an-elements-own-background-too`).
-- **A paused desktop player** lets its sound output rest too:
-  done on the shared branch.
+- Done on the shared branch,
+  not on `main`:
+  opacity dims an element as one group,
+  a paused desktop player lets its sound output rest,
+  a press that becomes a scroll is cancelled as in Slint,
+  and a size that is kept follows every later change
+  (the speed work had broken that;
+  `GeneratedPlayerPropsPerformanceTest` now compares kept sizes with sizes worked out anew).
+- A question on the desktop bus stayed without an answer:
+  in a full run of `main` a test of `package/media-controls/core-rust` waited 240 seconds for the player's state.
+  If the crate is at fault,
+  a listener meets it as dead media keys
+  (`fix/media-controls-core-rust-a-question-on-the-bus-is-always-answered`).
 - The folder links `uses/` that the generator's crate needs are missing.
 
 Questions for the owner,

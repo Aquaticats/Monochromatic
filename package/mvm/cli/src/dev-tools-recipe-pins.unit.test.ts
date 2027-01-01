@@ -679,6 +679,11 @@ await describe({
           'ca-certificates',
           'uidmap',
           'zip',
+          // Programs several crates' Rust tests start.
+          'bubblewrap',
+          'catatonit',
+          'dbus',
+          'sqlite3',
         ]);
         expected.delete('git-lfs',);
         expect([...DEV_TOOLS_PACKAGES,].toSorted(function ordered(left, right,) {

@@ -7,6 +7,7 @@ import {
   localRunCommitTemplatesDir,
   removeLocalRunCommitBackingLinks,
 } from './backend/libvirt/run-commit-templates.ts';
+import { refuseRunNameReading, } from './backend/refuse-run-name-reading.ts';
 import type { DestroyTarget, } from './backend/types.ts';
 import {
   LIBVIRT_URI,
@@ -400,6 +401,8 @@ export async function destroy({
       `the libvirt backend has no provider identifier for its machines: each is this host's own libvirt domain, which mvm knows by the name it was created with, so --by id has nothing to look one up by. Name the machine instead, as mvm --backend libvirt destroy <name>, and list the names with mvm --backend libvirt list.`,
     );
   }
+  if (by === 'run-name')
+    refuseRunNameReading({ kind: 'libvirt', },);
   validateName(word,);
   /**
    Kept local run-commit templates now, so a template name is answered as a

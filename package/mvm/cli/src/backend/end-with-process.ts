@@ -212,6 +212,38 @@ export function refusingEndWithProcessOnBackend({
 }
 
 /**
+ Removes the provider record of a machine a destroy just ended, when a record of
+ that provider stands under the name.
+
+ @param kind - concrete provider that ended the machine
+
+ @param name - machine name without mvm's prefix
+
+ @param records - record store, defaulting to this account's folder
+
+ @example
+ ```ts
+ await removeProviderRecord({ kind: 'gcloud', name: 'dev-01' });
+ ```
+ */
+export async function removeProviderRecord({
+  kind,
+  name,
+  records = createProviderRecordStore(),
+}: {
+  readonly kind: RecordProviderName;
+  readonly name: string;
+  readonly records?: ProviderRecordStore;
+},): Promise<void> {
+  /**
+   Record of the machine the destroy just ended, when one stands.
+   */
+  const existing = await records.read(name,);
+  if ((existing !== NO_PROVIDER_RECORD) && (existing.provider === kind))
+    await records.remove(name,);
+}
+
+/**
  Wraps one concrete backend so a create naming `--end-with-process` writes its
  record before the backend's first request goes out, marks it ready with the
  provider's answer, and removes it after a confirmed destroy.
@@ -294,14 +326,13 @@ export function processOwnedBackend({
     },
     destroy: async function destroyWithRecordRemoved(target,): ReturnType<Backend['destroy']> {
       await backend.destroy(target,);
-      if (target.by === 'id')
+      if ((target.by === 'id') || (target.by === 'run-name'))
         return;
-      /**
-       Record of the machine the destroy just ended, when one stands.
-       */
-      const existing = await records.read(target.word,);
-      if ((existing !== NO_PROVIDER_RECORD) && (existing.provider === kind))
-        await records.remove(target.word,);
+      await removeProviderRecord({
+        kind,
+        name: target.word,
+        records,
+      },);
     },
   };
 }

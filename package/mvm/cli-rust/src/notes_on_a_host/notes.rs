@@ -78,12 +78,14 @@ use crate::ssh_to_a_host::{
 /// import { hostNotesFolderPath, hostNotesPath, scriptWords } from './host-files.ts';
 /// ```
 use super::host_files::{
+    HostOs,
     create_host_file_exclusively,
     host_file_read_failure_detail,
     host_root_folder,
     legacy_notes_path,
     note_path,
     notes_folder_path,
+    posix_quote,
     power_shell_quote,
     remove_host_file,
     windows_power_shell_words,
@@ -171,6 +173,31 @@ fn notes_read_script(
     );
 }
 
+/// Build the Mac shell script that reads every note file and the old notes file.
+/// What:
+///     `fn mac_notes_read_script(folder: &str, legacy_path: &str) -> String` writes the `sh` loop printing `F<TAB>name<TAB>base64` and `L<TAB>base64` lines.
+///     Its sibling is the `macScript` in today's `readHostNoteFiles`.
+/// Why:
+///     A Mac reads its notes with `sh` and base64 text so no host encoding touches them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const macScript = `if [ -d ${folderQ} ]; then ...; fi`;
+/// ```
+fn mac_notes_read_script(
+    folder: &str,
+    legacy_path: &str,
+) -> String {
+    let folder_q: String = posix_quote(folder);
+    let legacy_q: String = posix_quote(legacy_path);
+    let mut script: String = String::from(
+        r#"if [ -d __FOLDER_Q__ ]; then for f in __FOLDER_Q__/*.json; do [ -f "$f" ] || continue; c=$(base64 < "$f" | tr -d "\n\r"); if [ -n "$c" ] || [ -f "$f" ]; then printf "F\t%s\t%s\n" "${f##*/}" "$c"; fi; done; fi; if [ -f __LEGACY_Q__ ]; then c=$(base64 < __LEGACY_Q__ | tr -d "\n\r"); if [ -n "$c" ] || [ -f __LEGACY_Q__ ]; then printf "L\t%s\n" "$c"; fi; fi"#,
+    );
+    script = script.replace("__FOLDER_Q__", folder_q.as_str());
+    script = script.replace("__LEGACY_Q__", legacy_q.as_str());
+    return script;
+}
+
 /// Read every note file and the old notes file in one host command.
 /// What:
 ///     `fn read_note_sources` runs the notes script on the command line,
@@ -189,9 +216,19 @@ fn read_note_sources(
     alias: &str,
     folder: &str,
     legacy_path: &str,
+    os: HostOs,
 ) -> Result<NoteSources, String> {
-    let script: String = notes_read_script(folder, legacy_path);
-    let words: Vec<String> = windows_power_shell_words(script.as_str());
+    let words: Vec<String> = if os == HostOs::Macos {
+        let script: String = mac_notes_read_script(folder, legacy_path);
+        vec![
+            String::from("sh"),
+            String::from("-c"),
+            posix_quote(script.as_str()),
+        ]
+    } else {
+        let script: String = notes_read_script(folder, legacy_path);
+        windows_power_shell_words(script.as_str())
+    };
     let deadline_ms: u64 = host.settings.command_timeout_ms;
     let answer: HostCommandAnswer =
         match run_on_host(host, alias, words.as_slice(), Option::None, deadline_ms) {
@@ -280,7 +317,7 @@ fn warn_legacy_damage(
 
 /// Read every note standing on one host.
 /// What:
-///     `pub(crate) fn read_host_notes` reads the sources,
+///     `pub(super) fn read_host_notes` reads the sources,
 ///     parses each file's note,
 ///     moves old notes into their own files and removes the old file when all moves succeeded.
 ///     Its sibling is today's `readHostNotes`.
@@ -294,12 +331,13 @@ fn warn_legacy_damage(
 pub(crate) fn read_host_notes(
     host: &mut HostSsh,
     alias: &str,
+    os: HostOs,
 ) -> Result<Vec<HostNote>, String> {
-    let root: String = host_root_folder();
+    let root: String = host_root_folder(os);
     let folder: String = notes_folder_path(root.as_str());
     let legacy_path: String = legacy_notes_path(root.as_str());
     let sources: NoteSources =
-        read_note_sources(host, alias, folder.as_str(), legacy_path.as_str())?;
+        read_note_sources(host, alias, folder.as_str(), legacy_path.as_str(), os)?;
     let mut notes: Vec<HostNote> = Vec::new();
     let mut seen_attempts: HashSet<String> = HashSet::new();
     let mut file_attempts: HashSet<String> = HashSet::new();
@@ -367,6 +405,7 @@ pub(crate) fn read_host_notes(
                     if let Err(error_text) = create_host_file_exclusively(
                         host,
                         alias,
+                        os,
                         root.as_str(),
                         path.as_str(),
                         text.as_str(),
@@ -385,7 +424,7 @@ pub(crate) fn read_host_notes(
                     }
                 }
                 if moved_all
-                    && let Err(error_text) = remove_host_file(host, alias, legacy_path.as_str())
+                    && let Err(error_text) = remove_host_file(host, alias, os, legacy_path.as_str())
                 {
                     warn_legacy_damage(
                         host,
