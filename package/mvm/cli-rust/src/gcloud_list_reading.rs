@@ -78,6 +78,13 @@ pub(crate) struct GcloudMachine {
     /// String labels the record carries,
     /// which say whether the machine is mvm's and whether a run-commit made it.
     pub(crate) labels: HashMap<String, String>,
+    /// Instance number the record carries,
+    /// which `ssh` records the host key under;
+    /// empty when the record named none.
+    pub(crate) instance_id: String,
+    /// External address of the first network interface,
+    /// empty when the instance has none.
+    pub(crate) external_address: String,
 }
 
 /// One Google Cloud machine type as the listing uses it.
@@ -264,6 +271,34 @@ fn machine_of_record(
             }
         }
     }
+    // What: the instance number as text, empty when the record carries none.
+    // Why:  today's connection uses `compute.<instance number>` as the host key alias.
+    let instance_id: String = object
+        .get("id")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .unwrap_or_default();
+    // What: the external address of the first interface's first access configuration, empty when none.
+    // Why:  the external-ip route connects to this address.
+    let external_address: String = object
+        .get("networkInterfaces")
+        .and_then(Value::as_array)
+        .and_then(|interfaces| {
+            return interfaces.first();
+        })
+        .and_then(|first| {
+            return first.get("accessConfigs");
+        })
+        .and_then(Value::as_array)
+        .and_then(|configs| {
+            return configs.first();
+        })
+        .and_then(|access| {
+            return access.get("natIP");
+        })
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+        .unwrap_or_default();
     return Ok(GcloudMachine {
         full_name: name.to_owned(),
         status,
@@ -272,6 +307,8 @@ fn machine_of_record(
         machine_type,
         terminates_at,
         labels,
+        instance_id,
+        external_address,
     });
 }
 

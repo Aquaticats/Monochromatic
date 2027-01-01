@@ -59,13 +59,13 @@ use std::path::{
 };
 /// Import the standard input/output handles for the signal test.
 use std::process::Stdio;
+/// Import the thread sleep used by the signal test's waits.
+use std::thread;
 /// Import the time types that bound the signal test's waits.
 use std::time::{
     Duration,
     Instant,
 };
-/// Import the thread sleep used by the signal test's waits.
-use std::thread;
 
 /// Wait until one path exists or the deadline passes.
 fn wait_for(
@@ -156,8 +156,7 @@ fn ends_by_sigint_when_the_started_program_only_is_signalled() {
     let server: TestServer = start_server(vec![ordinary_instance()]);
     let rust_sandbox = make_sandbox("mvm-gcloud-exec-signal-", node.as_path());
     let ts_sandbox = make_sandbox("mvm-gcloud-exec-signal-ts-", node.as_path());
-    let command: &str =
-        "printf started > started; while [ ! -e hold-release ]; do sleep 0.05; done; printf done > done";
+    let command: &str = "printf started > started; while [ ! -e hold-release ]; do sleep 0.05; done; printf done > done";
     let args: [&str; 4] = ["exec", NAME, "--", command];
     let mut rust_child = program_command(
         Path::new(BIN),
@@ -190,8 +189,14 @@ fn ends_by_sigint_when_the_started_program_only_is_signalled() {
     .expect("the TypeScript program must start");
     let rust_started: PathBuf = rust_sandbox.state.join("guest").join("started");
     let ts_started: PathBuf = ts_sandbox.state.join("guest").join("started");
-    wait_for(rust_started.as_path(), "the Rust guest command's started file");
-    wait_for(ts_started.as_path(), "the TypeScript guest command's started file");
+    wait_for(
+        rust_started.as_path(),
+        "the Rust guest command's started file",
+    );
+    wait_for(
+        ts_started.as_path(),
+        "the TypeScript guest command's started file",
+    );
     let rust_result = unsafe { libc::kill(rust_child.id() as i32, libc::SIGINT) };
     let ts_result = unsafe { libc::kill(ts_child.id() as i32, libc::SIGINT) };
     assert_eq!(rust_result, 0);
@@ -202,10 +207,24 @@ fn ends_by_sigint_when_the_started_program_only_is_signalled() {
     assert_eq!(ts_status.signal(), Some(libc::SIGINT));
     assert!(!rust_sandbox.state.join("guest").join("done").exists());
     assert!(!ts_sandbox.state.join("guest").join("done").exists());
-    fs::write(rust_sandbox.state.join("guest").join("hold-release").as_path(), "")
-        .expect("the Rust hold release must be writable");
-    fs::write(ts_sandbox.state.join("guest").join("hold-release").as_path(), "")
-        .expect("the TypeScript hold release must be writable");
+    fs::write(
+        rust_sandbox
+            .state
+            .join("guest")
+            .join("hold-release")
+            .as_path(),
+        "",
+    )
+    .expect("the Rust hold release must be writable");
+    fs::write(
+        ts_sandbox
+            .state
+            .join("guest")
+            .join("hold-release")
+            .as_path(),
+        "",
+    )
+    .expect("the TypeScript hold release must be writable");
     wait_for(
         rust_sandbox.state.join("guest").join("done").as_path(),
         "the Rust guest command's done file",
@@ -219,8 +238,12 @@ fn ends_by_sigint_when_the_started_program_only_is_signalled() {
 /// A name no machine holds gets today's refusal and starts no ssh.
 #[test]
 fn answers_a_machine_that_is_gone() {
-    let (rust_sandbox, _ts_sandbox, server, output) =
-        check_both("a gone machine", &["exec", NAME, "--", "true"], Vec::new(), &[]);
+    let (rust_sandbox, _ts_sandbox, server, output) = check_both(
+        "a gone machine",
+        &["exec", NAME, "--", "true"],
+        Vec::new(),
+        &[],
+    );
     assert_eq!(output.status.code(), Some(1));
     assert_eq!(
         String::from_utf8_lossy(output.stderr.as_slice()),
@@ -230,6 +253,9 @@ fn answers_a_machine_that_is_gone() {
     );
     assert!(!rust_sandbox.state.join("ssh-calls.jsonl").exists());
     assert_eq!(requests_of(&server).len(), 2);
+    assert!(requests_of(&server).iter().all(|request| {
+        return request.method == "GET" && request.target.contains("/instances");
+    }));
 }
 
 /// A machine that is off fails with the connection's own words and status.
@@ -308,13 +334,12 @@ fn answers_a_connection_that_breaks_in_the_middle() {
 /// `--stdin` is handed over before Google or ssh is asked.
 #[test]
 fn hands_over_stdin_before_any_request() {
-    let (_sandbox, server, _output) =
-        expect_handover(
-            "a call forwarding standard input",
-            &["exec", "--stdin", NAME, "--", "cat"],
-            vec![ordinary_instance()],
-            &[],
-        );
+    let (_sandbox, server, _output) = expect_handover(
+        "a call forwarding standard input",
+        &["exec", "--stdin", NAME, "--", "cat"],
+        vec![ordinary_instance()],
+        &[],
+    );
     assert!(requests_of(&server).is_empty());
 }
 
@@ -385,7 +410,34 @@ fn hands_over_an_auth_setting_before_any_request() {
         "an auth setting",
         &["exec", NAME, "--", "true"],
         vec![ordinary_instance()],
-        &[("CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE", "/stand-in/credential")],
+        &[(
+            "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE",
+            "/stand-in/credential",
+        )],
+    );
+    assert!(requests_of(&server).is_empty());
+}
+
+/// Another logger level is handed over before any request.
+#[test]
+fn hands_over_another_logger_setting_before_any_request() {
+    let (_sandbox, server, _output) = expect_handover(
+        "another logger setting",
+        &["exec", NAME, "--", "true"],
+        vec![ordinary_instance()],
+        &[("MONOCHROMATIC_VERBOSE", "true")],
+    );
+    assert!(requests_of(&server).is_empty());
+}
+
+/// A malformed connection idle value is handed over before any request.
+#[test]
+fn hands_over_a_malformed_connection_idle_before_any_request() {
+    let (_sandbox, server, _output) = expect_handover(
+        "a malformed connection idle value",
+        &["exec", NAME, "--", "true"],
+        vec![ordinary_instance()],
+        &[("MVM_GCLOUD_CONNECTION_IDLE_SECONDS", "not a number")],
     );
     assert!(requests_of(&server).is_empty());
 }
@@ -466,13 +518,7 @@ fn refuses_two_machines_of_one_name_and_starts_no_ssh() {
     let other_zone: &str = "us-east1-b";
     let instances: Vec<serde_json::Value> = vec![
         ordinary_instance(),
-        instance_value(
-            FULL_NAME,
-            other_zone,
-            "RUNNING",
-            "222",
-            &[("mvm", "true")],
-        ),
+        instance_value(FULL_NAME, other_zone, "RUNNING", "222", &[("mvm", "true")]),
     ];
     let (rust_sandbox, _ts_sandbox, _server, output) = check_both(
         "two machines of one name",

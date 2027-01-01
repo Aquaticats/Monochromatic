@@ -227,6 +227,57 @@ the failure sentence under it is today's.
 A session daemon that leaves between the launch and a status request prints today's session-unavailable sentence here,
 where today's program restarts the daemon and repeats the request once.
 
+### `gcloud exec`
+
+`--backend gcloud exec <name> -- <command…>` is answered here for a command without `--stdin`
+in a valid Google Cloud machine whose listing record names its zone and instance number
+(or,
+on the `external-ip` route,
+its external address):
+the machine is found through the same Computer Engine HTTPS instances listing today's program reads through `gcloud` or HTTPS,
+the managed key pair in `MVM_GCLOUD_DATA_DIR` (or `~/.local/share/mvm/gcloud`) and known-hosts file today uses,
+and one `ssh` connection of its own is opened with today's OpenSSH options,
+through `gcloud compute start-iap-tunnel --listen-on-stdin` as its `ProxyCommand` on the `iap-nat` route,
+or through the instance's external address on the `external-ip` route.
+Its standard output and standard error are captured and printed after it ends,
+as today's capturing backend does,
+with the guest shell line today's quoting builds,
+the one-hour deadline sentence and exit status today gives,
+and ssh's own messages apart from the command's output as today.
+Before Google or ssh is asked,
+the call is handed over whole for `--stdin`,
+a machine a `run-commit` made,
+a machine whose record names no instance number (or no external address on `external-ip`),
+an invalid name,
+an empty command,
+`--verbose`,
+`--host`,
+`MONOCHROMATIC_VERBOSE`,
+a malformed ssh command variable,
+a malformed connection idle setting,
+a malformed `MVM_GCLOUD_NETWORK` route,
+a configured stand-in `gcloud` command,
+an auth setting that changes who asks,
+an unreadable configuration,
+project or listing context,
+an unusable socket folder,
+or an incomplete listing.
+What stays today's program's for now:
+the kept connection itself (this cut does not reuse or open one,
+so each call asks Google and opens its own `ssh`),
+its waiting and retries through the tunnel,
+the `ssh -O` stop and replacement of a dead connection,
+its own IAP tunnel command in place of `gcloud`'s,
+the fallback through `gcloud compute ssh` when no connection can be kept
+(including the retry while IAP does not know a fresh machine yet),
+and forwarding standard input.
+The `ssh_to_a_host` layer does not fit a machine:
+its socket folder is `mvm-host-ssh`,
+its settings are `MVM_HOST_*`,
+and its `ssh -G` address and reach probe answer for host aliases,
+where gcloud needs its own `mvm-gcloud-ssh` socket naming,
+managed key and known-hosts paths and IAP route.
+
 ### `libvirt destroy`
 
 `--backend libvirt destroy <name>` and its hidden `rm` alias are answered here for one named machine:

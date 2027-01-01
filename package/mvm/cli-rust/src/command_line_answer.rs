@@ -277,6 +277,19 @@ use crate::libvirt_list_answer::answer as libvirt_list_answer;
 /// ```
 use crate::libvirt_exec_answer::answer as libvirt_exec_answer;
 
+/// Import the gcloud exec answer.
+/// What:
+///     `answer` answers `mvm --backend gcloud exec <name> -- <command…>` over today's listing and ssh call.
+///     Its sibling is today's TypeScript exec that stays for every call handed over.
+/// Why:
+///     The plain exec runs its guest command without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudExec } from './backend/gcloud/ssh.ts';
+/// ```
+use crate::gcloud_exec_answer::answer as gcloud_exec_answer;
+
 /// Import the Hyper-V destroy answer.
 /// What:
 ///     `answer` answers `mvm --backend hyper-v destroy <name>` from notes read over SSH and today's host script.
@@ -680,6 +693,8 @@ fn command_answer_of(
             podman_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else if backend_word == "libvirt" {
             libvirt_exec_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "gcloud" {
+            gcloud_exec_answer(subcommand.1, issued.raw_words.as_slice())
         } else {
             return None;
         }

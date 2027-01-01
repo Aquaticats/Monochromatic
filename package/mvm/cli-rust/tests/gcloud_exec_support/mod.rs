@@ -156,13 +156,7 @@ pub(crate) fn instance_value(
 
 /// The ordinary instance record a case starts with.
 pub(crate) fn ordinary_instance() -> Value {
-    return instance_value(
-        FULL_NAME,
-        ZONE,
-        "RUNNING",
-        INSTANCE_ID,
-        &[("mvm", "true")],
-    );
+    return instance_value(FULL_NAME, ZONE, "RUNNING", INSTANCE_ID, &[("mvm", "true")]);
 }
 
 /// Read the zone named in a Compute Engine resource path.
@@ -650,16 +644,9 @@ pub(crate) fn run_typescript(
         .to_str()
         .expect("the checkout path must be UTF-8")
         .to_owned();
-    return program_command(
-        node,
-        &[cli_text.as_str()],
-        args,
-        sandbox,
-        server,
-        extra_env,
-    )
-    .output()
-    .expect("the TypeScript program must start");
+    return program_command(node, &[cli_text.as_str()], args, sandbox, server, extra_env)
+        .output()
+        .expect("the TypeScript program must start");
 }
 
 /// Run both programs over identical sandboxes and compare every result.
@@ -674,13 +661,7 @@ pub(crate) fn check_both(
     let rust_sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-", node.as_path());
     let ts_sandbox: Sandbox = make_sandbox("mvm-gcloud-exec-ts-", node.as_path());
     let rust_output: Output = run_rust(args, &rust_sandbox, &server, extra_env);
-    let ts_output: Output = run_typescript(
-        node.as_path(),
-        args,
-        &ts_sandbox,
-        &server,
-        extra_env,
-    );
+    let ts_output: Output = run_typescript(node.as_path(), args, &ts_sandbox, &server, extra_env);
     assert_eq!(
         (
             rust_output.status.code(),

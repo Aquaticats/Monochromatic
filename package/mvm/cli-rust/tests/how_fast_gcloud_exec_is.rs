@@ -18,7 +18,9 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
-/// Declare the shared sandbox and stand-ins.
+/// Declare the shared sandbox and stand-ins;
+/// this binary uses only the subset the timed call needs.
+#[allow(dead_code)]
 mod gcloud_exec_support;
 
 /// Import the shared helpers.
