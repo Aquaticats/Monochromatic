@@ -604,6 +604,7 @@ fun textInputInfoV(
     } else {
         wholePixelsUp(fractionalHeight)
     }
+    println("TEXTINPUTINFOV factor=$lineHeightFactor resolved=$resolvedFactor lines=${measured.lineCount} measuredHeight=$measuredHeight fractional=$fractionalHeight height=$height width=$assignedWidth fontSize=$fontSize family=$fontFamily")
     return LayoutInfo(
         min = height,
         preferred = height,
