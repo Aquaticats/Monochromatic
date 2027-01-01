@@ -102,7 +102,7 @@ export function valuesOfRunnerFile(text: string,): Readonly<Record<string, strin
     /**
      Whether the line names a value.
      */
-    const hasName = end !== -1;
+    const hasName = line.includes('=',);
     /**
      The end of that name, or of the line.
      */

@@ -341,7 +341,11 @@ function stepsOf({ job, }: { readonly job: WorkflowJob; },): readonly WorkflowSt
    Where each step begins, in the order the job declares them.
    */
   const opens: number[] = [];
-  for (let at = 0; at < job.lines.length; at += 1) {
+  /**
+   Where the steps begin. A list before that line, as the jobs under `needs:`, looks like steps and holds none.
+   */
+  const stepsAt = job.lines.indexOf('    steps:',);
+  for (let at = stepsAt + 1; (stepsAt >= 0) && (at < job.lines.length); at += 1) {
     if ((job.lines[at] ?? '').startsWith(STEP_LEAD,)) opens.push(at,);
   }
   return opens.map(function stepAt(open: number,): WorkflowStep {
