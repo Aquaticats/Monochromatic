@@ -90,7 +90,7 @@ use crate::beam_list_reading::VM_PREFIX;
 const BEAM_FULL_NAME_MAX_CHARS: usize = 24;
 
 /// Longest Compute Engine instance name the provider-record path validator accepts,
-/// copied from `MAX_GCLOUD_NAME_LENGTH` in `package/mvm/cli/src/backend/machine-name-rules.ts:146`.
+/// copied from `MAX_GCLOUD_NAME_LENGTH` in `package/mvm/cli/src/backend/machine-name-rules.ts:147`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -116,7 +116,7 @@ const MVM_VMS_FOLDER_PARTS: [&str; 4] = [".local", "share", "mvm", "vms"];
 const HOME_ENV: &str = "HOME";
 
 /// Env var today's logger probes for debug level,
-/// copied from `detectVerbose` in `package/logger/core/src/sink/console.ts:76`.
+/// copied from `detectVerbose` in `package/logger/core/src/sink/console.ts:55`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,7 +125,7 @@ const HOME_ENV: &str = "HOME";
 const VERBOSE_ENV: &str = "MONOCHROMATIC_VERBOSE";
 
 /// Env var today's console sink reads for its destination,
-/// copied from `consoleSinkDestination` in `package/logger/core/src/sink/console.ts:167`.
+/// copied from `consoleSinkDestination` in `package/logger/core/src/sink/console.ts:156`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -86,7 +86,7 @@ use std::path::{
 
 /// Provider word this module removes the record for,
 /// the backend kind word `beam`,
-/// matching `processOwnedBackend({ kind: 'beam' })` in `package/mvm/cli/src/backend/registry.ts:440`.
+/// matching `processOwnedBackend({ kind: 'beam' })` in `package/mvm/cli/src/backend/registry.ts:436`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
