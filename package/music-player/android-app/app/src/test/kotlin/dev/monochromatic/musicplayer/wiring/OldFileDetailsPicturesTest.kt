@@ -22,11 +22,13 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FILE_DETAILS_DIALOG_TAG
+import dev.monochromatic.musicplayer.LimitedProviderCalls
 import dev.monochromatic.musicplayer.Track
 import dev.monochromatic.musicplayer.core.CreaseSource
 import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.TrackMeasure
 import dev.monochromatic.musicplayer.fileDetailsDialog
+import dev.monochromatic.musicplayer.loadPlayerLibrary
 import dev.monochromatic.musicplayer.playerTheme
 import java.io.File
 import java.util.concurrent.CountDownLatch
