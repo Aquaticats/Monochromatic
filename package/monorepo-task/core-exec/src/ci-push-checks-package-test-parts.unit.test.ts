@@ -70,7 +70,7 @@ const EVERY_TASK_TARGETS = [
   'adhoc_tool(\n    name="build.js",\n)\n',
   'adhoc_tool(\n    name="test.unit",\n)\n',
   'adhoc_tool(\n    name="test.wayland",\n)\n',
-  'adhoc_tool(\n    name="lint.types",\n    args=["-e", "run(\'tsrs-filter\')"],\n)\n',
+  'adhoc_tool(\n    name="lint.types",\n    runnable="//:tsrs",\n    args=["--build"],\n)\n',
   'adhoc_tool(\n    name="test.scripts",\n)\n',
 ].join('',);
 

@@ -42,15 +42,17 @@ const TYPESCRIPT_PART_TARGET = 'lint.types.tooling';
 const CARGO_RUNNABLE = '//:cargo';
 
 /**
- The runnable of a target that is the TypeScript compiler itself, with no wrapper.
+ The runnable of a target that is the TypeScript compiler itself.
  */
 const COMPILER_RUNNABLE = '//:tsrs';
 
 /**
- The end of the word that names the compiler's wrapper by its file, as a target does that checks single files without the
- shared compiler options. Such a run writes no file, so it prints no line about one.
+ The arguments that make the compiler write build information, so a passing run prints the line naming that file.
  */
-const COMPILER_WRAPPER_FILE = '/tsrs-filter.ts';
+const BUILD_MODE_FLAGS: readonly string[] = [
+  '--build',
+  '-b',
+];
 
 /**
  The file that says which files the compiler reads for one package.
@@ -75,9 +77,9 @@ type Compilers = {
    */
   readonly typescript: boolean;
   /**
-   Whether it runs through the wrapper, which prints a line for what the compiler wrote.
+   Whether a compiler run writes build information, printing a line for what it wrote.
    */
-  readonly wrapper: boolean;
+  readonly printsWhatItWrote: boolean;
   /**
    Whether cargo runs.
    */
@@ -150,21 +152,18 @@ function compilersReachedBy({
     }
   }
   /**
-   Whether any target reached runs the wrapper.
+   The targets reached that run the TypeScript compiler.
    */
-  const wrapper = reached.some(function wraps(target: BuildTarget,): boolean {
-    return target.runsCompilerWrapper;
+  const compilers = reached.filter(function compiles(target: BuildTarget,): boolean {
+    return target.runnable === COMPILER_RUNNABLE;
   },);
   return {
-    typescript: wrapper || reached.some(function compiles({
-      args,
-      runnable,
-    }: BuildTarget,): boolean {
-      return (runnable === COMPILER_RUNNABLE) || args.some(function namesTheWrapper(word: string,): boolean {
-        return word.endsWith(COMPILER_WRAPPER_FILE,);
+    typescript: compilers.length > 0,
+    printsWhatItWrote: compilers.some(function writesBuildInfo({ args, }: BuildTarget,): boolean {
+      return args.some(function isBuildMode(argument: string,): boolean {
+        return BUILD_MODE_FLAGS.includes(argument,);
       },);
     },),
-    wrapper,
     cargo: reached.some(function runsCargo(target: BuildTarget,): boolean {
       return target.runnable === CARGO_RUNNABLE;
     },),
@@ -180,8 +179,9 @@ export type TypeCheckTarget = {
    */
   readonly name: string;
   /**
-   Whether a passing run of it prints a line of the compiler. The compiler run by itself prints nothing when it finds
-   nothing to say, and then its exit status alone is its answer.
+   Whether a passing run of it prints a line of the compiler. A build-mode run prints the line naming its build
+   information; a run that writes none prints nothing when it finds nothing to say, and then its exit status alone is
+   its answer.
    */
   readonly printsWhatItWrote: boolean;
 };
@@ -221,7 +221,7 @@ export function typeCheckTargetOf({
     },);
     if (reached.typescript && (!reached.cargo)) return present({
       name,
-      printsWhatItWrote: reached.wrapper,
+      printsWhatItWrote: reached.printsWhatItWrote,
     },);
   }
   return NOTHING_FOUND;

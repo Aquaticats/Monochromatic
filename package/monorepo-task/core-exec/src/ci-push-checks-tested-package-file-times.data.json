@@ -1246,8 +1246,6 @@
     "src/throwaway-repository-git-environment-guard.unit.test.ts": 4000,
     "src/tool-failure.unit.test.ts": 0,
     "src/toolchain-lock-workflow-toolchains.unit.test.ts": 0,
-    "src/tsrs-failure.unit.test.ts": 3000,
-    "src/tsrs-filter.unit.test.ts": 0,
     "src/typescript-compiler-callers.unit.test.ts": 6000,
     "src/unit-test-exemptions-shared.unit.test.ts": 1000,
     "src/unit-test-files-load-the-harness-first.unit.test.ts": 0,
