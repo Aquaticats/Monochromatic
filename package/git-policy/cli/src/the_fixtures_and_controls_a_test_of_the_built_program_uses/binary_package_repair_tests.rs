@@ -1889,9 +1889,8 @@ fn a_failing_chromapm_never_fails_the_add() {
 fn a_missing_chromapm_never_fails_the_add() {
     let fixture: Fixture = fixture("repair-chromapm-missing");
     let repo: PathBuf = repository_with_node_modules(&fixture);
-    let _removed: std::io::Result<()> = std::fs::remove_file(
-        repo.join(".cache/chromapm-launchers/own.launch"),
-    );
+    let _removed: std::io::Result<()> =
+        std::fs::remove_file(repo.join(".cache/chromapm-launchers/own.launch"));
     link_real_git(&fixture);
     let path: String = format!(
         "{}:{}",
@@ -1913,7 +1912,11 @@ fn a_missing_chromapm_never_fails_the_add() {
     assert!(fixture.root.join("one").is_dir(), "the worktree is made");
     let notices: Vec<String> = chromapm_notices(repo.as_path());
     assert_eq!(notices.len(), 1, "{notices:?}");
-    assert!(notices[0].contains("chromapm was not found"), "{}", notices[0]);
+    assert!(
+        notices[0].contains("chromapm was not found"),
+        "{}",
+        notices[0]
+    );
     assert!(
         notices[0].contains("pants --no-pantsd run //:chromapm.install"),
         "{}",
@@ -3047,6 +3050,8 @@ fn recording_chromapm_for_an_add(
     let record: PathBuf = fixture.root.join("chromapm-record");
     let script: String = format!(
         "#!/bin/sh\n\
+         if [ \"$1\" = \"leaves-out\" ]; then exit 0; fi\n\
+         if [ \"$1\" = \"cache-folders\" ]; then exit 0; fi\n\
          root=\"${{MONOCHROMATIC_WORKTREE_ROOT:-}}\"\n\
          previous=\"\"\n\
          for word in \"$@\"; do\n\
@@ -3090,7 +3095,10 @@ fn an_add_calls_chromapm_once_with_the_folder_and_flags_after_the_fill() {
         "{lines:?}"
     );
     assert!(lines[0].contains("--background"), "{lines:?}");
-    assert!(lines[0].contains("| present"), "the call came before the fill: {lines:?}");
+    assert!(
+        lines[0].contains("| present"),
+        "the call came before the fill: {lines:?}"
+    );
     assert!(
         recorded(pnpm_record.as_path()).is_empty(),
         "the wrapper started pnpm itself: {:?}",
@@ -3115,9 +3123,6 @@ fn an_add_where_nothing_is_stale_still_calls_chromapm_once() {
     settle_service_work(repo.as_path());
     let lines: Vec<String> = recorded(record.as_path());
     assert_eq!(lines.len(), 1, "{lines:?}\n{}", stderr_of(&created));
-    assert!(
-        fixture.root.join("one").is_dir(),
-        "the worktree is made"
-    );
+    assert!(fixture.root.join("one").is_dir(), "the worktree is made");
     remove_settled(&fixture);
 }

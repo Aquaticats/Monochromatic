@@ -1508,7 +1508,8 @@ fn a_new_worktrees_record_with_an_old_chromapm_tells_the_person_once() {
     let scene: Scene = scene("relink-job-new-worktree-old");
     let source: PathBuf = scene.root.join("source-checkout");
     std::fs::create_dir_all(source.as_path()).expect("the source folder");
-    let record: PathBuf = recording_chromapm(&scene, 2, "error: unexpected argument '--background'");
+    let record: PathBuf =
+        recording_chromapm(&scene, 2, "error: unexpected argument '--background'");
     let item: WorkItem = new_worktree_item(&scene, source.as_path());
     let verdict: Verdict = relink(&scene, &item);
     let Verdict::Failed(reason) = &verdict else {
@@ -1553,13 +1554,20 @@ fn a_new_worktrees_record_with_a_failing_chromapm_tells_the_person_once() {
     let Verdict::Failed(reason) = &verdict else {
         panic!("a failing chromapm fails the record once: {verdict:?}");
     };
-    assert!(reason.contains("the lock and the plan disagree"), "{reason}");
+    assert!(
+        reason.contains("the lock and the plan disagree"),
+        "{reason}"
+    );
     let lines: Vec<String> = std::fs::read_to_string(record.as_path())
         .expect("chromapm recorded its start")
         .lines()
         .map(str::to_owned)
         .collect();
-    assert_eq!(lines.len(), 1, "a failing chromapm is tried once: {lines:?}");
+    assert_eq!(
+        lines.len(),
+        1,
+        "a failing chromapm is tried once: {lines:?}"
+    );
     let notices: Vec<String> =
         crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(
             scene.common.join("worktrees/topic").as_path(),

@@ -110,7 +110,9 @@ pub(super) fn queue_and_wake_install(
         }
     }
     let Some(route) = route_from_environment(real_git, common_dir) else {
-        return Err(String::from("no commit service can be started from this session"));
+        return Err(String::from(
+            "no commit service can be started from this session",
+        ));
     };
     let crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_route::Route {
         address,

@@ -75,6 +75,16 @@ use std::process::{
 /// Tag used for diagnostics from this module.
 const TAG: &str = "packageRepairRelinkJob";
 
+/// The program,
+/// folder,
+/// source folder and start directory one chromapm install call carries.
+type ChromapmInstallAsk = (
+    std::path::PathBuf,
+    std::path::PathBuf,
+    std::path::PathBuf,
+    Result<std::path::PathBuf, String>,
+);
+
 /// What:
 ///  The environment this process hands every repair it starts:
 ///  the person's search path,
@@ -371,7 +381,7 @@ fn chromapm_failure_words(output: &Output) -> String {
 ///  The start is bounded and off the runtime's tasks,
 ///  as every tool of the service is.
 fn run_chromapm_install(
-    (program, root, source, start_directory): (std::path::PathBuf, std::path::PathBuf, std::path::PathBuf, Result<std::path::PathBuf, String>)
+    (program, root, source, start_directory): ChromapmInstallAsk
 ) -> Result<Output, String> {
     let mut command: Command = Command::new(program.as_path());
     command
@@ -427,12 +437,7 @@ async fn install_new_worktree_with_chromapm(
     ) else {
         return fail(String::from("chromapm was not found"));
     };
-    let state: (
-        std::path::PathBuf,
-        std::path::PathBuf,
-        std::path::PathBuf,
-        Result<std::path::PathBuf, String>,
-    ) = (
+    let state: ChromapmInstallAsk = (
         program,
         entry.root.clone(),
         source.to_path_buf(),
@@ -451,10 +456,10 @@ async fn install_new_worktree_with_chromapm(
             "chromapm is too old to answer install --background; update chromapm and run the command again",
         ));
     }
-    let status: String = output
-        .status
-        .code()
-        .map_or_else(|| return String::from("signal"), |code| return code.to_string());
+    let status: String = output.status.code().map_or_else(
+        || return String::from("signal"),
+        |code| return code.to_string(),
+    );
     return fail(format!(
         "chromapm install --frozen-lockfile --folder {} --background failed ({status}): {}",
         entry.root.display(),

@@ -313,7 +313,9 @@ pub fn notice_for_given_up(
     if entry.tools.is_empty() && entry.same_allowance_as.is_some() {
         return Some(the_unrepaired_package_state_line(
             item.repository.as_path(),
-            last_failure.as_deref().unwrap_or("the commit service gave up before the install answered"),
+            last_failure
+                .as_deref()
+                .unwrap_or("the commit service gave up before the install answered"),
         ));
     }
     return Some(words_for(

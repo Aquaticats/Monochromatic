@@ -200,7 +200,10 @@ pub fn encode(entry: &RelinkEntry) -> Result<String, String> {
                 "the source folder of the install is not valid UTF-8, so no record can name it",
             ));
         };
-        fields.insert(String::from("sameAllowanceAs"), serde_json::Value::from(text));
+        fields.insert(
+            String::from("sameAllowanceAs"),
+            serde_json::Value::from(text),
+        );
     }
     // The three answers are three spellings: no field for a record written before the add's environment travelled,
     // a null for an add that held no search path, and the text for the one it held.
@@ -288,9 +291,7 @@ pub fn decode(payload: &str) -> Result<RelinkEntry, String> {
         None => None,
         Some(serde_json::Value::String(text)) => Some(PathBuf::from(text)),
         Some(_) => {
-            return Err(String::from(
-                "the source folder of the install is not text",
-            ));
+            return Err(String::from("the source folder of the install is not text"));
         }
     };
     if tools.is_empty() && same_allowance_as.is_none() {
