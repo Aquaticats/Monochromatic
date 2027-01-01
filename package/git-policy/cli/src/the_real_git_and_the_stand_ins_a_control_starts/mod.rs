@@ -26,10 +26,6 @@ pub(crate) mod git_fixtures_shared_by_the_controls;
 #[path = "fixture_root_taking_any_name_of_unit_tests_tests.rs"]
 mod fixture_root_taking_any_name_of_unit_tests_tests;
 
-/// The variables that isolate a fixture's Git children from the person's configuration,
-/// and the cache place a fixture's work records its facts in;
-/// never part of the release executable.
-
 /// The controls of the parser a printed command is read with,
 /// whose subject left this crate for the test-folders library in the crate split's round 10:
 /// they read every awkward value back through a real shell with the quoting this crate's repair folder holds,
