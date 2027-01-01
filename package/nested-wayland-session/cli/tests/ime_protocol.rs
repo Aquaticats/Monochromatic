@@ -258,6 +258,107 @@ fn ask(
     return Ok(reply.trim_end().to_string());
 }
 
+/// One process found below a session,
+/// with the start time that proves it is still that process.
+#[derive(Clone, Debug)]
+struct TreeProcess {
+    /// The process number.
+    pid: u32,
+    /// The parent process number at the time it was read.
+    parent: u32,
+    /// The start time the kernel recorded for it,
+    /// in clock ticks since boot.
+    started: u64,
+    /// The kernel's short command name for the failure message.
+    name: String,
+    /// Whether the kernel holds it as a zombie,
+    /// which is already ended.
+    zombie: bool,
+}
+
+/// Reads one process's state,
+/// parent,
+/// command name and start time from `/proc`.
+fn read_process(pid: u32) -> Option<TreeProcess> {
+    let text = fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    let name_start = text.find('(')?;
+    let name_end = text.rfind(") ")?;
+    let name = text.get(name_start + 1..name_end)?.to_string();
+    let rest = text.get(name_end + 2..)?;
+    let fields: Vec<&str> = rest.split_whitespace().collect();
+    let state = fields.first().copied()?;
+    let parent = fields.get(1)?.parse::<u32>().ok()?;
+    let started = fields.get(19)?.parse::<u64>().ok()?;
+    return Some(TreeProcess {
+        pid,
+        parent,
+        started,
+        name,
+        zombie: state == "Z",
+    });
+}
+
+/// Lists every living process below `root`,
+/// found by the parent link it has to the root's tree.
+fn process_tree_below(root: u32) -> Vec<TreeProcess> {
+    let mut all = Vec::new();
+    if let Ok(entries) = fs::read_dir("/proc") {
+        for entry in entries.flatten() {
+            let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            let Ok(pid) = name.parse::<u32>() else {
+                continue;
+            };
+            if let Some(process) = read_process(pid)
+                && !process.zombie
+            {
+                all.push(process);
+            }
+        }
+    }
+    let mut found = Vec::new();
+    let mut frontier = vec![root];
+    while let Some(parent) = frontier.pop() {
+        for process in &all {
+            if process.parent == parent {
+                frontier.push(process.pid);
+                found.push(process.clone());
+            }
+        }
+    }
+    return found;
+}
+
+/// Tells whether the process recorded still runs as the same process.
+fn tree_process_still_runs(process: &TreeProcess) -> bool {
+    let Some(now) = read_process(process.pid) else {
+        return false;
+    };
+    return !now.zombie && now.started == process.started;
+}
+
+/// Ends any recorded process left alive when the test drops,
+/// so a failing red run leaves no helper behind.
+struct TreeCleanup {
+    /// The processes the test recorded below its session.
+    processes: Vec<TreeProcess>,
+}
+
+impl Drop for TreeCleanup {
+    fn drop(&mut self) {
+        for process in &self.processes {
+            if tree_process_still_runs(process) {
+                // SAFETY: `kill` takes two integers; the number came from this test's own session tree,
+                // and the start time matched just before the signal, so it names the same process.
+                unsafe {
+                    libc::kill(process.pid as libc::pid_t, libc::SIGKILL);
+                }
+            }
+        }
+    }
+}
+
 /// Read the session log,
 /// including the hosted client's printed lines.
 fn session_log(session: &Session) -> String {
@@ -1024,6 +1125,54 @@ fn gtk4_entry_receives_the_committed_text() -> Result<()> {
             return Ok(None);
         }
     })?;
+    return Ok(());
+}
+
+/// Killing the compositor with SIGKILL leaves none of the processes the session started running.
+#[test]
+fn killing_the_session_leaves_none_of_its_tree_running() -> Result<()> {
+    let session = start(Some("launcher-pinyin"), "1")?;
+    wait_for_input_method(&session)?;
+    let root = session.compositor.borrow().id();
+    let tree = wait_for(&session, "the session's helper tree", || {
+        let processes = process_tree_below(root);
+        if processes.len() >= 2 {
+            return Ok(Some(processes));
+        }
+        return Ok(None);
+    })?;
+    let _cleanup = TreeCleanup {
+        processes: tree.clone(),
+    };
+    session
+        .compositor
+        .borrow_mut()
+        .kill()
+        .context("killing the session with SIGKILL")?;
+    let _ = session.compositor.borrow_mut().wait();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut alive;
+    loop {
+        alive = tree
+            .iter()
+            .filter(|process| return tree_process_still_runs(process))
+            .cloned()
+            .collect();
+        if alive.is_empty() || Instant::now() >= deadline {
+            break;
+        }
+        std::thread::sleep(LOOK_AGAIN);
+    }
+    if !alive.is_empty() {
+        let listing: Vec<String> = alive
+            .iter()
+            .map(|process| return format!("{} ({})", process.pid, process.name))
+            .collect();
+        bail!(
+            "processes started by the session still run after SIGKILL: {}",
+            listing.join(", ")
+        );
+    }
     return Ok(());
 }
 
