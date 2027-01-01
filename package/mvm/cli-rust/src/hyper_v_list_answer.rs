@@ -118,6 +118,16 @@ use crate::ssh_to_a_host::{
     socket_folder,
 };
 
+/// Import the shared host alias and refusal helpers.
+/// What:
+///     `host_alias_of` reads the optional `--host` word and `refusal` builds today's failure answer.
+/// Why:
+///     The listing reads the same flag and prints its failure in today's shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // splitGlobalFlags and printListing's catch
+/// ```
 use crate::host_notes_and_files::host_backend_words::{
     host_alias_of,
     refusal,

@@ -43,6 +43,7 @@ use crate::ssh_to_a_host::HostSsh;
 
 /// Import the starter ending and state checks.
 use super::mac_end::end_mac_machine;
+/// Import the folder and process checks.
 use super::mac_process::{
     folder_stands,
     is_mac_starter_note,
@@ -54,6 +55,7 @@ use super::utm_list::{
     UtmListRow,
     utm_list,
 };
+/// Import the UTM settings reader.
 use super::utm_settings::UtmSettings;
 
 /// Map one UTM status word to mvm's state word.

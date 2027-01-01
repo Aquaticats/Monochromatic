@@ -1,6 +1,5 @@
 //! What:
-//!     Answers `mvm --backend utm list` and its `ls` alias from the notes and states read over SSH
-//!     to the Mac,
+//!     Answers `mvm --backend utm list` and its `ls` alias from the notes and states read over SSH to the Mac,
 //!     printing today's rows,
 //!     words and exit status without starting Node.
 //! Why:
@@ -47,7 +46,9 @@ use crate::gcloud_sizes_settings::SizesAnswer;
 
 /// Import the verbose hand-over check and shared row printer.
 use crate::beam_list_command::names_verbose;
+/// Import the shared row printer.
 use crate::beam_list_display::show_rows;
+/// Import the row printer's machine type and prefix.
 use crate::beam_list_reading::{
     Machine,
     VM_PREFIX,
@@ -62,6 +63,16 @@ use crate::hosts_file_reading::{
 };
 
 /// Import the shared host file and note helpers.
+/// What:
+///     `host_alias_of` reads the optional `--host` word and `refusal` builds today's failure answer.
+///     Their sibling is the Hyper-V listing answer.
+/// Why:
+///     Both host listings accept the same global flag and failure shape.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // splitGlobalFlags and printListing's catch
+/// ```
 use crate::host_notes_and_files::host_backend_words::{
     host_alias_of,
     refusal,
@@ -88,8 +99,9 @@ use crate::ssh_to_a_host::{
     socket_folder,
 };
 
-/// Import the Mac state question and gone-note clearing.
+/// Import the starter-note check.
 use mac_process::is_mac_starter_note;
+/// Import the Mac state question and gone-note clearing.
 use mac_states::{
     ask_utm_and_mac_machine_states,
     clear_gone_mac_notes,
@@ -99,7 +111,9 @@ use utm_end::{
     clear_orphan_machine_key_folders,
     end_utm_machine,
 };
+/// Import the UTM machine list call.
 use utm_list::utm_list;
+/// Import the UTM settings reader.
 use utm_settings::UtmSettings;
 
 /// Provider word this listing's sweep belongs to,

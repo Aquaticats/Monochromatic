@@ -1,6 +1,5 @@
 //! What:
-//!     Holds the host note shape and the file operations and command words that
-//!     Hyper-V and UTM both read over SSH.
+//!     Holds the host note shape and the file operations and command words that Hyper-V and UTM both read over SSH.
 //! Why:
 //!     Both host backends read and clear the same note files,
 //!     so one module words their paths,

@@ -23,10 +23,12 @@ use super::mac_process::{
     read_maker_process,
     recorded_process_alive,
 };
+/// Import the attempt folder and key folder removal helpers.
 use super::utm_end::{
     assert_attempt_folder,
     remove_machine_key_folder,
 };
+/// Import the UTM settings reader.
 use super::utm_settings::UtmSettings;
 /// Import the host caller.
 use crate::ssh_to_a_host::HostSsh;
