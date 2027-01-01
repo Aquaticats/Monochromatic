@@ -197,4 +197,13 @@ export global Theme {
     public pure function variations(size: length, grade: int) -> [string] {
         return ["'opsz' \{size / 1px}", "'GRAD' \{grade}"];
     }
+
+    // The OpenType variation settings for Roboto Flex text drawn at `size`, `grade` and `weight`: regular leaves the
+    // weight axis to the font's own weight; another weight keeps the old hand-written Material row's medium strokes.
+    public pure function variationsAtWeight(size: length, grade: int, weight: int) -> [string] {
+        if (weight == 400) {
+            return ["'opsz' \{size / 1px}", "'GRAD' \{grade}"];
+        }
+        return ["'opsz' \{size / 1px}", "'GRAD' \{grade}", "'wght' \{weight}"];
+    }
 }

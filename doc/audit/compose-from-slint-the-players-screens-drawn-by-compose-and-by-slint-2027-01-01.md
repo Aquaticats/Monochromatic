@@ -1393,6 +1393,88 @@ The generated overlay's classes load on the first message (`FeedbackOverlayFirst
 and its Compose tree costs more to build on every message;
 no timing change was made in this run.
 
+## The generated song menu against the old Android song menu, 2027-01-01
+
+Unapproved and non-final.
+Written by Pi (model Writer) on 2027-01-01.
+The sixteen conditions were drawn from `f3e75818b39` for the generated `TrackMenu` and from `cc1d837ec8a`
+with only the capture test added for the hand-written popup:
+light and dark,
+100 and 200 percent text,
+phone (411 dp),
+narrow (320 dp),
+wide (851 dp),
+right to left,
+with and without a hardware keyboard,
+and a 320 dp high window where the rows scroll
+(invented name `Track 00.mp3`).
+The old pictures were compared with the new ones pair by pair.
+
+Mended:
+the card was 3 dp short (342 against 345 dp),
+its glyphs and labels stood 3 dp too close to the card edges (first glyph ink 24 against 27 dp),
+the dividers ran 3 dp past the old end (ink ending 274.67 against 271.67 dp),
+the row labels and the details value drew at regular weight against the old Material medium weight
+(758 against 984 dark pixels in the Play label),
+a low window card stopped 16 dp short (304 against 320 dp) and painted its withheld rows over its own border,
+with a hardware keyboard the widest shortcut row squeezed its label onto two lines,
+and at 200 percent text on a narrow screen the details value ran off the card edge while its label broke inside the word `details`.
+The Android wrapper now passes the old hand-written geometry to the shared menu
+(no window edge margin,
+3 dp ring room at the row sides and below the last row,
+Material label-large's medium weight),
+the divider ends measured from the card's own edge,
+the card counts its rows' ring room when it asks for their width,
+and an inline value wraps below its label when the two do not fit beside each other.
+After the mends the 100 percent conditions match within 1 dp of pixel rounding
+(card 280 by 345 dp,
+divider ink ending at 271.67 dp,
+first glyph ink at 27 dp,
+984 dark pixels in the Play label in both drawings),
+and the low window card fills its 320 dp window in both drawings,
+with the differences left for the owner below.
+
+Left for the owner,
+because they come from the shared file's own look:
+
+- Shortcut hints with a hardware keyboard,
+  which the old popup never drew,
+  and the wider card they ask for (310.33 dp at 100 percent text against 280 dp,
+  up to the known 360 dp at 200 percent text).
+- The song name stays at the top while the rows scroll;
+  the old popup scrolled the whole card,
+  heading included.
+- The missing shadow,
+  in every condition.
+  The old hand-written card drew a 3 dp elevation shadow;
+  the shared card draws a 1 px outline and no shadow.
+- The 120 ms fade in;
+  the old popup appeared at once.
+- The scrollbar in a low window;
+  the old popup's scrolling showed no bar.
+- The right-to-left order of the File details row:
+  the shared flexbox mirrors the value before its label when reading right to left,
+  where the old single text kept label,
+  then separator,
+  then value.
+  Picture (old left,
+  new right):
+  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/song-menu-old-left-new-right-rtl-value-order.webp`.
+- The wraps at 200 percent text that follow the wider card:
+  on the phone the details value now stands on its own second line
+  where the old card broke after `not`,
+  with no word cut in either drawing.
+  Picture (old left,
+  new right):
+  `compose-from-slint-the-players-screens-drawn-by-compose-and-by-slint-2027-01-01-pictures/song-menu-old-left-new-right-at-200-percent.webp`.
+- The heading ink at 200 percent text is 137 dp wide against the old 146.33 dp;
+  its optical size follows the generated text scale,
+  whose cases sit in the known red of `RobotoFlexTextWiringTest`.
+- Colors:
+  no difference was measured in the sixteen conditions in either scheme;
+  the canvas,
+  outline-variant and error pixels matched.
+
 
 
 - No screen was checked with TalkBack,
