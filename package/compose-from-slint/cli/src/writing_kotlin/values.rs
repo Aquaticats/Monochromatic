@@ -257,7 +257,7 @@ impl Writer {
         }
         // The element that declares the function is the list that moves.
         let element = reference.element();
-        if crate::checking_what_can_be_written::list_view_delegate(&element).is_none() {
+        if crate::checking_what_can_be_written::list_view_delegate(&element.borrow()).is_none() {
             return None;
         }
         // Two arguments are the row and the scroll behavior.

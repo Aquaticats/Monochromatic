@@ -348,7 +348,9 @@ impl Writer {
         // One pair of lines per ListView element owned by this scope.
         let mut lines: Vec<String> = Vec::new();
         for field in &ctx.scopes[scope_index].fields {
-            if crate::checking_what_can_be_written::list_view_delegate(&field.element).is_none() {
+            if crate::checking_what_can_be_written::list_view_delegate(&field.element.borrow())
+                .is_none()
+            {
                 continue;
             }
             // The local variable and state path of a named field or the scope's root element.

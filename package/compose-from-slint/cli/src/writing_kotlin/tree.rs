@@ -307,7 +307,7 @@ impl Writer {
         let base_type = field.element.borrow().base_type.clone();
         // A ListView element owns a keyed `for` delegate and is drawn by the list support.
         if let Some(delegate) =
-            crate::checking_what_can_be_written::list_view_delegate(&field.element)
+            crate::checking_what_can_be_written::list_view_delegate(&field.element.borrow())
         {
             return self.render_list_view(&receiver, &delegate, ctx);
         }

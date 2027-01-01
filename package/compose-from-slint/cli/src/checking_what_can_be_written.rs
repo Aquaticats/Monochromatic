@@ -447,10 +447,10 @@ fn check_element(
 // }
 // ```
 pub(crate) fn list_view_delegate(
-    element: &i_slint_compiler::object_tree::ElementRc
+    element: &i_slint_compiler::object_tree::Element
 ) -> Option<Rc<RefCell<i_slint_compiler::object_tree::Element>>> {
-    // Clone the children list so the element borrow ends before the loop.
-    let children = element.borrow().children.clone();
+    // Clone the children list so the caller's element borrow can end before the loop.
+    let children = element.children.clone();
     // Return the first child the compiler marked as a ListView delegate.
     for child in children {
         let is_list_view = match &child.borrow().repeated {
