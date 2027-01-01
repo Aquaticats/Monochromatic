@@ -124,7 +124,7 @@ impl AClaimedTree {
 
     /// The tree and the claim that keeps it,
     /// for a value that renews the one and keeps the other.
-    pub(crate) fn into_parts(self) -> (std::path::PathBuf, HeldTree) {
+    pub fn into_parts(self) -> (std::path::PathBuf, HeldTree) {
         return (self.tree, self.claim);
     }
 }
