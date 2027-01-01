@@ -318,6 +318,7 @@ class GeneratedPlayerPropsPerformanceTest {
     @Test
     fun scrollingSettingsPageMeasures() {
         // The whole opening cost, including the state that installs every binding, starts here.
+        SlintMeasurement.reset()
         val allocatedBeforeOpen = playerAllocatedBytes()
         val openStart = System.nanoTime()
         val state = newSettingsState()
@@ -342,6 +343,7 @@ class GeneratedPlayerPropsPerformanceTest {
             }
         }
         rule.waitForIdle()
+        SlintMeasurement.stop()
         val openBytes = playerAllocatedBytes() - allocatedBeforeOpen
         val openNanos = System.nanoTime() - openStart
         println("PERF player settings-open allocationsBytes=$openBytes nanos=$openNanos lateWrites=${SlintMeasurement.lateWrites}")
@@ -351,11 +353,13 @@ class GeneratedPlayerPropsPerformanceTest {
         screenCompositions = 0
         readerCompositions = 0
         SlintPropEvaluations.reset()
+        SlintMeasurement.reset()
         val allocatedBefore = playerAllocatedBytes()
         val startedNanos = System.nanoTime()
         rule.onNodeWithTag("list-focus", useUnmergedTree = true).performTouchInput { swipeUp() }
         rule.waitForIdle()
         SlintPropEvaluations.stop()
+        SlintMeasurement.stop()
         val swipeBytes = playerAllocatedBytes() - allocatedBefore
         val swipeNanos = System.nanoTime() - startedNanos
         println(
@@ -376,6 +380,7 @@ class GeneratedPlayerPropsPerformanceTest {
         screenCompositions = 0
         readerCompositions = 0
         SlintPropEvaluations.reset()
+        SlintMeasurement.reset()
         val allocatedBeforeSteps = playerAllocatedBytes()
         val stepsStart = System.nanoTime()
         repeat(SCROLL_STEPS) {
@@ -385,6 +390,7 @@ class GeneratedPlayerPropsPerformanceTest {
             rule.waitForIdle()
         }
         SlintPropEvaluations.stop()
+        SlintMeasurement.stop()
         val stepsBytes = playerAllocatedBytes() - allocatedBeforeSteps
         val stepsNanos = System.nanoTime() - stepsStart
         println(
@@ -433,6 +439,7 @@ class GeneratedPlayerPropsPerformanceTest {
         var screenCompositions = 0
         rule.waitForIdle()
         SlintPropEvaluations.reset()
+        SlintMeasurement.reset()
         val allocatedBefore = playerAllocatedBytes()
         val startedNanos = System.nanoTime()
         rule.setContent {
@@ -452,6 +459,7 @@ class GeneratedPlayerPropsPerformanceTest {
         }
         rule.waitForIdle()
         SlintPropEvaluations.stop()
+        SlintMeasurement.stop()
         val allocatedBytes = playerAllocatedBytes() - allocatedBefore
         val nanos = System.nanoTime() - startedNanos
         val owners = SlintPropEvaluations.countedLayoutOwners()
