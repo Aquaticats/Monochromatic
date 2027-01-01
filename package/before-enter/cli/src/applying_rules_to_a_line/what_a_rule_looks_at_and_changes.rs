@@ -7,7 +7,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Outcome = { line: string; hold: boolean; warnings: Warning[]; reports: RuleReport[]; changedNames: string[] };
+//! type Outcome = { line: string; hold: boolean; warnings: Warning[]; reports: RuleReport[]; changedBy: RuleBehindAChange[] };
 //! type EvalResult = { line: string; hold: boolean; warnings: Warning[]; reports: RuleReport[] };
 //! ```
 
@@ -114,6 +114,30 @@ pub struct RuleReport {
 }
 
 /// What:
+/// A rule that changed a line,
+/// with what the person may have to be told about it.
+/// Why:
+/// Which line runs is known only after the person was asked,
+/// so the rule's text for that moment travels with the change it made.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type RuleBehindAChange = { name: string; hasWarning: boolean; afterwards?: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct RuleBehindAChange {
+    /// Its name,
+    /// by which a question or a clash tells it from others.
+    pub name: String,
+    /// Whether it has a `warn`,
+    /// which names the rule already.
+    pub has_warning: bool,
+    /// The whole message for when the question is gone and the changed line runs,
+    /// or `None` when the rule has none.
+    pub afterwards: Option<String>,
+}
+
+/// What:
 /// One line that a person can choose to run.
 /// Why:
 /// Rules that clash each lead to a line of their own,
@@ -124,7 +148,7 @@ pub struct Offer {
     pub line: String,
     /// The rules that changed it,
     /// in the order they did.
-    pub rules: Vec<String>,
+    pub rules: Vec<RuleBehindAChange>,
 }
 
 /// What:
@@ -246,7 +270,7 @@ pub(crate) struct Unit {
 /// What:
 /// The working result of a group or a rule.
 /// Why:
-/// Parallel merging uses the final line and the names of rules that changed text.
+/// Parallel merging uses the final line and the rules that changed text.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Outcome {
     /// The line as it is after this rule or group.
@@ -261,7 +285,7 @@ pub(crate) struct Outcome {
     pub(crate) reports: Vec<RuleReport>,
     /// The rules that changed text,
     /// so a clash can name both sides.
-    pub(crate) changed_names: Vec<String>,
+    pub(crate) changed_by: Vec<RuleBehindAChange>,
     /// What was changed,
     /// counted in the line as it was before.
     pub(crate) edits: Vec<TextEdit>,
@@ -283,7 +307,7 @@ impl Outcome {
             hold: false,
             warnings: Vec::new(),
             reports: Vec::new(),
-            changed_names: Vec::new(),
+            changed_by: Vec::new(),
             edits: Vec::new(),
         };
     }
@@ -299,7 +323,7 @@ pub(crate) struct MemberChange {
     pub(crate) edits: Vec<TextEdit>,
     /// The rules behind the change,
     /// which a warning about a clash names.
-    pub(crate) authors: Vec<String>,
+    pub(crate) authors: Vec<RuleBehindAChange>,
     /// The place of the member in its group.
     /// A member that is a group itself can lead to several changes,
     /// and only one of them can be made at a time.

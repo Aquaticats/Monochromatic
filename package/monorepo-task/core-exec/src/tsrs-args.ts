@@ -1,5 +1,5 @@
 /**
- Argument construction helpers for the `task-tsrs` wrapper.
+ Argument construction helpers for the tsrs wrapper (`src/tsrs-filter.ts`).
  
  Keeps TypeScript 7 parallelism controls isolated from diagnostic filtering so
  the CLI wrapper stays under the repo's per-file line budget.
@@ -17,7 +17,7 @@
 //region Constants
 
 /**
- Environment variable that asks `task-tsrs` to pass TypeScript's `--singleThreaded` flag.
+ Environment variable that asks the tsrs wrapper to pass TypeScript's `--singleThreaded` flag.
  
  The root Pants target sets this so concurrently running `lint.types` targets
  do not each start a full TypeScript worker pool. Direct package-local invocations leave it unset.
@@ -57,7 +57,7 @@ const BUILD_MODE_FLAGS = new Set([
  
  @example
  ```bash
- TSRS_SINGLE_THREADED=false task-tsrs --build
+ TSRS_SINGLE_THREADED=false node package/monorepo-task/core-exec/src/tsrs-filter.ts --build
  ```
  */
 const DISABLED_SINGLE_THREADED_VALUES = new Set([
@@ -68,11 +68,11 @@ const DISABLED_SINGLE_THREADED_VALUES = new Set([
 ],);
 
 /**
- Default TypeScript arguments used when `task-tsrs` receives no CLI arguments.
+ Default TypeScript arguments used when the tsrs wrapper receives no CLI arguments.
  
  @example
  ```bash
- task-tsrs
+ node package/monorepo-task/core-exec/src/tsrs-filter.ts
  # forwards: tsrs --build
  ```
  */

@@ -206,6 +206,18 @@ use crate::answering_the_shell_and_the_person::mistakes_already_shown::news_for;
 use crate::answering_the_shell_and_the_person::asking_about_a_held_line::ask_about;
 
 /// What:
+/// Writes down that a command was stopped.
+/// Why:
+/// A program can throw the messages away,
+/// and the person looks for the reason later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recordAStoppedCommand } from './recording_a_stopped_command.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::recording_a_stopped_command::record_a_stopped_command;
+
+/// What:
 /// The mark of the hook that belongs to this program.
 /// Why:
 /// A shell that was opened before an update still has the earlier hook.
@@ -215,6 +227,16 @@ use crate::answering_the_shell_and_the_person::asking_about_a_held_line::ask_abo
 /// import { hookMark } from './hook_text_for_each_shell.ts';
 /// ```
 use crate::answering_the_shell_and_the_person::hook_text_for_each_shell::hook_mark;
+
+/// What:
+/// The longest a check may take when nobody can be asked.
+/// Why:
+/// A program waits for its command,
+/// and a check that hangs must not hold it:
+/// the hook runs the command when this program fails.
+/// On a computer under full load a check took 3 to 6 thousandths of a second (2027-01-01),
+/// so a check that takes this long will not end.
+const LONGEST_CHECK_WITHOUT_A_PERSON: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// What:
 /// Where a line was typed.
@@ -228,7 +250,7 @@ pub(crate) struct TypedLine {
         long,
         value_name = "shell",
         hide_possible_values = true,
-        help = "Shell the line runs in: bash, zsh or fish",
+        help = "Shell the line runs in: bash, zsh, fish or pwsh",
         long_help = None
     )]
     shell: Shell,
@@ -270,6 +292,29 @@ pub(crate) struct TypedLine {
         long_help = None
     )]
     ask: bool,
+    /// Whether the hook has to draw the line again before the person is asked.
+    /// bash takes the line off the screen before it calls the hook,
+    /// and only the hook knows the prompt in front of it.
+    /// A prompt can be slow to make,
+    /// so the hook makes it only when it learns here that a question follows.
+    #[arg(
+        long,
+        conflicts_with_all = ["ask", "nobody_to_ask"],
+        help = "Answer only `ask` when a rule holds the line, so the shell can call again with --ask and --prompt",
+        long_help = None
+    )]
+    ask_later: bool,
+    /// The last row of the prompt in front of the typed text.
+    /// With it the line is drawn above the question and taken away with it.
+    /// It can hold bytes that are no text.
+    #[arg(
+        long,
+        value_name = "text",
+        requires = "ask",
+        help = "Draw this prompt and the typed text above the question, for a shell that has cleared them",
+        long_help = None
+    )]
+    prompt: Option<std::ffi::OsString>,
     /// How many characters of the typed text are in front of the cursor.
     /// The question is drawn below the text,
     /// and only the shell knows whether its cursor is at the end.
@@ -289,6 +334,28 @@ pub(crate) struct TypedLine {
         long_help = None
     )]
     early_keys: bool,
+    /// Whether the shell was started for one command,
+    /// as `bash -c` is.
+    /// It has no prompt then,
+    /// so nobody can agree to a line that a rule holds.
+    #[arg(
+        long,
+        conflicts_with = "ask",
+        help = "Stop a line that a rule holds, because the shell has no prompt and nobody can be asked",
+        long_help = None
+    )]
+    nobody_to_ask: bool,
+    /// The process number of the shell that was started for one command.
+    /// The program that started it is found from there,
+    /// for the record of what was stopped.
+    #[arg(
+        long,
+        value_name = "number",
+        requires = "nobody_to_ask",
+        help = "Process number of that shell, so the record can name the program that started it",
+        long_help = None
+    )]
+    shell_process: Option<u32>,
 }
 
 /// What:
@@ -315,11 +382,26 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
     // ```ts
     // const line = readTypedLine(); // a throw would pass through
     // ```
+    if typed.nobody_to_ask {
+        std::thread::spawn(|| {
+            std::thread::sleep(LONGEST_CHECK_WITHOUT_A_PERSON);
+            say("before-enter: the check took too long");
+            std::process::exit(1);
+        });
+    }
     let line: String = read_typed_line()?;
     if is_switched_off() {
         return Ok(answer_text(AnswerWord::Run, &[], &line));
     }
     let program: CompiledProgram = read_rules()?;
+    let floor: Option<usize> = edit_floor(&line, typed.earlier_lines);
+    let result: EvalResult = evaluate(&program, &line, typed.shell, floor);
+    let new_from: usize = floor.unwrap_or(0);
+    // The hook calls a second time then,
+    // so nothing is told or remembered yet.
+    if typed.ask_later && result.hold {
+        return Ok(String::from("ask\n"));
+    }
     // What:
     // `as_deref` lends the text inside an `Option<String>`.
     // Why:
@@ -342,6 +424,9 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
     let mut messages: Vec<String> = news
         .mistakes
         .iter()
+        // A program that runs a command cannot mend a rule,
+        // and its error output is no place to tell the person.
+        .filter(|_| return !typed.nobody_to_ask)
         .map(|mistake| return format_mistake(&program, mistake))
         .collect();
     if news.old_hook {
@@ -350,11 +435,39 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
              open a new terminal, or rules that ask will not ask here",
         ));
     }
-    let floor: Option<usize> = edit_floor(&line, typed.earlier_lines);
-    let result: EvalResult = evaluate(&program, &line, typed.shell, floor);
-    let new_from: usize = floor.unwrap_or(0);
     if !result.hold {
-        messages.extend(typed_line_message(&line, &result.line, new_from));
+        // What:
+        // `flat_map` puts the rules of all lines into one list,
+        // `filter` keeps those without a `warn`,
+        // and `as_str` lends each name.
+        // Why:
+        // A rule with a `warn` is named in its own message.
+        // Without a hold there is one changed line at most.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const silentRules = result.offers.flatMap((offer) => offer.rules).filter((rule) => !rule.hasWarning).map((rule) => rule.name);
+        // ```
+        let silent_rules: Vec<&str> = result
+            .offers
+            .iter()
+            .flat_map(|offer| return &offer.rules)
+            .filter(|rule| return !rule.has_warning)
+            .map(|rule| return rule.name.as_str())
+            .collect();
+        // A program gave the command when there is no prompt, and nobody typed it.
+        let front: &str = if typed.nobody_to_ask {
+            "changed this command"
+        } else {
+            "you typed"
+        };
+        messages.extend(typed_line_message(
+            front,
+            &line,
+            &result.line,
+            new_from,
+            &silent_rules,
+        ));
     }
     for warning in result.warnings {
         messages.extend(warning.text);
@@ -372,17 +485,37 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
                 "before-enter: what you typed before this question was thrown away",
             ));
         }
+        let prompt: Option<String> = typed
+            .prompt
+            .as_ref()
+            .map(|text| return text.to_string_lossy().into_owned());
         match ask_about(
             &line,
             &result.offers,
             &question_messages,
             new_from,
             typed.cursor,
+            prompt.as_deref(),
             typed.shell,
         ) {
             Ok(answer) => return Ok(answer),
             Err(problem) => messages.push(format!("before-enter: {problem}")),
         }
+    }
+    if typed.nobody_to_ask {
+        // Many programs throw the error output of a command away.
+        record_a_stopped_command(typed.shell_process, &messages);
+        messages.push(String::from(
+            "before-enter: the command did not run, because nobody can be asked here",
+        ));
+        // Whoever reads this can run the better line themselves.
+        for offer in &result.offers {
+            messages.push(format!(
+                "before-enter: the rules would make it: {}",
+                offer.line
+            ));
+        }
+        return Ok(answer_text(AnswerWord::Stop, &messages, &line));
     }
     // Nobody has agreed to a change,
     // so the line runs the way it was typed.

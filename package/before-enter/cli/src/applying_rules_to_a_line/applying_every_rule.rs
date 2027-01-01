@@ -134,6 +134,18 @@ use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Offer;
 use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::Outcome;
 
 /// What:
+/// A rule that changed a line,
+/// with what the person may have to be told about it.
+/// Why:
+/// The warning about a clash names the rules on both sides.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { RuleBehindAChange } from './what_a_rule_looks_at_and_changes.ts';
+/// ```
+use crate::applying_rules_to_a_line::what_a_rule_looks_at_and_changes::RuleBehindAChange;
+
+/// What:
 /// Something to tell the person,
 /// printed or as a notification.
 /// Why:
@@ -250,7 +262,30 @@ use crate::applying_rules_to_a_line::merging_parallel_changes::merge_changes;
 use crate::applying_rules_to_a_line::merging_parallel_changes::sets_that_fit;
 
 /// What:
-/// Applies all rules to one line.
+/// Finds the texts that a command hands to another shell.
+/// Why:
+/// The commands in them run like typed ones.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { shellTextsInside } from '../reading_shell_text/shell_text_inside_a_command.ts';
+/// ```
+use crate::reading_shell_text::shell_text_inside_a_command::shell_texts_inside;
+
+/// What:
+/// Puts quotes around a text.
+/// Why:
+/// A changed text goes back into the line as one word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { quoteValue } from '../reading_shell_text/writing_a_quoted_word.ts';
+/// ```
+use crate::reading_shell_text::writing_a_quoted_word::quote_value;
+
+/// What:
+/// Applies all rules to one line,
+/// and before that to each text in it that another shell will run.
 /// `edit_floor` is where the part starts that may still change,
 /// or `None` when all of it may.
 /// Why:
@@ -277,12 +312,6 @@ pub fn evaluate(
         shell,
         edit_floor,
     };
-    let branches: Vec<Outcome> = evaluate_group(
-        &program.root,
-        program,
-        &take_apart(line, &context),
-        &context,
-    );
     let mut result: EvalResult = EvalResult {
         offers: Vec::new(),
         line: line.to_string(),
@@ -290,6 +319,40 @@ pub fn evaluate(
         warnings: Vec::new(),
         reports: Vec::new(),
     };
+    let mut rules_inside: Vec<RuleBehindAChange> = Vec::new();
+    // The last one comes first,
+    // so the places of the others stay right when one gets longer.
+    for inside in shell_texts_inside(shell, line).into_iter().rev() {
+        let floor: usize = edit_floor.unwrap_or(0);
+        // The shell has run this one already.
+        if inside.end <= floor {
+            continue;
+        }
+        // This ends soon:
+        // each level quotes the quotes of the one inside it,
+        // so the text at least halves from level to level.
+        let checked: EvalResult = evaluate(program, &inside.text, inside.shell, None);
+        result.hold = result.hold || checked.hold;
+        add_new(&mut result.warnings, checked.warnings);
+        add_new(&mut result.reports, checked.reports);
+        // Rules that clash in there lead to several lines,
+        // and then the person decides about the line as it was typed.
+        if inside.is_literal
+            && inside.start >= floor
+            && let [only] = checked.offers.as_slice()
+        {
+            result
+                .line
+                .replace_range(inside.start..inside.end, &quote_value(shell, &only.line));
+            rules_inside.extend(only.rules.clone());
+        }
+    }
+    let branches: Vec<Outcome> = evaluate_group(
+        &program.root,
+        program,
+        &take_apart(&result.line, &context),
+        &context,
+    );
     for branch in branches {
         result.hold = result.hold || branch.hold;
         add_new(&mut result.warnings, branch.warnings);
@@ -302,9 +365,11 @@ pub fn evaluate(
                 .iter()
                 .all(|offer| return offer.line != branch.line);
         if is_new {
+            let mut rules: Vec<RuleBehindAChange> = rules_inside.clone();
+            rules.extend(branch.changed_by);
             result.offers.push(Offer {
                 line: branch.line,
-                rules: branch.changed_names,
+                rules,
             });
         }
     }
@@ -419,7 +484,7 @@ fn one_after_the_other(
     total.hold = total.hold || next.hold;
     total.warnings.extend(next.warnings);
     total.reports.extend(next.reports);
-    total.changed_names.extend(next.changed_names);
+    total.changed_by.extend(next.changed_by);
     return total;
 }
 
@@ -449,7 +514,7 @@ fn evaluate_in_parallel(
             if !outcome.edits.is_empty() {
                 changes.push(MemberChange {
                     edits: outcome.edits,
-                    authors: outcome.changed_names,
+                    authors: outcome.changed_by,
                     member,
                     holds: outcome.hold,
                 });
@@ -478,7 +543,7 @@ fn evaluate_in_parallel(
         branch.edits = changes_that_count(&line.text, &merge_changes(context.shell, &chosen));
         branch.line = write_changes(&line.text, &branch.edits);
         for change in chosen {
-            branch.changed_names.extend(change.authors.clone());
+            branch.changed_by.extend(change.authors.clone());
         }
         branches.push(branch);
     }
@@ -498,11 +563,30 @@ fn clash_warning(
         text: Some(format!(
             "before-enter: rules \"{}\" and \"{}\" changed the same text in different ways, \
              so their group changes nothing; with \"hold\": true in each of them you could choose",
-            left.authors.join("\", \""),
-            right.authors.join("\", \"")
+            quoted_names(&left.authors),
+            quoted_names(&right.authors)
         )),
         notify: None,
     };
+}
+
+/// What:
+/// The names of rules in one text,
+/// with the quotes that belong between them.
+/// Why:
+/// The sentence around it has the first and the last quote.
+fn quoted_names(rules: &[RuleBehindAChange]) -> String {
+    // What:
+    // `as_str` lends the name and `collect` makes a list of the loans.
+    // Why:
+    // `join` needs a list of texts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return rules.map((rule) => rule.name).join('", "');
+    // ```
+    let names: Vec<&str> = rules.iter().map(|rule| return rule.name.as_str()).collect();
+    return names.join("\", \"");
 }
 
 /// What:

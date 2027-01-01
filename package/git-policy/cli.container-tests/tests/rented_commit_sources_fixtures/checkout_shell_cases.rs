@@ -26,10 +26,18 @@ fn normalized(
         .replace(bare_text.as_str(), "<bare>");
 }
 
-fn sorted_stderr(text: &str) -> String {
+/// How the line of the remote side begins when it refuses a commit.
+/// A fetch over `file://` ends its `git upload-pack` as soon as it has read the refusal,
+/// at times before that program has written this line.
+const LINE_OF_THE_REMOTE_SIDE: &str = "fatal: git upload-pack: ";
+
+/// Sort the lines the fetch itself wrote,
+/// and leave out the one of the remote side,
+/// which does not always come.
+fn sorted_lines_of_the_fetch(text: &str) -> String {
     let mut lines: Vec<&str> = text
         .split('\n')
-        .filter(|line| return !line.is_empty())
+        .filter(|line| return !line.is_empty() && !line.starts_with(LINE_OF_THE_REMOTE_SIDE))
         .collect();
     lines.sort();
     let mut result: String = lines.join("\n");
@@ -103,7 +111,7 @@ fn rejected_outcome(
         ),
         (
             "stderr",
-            Value::String(sorted_stderr(
+            Value::String(sorted_lines_of_the_fetch(
                 normalized(String::from_utf8_lossy(&output.stderr).as_ref(), fixture).as_str(),
             )),
         ),
@@ -130,7 +138,11 @@ fn checkout_shell_cases_match_the_committed_fixture() {
         if !accepted && !rejected {
             continue;
         }
-        let expected: &Value = &case["outcome"]["value"];
+        let mut expected: Value = case["outcome"]["value"].clone();
+        if rejected {
+            let captured: &str = expected["stderr"].as_str().expect("captured stderr");
+            expected["stderr"] = Value::String(sorted_lines_of_the_fetch(captured));
+        }
         let scratch = scratch_dir("checkout-shell");
         let fixture: RepositoryFixture =
             make_repository(scratch.path(), Some(FIXTURE_REMOTE_URL), true, true, "main");
@@ -155,6 +167,14 @@ fn checkout_shell_cases_match_the_committed_fixture() {
         } else {
             rejected_outcome(&output, &fixture, repository_dir.as_path())
         };
-        assert_eq!(actual, *expected, "{name}");
+        assert_eq!(actual, expected, "{name}");
     }
+}
+
+#[test]
+fn a_refused_fetch_reads_the_same_with_and_without_the_line_of_the_remote_side() {
+    let fetch: &str = "fatal: remote error: upload-pack: not our ref 0000\n";
+    let both: String = format!("{LINE_OF_THE_REMOTE_SIDE}not our ref 0000\n{fetch}");
+    assert_eq!(sorted_lines_of_the_fetch(both.as_str()), fetch);
+    assert_eq!(sorted_lines_of_the_fetch(fetch), fetch);
 }

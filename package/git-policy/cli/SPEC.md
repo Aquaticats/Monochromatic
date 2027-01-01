@@ -1685,7 +1685,7 @@ and the form that is cloned.
 An add typed in a linked worktree whose destination is a slot under the main checkout's `.claude/worktrees`
 and that the main checkout would serve as a ZFS clone writes one note at the start on standard error:
 that this add copies the ignored files of the linked worktree one by one,
-that the same command for the main checkout clones in seconds with its ignored files and build folders,
+that the same command for the main checkout clones in seconds with its ignored files,
 and the ready-to-paste command `git -C <main checkout> worktree add <the same words>`,
 with every word shell-quoted,
 the destination made absolute so the command names the same place,
@@ -1702,11 +1702,8 @@ The note is absent for a quiet add,
 a destination elsewhere,
 and a computer where the main checkout has no ZFS route.
 The copy of a plain add is the same selection the clone way gives:
-ignored build folders are copied
-(owner's decision of 2026-11-02,
-"Builds must be copied",
-`doc/planning/cli-git-main-worktree-ignored-copy.md`),
-without caches and run records,
+Cargo build folders are left out whole unless a tracked file stands below one,
+and other ignored files are copied without caches and run records,
 whichever worktree the source is.
 A refusal of a bound slot's removal or move is not the ladder:
 those read the global options Git's own table lists,
@@ -1779,6 +1776,31 @@ with no ceiling firing,
 and raising the limit and running the command again is the remedy.
 Where no runtime can be built at all,
 the listing and the proof run one after another on the calling thread and every verdict is the one the runtime gives.
+
+The ZFS route's preflight asks its source with one
+`git --no-optional-locks status --porcelain=v1 -z --untracked-files=normal --no-renames`
+and no separate untracked listing or tracked-file stat walk.
+It reads the index and the tree of `HEAD` in process first for the operation marks,
+the unmerged,
+intent-to-add,
+skip-worktree and assume-unchanged flags,
+a submodule,
+and an index layout the reader does not know;
+those refusals stay as they were.
+The status answers the untracked paths,
+the tracked paths that differ from the index and whether the index differs from `HEAD`,
+and it uses the repository's own untracked cache,
+takes no optional lock and writes no index.
+A directory where the index records a file is asked only of the tracked paths that status named.
+Where status settles a stat difference by content
+(another inode,
+owner or group with equal size and times,
+a racy entry,
+a changed ctime,
+or `core.checkStat` or `core.fileMode` set to something else),
+the source is clean when the bytes agree;
+the clone fill's content walk compares the strict stat fields and settles the file before its reset.
+The removal and conversion cleanliness checks and the ladder's own source checks keep the two halves above.
 
 Snapshot of a main checkout with uncommitted changes:
 a main checkout whose only trouble is an ordinary change (a staged change,
@@ -2205,7 +2227,7 @@ the source keeps every file written after it,
 and because the copy is never older than the add that installs it,
 nothing is behind it and no walk names entries that changed after it.
 Leaving out of a snapshot:
-the wrapper asks `chromapm leaves-out --folder <snapshot> --tracked-paths <file>` for the snapshot while its index step proves the tracked copy,
+the wrapper asks `chromapm leaves-out --folder <snapshot> --tracked-paths <file> --whole-build-folders` for the snapshot while its index step proves the tracked copy,
 then prunes the snapshot with the rule of `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`.
 A trash directory that an earlier add left under `.claude/cli-git-trash` in the source is not carried
 when its own manifest proves the wrapper made it:
@@ -2226,7 +2248,9 @@ A source whose Git directory is its common directory,
 the main checkout,
 gets the main-checkout rule below.
 A linked or bare source has no cache or run-record rule in this leave-out;
-the snapshot still leaves out the package and build state chromapm names and another command's stage containers,
+the snapshot still leaves out the package and build state chromapm names,
+including each whole Cargo build folder without a tracked file below it,
+and another command's stage containers,
 and everything else such a source ignores is carried by the snapshot.
 An ignored-state copy leaves out the package and build state chromapm names,
 run records,
@@ -4203,24 +4227,14 @@ with the same force:
   the removal waits a bounded time for them to leave,
   looks again at short intervals,
   and goes on when none is left;
-  while it waits,
-  it holds exclusively the queue record of that worktree's Cargo build-folder copy
-  (`CopyPause` in `src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_own_service_identity.rs`),
-  which the filling reads before every package folder
-  (`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job_pause_for_a_removal.rs`),
-  so the copy starts no further folder and holds no file open in the worktree;
-  the hold is a kernel lock that goes with the removal's process,
-  so a refused or killed removal leaves the copy to go on where it paused,
-  and a worktree already gone leaves the filling to settle as skipped.
   The bound is `OWN_SERVICE_RELINK_WAIT` (15 s,
   sized from relinks of 1,666,
-  1,681 and 2,777 ms on 2026-12-29
-  and one package folder's copy of 124,431 entries in 2,276 ms on a rented btrfs machine on 2026-12-29),
+  1,681 and 2,777 ms on 2026-12-29),
   and a wait past `WAITING_NOTICE_AFTER` says what it waits for.
   When the wait ends with the service still there,
   today's refusal comes with one sentence more:
   the program is the wrapper's own commit service,
-  which is relinking the worktree's package state or copying its Cargo build folder when the queue's claimed record names it,
+  which is relinking the worktree's package state when the queue's claimed record names it,
   and the same command can be typed again when it is done.
   A foreign program beside the service is refused at once,
   with no wait,
@@ -4873,9 +4887,6 @@ and keeps it as before when any one is not proved.
   and keeps the source's older modification time;
   the install's hard link into the worktree shares that staged inode,
   and its copy fallback makes another new inode born after that folder;
-  the service's build-folder filling copies the source build files into a staging folder after the record
-  and renames that whole folder into the worktree,
-  so those files too were born after the registration folder.
   A note written elsewhere during a long add was born after that folder
   but has a modification time newer than that folder or than the add's start,
   so it keeps the worktree.
@@ -5724,7 +5735,11 @@ so a same-size edit in the index's second is kept and Git refuses as today.
 Beside a volume a failed content proof refuses in place,
 as before.
 The reader compares a file's bytes with its blob when it can prove that comparison is valid.
-A possible conversion such as `filter=lfs` can prevent that proof.
+Where the only conversion is `filter=lfs`,
+the index blob's pointer names a size and SHA-256 the file must hold,
+and a file still holding the pointer itself equals the blob;
+the file's size is compared first and a matching file is hashed in pieces.
+Every other conversion prevents that proof.
 The removal reports an inconclusive comparison separately from a known edit,
 suggests checking the worktree with `git status` and leaves the files in place.
 The ordinary untracked scan still runs after the tracked files pass.
@@ -5993,24 +6008,9 @@ the ignored-state copy proves before every batch of entries that the directory i
 made for,
 and a copy that stops there rolls nothing back,
 because the names it would remove were made in the directory that is gone.
-The Cargo prewarm's filling proves the directory its record names is still a registration of this repository before it
-makes any directory there and again before every workspace it fills
-(`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs`),
-and it settles as skipped when that directory is no worktree of this repository any more,
-so a worktree a removal took between the queue and the drain does not get its folder put back.
-Before every workspace the filling also checks the kernel lock a removal of the worktree holds on its claimed record,
-and while it is held the filling waits without starting the next package folder or holding a file open in the worktree,
-so a removal waiting for the wrapper's own service finds no process of the copy and goes on;
-the lock goes with the removal's process,
-so a refused or killed removal leaves the copy to go on where it paused,
-and a hold that outlasts `COPY_PAUSE_LONGEST`,
-as that of a removal a person stopped does,
-gives the filling back to the queue for a later round
-(`src/extra_working_folders_for_one_project/removing_a_linked_worktree/worktree_removal_own_service_identity.rs`,
-`src/the_background_commit_helper/repairs_the_service_runs_for_a_new_worktree/package_repair_prewarm_job.rs`).
-The filling also holds its worktree's turn while it runs,
+The relink holds its worktree's turn while it runs,
 and the service's removal items and landed sweeps take the same turn,
-so the filling and a service removal of one worktree do not overlap.
+so the relink and a service removal of one worktree do not overlap.
 
 The unshown push-failure notices and the unfinished push records of a linked worktree live in its own Git directory,
 which the removal deletes,
@@ -6241,7 +6241,8 @@ that residual is an accepted risk like the one above.
 
 Before staging,
 exclude every registered worktree root strictly nested under the source.
-Before a copy the wrapper asks `chromapm leaves-out --folder <source> --tracked-paths <file>` for the package and build state to leave out.
+Before a copy the wrapper asks `chromapm leaves-out --folder <source> --tracked-paths <file> --whole-build-folders` for the package and build state to leave out,
+including each whole Cargo build folder without a tracked file below it.
 The wrapper writes the NUL-separated output of `git ls-files -z --full-name` to the file;
 chromapm prints NUL-terminated relative paths on standard output and exits 0,
 or exits 1 with one `chromapm leaves-out: <reason>` line.
@@ -6973,6 +6974,11 @@ and every step reads the state a kill at the step before it leaves:
   A dataset that already answers at the clone's name is adopted only when its origin is the recorded snapshot;
   any other dataset there refuses.
   The phase becomes `cloned`.
+  After the clone's record,
+  the add writes the clone's local slot property `org.monochromatic:git-worktree-clone-slot`
+  and its origin snapshot mount request in one `ZFS_IOC_SET_PROP` request,
+  so OpenZFS applies both user properties in one `dsl_props_set` and the add waits for one transaction group.
+  An add that does not ask for the origin snapshot mount writes the slot property in the clone step itself.
 - The root half also mounts the add's origin snapshot read-only at a private place for a moment
   (owner's words,
   2026-12-25).
@@ -6983,7 +6989,10 @@ and every step reads the state a kill at the step before it leaves:
   and refuses the suite when the guest logged a refusal of that profile
   (`doc/troubleshooting/cachyos-apparmor-enforcement-workload-tuning.md`).
   The account writes the clone's local property `org.monochromatic:git-worktree-origin-snapshot-mount-request`
+  in the same `ZFS_IOC_SET_PROP` request as the clone's local slot property when the add asks for a mount,
   with the request grammar `v1|<nonce>|<mount|unmount>|<clone GUID>|<snapshot GUID>|<snapshot creation txg>|<account>|<add pid>|<add birth>`.
+  Each property in that request makes its own history event;
+  the handler's event filter passes each event about a dataset below the clone parent.
   The handler proves the request against the pool and the checkout's account,
   mounts the snapshot read-only with `nosuid`,
   `nodev` and `noexec` at `/run/git-worktree-clone-mount-sweeps/origin-snapshots/<nonce>/snapshot`
@@ -7043,7 +7052,7 @@ and every step reads the state a kill at the step before it leaves:
   its ignored files are copied from the main checkout through the same stage route an ordinary add uses
   with the main checkout's leave-out rule,
   so the package and build state chromapm names,
-  run records and other checkouts are left out and build state is filled by the commit service afterwards,
+  run records and other checkouts are left out and build state is filled by `cargo-shadow` at a package's first build,
   its package-manager state is repaired as after a clone,
   and the last line says what the worktree has,
   naming `node_modules` at the root and in every package only when the worktree has `node_modules`
@@ -7162,7 +7171,7 @@ and every step reads the state a kill at the step before it leaves:
   copies the ignored files of the main checkout into the worktree through the same stage route an ordinary add uses,
   before the add's records are removed,
   with the main checkout's leave-out rule so the package and build state chromapm names,
-  run records and other checkouts are left out and build state is filled after,
+  run records and other checkouts are left out and build state is filled by `cargo-shadow` at a package's first build,
   repairs its package-manager state as after a clone,
   and prints a last line naming Git's own checkout as the route that made the worktree,
   the spent bound and the last refusal,
@@ -7544,7 +7553,7 @@ a command naming the slot from outside with `-C` or an ordinary checkout does ne
 The commit service and its detached helpers do not write into a filled clone's worktree while its clone is unmounted:
 the saved-merge install,
 the fast-forward's worktree update,
-the relink and prewarm jobs,
+the relink job,
 the landing's index and worktree update,
 and the owed-index settle and stat refresh each read the same rule first.
 An unmounted clone or an unreadable mount state makes that work leave the worktree whole and pending,
@@ -7591,7 +7600,6 @@ The service starts its tries at unfinished adds on a thread of its own beside it
 with no pass-wide claim:
 each slot is claimed on its own,
 so two services both finish their rounds and the repository's relink,
-prewarm,
 sweep and trash go on while they run.
 A try whose look meets a live slot claim,
 a live ask to give way or a pass claim another service holds queues one pending upkeep record of unfinished-add work and returns without sleeping,
@@ -7704,8 +7712,11 @@ whose blocks written space does not count and a destroy would discard,
 and a mount the handler cannot make keeps the tree and says how to go on.
 Right after a clone is made,
 before anybody can mount it,
-the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`,
+the add reads what the clone counts as written since the origin snapshot directly after the clone request returns and writes it to `<slot>.clone-written`,
 with the add's nonce and the clone's GUID and creation transaction group.
+The clone request returns only after its own transaction group finished,
+and OpenZFS wrote the clone's zeroed log header in that group,
+so the read needs no pool sync.
 The value need not be zero
 ([why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
 A record at `snapshotted` with no clone GUID that stands after a tried add's cleanup
@@ -11290,11 +11301,12 @@ survey and measurements:
 section "Package-manager state of a new worktree".
 Code:
 `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair*.rs`
-for the repair itself and `src/repair/package_repair_prewarm*.rs` for the filling it hands to the service;
+for the repair itself;
 the call is in `repair_created` of `src/running_the_real_git_program/what_one_ignored_file_copy_is_handed_and_answers/worktree_copy.rs`.
 
 A copy,
-a clone and a snapshot keep links and build state exactly as the source had them,
+a clone and a snapshot keep links and other package-manager state exactly as the source had them,
+while Cargo build folders are left out for `cargo-shadow` to fill at a package's first build,
 which is wrong for tools that record the place they were installed or built at.
 pnpm's links climb out of the tree by a fixed number of levels to reach the shared store,
 so in a worktree at another depth they are dead,
@@ -11401,166 +11413,26 @@ of which the two that rewrite link layouts in place are the service's work whene
 - Cargo,
   for every Cargo workspace among the worktree's tracked `Cargo.toml` files (found with `git ls-files`,
   so no walk reads `node_modules` or build output):
+  The Git program copies no Cargo build folder for a new worktree:
+  every copy,
+  clone and snapshot asks chromapm for whole build folders,
+  so a Cargo `target` folder without a tracked file below it is left out,
+  and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build,
+  as the decision [a build folder is copied at the first build of its package](../../../doc/decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md) states.
   Before the add answers,
-  it groups the tracked manifest directories by the `.cargo/config` and `.cargo/config.toml` files that exist in their ancestors,
-  from the directory itself up to the root of the file system.
-  Only whether such a file exists is asked,
-  never what it says.
-  When the command's environment sets `CARGO_TARGET_DIR`,
-  `CARGO_BUILD_TARGET_DIR`,
-  `CARGO_BUILD_BUILD_DIR` or `CARGO_HOME`,
-  every group is settled before the answer,
-  because the service's look runs with its own environment and could find another build directory.
-  A workspace whose path leaves the worktree through a link,
-  whose configuration look fails,
-  or that lies under a worktree with a `Cargo.toml` above it,
-  is put in the group settled before the answer.
-  For each remaining group the add starts `cargo metadata` for one workspace of the group before the answer,
-  side by side when there are several groups,
-  with the environment and the directory that command gets today.
-  The probe is the first member of the group that the file system does not already show refusing the same way in both checkouts,
-  and the first member when every one of them does.
-  A probe whose manifest is unreadable in both checkouts or whose path dependency is missing in both is passed over,
-  and the next member that the file system does not so show is asked in its place,
-  so a package Cargo refuses in the source too does not settle its whole group before the answer.
-  If that answer names a workspace root inside the worktree and a build directory provably outside it,
-  the whole group goes into the same `prewarm`-kind queue record as a look payload naming the source checkout
-  and the manifest directories of those groups,
-  which the commit service claims and drains after the add has answered:
-  the service reads those workspaces with `cargo metadata`,
-  decides their plans,
-  moves or cleans what a plan needs,
-  and fills the build directories the plans chose in the same job.
-  Before the service repairs a workspace,
-  its build directory must be provably outside the worktree by the same check the add uses;
-  a workspace whose directory is not provably outside is left alone,
-  and one line in the service's journal names the workspace and that directory.
-  If the answer names a build directory inside the worktree,
-  or has a `..` component,
-  or Cargo refuses,
-  or the answer cannot be read,
-  the whole group is settled before the answer
-  and its workspaces are read by `cargo metadata` and repaired or handed to the filling exactly as before.
-  A look record is of the `prewarm` kind,
-  so it cannot be claimed while a relink record of its worktree is pending,
-  claimed or recovering;
-  a filling writes inside its worktree,
-  and so do the relink's tool installs.
-  When the service read the wake,
-  a relink of the same worktree is claimed and a service answers,
-  the add treats the look as handed over at once.
-  The claim is the service's,
-  or the add's own when the service took the relink record too late and the add relinks itself;
-  in both cases nothing may fill beside the relink:
-  the look record stays pending,
-  the add waits for no claim of it,
-  and the add makes no look itself,
-  and its line says handed over and names the record.
-  The service claims the look and makes it,
-  with the filling its plans choose,
-  when the relink has ended,
-  whether the relink succeeded or failed,
-  without another command and without another wake from a person's command.
-  When no service answers,
-  or no relink is claimed and the service claims no look in time,
-  the add makes the look itself before it answers,
-  as it does for the relink record,
-  and settles or removes the record after its own look,
-  so nobody looks at the same workspaces twice.
-  When the service ends while the relink runs,
-  the look record has the same fate as the relink record:
-  both stay queued for the next service,
-  which recovers the relink and then runs the look,
-  and the add's line already named the look record.
-  A worktree with no relink is handed over as before.
-  A removal that comes while the service looks holds the claimed record exclusively,
-  and the service pauses before the next workspace's work exactly as the filling pauses before the next folder (`CopyPause`).
-  The line the add prints for a look the service holds names the record and the queue's states,
-  and counts no workspaces it has not looked at.
-  `cargo metadata --locked --offline --no-deps` names the workspace root,
-  its members,
-  its `build_directory` and its `target_directory`;
-  the same command in the source's counterpart workspace names the source's build directory.
-  When that command fails in the worktree,
-  the file system first answers whether the source manifest refuses the same way:
-  a manifest unreadable with the same error kind in both checkouts,
-  invalid TOML in both checkouts,
-  or a path dependency whose `Cargo.toml` is missing in both checkouts makes the package break equally there,
-  and it is passed over with no notice and no second Cargo start,
-  with one line that only the verbose switch shows naming the package and the reason.
-  Otherwise the source's counterpart workspace is asked the same question once,
-  with the source and copy roots replaced by one placeholder in the failure words:
-  when it fails there with those same words,
-  the package is passed over with the same line,
-  and when it cannot be told or Cargo reads the source,
-  the notice stays,
-  so an add whose copy broke nothing does not tell the person to run a command that cannot help.
-  The file-system answer covers no other refusal,
-  such as a workspace or version conflict.
-  When Cargo reads the source's counterpart workspace and not the worktree's,
-  the notice stays,
-  and its `cargo clean --offline --package` command names the real members of that source workspace.
-  When Cargo keeps the build directory outside the worktree and the worktree has none,
-  the source's is cloned
-  (`FICLONE` per file,
-  modes,
-  times and links kept) to the worktree's;
-  under the default layout it is inside `target/`,
-  which the copy already carried.
-  An entry of the source's build directory that cannot be read (a file or directory a test left without read permission) is left
-  out of the clone,
-  never altered in the source,
-  and counted in the success line;
-  the workspace is then cleaned as any other,
-  and Cargo rebuilds what it needs of what is missing.
-  Each file the clone places is also checked for the name `CMakeCache.txt`.
-  A cache whose `CMAKE_CACHEFILE_DIR` entry names a directory other than the folder holding it in the copy
-  is removed there,
-  before the copy takes its final name,
-  while `CMakeFiles` and the artifacts a build script made for the linker stay,
-  so CMake configures anew in the copy and Cargo still calls the copied package fresh.
-  A cache that names its own folder or a file of that name that is no cache stays;
-  a cache that cannot be read or removed stays with one line in the job's log,
-  and the filling goes on.
-  This check rides the file pass the clone already makes and adds no walk.
-  A build directory already inside `target/`,
-  carried by a worktree copy or a Btrfs or ZFS snapshot or staged by the add,
-  is not walked by this check.
-  Then `cargo clean --offline --package <member>` for every member,
+  it reads each workspace with `cargo metadata --locked --offline --no-deps` where the worktree already holds copied build state,
+  and cleans the worktree's own crates out of that state with `cargo clean --offline --package <member>` for every member,
   so registry and git dependencies are reused and the worktree's own crates rebuild with the worktree's own paths.
   That clean is not the add's work,
   and it runs only where the worktree's own build directory holds state a build could reuse:
   Cargo keeps the fingerprints that make an artifact fresh inside the build directory,
   so a worktree that starts without one rebuilds its own crates by itself,
   and a copied `target/` alone is no reason to clean.
-  Measured on 2026-11-12 on this repository:
-  a copy of a built workspace whose `target/` held the source's binary was rebuilt by the copy's first build,
-  which named the copy's own path,
-  while the clean a copied `target/` used to ask for was a full workspace resolution that deleted nothing,
-  32.8 to 47.7 s of work in each of three adds that took that clean 34 times
-  (`doc/planning/cli-git-worktree-add-package-repair-off-the-waiting-path.md`).
-  Where the worktree's build directory does hold that state,
-  the add moves it to the filling's staging name (`<build directory>.monochromatic-prewarm`) in one rename,
-  under the filling's marker,
-  and adds the workspace to the same `prewarm` record,
-  so no build that starts at once finds artifacts Cargo would call fresh:
-  it finds no build directory and compiles everything itself,
-  which is correct and only slower.
-  The filling then cleans that staged copy and publishes it back with the rename that never replaces,
-  so a worktree that built in the meantime keeps what it made.
-  The add runs no `cargo clean` in that path,
-  which is what keeps an add inside its bound:
-  the clean's quiet window is six hundred seconds and its ceiling eighteen minutes.
-  Where the state cannot be moved aside at all (a staging name another writer holds,
-  or a directory that cannot be renamed),
-  the add cleans it where it stands as every release before this one did,
-  the finding names the clean to run by hand when that fails,
-  and the tool's own window applies to that case.
+  When Cargo keeps the build directory outside the worktree and the worktree has none,
+  nothing is copied there.
   The workspaces are repaired side by side on as many threads as the host's available parallelism (the standard library reads the
   CPU quota of the control group,
-  so a capped session gets its own share),
-  each workspace's clone and clean in order,
-  because a clean needs its own clone first and two workspaces share no build directory.
+  so a capped session gets its own share).
   The add's clean does not pass `--locked`,
   because a committed `Cargo.lock` that disagrees with its manifest (ten workspaces of this
   repository do) makes Cargo refuse;
@@ -11580,23 +11452,6 @@ of which the two that rewrite link layouts in place are the service's work whene
   because the checked-out bytes are in the branch and those are not;
   the worktree then shows the difference.
   The add's Cargo finding names every kept copy.
-  The prewarm job's clean,
-  which runs in the service after the add returned and when the person may be working in the worktree,
-  never writes that lock:
-  it passes `--locked`,
-  a lock Cargo refuses is resolved first by `cargo metadata --offline`,
-  and the checked-out bytes go back only when the file still holds exactly what that resolution wrote,
-  so a write of the person's lands in their own file and stays there.
-  That comparison is a moment of its own,
-  so the write that puts the checked-out bytes back is one step that hands back the file it replaced
-  (`renameat2(RENAME_EXCHANGE)`,
-  `rustix::fs::renameat_with` in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_cargo_lock_never_replacing.rs`):
-  a write that lands after the comparison is put back where the person wrote it,
-  and the checked-out bytes stay in the displaced directory where the line names them.
-  A lock the clean created where the checkout has none is taken away by a move and put back if it was written since,
-  and one the clean removed is written with `create_new`,
-  so no step of the restore replaces a file nobody kept.
-  The write the add's own clean makes is judged the same way.
   A displaced directory on another filesystem than the worktree
   (a linked worktree whose Git directory the main checkout holds) cannot exchange a file with the lock,
   so there the checked-out bytes are written over it as before,
@@ -11977,7 +11832,7 @@ A clone-filled worktree is repaired at the add's end
 through the same repair a copied worktree gets:
 `pnpm install --offline --frozen-lockfile` first where a lock and a `node_modules` are there,
 with the same one online install after missing offline metadata as a copied worktree gets,
-the Cargo prewarm and the workspace-member clean with the cross-filesystem lockfile restore,
+the Cargo workspace-member clean with the cross-filesystem lockfile restore,
 and the chromapm launchers'.
 That runs only where the route serves the add,
 which plan step 19's migration makes possible,
@@ -13568,6 +13423,9 @@ The [measurements](../../../doc/planning/cli-git-zfs-lost-last-event-triggers-de
 and ordinary commands with a spent budget.
 The pass time limit holds idle work when a live window has spent its allowance.
 A pass for an event naming a clone with an unanswered request still runs.
+A start that names neither a pool nor a dataset is a sweep by hand:
+it has no event to judge,
+so it is never held.
 A pass for a waiting-request mark still runs.
 An incomplete listing reports the number of children listed and states that the total is unknown.
 The count of reached children still includes a refusal.
@@ -18837,7 +18695,6 @@ now inside these bounds:
   `service_busy.rs`):
   a named pipe at a record's name is answered instead of waited on.
   One round of the after-commit work starts housekeeping (upkeep,
-  prewarm,
   subvolume deletes and trashes) for at most `HOUSEKEEPING_OF_ONE_ROUND` (30 seconds,
   `src/the_background_commit_helper/landing_commits/housekeeping_of_one_round.rs`);
   the rest of it goes back to `pending`,
@@ -25890,23 +25747,22 @@ and each names its own branch and its own reference.
 A push runs beside every slow kind,
 which is what the two claim lists are for;
 the round that answers a wake claims `PUSH_KINDS` alone (`src/the_background_commit_helper/after_commit_work_of_the_service/service_work_slow_lane.rs`).
-The slow lane runs three tasks:
-the prewarm lane claims `PREWARM_KINDS` (`[prewarm]`),
+The slow lane runs two tasks:
 the relink lane claims `RELINK_KINDS` (`[relink]`)
 and starts one look per wake so no housekeeping item and no other relink stands in front of its claim,
 and the other slow lane claims `OTHER_SLOW_KINDS` (`maintenance`,
 `subvolume delete`,
 `trash`,
 the retired `snapshot ahead` whose old record ends as upkeep,
+the retired `prewarm` whose old record ends quietly as done,
 `review`,
 `landed sweep`).
-Together the three lists are exactly `SLOW_KINDS`,
+Together the two lists are exactly `SLOW_KINDS`,
 which a control checks
 (`the_slow_lanes_partition_the_slow_kinds` in `service_work_slow_lane_tests.rs`).
-The three tasks share one turn per worktree
+The two tasks share one turn per worktree
 (`hold_the_worktrees_turn` and `hold_the_worktrees_turn_blocking` in `a_hidden_copy_of_git_data_for_preparing_commits/keeping_the_queue_of_work_a_landed_commit_leaves/worktree_turn.rs`):
-a prewarm,
-relink,
+a relink,
 trash,
 landed sweep and subvolume delete of the same worktree never run beside each other,
 while different worktrees run beside each other.
@@ -25924,10 +25780,8 @@ so every job they start takes a slow place,
 their storage looks,
 their handlers,
 the trash's removals and its two lookups,
-the prewarm's tree clone (`clone_tree_awaiting` in `package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_tree_clone.rs`),
 and the relink's tool steps,
 so a queue of trashes,
-a wave of prewarm clones,
 or looks asked again and again cannot hold the read of a push's child,
 which is the shape of the wait measured on the installed `0.6.1-alpha.10` at 2026-11-11T10:38:00-05:00
 and met on the service of the main checkout on 2026-12-31.
@@ -25944,43 +25798,11 @@ keyed by the repository,
 and every maintenance record of that repository claimed in the round settles from that one run.
 Upkeeps of different repositories run beside each other.
 
-##### Prewarm
+##### Retired prewarm
 
-Filling a new worktree's Cargo build directories writes inside that worktree
-(the trees it clones and the Cargo children it starts),
-so it must not run beside the relink of the same worktree,
-nor beside that worktree's trash emptying,
-or the delete of its subvolume.
-A filling whose worktree has a relink record pending,
-claimed or being recovered stays pending without spending a try;
-a relink claim whose holder process is gone is taken back at once,
-so the filling does not wait for a dead process's lease.
-A filling waits until its relink is done or given up;
-a failed relink is in `failed`,
-none of `pending`,
-`claimed` or `recovering`.
-The prewarm of another worktree runs beside it.
-The filling holds its worktree's turn for its whole run,
-and the relink,
-trash,
-landed sweep and subvolume delete of that worktree take the same turn.
-A landed sweep's item names the main checkout,
-so the sweep takes each candidate worktree's turn inside `examine_and_remove` before it reads the worktree's creation record or removes it.
-A review reads only the commit's objects and writes the repository's one log in the common Git directory,
-so it touches no worktree and takes no worktree turn.
-With the turn held,
-a filling that has started finishes before a landed sweep looks at that worktree,
-and a sweep removes the worktree before a filling proves its registration,
-so no folder of a removed worktree is made anew,
-no filling marker or open file keeps a landed worktree,
-and no filling fails on a folder a removal took.
-A removal that waits beside the filling holds the worktree's prewarm record exclusively,
-and the filling waits on that hold before every package folder,
-so the copy starts no further folder and holds no file open there while the removal waits.
-The clone of its build directories asks through the gate that keeps a place free of slow work
-(`run_a_slow_job_or_in_turn` in `blocking_jobs_within_the_budget.rs`),
-as the trash's removals do,
-so a wave of prewarm clones never stands between a person's push and the read its steps need.
+A `prewarm` record an earlier release queued is still recognised and claimed,
+and the new program copies no Cargo build folder:
+the record settles quietly as done without calling a fill step and without a failure line.
 
 ##### Relink
 
@@ -26034,8 +25856,7 @@ Between the kinds the order of a round is unchanged,
 because each step of it answers a priority and no conflict:
 the snapshot a person waits for,
 then the upkeep,
-then what a new worktree needs (relink,
-then prewarm),
+then what a new worktree needs (relink),
 then the reviews,
 then what frees space (subvolume delete,
 then trash).
@@ -31529,37 +31350,6 @@ a failure is a `warning` and carries Git's words),
 the same fields on the line of each try the retry plan makes,
 which says which try it was and what comes next,
 whether it landed or not,
-a `the Cargo build directory of <worktree> ended:` line for a decoded filling record with at least one workspace,
-carrying `published=<n>`,
-`kept=<n>`,
-`failed=<n>`,
-`entries=<n>`,
-`bytes=<n>`,
-`waited_ms=<n>`,
-`worked_ms=<n>` and `source_stale=<true|false>`,
-where `published` counts workspaces whose cloned copy was renamed to their build directory,
-`kept` counts workspaces whose build directory already existed so the build kept what it made,
-`failed` counts workspaces whose filling failed,
-a filling's tree clone takes room from one budget of the whole process with a bound of half the soft limit of open files,
-at most 256 descriptors,
-and waits for room rather than failing,
-a copy that meets `EMFILE` or `ENFILE` reads the source whole,
-closes it and creates the destination afterwards holding one file at a time,
-a filling still told the process is out of open files waits and tries the workspace again for up to 30 s,
-and its record stays pending so the next round finishes it,
-and the commit service raises its soft open-file limit to its hard one at its start while every child program it starts gets the old soft limit back,
-`entries` and `bytes` count what the clone placed in its staging copy (directories,
-files and links for entries;
-regular-file bytes for bytes),
-`waited_ms` is the wall clock from the record's creation to the start of the filling loop,
-`worked_ms` is the monotonic time the filling loop spent over all its workspaces,
-and `source_stale` is true when any workspace's source build directory's top-level profile lock (`.cargo-build-lock` or `.cargo-lock`) is older than that workspace's `Cargo.lock`,
-`Cargo.toml` or profile directory.
-The stale answer is a sign from those few timestamps:
-it misses member manifests,
-changes inside build scripts,
-`.cargo/config.toml`,
-toolchain or environment settings,
 profiles below a target triple,
 a source build directory with no top-level profile lock,
 and a content change that kept a file's time.

@@ -9,7 +9,12 @@ none.
 Checked by Claude with the commands and source lines named here.
 Read the worktree of branch `docs/git-policy-cli-which-walks-over-the-checkout-a-new-worktree-repeats`.
 Read commit `13d45bb30c2`.
-No program file was changed.
+Revised by Claude on 2027-01-01T06:26:11-05:00 for commit `46fcbcd9d40`:
+rows 1,
+2,
+3 and 6 now name the one source status the ZFS preflight asks.
+No program file was changed in the first writing;
+the revision names the program change in its own commit.
 
 ## What an ordinary add runs
 
@@ -78,84 +83,193 @@ not times.
 
 ## The walks, in order
 
-### 1. Source untracked scan in preflight
+### 1. Source untracked answer in preflight
 
 - Doing this:
-  `scan_for_untracked_file_awaiting` in `worktree_clean_untracked_scan.rs:192`,
-  starting `git ls-files --others --exclude-standard --directory --no-empty-directory -z`
-  from `worktree_clean_untracked_scan.rs:52`.
-  It runs inside `check_clean_parts_awaiting` (`worktree_clean.rs:161`),
-  called by `preflight_the_add` through `source_or_dirty_with_tracked_proof` (`add_preflight.rs:133`).
+  No separate untracked listing runs in the ZFS preflight.
+  `source_by_status` (`worktree_snapshot_source_by_status.rs:90`) calls `changed_paths`
+  (`worktree_snapshot_source_changed_paths.rs:297`) once and reads the untracked names from that status output.
+  `scan_for_untracked_file_awaiting` (`worktree_clean_untracked_scan.rs:192`) still runs
+  for the removal and conversion cleanliness checks and for the ladder's own source check,
+  through `check_clean` (`worktree_clean.rs:356`) and `check_clean_parts_awaiting`
+  (`worktree_clean.rs:161`),
+  but not through `preflight_the_add`.
 - Question:
   Does the source hold an untracked file that no ignore rule covers?
 - Entries looked at:
-  21,358 `getdents64`,
+  No calls of its own in the preflight.
+  The status in row 3 walks the folders once when the repository has no untracked cache;
+  when the repository has one,
+  its cached folder answers are used.
+  `wt-status.c:816` to `wt-status.c:818` sets `DIR_SHOW_OTHER_DIRECTORIES` and `DIR_HIDE_EMPTY_DIRECTORIES`,
+  the same collapse `ls-files --directory --no-empty-directory` gives,
+  and `wt-status.c:825` sets `dir.untracked = istate->untracked`.
+  The old preflight's counted cold run made 21,358 `getdents64`,
   16,440 `openat`,
   10,759 `fstat`,
   252 `statx`,
-  228 `newfstatat`,
-  and 123 `readlink` calls over all directories of the checkout.
-  This is the counted cold run.
-  The command is `git -c core.untrackedCache=false` with
-  `ls-files --others --exclude-standard --directory --no-empty-directory -z`.
-  Untracked-cache state changes nothing here:
-  `git ls-files` never assigns `dir.untracked`,
-  so `dir.c:2998` returns no cache on every run.
+  228 `newfstatat` and 123 `readlink` calls.
 - Earlier answer:
-  No earlier walk asks it.
+  The status of row 3 answers it in the same run that names every untracked path.
 - What could change:
   The source is shared,
-  so another session can add an untracked file after this scan.
+  so another session can add an untracked file after this status.
 - Why it is here:
-  `worktree_clean.rs:20` says the index cannot answer whether an untracked file is ignored,
-  and that question goes to one `git ls-files` run.
-  `worktree_clean_untracked_scan.rs:88` says `--directory` stops at the first untracked directory
-  and `--no-empty-directory` leaves out directories without files,
-  as `git status` does.
+  Only Git's ignore rules tell an untracked file that matters from one it ignores,
+  and the status of row 3 already asks them.
+  `dir.c:2998` returns no untracked cache for `git ls-files`,
+  while the status at `wt-status.c:825` uses the repository's `UNTR` cache when present.
 
-### 2. Source tracked proof in preflight
+### 2. Source tracked answer in preflight
 
 - Doing this:
-  `check_tracked` (`worktree_clean_tracked_proof.rs:199`) into
-  `the_tracked_proof_of_within` (`worktree_clean_tracked_proof.rs:257`) into
-  `tree_refusal` (`worktree_clean_tree_walk.rs:68`) and `tree_refusal_beneath` (`worktree_clean_tree_walk.rs:108`).
-  It runs beside row 1 in `check_clean_parts_awaiting` (`worktree_clean.rs:161`).
+  No tracked-file stat walk runs in the ZFS preflight.
+  `source_by_status` reads the index and the tree of `HEAD` in process through `read_state`
+  (`worktree_clean_state.rs:500`),
+  keeps the in-memory index/tree and flag refusals `index_differs_from_tree` (`worktree_clean_tracked_proof.rs:72`) and
+  `entry_a_reset_cannot_undo_of` (`worktree_clean_tracked_proof.rs:336`),
+  and takes whether a tracked file differs from its index entry from the status of row 3.
+  `check_tracked` (`worktree_clean_tracked_proof.rs:199`) into `tree_refusal`
+  (`worktree_clean_tree_walk.rs:68`) still runs for the removal and conversion checks
+  and for the ladder's own source check,
+  not through `preflight_the_add`.
 - Question:
   Does each tracked file still hold the size,
   times,
   inode,
   owner,
-  group and mode its index recorded?
+  group and mode its index recorded,
+  and does the index differ from the tree of `HEAD`?
 - Entries looked at:
-  63,941 `lstat` calls,
-  one `entry_metadata_at` per index entry,
-  on a clean checkout;
-  a refusal stops at the first differing entry.
-  The count is derived from the source loop and the 63,941-entry index,
-  not straced.
+  No `lstat` calls of its own in the preflight.
+  The status of row 3 makes its own tracked stat sweep:
+  `run_diff_files` at `wt-status.c:662` calls `ie_modified` (`read-cache.c:580`) for each index entry,
+  and `wt-status.c:708` calls `run_diff_index` for the index-against-`HEAD` question.
+  The old preflight's walk made 63,941 `lstat` calls on this worktree's clean checkout.
 - Earlier answer:
-  No earlier step reads the tracked files.
+  The status of row 3 answers the file question and the index-against-`HEAD` question.
+  The in-memory index flags and gitlinks are read from the same index bytes that source carries,
+  before the status answer is used.
 - What could change:
   The source is shared,
-  so another session can edit a tracked file after this proof.
+  so another session can edit a tracked file after this status.
 - Why it is here:
   `worktree_clean_tree_walk.rs:42` says the comparison catches a source that changed while a snapshot was taken,
-  so the same comparison runs against the snapshot's files.
+  so the same comparison still runs against the snapshot's files.
   `worktree_clean_tracked_proof.rs:232` says the index and `HEAD` tree are compared first,
   then every tracked file by stat data or content.
 
-### 3. Source change list when the source is not clean
+### What `git status` answers for each reason the tracked proof had
+
+- Another inode,
+  owner or group with equal size and times:
+  `match_stat_data` compares inode and owner/group at `statinfo.c:83` to `statinfo.c:89`
+  (called at `read-cache.c:481`),
+  but `ie_modified` calls `ce_modified_check_fs` at `read-cache.c:626`,
+  which hashes a regular file's bytes at `read-cache.c:430` to `read-cache.c:433`
+  and returns unchanged when the bytes agree.
+  The old proof returned `StatStale`,
+  a restorable refusal,
+  so the add served the source and printed no source sentence;
+  the status's content answer gives the same add outcome.
+- A file written within the same second as the index (racy):
+  `is_racy_stat` at `read-cache.c:492` to `read-cache.c:501` and `read-cache.c:570` to
+  `read-cache.c:575` hashes such a file by content through `ce_modified_check_fs`.
+  The old `Racy` refusal was restorable and printed no source sentence;
+  the status's answer gives the same add outcome.
+- `assume-unchanged` and `skip-worktree`:
+  `ie_match_stat` returns 0 for `CE_VALID` and skip-worktree at `read-cache.c:537` to `read-cache.c:540`,
+  and `run_diff_files` skips them at `diff-lib.c:226` and `diff-lib.c:243`.
+  Status answers nothing for them,
+  so the source check keeps the exact in-memory refusals from the index flags
+  (`worktree_clean_tracked_proof.rs:72` and `worktree_clean_tracked_proof.rs:336`).
+- A submodule:
+  `ce_match_stat_basic` treats a gitlink as changed only when its worktree shape or its
+  `HEAD` commit differs at `read-cache.c:470` to `read-cache.c:476`,
+  and a clean submodule is reported by neither side.
+  The source check keeps the exact index and tree gitlink refusal in process.
+- A tracked path that became a folder or a link:
+  `ce_match_stat_basic` reports a regular file replaced by a non-file at `read-cache.c:457`
+  and a link's type change at `read-cache.c:465` to `read-cache.c:468`;
+  `check_removed` at `diff-lib.c:42` to `diff-lib.c:74` reports a blob turned into a directory
+  as removed,
+  so status names the path with ` D` or ` T`.
+  The source check keeps the directory question of row 6,
+  asking it only of the tracked paths status named.
+- `core.trustctime`,
+  `core.checkStat` and `core.fileMode` set to something else:
+  `environment.c:327` to `environment.c:345` reads them,
+  and `match_stat_data` applies them at `statinfo.c:69` to `statinfo.c:101`;
+  `ce_match_stat_basic` skips the executable bit when `core.fileMode` is false at `read-cache.c:461`.
+  Status can therefore pass over a changed ctime,
+  inode,
+  owner,
+  group or exec bit.
+  The old answers those fields refused were restorable and printed no source sentence,
+  and the clone fill's content walk compares the strict stat fields and settles the file before reset.
+  The flags and unreadable shapes still refuse in process.
+- A repository with a split or a sparse index:
+  Git reads a split index through `tweak_split_index` at `read-cache.c:1958` to
+  `read-cache.c:1978` and a sparse index at `read-cache.c:2211` to `read-cache.c:2220`,
+  and status answers both.
+  The source check still reads the index through `read_state`,
+  whose `parse_index` refuses `link` and `sdir`,
+  so both keep the same `Unreadable` refusal as before.
+
+### Calls before and after in the preflight
+
+On this worktree at commit `309273c2ad7` (64,122 tracked paths,
+`core.untrackedCache=true`),
+`strace --summary-only --follow-forks` over the Git commands plus the derived program `lstat`
+loop of the index gave these file and folder calls:
+`getdents64`,
+`newfstatat`,
+`openat`,
+`fstat`,
+`statx` and `readlink` added together.
+
+- Clean source:
+  before 51,983 from the row 1 `git -c core.untrackedCache=false ls-files --others --exclude-standard --directory --no-empty-directory -z`
+  and 64,122 program `lstat` calls of row 2,
+  116,105 together;
+  after 87,285 from the one status,
+  and 0 program `lstat` calls,
+  87,285 together.
+- Source with an untracked file:
+  before 51,989 from row 1,
+  87,274 from the row 3 status and 64,122 program `lstat` calls of row 2,
+  203,385 together;
+  after 87,263 from the one status,
+  and 0 program `lstat` calls,
+  87,263 together.
+- Source with a changed tracked file:
+  before 51,982 from row 1,
+  87,272 from the row 3 status,
+  64,122 program `lstat` calls of row 2 and 64,122 program `lstat` calls of row 6,
+  267,498 together;
+  after 87,272 from the one status and 1 program `lstat` call of row 6,
+  87,273 together.
+
+### 3. Source status for every preflight source
 
 - Doing this:
-  `changed_paths` (`worktree_snapshot_source_changed_paths.rs:288`) starting
+  `changed_paths` (`worktree_snapshot_source_changed_paths.rs:297`) starts
   `git --no-optional-locks status --porcelain=v1 -z --untracked-files=normal --no-renames`
-  at `worktree_snapshot_source_changed_paths.rs:295` to `worktree_snapshot_source_changed_paths.rs:302`.
-  `checked_source` calls it at `worktree_snapshot_source.rs:458` when the source has an allowed change.
+  at `worktree_snapshot_source_changed_paths.rs:304` to `worktree_snapshot_source_changed_paths.rs:312`.
+  `source_by_status` calls it once for every source the ZFS preflight checks,
+  clean or not,
+  through `preflight_the_add` (`add_preflight.rs:134`) and
+  `source_or_dirty_with_tracked_proof` (`worktree_snapshot_source.rs:233`).
+  The status's output supplies the tracked changed names,
+  the untracked names,
+  and the tracked paths whose directory shape row 6 asks.
 - Question:
-  Which tracked paths are changed and which paths are untracked?
+  Which tracked paths are changed,
+  which paths are untracked,
+  and which tracked paths need the directory question?
 - Entries looked at:
   The cold command is `git -c core.untrackedCache=false --no-optional-locks status`.
-  It ran with `--porcelain=v1 -z --untracked-files=normal --no-renames`.
+  It runs with `--porcelain=v1 -z --untracked-files=normal --no-renames`.
   Its calls were 74,925 `newfstatat`,
   21,262 `getdents64`,
   16,328 `openat`,
@@ -172,16 +286,18 @@ not times.
   it does not remove the tracked stat sweep.
 - Earlier answer:
   No.
-  Rows 1 and 2 answered only whether any untracked or changed path exists;
-  they kept no list of names.
+  The preflight no longer runs rows 1 and 2 before it;
+  this one status is the source's first whole-checkout ask.
 - What could change:
   The source is shared,
-  so another session can change or stage a path between rows 1 and 2 and this status.
+  so another session can change or stage a path after this status.
 - Why it is here:
-  `worktree_snapshot_source_changed_paths.rs:270` says only Git's own status
+  `worktree_snapshot_source_changed_paths.rs:279` says only Git's own status
   tells a real change from a stale record of file times.
-  The same comment at `worktree_snapshot_source_changed_paths.rs:275` says the read takes no optional lock,
+  The same comment at `worktree_snapshot_source_changed_paths.rs:284` says the read takes no optional lock,
   so it never disturbs the checkout a person works in.
+  The read leaves the repository's own untracked cache in charge
+  and writes no index.
 
 ### 4. Untracked folder attributes search on the source
 
@@ -200,8 +316,7 @@ not times.
   visiting 66,813 paths in 10,223 folders on 2026-12-25.
 - Earlier answer:
   No.
-  Row 1 collapsed an untracked folder to one name and never looked inside;
-  row 3 named the folder without looking inside either.
+  Row 3's status names an untracked folder as one name and never looks inside it.
 - What could change:
   The source is shared,
   so another session can create `.gitattributes` in the folder.
@@ -245,27 +360,29 @@ not times.
 ### 6. Restore-shape directory check on the source
 
 - Doing this:
-  `a_directory_where_the_index_records_a_file` in `add_source_the_restore_cannot_prove.rs:166`,
-  called from `reasons_the_restore_cannot_prove_when` at `add_source_the_restore_cannot_prove.rs:123`.
-  This is a program `lstat` loop over the index entries.
+  `a_directory_where_the_index_records_a_file` in `add_source_the_restore_cannot_prove.rs:169`,
+  called from `reasons_the_restore_cannot_prove_when` at `add_source_the_restore_cannot_prove.rs:126`.
+  It reads the tracked paths from the status of row 3 and returns without a walk when none is named;
+  otherwise it walks the index entries in order and `lstat`s only those named paths.
 - Question:
   Does a tracked path hold a directory instead of the file the index records?
 - Entries looked at:
   0 on this clean worktree.
-  When run after a failed tracked proof,
-  it makes up to 63,941 `lstat` calls and stops at the first directory.
-  The count is derived from the source loop and the index.
+  When status names one changed tracked path,
+  it makes at most one `lstat` call per status-named tracked path and stops at the first directory.
+  The old preflight made up to 63,941 `lstat` calls and stopped at the first directory.
 - Earlier answer:
-  Not a complete answer.
-  Row 2 stops at the first refusal and records no directory finding;
-  the condition at `add_source_the_restore_cannot_prove.rs:123` runs this walk only when row 2 failed.
+  The status of row 3 names every tracked path whose file differs,
+  including a path that became a directory (`diff-lib.c:42` to `diff-lib.c:74` reports it removed).
+  The question remains because status names the path as changed,
+  not whether it is a folder.
 - What could change:
   The source is shared,
-  so another session can replace a tracked path with a directory.
+  so another session can replace a tracked path with a directory after status.
 - Why it is here:
-  `add_source_the_restore_cannot_prove.rs:156` says a directory at a tracked path cannot be removed as a file or link,
+  `add_source_the_restore_cannot_prove.rs:160` says a directory at a tracked path cannot be removed as a file or link,
   so the restore would end;
-  `add_source_the_restore_cannot_prove.rs:99` says a passed tracked proof already compared every entry,
+  `add_source_the_restore_cannot_prove.rs:101` says a passed tracked proof already compared every entry,
   so asking again would be the same walk a second time.
 
 ### 7. Nested repository walk in untracked folders on the source
@@ -316,7 +433,7 @@ not times.
   the digest count is not counted in this audit.
 - Earlier answer:
   No earlier walk kept per-path facts.
-  Rows 1 and 2 only accepted or refused the source.
+  The preflight status and index flags only accepted or refused the source.
 - What could change:
   In today's order the captured tree is the read-only snapshot.
   In the older order the captured tree is the live source,
@@ -805,9 +922,8 @@ not times.
   The count is derived from the source loop and the 63,941-path index.
 - Earlier answer:
   No.
-  Rows 1 and 2 refuse or prove tracked state only;
-  an ignored `.gitattributes` is not an untracked refusal in row 1,
-  and row 3's status checks attributes only for a dirty source.
+  Row 3's status checks the attributes files it names,
+  and an ignored `.gitattributes` is named by neither status nor the preflight.
 - What could change:
   The source is shared,
   and this walk reads the live source root;
@@ -1005,20 +1121,20 @@ so a new file a writer puts in that folder is moved to the trash instead of bein
 
 ## Walks that must stay
 
-- The preflight source untracked scan (row 1) is the first ask of its question.
-  A later status needs the full untracked name list,
-  and the shared source can change after this scan.
-- The preflight source tracked proof (row 2) is the first read of tracked files.
-  The source can change before the snapshot or before any later step.
-- The source status (row 3) holds changed and untracked names that rows 1 and 2 did not keep,
-  and another session can write into the source before this status.
+- The source status (row 3) is the preflight's first whole-checkout ask.
+  A clean source pays it too,
+  and another session can write into the source before or after it.
+- The preflight source untracked scan (row 1) and tracked proof (row 2) no longer run through `preflight_the_add`.
+  They still run through `check_clean` for a removal or conversion and through the ladder's `source_or_dirty`,
+  whose own callers keep their answers.
 - The untracked folder attributes search and fallback (rows 4 and 5) ask
   whether an untracked or ignored `.gitattributes` can hide under a status-named folder.
-  Row 1 collapsed that folder and row 3 did not look inside it.
-- The directory check and nested repository walk (rows 6 and 7) answer questions rows 2 and 4 did not keep,
+  The status names that folder alone and does not look inside it.
+- The directory check and nested repository walk (rows 6 and 7) answer questions the status
+  and row 4 did not keep,
   and the source is shared.
-  Row 6 can be merged into row 2 by continuing after the first refusal,
-  but it is not removable today.
+  Row 6 asks only the tracked paths the status named,
+  so it is no longer a walk over every index entry.
   Row 7 can share row 4's traversal,
   but the two ask different questions.
 - The capture walk (row 8) is the reference facts the proof and the trash's leave-out use.
@@ -1032,7 +1148,7 @@ so a new file a writer puts in that folder is moved to the trash instead of bein
   The untracked proof,
   expanded proof and tracked proof each answer a set the earlier pre-clean lists cannot answer.
 - The conversion fence's attributes ancestor walk (row 21) reads the shared live source.
-  An ignored `.gitattributes` passes row 1 and row 3,
+  An ignored `.gitattributes` passes row 3's status,
   and another session can add one after preflight.
 
 ## What is left open

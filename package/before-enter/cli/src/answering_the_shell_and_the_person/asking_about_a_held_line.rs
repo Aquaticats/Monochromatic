@@ -80,7 +80,10 @@ use crate::answering_the_shell_and_the_person::answer_for_the_hook::print_answer
 /// ```ts
 /// import { CursorInText } from './fitting_text_into_rows.ts';
 /// ```
-use crate::answering_the_shell_and_the_person::fitting_text_into_rows::CursorInText;
+use crate::answering_the_shell_and_the_person::fitting_text_into_rows::{
+    ClearedLine,
+    CursorInText,
+};
 
 /// What:
 /// Everything the question shows:
@@ -167,6 +170,7 @@ pub fn ask_about(
     messages: &[String],
     floor: usize,
     cursor: Option<usize>,
+    prompt: Option<&str>,
     shell: Shell,
 ) -> Result<String, String> {
     // What:
@@ -181,7 +185,14 @@ pub fn ask_about(
     let (earlier, typed): (&str, &str) = line.split_at(floor);
     let changed: Vec<(String, Vec<String>)> = offers
         .iter()
-        .map(|offer| return (offer.line[floor..].to_string(), offer.rules.clone()))
+        .map(|offer| {
+            let names: Vec<String> = offer
+                .rules
+                .iter()
+                .map(|rule| return rule.name.clone())
+                .collect();
+            return (offer.line[floor..].to_string(), names);
+        })
         .collect();
     let question: Question = question_about(messages.to_vec(), changed, typed);
     let text_at_prompt: Option<CursorInText> = cursor.map(|place| {
@@ -190,22 +201,70 @@ pub fn ask_about(
             cursor: place,
         };
     });
+    let cleared: Option<ClearedLine> = prompt.map(|text| {
+        return ClearedLine {
+            prompt: text.to_string(),
+            text: typed.to_string(),
+        };
+    });
     let mut terminal: Terminal = open_terminal()?;
     // The hook reads this only when no answer follows:
     // then the program was ended while it asked,
     // and nobody has agreed to anything.
     print_answer("ask\n")?;
-    let (word, text): (AnswerWord, &str) =
-        match ask(&mut terminal, &question, text_at_prompt.as_ref(), shell) {
-            Ok(Decision::Run(place)) => (AnswerWord::Run, &question.choices[place].line),
-            Ok(Decision::Edit(place)) => (AnswerWord::Edit, &question.choices[place].line),
-            Ok(Decision::Drop) => (AnswerWord::Drop, ""),
-            // The question was open and has no answer,
-            // so the line goes back to the prompt and does not run.
-            Err(problem) => {
-                let told: String = format!("before-enter: {problem}");
-                return Ok(answer_text(AnswerWord::Edit, &[told], line));
-            }
-        };
-    return Ok(answer_text(word, &[], &format!("{earlier}{text}")));
+    // Only a line that runs leaves something to say:
+    // an edited one is checked again,
+    // and a dropped one did nothing.
+    let (word, text, told): (AnswerWord, &str, Vec<String>) = match ask(
+        &mut terminal,
+        &question,
+        text_at_prompt.as_ref(),
+        cleared.as_ref(),
+        shell,
+    ) {
+        Ok(Decision::Run(place)) => (
+            AnswerWord::Run,
+            &question.choices[place].line,
+            told_afterwards(offers, place),
+        ),
+        Ok(Decision::Edit(place)) => (AnswerWord::Edit, &question.choices[place].line, Vec::new()),
+        Ok(Decision::Drop) => (AnswerWord::Drop, "", Vec::new()),
+        // The question was open and has no answer,
+        // so the line goes back to the prompt and does not run.
+        Err(problem) => {
+            let failure: String = format!("before-enter: {problem}");
+            return Ok(answer_text(AnswerWord::Edit, &[failure], line));
+        }
+    };
+    return Ok(answer_text(word, &told, &format!("{earlier}{text}")));
+}
+
+/// What:
+/// The messages that the rules behind a chosen line have for when the question is gone.
+/// `place` counts the choices of the question.
+/// Why:
+/// The question takes its messages with it,
+/// and what a person needs after the command has run has to stay on the screen.
+fn told_afterwards(
+    offers: &[Offer],
+    place: usize,
+) -> Vec<String> {
+    // What:
+    // `get` gives `None` instead of ending the program when the place is behind the list,
+    // and `into_iter` makes a list of one or none out of that.
+    // `filter_map` keeps the texts and drops every `None`.
+    // Why:
+    // The line as it was typed is the last choice and no offer,
+    // and no rule has anything to say about it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return (offers[place]?.rules ?? []).flatMap((rule) => rule.afterwards ?? []);
+    // ```
+    return offers
+        .get(place)
+        .into_iter()
+        .flat_map(|offer| return &offer.rules)
+        .filter_map(|rule| return rule.afterwards.clone())
+        .collect();
 }

@@ -155,6 +155,7 @@ export const asRoot = [
   'kept_writers::a_write_below_an_inherited_untracked_folder_is_set_aside_and_named',
   'kept_writers::an_untracked_file_written_after_the_listing_and_before_the_snapshot_is_not_set_aside',
   'an_add_stopped_before_its_mount_record_compares_with_its_origin_snapshot',
+  'how_many_write_rounds_one_add_waits_for',
   'untouched_clone::a_retry_destroys_a_clone_nobody_wrote_into_without_comparing_it',
   'untouched_clone::a_retry_destroys_a_clone_zfs_itself_wrote_into_without_comparing_it',
   'untouched_clone::a_file_added_to_a_clone_zfs_wrote_into_keeps_it',
@@ -169,6 +170,7 @@ export const asRoot = [
   'untouched_clone::a_second_clone_that_will_not_go_is_handed_to_the_service',
   'untouched_clone::a_clone_the_add_cannot_tell_untouched_at_once_is_set_aside_and_not_read',
   'untouched_clone::a_file_written_into_the_first_clone_keeps_it',
+  'untouched_clone::a_fresh_clone_written_space_matches_after_a_pool_sync_without_extra_write_rounds',
   'untouched_clone::a_file_written_between_the_read_and_the_unmount_keeps_the_first_clone',
   'untouched_clone::a_same_sized_overwrite_in_the_first_clone_keeps_it',
   'untouched_clone::a_write_through_a_mapping_without_msync_keeps_the_first_clone',
@@ -204,10 +206,11 @@ export const asRoot = [
   'an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_worktree_clone',
   'a_clone_mounted_before_the_add_can_record_its_receipt_can_be_removed',
   'an_unmounted_settling_clone_keeps_its_registration_until_explicit_removal',
-  'how_many_write_rounds_one_add_waits_for',
   'grants::every_withheld_permission_refuses_or_warns_as_the_record_says',
   'grants::the_whole_delegation_prints_no_line',
   'grants::the_adds_writes_succeed_for_the_account_with_each_removal_permission_withheld',
+  'a_cargo_target_folder_written_before_the_add_snapshot_does_not_reach_the_worktree',
+  'a_plain_file_written_before_the_add_snapshot_arrives_whole_in_the_worktree',
 ] as const;
 
 /**

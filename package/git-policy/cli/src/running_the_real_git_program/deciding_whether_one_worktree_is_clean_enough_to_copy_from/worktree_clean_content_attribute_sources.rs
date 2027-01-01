@@ -266,24 +266,30 @@ pub fn has_quoted_line(lines: &[AttributeLine]) -> bool {
 }
 
 /// What:
-///  The first of a line's tokens that sets an attribute that converts content.
+///  Every token of a line that sets an attribute converting content.
 /// Why:
-///   One converting token on a line that applies to the path makes the file's committed bytes unprovable by stat data.
+///   One converting token on a line that applies to the path makes the file's committed bytes unprovable by stat data,
+/// and a line that sets two conversions must show both so a caller can refuse the second.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// tokens.find((token) => converts(token, macros))
+/// tokens.filter((token) => converts(token, macros))
 /// ```
-pub fn first_converting_token<'a>(
+pub(crate) fn converting_tokens<'a>(
     tokens: &'a [Vec<u8>],
     macros: &HashSet<Vec<u8>>,
-) -> Option<&'a Vec<u8>> {
+) -> Vec<&'a Vec<u8>> {
+    // What: `Vec::new()` is an empty growable list.
+    // Why:  the answer may hold no token at all.
+    let mut found: Vec<&'a Vec<u8>> = Vec::new();
     for token in tokens {
         if converts(token.as_slice(), macros) {
-            return Some(token);
+            // What: `.push` appends the borrowed token.
+            // Why:  the caller needs every converting token of this line.
+            found.push(token);
         }
     }
-    return None;
+    return found;
 }
 
 /// Whether a token or a macro name can change a file's bytes on the way into the index.

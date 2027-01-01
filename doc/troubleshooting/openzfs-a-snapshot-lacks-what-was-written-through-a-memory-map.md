@@ -7,16 +7,14 @@ read the OpenZFS `zfs-2.4.4` source at commit `71a9f9578616a90c3c14bb59629fb4d31
 read Linux v6.12 `mm/msync.c` and `fs/sync.c`,
 ran the three guest arms in a ZFS guest of `git-wrapper-zfs-worktree-tests.yml`,
 and measured the ignored-build walk in this checkout read-only.
-Open:
-the repair,
-which comes with the decision that
+The repair is the decision that
 [a build folder is copied at the first build of its package](../decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md):
-a new worktree then holds no Cargo build folder at all,
+a new worktree holds no Cargo build folder at all,
+so no file a linker wrote there reaches the worktree,
 and the later copy reads the files themselves and not a snapshot.
-Until then the three tests named under "Verification" stand on the branch
-`test/git-policy-cli-zfs-a-file-written-through-a-memory-map-reaches-the-new-worktree`,
-because one of them is red,
-and the corrected measurement arm was not run again in a guest.
+Open:
+the corrected measurement arm at commit `5d7a0dc` was not run again in a guest,
+so the later rounds' `snapshot_holds_bytes=true` answers are not proven.
 
 ## Symptom
 
@@ -273,20 +271,22 @@ The guest runs on a GitHub Actions runner used as `this-machine`,
 with the OpenZFS module and userspace the workflow builds
 (`package/zfs/request-to-openzfs-kernel-device/e2e/README.md`).
 
-The harness is three tests in the binary target's `zfs_add_guest` module,
+The harness is two tests in the binary target's `zfs_add_guest` module,
 in `package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs`:
 
-- `a_mapped_file_written_before_the_add_snapshot_arrives_as_zeros_in_the_worktree` creates an ignored 64 KiB file,
+- `a_cargo_target_folder_written_before_the_add_snapshot_does_not_reach_the_worktree` creates an ignored 64 KiB file in a root Cargo `target` folder,
   writes all its bytes through a shared memory map without any sync,
   runs `git worktree add` for a new slot,
-  and compares the file in the new worktree with the source bytes.
+  and requires the target folder absent from the new worktree while a tracked file below another target folder stays.
 - `a_plain_file_written_before_the_add_snapshot_arrives_whole_in_the_worktree` is the control:
   it writes the same bytes with `std::fs::write` before the same add and requires them whole.
-- `what_mends_a_file_written_before_the_add_snapshot`
-  writes one file and 2,000 files of 500 KiB through shared mappings,
-  applies one candidate method before taking a snapshot and mounting a clone of it,
-  and prints whether the clone holds the bytes and how long the method took.
-  It prints the VM dirty settings it read from the guest.
+
+The measurement arm `what_mends_a_file_written_before_the_add_snapshot` stood in the repository until this change,
+at commit `7daf159913f265281bdccbd4f79900ad17ce073c` (`git show 7daf159913f265281bdccbd4f79900ad17ce073c:package/git-policy/cli/src/the_fixtures_and_controls_a_test_of_the_built_program_uses/binary_zfs_add_guest_tests.rs`).
+It wrote one file and 2,000 files of 500 KiB through shared mappings,
+applied one candidate method before taking a snapshot and mounting a clone of it,
+printed whether the clone held the bytes and how long the method took,
+and printed the VM dirty settings it read from the guest.
 
 The first guest run of the measurement arm was at commit `0a355d0`.
 Its measured times and VM dirty settings were:
@@ -318,7 +318,8 @@ and only the `sync_file_range` `snapshot_holds_bytes=true` line is valid
 (the first round starts from fresh zero files).
 
 The add already walks the source's ignored folders only after its snapshot,
-as the root cause names.
+as the root cause names,
+so the repair leaves Cargo build folders out of the snapshot's clone rather than syncing their files.
 The listing cost measured on this computer on 2027-01-01 read-only,
 in a `systemd-run` scope sized for the probe,
 was:

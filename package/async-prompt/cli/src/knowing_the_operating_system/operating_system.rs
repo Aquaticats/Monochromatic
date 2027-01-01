@@ -5,6 +5,19 @@
 //! Folder rules differ between Unix and Windows,
 //! and a Linux test machine has to exercise the Windows rule as a value.
 
+/// Import the systems the shared folder rule knows.
+/// What:
+/// `System` names Unix with XDG folders,
+/// macOS and Windows.
+/// Why:
+/// Which folders a tool uses is decided in one package for every tool of this repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type System = NodeJS.Platform;
+/// ```
+use monochromatic_tool_folders::System;
+
 /// What:
 /// Which operating system's rules to follow.
 /// `Unix` covers Linux and macOS;
@@ -52,6 +65,52 @@ pub enum OperatingSystem {
     /// 'windows';
     /// ```
     Windows,
+}
+
+/// What:
+/// What the shared folder rule needs to know of an operating system.
+/// Why:
+/// The configuration folder and the state folder ask the same two things.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function systemInTheFolderRule(system: OperatingSystem): System;
+/// function homeVariable(system: OperatingSystem): string;
+/// ```
+impl OperatingSystem {
+    /// What:
+    /// Names this system the way the shared folder rule does.
+    /// Why:
+    /// That rule gives Linux and macOS the same folders,
+    /// so `Unix` needs only one of its names.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return system === 'windows' ? 'win32' : 'linux';
+    /// ```
+    pub fn in_the_folder_rule(self) -> System {
+        return match self {
+            OperatingSystem::Unix => System::XdgUnix,
+            OperatingSystem::Windows => System::Windows,
+        };
+    }
+
+    /// What:
+    /// Names the environment variable that holds the home folder on this system.
+    /// Why:
+    /// Windows sets `USERPROFILE`;
+    /// a `HOME` found there comes from another program and can name a folder in that program's own spelling.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return system === 'windows' ? 'USERPROFILE' : 'HOME';
+    /// ```
+    pub fn home_variable(self) -> &'static str {
+        return match self {
+            OperatingSystem::Unix => "HOME",
+            OperatingSystem::Windows => "USERPROFILE",
+        };
+    }
 }
 
 /// What:

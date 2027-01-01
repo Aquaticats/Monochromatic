@@ -1720,8 +1720,9 @@ llama-cpu-cli \
   A Cargo `target` folder stays in the copy and only the parts named inside it are left out,
   unless `--whole-build-folders` asks for each Cargo build folder itself
   (still never one holding a tracked file):
-  the ordinary copy passes that option to leave out the whole build folder,
-  while the ZFS clone and Btrfs snapshot do not pass it and keep the filtered parts.
+  the Git wrapper passes that option for every copy,
+  ZFS clone and Btrfs snapshot,
+  so no new worktree receives a Cargo build folder.
   It leaves the root `.cache`,
   other checkouts and every tracked path and its folders alone;
   a cache inside a run record still matches the cache rule,

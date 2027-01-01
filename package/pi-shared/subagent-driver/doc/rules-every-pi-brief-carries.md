@@ -666,6 +666,23 @@ because the settled-agent notification goes over the session bus.
 Start a program that opens a window only in its own headless mode,
 or inside `~/Monochromatic/.cache/chromapm-bin/monochromatic-nested-wayland-session --headless`,
 which makes its own display.
+Never start `kwin_wayland` by hand in the owner's home,
+also not with `--virtual`:
+it writes into the `kwinrc` it finds,
+such as the scale of every X program,
+and the owner's desktop reads that file.
+A test gets its KWin from `package/hidden-kwin-session/starting-a-program-in-a-test-rust`,
+which gives it a home of its own.
+A quick probe sets `HOME`,
+`XDG_CONFIG_HOME` and `XDG_RUNTIME_DIR` to empty scratch folders first;
+so does a probe of any other part of a desktop that keeps settings.
+Nothing is heard on the owner's loudspeaker either:
+a program under test that plays sound plays at volume 0
+or into an output of its own,
+and nobody relies on the computer's default output being a silent one.
+Leave the owner's outputs,
+volumes and streams as they are,
+because the sound server remembers a muted program by its name.
 Probe a CLI that can launch a terminal or browser only with a disposable `HOME` and a `PATH` without `terminal-exec`.
 Desktop notifications are the exception and are wanted:
 never disable,

@@ -407,7 +407,7 @@ pub(crate) fn maintenance_awaiting<'a>(
         }
         note_unfinished_add_try(item);
         // The two looks read the disk for many minutes at lowered priority, so they start on their own threads
-        //  and this upkeep returns at once for the repository's relink, prewarm, sweep and trash to go on.
+        //  and this upkeep returns at once for the repository's relink, sweep and trash to go on.
         let _started: bool = crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_looks_beside_the_drain::start_the_looks_beside_the_service(
             common.as_path(),
             handlers.context.real_git.as_path(),

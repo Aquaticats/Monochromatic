@@ -1292,6 +1292,13 @@ impl Fixture {
         std::fs::write(self.root.join(".gitignore"), b".claude/\n").expect("the ignore rule");
         std::fs::write(self.root.join("plain.txt"), b"plain\n").expect("the tracked file");
         std::fs::write(self.root.join("second.txt"), b"second\n").expect("the second file");
+        std::fs::create_dir_all(self.root.join("kept").join("target"))
+            .expect("the kept target folder");
+        std::fs::write(
+            self.root.join("kept").join("target").join("kept.txt"),
+            b"kept\n",
+        )
+        .expect("the tracked file below a target folder");
         // A file written in the same second as the index is a racy entry, which
         // the clean check refuses to vouch for; the fixture waits one second so
         // the index's record proves the bytes.
@@ -1370,40 +1377,20 @@ impl Fixture {
     ///  An earlier test's service could claim the waking command's maintenance item
     ///  and settle the add without the hold this arm asked for.
     fn retire_the_services_of_this_guest(&self) {
-        let mut sockets: Vec<PathBuf> = Vec::new();
         let mut runtime_dirs: Vec<PathBuf> = vec![self.runtime_folder()];
         if let Ok(listing) = std::fs::read_dir("/run/cli-git-arm") {
             for entry in listing.flatten() {
                 runtime_dirs.push(entry.path());
             }
         }
-        for runtime in runtime_dirs {
-            let socket_dir: PathBuf = runtime.join("monochromatic-git-policy-cli");
-            let Ok(listing) = std::fs::read_dir(socket_dir.as_path()) else {
-                continue;
-            };
-            for entry in listing.flatten() {
-                if entry.path().extension().is_some_and(|found| {
-                    return found == "sock";
-                }) {
-                    sockets.push(entry.path());
-                }
-            }
-        }
-        for socket in &sockets {
-            git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::reaching_the_service_of_a_worktree::service_client_listen_and_ask_to_retire::ask_to_retire(
-                &git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind::Path(socket.clone()),
+        let instance: String =
+            git_policy_cli::the_programs_a_machine_start_runs_and_the_dataset_it_reads::naming_the_commit_service_of_each_worktree_from_its_git_folder::the_name_a_worktrees_service_instance_answers_to::instance_of(
+                self.common().as_path(),
             );
-        }
-        let started: Instant = Instant::now();
-        let bound: std::time::Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
-        while started.elapsed() < bound
-            && sockets.iter().any(|socket| {
-                return socket.exists();
-            })
-        {
-            std::thread::sleep(POLL);
-        }
+        crate::support_fixture_service_readiness::retire_the_services_of_this_guest(
+            runtime_dirs.as_slice(),
+            instance.as_str(),
+        );
     }
 
     /// The test build can die at an exact step.
@@ -4219,12 +4206,13 @@ fn a_kill_at_each_phase_leaves_that_state_and_the_next_add_resumes() {
     // Each arm kills the add after one step's write and then runs the same add
     // again, which resumes it. The phase the kill leaves is the last one that
     // step wrote.
-    let arms: [(&str, Phase); 9] = [
+    let arms: [(&str, Phase); 10] = [
         ("slot-identity", Phase::Slot),
         ("git-add", Phase::Slot),
         ("registered", Phase::Registered),
         ("clone", Phase::Snapshotted),
         ("clone-inventory", Phase::Cloned),
+        ("origin-snapshot-mount-request", Phase::Cloned),
         ("mount", Phase::Cloned),
         ("index", Phase::Mounted),
         ("trash-entry", Phase::Mounted),
@@ -4994,17 +4982,19 @@ fn a_dirty_checkout_add_counts_the_git_listings_it_starts() {
 const ONE_STATUS_SLOT: &str = "one-status";
 
 /// What:
-///  A clean add of a checkout with an untracked file and an ignored file starts one `git status` on its clone,
-///  one `git ls-files --others` for the stage's untracked list and no `git ls-files --ignored`.
+///  A clean add of a checkout with an untracked file and an ignored file asks the source with one `git status`,
+///  asks the clone with one `git status`,
+///  starts one `git ls-files --others` for the stage's untracked list and one for the proof,
+///  and starts no `git ls-files --ignored`.
 /// Why:
-///  One status run answers the clone's ignored paths and tracked-file question;
+///  One status run answers the source's questions and one answers the clone's ignored paths and tracked-file question;
 ///  a count of the Git programs the add starts shows that saving without a clock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const starts = traceEvents(trace);
 /// expect(counts.status).toBe(2); // the source check and the clone
-/// expect(counts.lsFilesOthers).toBe(3); // the source scan, the stage list and the proof
+/// expect(counts.lsFilesOthers).toBe(2); // the stage list and the proof
 /// expect(counts.lsFilesIgnored).toBe(0);
 /// expect(counts.diffFilesQuiet).toBe(0);
 /// ```
@@ -5053,8 +5043,8 @@ fn a_clean_checkout_add_asks_one_status_for_the_clone_questions() {
     );
     assert_eq!(
         ls_files_others.len(),
-        3,
-        "the source scan, the stage list and the proof list untracked paths once each: {ls_files_others:?}"
+        2,
+        "the stage list and the proof list untracked paths once each: {ls_files_others:?}"
     );
     assert!(
         ignored_listings.is_empty(),
@@ -6153,6 +6143,466 @@ fn a_person_write_into_a_half_filled_worktree_is_kept_and_named() {
 }
 
 //endregion A write between the capture and the snapshot, on one attempt and on every attempt
+
+//region A file written before the add's snapshot
+
+/// The ignored folder these arms write their files in.
+const MAPPED_FOLDER: &str = "mapped-measure";
+
+/// The bytes of the file the two single-file arms write.
+const MAPPED_FILE_BYTES: usize = 64 * 1024;
+
+/// What:
+///  One file's bytes,
+///  a repeating ramp from 1 to 255 shifted around the cycle by `shift`.
+/// Why:
+///  Every byte is non-zero,
+///  so a page the snapshot did not receive reads as zeros and is visible,
+///  and the repeated ramp still compresses to almost nothing in the pool.
+///  Two shifts that differ by a value that is not a multiple of 255 produce contents that differ in every byte,
+///  so a measurement round never reads bytes an earlier round left in the dataset.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const content = Uint8Array.from({ length }, (_, i) => ((i + shift) % 255) + 1);
+/// ```
+fn mapped_file_content(
+    length: usize,
+    shift: usize,
+) -> Vec<u8> {
+    // What: a writable buffer of `length` zero bytes that the loop below fills.
+    // Why:  the buffer is the file's content, and every byte takes a non-zero value.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const bytes = new Uint8Array(length);
+    // ```
+    let mut bytes: Vec<u8> = vec![0; length];
+    for (offset, byte) in bytes.iter_mut().enumerate() {
+        // What: a byte between 1 and 255 taken from the offset's shifted position in a 255-byte cycle.
+        // Why:  a zero would hide a page the snapshot lacked, and `shift` separates one round's bytes from another's.
+        *byte = (((offset + shift) % 255) + 1) as u8;
+    }
+    return bytes;
+}
+
+/// What:
+///  One shared mapping of a file,
+///  kept open while `msync` is called on it.
+/// Why:
+///  `msync` names the mapped address,
+///  and unmapping in `Drop` releases the mapping however the arm ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type SharedMapping = { address: number; length: number };
+/// ```
+struct SharedMapping {
+    /// The address the kernel returned from `mmap`.
+    address: *mut libc::c_void,
+    /// The number of bytes mapped at `address`.
+    length: usize,
+}
+
+impl Drop for SharedMapping {
+    /// What:
+    ///  Unmap the mapping.
+    /// Why:
+    ///  A mapping lives until the process unmaps it,
+    ///  and this value owns that mapping.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// munmap(this.address, this.length);
+    /// ```
+    fn drop(&mut self) {
+        // What: `munmap` drops the shared mapping of the file from this process's address space.
+        // Why:  the mapping is no longer needed, and another process's writes are never visible through it.
+        // Gotcha: a mapped page stays dirty in the page cache after `munmap`, so this is no sync.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // void result; // munmap(this.address, this.length)
+        // ```
+        // SAFETY: the address and length came from one successful `mmap` of this file.
+        let _answer: libc::c_int = unsafe { libc::munmap(self.address, self.length) };
+    }
+}
+
+/// What:
+///  Create one file of `length` zero bytes.
+/// Why:
+///  Mapping writes only the pages it touches,
+///  and the file must already have the mapped length so every byte is in the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fd = open(path, 'w'); ftruncate(fd, length); close(fd);
+/// ```
+fn create_sized_file(
+    path: &Path,
+    length: usize,
+) {
+    // What: the new file, opened for reading and writing and truncated to nothing before it is sized.
+    // Why:  `mmap` needs a descriptor open for writing, and `set_len` gives the file its length.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = open(path, { read: true, write: true, create: true, truncate: true });
+    // ```
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(path)
+        .expect("the sized file opens");
+    file.set_len(length as u64)
+        .expect("the file takes its length");
+}
+
+/// What:
+///  Write `bytes` into the file through a shared memory mapping and leave the mapping open.
+/// Why:
+///  Linkers write their output this way,
+///  and the bytes stay in the page cache until the kernel writes them back;
+///  the returned mapping lets a caller call `msync` on it,
+///  and dropping it unmaps it without any sync.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const mapping = mmap(null, bytes.length, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+/// mapping.set(bytes);
+/// ```
+fn map_and_write(
+    path: &Path,
+    bytes: &[u8],
+) -> SharedMapping {
+    // What: brings the descriptor's raw integer into scope so `mmap` can name it.
+    // Why:  `libc::mmap` takes a file descriptor number rather than a Rust `File`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const fd = file.fd;
+    // ```
+    use std::os::fd::AsRawFd as _;
+    // What: the existing file, opened for reading and writing.
+    // Why:  a shared writable mapping needs both permissions.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const file = open(path, { read: true, write: true });
+    // ```
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(path)
+        .expect("the mapped file opens");
+    let length: usize = bytes.len();
+    // What: `mmap` asks the kernel for a shared mapping of the whole file at any free address,
+    //  with `PROT_READ | PROT_WRITE` access and `MAP_SHARED` so changes reach the file's page cache.
+    // Why:  writing through the mapping is how a linker writes its output, and the dirty pages stay unwritten
+    //  until the kernel's writeback runs or a caller asks for a sync.
+    // Gotcha: a private mapping (`MAP_PRIVATE`) would never reach the file, and the kernel may move or reject a
+    //  mapping whose descriptor is closed before the map, so the file stays alive until this line returns.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const address = mmap(null, length, PROT_READ | PROT_WRITE, MAP_SHARED, file.fd, 0);
+    // ```
+    // SAFETY: the descriptor is open for reading and writing, and the file's length was set to `length`.
+    let address: *mut libc::c_void = unsafe {
+        libc::mmap(
+            std::ptr::null_mut(),
+            length,
+            libc::PROT_READ | libc::PROT_WRITE,
+            libc::MAP_SHARED,
+            file.as_raw_fd(),
+            0,
+        )
+    };
+    assert_ne!(address, libc::MAP_FAILED, "the file maps");
+    // What: copies the bytes straight into the mapped memory, with no system call and no sync.
+    // Why:  this is the write the arm wants to observe in the page cache.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // new Uint8Array(address, length).set(bytes);
+    // ```
+    // SAFETY: the mapping is `length` bytes long and `bytes` is exactly that long.
+    unsafe {
+        std::ptr::copy_nonoverlapping(bytes.as_ptr(), address.cast::<u8>(), length);
+    }
+    return SharedMapping {
+        address,
+        length,
+    };
+}
+
+/// What:
+///  Put the arm's ignore rule and folder back,
+///  and clear its slot,
+///  however the arm ends.
+/// Why:
+///  The arms share one checkout,
+///  so a failure must leave the next arm the repository it expects.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// onDrop(() => { if (slot) clearSlot(slot); removeDir(folder); restoreExclude(before); });
+/// ```
+struct MappedFixtureRestore {
+    /// The checkout whose slot,
+    /// folder and ignore rule the arm changed.
+    fixture: Fixture,
+    /// The slot of the add the arm made,
+    /// or none for an arm that makes no worktree.
+    slot: Option<String>,
+    /// The bytes `.git/info/exclude` held before the arm added its rule.
+    exclude_before: Option<Vec<u8>>,
+    /// The ignored folder the arm made and the guard removes.
+    removed_folder: PathBuf,
+    /// The stand-in chromapm program the arm put on the wrapper's search path.
+    chromapm_stand_in: Option<PathBuf>,
+}
+
+impl Drop for MappedFixtureRestore {
+    /// What:
+    ///  Clear the arm's slot,
+    ///  remove its ignored folder and stand-in and put `.git/info/exclude` back.
+    /// Why:
+    ///  The next arm shares this checkout and must not see this arm's files or ignore rule.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// try { if (slot) clearSlot(slot); rmSync(folder); removeChromapm(); writeExclude(before); } catch {}
+    /// ```
+    fn drop(&mut self) {
+        let fixture: Fixture = <Fixture as Clone>::clone(&self.fixture);
+        let slot: Option<String> = self.slot.clone();
+        let exclude_before: Option<Vec<u8>> = self.exclude_before.clone();
+        let removed_folder: PathBuf = self.removed_folder.clone();
+        let chromapm_stand_in: Option<PathBuf> = self.chromapm_stand_in.clone();
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+            if let Some(name) = slot.as_deref() {
+                fixture.clear_the_slot(name);
+            }
+            let _removed: std::io::Result<()> = std::fs::remove_dir_all(removed_folder.as_path());
+            if let Some(program) = chromapm_stand_in {
+                if let Some(folder) = program.parent() {
+                    let _removed_fake: std::io::Result<()> =
+                        std::fs::remove_file(folder.join(".chromapm-answer"));
+                }
+                let _removed_program: std::io::Result<()> = std::fs::remove_file(program);
+            }
+            let exclude: PathBuf = fixture.common().join("info").join("exclude");
+            match exclude_before {
+                Some(bytes) => {
+                    let _written: std::io::Result<()> = std::fs::write(exclude.as_path(), bytes);
+                }
+                None => {
+                    let _removed_exclude: std::io::Result<()> =
+                        std::fs::remove_file(exclude.as_path());
+                }
+            }
+        }));
+    }
+}
+
+/// What:
+///  Add the arm's ignored folder rule to `.git/info/exclude` and answer the file's earlier bytes.
+/// Why:
+///  The measured files must be ignored,
+///  so the checkout stays clean,
+///  and the earlier bytes let the guard put the file back exactly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const before = readFileOrUndefined(exclude); appendLineIfMissing(exclude, rule); return before;
+/// ```
+fn ignore_folder(
+    fixture: &Fixture,
+    rule: &str,
+) -> Option<Vec<u8>> {
+    let path: PathBuf = fixture.common().join("info").join("exclude");
+    std::fs::create_dir_all(path.parent().expect("the exclude file has a parent"))
+        .expect("the info folder");
+    let before: Option<Vec<u8>> = std::fs::read(path.as_path()).ok();
+    let mut text: String = before
+        .as_deref()
+        .map(|bytes| return String::from_utf8_lossy(bytes).into_owned())
+        .unwrap_or_default();
+    if !text.lines().any(|line| return line == rule) {
+        text.push_str(rule);
+        text.push('\n');
+    }
+    std::fs::write(path.as_path(), text.as_bytes()).expect("the ignore rule is written");
+    return before;
+}
+
+/// What:
+///  Put a chromapm stand-in on the wrapper's search path that answers for whole target folders only.
+/// Why:
+///  The guest has no chromapm;
+///  the stand-in proves the add asks for whole Cargo build folders and leaves a tracked target folder alone.
+fn install_chromapm_stand_in(fixture: &Fixture) -> PathBuf {
+    let folder: PathBuf = fixture.bin_folder();
+    std::fs::create_dir_all(folder.as_path()).expect("the bin folder");
+    let answer: PathBuf = folder.join(".chromapm-answer");
+    std::fs::write(answer.as_path(), b"target\0kept/target\0").expect("the answer file");
+    let program: PathBuf = folder.join("chromapm");
+    let script: &str = "#!/bin/sh\ncase \" $* \" in\n  *\" --whole-build-folders \"*) ;;\n  *) echo 'missing --whole-build-folders' >&2; exit 3 ;;\nesac\nexec cat \"$(dirname \"$0\")/.chromapm-answer\"\n";
+    std::fs::write(program.as_path(), script.as_bytes()).expect("the stand-in is written");
+    std::fs::set_permissions(program.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the stand-in is executable");
+    return program;
+}
+
+/// What:
+///  The result of an arm that writes a file and adds a worktree at a slot.
+/// Why:
+///  The guard lives until the test ends,
+///  and the path names the same file in the new worktree.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AddAfterWrite = { restore: MappedFixtureRestore; worktree: string };
+/// ```
+struct AddAfterWrite {
+    /// Clears the slot,
+    /// folder and ignore rule when the test ends.
+    _restore: MappedFixtureRestore,
+    /// The same file in the new worktree.
+    worktree: PathBuf,
+}
+
+/// What:
+///  Prepare the fixture,
+///  write one ignored file through `write`,
+///  add a worktree,
+///  and answer the paths and the guard.
+/// Why:
+///  The proof and its control differ only in how the same bytes reach the file before the add.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fixture = prepare(); ignoreFolder(); write(source); runAdd(slot); return { worktree };
+/// ```
+fn add_after_writing(
+    slot: &str,
+    file_name: &str,
+    write: impl FnOnce(&Path),
+) -> AddAfterWrite {
+    let fixture: Fixture = Fixture::prepare();
+    fixture.clear_the_slot(slot);
+    let exclude_before: Option<Vec<u8>> = ignore_folder(&fixture, "mapped-measure/");
+    let restore: MappedFixtureRestore = MappedFixtureRestore {
+        fixture: <Fixture as Clone>::clone(&fixture),
+        slot: Some(String::from(slot)),
+        exclude_before,
+        removed_folder: fixture.root.join(MAPPED_FOLDER),
+        chromapm_stand_in: None,
+    };
+    let folder: PathBuf = fixture.root.join(MAPPED_FOLDER);
+    let _stale: std::io::Result<()> = std::fs::remove_dir_all(folder.as_path());
+    std::fs::create_dir_all(folder.as_path()).expect("the ignored folder");
+    let source: PathBuf = folder.join(file_name);
+    write(source.as_path());
+    let output: Output = fixture.run_add(slot);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add failed: {said}");
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the add made no ZFS clone: {said}"
+    );
+    let worktree: PathBuf = fixture.slot(slot).join(MAPPED_FOLDER).join(file_name);
+    return AddAfterWrite {
+        _restore: restore,
+        worktree,
+    };
+}
+
+/// What:
+///  A Cargo target folder written through a shared memory map shortly before the add's snapshot is absent from the worktree,
+///  while a tracked file below another target folder stays.
+/// Why:
+///  The Git program leaves out whole Cargo build folders,
+///  so no mapped file in one reaches the worktree,
+///  and a tracked file keeps its target folder and itself.
+#[test]
+fn a_cargo_target_folder_written_before_the_add_snapshot_does_not_reach_the_worktree() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let slot: &str = "target-before-add";
+    fixture.clear_the_slot(slot);
+    let exclude_before: Option<Vec<u8>> = ignore_folder(&fixture, "target/");
+    let restore: MappedFixtureRestore = MappedFixtureRestore {
+        fixture: <Fixture as Clone>::clone(&fixture),
+        slot: Some(String::from(slot)),
+        exclude_before,
+        removed_folder: fixture.root.join("target"),
+        chromapm_stand_in: Some(install_chromapm_stand_in(&fixture)),
+    };
+    let folder: PathBuf = fixture.root.join("target").join("debug");
+    let _stale: std::io::Result<()> = std::fs::remove_dir_all(fixture.root.join("target"));
+    std::fs::create_dir_all(folder.as_path()).expect("the target folder");
+    let content: Vec<u8> = mapped_file_content(MAPPED_FILE_BYTES, 0);
+    let source: PathBuf = folder.join("mapped.bin");
+    create_sized_file(source.as_path(), content.len());
+    drop(map_and_write(source.as_path(), content.as_slice()));
+    let output: Output = fixture.run_add(slot);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add failed: {said}");
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the add made no ZFS clone: {said}"
+    );
+    let source_bytes: Vec<u8> = std::fs::read(source.as_path()).expect("the source file reads");
+    assert_eq!(
+        source_bytes, content,
+        "the source holds the bytes it mapped"
+    );
+    let worktree: PathBuf = fixture.slot(slot);
+    assert!(
+        std::fs::symlink_metadata(worktree.join("target")).is_err(),
+        "the new worktree holds no Cargo target folder: {said}"
+    );
+    let tracked: PathBuf = worktree.join("kept").join("target").join("kept.txt");
+    assert_eq!(
+        std::fs::read(tracked.as_path()).expect("the tracked target file reads"),
+        b"kept\n",
+        "a tracked file below a target folder stays in the worktree"
+    );
+    drop(restore);
+}
+
+/// What:
+///  The same bytes written with `write` shortly before the add's snapshot are whole in the worktree.
+/// Why:
+///  This is the control beside the mapped-file arm:
+///  an ordinary write reaches the dataset's transaction group before the snapshot,
+///  so it must arrive whole.
+#[test]
+fn a_plain_file_written_before_the_add_snapshot_arrives_whole_in_the_worktree() {
+    if !guest() {
+        return;
+    }
+    let content: Vec<u8> = mapped_file_content(MAPPED_FILE_BYTES, 0);
+    let written: AddAfterWrite =
+        add_after_writing("plain-before-add", "plain-write.bin", |path: &Path| {
+            std::fs::write(path, content.as_slice()).expect("the plain write");
+        });
+    let arrived: Vec<u8> =
+        std::fs::read(written.worktree.as_path()).expect("the worktree file reads");
+    assert_eq!(
+        arrived, content,
+        "the worktree holds the bytes an ordinary write made before the snapshot"
+    );
+}
+
+//endregion A file written before the add's snapshot
 
 //region A holder in another mount namespace and an add that names the branch
 
@@ -8628,24 +9078,23 @@ fn an_apparmor_profile_denying_fdinfo_still_runs_status_and_commit_in_a_zfs_work
 ///  so writing it moves no transaction group the arm counts.
 const WRITE_ROUNDS_TRACE_PATH: &str = "/root/zfs-write-rounds-trace";
 
-/// How many committed transaction groups one `ZFS_IOC_POOL_SYNC` waits for at the least.
+/// How many committed transaction groups the waiting requests of one ordinary add count.
 /// Why:
-///  OpenZFS's `txg_wait_synced(dp, 0)` targets `tx_open_txg + TXG_DEFER_SIZE`
-///  (`module/zfs/txg.c:724` at tag `zfs-2.4.5`),
-///  and `TXG_DEFER_SIZE` is 2
-///  (`include/sys/txg.h:49`),
-///  so the open group and two after it finish:
-///  three.
-const POOL_SYNC_WRITE_ROUNDS: usize = 3;
+///  the snapshot,
+///  the clone and each of the three property requests wait for one group,
+///  and an ordinary add sends no pool sync,
+///  which would wait for the open group and `TXG_DEFER_SIZE` after it (`module/zfs/txg.c:724` at tag `zfs-2.4.5`):
+///  nine before the clone's written space was read without that sync and the slot shared the origin mount request.
+const ADD_WRITE_ROUNDS: usize = 5;
 
 /// How many `ZFS_IOC_SET_PROP` requests one ordinary add makes.
 /// Why:
-///  the add writes the slot property (`add_route_steps_clone.rs:126`),
-///  the origin snapshot mount request (`add_route_origin_snapshot_mount.rs:137`),
+///  the add writes the slot property and the origin snapshot mount request in one request
+///  (`add_route_origin_snapshot_mount.rs:137`),
 ///  the clone mount intent (`add_route_steps.rs:106`) and,
 ///  beside the repair,
-///  the origin snapshot unmount request (`add_route_origin_snapshot_mount.rs:279`).
-const SET_PROP_REQUESTS: usize = 4;
+///  the origin snapshot unmount request (`add_route_origin_snapshot_mount.rs:285`).
+const SET_PROP_REQUESTS: usize = 3;
 
 /// One traced syscall of the add,
 /// with the wall-clock seconds it started and returned.
@@ -8960,13 +9409,13 @@ fn print_write_rounds(
 /// What:
 ///  runs one whole add in the throwaway guest under strace,
 ///  reads `/proc/spl/kstat/zfs/<pool>/txgs` before and after it,
-///  and counts every new committed row inside each traced request's interval.
+///  counts the requests that each return only after a write round of their own,
+///  and prints the new committed rows inside each traced request's interval.
 /// Why:
-///  the answer is a count of write rounds,
+///  the answer is a count of requests,
 ///  not a wall time host load changes:
 ///  the snapshot,
-///  the clone,
-///  the pool sync and the four property writes each return only after a txg finished.
+///  the clone and the three property requests each return only after a txg finished.
 ///  `--suite-only how_many_write_rounds` selects this control.
 ///
 /// In TS you'd write (pseudocode):
@@ -9047,28 +9496,29 @@ fn how_many_write_rounds_one_add_waits_for() {
     print_write_rounds("ioctl POOL_SYNC", pool_sync.as_slice());
     print_write_rounds("ioctl SET_PROP", set_prop.as_slice());
     assert_eq!(snapshot.len(), 1, "an ordinary add asks for one snapshot");
-    assert!(
-        snapshot[0] >= 1,
-        "the snapshot request waits for at least one committed txg: {snapshot:?}"
-    );
     assert_eq!(clone.len(), 1, "an ordinary add asks for one clone");
     assert!(
-        clone[0] >= 1,
-        "the clone request waits for at least one committed txg: {clone:?}"
-    );
-    assert_eq!(pool_sync.len(), 1, "an ordinary add asks for one pool sync");
-    assert!(
-        pool_sync[0] >= POOL_SYNC_WRITE_ROUNDS,
-        "the pool sync request waits for the open group and TXG_DEFER_SIZE after it: {pool_sync:?}"
+        pool_sync.is_empty(),
+        "an ordinary add sends no pool sync: {pool_sync:?}"
     );
     assert_eq!(
         set_prop.len(),
         SET_PROP_REQUESTS,
-        "an ordinary add writes four properties: the slot, the origin mount request, the mount intent and the origin unmount request"
+        "an ordinary add makes three property requests: the slot and origin mount request together, the mount intent and the origin unmount request"
+    );
+    // Each of these requests returns only after one write round of its own,
+    // so their number is the answer.
+    // The pool writes a round's row a moment after it wakes the request,
+    // and the row can then lie outside the request's interval:
+    // the rows are printed for the reader and judge nothing.
+    let waiting_requests: usize = snapshot.len() + clone.len() + set_prop.len();
+    assert_eq!(
+        waiting_requests, ADD_WRITE_ROUNDS,
+        "an ordinary add sends five requests that each wait for a write round: {snapshot:?} {clone:?} {set_prop:?}"
     );
     assert!(
-        set_prop.iter().all(|count| return *count >= 1),
-        "every property write waits for at least one committed txg: {set_prop:?}"
+        !finished_during_add.is_empty(),
+        "the pool finished write rounds while the add ran, and its rows must show them"
     );
     let destroy_code: u64 =
         monochromatic_zfs_request_to_openzfs_kernel_device::Operation::Destroy.code();

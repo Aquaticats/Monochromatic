@@ -311,10 +311,9 @@ fn cargo_after_an_add(
 ///  a staging name planted so the add cleans where the state stands,
 ///  then interleaved rounds of the control and the add.
 /// Why:
-///  The plan asks for the Cargo prewarm and the cross-filesystem lock recovery;
-///  a clean that runs in the add is the only path where the add itself reads
-///  and puts back the lock,
-///  and the add takes it when the copied build state cannot be moved aside.
+///  The plan asks for the Cargo repair and the cross-filesystem lock recovery;
+///  the add cleans the copied build state in place,
+///  so the add itself reads and puts back the lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
