@@ -1014,6 +1014,21 @@ and move the receipt wait to `finish_the_add`.
 The counting test shows the unmount property in its own interval before the finish.
 Rounds saved: 1.
 
+Not done,
+because the wait is mostly hidden already.
+Version 0.6.1-alpha.160 wrote the time of each step of the first 16 worktrees it made on this computer
+(`.git/monochromatic-git-policy-cli-worktree-add-timing.jsonl`,
+read on 2027-01-01T07:53:00-05:00):
+the unmount took 0.57 s in the median and the repair of the Cargo state beside it 0.88 s,
+of 16.8 s for the whole add.
+A trial on the branch `perf/git-policy-cli-the-origin-snapshot-is-unmounted-while-the-fill-writes` also showed that the fill reads the snapshot until it has set the files of other writers aside,
+so the request can start only after that and not right after the capture.
+Look at it again when the repair of the Cargo state is gone from the add:
+the unmount then stands alone in the finish.
+Handing it to the commit service,
+as the relink is,
+would leave no wait at all.
+
 ### 5. Send the clone's properties in the clone request
 
 `zfs_ioc_clone` accepts `props` (`module/zfs/zfs_ioctl.c:3854` to `:3855`)
