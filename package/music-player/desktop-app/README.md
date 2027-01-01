@@ -1636,6 +1636,14 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    Texts,
    icons and buttons are placed by flexboxes and layouts (D214),
    so a larger text makes its row taller by itself.
+   The player panel ([`ui/deck.slint`](ui/deck.slint)) is a stack of parts with a file each:
+   the [heading](ui/deck_heading.slint) with the [line of what is wrong](ui/state_line.slint),
+   the [seek row](ui/seek_row.slint),
+   the [play buttons](ui/transport_button.slint) and the [mode buttons](ui/mode_segment.slint),
+   which move to a line of their own when the panel is too narrow for both.
+   A [song row](ui/song_row.slint) and a [heading row](ui/heading_row.slint) of the song list
+   get everything they show from outside and know nothing of the list,
+   so another list can draw them too.
    Each scroll region except the folder picker is driven by a prominent custom scrollbar in a right-hand gutter,
    since the default std-widgets scrollbar is a near-invisible hairline.
    The folder picker has no scrollbar on either input (D125):
@@ -2214,6 +2222,11 @@ the hover and pressed layers,
 the 40 px icon circle and the selected row's pill.
 The circle and symbol use fixed colors by category,
 shared with Android.
+Every kind of row is a part with a file of its own,
+placed by layouts (D214):
+[one that opens a page](ui/settings_list_row.slint),
+[one with a switch](ui/settings_switch_row.slint)
+and [the volume](ui/settings_volume_row.slint) with [its slider](ui/settings_volume_slider.slint).
 `src/settings_layout.rs` holds the 100 percent layout numbers as pure functions,
 and the window tests compare the real layout with them.
 Rows,
@@ -2320,7 +2333,7 @@ with the focus ring of the group corners.
 Under 300 px of row width,
 which is the list pane of a window between 600 and about 910 px,
 the switch sits under the supporting line and the text wraps;
-`AutoPlaySwitch` in `ui/settings.slint` draws the switch for both places.
+one flexbox in `ui/settings_switch_row.slint` holds the text and the switch for both places.
 
 The Volume row has the same 40 px playback icon circle with a speaker,
 the title `Volume`,
@@ -3586,7 +3599,7 @@ Selecting a name still reveals its folder or track in the library.
 
 The [paired text library](../paired-text/README.md) supplies the breaks and positions.
 [`src/ui_deck_heading.rs`](src/ui_deck_heading.rs) measures the visible strokes with Slint's font context.
-[`ui/deck.slint`](ui/deck.slint) keeps each full name on its own action,
+[`ui/deck_heading.slint`](ui/deck_heading.slint) keeps each full name on its own action,
 independent of the visible lines.
 
 ## Library states and messages
@@ -4222,6 +4235,8 @@ At a larger system text size the message's least height is two and a half lines 
 so the card and the Undo button grow with it instead of cutting a line.
 The text,
 the warning glyph and the controls stand at the middle of the card's height.
+Controls that do not fit beside the text go below it together,
+at the end of their line.
 In a short window the round button stands for the deck and a message stands above it.
 A message too high for that room stops 8 px under the window's top edge.
 A file name of more than 48 clusters and a line of more than 60 that another program or the system wrote
