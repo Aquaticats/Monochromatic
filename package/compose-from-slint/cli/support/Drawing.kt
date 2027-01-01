@@ -491,10 +491,6 @@ fun SlintComponent(
         base = base.drawBehind {
             drawSlintBackground(state, this.density)
         }
-        // Border when its width is positive.
-        if (state.borderWidth.value > 0f) {
-            base = base.border(state.borderWidth.value.dp, state.borderColor.value, shape)
-        }
         // Clip children when the source asks for it.
         if (state.clip.value) {
             base = base.clip(shape)
@@ -507,14 +503,16 @@ fun SlintComponent(
         state.assignedWidth = measured.width / density.density
         state.assignedHeight = measured.height / density.density
     }
-    // Record the root's place in the window so a written `absolute-position` reads it and changed handlers follow it.
-    base = base.onGloballyPositioned { coordinates ->
-        val place = coordinates.positionInRoot()
-        val logicalX = place.x / density.density
-        val logicalY = place.y / density.density
-        state.absoluteX.set(logicalX)
-        state.absoluteY.set(logicalY)
-        state.absolutePosition.set(LogicalPosition(logicalX, logicalY))
+    // Record the root's place in the window only when its written code reads that place.
+    if (state.tracksAbsolutePosition) {
+        base = base.onGloballyPositioned { coordinates ->
+            val place = coordinates.positionInRoot()
+            val logicalX = place.x / density.density
+            val logicalY = place.y / density.density
+            state.absoluteX.set(logicalX)
+            state.absoluteY.set(logicalY)
+            state.absolutePosition.set(LogicalPosition(logicalX, logicalY))
+        }
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)
@@ -536,6 +534,10 @@ fun SlintComponent(
         ProvideSlintFontDefaults(defaultFamily, defaultVariations) {
             // Draw the root and its written children at Slint's physical top left inside the screen's motion host.
             Box(modifier = base, contentAlignment = AbsoluteAlignment.TopLeft) {
+                // Slint draws a rectangle's border before its children, so a child patch in the page colour hides the border.
+                if (state is RectangleState && state.borderWidth.value > 0f) {
+                    Box(modifier = Modifier.matchParentSize().border(state.borderWidth.value.dp, state.borderColor.value, slintCornerShape(state)))
+                }
                 SlintHostAnswersHost {
                     SlintMotionHost(reducedMotion = LocalSlintContext.current.host.reducedMotion) {
                         content()
@@ -570,16 +572,16 @@ fun Rectangle(
     var base = Modifier.fillMaxSize().slintDropShadow(state).drawBehind {
         drawSlintBackground(state, this.density)
     }
-    // Border when its width is positive.
-    if (state.borderWidth.value > 0f) {
-        base = base.border(state.borderWidth.value.dp, state.borderColor.value, shape)
-    }
     // Clip children when the source asks for it.
     if (state.clip.value) {
         base = base.clip(shape)
     }
     // Draw opacity, semantics and children.
     Box(modifier = base.graphicsLayer { alpha = state.opacity.value }.slintAssignedSize(state).slintSemantics(state).slintTestTag(state), contentAlignment = AbsoluteAlignment.TopLeft) {
+        // Slint draws a rectangle's border before its children, so a child patch in the page colour hides the border.
+        if (state.borderWidth.value > 0f) {
+            Box(modifier = Modifier.matchParentSize().border(state.borderWidth.value.dp, state.borderColor.value, shape))
+        }
         content()
     }
 }

@@ -339,6 +339,8 @@ pub struct Output {
     worker: Thread,
     /// The shared gain target of the app's own volume.
     app_volume: crate::app_volume::AppVolumeTarget,
+    /// How the present stream rests and what says when it may.
+    rest: paused_rest::Rest,
 }
 
 /// What:
@@ -463,6 +465,7 @@ impl Output {
             playing,
             worker,
             app_volume,
+            rest: paused_rest::Rest::default(),
         });
     }
 
@@ -509,6 +512,10 @@ impl Output {
         self.noted = Arc::new(AtomicU8::new(NOTHING));
         let noted = Arc::clone(&self.noted);
         let silenced = Arc::clone(&self.noted);
+        // Whether the stream opens active comes from the play flag.
+        let playing_now = self.playing.load(Ordering::Relaxed);
+        // A fresh stream starts its own silence count; an opened paused stream rests at once.
+        let silence = self.rest.begin(rate, playing_now);
         #[cfg(target_os = "windows")]
         {
             self.opened_on = self.device.id().ok().map(|id| return id.id().to_string());
@@ -649,8 +656,8 @@ impl Output {
                     // ```ts
                     // const isPlaying = Atomics.load(playingFlag, 0) !== 0;
                     // ```
-                    let is_playing = playing.load(Ordering::Relaxed)
-                        && silenced.load(Ordering::Acquire) == NOTHING;
+                    let wants_play = playing.load(Ordering::Relaxed);
+                    let is_playing = wants_play && silenced.load(Ordering::Acquire) == NOTHING;
 
                     // What:     `let got = if is_playing { consumer.pop_slice(data) } else { 0 };`.
                     //           When playing, `pop_slice(data)` pops up to `data.len()`
@@ -689,6 +696,11 @@ impl Output {
                     // if (got > 0) worker.postWakeUp();
                     // ```
                     if got > 0 {
+                        worker.unpark();
+                    }
+                    // Enough silence since the pause: wake the engine thread, which pauses the stream.
+                    let frames = (data.len() / usize::from(channels.max(1))) as u64;
+                    if silence.note(wants_play, frames) {
                         worker.unpark();
                     }
 
@@ -759,15 +771,17 @@ impl Output {
         //           streams are created paused). It returns `Result<(), PlayError>`;
         //           `.map_err` wraps any failure as our error and `?` returns it early.
         //           `()` is the empty "unit" value (like `void`).
-        // Why:      Begin pulling samples; without this the callback never fires.
+        // Why:      An opened paused stream rests; one opened while playing starts at once.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // stream.play(); // throws on failure
+        // if (playingNow) stream.play(); // throws on failure
         // ```
-        stream
-            .play()
-            .map_err(|e| return PlayerError::Audio(format!("stream play: {e:?}")))?;
+        if playing_now {
+            stream
+                .play()
+                .map_err(|e| return PlayerError::Audio(format!("stream play: {e:?}")))?;
+        }
 
         // What:     `self.stream = Some(stream);`. Store the new stream in the field,
         //           wrapping it in `Some` (the "has a value" case of `Option`). Moving it
@@ -789,54 +803,6 @@ impl Output {
         // return producer;
         // ```
         return Ok(());
-    }
-
-    /// What:
-    ///      `pub fn set_playing(&self, on: bool)`.
-    ///  Flip the shared pause/play flag.
-    ///           Takes `&self` (read-only borrow) because writing an atomic does NOT need exclusive access;
-    ///  the cell handles concurrent writes.
-    /// Why:
-    ///       The engine calls this on pause/play so the realtime callback reacts immediately.
-    ///  Identical to the PipeWire backend's method.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// setPlaying(on: boolean): void { Atomics.store(playingFlag, 0, on ? 1 : 0); }
-    /// ```
-    pub fn set_playing(
-        &self,
-        on: bool,
-    ) {
-        // What:     `self.playing.store(on, Ordering::Relaxed);`. The atomic WRITE: store
-        //           `on` into the shared flag. `Relaxed` matches the loose ordering used by
-        //           the callback's `.load` (a lone flag needs no stronger guarantee).
-        // Why:      Make the new state visible to the audio thread.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // Atomics.store(playingFlag, 0, on ? 1 : 0);
-        // ```
-        self.playing.store(on, Ordering::Relaxed);
-    }
-
-    /// What:
-    ///      `pub fn set_draining(&self, _on: bool)`.
-    ///  Accepts the end-of-track hint and ignores it.
-    /// Why:
-    ///       The PipeWire backend uses the hint to keep the end of a track out of its underrun count;
-    ///  this backend counts no underruns,
-    /// so there is nothing to silence.
-    ///  The method keeps the engine's call compiling on macOS and Windows.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// setDraining(_on: boolean): void {}
-    /// ```
-    pub fn set_draining(
-        &self,
-        _on: bool,
-    ) {
     }
 
     /// Whether the output was just found to be pulled out;
@@ -1007,6 +973,10 @@ use judging::{
     note_for,
     pulled_out,
 };
+
+/// How a paused stream rests.
+#[path = "output_cpal_rest.rs"]
+mod paused_rest;
 
 /// Which reports end a stream.
 #[cfg(test)]

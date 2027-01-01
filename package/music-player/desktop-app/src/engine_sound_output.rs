@@ -160,6 +160,11 @@ impl SoundOutput for crate::output::Output {
         crate::output::Output::set_playing(self, on);
     }
 
+    /// Lets a paused output rest.
+    fn rest_when_quiet(&self) {
+        crate::output::Output::rest_when_quiet(self);
+    }
+
     /// Notes that the last frame was pushed.
     fn set_draining(
         &self,

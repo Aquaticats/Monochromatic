@@ -675,15 +675,22 @@ jobs:
     with:
       commit: ${{ github.sha }}
 
-  # The Git wrapper's ZFS worktree-add suite beside its release, called and bounded like the release check.
+  # The Git wrapper's ZFS worktree-add suite beside its release, called and bounded like the release check. It rents
+  # its machines on demand rather than spot, because a release waits for its tests.
   git-wrapper-zfs-worktree-tests:
     needs: detect
     if: ${{ needs.detect.result == 'success' && contains(needs.detect.outputs.build_binaries, '"crate":"monochromatic-git-policy-cli"') && (!inputs.dry-run || (inputs.run-git-wrapper-release-checks && !inputs.build-and-test-only)) }}
     permissions:
       contents: read
+      id-token: write
     uses: ./.github/workflows/git-wrapper-zfs-worktree-tests.yml
     with:
       commit: ${{ github.sha }}
+      rental: on-demand
+    secrets:
+      GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+      GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+      GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
 
   # Immutable releases (a repository setting) mean `gh release create` must name every file at creation time, so one job
   # waits for every build, writes the checksums file and creates the release in one call

@@ -110,14 +110,18 @@ Both lost statuses keep no template.
 [When Amazon took back a spot machine during a run](../../../../doc/troubleshooting/amazon-spot-machine-taken-back-during-a-run-commit.md)
 records one such failure.
 In a region with a stored dev-tools image under 24 hours old,
-the run boots the newest one;
+the create or run boots the newest image of this checkout's recipe digest when one stands,
+else the newest fresh image of any recipe;
 the image carries `mvm=true`,
 `mvm-image-made-at`,
 `mvm-image-base` and `mvm-image-digest`,
 is named `mvm-devtools-<UTC time>-<digest12>`,
 and the run prints the image and its age.
+Booting an image of another recipe starts one bake beside the create or run and says why.
+A create or run with no `chromapm.lock.json` boots the newest fresh image and starts no bake.
 Only an image whose `mvm-image-base` is `ubuntu-resolute-26.04-amd64` is booted,
 so a stored image baked from another Ubuntu release is left out.
+The digest compared adds the virtualization tools.
 In a region without one,
 the run boots Ubuntu 26.04,
 installs as before,

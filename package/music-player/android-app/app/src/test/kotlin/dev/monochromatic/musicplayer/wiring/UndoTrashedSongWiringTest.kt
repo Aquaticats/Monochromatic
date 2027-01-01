@@ -165,6 +165,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -270,6 +271,31 @@ class UndoTrashedSongWiringTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    /**
+     * What:     The cleanup rule that wraps [composeTestRule] and puts the host's stand-ins and fixtures back after
+     *           the composition has stopped.
+     * Why:      a read still in the host's background when the case ends would otherwise call the native library
+     *           after the stand-ins were restored, which the host test lacks.
+     *
+     * In TS you'd write (pseudocode):
+     * ```ts
+     * const cleanupAfterHost = cleanupAfterHostStops(() => { /* reset stand-ins and fixtures */ });
+     * ```
+     */
+    @get:Rule(order = HOST_CLEANUP_RULE_ORDER)
+    val cleanupAfterHost: TestRule = cleanupAfterHostStops {
+        ChosenFolderWalks.receiver = savedFolderWalksReceiver
+        TruePeakGain.registerViewsForTests = null
+        PrivateCacheCalls.resetForTests()
+        TrashUndoStore.replace(null)
+        app.contentResolver.releasePersistableUriPermission(
+            tree,
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+        )
+        LibraryRoot.clear(app)
+        baseDir.deleteRecursively()
+    }
+
     /** Application context whose resolver reaches the invented document provider. */
     private val app: Application = ApplicationProvider.getApplicationContext()
 
@@ -302,6 +328,9 @@ class UndoTrashedSongWiringTest {
      * ```
      */
     private var savedFolderWalksReceiver: ((String, FolderWalkResult) -> Unit)? = null
+
+    /** Folder-walk gate held open by a case so a background read waits while the stand-ins are put back. */
+    private var heldFolderWalk: CountDownLatch? = null
 
     /** Prepares the provider, the picked-folder grant, and fresh settings before each case. */
     @Before
@@ -336,19 +365,18 @@ class UndoTrashedSongWiringTest {
         PrivateCacheCalls.giveWayOnThisThread = {}
     }
 
-    /** Removes the provider files, temporary grant, and pending Undo after each case. */
+    /** Releases a folder walk a case holds before the host stops and its fixtures are taken away. */
     @After
-    fun tearDown() {
-        ChosenFolderWalks.receiver = savedFolderWalksReceiver
-        TruePeakGain.registerViewsForTests = null
-        PrivateCacheCalls.resetForTests()
-        TrashUndoStore.replace(null)
-        app.contentResolver.releasePersistableUriPermission(
-            tree,
-            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-        )
-        LibraryRoot.clear(app)
-        baseDir.deleteRecursively()
+    fun releaseHeldFolderWalk() {
+        provider.entered = null
+        provider.hangLatch = null
+        /** Gate released for a held folder walk, or null when no case held one. */
+        val held: CountDownLatch? = heldFolderWalk
+        heldFolderWalk = null
+        held?.countDown()
+        if (held != null) {
+            composeTestRule.waitForIdle()
+        }
     }
 
     /** Adds one folder document backed by a directory. */
@@ -849,5 +877,33 @@ class UndoTrashedSongWiringTest {
                 hasText(TRASHED_TITLE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
             ).fetchSemanticsNodes().size,
         )
+    }
+
+    /** A folder read still in the host's background when the case ends keeps the host-test stand-ins until it stops. */
+    @Test(timeout = CASE_LIMIT_MS)
+    fun aFolderReadStillRunningWhenTheHostStopsNeverCallsTheNativeCache() {
+        controller.openLibrary(library())
+        showHost()
+        // What:     The receiver holds the next trash's folder read until after the stand-ins are put back.
+        // Why:      The read still runs in the host's background when the case's tear-down runs.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const entered = latch(); const release = latch();
+        // ChosenFolderWalks.receiver = () => { entered.countDown(); release.await(); };
+        // openMenuFor(TRASHED_TITLE);
+        // composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick();
+        // assertTrue(entered.await());
+        // ```
+        val readEntered: CountDownLatch = CountDownLatch(1)
+        val releaseRead: CountDownLatch = CountDownLatch(1)
+        ChosenFolderWalks.receiver = { _, _ ->
+            readEntered.countDown()
+            releaseRead.await(WAIT_LIMIT_MS, TimeUnit.MILLISECONDS)
+        }
+        heldFolderWalk = releaseRead
+        openMenuFor(TRASHED_TITLE)
+        composeTestRule.onNodeWithText(MOVE_TO_TRASH_LABEL).performClick()
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { readEntered.count == 0L }
     }
 }

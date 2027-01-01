@@ -14,16 +14,16 @@
 /// Imports the instant type that times how long splitting the notices into blocks takes.
 use std::time::Instant;
 
-/// Imports the focus zones that the window reports as integers.
-use music_player::keymap::FocusZone;
-/// Imports the embedded license notices.
-use music_player::licenses::NOTICES;
 /// Imports the shared notice splitter and its block types.
 use license_notice_blocks::{
     LicenseBlock as NoticeBlock,
     LicenseBlockKind as NoticeBlockKind,
     split_license_notices,
 };
+/// Imports the focus zones that the window reports as integers.
+use music_player::keymap::FocusZone;
+/// Imports the embedded license notices.
+use music_player::licenses::NOTICES;
 /// Imports the model traits and the shared string that expose the notice blocks to the window.
 use slint::{
     ComponentHandle,
@@ -33,12 +33,6 @@ use slint::{
     SharedString,
 };
 
-/// Imports the window that shows the notices and its block types.
-use crate::{
-    AppWindow,
-    LicenseBlock,
-    LicenseBlockKind,
-};
 /// Imports the projection and the state accessors of the screen.
 use crate::ui_screen::{
     project,
@@ -47,6 +41,12 @@ use crate::ui_screen::{
 };
 /// Imports the route that tells which page is open.
 use crate::ui_screen_view::Route;
+/// Imports the window that shows the notices and its block types.
+use crate::{
+    AppWindow,
+    LicenseBlock,
+    LicenseBlockKind,
+};
 
 /// What:
 /// `NoticeBlocks` is a read-only Slint model whose rows are the blocks the shared splitter found.

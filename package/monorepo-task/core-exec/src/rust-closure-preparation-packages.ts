@@ -6,7 +6,7 @@
 
 import { join, } from 'node:path';
 
-import { COMMAND_NOT_FOUND_STATUS, } from './github-actions-step-support-program.ts';
+import { COMMAND_NOT_FOUND_STATUS, } from './github-actions-step-support.ts';
 import {
   PreparationCommandError,
   requirePreparationCommand,

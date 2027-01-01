@@ -22,7 +22,8 @@ const EQUALS_RULE: &str = "========================================";
 const HYPHEN_RULE: &str = "----------------------------------------";
 
 /// Line of prose long enough to count as hard-wrapped.
-const WRAPPED_LINE: &str = "The quick invented fox jumps over the lazy invented dog and keeps running far";
+const WRAPPED_LINE: &str =
+    "The quick invented fox jumps over the lazy invented dog and keeps running far";
 
 /// An empty text has no block.
 #[test]
@@ -92,8 +93,7 @@ fn the_last_line_survives_without_a_trailing_newline() {
 /// Windows line ends split the same way as Unix ones.
 #[test]
 fn carriage_returns_are_ignored() {
-    let notices: String =
-        format!("{EQUALS_RULE}\r\nTitle\r\n{EQUALS_RULE}\r\nbody\r\n");
+    let notices: String = format!("{EQUALS_RULE}\r\nTitle\r\n{EQUALS_RULE}\r\nbody\r\n");
     assert_eq!(
         split_license_notices(&notices),
         vec![
@@ -145,6 +145,34 @@ fn the_shared_indentation_is_dropped() {
         vec![LicenseBlock {
             kind: LicenseBlockKind::Lines,
             text: "TITLE\n  Sub title".to_string(),
+        }]
+    );
+}
+
+/// A paragraph written as one long line,
+/// as the introduction of the notices is,
+/// is prose like the wrapped paragraphs after it.
+#[test]
+fn a_paragraph_on_one_long_line_is_prose() {
+    let paragraph: &str = "This file lists the licenses of an invented player and of every third-party component built into the app.";
+    assert_eq!(
+        split_license_notices(paragraph),
+        vec![LicenseBlock {
+            kind: LicenseBlockKind::Prose,
+            text: paragraph.to_string(),
+        }]
+    );
+}
+
+/// A single line that a text column holds keeps the look of a list entry.
+#[test]
+fn a_single_short_line_is_no_prose() {
+    let entry: &str = "Copyright (C) the invented authors.";
+    assert_eq!(
+        split_license_notices(entry),
+        vec![LicenseBlock {
+            kind: LicenseBlockKind::Lines,
+            text: entry.to_string(),
         }]
     );
 }
@@ -232,6 +260,7 @@ fn a_large_text_splits_into_many_small_blocks() {
     let blocks: Vec<LicenseBlock> = split_license_notices(&notices);
     assert_eq!(blocks.len(), 2001);
     assert!(blocks.iter().all(|block| {
-        return block.text.chars().count() <= LICENSE_BLOCK_MAX_LINES * (WRAPPED_LINE.chars().count() + 1);
+        return block.text.chars().count()
+            <= LICENSE_BLOCK_MAX_LINES * (WRAPPED_LINE.chars().count() + 1);
     }));
 }

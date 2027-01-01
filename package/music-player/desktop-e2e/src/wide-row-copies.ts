@@ -32,11 +32,20 @@ import {
 } from './layout.ts';
 import { numbersBelow, } from './numbers-below.ts';
 import {
+  popupFrameDrawn,
+} from './menu-popup-frame.ts';
+import {
+  pollUntilDeadline,
+} from './poll.ts';
+import {
   closeMenuIfOpen,
   press,
 } from './press.ts';
 import type { Session, } from './session.ts';
-import { EFFECT_SETTLE_MS, } from './timing.ts';
+import {
+  EFFECT_SETTLE_MS,
+  STATE_POLL_MS,
+} from './timing.ts';
 import type { UiState, } from './ui-state.ts';
 
 /**
@@ -81,6 +90,47 @@ function ringOnOmega(state: UiState,): boolean {
   return state
     .ring_track_title
     .includes('Omega',);
+}
+
+/**
+ Waits until the open track menu's popup surface has committed its first buffer.
+ 
+ @param session - the wide session
+ 
+ @param afterLine - index of the first session log line written after the menu was requested
+ 
+ @param what - what is being waited for, in the failure message
+ 
+ @throws CheckFailureError when no popup frame is committed within the menu timeout
+ */
+async function waitForPopupFrame(
+  {
+    session,
+    afterLine,
+    what,
+  }: {
+    readonly afterLine: number;
+    readonly session: Session;
+    readonly what: string;
+  },
+): Promise<void> {
+  /**
+   Whether a popup frame appeared in time.
+   */
+  const drawn = await pollUntilDeadline({
+    timeoutMs: MENU_CHANGE_TIMEOUT_MS,
+    intervalMs: STATE_POLL_MS,
+    check: async function hasPopupFrame(): Promise<boolean> {
+      return popupFrameDrawn({
+        lines: await session.lines(),
+        afterLine,
+      },);
+    },
+  },);
+  expect({
+    condition: drawn,
+    message: `${what}: no popup surface committed a buffer within ${String(MENU_CHANGE_TIMEOUT_MS,)} ms`,
+  },);
 }
 
 /**
@@ -240,6 +290,10 @@ export async function checkRowCopies(
        Sequence number of the latest state before the right click.
        */
       const after = await session.seq();
+      /**
+       Number of session log lines before the right click, so the new popup's messages are found after it.
+       */
+      const linesBeforeClick = (await session.lines()).length;
       await session.click({
         x: WIDE_POINTS
           .trackRow
@@ -258,6 +312,11 @@ export async function checkRowCopies(
         what: 'the track menu opening on the second row',
         after,
         timeoutMs: MENU_CHANGE_TIMEOUT_MS,
+      },);
+      await waitForPopupFrame({
+        session,
+        afterLine: linesBeforeClick,
+        what: 'the pointer-opened track menu',
       },);
       /**
        Horizontal middle of the open menu card.

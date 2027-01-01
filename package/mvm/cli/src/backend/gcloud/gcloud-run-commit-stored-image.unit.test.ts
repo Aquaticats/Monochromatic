@@ -13,12 +13,21 @@
  */
 
 import {
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
+
+import {
   describe,
   expect,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { findRootCached, PNPM_WORKSPACE, } from '@monochromatic-dev/fs-path-core/ts';
 
 import {
+  devToolsRecipeOf,
   GCLOUD_DEFAULT_IMAGE_FAMILY,
+  withVirtualizationTools,
 } from '../../../dist/final/node/index.mjs';
 import {
   createSandbox,
@@ -56,6 +65,21 @@ import { it, } from '../../fixture.test-limits.ts';
 const DIGEST = '0123456789abcdef0123456789abcdef';
 
 /**
+ Repository root holding the lock file the dev-tools recipe reads, found from
+ wherever the test runner started the file.
+ */
+const REPOSITORY_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
+
+/**
+ Digest of the Ubuntu recipe this checkout makes, with the virtualization tools
+ the Google Cloud bake adds.
+ */
+const CURRENT_DIGEST = withVirtualizationTools({
+  recipe: await devToolsRecipeOf({ root: REPOSITORY_ROOT, }),
+  system: 'ubuntu',
+},).digest;
+
+/**
  A fresh stored dev-tools image record.
 
  @param diskSizeGb - disk size the image needs
@@ -70,9 +94,13 @@ const DIGEST = '0123456789abcdef0123456789abcdef';
  ```
  */
 function devToolsImage({
+  ageMs = 3_600_000,
+  digest = CURRENT_DIGEST,
   diskSizeGb = 50,
   name,
 }: {
+  readonly ageMs?: number;
+  readonly digest?: string;
   readonly diskSizeGb?: number;
   readonly name: string;
 },): WorldImage {
@@ -81,8 +109,8 @@ function devToolsImage({
     labels: {
       mvm: 'true',
       'mvm-image-base': GCLOUD_DEFAULT_IMAGE_FAMILY,
-      'mvm-image-made-at': String(Date.now() - 3_600_000,),
-      'mvm-image-digest': DIGEST,
+      'mvm-image-made-at': String(Date.now() - ageMs,),
+      'mvm-image-digest': digest,
     },
     name,
   };
@@ -104,13 +132,18 @@ async function prepareCase({
   readonly sandbox: Sandbox;
   readonly world: GcloudWorld;
 },): Promise<EndedRunCase> {
-  return await prepareEndedRun({
+  const prepared = await prepareEndedRun({
     sandbox,
     world: {
       ...endedRunOffers([ENDED_RUN_ZONE,]),
       ...world,
     },
   },);
+  await writeFile(
+    join(sandbox.home, 'chromapm.lock.json',),
+    await readFile(join(REPOSITORY_ROOT, 'chromapm.lock.json',), 'utf8',),
+  );
+  return prepared;
 }
 
 /**
@@ -222,6 +255,65 @@ await describe({
         },);
         expect(disk?.labels?.['mvm-image-made-at'],).toBeUndefined();
         expect(disk?.labels?.['mvm-image-digest'],).toBeUndefined();
+      },
+    },),
+    it({
+      name: 'takes the image of this recipe before a newer one of another recipe and starts no bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await bakeUnitEnv(sandbox,);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            images: [
+              devToolsImage({
+                ageMs: 1_800_000,
+                digest: DIGEST,
+                name: 'mvm-devtools-newer-other',
+              },),
+              devToolsImage({
+                ageMs: 3_600_000,
+                name: 'mvm-devtools-current',
+              },),
+            ],
+            project: 'blue-example-project',
+          },
+        },);
+        const result = await runCommit({ prepared, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('booting the stored Google Cloud dev-tools image mvm-devtools-current',);
+        expect(result.stderr,).not.toContain('booting the stored Google Cloud dev-tools image mvm-devtools-newer-other',);
+        expect(await systemdRunCalls(sandbox,),).toEqual([],);
+        const creates = await diskCreates(prepared.state,);
+        expect(creates[0],).toContain('--image=mvm-devtools-current',);
+      },
+    },),
+    it({
+      name: 'boots an image of another recipe, says why and starts one bake',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const prepared = await prepareCase({
+          sandbox,
+          world: {
+            images: [devToolsImage({
+              digest: DIGEST,
+              name: 'mvm-devtools-other-recipe',
+            },),],
+            project: 'blue-example-project',
+          },
+        },);
+        const env = await bakeUnitEnv(sandbox,);
+        const result = await runCommit({ env, prepared, sandbox, },);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).toContain('booting the stored Google Cloud dev-tools image mvm-devtools-other-recipe',);
+        expect(result.stderr,).toContain('made from another recipe',);
+        expect(result.stderr,).toContain('starts a dev-tools image bake beside itself',);
+        const creates = await diskCreates(prepared.state,);
+        expect(creates[0],).toContain('--image=mvm-devtools-other-recipe',);
+        expect(await waitForSystemdRunCalls({
+          sandbox,
+          unitName: 'mvm-gcloud-stored-image-bake',
+        },),).toContain('bake-stored-image',);
       },
     },),
     it({

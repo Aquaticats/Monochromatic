@@ -354,7 +354,6 @@ fun boxInfoH(
         stretchMerge = minOf(stretchMerge, raw.stretch)
     }
     maxMerge = maxOf(maxMerge, minMerge)
-    preferredMerge = preferredMerge.coerceIn(minMerge, maxMerge)
     return LayoutInfo(
         minMerge + horizontalPadding,
         preferredMerge + horizontalPadding,
@@ -454,7 +453,6 @@ fun boxInfoV(
         stretchMerge = minOf(stretchMerge, raw.stretch)
     }
     maxMerge = maxOf(maxMerge, minMerge)
-    preferredMerge = preferredMerge.coerceIn(minMerge, maxMerge)
     return LayoutInfo(
         minMerge + verticalPadding,
         preferredMerge + verticalPadding,

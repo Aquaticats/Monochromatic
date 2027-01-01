@@ -72,8 +72,21 @@ other support files into.
   its `visible` flag,
   `layoutOrder`,
   self cross alignment,
-  and optional min/max/preferred/fixed/percent
-  sizes and stretches.
+  optional min/max/preferred/fixed/percent
+  sizes and stretches,
+  and an optional `onPlaced` callback.
+  Both the box and flexbox layouts call `onPlaced` with each cell's solved logical x and y,
+  relative to the layout
+  and including its padding,
+  before measuring any child;
+  a hidden cell still receives its place and a right-to-left
+  layout passes its mirrored x.
+  Generated cells pass that callback only for an element whose bindings read `x` or `y`,
+  so an unread place writes
+  nothing.
+- Each element state caches its horizontal and vertical layout info in Compose `derivedStateOf` per input,
+  so a parent and a scroll bar reading the same preferred size do not walk the nested layout tree again
+  until a property the computation read changes.
 - `SlintTextMetrics` (from `rememberSlintTextMetrics()`),
   `SlintText`,
   `SlintRectangle`,
@@ -83,6 +96,10 @@ other support files into.
   `rectangleInfoH`/`rectangleInfoV`,
   `boxInfoH`/`boxInfoV` and `flexboxInfoH`/`flexboxInfoV` are the pure
   functions behind those classes.
+  `boxInfoH` and `boxInfoV` take a box's cross-axis preferred size from its cells' preferred sizes
+  without lifting it to the largest minimum size,
+  so a height-for-width cell keeps its one-line preferred height when its minimum height is taller.
+
 
 ## The list API
 

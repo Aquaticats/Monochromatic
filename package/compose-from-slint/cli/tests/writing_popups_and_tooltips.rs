@@ -155,7 +155,7 @@ fn popup_menu_writes_the_popup_with_its_place_and_close_policy() {
     assert!(text.contains("outer.cardPopup.width.bind"), "text: {text}");
     assert!(
         text.contains(
-            "outer.cardPopup.closePolicy.bind { SlintPopupClosePolicy.CloseOnClickOutside }"
+            "outer.cardPopup.closePolicy.init(SlintPopupClosePolicy.CloseOnClickOutside)"
         ),
         "text: {text}"
     );

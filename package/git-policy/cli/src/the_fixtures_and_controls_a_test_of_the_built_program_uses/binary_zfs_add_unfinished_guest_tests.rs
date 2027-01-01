@@ -149,8 +149,9 @@ fn an_add_cut_off_after_its_clean_step_settles_by_itself() {
 const WHICHEVER_PROOF_STEP_COMES_FIRST: &str = "untouched-before-unmount,recovery-comparison";
 
 /// A try whose first look meets a live slot claim waits and still makes the held try once the claim is released.
-/// The test process itself holds the slot claim while the waking command's service looks,
-/// then gives it back:
+/// A command asks about the add before a claim stands;
+/// the test process then holds the slot claim while a commit wakes the service and its try looks,
+/// and gives it back:
 /// the try is not dropped with the claim still standing.
 #[test]
 fn a_try_that_meets_a_live_slot_claim_waits_and_still_makes_its_held_try() {
@@ -162,6 +163,14 @@ fn a_try_that_meets_a_live_slot_claim_waits_and_still_makes_its_held_try() {
     let name: &str = "unfinished-claim-held";
     fixture.clear_the_slot(name);
     an_add_killed_after(&fixture, name, "restore");
+    let release: PathBuf = a_release(name);
+    // No service route stands here, so this asks for the try and queues its record without starting one.
+    let mut asking: Command =
+        fixture.wrapper_command_at(fixture.root.as_path(), &["worktree", "list"]);
+    let asking_child: Child = spawn_owned(&mut asking).expect("the asking command starts");
+    fixture.serve_the_real_handler_until_end(&asking_child);
+    let asked: Output = output_of_the_started_child(asking_child);
+    assert!(asked.status.success());
     let home: PathBuf = git_policy_cli::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::registration_home::home_folder(fixture.common().as_path());
     let mut claim = match git_policy_cli::converting_the_main_checkout::single_owner_claim::take_claim(
         home.as_path(),
@@ -170,10 +179,20 @@ fn a_try_that_meets_a_live_slot_claim_waits_and_still_makes_its_held_try() {
         Ok(git_policy_cli::converting_the_main_checkout::single_owner_claim::ClaimOutcome::Held(claim)) => claim,
         _ => panic!("the test takes the slot claim"),
     };
-    let release: PathBuf = a_release(name);
-    let asked: Output = fixture
-        .a_command_that_wakes_the_service(WHICHEVER_PROOF_STEP_COMES_FIRST, release.as_path());
-    assert!(asked.status.success());
+    // The commit wakes the service, which finds the queued ask and meets this live claim.
+    let mut waking: Command = fixture.the_waking_command_with(
+        &["commit", "--allow-empty", "--quiet", "--message=upkeep"],
+        WHICHEVER_PROOF_STEP_COMES_FIRST,
+        release.as_path(),
+    );
+    let waking_child: Child = spawn_owned(&mut waking).expect("the waking commit starts");
+    fixture.serve_the_real_handler_until_end(&waking_child);
+    let woken: Output = output_of_the_started_child(waking_child);
+    assert!(
+        woken.status.success(),
+        "{}",
+        String::from_utf8_lossy(woken.stderr.as_slice())
+    );
     std::thread::sleep(
         git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::HAND_OVER_GREETING_WAIT,
     );

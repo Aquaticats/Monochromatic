@@ -157,6 +157,15 @@ class SlintBoxCell(
     var widthPercent: Float = Float.NaN,
     // Explicit percent height override, or NaN when absent.
     var heightPercent: Float = Float.NaN,
+    // What: `val onPlaced` receives the logical x and y the layout places this cell at, or null when no binding
+    // reads the cell's place.
+    // Why: a layout child's x and y read the place the layout gave it, and an unread place writes nothing.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // onPlaced: ((x: number, y: number) => void) | undefined = undefined;
+    // ```
+    val onPlaced: ((Float, Float) -> Unit)? = null,
 ) {
     // What: `constructor(source, ...)` builds cell data from any `SlintLayoutInfoSource`.
     // Why: a Cell can take a text, rectangle or nested box source without spelling out two lambdas.
@@ -182,6 +191,7 @@ class SlintBoxCell(
         height: Float = Float.NaN,
         widthPercent: Float = Float.NaN,
         heightPercent: Float = Float.NaN,
+        onPlaced: ((Float, Float) -> Unit)? = null,
     ) : this(
         infoH = { ownHeight -> source.infoH(ownHeight) },
         infoV = { assignedWidth -> source.infoV(assignedWidth) },
@@ -200,6 +210,7 @@ class SlintBoxCell(
         height = height,
         widthPercent = widthPercent,
         heightPercent = heightPercent,
+        onPlaced = onPlaced,
     )
 }
 
@@ -240,6 +251,7 @@ class SlintBoxScope internal constructor() {
         height: Float = Float.NaN,
         widthPercent: Float = Float.NaN,
         heightPercent: Float = Float.NaN,
+        onPlaced: ((Float, Float) -> Unit)? = null,
         content: @Composable () -> Unit,
     ) {
         val cell = SlintBoxCell(
@@ -260,6 +272,7 @@ class SlintBoxScope internal constructor() {
             height = height,
             widthPercent = widthPercent,
             heightPercent = heightPercent,
+            onPlaced = onPlaced,
         )
         Box(modifier = Modifier.then(SlintCellParentData(cell))) {
             if (visible) content()
@@ -293,6 +306,7 @@ class SlintBoxScope internal constructor() {
         height: Float = Float.NaN,
         widthPercent: Float = Float.NaN,
         heightPercent: Float = Float.NaN,
+        onPlaced: ((Float, Float) -> Unit)? = null,
         content: @Composable () -> Unit,
     ) {
         Cell(
@@ -313,6 +327,7 @@ class SlintBoxScope internal constructor() {
             height = height,
             widthPercent = widthPercent,
             heightPercent = heightPercent,
+            onPlaced = onPlaced,
             content = content,
         )
     }
@@ -449,6 +464,8 @@ private fun SlintBoxLayout(
             scope.content()
         },
     ) { measurables, constraints ->
+        // Share one layout-info pass across this box and every nested box it measures.
+        SlintLayoutPass.run {
         // What: `cells` collects each measurable's SlintBoxCell parent data.
         // Why: sizes are solved from these cells before any child is measured.
         //
@@ -540,6 +557,17 @@ private fun SlintBoxLayout(
             height = logicalHeight,
             rightToLeft = rightToLeft,
         )
+        // What: `onPlaced` records each cell's solved logical place before any child is measured.
+        // Why: a child binding that reads x or y sees the place the layout gave it while measuring and drawing.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // cells.forEach((cell, i) => { cell.onPlaced?.(placements[i].x, placements[i].y); });
+        // ```
+        for (index in cells.indices) {
+            val placement = placements[index]
+            cells[index].onPlaced?.invoke(placement.x, placement.y)
+        }
         // The box's own pixel size.
         val widthPx = logicalWidth.dp.roundToPx().coerceAtLeast(0)
         val heightPx = logicalHeight.dp.roundToPx().coerceAtLeast(0)
@@ -565,6 +593,7 @@ private fun SlintBoxLayout(
                     placement.y.dp.roundToPx(),
                 )
             }
+        }
         }
     }
 }

@@ -6,7 +6,6 @@
 //!  that holds both with the paths of the repair.
 //! Why:
 //!  The repair and each tool's repair (pnpm,
-//! Cargo,
 //! the toolchain) all read these,
 //! and the repair imports the tools;
 //! the shared types live in a file that imports none of them,
@@ -14,16 +13,9 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment; exclusiveWrite: ExclusiveWrite; encodedNameOfAPath: EncodedNameOfAPath };
+//! type RepairRequest = { commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 //! ```
 
-/// The one exclusive,
-/// synced write the program makes for a record this repair keeps,
-/// which the lock repair's two copies are written with.
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_keeping_the_bytes::ExclusiveWrite;
-/// The program's own encoder of a path into the name a directory is made from,
-/// which names the directory a lock's displaced copies stand in.
-use monochromatic_cargo_build_folder_copy::copying_a_build_folder::cargo_lock_names::EncodedNameOfAPath;
 /// The two bounds one tool runs under.
 use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tool_command_and_its_end::ToolLimits;
 /// Operating-system text,
@@ -66,9 +58,7 @@ const VALUE_OPTIONS: &[&str] = &["-b", "-B", "--reason"];
 /// end only on no progress.
 pub const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
 
-/// The longest one package-manager tool of a worktree repair (`pnpm install`,
-/// `cargo metadata`,
-/// `cargo clean`,
+/// The longest one package-manager tool of a worktree repair (`pnpm install`
 /// and the toolchain program's `install`,
 /// `chromapm`) runs,
 /// whatever it shows,
@@ -90,14 +80,12 @@ pub const TOOL_QUIET_WINDOW: Duration = Duration::from_secs(600);
 /// 2026-11-03T08:55:46Z to 2026-11-04T13:53:17Z;
 /// 69 of them hold the per-tool `work` figures):
 /// the longest `pnpm install` stage took 53.1 s,
-/// the longest toolchain install stage 30.0 s,
-/// and the longest whole Cargo stage 211.2 s (it holds every `cargo metadata` and `cargo clean` of an add,
-/// 34 workspaces at most,
-/// so it bounds any one of them).
+/// and the longest toolchain install stage 30.0 s.
 /// Margin:
 /// the smallest whole number of minutes that is at least five times the longest,
 /// the factor the service-side ceilings use (`SERVICE_HOLD_CEILING`),
-/// so 5 times 211.2 s is 1,056 s and 18 minutes is 1,080 s.
+/// so 5 times 53.1 s is 265.5 s and 18 minutes is 1,080 s,
+/// which covers a slower tool than any measured so far.
 /// The sample is one repository over two days with warm package stores,
 /// no cold `pnpm install` of a large dependency graph.
 pub const REPAIR_TOOL_CEILING: Duration = Duration::from_secs(18 * 60);
@@ -201,26 +189,9 @@ impl RepairSwitch {
 }
 
 /// What:
-///  How many threads the repairs use together on a host that offers `available`.
-/// Why:
-///   The repair of each Cargo workspace and each tool touches state of its own,
-/// so the host's whole budget is the limit (the standard library reads it from the CPU quota of the control group,
-/// so a capped session gets its own share);
-/// a host that reports nothing still runs one worker.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// workersFor(navigator.hardwareConcurrency)
-/// ```
-pub fn workers_for(available: usize) -> usize {
-    return available.max(1);
-}
-
-/// What:
 ///  Everything a repair holds of the process that started it:
 /// the search path tools are found on,
 /// the bounds every tool and every notice of one runs under,
-/// how many threads the repairs may use,
 /// and the directory that process was started in,
 /// as a path or as the operating system's own words for why there is none.
 /// Why:
@@ -235,7 +206,7 @@ pub fn workers_for(available: usize) -> usize {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepairEnvironment = { searchPath?: string; quietWindow: number; connectedWindow: number; ceiling: number; noticeAfter: number; startCeiling: number; noticeWriteCeiling: number; workers: number; cargoBuildEnvironmentIsSet: boolean; startDirectory: string | Error };
+/// type RepairEnvironment = { searchPath?: string; quietWindow: number; connectedWindow: number; ceiling: number; noticeAfter: number; startCeiling: number; noticeWriteCeiling: number; startDirectory: string | Error };
 /// ```
 #[derive(Clone, Debug)]
 pub struct RepairEnvironment {
@@ -260,26 +231,6 @@ pub struct RepairEnvironment {
     /// How long the line that says what a tool waits for is given to be written,
     /// which the program's `REPAIR_NOTICE_WRITE_CEILING` gives.
     pub notice_write_ceiling: Duration,
-    /// The most threads the repairs use together.
-    pub workers: usize,
-    /// What:
-    ///  Whether the command's environment sets `CARGO_TARGET_DIR`,
-    ///  `CARGO_BUILD_TARGET_DIR`,
-    ///  `CARGO_BUILD_BUILD_DIR` or `CARGO_HOME`.
-    /// Why:
-    ///  The add probes with the command's environment while the service's look runs with its own;
-    ///  any of those variables could place the build directory elsewhere,
-    ///  so a set variable settles every group before the add answers.
-    pub cargo_build_environment_is_set: bool,
-    /// What:
-    ///  The last folder looked into when a manifest above the worktree is searched for.
-    /// Why:
-    ///  Cargo searches up to the root of the file system,
-    ///  so the program names no folder here.
-    ///  A control names its fixture:
-    ///  whether the fixture itself lies inside a crate depends on where the tests run,
-    ///  and the release gate puts its fixtures into the wrapper's own package.
-    pub last_folder_searched_for_a_manifest_above: Option<PathBuf>,
     /// The directory the process that repairs was started in,
     ///  read where the program builds that request,
     ///  once per repair environment;
@@ -355,66 +306,29 @@ pub const PATH_VARIABLE: &str = "PATH";
 ///   One request per new worktree keeps the call sites short,
 /// and the caller hands in what Git taught it,
 /// so the repair runs no Git and reads no module of this program.
-///  A fact the repair returns before it reads is handed as `None`,
-/// so the caller asks Git for no answer that nobody reads:
-/// an add Git fills no files for pays no Git process for the repair it does not run.
 ///  The common directory is handed as the caller's own ask,
-/// because its two readers read it late and most repairs never read it.
+/// because its reader read it late and most repairs never read it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type RepairRequest = { manifestDirectories: Result<string[], string> | undefined; commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; source: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
+/// type RepairRequest = { commonDirectory: CommonDirectoryAskedAtMostOnce; gitProgram: string; destination: string; switch: RepairSwitch; environment: RepairEnvironment };
 /// ```
 pub struct RepairRequest<'a> {
-    /// The directories of the worktree's tracked `Cargo.toml` files,
-    /// which the caller lists with `git ls-files` before it calls,
-    /// or the words that say why Git could not list them,
-    /// and `None` where the caller asked Git for nothing because the repair returns before it reads one.
-    pub manifest_directories: Option<Result<&'a [PathBuf], &'a str>>,
     /// The repository's common Git directory,
-    /// which the repair asks its caller's ask for the first time one of its readers uses it,
+    /// which the repair asks its caller's ask for the first time its reader uses it,
     /// so an add whose repair reads none pays no Git process for it.
-    /// The hand-over of a filling is queued under it.
+    /// The hand-over of a relink is queued under it.
     pub common_directory: &'a CommonDirectoryAskedAtMostOnce,
     /// The real Git program the caller resolved,
-    /// which the hand-over of a filling names to the route it wakes.
+    /// which the hand-over of a relink names to the route it wakes.
     /// The repair runs it for no other purpose.
     pub git_program: &'a Path,
-    /// The checkout the ignored files came from;
-    /// never written.
-    pub source: &'a Path,
     /// The new worktree.
     pub destination: &'a Path,
     /// The person's switches.
     pub switch: RepairSwitch,
     /// What the repairs read from the process.
     pub environment: &'a RepairEnvironment,
-    /// The one exclusive,
-    /// synced write of a private file every record this repair keeps is written with:
-    /// the path and the bytes go in,
-    /// and the operating system's own error comes back.
-    /// The program hands its own `write_exclusive_synced`,
-    /// which holds a name in process while it publishes,
-    /// falls back to a checked rename on a disk that has neither a rename that refuses to replace nor hard links,
-    /// and syncs the bytes;
-    /// the repair may name no file of the program,
-    /// so the write travels in on the request.
-    pub exclusive_write: ExclusiveWrite,
-    /// The program's own encoding of a path into the name a directory is made from,
-    /// which every copy of a displaced lock is kept under.
-    /// The library builds no such text itself:
-    /// the plan's decision for this helper says the library takes the encoded name its caller builds
-    /// (`doc/planning/cli-git-source-layout-target-tree.md`,
-    ///  "Round 5's rest:
-    ///  five questions of the round that wrote its briefs,
-    ///  decided,
-    ///  and the rows measured"),
-    /// so the program hands its own encoder here,
-    /// as it hands the write above.
-    /// A lock belongs to one workspace and a request to a whole repair,
-    /// so this is the encoder rather than one directory:
-    /// the lane encodes each workspace's own lock with it.
-    pub encoded_name_of_a_path: EncodedNameOfAPath,
 }
 
 /// What:
@@ -422,11 +336,7 @@ pub struct RepairRequest<'a> {
 ///  asked through the caller's own ask the first time a reader of the repair reads it,
 /// and answered from that one answer every time after.
 /// Why:
-///  A repair reads this fact in two places only:
-/// the Cargo lane,
-/// once the worktree has manifests and the `cargo` program is on the search path,
-/// and the relink hand-over,
-/// once a tool is needed.
+///  The relink hand-over reads this fact once a tool is needed.
 /// A caller that asked before the repair started cost every ordinary add one Git process in series that nothing read.
 /// The ask is a value rather than a function here,
 /// because the folder this file stands in may name no folder that runs Git,
@@ -450,10 +360,10 @@ pub struct CommonDirectoryAskedAtMostOnce {
     /// What:
     ///  The one answer,
     /// or the words that say why Git named none,
-    /// held in a cell two lanes of one repair may await.
+    /// held in a cell a reader of one repair may await.
     /// Why:
-    ///  The Cargo lane and the relink hand-over run beside each other,
-    /// so without a cell the second lane would start a second Git.
+    ///  The repair reads it once and answers later readers from this cell,
+    /// so without a cell a second reader would start a second Git.
     asked: tokio::sync::OnceCell<Result<PathBuf, String>>,
 }
 
@@ -487,7 +397,7 @@ impl CommonDirectoryAskedAtMostOnce {
     ///  asked through the caller's ask the first time this is read.
     /// Why:
     ///  An add whose repair never uses the directory starts no Git process for it,
-    /// and an add whose two lanes both use it pays one.
+    /// and an add that reads it twice pays one.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -496,7 +406,7 @@ impl CommonDirectoryAskedAtMostOnce {
     pub async fn named(&self) -> Result<PathBuf, String> {
         // What: `get_or_init` runs the caller's ask only while the cell holds no answer, and hands every caller a
         //       borrow of the one answer the cell keeps; `return async { ... }` gives it the wait that ask makes.
-        // Why:  the two lanes of one repair meet here, and one Git process answers both.
+        // Why:  every reader of one repair meets here, and one Git process answers them.
         let answer: &Result<PathBuf, String> = self
             .asked
             .get_or_init(|| {
@@ -509,32 +419,4 @@ impl CommonDirectoryAskedAtMostOnce {
         // Why:  the borrow ends with this call, and the repair owns what it goes on to use.
         return answer.clone();
     }
-}
-
-/// What:
-///  The manifest folders a repair is given,
-/// lent from the owned answer a caller holds,
-///  or `None` where the caller asked Git for nothing.
-/// Why:
-///  A caller keeps each answer as an owned value and the request lends it,
-///  so the conversion is written once for both callers,
-///  and the state "the repair answers before it reads this" travels as `None` rather than as an answer:
-///  an add whose repair returns first pays no Git process for a fact nothing reads.
-///  No generic stands here:
-///  the two facts are one list of paths and one path,
-///  so each has its own two lines and a reader of either keeps one concrete type in mind.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const lent = (answer) => answer === undefined ? undefined : answer;
-/// ```
-pub fn lent_manifest_directories(
-    answer: &Option<Result<Vec<PathBuf>, String>>
-) -> Option<Result<&[PathBuf], &str>> {
-    // What: `as_ref` lends the answer instead of moving it, and `Result::as_deref` turns the owned list into the
-    //       slice the repair reads; `given` names the lent answer, because this crate refuses a shadowed binding.
-    // Why:  the caller keeps the answer for the length of the repair's call.
-    return answer
-        .as_ref()
-        .map(|given| return given.as_deref().map_err(String::as_str));
 }

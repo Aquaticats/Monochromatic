@@ -3,6 +3,8 @@
 import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
 import { AppWindow } from "../../../../music-player/desktop-app/ui/app_window.slint";
 import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { Sp } from "../../../../music-player/desktop-app/ui/sp.slint";
+import { BenchText } from "../../shared/bench_text_scale.slint";
 
 export component AppWindowBench inherits AppWindow {
     in property <bool> bench-dark: false;
@@ -42,5 +44,17 @@ export component AppWindowBench inherits AppWindow {
     library-available: true;
     first-run-state: 0;
     route: 0;
-    init => { Theme.scheme-override = root.bench-dark ? 2 : 1; }
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
+    // The viewer loads the bench properties after init, so the handlers apply them too.
+    changed bench-dark => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    changed bench-text-scale => {
+        Sp.to = root.bench-text-scale > 1.5 ? BenchText.at200
+            : root.bench-text-scale > 1.0 ? BenchText.at130 : BenchText.from;
+    }
 }
