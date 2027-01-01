@@ -929,7 +929,7 @@
       "crate": "cli",
       "folder": "repairs_the_service_runs_for_a_new_worktree",
       "stands_under": "the_background_commit_helper",
-      "why": "Holds the package_repair_prewarm and package_repair_relink jobs, the repair of a new worktree's packages that the add hands to the helper, which is work this shelf's helper runs.",
+      "why": "Holds the package_repair_relink job, the repair of a new worktree's packages that the add hands to the helper, which is work this shelf's helper runs.",
       "what_it_holds": "The repairing of a new worktree package state that the add hands to the commit service instead of waiting for it."
     },
     "cli/replaying_changes_onto_new_commits": {

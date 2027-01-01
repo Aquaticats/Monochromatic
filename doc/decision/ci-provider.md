@@ -632,6 +632,9 @@ A branch reads it with its own state of the workflow.
 So when a change makes older states unfit to rent,
 the variable gets a new name,
 and older branches stay on the other machines.
+Pushes to `main` stay on Namespace while its plan lasts,
+and rent as well once `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+which is set when the plan is used up.
 The input `rented-machines` of such a run says `yes` or `no` for that run alone,
 so a trial or a comparison of times leaves everybody else's runs as they are.
 Each check keeps its one job.
@@ -659,6 +662,10 @@ the check's own job does the work after all,
 on the GitHub machine it waits on.
 That takes longer,
 but a full Google never turns a run red.
+Tried on 2027-01-01 with a request that Google had to refuse:
+`mvm` ended with 120 after nine seconds,
+and the job ran its 226 tests on GitHub's machine
+(run 53130128946).
 
 ### What a rented machine has to have
 

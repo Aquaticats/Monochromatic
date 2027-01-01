@@ -113,27 +113,55 @@ fn what_is_gone_leaves_a_gap() {
 }
 
 /// What:
-///     How long one look at everything may take.
+///     How long one look at everything may take for each thread of the processor.
 /// Why:
-///     It happens once a second for as long as the window is open.
-///     Measured on 2026-12-25 on a server with 4 threads,
-///     8 disks and no sensors:
-///     0.7 to 1.1 ms with optimization.
-///     A desktop has about ten times as many threads and sensors,
-///     and a test without optimization on a busy computer takes longer,
-///     so the limit is a tenth of that second.
-const MOST_TIME: Duration = Duration::from_millis(100);
+///     It happens once a second for as long as the window is open,
+///     and most of its figures come once for each thread.
+///     Measured with optimization on 2027-01-01,
+///     the quickest of several looks:
+///     0.22 ms a thread on GitHub's x64 machine and 0.09 ms on its arm64 machine with 4 threads each,
+///     0.15 to 0.19 ms a thread on a desktop with 32 threads at a load of 20.
+///     Only the speed task runs this test,
+///     always with optimization,
+///     so the limit is a little over twice the slowest of them.
+const MOST_TIME_A_THREAD: Duration = Duration::from_micros(500);
+
+/// What:
+///     How many threads the processor has.
+/// Why:
+///     `available_parallelism` of the standard library counts what this process may use,
+///     and a look reads every thread the kernel lists.
+fn threads_the_kernel_lists() -> u32 {
+    let text: String =
+        std::fs::read_to_string("/proc/cpuinfo").expect("the kernel lists its processors");
+    let mut count: u32 = 0;
+    for line in text.lines() {
+        if line.starts_with("processor") {
+            count += 1;
+        }
+    }
+    return count;
+}
+
+/// What:
+///     How many looks the quickest is taken of.
+/// Why:
+///     Another program that takes the processor for a moment makes one look slow and not all of them,
+///     and a change that makes looking slower makes every look slow.
+const LOOKS: usize = 20;
 
 #[test]
 fn a_look_at_everything_is_quick() {
     let mut everything: Everything = Everything::default();
     // The first look opens what later ones only read again.
     everything.read();
-    let start: Instant = Instant::now();
-    everything.read();
-    let taken: Duration = start.elapsed();
-    // `println!` shows the time when the test fails,
-    // or when it is run with `--no-capture`.
-    println!("a look took {taken:?}");
-    assert!(taken < MOST_TIME, "{taken:?}");
+    let mut quickest: Duration = Duration::MAX;
+    for _ in 0..LOOKS {
+        let start: Instant = Instant::now();
+        everything.read();
+        quickest = quickest.min(start.elapsed());
+    }
+    let most: Duration = MOST_TIME_A_THREAD * threads_the_kernel_lists();
+    println!("the quickest of {LOOKS} looks took {quickest:?}, at most {most:?} allowed");
+    assert!(quickest < most, "{quickest:?} against {most:?}");
 }
