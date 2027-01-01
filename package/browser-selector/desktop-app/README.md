@@ -613,6 +613,28 @@ Five measurements of the same code on a rented Google Cloud `n4-highcpu-4` (4 vC
 8 GiB) in `asia-east2-a` on 2026-12-26 were lower:
 0.317 to 0.325 and 0.044 to 0.053.
 The control's two arms stayed within 1.061 of each other over those ten runs.
+The bounds speak about machines where the control window is drawn in software:
+GitHub's runners and rented machines without a graphics card draw it with Mesa's software rasterizer.
+On a machine with a graphics card `slint-viewer` draws through the card with dmabuf buffers,
+which costs far less than the picker's own software renderer,
+so the test prints `NOT JUDGED` with that reason and stops instead of comparing.
+
+Measured in release builds on a rented Beam machine (4 vCPUs,
+8 GiB,
+no graphics device,
+Mesa's software rasterizer) on 2026-12-31,
+five rounds in rotating order on one machine:
+
+| state | commit | first link | running server | control against itself |
+| --- | --- | --- | --- | --- |
+| before Wayland only | `92ef353c49d` | 0.325 to 0.349 | 0.054 to 0.066 | 1.001 to 1.069 |
+| Wayland only | `c5802040e4f` | 0.388 to 0.438 | 0.057 to 0.065 | 1.004 to 1.080 |
+| usual `wayland-0` socket | `f1acbce62f7` | 0.370 to 0.410 | 0.055 to 0.062 | 1.005 to 1.181 |
+
+Medians were 0.341 and 0.063 before,
+0.402 and 0.060 after,
+and 0.406 and 0.057 with the usual socket.
+All three states are within the bounds.
 The test needs `slint-viewer` and the libraries it links (`libgbm1`,
 `libinput10`);
 it also needs KWin 5 or later,

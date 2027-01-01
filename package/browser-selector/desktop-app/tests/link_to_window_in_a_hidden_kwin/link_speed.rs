@@ -215,6 +215,8 @@ const MOST_CONTROL_SPREAD: f64 = 1.25;
 ///     where the test runs.
 ///     Five measurements of the same code on a rented Google Cloud n4-highcpu-4 (4 vCPUs,
 ///     8 GiB) in asia-east2-a gave 0.317 to 0.325 on 2026-12-26.
+///     The bound speaks about machines where the control draws with Mesa's software renderer;
+///     a machine with a graphics card is not judged.
 /// Why:
 ///     Half as much again as the highest measured ratio leaves room for a shared machine,
 ///     and a doubled cost still fails.
@@ -231,6 +233,8 @@ const MOST_TIMES_FIRST_LINK: f64 = 0.5115;
 ///     the ratio on GitHub's machine (run 51885606682),
 ///     where the test runs.
 ///     Five measurements of the same code on the same Google Cloud n4-highcpu-4 gave 0.044 to 0.053 on 2026-12-26.
+///     The bound speaks about machines where the control draws with Mesa's software renderer;
+///     a machine with a graphics card is not judged.
 /// Why:
 ///     Half as much again as the highest measured ratio leaves room for a shared machine,
 ///     and a doubled cost still fails.
