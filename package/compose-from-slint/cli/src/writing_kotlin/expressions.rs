@@ -476,6 +476,13 @@ impl Writer {
                 }
                 // Context getters have fixed constant answers for this subset.
                 match name.as_str() {
+                    "ScrollTo" => {
+                        self.refuse(
+                            "function `scroll-to` of `Flickable` can't be written as Compose yet"
+                                .to_string(),
+                        );
+                        return "Unit".to_string();
+                    }
                     "DefaultWindowTitle" => return "\"\"".to_string(),
                     "GetWindowScaleFactor" => return "1f".to_string(),
                     "GetWindowDefaultFontSize" => return "14f".to_string(),

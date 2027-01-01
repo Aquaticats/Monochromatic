@@ -633,10 +633,10 @@ fn flickable_scroll_to_is_refused_by_name() {
     let result = window_to_kotlin(&options_for(fixture));
     // It must be refused.
     let refusal = result.expect_err("the fixture must be refused");
-    // The refusal names the scroll-to function and its line.
+    // The refusal names the scroll-to function and its init binding line.
     assert!(refusal.contains("scroll-to"), "refusal: {refusal}");
     assert!(
-        refusal.contains("flickable_scroll_to.slint:7"),
+        refusal.contains("flickable_scroll_to.slint:6"),
         "refusal: {refusal}"
     );
 }

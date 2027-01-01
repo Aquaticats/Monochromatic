@@ -204,6 +204,13 @@ fn check_builtin_function_name(
     location: &str,
     refusals: &mut Refusals,
 ) {
+    // Flickable's scroll-to keeps its written name in the refusal.
+    if name == "ScrollTo" {
+        refusals.push(format!(
+            "{location}: function `scroll-to` of `Flickable` can't be written as Compose yet"
+        ));
+        return;
+    }
     // First name the left-out feature a refused function belongs to, when there is one.
     if let Some(feature) = feature_behind_function(name) {
         refusals.push(format!(

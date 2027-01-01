@@ -137,7 +137,6 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.scroll
 import androidx.compose.ui.test.swipeUp
 // What: `StateRestorationTester` drops and recreates the composition to test saved scroll place.
 // Why: a turned screen or process restore recreates the Composable tree.
