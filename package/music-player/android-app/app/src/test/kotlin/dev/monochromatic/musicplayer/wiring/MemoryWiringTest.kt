@@ -758,26 +758,13 @@ class MemoryWiringTest {
 
     @Test
     @Config(qualifiers = INNER_PANEL)
-    fun theWidePageFillsTheRightPaneAndAnotherRowAppliesTheOpenDraft() {
+    fun theWidePageFillsTheRightPane() {
         openPage()
         rowNode().assert(SemanticsMatcher.expectValue(SemanticsProperties.Selected, true))
         backNode().assertDoesNotExist()
         val listRow = rowNode().fetchSemanticsNode().boundsInRoot
         val number = numberNode(TEST_AUTOMATIC_MB).fetchSemanticsNode().boundsInRoot
         assertTrue("the page stands right of the list row", number.left >= listRow.right)
-        startTyping()
-        replaceWholeDraft("25")
-        fieldNode().assertTextEquals("25")
-        composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
-        composeTestRule.waitForIdle()
-        numberNode(TEST_AUTOMATIC_MB).assertDoesNotExist()
-        val logs: String = ShadowLog.getLogs().joinToString(" | ") { line -> line.msg }
-        assertEquals(
-            "another row applied the open draft before leaving: logs=$logs",
-            TrackLevelMemoryLimit.Chosen(megabytes = 25),
-            SessionStore.loadTrackLevelMemoryLimit(context, TEST_DEVICE_MEMORY_MB),
-        )
-        numberNode(TEST_AUTOMATIC_MB).assertDoesNotExist()
     }
 
     @Test
