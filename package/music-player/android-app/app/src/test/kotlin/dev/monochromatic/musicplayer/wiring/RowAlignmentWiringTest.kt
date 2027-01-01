@@ -535,7 +535,7 @@ class RowAlignmentWiringTest {
         /** Bounds of the taller playing row in the root. */
         val bounds: DpRect = rowBox(titleOf(1)).getUnclippedBoundsInRoot()
         assertTrue(
-            "row grows at 200% text",
+            "row grows at 200% text: height ${bounds.bottom.value - bounds.top.value}, title ${textBounds(titleOf(1)).bottom.value - textBounds(titleOf(1)).top.value}",
             bounds.bottom.value - bounds.top.value > ROW_HEIGHT_DP_FOR_GROWTH,
         )
         assertEquals(

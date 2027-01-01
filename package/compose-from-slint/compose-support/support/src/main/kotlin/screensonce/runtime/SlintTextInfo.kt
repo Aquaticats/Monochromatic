@@ -222,7 +222,7 @@ class SlintTextMetrics(
             letterSpacing = letterSpacing.sp,
             lineHeight = line,
             // Slint wraps a word longer than the line at a letter, which Compose's paragraph line break matches.
-            lineBreak = LineBreak.Paragraph,
+            lineBreak = LineBreak(LineBreak.Strategy.Simple, LineBreak.Strictness.Normal, LineBreak.WordBreak.Phrase),
             // Slint gives every line, first and last included, the whole factor-scaled line height; Compose's
             // default trims both ends, so a fixed line height with no trim keeps each line whole.
             lineHeightStyle = if (line == TextUnit.Unspecified) {
