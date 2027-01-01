@@ -537,12 +537,12 @@ fn a_client_without_the_wayland_variables_reaches_the_server_of_the_usual_socket
     assert_eq!(desk.hosting.opened_by_the_plain_browser(), first_link);
     let server = desk.listening_server();
     let second_link = "https://example.test/without-wayland-variable-second";
-    let mut command = desk.command(Path::new(CLIENT_PROGRAM));
-    command
+    let mut empty_command = desk.command(Path::new(CLIENT_PROGRAM));
+    empty_command
         .arg(second_link)
         .env("WAYLAND_DISPLAY", "")
         .env("WAYLAND_SOCKET", "");
-    let mut empty = desk.start(command);
+    let mut empty = desk.start(empty_command);
     desk.hosting.wait_for_windows(1);
     desk.hosting.wait_for_text(second_link);
     desk.hosting.key("esc");
