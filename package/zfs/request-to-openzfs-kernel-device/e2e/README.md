@@ -1312,15 +1312,30 @@ and its file-backed `zfsstep21` pool on the fresh runner before its share runs.
 
 #### The whole add suite from one command across several guests
 
-`zfs-add-suite` builds that archive on a rented machine from the pushed commit with `mvm run-commit` (nothing is
+`zfs-add-suite` builds the add tests archive on a rented machine from the pushed commit with `mvm run-commit` (nothing is
 compiled or packed on this computer).
+The archive holds the `native_binary` add tests and the removal-lineage library tests in one archive,
+and its list names
+every selected module's tests.
 It waits until the archive's machine stands,
-and only then starts the test guests' create,
-prepare and pool beside the archive build,
+reads the archive's list when the build ends,
+and only then starts one guest
+for every share of the plan the workflow makes,
 so a suite that waits for its archive holds no guest.
-It reads the rental's `cargo nextest list` answer,
-and shares every selected add-suite module's test over up to two guests plus one delegated account guest by the measured
-times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first onto the lightest guest).
+The plan comes from [`the-add-suite-share-plan.ts`](the-add-suite-share-plan.ts),
+the same plan the workflow uses:
+the add family split by the measured times in [`measured-add-suite-times.ts`](measured-add-suite-times.ts) (longest first
+onto the lightest share),
+the delegated account share,
+one fresh share for each joined module,
+and the removal-lineage
+library share with its removal arms.
+Every share gets a guest of its own,
+and every share runs side by side,
+so the plan's share count bounds the guests:
+no fixed guest cap stands in front of it,
+and measured run 53128294082 had 15 shares and 3,852 seconds of tests beside
+the library share's 264 seconds.
 `--backend` names one backend as before,
 including `auto`,
 whose machine choice and quota fallback are `mvm`'s own.
@@ -1335,15 +1350,28 @@ because its caller,
 such as the wrapper's release gate,
 goes on using the machine after the step has ended;
 a suite stopped by `SIGINT` or `SIGTERM` ends its remembered machines by name before it goes.
-`--suite-guests` sets the guest count,
-default two;
-more than two is refused.
+`--include-joined` runs the joined modules outside the add family.
+Without the flag the joined modules follow the workflow's `INCLUDE_JOINED` variable and its suite-only rule:
+they run for any non-empty `--suite-only` word and stay off for an empty word.
 `--suite-only <word>` runs only tests whose full name holds that word,
 refusing an empty word or one that matches no test,
 and its summary line says in words that only so many of so many tests ran.
+`--suite-only joined-modules` runs only the joined modules,
+and a word naming a removal arm runs only the library share.
 `--suite-repeat <count>` runs each guest's share that many times,
 refusing a count that is no positive whole number.
-Every guest is named `<name>-part-<number>` and installs the same pushed archive without a compiler.
+Every share is named for its plan entry:
+the add-family shares are `<name>-part-<number>`,
+the account share is `<name>-account`,
+and a joined module or the library share is `<name>-<module>`.
+Every share leaves its own log at `suite-share-<index>/step10-suite.log` under the log directory,
+with the index the plan gives it;
+the account share also leaves `suite-share-<index>/step10-account.log`,
+and the library share also leaves its copy at `suite-share-removal_lineage_arms/step10-suite.log`.
+The command ends red when a planned test failed,
+never ran,
+or produced no result row,
+and names each test in the refusal.
 The delegated account arm runs on a guest of its own,
 so no root-owned worktree of another add arm stands in its checkout;
 the reboot and power-cut arms need libvirt and stay in their own `zfs-add-boot-*` and `zfs-add-power-*` steps,
@@ -1353,8 +1381,9 @@ also when another share fails.
 A guest the provider takes back before its log comes back is destroyed if it still exists,
 created again under the same name,
 and only its share runs again.
-The guests' logs are gathered into `step10-suite.log` with one nextest-shaped `Summary [` line and any `FAIL` rows;
-the delegated account log is `step10-account.log`,
+The share logs are also gathered at the root of the log directory as `step10-suite.log` with one nextest-shaped
+`Summary [` line and any `FAIL` rows;
+the delegated account log is `step10-account.log` beside it,
 and `step10-suite-timing.log` holds the step timings.
 An archive `mvm run-commit` that ends `3` with the cleanup sentence of `package/mvm/cli/src/machine-may-still-stand.ts`
 promises a succeeded command and a machine that may still stand
@@ -1375,7 +1404,7 @@ as does the delegated account share.
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: the whole add suite in one command
 pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- \
-  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16 --suite-guests 2
+  zfs-add-suite --backend gcloud --name zfs-suite-quick --vcpus 8 --memory 16
 ```
 
 ### The root sweep's guest tests

@@ -26,6 +26,10 @@ export type AddSuiteRunFailure = {
    */
   readonly failedNames: readonly string[];
   /**
+   Mismatches between the planned tests and the result rows the logs hold, empty when every plan test has its rows.
+   */
+  readonly coverageProblems?: readonly string[];
+  /**
    Machines the provider has not yet removed.
    */
   readonly standingMachines: readonly StandingMachine[];
@@ -44,6 +48,8 @@ export type AddSuiteRunFailure = {
 
  @param failedNames - tests that failed
 
+ @param coverageProblems - planned tests whose result rows do not match the plan
+
  @param standingMachines - machines the provider has not yet removed
 
  @param combinedLogPath - where the combined log was written
@@ -59,6 +65,7 @@ export function throwIfTheAddSuiteRunFailed({
   outcome,
   neverRanNames,
   failedNames,
+  coverageProblems,
   standingMachines,
   combinedLogPath,
 }: AddSuiteRunFailure,): void {
@@ -105,6 +112,16 @@ export function throwIfTheAddSuiteRunFailed({
     const suiteFailure = `the add suite failed ${failedNames.length} tests: ${failedList}; combined log in ${combinedLogPath}`;
     throw new Error(failureTextWithStandingMachines({
       message: suiteFailure,
+      machines: standingMachines,
+    },),);
+  }
+  if ((coverageProblems !== undefined) && (coverageProblems.length > 0)) {
+    /**
+     The planned-test coverage error's words before standing machines are appended.
+     */
+    const coverageFailure = `the add suite's ran names do not match the archive's names: ${coverageProblems.join('; ',)}; combined log in ${combinedLogPath}`;
+    throw new Error(failureTextWithStandingMachines({
+      message: coverageFailure,
       machines: standingMachines,
     },),);
   }

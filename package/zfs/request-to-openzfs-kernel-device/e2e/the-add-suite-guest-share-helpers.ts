@@ -3,9 +3,6 @@
 import {
   destroyTheGuestAsAProgram,
 } from './running-the-recipe-create-and-destroy-steps.ts';
-import {
-  partitionAddSuiteTests,
-} from './the-add-suite-split-across-guests.ts';
 import type {
   StandingMachine,
 } from './the-add-suite-standing-machines.ts';
@@ -129,50 +126,9 @@ export function endOfASuiteGuest({
 }
 
 /**
- This guest's assigned test names, or none for the account-only guest.
-
- @param namesPromise - every test name the archive listed
-
- @param guestCount - how many suite guests the tests are shared over
-
- @param share - this guest's position and role
-
- @returns the full test names assigned to this guest
-
- @example
- ```ts
- await assignedNamesOf({ namesPromise, guestCount: 2, share });
- ```
- */
-export async function assignedNamesOf({
-  namesPromise,
-  guestCount,
-  share,
-}: {
-  readonly namesPromise: Promise<readonly string[]>;
-  readonly guestCount: number;
-  readonly share: GuestShare;
-}): Promise<readonly string[]> {
-  if (share.accountOnly)
-    return [];
-  /**
-   Every test the archive listed, shared over the suite guests by measured time.
-   */
-  const allNames = await namesPromise;
-  return partitionAddSuiteTests({
-    names: allNames,
-    guestCount,
-  },)[share.index] ?? [];
-}
-
-/**
  A failed share result, carrying the tests assigned to this guest.
 
- @param share - this guest's position and role
-
- @param namesPromise - every test name the archive listed
-
- @param guestCount - how many suite guests the tests are shared over
+ @param share - this guest's plan share
 
  @param failureReason - what kept the share from returning a log
 
@@ -182,30 +138,22 @@ export async function assignedNamesOf({
 
  @example
  ```ts
- await failureResultOf({ share, namesPromise, guestCount: 2, failureReason: 'guest gone', standingMachines: [] });
+ await failureResultOf({ share, failureReason: 'guest gone', standingMachines: [] });
  ```
  */
-export async function failureResultOf({
+export function failureResultOf({
   share,
-  namesPromise,
-  guestCount,
   failureReason,
   standingMachines,
 }: {
   readonly share: GuestShare;
-  readonly namesPromise: Promise<readonly string[]>;
-  readonly guestCount: number;
   readonly failureReason: string;
   readonly standingMachines: readonly StandingMachine[];
-}): Promise<GuestShareResult> {
+},): GuestShareResult {
   return {
     log: {
       label: share.name,
-      assignedNames: await assignedNamesOf({
-        namesPromise,
-        guestCount,
-        share,
-      },),
+      assignedNames: share.names,
       failureReason,
     },
     timings: [],

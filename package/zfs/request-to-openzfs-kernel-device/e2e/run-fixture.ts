@@ -33,9 +33,11 @@
 // `--add-tests-build-dir` names the directory `zfs-add-build` writes the wrapper and its `native_binary` test program
 // into, built once in an Ubuntu 24.04 container; every `zfs-add-*` and `zfs-sweep-*` arm step reads that directory and
 // runs the nextest archive without a compiler in the guest. A run that names no build keeps building inside the guest
-// for the add arms. `zfs-add-suite` builds that archive on a rented machine from the pushed commit, shares the listed
-// tests over `--suite-guests` guests side by side (default two, at most two), runs the delegated account arm too,
-// gathers every guest's log into one summary and destroys each guest as soon as its share ends.
+// for the add arms. `zfs-add-suite` builds that archive on a rented machine from the pushed commit, makes the same
+// share plan the workflow uses, gives every share of the plan a guest of its own side by side, runs the delegated
+// account, joined-module and library shares, writes each share's log at `suite-share-<index>/step10-suite.log`,
+// gathers the combined log and destroys each guest as soon as its share ends. `--include-joined` turns on the joined
+// modules; `--suite-only` and `--suite-repeat` narrow and repeat as the workflow does.
 // The backend comes from one place (e2e/guest-backend.ts): `--backend`, then the
 // `MVM_BACKEND` environment variable `mvm` itself reads; a run that names neither is refused
 // there, before any step reaches a guest. A step whose

@@ -918,13 +918,27 @@ if (verb === 'pull') {
    */
   const guestPath = args.at(-2,) ?? '';
   /**
+   The machine whose file this pull copies.
+   */
+  const pulledMachine = args.at(-3,) ?? '';
+  /**
+   A scenario's own text for this machine's suite or account log, empty when it names none.
+   */
+  const customPulledText = guestPath.endsWith('step10-suite.log',)
+    ? await control({ controlName: `pull-log-${pulledMachine}`, },)
+    : (guestPath.endsWith('step10-account.log',)
+      ? await control({ controlName: `pull-account-log-${pulledMachine}`, },)
+      : '');
+  /**
    The stand-in log a pull writes for the two logs the add suite reads.
    */
-  const pulledText = guestPath.endsWith('step10-suite.log',)
-    ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::a_test\n'
-    : (guestPath.endsWith('step10-account.log',)
-      ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::grants::the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy\n'
-      : 'stand-in pull\n');
+  const pulledText = (customPulledText !== '')
+    ? `${customPulledText}\n`
+    : (guestPath.endsWith('step10-suite.log',)
+      ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::a_test\n'
+      : (guestPath.endsWith('step10-account.log',)
+        ? '        PASS [ 1.000s] (1/1) pkg::native_binary zfs_add_guest::grants::the_add_as_the_delegated_account_makes_a_clone_that_inherits_legacy\n'
+        : 'stand-in pull\n'));
   if ((localPath !== '') && (!localPath.startsWith('-',)))
     await writeFile(
       localPath,
@@ -1000,6 +1014,10 @@ if (verb === 'run-commit') {
      */
     const omitArchive = (await control({ controlName: 'run-commit-omit-archive', },)) === 'yes';
     /**
+     A scenario's own test list JSON, empty when it uses the stand-in's default list.
+     */
+    const customListJson = await control({ controlName: 'run-commit-list-json', },);
+    /**
      Every file this run-commit pulls, with the basename and bytes it writes.
      */
     const pulledFiles: readonly PulledStandInFile[] = args.flatMap(
@@ -1023,7 +1041,9 @@ if (verb === 'run-commit') {
          The bytes the stand-in writes for that pulled file.
          */
         const content = (pulledName === 'add-tests-list.json')
-          ? '{"rust-suites":{"a::native_binary":{"testcases":{"zfs_add_guest::a_test":{}}}}}\n'
+          ? ((customListJson === '')
+            ? '{"rust-suites":{"a::native_binary":{"testcases":{"zfs_add_guest::a_test":{}}}}}\n'
+            : `${customListJson}\n`)
           : ((pulledName === 'add-tests.tar.zst')
             ? ((emptyArchive) ? '' : 'stand-in nextest archive bytes\n')
             : 'stand-in\n');

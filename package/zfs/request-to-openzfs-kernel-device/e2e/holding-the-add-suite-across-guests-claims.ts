@@ -13,6 +13,12 @@ import {
   holdTheAddSuiteStopAndBackendClaims,
 } from './holding-the-add-suite-stop-and-backend-claims.ts';
 import {
+  holdTheAddSuiteRentedPlanClaims,
+} from './holding-the-add-suite-rented-plan-claims.ts';
+import {
+  holdTheAddSuiteRentedSuiteClaims,
+} from './holding-the-add-suite-rented-suite-claims.ts';
+import {
   claimsHeld,
   hold,
 } from './the-claims-a-check-holds.ts';
@@ -366,6 +372,8 @@ export async function holdTheAddSuiteClaims({
   },);
   await holdTheAddSuiteGuestShareClaims({ folder, },);
   await holdTheAddSuiteStopAndBackendClaims({ folder, },);
+  holdTheAddSuiteRentedPlanClaims();
+  await holdTheAddSuiteRentedSuiteClaims({ folder, },);
   hold({
     claim: 'zfs-add-arm-account refuses a guest another add arm used in its first step and names worktrees and slot records',
     holds: accountGuestCheckScript()

@@ -19,6 +19,7 @@ import {
   guestCapture,
 } from './running-a-command-on-the-guest.ts';
 import {
+  OPENZFS_PREFIX,
   PREPARE_FOR_PREBUILT_TESTS,
   RECORD_TIMEOUT_MS,
 } from './the-guest-and-openzfs-paths.ts';
@@ -32,7 +33,6 @@ import {
   addSuiteFiltersetOf,
 } from './the-add-suite-split-across-guests.ts';
 import {
-  assignedNamesOf,
   destroyAfterFailedAttempt,
   endOfASuiteGuest,
   failureResultOf,
@@ -57,6 +57,13 @@ import {
 import {
   worktreeAddModuleStep,
 } from './which-loaded-module-a-worktree-add-checks.ts';
+import {
+  joinedModuleEnvironmentWords,
+} from './the-step-10-arm-paths.ts';
+import {
+  prepareJoinedModuleFixturesOnGuest,
+  primeJoinedModuleOnThisMachine,
+} from './preparing-a-joined-module-on-this-machine.ts';
 import type {
   ArchiveOutcome,
   GuestShare,
@@ -90,13 +97,9 @@ function refuseAfterArchiveFailed(signal?: AbortSignal,): void {
 
  @param options - the run's options
 
- @param share - this guest's name, position and role
+ @param share - this guest's name, plan share and role
 
  @param archivePromise - the shared archive build
-
- @param namesPromise - every test name the archive listed
-
- @param guestCount - how many suite guests the tests are shared over
 
  @param attempt - which attempt this is, starting at one
 
@@ -110,15 +113,13 @@ function refuseAfterArchiveFailed(signal?: AbortSignal,): void {
 
  @example
  ```ts
- await tryingOneGuestShare({ options, share, archivePromise, namesPromise, guestCount, attempt: 1, timings, standingMachines });
+ await tryingOneGuestShare({ options, share, archivePromise, attempt: 1, timings, standingMachines });
  ```
  */
 export async function tryingOneGuestShare({
   options,
   share,
   archivePromise,
-  namesPromise,
-  guestCount,
   attempt,
   timings,
   standingMachines,
@@ -127,8 +128,6 @@ export async function tryingOneGuestShare({
   readonly options: Options;
   readonly share: GuestShare;
   readonly archivePromise: Promise<ArchiveOutcome>;
-  readonly namesPromise: Promise<readonly string[]>;
-  readonly guestCount: number;
   readonly attempt: number;
   readonly timings: string[];
   readonly standingMachines: StandingMachine[];
@@ -191,15 +190,23 @@ export async function tryingOneGuestShare({
     },);
     timings.push(`${share.name} attempt ${attempt} prepare ${String(secondsSince(prepareStart,),)} s`,);
     refuseAfterArchiveFailed(abortSignal,);
-    /**
-     When this guest's pool setup started.
-     */
-    const poolStart = Date.now();
-    await step10Pool({
-      options: guestOptions,
-      guest,
-    },);
-    timings.push(`${share.name} attempt ${attempt} pool ${String(secondsSince(poolStart,),)} s`,);
+    if (share.joinedShare) {
+      await prepareJoinedModuleFixturesOnGuest({
+        options: guestOptions,
+        module: share.module,
+      },);
+    }
+    else {
+      /**
+       When this guest's pool setup started.
+       */
+      const poolStart = Date.now();
+      await step10Pool({
+        options: guestOptions,
+        guest,
+      },);
+      timings.push(`${share.name} attempt ${attempt} pool ${String(secondsSince(poolStart,),)} s`,);
+    }
     /**
      What the shared archive build answered.
      */
@@ -210,23 +217,36 @@ export async function tryingOneGuestShare({
     /**
      This guest's assigned test names.
      */
-    const assignedNames = await assignedNamesOf({
-      namesPromise,
-      guestCount,
-      share,
-    },);
+    const assignedNames = share.names;
     await installZfsAddTestsBuild({
       options: guestOptions,
       guest,
       guestCapture,
     },);
-    await guest({
-      options: guestOptions,
-      script: worktreeAddModuleStep({ options: guestOptions, },)
-        .join('\n',),
-      log: 'step10-module.log',
-      timeout: RECORD_TIMEOUT_MS,
-    },);
+    await (share.joinedShare
+      ? primeJoinedModuleOnThisMachine({
+        options: guestOptions,
+        module: share.module,
+      },)
+      : guest({
+        options: guestOptions,
+        script: worktreeAddModuleStep({ options: guestOptions, },)
+          .join('\n',),
+        log: 'step10-module.log',
+        timeout: RECORD_TIMEOUT_MS,
+      },));
+    /**
+     The environment this joined module's tests read, or absent for the add family and the account arm.
+     */
+    const environment = share.joinedShare
+      ? joinedModuleEnvironmentWords({
+        module: share.module,
+        hostname: guestOptions.backend
+          .hostnameOf(guestOptions.name,),
+        sbin: `${OPENZFS_PREFIX}/sbin`,
+      },)
+        .join(' ',)
+      : undefined;
     /**
      This guest's suite log text and whether its bound cut it off.
      */
@@ -239,6 +259,7 @@ export async function tryingOneGuestShare({
         guestOptions,
         filterset: addSuiteFiltersetOf(assignedNames,),
         assignedNames,
+        ...((environment === undefined) ? {} : { environment, }),
         timings,
       },);
     /**
@@ -329,10 +350,8 @@ export async function tryingOneGuestShare({
       /**
        The share result for the guest whose destroy left a machine standing or whose archive stopped the suite.
        */
-      const failedShare = await failureResultOf({
+      const failedShare = failureResultOf({
         share,
-        namesPromise,
-        guestCount,
         failureReason: failureMessage,
         standingMachines,
       },);
@@ -349,10 +368,8 @@ export async function tryingOneGuestShare({
       /**
        The failed share result for this guest.
        */
-      const failedShare = await failureResultOf({
+      const failedShare = failureResultOf({
         share,
-        namesPromise,
-        guestCount,
         failureReason: failureMessage,
         standingMachines,
       },);
@@ -365,10 +382,8 @@ export async function tryingOneGuestShare({
       /**
        The final failed share result for this guest.
        */
-      const failedShare = await failureResultOf({
+      const failedShare = failureResultOf({
         share,
-        namesPromise,
-        guestCount,
         failureReason: failureMessage,
         standingMachines,
       },);
@@ -382,8 +397,6 @@ export async function tryingOneGuestShare({
       options,
       share,
       archivePromise,
-      namesPromise,
-      guestCount,
       attempt: attempt + 1,
       timings,
       standingMachines,

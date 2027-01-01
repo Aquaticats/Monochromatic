@@ -83,10 +83,7 @@ function recipeProgramOptionWords(options: Options,): readonly string[] {
       '--add-tests-build-dir',
       options.addTestsBuildDir,
     ]),
-    ...((options.suiteGuests === undefined) ? [] : [
-      '--suite-guests',
-      String(options.suiteGuests,),
-    ]),
+    ...((options.includeJoined === undefined) ? [] : ['--include-joined',]),
     ...((options.image === undefined) ? [] : [
       '--image',
       options.image,
