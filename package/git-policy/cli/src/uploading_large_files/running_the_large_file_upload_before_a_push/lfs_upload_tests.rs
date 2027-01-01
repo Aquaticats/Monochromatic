@@ -2263,6 +2263,29 @@ fn a_stopped_git_lfs_upload_names_its_version_and_what_happened() {
 }
 
 /// What:
+///  The text with the digits after `bytes_moved=` and `elapsed_seconds=` left out.
+/// Why:
+///  Two uploads stopped the same way never moved the same number of bytes,
+///  and only their words are compared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// text.replaceAll(/(bytes_moved|elapsed_seconds)=\d+/g, '$1=')
+/// ```
+fn without_the_measured_counts(text: &str) -> String {
+    let mut kept: String = String::new();
+    let mut in_a_count: bool = false;
+    for character in text.chars() {
+        in_a_count = character.is_ascii_digit()
+            && (in_a_count || kept.ends_with("bytes_moved=") || kept.ends_with("elapsed_seconds="));
+        if !in_a_count {
+            kept.push(character);
+        }
+    }
+    return kept;
+}
+
+/// What:
 ///  The bounded upload,
 ///  on both faces,
 ///  says the same of a stopped `git-lfs` 3.7.1.
@@ -2299,8 +2322,8 @@ fn a_stopped_bounded_git_lfs_upload_names_its_version_and_what_happened() {
     .expect("the awaited upload answers")
     .expect("the awaited upload failed");
     assert_eq!(
-        format!("{awaited:?}"),
-        format!("{attempt:?}"),
+        without_the_measured_counts(format!("{awaited:?}").as_str()),
+        without_the_measured_counts(format!("{attempt:?}").as_str()),
         "the two faces report the same attempt"
     );
     remove(root.as_path());
