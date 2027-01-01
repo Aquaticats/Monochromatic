@@ -31,9 +31,7 @@ use crate::notes_on_a_host::{
     HostOs,
     NoteState,
     StateAnswer,
-    host_root_folder,
-    note_path,
-    notes_folder_path,
+    note_file_path,
     remove_host_file,
 };
 /// Import the host caller.
@@ -180,9 +178,7 @@ pub(super) fn remove_note_file(
     alias: &str,
     attempt: &str,
 ) -> Result<(), String> {
-    let root: String = host_root_folder(HostOs::Macos);
-    let folder: String = notes_folder_path(root.as_str());
-    let path: String = note_path(folder.as_str(), attempt);
+    let path: String = note_file_path(HostOs::Macos, attempt);
     return remove_host_file(host, alias, HostOs::Macos, path.as_str());
 }
 

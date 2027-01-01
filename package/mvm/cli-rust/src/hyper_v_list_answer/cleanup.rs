@@ -36,19 +36,20 @@ use std::collections::HashMap;
 /// ```
 use monochromatic_javascript_text::trim_javascript;
 
-/// Import the PowerShell quoting helper.
+/// Import the note file path the destroy also removes.
 /// What:
-///     `power_shell_quote` doubles single quotes inside outer quotes.
-///     Its sibling is today's `powerShellSingleQuoted`.
+///     `note_file_path` names one attempt's note file under the host root.
+///     Its sibling is today's `hostNotePath`.
 /// Why:
-///     Folder and machine identifiers are embedded in the clean-up scripts.
+///     Only the ended attempt's own note is removed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const powerShellSingleQuoted = (text) => `'${text.replaceAll("'", "''")}'`;
+/// hostNotePath({ attempt, os: 'windows' });
 /// ```
 use crate::notes_on_a_host::{
     HostOs,
+    note_file_path,
     power_shell_quote,
     remove_host_file,
 };
@@ -405,7 +406,7 @@ pub(super) fn clear_gone_notes(
         if !gone {
             continue;
         }
-        let path: String = note_path_for_remove(note.attempt.as_str());
+        let path: String = note_file_path(HostOs::Windows, note.attempt.as_str());
         remove_host_file(host, alias, HostOs::Windows, path.as_str())?;
         removed.push(note.attempt.clone());
     }
@@ -416,21 +417,4 @@ pub(super) fn clear_gone_notes(
         }
     }
     return Ok(kept);
-}
-
-/// Path of one note file to remove after clean-up proved its machine gone.
-/// What:
-///     `fn note_path_for_remove(attempt: &str) -> String` joins the attempt's file onto today's notes folder.
-///     Its sibling is today's `hostNotePath`.
-/// Why:
-///     Only the ended attempt's own file is removed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// hostNotePath({ attempt, os: 'windows' });
-/// ```
-fn note_path_for_remove(attempt: &str) -> String {
-    let root: String = crate::notes_on_a_host::host_root_folder(HostOs::Windows);
-    let folder: String = crate::notes_on_a_host::notes_folder_path(root.as_str());
-    return crate::notes_on_a_host::note_path(folder.as_str(), attempt);
 }
