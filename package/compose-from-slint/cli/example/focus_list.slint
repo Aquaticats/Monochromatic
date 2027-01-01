@@ -29,6 +29,9 @@ export component FocusList inherits Window {
         height: 180px;
         focus-on-click: false;
         focus-on-tab-navigation: true;
+        accessible-role: list;
+        accessible-label: "Ladder rows";
+        accessible-item-count: root.rows.length;
         focus-gained(reason) => {
             root.log = root.log + "G;";
         }
@@ -69,12 +72,18 @@ export component FocusList inherits Window {
             height: 48px;
             width: parent.width;
             background: place == root.ring && list-stop.has-focus ? #BBD4FF : #EEEEEE;
+            accessible-role: list-item;
+            accessible-label: row.label;
+            accessible-item-index: place;
+            accessible-item-count: root.rows.length;
             if place == root.ring : row-scope := FocusScope {
                 x: 0px;
                 y: 0px;
                 width: parent.width;
                 height: parent.height;
                 focus-on-tab-navigation: false;
+                accessible-role: groupbox;
+                accessible-label: "Ring " + row.label;
                 focus-gained(reason) => {
                     root.log = root.log + "row:" + place;
                 }

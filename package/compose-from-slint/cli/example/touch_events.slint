@@ -43,6 +43,7 @@ export component TouchEvents inherits Window {
     @testable in-out property <bool> hover-seen: false;
     @testable in-out property <bool> pressed-seen: false;
     @testable in-out property <int> scroll-accepted: 0;
+    @testable in-out property <length> list-top: -rows-view.content-y;
 
     rows-view := ListView {
         x: 0px;
@@ -65,6 +66,11 @@ export component TouchEvents inherits Window {
                 width: parent.width;
                 height: parent.height;
                 mouse-cursor: pointer;
+                accessible-role: list-item;
+                accessible-label: row.label;
+                accessible-item-index: place;
+                accessible-item-count: root.rows.length;
+                accessible-action-default => { root.clicks += 1; }
                 scroll-event(event) => {
                     root.row-scrolls += 1;
                     root.wheel-dy = event.delta-y;
@@ -90,6 +96,9 @@ export component TouchEvents inherits Window {
             height: parent.height;
             enabled: true;
             mouse-cursor: pointer;
+            accessible-role: button;
+            accessible-label: "Pointer probe";
+            accessible-action-default => { root.probe-clicks += 1; }
             pointer-event(event) => {
                 if (event.kind == PointerEventKind.down) {
                     root.downs += 1;

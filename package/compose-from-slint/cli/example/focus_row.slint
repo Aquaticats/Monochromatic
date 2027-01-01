@@ -2,7 +2,7 @@
 // handler move focus, a handler clears focus, and forward-focus on a component used as an element sends focus inward.
 // The shapes come from the player's focus.slint and the FocusStop and PlayerStop components it uses.
 
-component Stop inherits FocusScope {
+component RowStop inherits FocusScope {
     in property <string> label: "";
     in property <bool> activates: true;
     callback activated();
@@ -26,7 +26,7 @@ component Stop inherits FocusScope {
     }
 }
 
-component Panel inherits Rectangle {
+component RowPanel inherits Rectangle {
     width: 72px;
     height: 48px;
     background: inner.has-focus ? #BBD4FF : #E6E6E6;
@@ -35,7 +35,7 @@ component Panel inherits Rectangle {
     callback gained(FocusReason);
     callback lost(FocusReason);
     callback focus-changed();
-    inner := Stop {
+    inner := RowStop {
         label: "Panel";
         activated => { root.picked(); }
         gained(reason) => { root.gained(reason); }
@@ -76,7 +76,7 @@ export component FocusRow inherits Window {
         height: 48px;
         background: alpha.has-focus ? #BBD4FF : #E6E6E6;
     }
-    alpha := Stop {
+    alpha := RowStop {
         x: 8px;
         y: 8px;
         width: 72px;
@@ -105,7 +105,7 @@ export component FocusRow inherits Window {
         height: 48px;
         background: beta.has-focus ? #BBD4FF : #E6E6E6;
     }
-    beta := Stop {
+    beta := RowStop {
         x: 88px;
         y: 8px;
         width: 72px;
@@ -134,7 +134,7 @@ export component FocusRow inherits Window {
         height: 48px;
         background: gamma.has-focus ? #BBD4FF : #E6E6E6;
     }
-    gamma := Stop {
+    gamma := RowStop {
         x: 168px;
         y: 8px;
         width: 72px;
@@ -156,7 +156,7 @@ export component FocusRow inherits Window {
         focus-changed => { root.changes += 1; }
     }
 
-    panel := Panel {
+    panel := RowPanel {
         x: 168px;
         y: 72px;
         picked => {

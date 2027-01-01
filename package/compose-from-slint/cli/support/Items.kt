@@ -197,18 +197,13 @@ open class ItemState : SlintLayoutInfoSource {
     // What: `val absoluteY` is this element's top edge in the window in logical pixels.
     // Why: Slint's `absolute-position.y` joins a touch area's `mouse-y` into a window position.
     val absoluteY = Prop(0f)
-    // What: `val forwardFocus` is the focusable element this element sends focus() to.
-    // Why: Slint's `forward-focus` on a component root forwards `.focus()` to a scope inside it.
-    val forwardFocus = Prop<ItemState?>(null)
-    // What: `open fun focus()` transfers keyboard focus to this element or its forward-focus target.
-    // Why: Slint's `.focus()` may be written on any element; only an accepting scope takes the keyboard.
+    // What: `open fun focus()` is overridden by a focusable element or a component with forward-focus.
+    // Why: generated `.focus()` calls name any element's state object, and only an accepting scope takes the keyboard.
     open fun focus() {
-        forwardFocus.value?.focus()
     }
-    // What: `open fun clearFocus()` removes keyboard focus from this element or its forward-focus target.
-    // Why: Slint's `.clear-focus()` clears the keyboard only when the named element holds it.
+    // What: `open fun clearFocus()` is overridden by a focusable element or a component with forward-focus.
+    // Why: generated `.clear-focus()` calls clear the keyboard only when the named scope holds it.
     open fun clearFocus() {
-        forwardFocus.value?.clearFocus()
     }
     // What: `var stateInfo: SlintStateMachine?` holds this element's state machine when the source wrote `states [ ]`.
     // Why: the selected state and the previous one choose property overrides and transition animations.

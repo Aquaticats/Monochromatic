@@ -2,7 +2,7 @@
 // words. The key names, modifiers and repeat come from the player's app_window.slint and focus.slint.
 
 export component RootKeyScope inherits Window {
-    width: 220px;
+    width: 280px;
     height: 120px;
     background: white;
 
@@ -86,9 +86,10 @@ export component RootKeyScope inherits Window {
         y: 20px;
         width: 48px;
         height: 48px;
+        accessible-role: button;
+        accessible-label: "Open inner scope";
         clicked => {
             root.child-open = true;
-            root.owner = "root";
         }
     }
     release-hit := TouchArea {
@@ -96,7 +97,18 @@ export component RootKeyScope inherits Window {
         y: 72px;
         width: 48px;
         height: 32px;
+        accessible-role: button;
+        accessible-label: "Clear focus";
         clicked => { root-scope.clear-focus(); }
+    }
+    focus-root-hit := TouchArea {
+        x: 216px;
+        y: 20px;
+        width: 48px;
+        height: 48px;
+        accessible-role: button;
+        accessible-label: "Focus root";
+        clicked => { root-scope.focus(); }
     }
 
     init => {

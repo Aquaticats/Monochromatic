@@ -22,6 +22,14 @@ export component TouchLongPress inherits Window {
             width: parent.width;
             height: parent.height;
             mouse-cursor: pointer;
+            accessible-role: list-item;
+            accessible-label: "Harbour Bell row";
+            accessible-action-default => {
+                if (!root.suppress) {
+                    root.plays += 1;
+                    root.menu = "";
+                }
+            }
 
             hold := Timer {
                 interval: 400ms;

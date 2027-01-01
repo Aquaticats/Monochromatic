@@ -376,8 +376,8 @@ fun SlintComponent(
     // Record the root's place in the window so a written `absolute-position` reads it.
     base = base.onGloballyPositioned { coordinates ->
         val place = coordinates.positionInRoot()
-        state.absoluteX = place.x / density.density
-        state.absoluteY = place.y / density.density
+        state.absoluteX.set(place.x / density.density)
+        state.absoluteY.set(place.y / density.density)
     }
     // Attach the element's written id as a test tag outside the semantics clear.
     base = base.slintTestTag(state)

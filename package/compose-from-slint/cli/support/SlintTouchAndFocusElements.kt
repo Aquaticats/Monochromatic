@@ -226,19 +226,19 @@ fun SlintTouchAreaElement(
     } else {
         Modifier
     }
-    // The authored box keeps the size the parent placed; the support's target inside it may grow to 48 dp.
+    // The authored box keeps the size the parent placed and the written test tag; its target may grow to 48 dp.
     Box(
         modifier = modifier
             .fillMaxSize()
-            .slintAssignedSize(state),
+            .slintAssignedSize(state)
+            .slintTestTag(state),
     ) {
-        // Draw the real touch target over the authored box with opacity, semantics and the written test tag.
+        // Draw the real touch target over the authored box with opacity and the authored semantics.
         SlintTouchArea(
             state = state.runtime,
             modifier = Modifier
                 .graphicsLayer { alpha = state.opacity.value }
-                .then(semantics)
-                .slintTestTag(state),
+                .then(semantics),
             content = content,
         )
     }
@@ -340,11 +340,9 @@ open class SlintFocusScopeElementState : ItemState() {
         }
     }
 
-    // What: `override fun focus()` sends focus to this scope or its forward-focus target.
+    // What: `override fun focus()` sends focus to this scope.
     // Why: a written `.focus()` call may run in init before composition or in a handler after it.
     override fun focus() {
-        // Copy a bound forward-focus target into the support state first.
-        syncForwardFocus()
         if (attached) {
             runtime.focus()
         } else {
@@ -352,29 +350,13 @@ open class SlintFocusScopeElementState : ItemState() {
         }
     }
 
-    // What: `override fun clearFocus()` clears focus from this scope, or its forward-focus target.
+    // What: `override fun clearFocus()` clears focus from this scope.
     // Why: a written `.clear-focus()` call must clear only when the named scope holds the focus.
     override fun clearFocus() {
-        // Copy a bound forward-focus target into the support state first.
-        syncForwardFocus()
         if (attached) {
             runtime.clearFocus()
         } else {
             pendingClearFocus = true
-        }
-    }
-
-    // What: `syncForwardFocus()` copies the written forward-focus Prop into the support state.
-    // Why: the support follows forward-focus itself when `focus()` walks its scope chain.
-    internal fun syncForwardFocus() {
-        // The written target is either one generated scope wrapper or the support state itself.
-        val target = when (val written = forwardFocus.value) {
-            is SlintFocusScopeElementState -> written.runtime
-            is SlintFocusScopeState -> written
-            else -> null
-        }
-        if (runtime.forwardFocus !== target) {
-            runtime.forwardFocus = target
         }
     }
 }
@@ -410,7 +392,6 @@ fun SlintFocusScopeElement(
     val enabledNow = state.enabled.value
     val focusOnClickNow = state.focusOnClick.value
     val focusOnTabNow = state.focusOnTabNavigation.value
-    val forwardNow = state.forwardFocus.value
     // After composition commits, copy the bound inputs and run a focus request queued in init.
     SideEffect {
         state.attached = true
@@ -422,15 +403,6 @@ fun SlintFocusScopeElement(
         }
         if (state.runtime.focusOnTabNavigation != focusOnTabNow) {
             state.runtime.focusOnTabNavigation = focusOnTabNow
-        }
-        // Copy the written forward-focus target into the support state's own field.
-        val target = when (val written = forwardNow) {
-            is SlintFocusScopeElementState -> written.runtime
-            is SlintFocusScopeState -> written
-            else -> null
-        }
-        if (state.runtime.forwardFocus !== target) {
-            state.runtime.forwardFocus = target
         }
         // A focus request from init runs once the requester is attached to the composition.
         if (state.pendingFocus) {
