@@ -159,8 +159,6 @@ class DeckButtonCompareShotsTest {
             }
         }
         rule.waitForIdle()
-        rule.mainClock.advanceTimeBy(SETTLED_MS)
-        rule.waitForIdle()
     }
 
     /** Writes the drawn window as `<prefix>-<case>-<state>.png` and prints its bounds in dp. */
@@ -224,8 +222,11 @@ class DeckButtonCompareShotsTest {
         draw()
         rule.mainClock.autoAdvance = false
         rule.onNodeWithTag(DECK_BUTTON_TAG).performTouchInput { down(center) }
-        rule.mainClock.advanceTimeBy(200L)
         rule.waitForIdle()
+        repeat(HALFWAY_FRAMES) {
+            rule.mainClock.advanceTimeByFrame()
+            rule.waitForIdle()
+        }
         capture(caseName, "pressed")
         rule.onNodeWithTag(DECK_BUTTON_TAG).performTouchInput { cancel() }
         rule.mainClock.advanceTimeBy(SETTLED_MS)
