@@ -368,6 +368,74 @@ fn a_removal_the_service_was_killed_in_is_finished_later() {
     remove(&fixture);
 }
 
+/// What:
+///  A service started when a removal record already waits at its worktree's queue claims the record and runs it,
+///  without a wake.
+/// Why:
+///  A service learns the worktree it serves from the note provisioning writes beside its socket before it starts;
+///  a fixture service started without that note knows no repository,
+///  so a record waiting in `pending` stays there
+///  while the service runs and never looks at the repository.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// startServiceAfterAWorktreeRemovalWasQueued(); expect(theServiceLog).toContain('test fault at worktree-removal-git-ended');
+/// ```
+#[test]
+fn a_service_started_with_a_removal_waiting_picks_it_up_without_a_wake() {
+    let fixture: Fixture = fixture("service-starts-with-a-waiting-removal");
+    let repo: PathBuf = repository(&fixture, std::ffi::OsStr::new("repo"));
+    git(
+        &fixture,
+        repo.as_path(),
+        &["worktree", "add", "--quiet", "-b", BRANCH, "../linked"],
+    );
+    let linked: PathBuf = fixture.root.join("linked");
+    let git_dir: PathBuf = repo.join(".git");
+    let registration: PathBuf = std::fs::canonicalize(git_dir.join("worktrees/linked"))
+        .expect("the registration of the linked worktree");
+    let item = git_policy_cli::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_remove_hand_over_queue_and_wake::worktree_removal_item(
+        git_dir.as_path(),
+        linked.as_path(),
+        registration.as_path(),
+    );
+    // What: the removal is in the queue before the service exists, so no wake or later command can find it.
+    // Why:  only the service's own start can be what looks at it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // enqueue(workDirectory(gitDir), worktreeRemovalItem(gitDir, linked, registration));
+    // ```
+    git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_enqueue::enqueue(
+        git_policy_cli::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::work_directory(git_dir.as_path()).as_path(),
+        &item,
+    )
+    .expect("the waiting removal record");
+    crate::support::give_service_environment(&fixture, FAULT_VARIABLE, WORKTREE_REMOVAL_GIT_ENDED);
+    let service = crate::support_fixture_service_start::start_fixture_service(&fixture);
+    service.serve(&fixture, git_dir.as_path());
+    // What: the service ends at the armed fault once it has reached Git's removal of the worktree.
+    // Why:  its log's copy ends when its stream closes, which is the event that says the removal ran.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const ended = service.settleTheServiceLog(LOOK_AGAIN_AFTER * 3);
+    // ```
+    let bound: std::time::Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER * 3;
+    let ended: bool = service.settle_the_service_log(bound);
+    let log: String = crate::support_fixture_service_log::service_log(fixture.root.as_path());
+    service.stop_all();
+    assert!(
+        ended,
+        "the service reached the waiting removal and ended at the fault; its log was: {log}"
+    );
+    assert!(
+        log.contains("test fault at worktree-removal-git-ended"),
+        "the service ran the waiting removal; its log was: {log}"
+    );
+    remove(&fixture);
+}
+
 /// Commit in the linked worktree and merge its branch through the built program.
 fn land(
     fixture: &Fixture,
