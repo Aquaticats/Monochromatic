@@ -149,9 +149,9 @@ export component AppWindow inherits Window {
     // Highlighted result of the Search page, or -1.
     in property <int> search-ring: -1;
     // Which element a request for focus is for: 1 folder list, 2 track list, 3 Settings list.
-    in property <int> focus-request: 0;
-    // Changes each time the Rust side asks for focus.
-    in property <int> focus-tick: 0;
+    in-out property <int> focus-request: 0;
+    // Changes each time the Rust side or a layout switch asks for focus.
+    in-out property <int> focus-tick: 0;
     // Rows per page of the two lists, reported by the lists for the page keys.
     in-out property <int> track-page-rows: 8;
     in-out property <int> folder-page-rows: 8;
@@ -812,8 +812,10 @@ export component AppWindow inherits Window {
             }
         }
         right-column := VerticalLayout {
-            // The right column takes the rest of the window's width and all its height.
-            horizontal-stretch: 1;
+            // The right column takes the rest of the window's width, from the split to the end edge (D210), and all its
+            // height.
+            width: root.width - root.pane-split-x;
+            horizontal-stretch: 0;
             vertical-stretch: 1;
             unfolded-track-header := UnfoldedTrackHeader {
                 folder-title: root.folder-title;
