@@ -348,10 +348,10 @@ fn every_header_button_is_48_by_48_and_named_at_each_width_and_text_size() {
                         "at {width} px and {scale} scale the {} target is {stop_width} by {stop_height}",
                         stop.id().unwrap_or_default()
                     );
-                    if stop.accessible_role() == Some(AccessibleRole::Button) {
-                        if let Some(label) = stop.accessible_label() {
-                            names.push(label.to_string());
-                        }
+                    if stop.accessible_role() == Some(AccessibleRole::Button)
+                        && let Some(label) = stop.accessible_label()
+                    {
+                        names.push(label.to_string());
                     }
                 }
             }
