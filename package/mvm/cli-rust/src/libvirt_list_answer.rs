@@ -180,16 +180,16 @@ pub(crate) fn answer(
     // What: the listing's answer, failure message or hand-over.
     // Why:  a hand-over must happen before anything is printed or libvirt is listed twice.
     let listing = run_listing();
-    let answer = match listing {
+    let table: String = match listing {
         ListingAnswer::HandOver => return SizesAnswer::HandOver,
         ListingAnswer::Failed {
             message,
         } => return refusal(message),
         ListingAnswer::Answered {
-            answer,
-        } => answer,
+            table,
+        } => table,
     };
-    let machines = libvirt_list(&answer);
+    let machines = libvirt_list(table.as_str());
     return match show_rows(machines.as_slice(), prefix.as_deref(), true, &worktrees) {
         Ok((stdout, stderr)) => SizesAnswer::Answered {
             stdout,
