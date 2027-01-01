@@ -1600,6 +1600,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    spawns the engine,
    and wires callbacks to commands and updates to properties.
    It installs Slint's winit backend,
+   starts Slint's font collection on its font thread before building the backend
+   (`src/main_startup_backend.rs`),
    stamps the Wayland app id through Slint's API and fits the first window to the screen before creating it,
    creates the `Launcher`,
    and hands every engine message to `src/ui_progress.rs`,

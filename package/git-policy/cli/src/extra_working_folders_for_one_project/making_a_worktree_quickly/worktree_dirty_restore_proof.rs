@@ -277,10 +277,12 @@ pub fn prove_restored(
 }
 
 /// What:
-///  Prove the stage's untracked files when the two tracked checks were already answered before the reset was left out.
+///  Prove the stage's untracked files when the tracked checks were already answered before the reset was left out.
 /// Why:
-///   The restore asked `diff-index --cached --quiet` and `diff-files --quiet` before deciding to leave the reset out,
-///  so the proof only needs what those two questions did not answer:
+///  The stage's status run answered the index against the commit and the tracked files against the index before the
+///  clean,
+///  whose removal of untracked files and empty folders leaves tracked files and the index unchanged,
+///  so the proof only needs what that status did not answer:
 ///  the untracked files are gone.
 ///
 /// In TS you'd write (pseudocode):
@@ -300,7 +302,7 @@ pub(crate) fn prove_restored_without_tracked_questions(
 ///  Prove the restored worktree,
 ///  asking the two tracked checks when `ask_tracked` says they were not already answered.
 /// Why:
-///   The two callers differ only in whether the tracked questions were answered before the reset,
+///   The two callers differ only in whether the stage status already answered the tracked questions,
 ///  so the untracked check and its carried-directory handling stand once.
 ///
 /// In TS you'd write (pseudocode):

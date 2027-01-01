@@ -1211,7 +1211,8 @@ run the real Git unchanged.
   A run whose environment sets `GIT_LFS_SKIP_SMUDGE` therefore leaves none:
   every large file goes to Git,
   which writes the pointer text that setting asks for.
-  When the frozen proof refuses because the main checkout changed between its capture and its snapshot,
+  When an add whose capture came from the live checkout (an older root half)
+  has its frozen proof refuse because the main checkout changed between its capture and its snapshot,
   the add settles only the clone and origin snapshot it made and recorded,
   resets the record at the same slot,
   and takes a new capture,
@@ -1484,8 +1485,11 @@ run the real Git unchanged.
   After restore it writes `<slot>.restore-changes` naming removed paths and written paths with the stat data Git recorded.
   Right after a clone is made,
   before anybody can mount it,
-  the add syncs the pool and writes what the clone counts as written since the origin snapshot to `<slot>.clone-written`
-  (it need not be zero:
+  the add reads what the clone counts as written since the origin snapshot and writes it to `<slot>.clone-written`
+  (the clone request returns only after its transaction group finished,
+  which wrote the clone's zeroed log header,
+  so the read needs no pool sync before it;
+  the value need not be zero:
   [why a fresh copy counts as written to](doc/why-a-fresh-copy-counts-as-written-to.md)).
   A retry,
   a fallback,
@@ -1540,7 +1544,7 @@ run the real Git unchanged.
   a second clone that a killed comparison left of it is removed,
   also when the add's own clone is already gone.
   On a pool that records access times (`atime=on`),
-  the frozen proof's own reads write into the clone,
+  the frozen proof's own reads write into the clone when it runs,
   which moves no change time,
   so a retry after such a proof asks about the change times.
   An unmounted clone that reaches the proof is mounted at its slot first,
@@ -12585,6 +12589,13 @@ a port is written only after a host in a URL that has a scheme,
 a bracketed address is unwrapped because ssh reads the bare address,
 and a password a URL carries is never printed.
 
+A typed `fetch` over ssh or HTTP(S) passes Git's bytes through as they arrive and holds back only from the first line starting with `error: `,
+`fatal: ` or ` ! `;
+when Git ends and every held line is a reference standing at another expected value or a reference lock,
+the held lines are discarded and Git runs again up to `MAX_RECONCILE_ATTEMPTS` attempts,
+the automatic push reconcile's bound;
+in every other case the held lines are written in order and the exit status is Git's,
+and a fetch with `--porcelain` is not tried again.
 A transport neither ssh nor HTTP(S) carries,
 a `git://` or `file://` remote for example,
 keeps the process replacement it always had,

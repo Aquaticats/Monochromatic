@@ -97,6 +97,36 @@ use crate::scan_a_branch_answer::{
 /// ```
 use crate::spot_providers_answer::answer as spot_providers_answer;
 
+/// Import the beam sizes answer.
+/// What:
+///     `answer` answers `mvm --backend beam sizes` from the kept price list.
+///     Its sibling is the TypeScript listing that stays for a missing or old file.
+/// Why:
+///     The command answers without Node while its kept price list is young.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamSizes } from './backend/beam/sizes.ts';
+/// ```
+use crate::beam_sizes_answer::answer as beam_sizes_answer;
+
+/// Import the gcloud sizes answer and its hand-over marker.
+/// What:
+///     `answer` answers `mvm --backend gcloud sizes` from the kept files,
+///     and `SizesAnswer` says whether it answered or asks for a hand-over.
+///     Their sibling is the TypeScript listing that stays for a missing or old file.
+/// Why:
+///     The command answers without Node while both kept lists are young.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { gcloudSizes } from './backend/gcloud/sizes.ts';
+/// ```
+use crate::gcloud_sizes_answer::{
+    SizesAnswer,
+    answer as gcloud_sizes_answer,
+};
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -313,7 +343,12 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
                 Some(sentence) => Answer::Backend {
                     sentence,
                 },
-                None => Answer::HandOver,
+                None => match sizes_answer_of(&issued, &matches) {
+                    // A sizes call with fresh kept files was answered here.
+                    Some(answer) => answer,
+                    // Anything else stays handed over unchanged.
+                    None => Answer::HandOver,
+                },
             };
         }
         Err(error) => {
@@ -343,9 +378,72 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     }
 }
 
-/// Read one issued command line,
-/// or nothing when an argument is not UTF-8.
+/// Answer a `sizes` call from the kept files of its backend,
+/// or ask for a hand-over.
 /// What:
+///     `fn sizes_answer_of(issued: &IssuedCommandLine, matches: &clap::ArgMatches) -> Option<Answer>`
+///     reads the backend word and the `sizes` command,
+///     and answers it through the backend's sizes module.
+///     Its sibling is the TypeScript listing that answers every other backend.
+/// Why:
+///     Only a settled backend and command can be answered from the kept files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sizesAnswerOf(issued, matches) {
+///   const backend = issued.backendValue === '' ? process.env.MVM_BACKEND : issued.backendValue;
+///   if (matches.subcommandName !== 'sizes') return undefined;
+///   if (backend === 'gcloud') return gcloudSizes(matches.subcommandValues);
+///   if (backend === 'beam') return beamSizes(matches.subcommandValues);
+///   return undefined;
+/// }
+/// ```
+fn sizes_answer_of(
+    issued: &IssuedCommandLine,
+    matches: &clap::ArgMatches,
+) -> Option<Answer> {
+    // What: the backend word the call names, the flag winning over the environment variable.
+    // Why:  the kept files belong to the backend this call names.
+    let backend_word: String = if issued.backend_value.is_empty() {
+        std::env::var("MVM_BACKEND").unwrap_or_default()
+    } else {
+        issued.backend_value.clone()
+    };
+    // What: the parsed `sizes` options, or nothing for any other command.
+    // Why:  this answer handles only the sizes listing.
+    let subcommand = matches.subcommand()?;
+    if subcommand.0 != "sizes" {
+        return None;
+    }
+    // What: the backend's own listing answer, or nothing when this backend's
+    // kept files never answer here.
+    // Why:  each backend reads its own kept files and hands over on its own
+    // rule.
+    let sizes_answer: SizesAnswer = if backend_word == "gcloud" {
+        gcloud_sizes_answer(subcommand.1)
+    } else if backend_word == "beam" {
+        beam_sizes_answer(subcommand.1)
+    } else {
+        return None;
+    };
+    return match sizes_answer {
+        // The kept files were missing or old, so today's program answers.
+        SizesAnswer::HandOver => None,
+        // The listing was answered with today's streams and status.
+        SizesAnswer::Answered {
+            stdout,
+            stderr,
+            status,
+        } => Some(Answer::Answered {
+            stdout,
+            stderr,
+            status,
+        }),
+    };
+}
+
+/// Read one issued command line,
+/// or nothing when an argument is not UTF-8./// What:
 ///     `fn read(arguments: &[OsString]) -> Option<IssuedCommandLine>` converts every argument
 ///     to owned text and then splits the infrastructure flags off a filtered copy.
 ///     Its sibling would read straight from `std::env::args()`,

@@ -66,6 +66,101 @@ fn open_the_checkouts_write_log(fixture: &Fixture) {
     probe.sync_all().expect("the probe reaches the write log");
 }
 
+/// What:
+///  The space a fresh clone counts as written read directly after its clone request
+///  equals the space read after a pool sync,
+///  for an origin whose log header is not zero and one whose is zero.
+/// Why:
+///  The add records that value right after the clone request returns,
+///  without syncing the pool,
+///  because OpenZFS wrote the clone's zeroed log header inside the clone's own transaction group
+///  (`package/git-policy/cli/doc/why-a-fresh-copy-counts-as-written-to.md`,
+///  "The cause found").
+#[test]
+fn a_fresh_clone_written_space_matches_after_a_pool_sync_without_extra_write_rounds() {
+    if !guest() {
+        return;
+    }
+    /// How many fresh clones of each origin the control samples.
+    const SAMPLES: usize = 3;
+    let fixture: Fixture = Fixture::prepare();
+    let parent: String = format!("{}/written-space-test", fixture.pool);
+    fixture.zfs_ok(&["create", "-o", "mountpoint=none", parent.as_str()]);
+    for (origin_kind, dirty) in [("clean", false), ("dirty", true)] {
+        let origin: String = format!("{parent}/{origin_kind}");
+        let mount: PathBuf = PathBuf::from(format!("/root/zfs-written-origin-{origin_kind}"));
+        if dirty {
+            let mount_option: String = format!("mountpoint={}", mount.display());
+            fixture.zfs_ok(&["create", "-o", mount_option.as_str(), origin.as_str()]);
+            if fixture.zfs_value("mounted", origin.as_str()) != "yes" {
+                fixture.zfs_ok(&["mount", origin.as_str()]);
+            }
+            write_a_synced_probe(mount.as_path());
+        } else {
+            fixture.zfs_ok(&["create", origin.as_str()]);
+        }
+        for sample in 0..SAMPLES {
+            let snapshot: String = format!("{origin}@sample{sample}");
+            fixture.zfs_ok(&["snapshot", snapshot.as_str()]);
+            let clone: String = format!("{parent}/{origin_kind}-clone-{sample}");
+            fixture.zfs_ok(&["clone", snapshot.as_str(), clone.as_str()]);
+            let direct: u64 = written_of_a_clone(&fixture, clone.as_str(), snapshot.as_str());
+            if dirty {
+                assert_ne!(
+                    direct, 0,
+                    "the clone of the dirty origin wrote the zeroed log header"
+                );
+            } else {
+                assert_eq!(direct, 0, "the clone of the clean origin wrote nothing");
+            }
+            fixture.zpool_ok(&["sync", fixture.pool.as_str()]);
+            let synced: u64 = written_of_a_clone(&fixture, clone.as_str(), snapshot.as_str());
+            assert_eq!(
+                direct, synced,
+                "the direct reading of {clone} equals the reading after a pool sync"
+            );
+            fixture.zfs_ok(&["destroy", clone.as_str()]);
+            fixture.zfs_ok(&["destroy", snapshot.as_str()]);
+        }
+        if dirty {
+            fixture.zfs_ok(&["unmount", origin.as_str()]);
+        }
+        fixture.zfs_ok(&["destroy", origin.as_str()]);
+    }
+    fixture.zfs_ok(&["destroy", "-r", parent.as_str()]);
+}
+
+/// Write one file and flush it into the origin's write log.
+fn write_a_synced_probe(mount: &Path) {
+    use std::io::Write as _;
+    let mut probe: std::fs::File =
+        std::fs::File::create(mount.join("written-probe")).expect("the probe file opens");
+    probe
+        .write_all(b"one synchronous write\n")
+        .expect("the probe writes");
+    probe.sync_all().expect("the probe reaches the write log");
+}
+
+/// The space `clone` references that `snapshot` does not,
+/// read from the pool now.
+fn written_of_a_clone(
+    fixture: &Fixture,
+    clone: &str,
+    snapshot: &str,
+) -> u64 {
+    let property: String = format!("written@{snapshot}");
+    let read: Output = fixture.zfs(&["get", "-Hp", "-o", "value", property.as_str(), clone]);
+    assert!(
+        read.status.success(),
+        "the written space of {clone} reads: {}",
+        String::from_utf8_lossy(read.stderr.as_slice())
+    );
+    return String::from_utf8_lossy(read.stdout.as_slice())
+        .trim()
+        .parse()
+        .expect("the written space is a number");
+}
+
 /// The written space the add recorded for its new clone.
 fn recorded_written_space(
     fixture: &Fixture,
