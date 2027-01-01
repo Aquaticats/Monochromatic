@@ -192,8 +192,39 @@ pub(crate) fn stopped_git_lfs_note(
     );
 }
 
+/// What:
+///  Whether the attempt's own words say the wrapper stopped the upload for showing no progress.
+/// Why:
+///  Only such a stop gets the `git-lfs` version and repair note,
+///  and the bounded attempt carries its message as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const stoppedForNoProgress = (attempt) => attempt.exitCode === 124 && /made no progress for |held its connection to /.test(attempt.output);
+/// ```
+pub(crate) fn stopped_for_no_progress(attempt: &PushAttempt) -> bool {
+    return attempt.exit_code == STOPPED_EXIT_CODE
+        && (attempt.output.contains("made no progress for ")
+            || attempt.output.contains("held its connection to "));
+}
+
+/// The note for an attempt the wrapper stopped for showing no progress,
+/// with the cause its own output names.
+pub(crate) fn note_of_a_stopped_attempt(
+    attempt: &PushAttempt,
+    version: Option<&str>,
+) -> String {
+    return stopped_git_lfs_note(version, reads_as_a_login_failure(attempt.output.as_str()));
+}
+
 /// The first major and minor version of `git-lfs` that ends by itself after a server refuses the login.
 const FIRST_VERSION_THAT_ENDS_BY_ITSELF: (u64, u64) = (3, 8);
+
+/// The number a part of a version holds,
+/// or zero when it holds none.
+fn number_or_zero(part: &str) -> u64 {
+    return part.parse::<u64>().unwrap_or(0);
+}
 
 /// What:
 ///  Whether this version of `git-lfs` ends by itself after a server refuses the login.
@@ -205,9 +236,7 @@ const FIRST_VERSION_THAT_ENDS_BY_ITSELF: (u64, u64) = (3, 8);
 /// const [major = 0, minor = 0] = version.split('.').map(Number); return major > 3 || (major === 3 && minor >= 8);
 /// ```
 fn ends_by_itself_after_a_refused_login(version: &str) -> bool {
-    let mut numbers = version
-        .split('.')
-        .map(|part| return part.parse::<u64>().unwrap_or(0));
+    let mut numbers = version.split('.').map(number_or_zero);
     let major: u64 = numbers.next().unwrap_or(0);
     let minor: u64 = numbers.next().unwrap_or(0);
     return (major, minor) >= FIRST_VERSION_THAT_ENDS_BY_ITSELF;

@@ -255,6 +255,11 @@ pub(crate) async fn git_lfs_version_awaiting(
     return version_in_output(output.code, output.stdout.as_slice());
 }
 
+/// Whether a character belongs to a version number such as `3.8.1`.
+fn belongs_to_a_version_number(character: char) -> bool {
+    return character.is_ascii_digit() || character == '.';
+}
+
 /// What:
 ///  The version in a successful `git-lfs version` answer.
 /// Why:
@@ -278,11 +283,7 @@ fn version_in_output(
             continue;
         };
         let version: &str = rest.split_whitespace().next().unwrap_or_default();
-        if !version.is_empty()
-            && version
-                .chars()
-                .all(|character| return character.is_ascii_digit() || character == '.')
-        {
+        if !version.is_empty() && version.chars().all(belongs_to_a_version_number) {
             return Some(version.to_owned());
         }
     }

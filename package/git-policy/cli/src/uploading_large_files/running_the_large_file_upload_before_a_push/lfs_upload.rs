@@ -86,7 +86,9 @@ use crate::uploading_large_files::running_the_large_file_upload_before_a_push::l
     failed_upload,
     guard_failed_message,
     missing_program_attempt,
+    note_of_a_stopped_attempt,
     start_failed_attempt,
+    stopped_for_no_progress,
     stopped_git_lfs_note,
     stopped_upload_tail,
     stopped_upload_words,
@@ -318,22 +320,6 @@ pub fn submodule_notice() -> String {
 }
 
 /// What:
-///  Whether the attempt's own words say the wrapper stopped the upload for showing no progress.
-/// Why:
-///  Only such a stop gets the `git-lfs` version and repair note,
-///  and the bounded attempt carries its message as text.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const stoppedForNoProgress = (attempt) => attempt.exitCode === 124 && /made no progress for |held its connection to /.test(attempt.output);
-/// ```
-fn stopped_for_no_progress(attempt: &PushAttempt) -> bool {
-    return attempt.exit_code == STOPPED_EXIT_CODE
-        && (attempt.output.contains("made no progress for ")
-            || attempt.output.contains("held its connection to "));
-}
-
-/// What:
 ///  Run the upload as a bounded child whose output is captured,
 /// and return the failed attempt to stop with,
 /// or nothing
@@ -382,10 +368,7 @@ pub fn run_upload_bounded(
                 git.cwd.as_path(),
                 git.environment.as_slice(),
             );
-            Some(stopped_git_lfs_note(
-                version.as_deref(),
-                reads_as_a_login_failure(attempt.output.as_str()),
-            ))
+            Some(note_of_a_stopped_attempt(&attempt, version.as_deref()))
         } else {
             None
         };
@@ -463,10 +446,7 @@ pub async fn run_upload_bounded_awaiting(
                 git.environment.as_slice(),
             )
             .await;
-            Some(stopped_git_lfs_note(
-                version.as_deref(),
-                reads_as_a_login_failure(attempt.output.as_str()),
-            ))
+            Some(note_of_a_stopped_attempt(&attempt, version.as_deref()))
         } else {
             None
         };
