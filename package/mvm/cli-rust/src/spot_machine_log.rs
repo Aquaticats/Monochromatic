@@ -437,7 +437,8 @@ fn parse_line(line: &str) -> Option<SpotMachineEnd> {
 ///     Its sibling `format_iso_millis` writes the same moments back as text.
 /// Why:
 ///     A log moment that cannot be parsed makes its line unknown,
-/// as today's `Date.parse` check does.
+/// as today's `Date.parse` check does,
+/// and the kept machine types and price lists read their times through this same parser.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -446,7 +447,7 @@ fn parse_line(line: &str) -> Option<SpotMachineEnd> {
 ///   return Number.isFinite(ms) ? ms : undefined;
 /// }
 /// ```
-fn parse_moment(text: &str) -> Option<i64> {
+pub(crate) fn parse_moment(text: &str) -> Option<i64> {
     // What: `text.parse::<Timestamp>()` parses the RFC 3339 timestamp, answering `Ok` or `Err`.
     // Why:  the log's moments are RFC 3339 text, and an unparseable text makes the line unknown.
     //

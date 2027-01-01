@@ -605,6 +605,12 @@ the first link,
 whose client starts the server,
 and a link to a server already running.
 The control runs against itself and a spread over 1.25 says nothing.
+The figure adds the processor time of the threads that still exist when the first picture is shown,
+so it leaves out Slint's font thread that has ended by then and says how little processor work
+the link's threads still do,
+not how long a person waits;
+the count test `the_server_reads_fonts_off_its_main_thread` holds the font work off the main thread,
+and [the wait](../../../doc/audit/browser-selector-how-long-a-person-waits-for-the-first-link-2027-01-01.md) gives wall times.
 
 The bounds are 1.5 times the ratio on GitHub's machine,
 where the test runs (run 51885606682):

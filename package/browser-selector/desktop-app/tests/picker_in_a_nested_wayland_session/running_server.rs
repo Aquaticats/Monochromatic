@@ -137,6 +137,19 @@ use browser_selector_shared_by_client_and_server::requests_and_answers_of_client
 /// import type { Request } from '@monochromatic-dev/browser-selector/requests-and-answers';
 /// ```
 use browser_selector_shared_by_client_and_server::requests_and_answers_of_client_and_server::Request;
+/// The words that make `strace` record a program's file calls.
+/// What:
+///     `strace_options` of the hidden KWin session's crate returns the arguments of `strace` that follow
+///     forks and children,
+/// record the calls about files and write them to one record file.
+/// Why:
+///     The test reads which thread of the server opened the font files from that record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { straceOptions } from '@monochromatic-dev/hidden-kwin-session-starting-a-program-in-a-test';
+/// ```
+use monochromatic_hidden_kwin_session_starting_a_program_in_a_test::files_and_programs_opened::strace_options;
 /// The crate that starts a program in the nested compositor for a test.
 /// What:
 ///     `use ... as headless;` brings the whole crate in under a shorter name.
@@ -377,6 +390,73 @@ pub fn start_with_prepared_home(
         &idle,
         "",
         prepare,
+    );
+}
+
+/// What:
+///     Starts a server under `strace`,
+///     which records every call about a file in a file of the test's folder.
+/// Why:
+///     A test reads from that record which thread of the server opened the font configuration and font files.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startWithRecordedCalls(name: string, idleSeconds: number): RunningServer;
+/// ```
+pub fn start_with_recorded_calls(
+    name: &str,
+    idle_seconds: u64,
+) -> RunningServer {
+    // What:     `idle` is the idle time as text for the shell; `record` is where `strace` writes its record.
+    // Why:      The script passes the record's path in `$ARGUMENT`, which `start_hosting` puts in the program's
+    //           environment, and the server's idle time in `$IDLE_SECONDS`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const idle = String(idleSeconds);
+    // const record = join(env.CARGO_TARGET_TMPDIR, `${name}-${process.pid}`, 'server-calls.strace');
+    // ```
+    let idle = idle_seconds.to_string();
+    let record = PathBuf::from(env!("CARGO_TARGET_TMPDIR"))
+        .join(format!("{name}-{}", std::process::id()))
+        .join("server-calls.strace");
+    // What:     `strace_options(Path::new("\"$ARGUMENT\""))` builds the tracer's arguments with the quoted
+    //           shell variable as the record's path, and `.to_str()` views each one as text for the script.
+    //           `--daemonize` is left out so that `strace` stays the compositor's hosted program and the
+    //           server remains its child.
+    // Why:      The record's path reaches the shell as a variable of its own, so no space or mark of the path
+    //           changes the shell's words; a daemonized tracer leaves the compositor and ends the session.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const words = straceOptions('"$ARGUMENT"').filter((word) => word !== '--daemonize').map((word) => word.toString());
+    // ```
+    let mut words: Vec<String> = Vec::new();
+    for word in strace_options(Path::new("\"$ARGUMENT\"")) {
+        if word == "--daemonize" {
+            continue;
+        }
+        words.push(word.to_str().expect("a UTF-8 strace option").to_owned());
+    }
+    // What:     `format!` builds the line the shell runs: `exec strace` with the recorded options becomes the
+    //           server program, which keeps the script's process number and the server's own.
+    // Why:      `start_hosting` writes the line into the script that the compositor hosts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const lastLine = `exec strace ${words.join(' ')} "$PICKER_SERVER" --idle-seconds "$IDLE_SECONDS"`;
+    // ```
+    let last_line = format!(
+        "exec strace {} \"$PICKER_SERVER\" --idle-seconds \"$IDLE_SECONDS\"",
+        words.join(" ")
+    );
+    // `&last_line` lends the text; `record.to_str().expect(...)` views the path as text for the environment.
+    return start_hosting(
+        name,
+        &last_line,
+        &idle,
+        record.to_str().expect("a UTF-8 record path"),
+        |_| {},
     );
 }
 
@@ -755,6 +835,39 @@ impl RunningServer {
     pub fn server_log(&self) -> String {
         let path = self.folder.path.join("program.log");
         return std::fs::read_to_string(path).unwrap_or_default();
+    }
+
+    /// What:
+    ///     The number of the process that listens on the session's socket,
+    ///     or nothing when none does.
+    /// Why:
+    ///     The recorded calls name the server's main thread by this number.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// listeningServer(): number | undefined
+    /// ```
+    pub fn listening_server(&self) -> Option<u32> {
+        // `address_for_runtime_folder` names the socket; `connect` answers a connection or an error.
+        let address = connection::address_for_runtime_folder(&self.runtime).expect("an address");
+        let connected = connection::connect(&address).ok()?;
+        // `process_of_the_other_end` reads the server's process number from the connected socket.
+        let process = connected.process_of_the_other_end().ok()?;
+        // `u32::try_from` turns the signed process number into an unsigned one.
+        return u32::try_from(process).ok();
+    }
+
+    /// What:
+    ///     Where `start_with_recorded_calls` made `strace` write the server's file calls.
+    /// Why:
+    ///     The font-thread test reads the record from this path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// callRecord(): string
+    /// ```
+    pub fn call_record(&self) -> PathBuf {
+        return self.folder.path.join("server-calls.strace");
     }
 
     /// What:
