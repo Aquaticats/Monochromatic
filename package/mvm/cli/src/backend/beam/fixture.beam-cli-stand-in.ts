@@ -1243,8 +1243,8 @@ async function vmTemplate({
  */
 async function vmList(world: StandInWorld,): Promise<void> {
   if (world.listHangs === true) {
-    setInterval(function keepAlive() {}, 1_000,);
-    await new Promise(function never() {});
+    // Longer than any listing deadline a case allows, so only a kill ends it.
+    await delay(LAST_RESORT_MS,);
     return;
   }
   if (world.listFails !== undefined) {
