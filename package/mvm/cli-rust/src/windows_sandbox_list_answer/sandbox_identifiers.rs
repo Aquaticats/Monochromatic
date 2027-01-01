@@ -50,8 +50,7 @@ use crate::ssh_to_a_host::HostSsh;
 
 /// Import the list task and its answer type.
 /// What:
-///     `run_sandbox_task` runs today's task and `SandboxTaskAnswer` holds its status and streams,
-///     and `SandboxOperation` names the list operation it runs here.
+///     `run_sandbox_task` runs today's task and `SandboxTaskAnswer` holds its status and streams.
 ///     Their sibling is today's `runSandboxTask`.
 /// Why:
 ///     The identifiers come from one list task's standard output and a failed status words its failure.
@@ -61,10 +60,22 @@ use crate::ssh_to_a_host::HostSsh;
 /// import { runSandboxTask } from './sandbox-task.ts';
 /// ```
 use super::sandbox_task::{
-    SandboxOperation,
     SandboxTaskAnswer,
     run_sandbox_task,
 };
+
+/// Import the operation word the list task runs.
+/// What:
+///     `SandboxOperation` names the list or stop operation a task runs.
+///     Its sibling is today's `SandboxOperation` union.
+/// Why:
+///     The listing runs the list operation word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import type { SandboxOperation } from './sandbox-operation.ts';
+/// ```
+use super::sandbox_task_scripts::SandboxOperation;
 
 /// Extracts sandbox identifiers from `wsb list --raw` output.
 /// What:
