@@ -216,6 +216,40 @@ not times.
   whose `parse_index` refuses `link` and `sdir`,
   so both keep the same `Unreadable` refusal as before.
 
+### Calls before and after in the preflight
+
+On this worktree at commit `309273c2ad7` (64,122 tracked paths,
+`core.untrackedCache=true`),
+`strace --summary-only --follow-forks` over the Git commands plus the derived program `lstat`
+loop of the index gave these file and folder calls:
+`getdents64`,
+`newfstatat`,
+`openat`,
+`fstat`,
+`statx` and `readlink` added together.
+
+- Clean source:
+  before 51,983 from the row 1 `git -c core.untrackedCache=false ls-files --others --exclude-standard --directory --no-empty-directory -z`
+  and 64,122 program `lstat` calls of row 2,
+  116,105 together;
+  after 87,285 from the one status,
+  and 0 program `lstat` calls,
+  87,285 together.
+- Source with an untracked file:
+  before 51,989 from row 1,
+  87,274 from the row 3 status and 64,122 program `lstat` calls of row 2,
+  203,385 together;
+  after 87,263 from the one status,
+  and 0 program `lstat` calls,
+  87,263 together.
+- Source with a changed tracked file:
+  before 51,982 from row 1,
+  87,272 from the row 3 status,
+  64,122 program `lstat` calls of row 2 and 64,122 program `lstat` calls of row 6,
+  267,498 together;
+  after 87,272 from the one status and 1 program `lstat` call of row 6,
+  87,273 together.
+
 ### 3. Source status for every preflight source
 
 - Doing this:
