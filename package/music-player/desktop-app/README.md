@@ -3435,6 +3435,9 @@ Roboto Flex has no CJK glyphs,
 so Japanese and other scripts still fall back to a system font;
 that fallback has no grade axis and keeps its plain weight,
 as Android's fallback does.
+After the first picture the player asks which family of today's system `SystemUi` order first draws each visible character the bundled font lacks and writes those family names into a file in its cache folder,
+and the next start tries those installed families at the head of `SystemUi` (`src/fallback_families_for_missing_characters.rs`),
+so names in other scripts keep the fonts they used before without walking every installed family.
 On Windows,
 the player adds the installed Chinese families Microsoft YaHei UI,
 Microsoft YaHei,
