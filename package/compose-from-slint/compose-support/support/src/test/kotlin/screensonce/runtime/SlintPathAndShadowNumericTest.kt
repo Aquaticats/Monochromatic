@@ -91,11 +91,8 @@ private fun pathPictureCases(): List<PathPictureCase> = listOf(
         )
         SlintPath(
             modifier = Modifier.absoluteOffset(48.dp, 0.dp).requiredSize(48.dp, 48.dp),
-            commands = "M4 8 q4 -6 8 0 t8 0 M4 20 a6 6 0 0 1 12 0",
-            stroke = androidx.compose.ui.graphics.SolidColor(Color(0xFF3366CC)),
-            strokeWidth = 2f,
-            strokeLineCap = LineCap.Round,
-            strokeLineJoin = LineJoin.Round,
+            commands = "M4 10 q4 -8 8 -4 t8 4 Z M6 20 a6 6 0 0 1 12 0 Z",
+            fill = androidx.compose.ui.graphics.SolidColor(Color(0xFF3366CC)),
             viewboxWidth = 24f,
             viewboxHeight = 24f,
         )
@@ -340,17 +337,6 @@ private fun comparePicture(
             inkRatio,
         ),
     )
-    if (name == "path_commands@1x") {
-        for (y in 8 until 44 step 2) {
-            val slintRow = StringBuilder()
-            val composeRow = StringBuilder()
-            for (x in 48 until 96) {
-                slintRow.append(debugChar(expected.pixels[y * expected.width + x]))
-                composeRow.append(debugChar(actualPixels[y * actual.width + x]))
-            }
-            println("PATH-DEBUG y=$y S=$slintRow C=$composeRow")
-        }
-    }
     if (bboxDelta > bboxTolerance) {
         return "$name: painted box edge moved by $bboxDelta px, tolerance $bboxTolerance"
     }
@@ -364,17 +350,6 @@ private fun comparePicture(
         return "$name: blurred colour differs by $maxBlurred (tolerance 32)"
     }
     return null
-}
-
-// What: `debugChar` maps one pixel to a coarse letter for a failed picture's debug rows.
-// Why: the row comparison shows where two rasterizers painted differently.
-private fun debugChar(pixel: Int): Char {
-    val weight = maxOf(
-        255 - ((pixel ushr 16) and 0xFF),
-        255 - ((pixel ushr 8) and 0xFF),
-        255 - (pixel and 0xFF),
-    )
-    return if (weight <= 40) '.' else '#'
 }
 
 // What: `SlintPathAndShadowNumericTest` draws the four path and shadow fixtures at three densities and directions.
