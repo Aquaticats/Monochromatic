@@ -119,6 +119,9 @@ const HOST_ALIAS: &str = "made-up-host";
 /// The made-up Mac alias the UTM sandbox uses.
 const UTM_ALIAS: &str = "made-up-mac";
 
+/// The Hyper-V machine name the note carries.
+const HYPER_V_MACHINE: &str = "linux-1";
+
 /// The UTM machine name the note carries.
 const UTM_MACHINE: &str = "yd-01";
 
@@ -250,6 +253,8 @@ struct World {
     node_marker: PathBuf,
     /// The file the trap `node` writes its arguments to.
     node_args: PathBuf,
+    /// The copy of the provider's call log the passthrough `node` takes before it starts today's program.
+    calls_at_hand_over: PathBuf,
     /// Provider settings both programs read.
     env: Vec<(String, String)>,
     /// The provider's call log,
@@ -321,6 +326,7 @@ fn new_world(prefix: &str) -> World {
     let utm_calls: PathBuf = root.path().join("utm-calls.txt");
     let node_marker: PathBuf = root.path().join("node-started");
     let node_args: PathBuf = root.path().join("node-args");
+    let calls_at_hand_over: PathBuf = root.path().join("calls-at-hand-over");
     let node_script: PathBuf = bin.join("node");
     fs::write(
         node_script.as_path(),
@@ -352,29 +358,39 @@ fn new_world(prefix: &str) -> World {
         utm_calls,
         node_marker,
         node_args,
+        calls_at_hand_over,
         env,
         provider_log: None,
     };
 }
 
-/// Replace the trap `node` with one that marks the hand-over and runs the real Node.
+/// Replace the trap `node` with one that marks the hand-over,
+/// copies the provider's call log as it stands at that moment,
+/// and runs the real Node.
+/// The copy is made with shell builtins,
+/// because the stand-in's `PATH` holds no other program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const usePassthroughNode = (world, node) => writeFileSync(join(world.bin, 'node'), `#!/bin/sh\n...exec "${node}" "$@"`);
+/// const usePassthroughNode = (world, node) => writeFileSync(join(world.bin, 'node'), `#!/bin/sh\n...copy the log...\nexec "${node}" "$@"`);
 /// ```
 fn use_passthrough_node(
     world: &mut World,
     node: &Path,
 ) {
     let script: PathBuf = world.bin.join("node");
+    let log: String = match &world.provider_log {
+        Some(path) => path.display().to_string(),
+        None => String::new(),
+    };
     fs::write(
         script.as_path(),
         format!(
-            "#!/bin/sh\nprintf 'started\\n' >> \"{}\"\nprintf '%s\\n' \"$@\" > \"{}\"\nexec \"{}\" \"$@\"\n",
-            world.node_marker.display(),
-            world.node_args.display(),
-            node.display()
+            "#!/bin/sh\nprintf 'started\\n' >> \"{marker}\"\nprintf '%s\\n' \"$@\" > \"{args}\"\n: > \"{asked}\"\nif [ -f \"{log}\" ]; then while IFS= read -r line; do printf '%s\\n' \"$line\" >> \"{asked}\"; done < \"{log}\"; fi\nexec \"{node}\" \"$@\"\n",
+            marker = world.node_marker.display(),
+            args = world.node_args.display(),
+            asked = world.calls_at_hand_over.display(),
+            node = node.display()
         ),
     )
     .expect("the passthrough node must be writable");
@@ -430,6 +446,29 @@ fn write_ready_record(
     extra: &[(&str, Value)],
 ) {
     write_record_in(world.records.as_path(), MACHINE, provider, "ready", extra);
+}
+
+/// Prepare a world whose handed-over call lists every provider:
+/// the hosts file names no computer,
+/// so none is asked,
+/// and warnings are off,
+/// because today's program stamps each one with the time of its own run,
+/// so two runs never print it alike.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const forAListingOfEveryProvider = (world) => { writeFileSync(world.hosts, '{"hosts":{}}'); world.env.push(['MVM_HOSTS_FILE', world.hosts], ['MONOCHROMATIC_WARN', 'false']); };
+/// ```
+fn for_a_listing_of_every_provider(world: &mut World) {
+    fs::write(world.hosts.as_path(), "{\"hosts\":{}}\n")
+        .expect("the hosts file must be writable");
+    world.env.push((
+        String::from("MVM_HOSTS_FILE"),
+        world.hosts.to_string_lossy().into_owned(),
+    ));
+    world
+        .env
+        .push((String::from("MONOCHROMATIC_WARN"), String::from("false")));
 }
 
 /// Add a Podman stand-in and its settings to one world.
@@ -605,19 +644,23 @@ fn add_hyper_v(world: &mut World) {
     .expect("the guest world must be writable");
     let notes_folder: PathBuf = world.host_root.join("notes");
     fs::create_dir_all(notes_folder.as_path()).expect("the notes folder must be creatable");
-    let folder: String = format!("{}/linux-1", world.host_root.display());
+    let folder: String = format!("{}/{HYPER_V_MACHINE}", world.host_root.display());
+    let attempt: String = format!("attempt-{HYPER_V_MACHINE}");
     let mut note = serde_json::Map::new();
-    note.insert("attempt".to_owned(), Value::from("attempt-linux-1"));
+    note.insert("attempt".to_owned(), Value::from(attempt.clone()));
     note.insert("backend".to_owned(), Value::from("hyper-v"));
     note.insert("computer".to_owned(), Value::from("made-up-computer"));
     note.insert("createdAt".to_owned(), Value::from("2027-01-01T00:00:00Z"));
     note.insert("folder".to_owned(), Value::from(folder.clone()));
-    note.insert("machineId".to_owned(), Value::from("id-linux-1"));
-    note.insert("name".to_owned(), Value::from("linux-1"));
+    note.insert(
+        "machineId".to_owned(),
+        Value::from(format!("id-{HYPER_V_MACHINE}")),
+    );
+    note.insert("name".to_owned(), Value::from(HYPER_V_MACHINE));
     note.insert("pid".to_owned(), Value::from(1));
     note.insert("state".to_owned(), Value::from("ready"));
     fs::write(
-        notes_folder.join("attempt-linux-1.json").as_path(),
+        notes_folder.join(format!("{attempt}.json")).as_path(),
         Value::Object(note).to_string(),
     )
     .expect("the note file must be writable");
@@ -712,10 +755,13 @@ fn add_utm(world: &mut World) {
     world.runtime = runtime_dir.path().to_path_buf();
     world._runtime = Some(runtime_dir);
     fs::write(
-        world.state.join("guest-scenario.json").as_path(),
-        "{\"stdout\":\"utm-out\\n\",\"stderr\":\"utm-err\\n\",\"exitCode\":6}",
+        world
+            .state
+            .join("guest-ssh-world.json")
+            .as_path(),
+        "{\"stdout\":[{\"text\":\"utm-out\\n\"}],\"stderr\":[{\"text\":\"utm-err\\n\"}],\"exitCode\":6}",
     )
-    .expect("the guest scenario must be writable");
+    .expect("the guest world must be writable");
     fs::write(
         world.state.join("ip-address-answer").as_path(),
         format!("{UTM_ADDRESS}\n"),
@@ -951,6 +997,33 @@ fn log_of(world: &World) -> String {
     };
 }
 
+/// Assert a handed-over call asked the provider nothing before today's program started,
+/// and asked in all exactly what today's program asks on its own,
+/// so nothing is asked twice.
+/// The passthrough `node` of `rust_world` wrote the copy this reads;
+/// both programs have run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const assertNothingAskedTwice = (rustWorld, tsWorld) => { assert.equal(readFileSync(rustWorld.callsAtHandOver, 'utf8'), ''); assert.equal(logOf(rustWorld), logOf(tsWorld)); };
+/// ```
+fn assert_nothing_asked_twice(
+    rust_world: &World,
+    ts_world: &World,
+) {
+    let asked_before: String = fs::read_to_string(rust_world.calls_at_hand_over.as_path())
+        .expect("the passthrough node must have copied the provider's log before starting Node");
+    assert_eq!(
+        asked_before, "",
+        "the Rust program must ask the provider nothing before the hand-over"
+    );
+    assert_eq!(
+        log_of(rust_world),
+        log_of(ts_world),
+        "the handed-over call must ask the provider what today's program asks"
+    );
+}
+
 /// Build a Beam world holding one running `mvm-dev` machine with one command answer.
 ///
 /// In TS you'd write (pseudocode):
@@ -1040,6 +1113,11 @@ fn answers_a_gone_podman_machine_as_today_does() {
 }
 
 /// A ready Beam record answers through Beam exec without starting Node.
+/// The two programs hand Beam different words on purpose:
+/// the Rust program wraps the command so the client's own errors can be told from the guest's,
+/// as `tests/beam_exec.rs` covers,
+/// so the streams and the status are compared,
+/// and each program's one call must carry the guest's quoted command.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1061,8 +1139,14 @@ fn answers_a_ready_beam_record_without_node() {
     assert_eq!(rust_output.status.code(), Some(3));
     assert_eq!(rust_output.stdout.as_slice(), b"beam-out\n");
     assert_eq!(rust_output.stderr.as_slice(), b"beam-err\n");
-    assert_eq!(log_of(&rust_world), log_of(&ts_world));
-    assert!(!log_of(&rust_world).is_empty());
+    for world in [&rust_world, &ts_world] {
+        let log: String = log_of(world);
+        assert_eq!(log.lines().count(), 1, "Beam must be asked once: {log}");
+        assert!(
+            log.contains("'uname' '-a'"),
+            "the one call must carry the guest's command: {log}"
+        );
+    }
 }
 
 /// A ready libvirt record answers through the guest agent without starting Node.
@@ -1091,6 +1175,9 @@ fn answers_a_ready_libvirt_record_without_node() {
 }
 
 /// A ready Hyper-V record answers through the Linux guest without starting Node.
+/// The record names no host,
+/// as one today's program writes when it adopts a machine a listing shows;
+/// a record that names its host is handed over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1100,11 +1187,23 @@ fn answers_a_ready_libvirt_record_without_node() {
 fn answers_a_ready_hyper_v_record_without_node() {
     let mut rust_world: World = new_world("mvm-auto-hyper-v-");
     add_hyper_v(&mut rust_world);
-    write_ready_record(&rust_world, "hyper-v", &[]);
+    write_record_in(
+        rust_world.records.as_path(),
+        HYPER_V_MACHINE,
+        "hyper-v",
+        "ready",
+        &[],
+    );
     let mut ts_world: World = new_world("mvm-auto-hyper-v-ts-");
     add_hyper_v(&mut ts_world);
-    write_ready_record(&ts_world, "hyper-v", &[]);
-    let args: [&str; 5] = ["exec", "linux-1", "--", "uname", "-a"];
+    write_record_in(
+        ts_world.records.as_path(),
+        HYPER_V_MACHINE,
+        "hyper-v",
+        "ready",
+        &[],
+    );
+    let args: [&str; 5] = ["exec", HYPER_V_MACHINE, "--", "uname", "-a"];
     let rust_output: Output = run_rust(&rust_world, args.as_slice());
     let ts_output: Output = run_typescript(&ts_world, args.as_slice());
     assert_same_answer("a ready hyper-v record", &rust_output, &ts_output);
@@ -1114,6 +1213,9 @@ fn answers_a_ready_hyper_v_record_without_node() {
 }
 
 /// A ready UTM record answers through the Linux guest over SSH without starting Node.
+/// The record names no host,
+/// as one today's program writes when it adopts a machine a listing shows;
+/// a record that names its host is handed over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1123,10 +1225,22 @@ fn answers_a_ready_hyper_v_record_without_node() {
 fn answers_a_ready_utm_record_without_node() {
     let mut rust_world: World = new_world("mvm-auto-utm-");
     add_utm(&mut rust_world);
-    write_ready_record(&rust_world, "utm", &[]);
+    write_record_in(
+        rust_world.records.as_path(),
+        UTM_MACHINE,
+        "utm",
+        "ready",
+        &[],
+    );
     let mut ts_world: World = new_world("mvm-auto-utm-ts-");
     add_utm(&mut ts_world);
-    write_ready_record(&ts_world, "utm", &[]);
+    write_record_in(
+        ts_world.records.as_path(),
+        UTM_MACHINE,
+        "utm",
+        "ready",
+        &[],
+    );
     let args: [&str; 5] = ["exec", UTM_MACHINE, "--", "uname", "-a"];
     let rust_output: Output = run_rust(&rust_world, args.as_slice());
     let ts_output: Output = run_typescript(&ts_world, args.as_slice());
@@ -1251,20 +1365,10 @@ fn answers_a_ready_gcloud_record_without_node() {
 fn hands_over_when_no_record_stands() {
     let node: PathBuf = node_on_path();
     let mut rust_world: World = new_world("mvm-auto-none-");
-    fs::write(rust_world.hosts.as_path(), "{\"hosts\":{}}\n")
-        .expect("the hosts file must be writable");
-    rust_world.env.push((
-        String::from("MVM_HOSTS_FILE"),
-        rust_world.hosts.to_string_lossy().into_owned(),
-    ));
+    for_a_listing_of_every_provider(&mut rust_world);
     use_passthrough_node(&mut rust_world, node.as_path());
     let mut ts_world: World = new_world("mvm-auto-none-ts-");
-    fs::write(ts_world.hosts.as_path(), "{\"hosts\":{}}\n")
-        .expect("the hosts file must be writable");
-    ts_world.env.push((
-        String::from("MVM_HOSTS_FILE"),
-        ts_world.hosts.to_string_lossy().into_owned(),
-    ));
+    for_a_listing_of_every_provider(&mut ts_world);
     let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
     let rust_output: Output = program_command(Path::new(BIN), &[], args.as_slice(), &rust_world)
         .output()
@@ -1276,6 +1380,11 @@ fn hands_over_when_no_record_stands() {
     let ts_output: Output = run_typescript(&ts_world, args.as_slice());
     assert_same_answer("a world with no record", &rust_output, &ts_output);
     assert_eq!(rust_output.status.code(), Some(1));
+    let said: String = String::from_utf8_lossy(rust_output.stderr.as_slice()).into_owned();
+    assert!(
+        said.contains(&format!("no provider record routes mvm-{MACHINE} for exec")),
+        "the refusal must be the one for a name no record routes: {said}"
+    );
 }
 
 /// A record whose state is `creating` hands the whole call to today's program.
@@ -1315,16 +1424,15 @@ fn hands_over_a_creating_record() {
         rust_world.node_marker.exists(),
         "the Rust program must hand a creating record over to Node"
     );
-    assert!(
-        log_of(&rust_world).is_empty(),
-        "Podman must not be asked before the hand-over"
-    );
     let ts_output: Output = run_typescript(&ts_world, args.as_slice());
     assert_same_answer("a creating record", &rust_output, &ts_output);
     assert_eq!(rust_output.status.code(), Some(1));
+    assert_nothing_asked_twice(&rust_world, &ts_world);
 }
 
 /// A record whose state is `refused` hands the whole call to today's program.
+/// Today's program removes the record and then lists every provider,
+/// so Podman is asked after the hand-over and must not have been asked before it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -1336,12 +1444,7 @@ fn hands_over_a_refused_record() {
     let body: &str = "process.exit(0);";
     let mut rust_world: World = new_world("mvm-auto-refused-");
     add_podman(&mut rust_world, body);
-    fs::write(rust_world.hosts.as_path(), "{\"hosts\":{}}\n")
-        .expect("the hosts file must be writable");
-    rust_world.env.push((
-        String::from("MVM_HOSTS_FILE"),
-        rust_world.hosts.to_string_lossy().into_owned(),
-    ));
+    for_a_listing_of_every_provider(&mut rust_world);
     write_record_in(
         rust_world.records.as_path(),
         MACHINE,
@@ -1352,12 +1455,7 @@ fn hands_over_a_refused_record() {
     use_passthrough_node(&mut rust_world, node.as_path());
     let mut ts_world: World = new_world("mvm-auto-refused-ts-");
     add_podman(&mut ts_world, body);
-    fs::write(ts_world.hosts.as_path(), "{\"hosts\":{}}\n")
-        .expect("the hosts file must be writable");
-    ts_world.env.push((
-        String::from("MVM_HOSTS_FILE"),
-        ts_world.hosts.to_string_lossy().into_owned(),
-    ));
+    for_a_listing_of_every_provider(&mut ts_world);
     write_record_in(
         ts_world.records.as_path(),
         MACHINE,
@@ -1373,12 +1471,13 @@ fn hands_over_a_refused_record() {
         rust_world.node_marker.exists(),
         "the Rust program must hand a refused record over to Node"
     );
-    assert!(
-        log_of(&rust_world).is_empty(),
-        "Podman must not be asked before the hand-over"
-    );
     let ts_output: Output = run_typescript(&ts_world, args.as_slice());
     assert_same_answer("a refused record", &rust_output, &ts_output);
+    assert_nothing_asked_twice(&rust_world, &ts_world);
+    assert!(
+        !log_of(&rust_world).is_empty(),
+        "today's program must have listed Podman after the hand-over"
+    );
     assert!(
         !rust_world.records.join(format!("{MACHINE}.json")).exists(),
         "today's program must remove the refused record"
@@ -1413,7 +1512,43 @@ fn hands_over_when_the_record_names_a_run_commit_account() {
     );
     let ts_output: Output = run_typescript(&ts_world, args.as_slice());
     assert_same_answer("a run-commit record", &rust_output, &ts_output);
-    assert_eq!(log_of(&rust_world), log_of(&ts_world));
+    assert_nothing_asked_twice(&rust_world, &ts_world);
+}
+
+/// A record carrying any other command account is handed over as well:
+/// which accounts change the command is today's program's to decide.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('hands over a record carrying any command account', () => { ... });
+/// ```
+#[test]
+fn hands_over_when_the_record_carries_any_command_account() {
+    let node: PathBuf = node_on_path();
+    let body: &str = "process.stdout.write('podman-out\\n');";
+    let extra: [(&str, Value); 1] = [("commandUser", Value::from("made-up-account"))];
+    let mut rust_world: World = new_world("mvm-auto-account-");
+    add_podman(&mut rust_world, body);
+    write_ready_record(&rust_world, "podman", &extra);
+    use_passthrough_node(&mut rust_world, node.as_path());
+    let mut ts_world: World = new_world("mvm-auto-account-ts-");
+    add_podman(&mut ts_world, body);
+    write_ready_record(&ts_world, "podman", &extra);
+    let args: [&str; 4] = ["exec", MACHINE, "--", "true"];
+    let rust_output: Output = program_command(Path::new(BIN), &[], args.as_slice(), &rust_world)
+        .output()
+        .expect("the Rust program must start");
+    assert!(
+        rust_world.node_marker.exists(),
+        "the Rust program must hand a record carrying a command account over to Node"
+    );
+    let ts_output: Output = run_typescript(&ts_world, args.as_slice());
+    assert_same_answer(
+        "a record carrying a command account",
+        &rust_output,
+        &ts_output,
+    );
+    assert_nothing_asked_twice(&rust_world, &ts_world);
 }
 
 /// A record naming a host alias hands the whole call to today's program.
@@ -1444,7 +1579,7 @@ fn hands_over_when_the_record_names_a_host() {
     );
     let ts_output: Output = run_typescript(&ts_world, args.as_slice());
     assert_same_answer("a record naming a host", &rust_output, &ts_output);
-    assert_eq!(log_of(&rust_world), log_of(&ts_world));
+    assert_nothing_asked_twice(&rust_world, &ts_world);
 }
 
 /// A ready record of a provider the auto chain does not reach hands the whole call to today's program.
@@ -1475,4 +1610,5 @@ fn hands_over_a_provider_the_chain_does_not_reach() {
     let ts_output: Output = run_typescript(&ts_world, args.as_slice());
     assert_same_answer("a provider outside the chain", &rust_output, &ts_output);
     assert_eq!(rust_output.status.code(), Some(1));
+    assert_nothing_asked_twice(&rust_world, &ts_world);
 }
