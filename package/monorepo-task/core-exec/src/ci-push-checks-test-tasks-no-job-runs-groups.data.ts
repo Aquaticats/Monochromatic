@@ -170,9 +170,8 @@ export const TEST_TASKS_NO_JOB_RUNS_GROUPS: readonly TestTasksNoJobRuns[] = [
       '//package/test-harness/core:test.browser',
       '//:test.unit',
       '//package/*/*:test.debug',
-      // The release runs start these on the optimised program; the test task of each package runs the same tests.
+      // No release runs these, because nothing releases their packages; the test task of each runs the same tests.
       '//package/cpu-temperature/cli:test.speed',
-      '//package/folder-variables/cli:test.speed',
       '//package/fs-id/c-library:test.speed',
       '//package/fy/cli-rust:test.speed',
       '//package/secret-store/cli:test.speed',

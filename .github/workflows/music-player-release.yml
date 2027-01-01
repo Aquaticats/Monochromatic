@@ -454,8 +454,7 @@ jobs:
   # The packed Linux x64 release file runs through the whole desktop end-to-end suite before anything is signed,
   # attested, tagged or published. The program is unpacked from the file the build job uploaded, never a second build.
   # A plain version runs it; an alpha leaves it out as it leaves out `android-checks`. It waits for `build-linux-x64`
-  # alone, not
-  # the whole desktop matrix. Its setup and run live in package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts.
+  # alone, not the whole desktop matrix. Its setup and run live in package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts.
   desktop-e2e:
     name: Desktop end-to-end (linux-x64)
     needs: [detect, build-linux-x64]

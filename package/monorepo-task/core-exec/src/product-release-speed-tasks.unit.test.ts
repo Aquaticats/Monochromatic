@@ -154,7 +154,7 @@ await describe({
   name: 'the released product\'s speed tasks',
   children: [
     it({
-      name: 'runs every speed task of every crate of the release, one after another',
+      name: 'runs every speed task of every crate of the release, one after another, and no task that only prints numbers',
       fn: async () => {
         await using fixture = await createStepFixture();
         await fixture.writeProgram({
@@ -162,10 +162,6 @@ await describe({
           source: pantsAnswering({
             '//package/a/cli:test.speed': {
               output: PASSING_OUTPUT,
-              status: 0,
-            },
-            '//package/a/cli:bench': {
-              output: '100 MB/s\n',
               status: 0,
             },
             '//package/b/core-rust:test.speed': {
@@ -197,7 +193,6 @@ await describe({
         expect(run.status,).toBe(0,);
         expect(await pantsRunsOf({ fixture, },),).toEqual([
           ['--no-pantsd', 'export-codegen', '//package/a/cli:test.speed',],
-          ['--no-pantsd', 'export-codegen', '//package/a/cli:bench',],
           ['--no-pantsd', 'export-codegen', '//package/b/core-rust:test.speed',],
         ],);
       },
