@@ -227,7 +227,6 @@ pub fn take_snapshot(
                 stage.to_path_buf(),
                 source.clean.index_bytes.clone(),
                 source.clean.hash_length,
-                false,
             ),
             package_leave_outs_from_index_in_thread,
         ),

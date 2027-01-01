@@ -566,7 +566,9 @@ run the real Git unchanged.
    `pnpm install --offline --frozen-lockfile` and `chromapm install --frozen-lockfile`,
    through the commit service where one answers and the add itself otherwise.
   The Git program copies no Cargo build folder:
-  `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
+  every copy,
+  clone and snapshot leaves each Cargo build folder out whole unless a tracked file stands below it,
+  and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build.
   When a pnpm install fails because pnpm's offline metadata mirror lacks a package,
   it runs once with the network.
   A repair never fails the add:
@@ -10564,7 +10566,8 @@ a directory the person or another process holds closed for a moment is no eviden
 that the add left nothing.
 
 A worktree added from the main checkout receives the main checkout's ignored state minus what a new worktree does not need.
-The package and build state it leaves out is chromapm's `leaves-out` answer for the source;
+The package and build state it leaves out is chromapm's `leaves-out` answer for the source,
+asked with `--whole-build-folders` so each Cargo build folder without a tracked file below it is left out whole;
 the wrapper leaves out by its own rule another checkout (a directory holding a `.git` file or directory),
 a `.cache` anywhere but the repository root,
 and the records of earlier runs such as `test-results`.

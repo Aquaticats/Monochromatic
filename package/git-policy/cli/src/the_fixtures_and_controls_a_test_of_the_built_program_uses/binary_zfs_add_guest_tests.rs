@@ -7001,9 +7001,11 @@ fn a_cargo_target_folder_written_before_the_add_snapshot_does_not_reach_the_work
         said.contains("made the worktree as a ZFS clone"),
         "the add made no ZFS clone: {said}"
     );
-    let source_bytes: Vec<u8> =
-        std::fs::read(source.as_path()).expect("the source file reads");
-    assert_eq!(source_bytes, content, "the source holds the bytes it mapped");
+    let source_bytes: Vec<u8> = std::fs::read(source.as_path()).expect("the source file reads");
+    assert_eq!(
+        source_bytes, content,
+        "the source holds the bytes it mapped"
+    );
     let worktree: PathBuf = fixture.slot(slot);
     assert!(
         std::fs::symlink_metadata(worktree.join("target")).is_err(),

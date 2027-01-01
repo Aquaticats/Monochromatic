@@ -2205,7 +2205,7 @@ the source keeps every file written after it,
 and because the copy is never older than the add that installs it,
 nothing is behind it and no walk names entries that changed after it.
 Leaving out of a snapshot:
-the wrapper asks `chromapm leaves-out --folder <snapshot> --tracked-paths <file>` for the snapshot while its index step proves the tracked copy,
+the wrapper asks `chromapm leaves-out --folder <snapshot> --tracked-paths <file> --whole-build-folders` for the snapshot while its index step proves the tracked copy,
 then prunes the snapshot with the rule of `src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_prune.rs`.
 A trash directory that an earlier add left under `.claude/cli-git-trash` in the source is not carried
 when its own manifest proves the wrapper made it:
@@ -2226,7 +2226,9 @@ A source whose Git directory is its common directory,
 the main checkout,
 gets the main-checkout rule below.
 A linked or bare source has no cache or run-record rule in this leave-out;
-the snapshot still leaves out the package and build state chromapm names and another command's stage containers,
+the snapshot still leaves out the package and build state chromapm names,
+including each whole Cargo build folder without a tracked file below it,
+and another command's stage containers,
 and everything else such a source ignores is carried by the snapshot.
 An ignored-state copy leaves out the package and build state chromapm names,
 run records,
@@ -6213,7 +6215,8 @@ that residual is an accepted risk like the one above.
 
 Before staging,
 exclude every registered worktree root strictly nested under the source.
-Before a copy the wrapper asks `chromapm leaves-out --folder <source> --tracked-paths <file>` for the package and build state to leave out.
+Before a copy the wrapper asks `chromapm leaves-out --folder <source> --tracked-paths <file> --whole-build-folders` for the package and build state to leave out,
+including each whole Cargo build folder without a tracked file below it.
 The wrapper writes the NUL-separated output of `git ls-files -z --full-name` to the file;
 chromapm prints NUL-terminated relative paths on standard output and exits 0,
 or exits 1 with one `chromapm leaves-out: <reason>` line.
@@ -7015,7 +7018,7 @@ and every step reads the state a kill at the step before it leaves:
   its ignored files are copied from the main checkout through the same stage route an ordinary add uses
   with the main checkout's leave-out rule,
   so the package and build state chromapm names,
-  run records and other checkouts are left out and build state is filled by the commit service afterwards,
+  run records and other checkouts are left out and build state is filled by `cargo-shadow` at a package's first build,
   its package-manager state is repaired as after a clone,
   and the last line says what the worktree has,
   naming `node_modules` at the root and in every package only when the worktree has `node_modules`
@@ -7134,7 +7137,7 @@ and every step reads the state a kill at the step before it leaves:
   copies the ignored files of the main checkout into the worktree through the same stage route an ordinary add uses,
   before the add's records are removed,
   with the main checkout's leave-out rule so the package and build state chromapm names,
-  run records and other checkouts are left out and build state is filled after,
+  run records and other checkouts are left out and build state is filled by `cargo-shadow` at a package's first build,
   repairs its package-manager state as after a clone,
   and prints a last line naming Git's own checkout as the route that made the worktree,
   the spent bound and the last refusal,
@@ -11265,7 +11268,8 @@ for the repair itself;
 the call is in `repair_created` of `src/running_the_real_git_program/what_one_ignored_file_copy_is_handed_and_answers/worktree_copy.rs`.
 
 A copy,
-a clone and a snapshot keep links and build state exactly as the source had them,
+a clone and a snapshot keep links and other package-manager state exactly as the source had them,
+while Cargo build folders are left out for `cargo-shadow` to fill at a package's first build,
 which is wrong for tools that record the place they were installed or built at.
 pnpm's links climb out of the tree by a fixed number of levels to reach the shared store,
 so in a worktree at another depth they are dead,
@@ -11373,7 +11377,10 @@ of which the two that rewrite link layouts in place are the service's work whene
   for every Cargo workspace among the worktree's tracked `Cargo.toml` files (found with `git ls-files`,
   so no walk reads `node_modules` or build output):
   The Git program copies no Cargo build folder for a new worktree:
-  `cargo-shadow` fills a package's build folder from the main checkout at the package's first build,
+  every copy,
+  clone and snapshot asks chromapm for whole build folders,
+  so a Cargo `target` folder without a tracked file below it is left out,
+  and `cargo-shadow` fills a package's build folder from the main checkout at the package's first build,
   as the decision [a build folder is copied at the first build of its package](../../../doc/decision/a-build-folder-is-copied-at-the-first-build-of-its-package.md) states.
   Before the add answers,
   it reads each workspace with `cargo metadata --locked --offline --no-deps` where the worktree already holds copied build state,
