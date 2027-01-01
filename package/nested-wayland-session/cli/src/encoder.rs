@@ -6,7 +6,8 @@
 //!  so it runs OFF the render thread:
 //!  the recorder reads a frame back into a pooled buffer and hands it to this pool,
 //!  whose worker threads flip and encode in parallel and return the buffer for reuse.
-//!  PNG uses the fastest deflate settings;
+//!  Recorded PNG frames use the fastest deflate settings;
+//!  single screenshots use balanced deflate with adaptive filtering for smaller files;
 //!  BMP is a near-free raw path for when PNG cannot keep up.
 
 /// What:
@@ -495,17 +496,17 @@ fn flip_rows(
 }
 
 /// Flip a bottom-up readback top-down,
-///  then encode it to `path` in `format`.
+///  then encode it as a single screenshot.
 ///
 /// What:
 ///      `pub fn write_flipped(raw: &[u8], width: u32, height: u32, path: &Path, format: Format) -> Result<()>`.
 ///  `raw` is the bottom-up `glReadPixels` output;
 ///  this allocates a scratch buffer,
 ///  flips into it,
-///  and encodes.
+///  and encodes it.
 /// Why:
-///       Single screenshots (not on a hot path) share the recorder's flip+encode logic through one call,
-///  so both produce upright images.
+///       A single screenshot is not on the recording hot path,
+///  so its PNG can spend more time compressing than a recorded frame.
 ///
 /// @example
 /// ```ts
@@ -526,19 +527,22 @@ pub fn write_flipped(
     // Why:      `glReadPixels` is bottom-up; images are top-down.
     flip_rows(raw, &mut flipped, width, height);
 
-    // What:     `write(&flipped, width, height, path, format)`. Encode the flipped pixels
-    //           (tail expression).
-    // Why:      Produce the upright file.
-    return write(&flipped, width, height, path, format);
+    // What:     `match format { Png => write_screenshot_png(...), Bmp => write_bmp(...) }`.
+    //           Route the upright pixels to the screenshot PNG or BMP encoder (tail expression).
+    // Why:      Produce the upright file with the better single-screenshot compression.
+    return match format {
+        Format::Png => write_screenshot_png(&flipped, width, height, path),
+        Format::Bmp => write_bmp(&flipped, width, height, path),
+    };
 }
 
-/// Encode top-down RGBA pixels to `path` in `format`.
+/// Encode top-down RGBA pixels to `path` in `format` for a recorded frame.
 ///
 /// What:
 ///      `fn write(pixels: &[u8], width: u32, height: u32, path: &Path, format: Format) -> Result<()>`.
-///  Dispatches to the PNG or BMP encoder.
+///  Dispatches to the fast recorded-frame PNG or BMP encoder.
 /// Why:
-///       One dispatch point shared by the pool and single screenshots.
+///       One dispatch point shared by the recorder's worker pool.
 fn write(
     pixels: &[u8],
     width: u32,
@@ -561,8 +565,8 @@ fn write(
 ///      `pub fn write_png(pixels: &[u8], width: u32, height: u32, path: &Path) -> Result<()>`.
 ///  Uses `CompressionType::Fast` and `FilterType::NoFilter`.
 /// Why:
-///       Minimise per-frame CPU while still producing a compressed file;
-///  also the single-screenshot path.
+///       Minimise per-frame CPU for the 60fps recorder;
+///  single screenshots use the better settings in `write_screenshot_png`.
 ///
 /// @example
 /// ```ts
@@ -574,6 +578,59 @@ pub fn write_png(
     height: u32,
     path: &Path,
 ) -> Result<()> {
+    return write_png_with_quality(
+        pixels,
+        width,
+        height,
+        path,
+        CompressionType::Fast,
+        FilterType::NoFilter,
+    );
+}
+
+/// Encode top-down RGBA pixels to a single-screenshot PNG with balanced compression.
+///
+/// What:
+///      `fn write_screenshot_png(pixels: &[u8], width: u32, height: u32, path: &Path) -> Result<()>`.
+///  Uses `CompressionType::Default` and `FilterType::Adaptive`.
+/// Why:
+///       A single screenshot has no 60fps deadline,
+///      so balanced deflate and adaptive
+///  row filtering turn a mostly white picture from megabytes into tens of kilobytes.
+fn write_screenshot_png(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    path: &Path,
+) -> Result<()> {
+    return write_png_with_quality(
+        pixels,
+        width,
+        height,
+        path,
+        CompressionType::Default,
+        FilterType::Adaptive,
+    );
+}
+
+/// Write top-down RGBA pixels as a PNG with the chosen deflate and filter settings.
+///
+/// What:
+///      `fn write_png_with_quality(pixels: &[u8], width: u32, height: u32, path: &Path, compression: CompressionType, filter: FilterType) -> Result<()>`.
+///  Creates and buffers the file,
+///      builds the `PngEncoder`,
+///      and writes the RGBA image.
+/// Why:
+///       Recorded frames and single screenshots share the file and encoder setup,
+///  and differ only in the compression and filtering pair.
+fn write_png_with_quality(
+    pixels: &[u8],
+    width: u32,
+    height: u32,
+    path: &Path,
+    compression: CompressionType,
+    filter: FilterType,
+) -> Result<()> {
     // What:     `let file = BufWriter::new(File::create(path).with_context(...)?);`. Create
     //           the file and wrap it in a buffered writer.
     // Why:      Buffered writes are faster than many small syscalls.
@@ -583,10 +640,10 @@ pub fn write_png(
         format_args!("creating {}", path.display()),
     )?);
 
-    // What:     `let encoder = PngEncoder::new_with_quality(file, CompressionType::Fast,
-    //           FilterType::NoFilter);`. Build a fast, filterless PNG encoder.
-    // Why:      Fast deflate + no per-row filter is the cheapest PNG for a live capture.
-    let encoder = PngEncoder::new_with_quality(file, CompressionType::Fast, FilterType::NoFilter);
+    // What:     `let encoder = PngEncoder::new_with_quality(file, compression, filter);`.
+    //           Build the encoder with the caller's compression and filter choices.
+    // Why:      The recorder and single screenshots make different speed and size trade-offs.
+    let encoder = PngEncoder::new_with_quality(file, compression, filter);
 
     // What:     `encoder.write_image(pixels, width, height, ColorType::Rgba8.into())
     //           .context(...)?;`. Encode the RGBA pixels. `.into()` widens `ColorType` to
