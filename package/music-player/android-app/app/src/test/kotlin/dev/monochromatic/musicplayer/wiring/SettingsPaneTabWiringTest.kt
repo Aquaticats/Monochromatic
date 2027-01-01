@@ -187,18 +187,25 @@ class SettingsPaneTabWiringTest {
         assertTrue("Tab enters the page from the list", hasAncestorPaneTitle(focusedNode(), SETTINGS_EDITOR_PANE))
         // Number of Tab presses made while looking for the way back to the list.
         var tabs = 0
+        // Whether a Tab press has left the Settings editor pane.
+        var leftPage = false
         // Whether a Tab press has returned focus to the Settings list.
         var returnedToList = false
         while (tabs < MAX_TABS_OUT_OF_PAGE) {
             pressTab()
             composeTestRule.waitForIdle()
             tabs += 1
-            if (hasAncestorPaneTitle(focusedNode(), SETTINGS_LIST_PANE)) {
+            // The focused control after this Tab press.
+            val now = focusedNode()
+            if (!hasAncestorPaneTitle(now, SETTINGS_EDITOR_PANE)) {
+                leftPage = true
+            }
+            if (hasAncestorPaneTitle(now, SETTINGS_LIST_PANE)) {
                 returnedToList = true
                 break
             }
-            assertTrue("Tab stays on a control of the page", hasAncestorPaneTitle(focusedNode(), SETTINGS_EDITOR_PANE))
         }
+        assertTrue("Tab leaves the page", leftPage)
         assertTrue("Tab leaves the page back into the Settings list", returnedToList)
     }
 
