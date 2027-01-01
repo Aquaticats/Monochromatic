@@ -256,6 +256,19 @@ type StandInWorld = {
    malformed or foreign row without changing the typed machine records.
    */
   readonly extraListRows?: readonly unknown[];
+  /**
+   Raw standard output `vm list` writes instead of the JSON list, for a listing
+   that is not JSON.
+   */
+  readonly listAnswer?: string;
+  /**
+   Text `vm list` writes on standard error before exiting 1.
+   */
+  readonly listFails?: string;
+  /**
+   Whether `vm list` writes nothing and stays alive until killed.
+   */
+  readonly listHangs?: boolean;
   readonly templates?: Readonly<Record<string, boolean | StandInTemplate>>;
   /**
    Text `beam vm template list` writes on standard error before exiting 1.
@@ -1228,7 +1241,23 @@ async function vmTemplate({
 
  @param world - the world to print
  */
-function vmList(world: StandInWorld,): void {
+async function vmList(world: StandInWorld,): Promise<void> {
+  if (world.listHangs === true) {
+    // Longer than any listing deadline a case allows, so only a kill ends it.
+    await delay(LAST_RESORT_MS,);
+    return;
+  }
+  if (world.listFails !== undefined) {
+    process.stderr
+      .write(`Error: ${world.listFails}\n`,);
+    process.exitCode = 1;
+    return;
+  }
+  if (world.listAnswer !== undefined) {
+    process.stdout
+      .write(world.listAnswer,);
+    return;
+  }
   answerJson({
     value: [
       ...Object.values(world.machines,),
@@ -3247,7 +3276,7 @@ else {
    */
   const world = await readWorld();
   if (subcommand === 'list') {
-    vmList(world,);
+    await vmList(world,);
   }
   else if (subcommand === 'new') {
     await vmNew(rest,);
