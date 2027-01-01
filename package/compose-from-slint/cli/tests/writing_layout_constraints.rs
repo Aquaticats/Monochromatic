@@ -107,17 +107,20 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
     // Generated window text.
     let text = generate("layout_constraints.slint");
     // Direct limits and stretch on a text element.
-    assert!(text.contains("title.minWidth.bind { 0f }"), "text: {text}");
     assert!(
-        text.contains("title.maxWidth.bind { 140f }"),
+        text.contains("heading.minWidth.bind { 0f }"),
         "text: {text}"
     );
     assert!(
-        text.contains("title.minHeight.bind { 24f }"),
+        text.contains("heading.maxWidth.bind { 140f }"),
         "text: {text}"
     );
     assert!(
-        text.contains("title.horizontalStretch.bind { 1f }"),
+        text.contains("heading.minHeight.bind { 24f }"),
+        "text: {text}"
+    );
+    assert!(
+        text.contains("heading.horizontalStretch.bind { 1f }"),
         "text: {text}"
     );
     // Preferred and maximum width on a rectangle.
@@ -183,7 +186,7 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
         "text: {text}"
     );
     assert!(
-        text.contains("width = state.inner.width.value"),
+        text.contains("SlintPlace(state.inner.x.value, state.inner.y.value, state.inner.width.value, state.inner.height.value, widthPercent = state.inner.widthPercent.value, heightPercent = state.inner.heightPercent.value)"),
         "text: {text}"
     );
     assert!(
@@ -192,15 +195,15 @@ fn layout_constraints_example_is_written_with_its_bounds_stretch_and_cells() {
     );
     // A nested layout's own pure info uses the same bounds for its cells.
     assert!(
-        text.contains("SlintBoxCell(source = title,"),
+        text.contains("SlintBoxCell(source = heading,"),
         "text: {text}"
     );
     assert!(
-        text.contains("minWidth = title.minWidth.value"),
+        text.contains("minWidth = heading.minWidth.value"),
         "text: {text}"
     );
     assert!(
-        text.contains("horizontalStretch = title.horizontalStretch.value"),
+        text.contains("horizontalStretch = heading.horizontalStretch.value"),
         "text: {text}"
     );
 }
