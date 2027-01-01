@@ -19,6 +19,7 @@ import {
   NO_PROVIDER_RECORD,
   type ChainPlaceName,
 } from '../provider-records.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type {
   Backend,
   BackendKind,
@@ -87,6 +88,8 @@ export async function destroyOverChain({
       'the auto backend looks no machine up by an identifier: name the machine instead, as mvm --backend auto destroy <name>, and list the names with mvm --backend auto list',
     );
   }
+  if (target.by === 'run-name')
+    refuseRunNameReading({ kind: 'auto', },);
   /**
    Machine name without mvm's prefix.
    */

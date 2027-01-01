@@ -24,6 +24,7 @@
  */
 
 import { VM_PREFIX, } from '../../config.ts';
+import { refuseRunNameReading, } from '../refuse-run-name-reading.ts';
 import type { DestroyReading, } from '../types.ts';
 import {
   mvmInstances,
@@ -140,6 +141,8 @@ export function ovhDestroyTarget({
   readonly instances: readonly OvhInstance[];
   readonly word: string;
 },): OvhDestroyTarget {
+  if (by === 'run-name')
+    refuseRunNameReading({ kind: 'ovh', },);
   /**
    The machines the project lists under that name, in the listing's order.
    */

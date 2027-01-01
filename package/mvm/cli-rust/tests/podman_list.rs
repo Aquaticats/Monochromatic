@@ -20,6 +20,9 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
+
 /// Import the JSON value type that writes the stand-in's state.
 use serde_json::Value;
 /// Import the filesystem calls that build the sandbox and its state file.
@@ -299,7 +302,7 @@ fn program_command(
     for (name, value) in extra_env {
         command.env(name, value);
     }
-    return command;
+    return file_sink_off::with_file_sink_off(command);
 }
 
 /// Run both programs over one sandbox and assert the Rust one prints the same bytes and status without starting Node.

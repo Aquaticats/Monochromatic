@@ -4049,6 +4049,7 @@ A crate gets no such run for a system when one of these holds:
   with why.
   The run prints the reason each time it passes the crate over.
 
+`rust-released-mac-programs.unit.test.ts` refuses reached crates' Mac excuses unless a C library cannot be built.
 `package-test-kinds.ts` refuses an entry that no longer leaves anything out,
 and a changed entry lints its crate again.
 
