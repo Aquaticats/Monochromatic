@@ -646,6 +646,7 @@ await describe({
             cleanup: machineTracesRemovalScript(),
             packages: DEV_TOOLS_PACKAGES,
             system: 'ubuntu',
+            ubuntuRelease: '26.04',
           },
           {
             cleanup: [
@@ -670,6 +671,7 @@ await describe({
                 compiledProgramDeliveryVersion: 1,
                 packages,
                 pins,
+                ...('ubuntuRelease' in entry ? { ubuntuRelease: entry.ubuntuRelease, } : {}),
               },),)
               .update('\n',)
               .update(script.replaceAll(digest, '__MVM_DEV_TOOLS_DIGEST__',),)
