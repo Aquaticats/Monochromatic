@@ -249,8 +249,12 @@ impl AwsHttpContext {
             let send_headers: Vec<(String, String)> =
                 headers_to_send(signed.signed_headers.as_slice());
             let sent = match spec.method {
-                "DELETE" => {
-                    let mut request = self.agent.delete(url.as_str());
+                "DELETE" | "GET" => {
+                    let mut request = if spec.method == "GET" {
+                        self.agent.get(url.as_str())
+                    } else {
+                        self.agent.delete(url.as_str())
+                    };
                     for (name, value) in send_headers.iter() {
                         request = request.header(name.as_str(), value.as_str());
                     }

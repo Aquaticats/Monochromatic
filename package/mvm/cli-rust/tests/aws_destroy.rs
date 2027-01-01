@@ -600,11 +600,19 @@ fn removes_a_schedule_by_listing_and_left_templates_when_the_record_names_none()
             .all(|line| return line.contains(LEFT_TEMPLATE_ID)),
         "only this machine's left template may be deleted"
     );
+    assert!(
+        snapshot.aws_calls.is_empty(),
+        "the schedule list must go over HTTPS without the aws program: {:?}",
+        snapshot.aws_calls
+    );
     assert_eq!(
-        snapshot.aws_calls,
-        vec![String::from(
-            "scheduler list-schedules --name-prefix mvm- --profile mvm --region us-east-1 --output json --no-cli-pager"
-        )]
+        count_requests(
+            &snapshot,
+            "GET /scheduler/us-east-1/schedules?NamePrefix=mvm- BODY="
+        ),
+        1,
+        "the schedule list must be a GET with no body: {:?}",
+        snapshot.requests
     );
     assert!(
         snapshot
@@ -623,6 +631,187 @@ fn removes_a_schedule_by_listing_and_left_templates_when_the_record_names_none()
             .world_after
             .contains("template lt-made-up-untagged"),
         "a template without mvm's tag must stay"
+    );
+}
+
+/// Launch templates are paired by entry,
+/// so an entry missing an id or name deletes nothing.
+#[test]
+fn pairs_launch_templates_by_entry_and_deletes_only_our_left_template() {
+    let mut initial: World = world_with_machine();
+    initial.templates.push(Template {
+        id: String::new(),
+        name: String::from("mvm-dev-left"),
+        region: String::from(REGION),
+        ours: true,
+    });
+    initial.templates.push(Template {
+        id: String::from("lt-made-up-foreign"),
+        name: String::new(),
+        region: String::from(REGION),
+        ours: true,
+    });
+    initial.templates.push(Template {
+        id: String::from(LEFT_TEMPLATE_ID),
+        name: String::from(LEFT_TEMPLATE_NAME),
+        region: String::from(REGION),
+        ours: true,
+    });
+    let world: Arc<Mutex<World>> = Arc::new(Mutex::new(initial.clone()));
+    let server: TestServer = start_server(Arc::clone(&world));
+    let sandbox: Sandbox =
+        make_sandbox("mvm-aws-destroy-template-pair-", Some("{\"Schedules\":[]}"));
+    let snapshot: Snapshot = check_both_in(
+        "launch templates paired by entry",
+        &["destroy", MACHINE_NAME],
+        &sandbox,
+        &server,
+        &world,
+        &initial,
+        &|inner: &Sandbox| {
+            write_machine_record(inner, MACHINE_NAME, REGION, None);
+        },
+        &[],
+        FRESH_EXPIRATION,
+        false,
+    );
+    assert_eq!(snapshot.status, Some(0));
+    assert_eq!(count_requests(&snapshot, "DeleteLaunchTemplate"), 1);
+    assert!(
+        snapshot
+            .requests
+            .iter()
+            .filter(|line| return line.contains("DeleteLaunchTemplate"))
+            .all(|line| return line.contains(LEFT_TEMPLATE_ID)),
+        "only this machine's left template may be deleted: {:?}",
+        snapshot.requests
+    );
+    assert!(
+        snapshot.world_after.contains("template lt-made-up-foreign"),
+        "the template whose id belongs to an incomplete entry must stay"
+    );
+    assert!(
+        snapshot
+            .world_after
+            .contains("template  us-east-1 mvm-dev-left"),
+        "the incomplete entry must stay"
+    );
+}
+
+/// A schedule list whose direct answer is unreadable falls back to the `aws` program.
+#[test]
+fn lists_schedules_through_aws_when_the_direct_answer_is_not_json() {
+    let mut initial: World = world_with_machine();
+    initial.schedules.push(Schedule {
+        region: String::from(REGION),
+        name: String::from(SCHEDULE_NAME),
+    });
+    initial.schedule_list_unreadable = true;
+    let world: Arc<Mutex<World>> = Arc::new(Mutex::new(initial.clone()));
+    let server: TestServer = start_server(Arc::clone(&world));
+    let schedules_answer: String = format!("{{\"Schedules\":[{{\"Name\":\"{SCHEDULE_NAME}\"}}]}}");
+    let sandbox: Sandbox = make_sandbox(
+        "mvm-aws-destroy-schedules-fallback-",
+        Some(schedules_answer.as_str()),
+    );
+    let snapshot: Snapshot = check_both_in(
+        "a schedule list whose direct answer is not JSON",
+        &["destroy", MACHINE_NAME],
+        &sandbox,
+        &server,
+        &world,
+        &initial,
+        &|inner: &Sandbox| {
+            write_machine_record(inner, MACHINE_NAME, REGION, None);
+        },
+        &[],
+        FRESH_EXPIRATION,
+        false,
+    );
+    assert_eq!(snapshot.status, Some(0));
+    assert_eq!(count_requests(&snapshot, "DELETE /scheduler"), 1);
+    assert_eq!(
+        snapshot.aws_calls,
+        vec![String::from(
+            "scheduler list-schedules --name-prefix mvm- --profile mvm --region us-east-1 --output json --no-cli-pager"
+        )]
+    );
+    assert!(
+        snapshot
+            .stderr
+            .contains("printed something that is not JSON"),
+        "the warning must give the direct answer's failure: {}",
+        snapshot.stderr
+    );
+}
+
+/// A launch-template answer through the `aws` program is also paired by entry.
+#[test]
+fn pairs_launch_templates_through_aws_by_entry() {
+    let mut initial: World = world_with_machine();
+    initial.templates_unreadable = true;
+    initial.templates.push(Template {
+        id: String::from("lt-made-up-foreign"),
+        name: String::new(),
+        region: String::from(REGION),
+        ours: true,
+    });
+    initial.templates.push(Template {
+        id: String::from(LEFT_TEMPLATE_ID),
+        name: String::from(LEFT_TEMPLATE_NAME),
+        region: String::from(REGION),
+        ours: true,
+    });
+    let world: Arc<Mutex<World>> = Arc::new(Mutex::new(initial.clone()));
+    let server: TestServer = start_server(Arc::clone(&world));
+    let templates_answer: String = format!(
+        "{{\"LaunchTemplates\":[{{\"LaunchTemplateName\":\"mvm-dev-left\"}},{{\"LaunchTemplateId\":\"lt-made-up-foreign\"}},{{\"LaunchTemplateId\":\"{LEFT_TEMPLATE_ID}\",\"LaunchTemplateName\":\"{LEFT_TEMPLATE_NAME}\"}}]}}"
+    );
+    let sandbox: Sandbox = make_sandbox_with_template_answer(
+        "mvm-aws-destroy-templates-fallback-",
+        templates_answer.as_str(),
+    );
+    let snapshot: Snapshot = check_both_in(
+        "a launch-template answer through aws",
+        &["destroy", MACHINE_NAME],
+        &sandbox,
+        &server,
+        &world,
+        &initial,
+        &|inner: &Sandbox| {
+            write_machine_record(inner, MACHINE_NAME, REGION, None);
+        },
+        &[],
+        FRESH_EXPIRATION,
+        false,
+    );
+    assert_eq!(snapshot.status, Some(0));
+    assert_eq!(count_requests(&snapshot, "DeleteLaunchTemplate"), 1);
+    assert!(
+        snapshot
+            .requests
+            .iter()
+            .filter(|line| return line.contains("DeleteLaunchTemplate"))
+            .all(|line| return line.contains(LEFT_TEMPLATE_ID)),
+        "only this machine's left template may be deleted: {:?}",
+        snapshot.requests
+    );
+    assert_eq!(
+        snapshot.aws_calls,
+        vec![String::from(
+            "ec2 describe-launch-templates --filters Name=tag:mvm,Values=true --profile mvm --region us-east-1 --output json --no-cli-pager"
+        )]
+    );
+    assert!(
+        snapshot.world_after.contains("template lt-made-up-foreign"),
+        "the template whose id belongs to an incomplete entry must stay"
+    );
+    assert!(
+        snapshot
+            .stderr
+            .contains("printed something that is not XML"),
+        "the warning must give the direct answer's failure: {}",
+        snapshot.stderr
     );
 }
 

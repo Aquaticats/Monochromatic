@@ -78,7 +78,7 @@ fn launch_templates(
     let filters: Vec<(String, Vec<String>)> =
         vec![(String::from("tag:mvm"), vec![String::from("true")])];
     return match launch_templates_direct(context, region, filters.as_slice(), what.as_str()) {
-        Ok(found) => zip_templates(found),
+        Ok(found) => templates_or_failure(found),
         Err(failure) => {
             if !failure.fallback {
                 return Err(failure.message);
@@ -94,64 +94,56 @@ fn launch_templates(
                 String::from("Name=tag:mvm,Values=true"),
             ];
             let value: Value = run_aws_json(args.as_slice(), profile, region, what.as_str())?;
-            let found: Option<(Vec<String>, Vec<String>)> = value
+            let found: Option<Vec<(String, String)>> = value
                 .get("LaunchTemplates")
                 .and_then(Value::as_array)
                 .map(|entries| {
                     return template_texts(entries.as_slice());
                 });
-            zip_templates(found)
+            templates_or_failure(found)
         }
     };
 }
 
-/// Read the numbered id and name texts of one page's `launchTemplates`.
+/// Read the id and name pair of each entry that carries both.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const textsOfList = ({ key, field, value }) => listAt({ key, value, what }).flatMap((entry) => { const text = textAt({ path: [field], value: entry }); return text === '' ? [] : [text]; });
+/// listAt({ key: 'LaunchTemplates', value, what }).flatMap((entry) => { const id = at({ path: ['LaunchTemplateId'], value: entry }); const name = at({ path: ['LaunchTemplateName'], value: entry }); return typeof id === 'string' && id !== '' && typeof name === 'string' && name !== '' ? [{ id, name }] : []; });
 /// ```
-fn template_texts(entries: &[Value]) -> (Vec<String>, Vec<String>) {
-    let mut ids: Vec<String> = Vec::new();
-    let mut names: Vec<String> = Vec::new();
+fn template_texts(entries: &[Value]) -> Vec<(String, String)> {
+    let mut pairs: Vec<(String, String)> = Vec::new();
     for entry in entries {
-        if let Some(id) = entry.get("LaunchTemplateId").and_then(Value::as_str)
-            && !id.is_empty()
-        {
-            ids.push(id.to_owned());
+        let Some(id) = entry.get("LaunchTemplateId").and_then(Value::as_str) else {
+            continue;
+        };
+        let Some(name) = entry.get("LaunchTemplateName").and_then(Value::as_str) else {
+            continue;
+        };
+        if id.is_empty() || name.is_empty() {
+            continue;
         }
-        if let Some(name) = entry.get("LaunchTemplateName").and_then(Value::as_str)
-            && !name.is_empty()
-        {
-            names.push(name.to_owned());
-        }
+        pairs.push((id.to_owned(), name.to_owned()));
     }
-    return (ids, names);
+    return pairs;
 }
 
-/// Join the id and name texts as today's `awsLaunchTemplates` pairs them.
+/// Answer the paired templates,
+/// or today's refusal when the answer carried no list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// names.map((name, index) => ({ id: ids[index] ?? '', name }));
+/// const listed = (found) => found ?? (() => { throw new AwsCallError('aws ec2 describe-launch-templates answered no list named LaunchTemplates'); })();
 /// ```
-fn zip_templates(
-    found: Option<(Vec<String>, Vec<String>)>
+fn templates_or_failure(
+    found: Option<Vec<(String, String)>>
 ) -> Result<Vec<(String, String)>, String> {
-    let Some((ids, names)) = found else {
+    let Some(templates) = found else {
         return Err(String::from(
             "aws ec2 describe-launch-templates answered no list named LaunchTemplates",
         ));
     };
-    let mut paired: Vec<(String, String)> = Vec::with_capacity(names.len());
-    for (index, name) in names.into_iter().enumerate() {
-        let id: String = match ids.get(index) {
-            Some(found_id) => found_id.clone(),
-            None => String::new(),
-        };
-        paired.push((id, name));
-    }
-    return Ok(paired);
+    return Ok(templates);
 }
 
 /// Read every page of `ec2 describe-launch-templates` directly.
@@ -165,9 +157,8 @@ fn launch_templates_direct(
     region: &str,
     filters: &[(String, Vec<String>)],
     what: &str,
-) -> Result<Option<(Vec<String>, Vec<String>)>, AwsQueryFailure> {
-    let mut ids: Vec<String> = Vec::new();
-    let mut names: Vec<String> = Vec::new();
+) -> Result<Option<Vec<(String, String)>>, AwsQueryFailure> {
+    let mut templates: Vec<(String, String)> = Vec::new();
     let mut saw_list: bool = false;
     let mut token: Option<String> = None;
     let mut previous: Option<String> = None;
@@ -198,20 +189,20 @@ fn launch_templates_direct(
         if let Some(list) = child_of(&root, "launchTemplates") {
             saw_list = true;
             for item in list.children.iter() {
-                if let Some(found) = child_of(item, "launchTemplateId")
-                    && !found.text.is_empty()
-                {
-                    ids.push(found.text.clone());
+                let Some(id) = child_of(item, "launchTemplateId") else {
+                    continue;
+                };
+                let Some(name) = child_of(item, "launchTemplateName") else {
+                    continue;
+                };
+                if id.text.is_empty() || name.text.is_empty() {
+                    continue;
                 }
-                if let Some(found) = child_of(item, "launchTemplateName")
-                    && !found.text.is_empty()
-                {
-                    names.push(found.text.clone());
-                }
+                templates.push((id.text.clone(), name.text.clone()));
             }
         }
         let Some(next) = next_token else {
-            return Ok(if saw_list { Some((ids, names)) } else { None });
+            return Ok(if saw_list { Some(templates) } else { None });
         };
         if previous.as_deref() == Some(next.as_str()) {
             return Err(AwsQueryFailure {

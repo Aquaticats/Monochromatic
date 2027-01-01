@@ -347,6 +347,36 @@ impl AwsHttpContext {
         return self.send_request(&spec);
     }
 
+    /// Send one signed scheduler GET read and answer its body.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// async function sendRestJsonGet({ operation, path, query, region, what }): Promise<string> { ... }
+    /// ```
+    pub(crate) fn send_rest_json_get(
+        &self,
+        region: &str,
+        operation: &str,
+        path_suffix: &str,
+        query: &str,
+        what: &str,
+    ) -> Result<String, AwsHttpFailure> {
+        let spec: RequestSpec<'_> = RequestSpec {
+            method: "GET",
+            service: "scheduler",
+            protocol: RequestProtocol::RestJson,
+            operation,
+            region,
+            path_suffix,
+            query,
+            body: "",
+            read: true,
+            retry_write: false,
+            what,
+        };
+        return self.send_request(&spec);
+    }
+
     /// Send one signed scheduler DELETE change and answer its accepted body.
     ///
     /// In TS you'd write (pseudocode):

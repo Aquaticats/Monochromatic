@@ -32,17 +32,19 @@ use crate::aws_destroy_answer::aws_destroy_machine_reads::{
 };
 /// Import the `aws` command JSON runner.
 use crate::aws_requests::aws_fallback_reads::run_aws_json;
-/// Import the failure wording.
-use crate::aws_requests::aws_http_failures::no_answer_error;
+/// Import the direct read failure shape.
+use crate::aws_requests::aws_http_failures::AwsQueryFailure;
 /// Import the request context.
 use crate::aws_requests::aws_http_requests::AwsHttpContext;
+/// Import today's form encoding for query values.
+use crate::aws_requests::aws_list_requests::form_encode;
 /// Import today's `encodeURIComponent` for one path segment.
 use crate::gcloud_https_pages::encode_component;
 /// Import the system clock.
 use crate::gcloud_sizes_folders::system_clock_ms;
 
-/// The scheduler list read's failure before it falls back to the `aws` command.
-const GET_WITH_BODY_FAILURE: &str = "Request with GET/HEAD method cannot have body.";
+/// Prefix every mvm schedule name carries.
+const VM_PREFIX: &str = "mvm-";
 
 /// Make one random client token in UUID form.
 ///
@@ -151,29 +153,142 @@ fn machine_of_schedule(schedule: &str) -> String {
     return rest[..rest.len() - 9].to_owned();
 }
 
-/// List the schedules mvm made in one region through the `aws` command,
-/// as today's fallback does.
+/// Read one region's schedule names over HTTPS,
+/// following pages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function listAwsSchedules({ namePrefix: 'mvm-', region }) { return await followPages({ ask: async ({ token }) => askJson({ method: 'GET', operation: 'ListSchedules', path: '/schedules', protocol: 'rest-json', query: ..., region, service: 'scheduler', what }), firstPageKeys: [], resultKeys: ['Schedules'], what }); }
+/// ```
+fn list_schedules_direct(
+    context: &AwsHttpContext,
+    region: &str,
+    prefix: &str,
+    what: &str,
+) -> Result<Vec<String>, AwsQueryFailure> {
+    let mut names: Vec<String> = Vec::new();
+    let mut saw_schedules: bool = false;
+    let mut token: Option<String> = None;
+    let mut previous: Option<String> = None;
+    loop {
+        // What: the query of this page.
+        // Why:  every page asks only this prefix and carries its own token.
+        let mut query: String = format!("NamePrefix={}", form_encode(prefix));
+        if let Some(next) = token.as_deref() {
+            query.push_str(format!("&NextToken={}", form_encode(next)).as_str());
+        }
+        // What: the direct answer text,
+        // or the failure carrying whether today's program falls back.
+        // Why:  this read falls back to the `aws` program only on failures it does.
+        let text: String = match context.send_rest_json_get(
+            region,
+            "ListSchedules",
+            "/schedules",
+            query.as_str(),
+            what,
+        ) {
+            Ok(found) => found,
+            Err(failure) => {
+                return Err(AwsQueryFailure {
+                    message: failure.message,
+                    fallback: failure.fallback,
+                });
+            }
+        };
+        // What: the parsed JSON page.
+        // Why:  an answer that is not JSON is a failure today's reader falls back on.
+        let page: Value = match serde_json::from_str::<Value>(text.as_str()) {
+            Ok(found) => found,
+            Err(_) => {
+                return Err(AwsQueryFailure {
+                    message: format!("aws {what} printed something that is not JSON"),
+                    fallback: true,
+                });
+            }
+        };
+        if let Some(entries) = page.get("Schedules").and_then(Value::as_array) {
+            saw_schedules = true;
+            for entry in entries {
+                if let Some(name) = entry.get("Name").and_then(Value::as_str)
+                    && !name.is_empty()
+                {
+                    names.push(name.to_owned());
+                }
+            }
+        }
+        // What: the non-empty next page token when the page carries one.
+        // Why:  paging ends when it is absent or empty.
+        let next_token: Option<String> = page
+            .get("NextToken")
+            .and_then(Value::as_str)
+            .filter(|next| return !next.is_empty())
+            .map(str::to_owned);
+        let Some(next) = next_token else {
+            if !saw_schedules {
+                return Err(AwsQueryFailure {
+                    message: String::from(
+                        "aws scheduler list-schedules answered no list named Schedules",
+                    ),
+                    fallback: false,
+                });
+            }
+            return Ok(names);
+        };
+        if previous.as_deref() == Some(next.as_str()) {
+            return Err(AwsQueryFailure {
+                message: format!("aws {what} answered the same next page token twice"),
+                fallback: true,
+            });
+        }
+        previous = Some(next.clone());
+        token = Some(next);
+    }
+}
+
+/// List the schedules mvm made in one region directly or through the `aws` command when today's program falls back.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// async function awsSchedules(region) { return textsOfList({ field: 'Name', key: 'Schedules', value: await readAws({ args: ['scheduler','list-schedules','--name-prefix','mvm-'], region }), what: 'scheduler list-schedules' }); }
 /// ```
 fn list_schedules(
+    context: &AwsHttpContext,
     profile: &str,
     region: &str,
 ) -> Result<Vec<String>, String> {
     let what: String = format!("scheduler list-schedules in {region}");
-    // What: the failure today's direct GET ends with before it falls back.
-    // Why:  the warning repeats that failure exactly as today's logger prints it.
-    let direct_failure: String = no_answer_error(profile, GET_WITH_BODY_FAILURE, what.as_str());
-    warn_fallback(what.as_str(), direct_failure.as_str());
+    let names: Vec<String> = match list_schedules_direct(context, region, VM_PREFIX, what.as_str())
+    {
+        Ok(found) => found,
+        Err(failure) => {
+            if !failure.fallback {
+                return Err(failure.message);
+            }
+            warn_fallback(what.as_str(), failure.message.as_str());
+            return list_schedules_fallback(profile, region, what.as_str());
+        }
+    };
+    return Ok(names);
+}
+
+/// List the schedules mvm made in one region through the `aws` command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function awsSchedulesFallback(region) { return textsOfList({ field: 'Name', key: 'Schedules', value: await runAws({ args: ['scheduler','list-schedules','--name-prefix','mvm-'], region }), what: 'scheduler list-schedules' }); }
+/// ```
+fn list_schedules_fallback(
+    profile: &str,
+    region: &str,
+    what: &str,
+) -> Result<Vec<String>, String> {
     let args: Vec<String> = vec![
         String::from("scheduler"),
         String::from("list-schedules"),
         String::from("--name-prefix"),
-        String::from("mvm-"),
+        String::from(VM_PREFIX),
     ];
-    let value: Value = run_aws_json(args.as_slice(), profile, region, what.as_str())?;
+    let value: Value = run_aws_json(args.as_slice(), profile, region, what)?;
     let Some(schedules) = value.get("Schedules").and_then(Value::as_array) else {
         return Err(String::from(
             "aws scheduler list-schedules answered no list named Schedules",
@@ -210,7 +325,7 @@ pub(crate) fn remove_schedules(
             // What: every schedule the region listed,
             // narrowed to the ones this machine name made.
             // Why:  another machine's schedule stays.
-            let listed: Vec<String> = list_schedules(profile, region)?;
+            let listed: Vec<String> = list_schedules(context, profile, region)?;
             let mut matching: Vec<String> = Vec::new();
             for candidate in listed {
                 if machine_of_schedule(candidate.as_str()) == name {

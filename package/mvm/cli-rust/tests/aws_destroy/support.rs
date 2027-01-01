@@ -227,6 +227,10 @@ pub struct World {
     pub schedule_delete: ScheduleDeleteMode,
     /// Whether the first launch-template delete refuses with a 500.
     pub template_fails_once: bool,
+    /// Whether the scheduler list answer is unreadable text.
+    pub schedule_list_unreadable: bool,
+    /// Whether the launch-template answer is unreadable text.
+    pub templates_unreadable: bool,
     /// Per-region refusal body of `DescribeInstances`,
     /// keyed by region.
     pub describe_refusals: BTreeMap<String, String>,
@@ -702,14 +706,27 @@ fn instances_xml(machines: &[&Machine]) -> String {
 fn launch_templates_xml(templates: &[&Template]) -> String {
     let mut items: String = String::new();
     for template in templates {
-        items.push_str(
-            format!(
-                "<item><launchTemplateId>{}</launchTemplateId><launchTemplateName>{}</launchTemplateName></item>",
-                xml_escape(template.id.as_str()),
-                xml_escape(template.name.as_str())
-            )
-            .as_str(),
-        );
+        let mut item: String = String::from("<item>");
+        if !template.id.is_empty() {
+            item.push_str(
+                format!(
+                    "<launchTemplateId>{}</launchTemplateId>",
+                    xml_escape(template.id.as_str())
+                )
+                .as_str(),
+            );
+        }
+        if !template.name.is_empty() {
+            item.push_str(
+                format!(
+                    "<launchTemplateName>{}</launchTemplateName>",
+                    xml_escape(template.name.as_str())
+                )
+                .as_str(),
+            );
+        }
+        item.push_str("</item>");
+        items.push_str(item.as_str());
     }
     return format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><DescribeLaunchTemplatesResponse xmlns=\"http://ec2.amazonaws.com/doc/2016-11-15/\"><launchTemplates>{items}</launchTemplates></DescribeLaunchTemplatesResponse>"
@@ -787,6 +804,13 @@ fn answer_ec2(
         return answer_terminate(world, request);
     }
     if action == "DescribeLaunchTemplates" {
+        if world.templates_unreadable {
+            return Reply::Answer {
+                status: 200,
+                body: String::from("not xml"),
+                headers: vec![(String::from("content-type"), String::from("text/xml"))],
+            };
+        }
         let filters: Vec<(String, Vec<String>)> = form_filters(request.body.as_str());
         let wanted_ours: bool = filters.iter().any(|pair| {
             return pair.0 == "tag:mvm" && pair.1.contains(&String::from("true"));
@@ -911,8 +935,43 @@ fn answer_scheduler(
     request: &RecordedRequest,
     region: &str,
     schedules_path: &str,
-    _query: &str,
+    query: &str,
 ) -> Reply {
+    if request.method == "GET" {
+        if world.schedule_list_unreadable {
+            return Reply::Answer {
+                status: 200,
+                body: String::from("not json"),
+                headers: vec![(
+                    String::from("content-type"),
+                    String::from("application/json"),
+                )],
+            };
+        }
+        let mut prefix: String = String::new();
+        for (name, value) in form_pairs(query) {
+            if name == "NamePrefix" {
+                prefix = value;
+            }
+        }
+        let mut entries: Vec<String> = Vec::new();
+        for schedule in world.schedules.iter() {
+            if schedule.region == region && schedule.name.starts_with(prefix.as_str()) {
+                entries.push(format!(
+                    "{{\"Name\":{}}}",
+                    serde_json::to_string(&schedule.name).unwrap_or_default()
+                ));
+            }
+        }
+        return Reply::Answer {
+            status: 200,
+            body: format!("{{\"Schedules\":[{}]}}", entries.join(",")),
+            headers: vec![(
+                String::from("content-type"),
+                String::from("application/json"),
+            )],
+        };
+    }
     if request.method != "DELETE" {
         return Reply::Answer {
             status: 200,
@@ -1002,6 +1061,23 @@ pub fn make_sandbox(
     prefix: &str,
     schedules_answer: Option<&str>,
 ) -> Sandbox {
+    return make_sandbox_inner(prefix, schedules_answer, None);
+}
+
+/// Build a sandbox whose `aws` stand-in also answers launch-template reads.
+pub fn make_sandbox_with_template_answer(
+    prefix: &str,
+    templates_answer: &str,
+) -> Sandbox {
+    return make_sandbox_inner(prefix, None, Some(templates_answer));
+}
+
+/// Build a sandbox with optional `aws` stand-in answers.
+fn make_sandbox_inner(
+    prefix: &str,
+    schedules_answer: Option<&str>,
+    templates_answer: Option<&str>,
+) -> Sandbox {
     let root: TempDir = Builder::new()
         .prefix(prefix)
         .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
@@ -1036,13 +1112,21 @@ pub fn make_sandbox(
         ),
         None => String::new(),
     };
+    let templates_branch: String = match templates_answer {
+        Some(answer) => format!(
+            "if [ \"$1\" = ec2 ] && [ \"$2\" = describe-launch-templates ]; then\n  printf '%s' '{}'\n  exit 0\nfi\n",
+            answer.replace('\'', "'\\''")
+        ),
+        None => String::new(),
+    };
     write_script(
         bin.join("aws").as_path(),
         format!(
-            "#!/bin/sh\nif [ \"$1\" = configure ] && [ \"$2\" = export-credentials ]; then\n  printf '%s' '{}'\n  exit 0\nfi\nprintf '%s\\n' \"$*\" >> \"{}\"\n{}printf 'unexpected aws call %s\\n' \"$*\" >&2\nexit 1\n",
+            "#!/bin/sh\nif [ \"$1\" = configure ] && [ \"$2\" = export-credentials ]; then\n  printf '%s' '{}'\n  exit 0\nfi\nprintf '%s\\n' \"$*\" >> \"{}\"\n{}{}printf 'unexpected aws call %s\\n' \"$*\" >&2\nexit 1\n",
             credentials.replace('\'', "'\\''"),
             aws_log.display(),
-            schedules_branch
+            schedules_branch,
+            templates_branch
         )
         .as_str(),
     );
@@ -1557,6 +1641,8 @@ pub fn empty_world() -> World {
         terminate: TerminateMode::Normal,
         schedule_delete: ScheduleDeleteMode::Normal,
         template_fails_once: false,
+        schedule_list_unreadable: false,
+        templates_unreadable: false,
         describe_refusals: BTreeMap::new(),
         terminate_calls: 0,
         schedule_delete_calls: 0,
