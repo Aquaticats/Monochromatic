@@ -244,6 +244,7 @@ fn probe_daemon(tool: &VirshTool) -> ProbeOutcome {
         tool.leading.as_slice(),
         tool_args.as_slice(),
         env_entries.as_slice(),
+        Option::None,
         Some(deadline_ms),
     );
     let finished = match answer {
@@ -336,6 +337,7 @@ pub(crate) fn run_listing() -> ListingAnswer {
         tool.leading.as_slice(),
         tool_args.as_slice(),
         env_entries.as_slice(),
+        Option::None,
         Some(VIRSH_DEADLINE_MS),
     );
     let finished = match answer {

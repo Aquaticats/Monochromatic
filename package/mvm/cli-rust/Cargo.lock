@@ -396,6 +396,13 @@ name = "monochromatic-javascript-text"
 version = "0.1.0-alpha.1"
 
 [[package]]
+name = "monochromatic-jsonc-edit"
+version = "0.2.1"
+dependencies = [
+ "serde",
+]
+
+[[package]]
 name = "monochromatic-machine-traces-in-text"
 version = "0.1.0-alpha.1"
 
@@ -403,16 +410,19 @@ version = "0.1.0-alpha.1"
 name = "monochromatic-mvm"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "clap",
  "jiff",
  "libc",
  "monochromatic-empty-home",
  "monochromatic-javascript-text",
+ "monochromatic-jsonc-edit",
  "monochromatic-machine-traces-in-text",
  "monochromatic-speed-comparison-in-turns",
  "monochromatic-starting-and-watching-programs",
  "percent-encoding",
  "rusqlite",
+ "rustix",
  "serde_json",
  "sha2",
  "tempfile",
