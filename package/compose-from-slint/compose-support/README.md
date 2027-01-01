@@ -314,7 +314,7 @@ what was switched off or added around it:
   while `LocalTextSelectionColors` sets the selection background and handle color.
 - `TextFieldDecorator` wraps the inner field in a box at the written vertical alignment,
   with the inner field given the full width so horizontal alignment applies.
-- `basicSecureTextField` masks a password with `*` and Compose refuses copy and cut there;
+- `BasicSecureTextField` masks a password with `*` and Compose refuses copy and cut there;
   the field's own `copy()` also refuses for a password.
 - A `LocalDensity.fontScale` key recreates the text layout when the system text size changes,
   because the state field keeps its cached layout when only the density changes.
@@ -358,8 +358,7 @@ Left unimplemented (for the generator to refuse by file and line if a screen use
 `redo`,
 `font-family`,
 `line-height-factor` and a custom password mask character.
-Replacing a carriage-return-free multi-line `no-wrap` field draws with Compose's `MultiLine`
-line limits,
+A multi-line `no-wrap` field draws with Compose's `MultiLine` line limits,
 which wraps long lines,
 and `char-wrap` uses Compose's word wrapping;
 the player's only multi-line field uses `word-wrap`.
