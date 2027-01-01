@@ -52,6 +52,8 @@ mod the_notice_about_a_question_that_could_not_be_read;
 /// What `list` prints about the records,
 /// which is the same plan without the removal.
 mod the_preview;
+/// The row pass that decides which entries need the locks or the manager.
+mod the_row_pass_before_the_locks;
 /// What this run's own install step did,
 /// whether a row of this scope's lock still asks for an install,
 /// and the version that row names now.
@@ -60,11 +62,9 @@ mod the_row_that_still_asks;
 /// the manager's own answer,
 /// and the list of the plan it fills.
 mod what_one_entry_no_lock_answered_becomes;
-/// Imports the held-root questions.
-use self::the_held_root_naming_scope::{
-    the_held_root_naming_scope,
-    the_held_roots,
-};
+/// Imports the row pass and its question whether any entry still needs the locks.
+pub(in crate::toolchain::manager_installs) use self::the_row_pass_before_the_locks::a_judged_entry_stands;
+use self::the_row_pass_before_the_locks::the_plan_before_the_locks;
 /// What the plan is made of:
 /// why an entry is judged,
 /// the removal it plans,
@@ -72,13 +72,7 @@ use self::the_held_root_naming_scope::{
 mod what_the_plan_is_made_of;
 
 /// Imports what the plan's judgement pass reads.
-use self::the_entries_it_judges::{
-    Judged,
-    Slot,
-    the_row_of,
-    this_run_failed_it,
-    this_run_installed_it,
-};
+use self::the_entries_it_judges::Judged;
 
 /// Re-exports what `list` prints,
 /// the sentence one planned removal reads as,
@@ -101,8 +95,6 @@ pub use self::the_row_that_still_asks::{
 /// Imports the step that asks a manager about one entry and files its answer.
 use self::what_one_entry_no_lock_answered_becomes::what_one_entry_no_lock_answered_becomes;
 
-/// Imports the sorted map the plan's records hold.
-use std::collections::BTreeMap;
 /// Imports the path type the records are held by.
 use std::path::PathBuf;
 
@@ -118,8 +110,6 @@ use self::the_host_tuple_it_compares_with::{
 use super::super::context::Context;
 /// Imports `ToolchainError` from `super::super::error`.
 use super::super::error::ToolchainError;
-/// Imports `LockedTool` from `super::super::model`.
-use super::super::model::LockedTool;
 /// Imports the builder of the command a remedy prints.
 use super::super::the_command_a_remedy_prints::the_command;
 /// Imports the locks the retirement reads,
@@ -131,26 +121,18 @@ use super::super::worktrees::{
 };
 /// Imports the predicate that leaves a dated nightly to `cargo-shadow lean`.
 use super::a_dated_nightly_belongs_to_lean::is_a_dated_nightly;
-/// Imports the entry and record types,
+/// Imports the entry type,
 /// the managers,
 /// and the scope test the records are read by.
 use super::the_record::{
     Entry,
     HeldRecord,
     Manager,
-    Record,
-    physical_path,
     this_scope,
 };
 /// Imports the sentences for what stays and what left.
 use super::the_sentences::{
-    the_held_sentence,
-    the_install_is_not_this_tools_sentence,
-    the_install_the_row_asks_for,
     the_lean_retires_it_sentence,
-    the_record_waits_for_install_sentence,
-    the_replacement_needs_install_sentence,
-    the_row_moved_sentence,
     the_unreadable_lock_sentence,
     the_unreadable_locks_sentences,
 };
@@ -214,184 +196,10 @@ pub fn plan_the_retirement_with_evidence(
     extra_locks: &[PathBuf],
     evidence: Option<&super::super::installed_folders::FolderEvidence>,
 ) -> Result<Plan, ToolchainError> {
-    // What: every scope root whose record this run reads, resolved, so an entry of one of them is judged from
-    //  that record's own file and a copy of it elsewhere is left alone.
-    // Why: two worktrees that both hold a copy of one entry would otherwise judge it twice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const roots = held.map((record) => physicalPath(record.root));
-    // ```
-    let (roots, root_texts): (Vec<PathBuf>, Vec<String>) = the_held_roots(held);
-    let own_root: PathBuf = physical_path(&ctx.scope.root);
-    let mut plan: Plan = Plan::default();
-    let mut judged: Vec<Judged> = Vec::new();
-    for (index, one) in held.iter().enumerate() {
-        let is_own_record: bool = roots[index] == own_root;
-        let mut installs: BTreeMap<String, Entry> = BTreeMap::new();
-        let mut superseded: Vec<Entry> = Vec::new();
-        for (id, entry) in &one.record.installs {
-            let naming = the_held_root_naming_scope(&entry.scope, &roots, &root_texts);
-            if !naming.is_some_and(|found| return roots[found] == roots[index]) {
-                // What: an entry another scope wrote is judged from that scope's record when this run reads it,
-                //  and carried through untouched otherwise.
-                // Why: a record copied into a new worktree still names the checkout's installs,
-                //  and erasing them would erase the only memory of those installs.
-                if naming.is_some() {
-                    installs.insert(id.clone(), entry.clone());
-                } else {
-                    judged.push(Judged {
-                        file: one.file.clone(),
-                        slot: Slot::Installs,
-                        entry: entry.clone(),
-                        because: RemovalBecause::RowLeft,
-                        own: false,
-                    });
-                }
-                continue;
-            }
-            let Some(row) = the_row_of(ctx, id, is_own_record) else {
-                judged.push(Judged {
-                    file: one.file.clone(),
-                    slot: Slot::Installs,
-                    entry: entry.clone(),
-                    because: RemovalBecause::RowLeft,
-                    own: is_own_record,
-                });
-                continue;
-            };
-            if the_lock_still_asks(row, entry) {
-                // What: the row still asks for this install, so it stays; only an install this run made
-                //  brings the record to the row's new version.
-                // Why: a row whose version moved has not left, and a record renewed while the install failed would
-                //  claim a version the manager does not hold, while one renewed for a version this tool never
-                //  installed would claim an install a person made.
-                if this_run_failed_it(this_run, id) {
-                    plan.left.push(the_held_sentence(
-                        entry,
-                        "this run's install of its row failed, so what is there is not removed this time",
-                    ));
-                    installs.insert(id.clone(), entry.clone());
-                    continue;
-                }
-                let brought: Entry = the_entry_brought_to(entry, row);
-                if this_run.is_none() {
-                    // What: `prune` and `list` install nothing, so neither can say the version the row
-                    //  now names is on the machine; the record keeps naming what the manager holds.
-                    // Why: a record renewed to a version nothing installed would name an install that is not there.
-                    if brought != *entry {
-                        plan.left
-                            .push(the_record_waits_for_install_sentence(entry, &brought));
-                    }
-                    installs.insert(id.clone(), entry.clone());
-                    continue;
-                }
-                if !this_run_installed_it(this_run, id) {
-                    // What: the row is at a version this run did not install, so its record keeps naming what this
-                    //  tool put there and the line says where the install now comes from.
-                    // Why: following the row here would make a person's own install the record's,
-                    //  and a later run would remove it as this tool's.
-                    if brought != *entry {
-                        plan.left
-                            .push(the_install_is_not_this_tools_sentence(entry, &brought));
-                    }
-                    installs.insert(id.clone(), entry.clone());
-                    continue;
-                }
-                if brought != *entry {
-                    plan.left.push(the_row_moved_sentence(entry, &brought));
-                }
-                installs.insert(id.clone(), brought);
-                continue;
-            }
-            // What: the row is still declared and now asks for another install, so this one is superseded.
-            // Why: removing it before the new install succeeded would leave the row with nothing,
-            //  and `prune` installs nothing, so it has no proof either.
-            if this_run_failed_it(this_run, id) {
-                plan.left.push(the_held_sentence(
-                    entry,
-                    "this run's install of its row failed, so what is there is not removed this time",
-                ));
-                installs.insert(id.clone(), entry.clone());
-                continue;
-            }
-            if this_run.is_none() {
-                plan.left
-                    .push(the_replacement_needs_install_sentence(entry, row));
-                installs.insert(id.clone(), entry.clone());
-                continue;
-            }
-            if !this_run_installed_it(this_run, id) {
-                // What: the row asks for another install that was already there, so this run made nothing and the
-                //  old install stays, named.
-                // Why: a channel can be on the machine before this scope's run reaches it (another checkout or a
-                //  person installed it), and removing the one this tool made on the strength of an install it did
-                //  not make is the proof the row-move rule needs and does not have here.
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // if (!thisRunInstalledIt(thisRun, id)) { plan.kept.push(theInstallIsNotThisToolsSentence(entry, theEntryBroughtTo(entry, row))); continue; }
-                // ```
-                plan.left.push(the_install_is_not_this_tools_sentence(
-                    entry,
-                    &the_entry_brought_to(entry, row),
-                ));
-                installs.insert(id.clone(), entry.clone());
-                continue;
-            }
-            judged.push(Judged {
-                file: one.file.clone(),
-                slot: Slot::Installs,
-                entry: entry.clone(),
-                because: RemovalBecause::Replaced {
-                    now: the_install_the_row_asks_for(row),
-                },
-                own: is_own_record,
-            });
-        }
-        for entry in &one.record.superseded {
-            let naming = the_held_root_naming_scope(&entry.scope, &roots, &root_texts);
-            if !naming.is_some_and(|found| return roots[found] == roots[index]) {
-                if naming.is_some() {
-                    superseded.push(entry.clone());
-                } else {
-                    judged.push(Judged {
-                        file: one.file.clone(),
-                        slot: Slot::Superseded,
-                        entry: entry.clone(),
-                        because: RemovalBecause::RowLeft,
-                        own: false,
-                    });
-                }
-                continue;
-            }
-            let asking: Option<&LockedTool> = the_row_of(ctx, &entry.id, is_own_record);
-            if asking.is_some_and(|asks| return the_lock_still_asks(asks, entry)) {
-                // The row asks for this install again, so the record's current entry is the one that speaks for it.
-                continue;
-            }
-            judged.push(Judged {
-                file: one.file.clone(),
-                slot: Slot::Superseded,
-                entry: entry.clone(),
-                because: match asking {
-                    Some(asks) => RemovalBecause::Replaced {
-                        now: the_install_the_row_asks_for(asks),
-                    },
-                    None => RemovalBecause::RowLeft,
-                },
-                own: is_own_record,
-            });
-        }
-        plan.held.push(HeldRecord {
-            file: one.file.clone(),
-            root: one.root.clone(),
-            record: Record {
-                installs,
-                superseded,
-            },
-        });
-    }
+    // What: the records and entries this run's own rows hand to the locks or the manager.
+    // Why: when none is handed on, the plan is complete and no other folder's record or lock is read.
+    let (mut plan, judged): (Plan, Vec<Judged>) =
+        self::the_row_pass_before_the_locks::the_plan_before_the_locks(ctx, held, this_run);
     if judged.is_empty() {
         return Ok(plan);
     }

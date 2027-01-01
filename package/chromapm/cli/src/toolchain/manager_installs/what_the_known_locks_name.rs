@@ -40,11 +40,6 @@
 
 /// Imports the sorted map each manager's names are held in.
 use std::collections::BTreeMap;
-/// Imports `fs` from `std`.
-use std::fs;
-/// Imports `ErrorKind` from `std::io`,
-/// which tells a lock that is gone from one that cannot be read.
-use std::io::ErrorKind;
 /// Imports the path type each naming lock is held as.
 use std::path::{
     Path,
@@ -68,7 +63,6 @@ use super::super::model::{
 use super::super::worktrees::{
     KnownLocks,
     UnreadableLock,
-    the_state_of_a_lock_that_is_there_and_cannot_be_read_through,
 };
 /// Imports the managers a name belongs to.
 use super::the_record::Manager;
@@ -92,9 +86,16 @@ use super::what_a_rows_fields_name::{
 /// so two locks that spell one toolchain two ways agree about which toolchain it is.
 use super::what_a_rustup_name_names::the_directory_a_channel_resolves_to;
 
-/// Imports the rule a path inside a printed sentence obeys,
-/// which shows every character of it nobody can see.
-use crate::a_path_in_a_printed_line::shown_in_a_sentence;
+/// Reads one known lock file and parses its names on its own pool job.
+mod the_lock_reads_side_by_side;
+/// Imports the lock job and the answers it gives.
+use self::the_lock_reads_side_by_side::{
+    LockReadAnswer,
+    LockToRead,
+    read_one_lock,
+};
+/// Imports the side-by-side reader that asks other folders together.
+use super::super::the_reads_of_other_folders_side_by_side::read_side_by_side;
 
 /// What:
 /// The installs the known locks name,
@@ -291,98 +292,42 @@ pub fn named_installs(
         rustup_host: rustup_host.map(str::to_string),
         ..NamedInstalls::default()
     };
-    let mut to_read: Vec<(&PathBuf, bool)> = locks
+    let mut to_read: Vec<LockToRead> = locks
         .discovered
         .iter()
-        .map(|file| return (file, false))
+        .map(|file| {
+            return LockToRead {
+                file: file.clone(),
+                named_by_caller: false,
+                family,
+            };
+        })
         .collect();
-    to_read.extend(locks.explicit.iter().map(|file| return (file, true)));
-    for (file, named_by_the_caller) in to_read {
-        let text: String = match fs::read_to_string(file) {
-            Ok(text) => {
-                #[cfg(test)]
-                super::super::the_calls_a_run_makes::one_lock_read();
-                text
-            }
-            Err(error) if error.kind() == ErrorKind::NotFound && !named_by_the_caller => {
-                // What: the same answer for a path that is not there and for a path that is there and cannot be read
-                //  through, which is a lock behind a symbolic link whose target is missing.
-                // Why: the second state may name any install, so it keeps what it may ask for and says which file it
-                //  is and why, where the first one names nothing and is skipped (the second-pass read of
-                //  `0.2.7-alpha.28`, M1).
-                //
-                // In TS you'd write (pseudocode):
-                // ```ts
-                // const state = theStateOfALockThatIsThereAndCannotBeReadThrough(file, error);
-                // if (!state) continue;
-                // named.unreadable.push({ file, state, remedy: 'put the link\'s target back, or replace the link with the lock' });
-                // continue;
-                // ```
-                let Some(state) =
-                    the_state_of_a_lock_that_is_there_and_cannot_be_read_through(file, &error)
-                else {
-                    continue;
-                };
-                named.unreadable.push(UnreadableLock {
-                    file: file.clone(),
-                    state,
-                    remedy: "check where the link points and put its target back, or replace the link with the lock \
-                             itself"
-                        .to_string(),
-                });
-                continue;
-            }
-            // What: a lock the caller named, which is not there.
-            // Why: the path came from a person's own command line, and only they can say which file they meant.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // Err(error) if (namedByTheCaller) => throw new Error(`the --lockfile file ${file} cannot be read: ${error}; restore the file or correct its --lockfile path and retry`);
-            // ```
-            Err(error) if named_by_the_caller => {
-                return Err(ToolchainError::failure(format!(
-                    "the --lockfile file {} cannot be read: {error}; restore the file or correct its --lockfile path and retry",
-                    shown_in_a_sentence(file)
-                )));
-            }
-            // What: a lock git reported that exists and cannot be read.
-            // Why: it may ask for any install, so the plan keeps every entry it judges and says which file to fix.
-            //
-            // In TS you'd write (pseudocode):
-            // ```ts
-            // Err(error) => { named.unreadable.push({ file, state: `cannot be read (${error})`, remedy: 'check that the file is readable by this account' }); continue; }
-            // ```
-            Err(error) => {
-                named.unreadable.push(UnreadableLock {
-                    file: file.clone(),
-                    state: format!("cannot be read ({error})"),
-                    remedy: the_remedy_for_a_lock_that_cannot_be_read(&error),
-                });
-                continue;
-            }
+    to_read.extend(locks.explicit.iter().map(|file| {
+        return LockToRead {
+            file: file.clone(),
+            named_by_caller: true,
+            family,
         };
-        // What: what the lock's text names, or why it names nothing this run can trust.
-        // Why: a lock caught between create and write, or one holding merge-conflict markers, is a state a person
-        //  repairs; it is not proof that nothing is wanted.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // let inLock: NamesInLock;
-        // try { inLock = namesInLock(text, file, family); }
-        // catch (error) { named.unreadable.push({ file, state: error.message, remedy: '...' }); continue; }
-        // ```
-        let in_lock: NamesInLock = match names_in_lock(&text, file, family) {
-            Ok(parsed) => parsed,
-            Err(error) => {
-                named.unreadable.push(UnreadableLock {
-                    file: file.clone(),
-                    state: error.text(),
-                    remedy: the_remedy_for_a_lock_that_is_not_a_lock(file),
-                });
+    }));
+    let answers: Vec<LockReadAnswer> = read_side_by_side(to_read, read_one_lock);
+    for answer in answers {
+        match answer {
+            LockReadAnswer::Missing => continue,
+            LockReadAnswer::CallerFileMissing(message) => {
+                return Err(ToolchainError::failure(message));
+            }
+            LockReadAnswer::Unreadable(lock) => {
+                named.unreadable.push(lock);
                 continue;
             }
-        };
-        add_names(&mut named, in_lock, file, rustup_host);
+            LockReadAnswer::Read {
+                file,
+                in_lock,
+            } => {
+                add_names(&mut named, in_lock, &file, rustup_host);
+            }
+        }
     }
     for recorded in &locks.recorded {
         let in_lock: NamesInLock = match names_in_lock(&recorded.text, &recorded.file, family) {
