@@ -21,7 +21,7 @@ default = ["gui"]
 gui = []
 # The window's first-picture speed test runs on a computer with no graphics card, where only Mesa's llvmpipe CPU
 # Vulkan adapter is listed. This feature lets that test accept a CPU adapter; the shipped build and every other target
-# leave it off and still refuse CPU adapters. The test.wayland target builds the test binary with this feature.
+# leave it off and still refuse CPU adapters. The test.speed target builds the test binary with this feature.
 cpu-vulkan-for-tests = []
 
 [dependencies]

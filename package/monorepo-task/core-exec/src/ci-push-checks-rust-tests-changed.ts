@@ -111,6 +111,34 @@ async function publishCompositorBuilt(built: boolean,): Promise<void> {
 }
 
 /**
+ Takes over what the rented machine found, when the plan sent this check there: its state for the record, and its red.
+
+ @throws {@link StepExitError} With status 1 when the tests there were red or did not run
+
+ @example
+ ```ts
+ await reportTheRentedRun();
+ ```
+ */
+async function reportTheRentedRun(): Promise<void> {
+  /**
+   How the job on the rented machine ended, in GitHub's word.
+   */
+  const result = requiredEnvironment('RENTED_RESULT',);
+  /**
+   Which crates were red there, empty when no test ran.
+   */
+  const recordState = requiredEnvironment('RENTED_RECORD_STATE',);
+  say(`The Rust tests ran on a rented machine, in the job of this run that names it; it ended with ${result}.`,);
+  if (recordState !== '')
+    await appendToRunnerFile({
+      variable: 'GITHUB_OUTPUT',
+      text: `record-state=${recordState}\n`,
+    },);
+  if (result !== 'success') throw new StepExitError(1,);
+}
+
+/**
  Tests this leg's crates, writing the state its record step carries even when some crate is red.
 
  @throws {@link StepExitError} With status 1 when a crate is red
@@ -121,6 +149,12 @@ async function publishCompositorBuilt(built: boolean,): Promise<void> {
  ```
  */
 async function runRustTestsStep(): Promise<void> {
+  if (process.env
+    .RENTED
+    === 'true') {
+    await reportTheRentedRun();
+    return;
+  }
   /**
    The moment the step started.
    */

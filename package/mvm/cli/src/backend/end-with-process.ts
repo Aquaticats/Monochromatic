@@ -262,6 +262,7 @@ export function processOwnedBackend({
         owner: 'run',
         provider: kind,
         providerName: `${VM_PREFIX}${args.name}`,
+        ...(args.rental === undefined ? {} : { rental: args.rental, }),
         state: 'creating',
       },);
       /**
@@ -285,6 +286,7 @@ export function processOwnedBackend({
         creating,
         ...(created.project === undefined ? {} : { project: created.project, }),
         ...(created.providerName === undefined ? {} : { providerName: created.providerName, }),
+        ...((created.rental ?? args.rental) === undefined ? {} : { rental: created.rental ?? args.rental, }),
         ...(created.zone === undefined ? {} : { zone: created.zone, }),
       },);
       await records.writeReplacing(ready,);

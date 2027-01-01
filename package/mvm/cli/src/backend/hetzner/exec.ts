@@ -16,6 +16,10 @@ import {
   refuseNetworkNoneOnRentedMachine,
 } from '../../network-mode.ts';
 import type { RunOutcome, } from '../types.ts';
+import {
+  refuseSpotOnOnDemandBackend,
+  type RentalKind,
+} from '../rental-kind.ts';
 import { getMvmServerByName, } from './api-resources.ts';
 import { validateHetznerName, } from './config.ts';
 import { hetznerDestroy, } from './destroy-and-list.ts';
@@ -214,6 +218,7 @@ export function hetznerRun(
     measure,
     memoryGiB,
     network,
+    rental,
     vcpus,
     words,
   }: {
@@ -222,6 +227,7 @@ export function hetznerRun(
     readonly measure?: boolean;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
+    readonly rental?: RentalKind;
     readonly vcpus?: number;
     readonly words: readonly string[];
   },
@@ -232,6 +238,11 @@ export function hetznerRun(
     backend: 'hetzner',
     ...(network === undefined ? {} : { network, }),
   },);
+  if (rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'hetzner',
+      rental,
+    },);
   return ephemeralRun({
     ...(from !== undefined ? { from, } : {}),
     ...((image === undefined) ? {} : { image, }),

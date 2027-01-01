@@ -35,6 +35,7 @@ import {
 import {
   type BeamCreateRunState,
   finishInterruptedBeamCreate,
+  watchingBeamCreateSignals,
 } from './create-interruption.ts';
 import {
   acceptedMachineFromCreateAnswer,
@@ -64,7 +65,8 @@ import {
   logAccountQuotaAccepted,
 } from './quota-wait.ts';
 import { runBeam, } from './runner.ts';
-import { beamTiersToTry, } from './size.ts';
+import { beamTiersForRental, } from './size.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import {
   fallBackFromRefusedBeamTemplate,
 } from './stored-image-fallback.ts';
@@ -155,11 +157,13 @@ export async function beamCreate({
   overrideFlag,
   quotaRetryDelayMs = beamQuotaRetryIntervalMs(),
   quotaWaitSeconds,
+  rental,
   serverType,
   template,
   vcpus,
 }: {
   readonly name: string;
+  readonly rental?: RentalKind;
   readonly cpuTier?: BeamTier;
   readonly createTimeoutMs?: number;
   readonly image?: string;
@@ -218,40 +222,13 @@ export async function beamCreate({
    */
   const quotaWait: AccountQuotaWaitState = { told: false, };
   /**
-   Signal handed to the running command so an interruption kills it.
+   Signal that ends this create and the remover of its two listeners.
    */
-  const abort = new AbortController();
-  /**
-   Handler for both signals an interruption arrives as.
-
-   @param signal - the signal that arrived
-   */
-  function onSignal(signal: NodeJS.Signals,): void {
-    if (state.interrupted !== undefined)
-      return;
-    state.interrupted = signal;
-    abort.abort();
-  }
-  for (const signal of [
-    'SIGINT',
-    'SIGTERM',
-  ] as const) process.on(
-    signal,
-    onSignal,
-  );
-  /**
-   Removes the two signal handlers once this create is done with them.
-   */
-  function detachSignals(): void {
-    for (const signal of [
-      'SIGINT',
-      'SIGTERM',
-    ] as const) process.removeListener(
-      signal,
-      onSignal,
-    );
-  }
-  for (const tier of (cpuTier === undefined) ? beamTiersToTry() : [cpuTier,]) {
+  const {
+    abort,
+    detach: detachSignals,
+  } = watchingBeamCreateSignals({ state, },);
+  for (const tier of (cpuTier === undefined) ? beamTiersForRental(rental === undefined ? {} : { rental, },) : [cpuTier,]) {
     if (state.interrupted !== undefined)
       break;
     rl.info(
@@ -457,6 +434,7 @@ export async function beamCreate({
     made,
     madeTier,
     prices,
+    ...((rental === undefined) ? {} : { rental, }),
   },);
   rl.info(sizeLine,);
   return beamCreatedAnswer({

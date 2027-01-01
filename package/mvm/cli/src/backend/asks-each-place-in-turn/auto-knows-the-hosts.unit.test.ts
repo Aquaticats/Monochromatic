@@ -310,6 +310,7 @@ async function backendOf({
       return await fixtureGcloudPriceListRead();
     },
     records,
+    spotProviderVerdicts: () => Promise.resolve(new Map(),),
     toolchain: async function toolchainAnswer() {
       return toolchain;
     },
@@ -537,6 +538,7 @@ await describe({
             return await fixtureGcloudPriceListRead();
           },
           records,
+          spotProviderVerdicts: () => Promise.resolve(new Map(),),
           toolchain: async function usable() {
             return { kvm: true, platform: 'linux', qemuImg: true, reason: '', usable: true, virsh: true, };
           },
@@ -635,6 +637,7 @@ await describe({
             return await fixtureGcloudPriceListRead();
           },
           records,
+          spotProviderVerdicts: () => Promise.resolve(new Map(),),
           toolchain: async function unusable() {
             return { kvm: false, platform: 'linux', qemuImg: false, reason: 'no kvm', usable: false, virsh: false, };
           },
@@ -1250,6 +1253,7 @@ await describe({
             return await fixtureGcloudPriceListRead();
           },
           records,
+          spotProviderVerdicts: () => Promise.resolve(new Map(),),
           toolchain: async function unusable() {
             return { kvm: false, platform: 'linux', qemuImg: false, reason: 'no kvm', usable: false, virsh: false, };
           },

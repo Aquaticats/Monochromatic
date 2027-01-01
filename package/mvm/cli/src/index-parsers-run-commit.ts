@@ -32,6 +32,7 @@ import {
 import {
   VIRTUAL_MACHINE_NEEDS,
 } from './backend/machine-kind.ts';
+import { isRentalKind, } from './backend/rental-kind.ts';
 import {
   MINIMUM_MEMORY_GIB,
   MINIMUM_VCPUS,
@@ -40,13 +41,32 @@ import type {
   MvmArgs,
   SubcommandParser,
 } from './index-parsers.ts';
-import { noRunReportOption, } from './index-parsers-run-options.ts';
+import {
+  noRunReportOption,
+  rentalOption,
+} from './index-parsers-run-options.ts';
 
 /**
  TODO: deprecate Optique
  Value parser for individual command tokens after `--`, displayed as COMMAND in help.
  */
 const commandToken = string({ metavar: 'COMMAND', },);
+
+/**
+ TODO: deprecate Optique
+ Option parser for `--as-normal-user`, which runs the command as the normal
+ account instead of root and leaves the default root.
+ */
+const asNormalUserOption = withDefault(
+  flag(
+    '--as-normal-user',
+    {
+      description:
+        message`Run the command line as a normal user account that can use sudo without a password, instead of as root; mvm's own steps before the command still run as root, and the checkout, home and temporary folders belong to the account; the default stays root`,
+    },
+  ),
+  false,
+);
 
 /**
  TODO: deprecate Optique
@@ -171,6 +191,7 @@ export const runCommitCmd: SubcommandParser = command(
   'run-commit',
   map(
     object({
+      asNormalUser: asNormalUserOption,
       commitOption,
       imageOption,
       nameOption: optional(
@@ -205,6 +226,7 @@ export const runCommitCmd: SubcommandParser = command(
       ),
       needs: needsVmOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
+      rental: rentalOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       pull: pullOption,
@@ -216,12 +238,14 @@ export const runCommitCmd: SubcommandParser = command(
         cmd: 'runCommit',
         words: v.args,
         needs: v.needs,
+        ...(v.asNormalUser ? { asNormalUser: true, } : {}),
         ...(v.commitOption === undefined ? {} : { commit: v.commitOption, }),
         ...(v.imageOption === undefined ? {} : { image: v.imageOption, }),
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),
         ...(v.locationOption === undefined ? {} : { location: v.locationOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
         ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
+        ...(isRentalKind(v.rental,) ? { rental: v.rental, } : {}),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
         ...((v.noRunReport === true) ? { quietReport: true, } : {}),

@@ -52,6 +52,7 @@ import {
 } from './price-rows.ts';
 import { resolveGcloudProject, } from './runner.ts';
 import { resolveGcloudZones, } from './zones.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import {
   byPinnedPrice,
   candidateOf,
@@ -83,9 +84,11 @@ import {
  */
 function sizesRow({
   candidate,
+  rental = 'spot',
   taken,
 }: {
   readonly candidate: GcloudCandidate;
+  readonly rental?: RentalKind;
   readonly taken: boolean;
 },): string {
   /**
@@ -113,24 +116,45 @@ function sizesRow({
       ?? 'refresh failed'})`
     : '';
   /**
+   Word this listing's rental kind uses for its rate.
+   */
+  const rateWord = (rental === 'spot') ? 'spot' : 'standard';
+  /**
+   Machine rate the price list gives for this rental kind, or absent.
+   */
+  const machineRate = (rental === 'spot')
+    ? candidate.priceRow
+      ?.spotUsdPerHour
+    : candidate.priceRow
+      ?.standardUsdPerHour;
+  /**
+   Card rate the price list gives for this rental kind, or absent.
+   */
+  const cardRate = (rental === 'spot')
+    ? candidate.graphicsCardSpotUsdPerHour
+    : candidate.graphicsCardStandardUsdPerHour;
+  /**
+   Machine and card rate together, or absent when either is unpriced.
+   */
+  const totalRate = (rental === 'spot')
+    ? candidate.totalSpotUsdPerHour
+    : candidate.totalStandardUsdPerHour;
+  /**
    The price clause of this row.
    */
-  const price = (candidate.priceRow
-    ?.spotUsdPerHour
-    === undefined)
-    ? `the spot price was not read for this machine type in this region in the ${listClause}`
-    : `${String(candidate.priceRow
-      .spotUsdPerHour,)} USD per hour spot at the rate read on ${candidate.priceRow
-        .readOn} from the ${listClause}${staleClause}, excluding tax`;
+  const price = (machineRate === undefined)
+    ? `the ${rateWord} price was not read for this machine type in this region in the ${listClause}`
+    : `${String(machineRate,)} USD per hour ${rateWord} at the rate read on ${candidate.priceRow
+      ?.readOn} from the ${listClause}${staleClause}, excluding tax`;
   /**
-   Clause naming the attached card and its spot rate, empty when no card is
+   Clause naming the attached card and its rate, empty when no card is
    needed.
    */
   const cardClause = (candidate.graphicsCardType === undefined)
     ? ''
-    : (candidate.graphicsCardSpotUsdPerHour === undefined)
-      ? ` plus ${String(candidate.graphicsCardCount ?? 0,)} ${candidate.graphicsCardType} graphics card whose spot price was not read`
-      : ` plus ${String(candidate.graphicsCardCount ?? 0,)} ${candidate.graphicsCardType} graphics card at ${String(candidate.graphicsCardSpotUsdPerHour,)} USD per hour spot${(candidate.totalSpotUsdPerHour === undefined) ? '' : `, ${String(candidate.totalSpotUsdPerHour,)} USD per hour for machine and card together`}`;
+    : (cardRate === undefined)
+      ? ` plus ${String(candidate.graphicsCardCount ?? 0,)} ${candidate.graphicsCardType} graphics card whose ${rateWord} price was not read`
+      : ` plus ${String(candidate.graphicsCardCount ?? 0,)} ${candidate.graphicsCardType} graphics card at ${String(cardRate,)} USD per hour ${rateWord}${(totalRate === undefined) ? '' : `, ${String(totalRate,)} USD per hour for machine and card together`}`;
   return `${(taken) ? '* ' : NOT_TAKEN_MARK}${candidate.machineType} in ${candidate.region} (${size}, ${diskType} boot disk): ${price}${cardClause}${(taken) ? TAKEN_MARK : ''}`;
 }
 
@@ -181,6 +205,7 @@ export async function gcloudSizes({
   memoryGiB,
   needs = [],
   overrideFlag,
+  rental = 'spot',
   serverType,
   vcpus,
 }: SizesRequest,): Promise<SizesAnswer> {
@@ -272,6 +297,7 @@ export async function gcloudSizes({
         `on Google Cloud in ${zones.join(', ',)}, a create that names a machine type outright makes it exactly as typed:`,
         sizesRow({
           candidate,
+          rental,
           taken: true,
         },),
         ...keptLines,
@@ -331,10 +357,10 @@ export async function gcloudSizes({
     );
   }
   /**
-   Candidates cheapest first by the pinned spot rate, with unpriced ones after
-   every priced one and sorted by size.
+   Candidates cheapest first by the pinned rate of the rental kind asked for,
+   with unpriced ones after every priced one and sorted by size.
    */
-  const ordered = candidates.toSorted(byPinnedPrice(),);
+  const ordered = candidates.toSorted(byPinnedPrice(rental,),);
   /**
    The candidate a create would take, which exists because the refusal above
    threw when no type fit.
@@ -355,10 +381,11 @@ export async function gcloudSizes({
     lines: [
       `on Google Cloud in ${zones.join(', ',)}, ${String(candidates.length,)} machine ${
         (candidates.length === 1) ? 'type fits' : 'types fit'
-      } ${describeFloors(floors,)}, ordered cheapest first by the spot rate from the ${gcloudPriceListClause(gcloudPriceListInfoOf(prices,),)}; the first ${String(rows.length,)}:`,
+      } ${describeFloors(floors,)}, ordered cheapest first by the ${(rental === 'spot') ? 'spot' : 'standard'} rate from the ${gcloudPriceListClause(gcloudPriceListInfoOf(prices,),)}; the first ${String(rows.length,)}:`,
       ...rows.map(function oneRow(candidate,) {
         return sizesRow({
           candidate,
+          rental,
           taken: candidate === taken,
         },);
       },),

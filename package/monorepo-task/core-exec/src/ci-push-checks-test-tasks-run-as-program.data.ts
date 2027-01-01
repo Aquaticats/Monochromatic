@@ -106,6 +106,11 @@ export const TEST_TASKS_RUN_AS_A_PROGRAM: readonly TestTaskRunAsAProgram[] = [
     text: SPEED_TASKS_OF_A_CRATE,
   },
   {
+    task: '//package/ide/app:test.speed',
+    file: APP_RELEASE_TESTS,
+    text: SPEED_TASKS_OF_AN_APP,
+  },
+  {
     task: '//package/podman-shadow/cli:test.speed',
     file: CRATE_RELEASE,
     text: SPEED_TASKS_OF_A_CRATE,

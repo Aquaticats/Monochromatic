@@ -1029,6 +1029,7 @@ fn a_waiting_removal_that_looks_while_another_takes_its_claim_waits_and_takes_th
                         receiver.recv_timeout(Duration::from_secs(30));
                 }
             },
+            &mut || {},
         )
         .expect("the taker reads the claim folder");
         match outcome {

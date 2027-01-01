@@ -19,6 +19,10 @@ import {
   type SizeRequest,
 } from '../size-request.ts';
 import type { Backend, } from '../types.ts';
+import {
+  gcloudModelOfRental,
+  type RentalKind,
+} from '../rental-kind.ts';
 import { imageArchitectureOf, } from '../image-architecture.ts';
 import {
   GCLOUD_MACHINE_TYPE_ENV,
@@ -247,13 +251,17 @@ export async function listGcloudPricedOffers({
     zones,
   },));
   /**
+   Provisioning model asked for: a pinned one, else the one the rental kind asks for.
+   */
+  const model = args.provisioningModel ?? (args.rental === undefined ? undefined : gcloudModelOfRental(args.rental,));
+  /**
    Ordered plan of priced options.
    */
   const plan = await chooseGcloudCreatePlan({
     architecture: imageArchitectureOf(args.image,),
     named,
     ...((args.needs === undefined) ? {} : { needs: args.needs, }),
-    ...((args.provisioningModel === undefined) ? {} : { model: args.provisioningModel, }),
+    ...((model === undefined) ? {} : { model, }),
     overrideOptions,
     prices,
     project,

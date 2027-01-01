@@ -28,6 +28,11 @@ import {
   type SizeRequest,
 } from '../size-request.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import {
+  gcloudModelOfRental,
+  rentalOfGcloudModel,
+  type RentalKind,
+} from '../rental-kind.ts';
 import type { CreatedMachine, } from '../types.ts';
 import { imageArchitectureOf, } from '../image-architecture.ts';
 import {
@@ -144,10 +149,12 @@ export async function gcloudCreate({
   overrideFlag,
   provisioningModel,
   quotaWaitSeconds,
+  rental,
   serverType,
   vcpus,
 }: {
   readonly name: string;
+  readonly rental?: RentalKind;
   readonly deleteAfter?: string;
   readonly forOneCommand?: boolean;
   readonly gcloudZoneTypes?: readonly GcloudMachineType[];
@@ -256,11 +263,15 @@ export async function gcloudCreate({
         project,
         zones,
       },);
+      /**
+       Provisioning model asked for: a pinned one, else the one the rental kind asks for.
+       */
+      const model = provisioningModel ?? (rental === undefined ? undefined : gcloudModelOfRental(rental,));
       return await chooseGcloudCreatePlan({
         architecture: imageArchitectureOf(image,),
         named,
         ...((needs === undefined) ? {} : { needs, }),
-        ...((provisioningModel === undefined) ? {} : { model: provisioningModel, }),
+        ...((model === undefined) ? {} : { model, }),
         overrideOptions,
         prices: await readGcloudPriceList(),
         project,
@@ -404,6 +415,10 @@ export async function gcloudCreate({
       .attempt
       .machineType,
     name,
+    rental: rentalOfGcloudModel(
+      made.made
+        .model,
+    ),
     notes: [
       made.made
         .model,

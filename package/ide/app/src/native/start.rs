@@ -117,23 +117,24 @@ fn start_language_worker(root: &Path) -> anyhow::Result<LanguageWorker> {
     return LanguageWorker::new(root);
 }
 
+/// What:
+///  Whether an environment variable offers a Wayland display:
+///  it is set to something other than an empty value.
+/// Why:
+///  A Wayland desktop offers its display through `WAYLAND_DISPLAY` or `WAYLAND_SOCKET`,
+///  and winit treats neither an absent nor an empty one as a display.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const namesADisplay = (variable: string): boolean => (process.env[variable] ?? '') !== '';
+/// ```
+fn names_a_display(variable: &str) -> bool {
+    return !std::env::var_os(variable).unwrap_or_default().is_empty();
+}
+
 /// Run one project window after display-independent argument parsing has completed.
 pub fn run(options: Options) -> anyhow::Result<()> {
-    // What: `var_os` reads one variable as an owned OS string, or `None` when it is unset;
-    //       `is_some_and` with that closure treats an empty value as unset too.
-    // Why: A Wayland desktop offers its display through `WAYLAND_DISPLAY` or `WAYLAND_SOCKET`,
-    //      and winit treats neither an absent nor an empty one as a display.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const hasWayland =
-    //   (process.env.WAYLAND_DISPLAY ?? '') !== '' || (process.env.WAYLAND_SOCKET ?? '') !== '';
-    // ```
-    let has_wayland_display: bool =
-        std::env::var_os("WAYLAND_DISPLAY").is_some_and(|value| return !value.is_empty());
-    let has_wayland_socket: bool =
-        std::env::var_os("WAYLAND_SOCKET").is_some_and(|value| return !value.is_empty());
-    if !has_wayland_display && !has_wayland_socket {
+    if !names_a_display("WAYLAND_DISPLAY") && !names_a_display("WAYLAND_SOCKET") {
         // What: `bail!` ends this function at once with the error message.
         // Why: The window speaks Wayland alone, so a start without it must say what it needs and end.
         //

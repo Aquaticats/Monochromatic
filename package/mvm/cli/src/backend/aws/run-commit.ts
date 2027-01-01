@@ -11,6 +11,7 @@
  */
 
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 import {
   runCommitWithPorts,
 } from '../run-commit/run-commit-core.ts';
@@ -38,6 +39,7 @@ function awsAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[
       ...((sizedArgs.location === undefined) ? {} : { location: sizedArgs.location, }),
       ...((sizedArgs.memoryGiB === undefined) ? {} : { memoryGiB: sizedArgs.memoryGiB, }),
       ...((sizedArgs.needs === undefined) ? {} : { needs: sizedArgs.needs, }),
+      ...((sizedArgs.rental === undefined) ? {} : { rental: sizedArgs.rental, }),
       ...((sizedArgs.vcpus === undefined) ? {} : { vcpus: sizedArgs.vcpus, }),
     },),
   ];
@@ -77,6 +79,7 @@ function awsAttempts(input: RunCommitAttemptsInput,): readonly RunCommitAttempt[
  ```
  */
 export async function awsRunCommit({
+  asNormalUser,
   commit,
   location,
   memoryGiB,
@@ -86,9 +89,11 @@ export async function awsRunCommit({
   pull = [],
   quietReport,
   quotaWaitSeconds,
+  rental,
   vcpus,
   words,
 }: {
+  readonly asNormalUser?: boolean;
   readonly commit?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
@@ -98,6 +103,7 @@ export async function awsRunCommit({
   readonly pull?: readonly string[];
   readonly quietReport?: boolean;
   readonly quotaWaitSeconds?: number;
+  readonly rental?: RentalKind;
   readonly vcpus?: number;
   readonly words: readonly string[];
 },): Promise<{
@@ -109,6 +115,7 @@ export async function awsRunCommit({
    */
   const outcome = await runCommitWithPorts({
     args: {
+      ...((asNormalUser === undefined) ? {} : { asNormalUser, }),
       ...((commit === undefined) ? {} : { commit, }),
       ...((location === undefined) ? {} : { location, }),
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
@@ -118,6 +125,7 @@ export async function awsRunCommit({
       pull,
       ...((quietReport === undefined) ? {} : { quietReport, }),
       ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+      ...((rental === undefined) ? {} : { rental, }),
       ...((vcpus === undefined) ? {} : { vcpus, }),
       words,
     },

@@ -144,7 +144,7 @@ fn slot_of_add_record(name: &str) -> Option<String> {
 /// ```ts
 /// const still = addRecordNames(slot).some(exists) || slotsToLookAt(home).has(slot);
 /// ```
-pub(super) fn slot_still_has_an_add_record(
+pub(crate) fn slot_still_has_an_add_record(
     home: &Path,
     slot: &str,
 ) -> bool {
@@ -159,7 +159,7 @@ pub(super) fn slot_still_has_an_add_record(
 }
 
 /// Each slot with an add record in the record folder.
-pub(super) fn slots_to_look_at(home: &Path) -> Result<BTreeSet<String>, String> {
+pub(crate) fn slots_to_look_at(home: &Path) -> Result<BTreeSet<String>, String> {
     let listing: std::fs::ReadDir = match std::fs::read_dir(home) {
         Ok(listing) => listing,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(BTreeSet::new()),

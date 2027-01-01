@@ -16,6 +16,7 @@ import {
   describeBeamMachine,
   type BeamAllocation,
 } from './size.ts';
+import type { RentalKind, } from '../rental-kind.ts';
 
 /**
  Translate the limit in a Beam refusal to the part a person supplies.
@@ -175,12 +176,14 @@ export function beamSizeLineOf({
   made,
   madeTier,
   prices,
+  rental,
 }: {
   readonly allocation: BeamAllocation;
   readonly floors: SizeFloors;
   readonly made: BeamMachine;
   readonly madeTier: BeamTier;
   readonly prices: BeamPriceListRead;
+  readonly rental?: RentalKind;
 },): string {
   return describeBeamMachine({
     allocation: {
@@ -189,7 +192,7 @@ export function beamSizeLineOf({
     },
     floors,
     prices,
-    requestedTier: 'spot',
+    requestedTier: (rental === 'on-demand') ? 'shared' : 'spot',
     tier: made.tier ?? madeTier,
   },);
 }

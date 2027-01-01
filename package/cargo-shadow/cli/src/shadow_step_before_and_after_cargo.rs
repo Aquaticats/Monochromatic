@@ -162,6 +162,7 @@ pub fn before_cargo(arguments: &[OsString]) -> Option<Preflight> {
         start_dir: &prepared.start,
         frozen: prepared.frozen,
         offline: prepared.offline,
+        check_offline: prepared.check_offline,
         now: now_millis(),
         // Borrow `&prepared.runner`: lends the value without copying or giving it away.
         runner: &prepared.runner,

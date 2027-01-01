@@ -422,7 +422,10 @@ A missing folder whose parent folder exists,
 is readable,
 and has the recorded device number and inode is taken as deleted and its entry goes;
 a missing folder whose parent is missing or on another file system keeps the tool versions its entry recorded.
-The first run that finds no record makes it from the folders on this computer's allowed list.
+The first `install`,
+`allow` or `store prune` also takes over the folders on this computer's allowed list,
+once,
+and leaves out the ones that were deleted.
 A folder that is on no list and had no install since is not known then:
 a tool version only it names can go,
 and its next `chromapm install` fetches it again.
