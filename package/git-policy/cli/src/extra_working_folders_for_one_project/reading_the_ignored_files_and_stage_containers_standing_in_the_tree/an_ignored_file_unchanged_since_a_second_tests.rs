@@ -108,8 +108,11 @@ fn scene(
     );
     write(worktree.join(DRAFT).as_path(), "the text the add brought\n");
     before_the_snapshot(worktree.as_path());
-    let written: i64 = std::fs::symlink_metadata(worktree.join(DRAFT))
-        .expect("the draft")
+    // The file system's own clock dates a file written last, so nothing the scene wrote lies in the snapshot's second.
+    let written_last: PathBuf = root.join("written-last");
+    write(written_last.as_path(), "");
+    let written: i64 = std::fs::symlink_metadata(written_last.as_path())
+        .expect("the file written last")
         .ctime();
     std::thread::sleep(PAST_THE_NEXT_SECOND * 2);
     return Scene {

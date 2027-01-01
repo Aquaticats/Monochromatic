@@ -6,6 +6,7 @@
 // that hands out one line at a time, and the ListView builds only the lines in view. Its header, attribution band, heading
 // and notice list are placed by layouts (D214), and every row keeps clear of a lying fold (E3).
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { AboutSlint, ListView } from "std-widgets.slint";
 import { FocusStop } from "focus.slint";
 import { Scrollbar } from "scrollbar.slint";
@@ -132,7 +133,7 @@ export component LicensesPage inherits Rectangle {
                     band-bottom: Fold.band-bottom(root.width, root.height);
                     row-height: root.heading-height;
                     text-height: root.heading-height;
-                    heading-text := Text {
+                    heading-text := HeadingText {
                         font-variations: Theme.variations(self.font-size, 0);
                         // The heading keeps its label-large line and grows with the system text size.
                         min-height: Theme.label-large-line;

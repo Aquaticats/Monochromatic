@@ -84,19 +84,28 @@ export function variantName({
 
 /**
  Every variant one example asks for: all three text scales in light and dark, left to right, and the same right
- to left when the example asks for right to left.
+ to left when the example asks for right to left. A case file that names its own variants gets only those.
 
  @param asksRightToLeft - whether the example's case file sets `rtl: true`
 
+ @param askedNames - variant names the case file asks for, or undefined for all of them
+
  @returns the variants in a fixed order
+
+ @throws Error when the case file names a variant the bench does not draw
 
  @example
  ```ts
  variantsFor({ asksRightToLeft: false }).length; // 6
+ variantsFor({ asksRightToLeft: false, askedNames: ['text-100-light-ltr'] }).length; // 1
  ```
  */
-export function variantsFor({ asksRightToLeft, }: {
+export function variantsFor({
+  asksRightToLeft,
+  askedNames,
+}: {
   readonly asksRightToLeft: boolean;
+  readonly askedNames?: readonly string[];
 },): readonly Variant[] {
   /**
    Variants collected in draw order.
@@ -124,5 +133,15 @@ export function variantsFor({ asksRightToLeft, }: {
       }
     }
   }
-  return variants;
+  if (askedNames === undefined) return variants;
+  for (const asked of askedNames) {
+    if (!variants.some(function hasName(variant,) {
+      return variant.name === asked;
+    },)) {
+      throw new Error(`case file asks for unknown variant ${asked}`,);
+    }
+  }
+  return variants.filter(function isAsked(variant,) {
+    return askedNames.includes(variant.name,);
+  },);
 }

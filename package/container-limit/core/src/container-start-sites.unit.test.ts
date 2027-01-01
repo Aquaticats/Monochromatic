@@ -392,7 +392,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/monorepo-task/core-exec/src/ci-rented-machine-keeps-ubuntus-programs.ts',
     // The table of the quick checks looks for the word `podman` in a changed file; it starts nothing.
     'package/monorepo-task/core-exec/src/quick-checks-table.data.ts',
-    'package/monorepo-task/core-exec/src/depends.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture-fake-tools.ts',
     'package/monorepo-task/core-exec/src/github-actions-step-fixture.ts',
     // This stand-in names `podman` only as a provider key and a refusal label; it starts no container.
@@ -401,6 +400,14 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/mvm/cli/src/backend/asks-each-place-in-turn/run-commit-quota-refusals.ts',
     // The refusal of an unknown backend lists every name; `podman` is one of them.
     'package/mvm/cli-rust/src/backend_refusal.rs',
+    // The dispatcher names the podman backend word and its list answer; it starts no container.
+    'package/mvm/cli-rust/src/command_line_answer.rs',
+    // The Podman list answer names the provider word it hands over and lists for; it starts no container.
+    'package/mvm/cli-rust/src/podman_list_answer.rs',
+    // The command runner reads the Podman command variable and its default name; it lists containers only.
+    'package/mvm/cli-rust/src/podman_list_command.rs',
+    // Lists every provider a machine record may name; `podman` is one of them.
+    'package/mvm/cli-rust/src/reading_provider_records.rs',
     // Says for each provider whether it rents by the spot or on-demand; `podman` rents nothing.
     'package/mvm/cli/src/backend/rental-kind.ts',
     // The refusal of a normal user names `podman`, whose containers have no such account.

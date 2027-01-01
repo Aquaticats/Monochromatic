@@ -32,6 +32,11 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone
     UserCachePin,
     write_pin,
 };
+use std::io::{
+    Read,
+    Seek,
+    SeekFrom,
+};
 use std::os::unix::fs::MetadataExt;
 use std::path::{
     Path,
@@ -328,4 +333,54 @@ const SWEEPER_LOG_FOLDER: &str = "/mnt/shared";
 /// which the guest's shared folder keeps beside the arm's log.
 pub(super) fn the_sweeper_log(pool: &str) -> String {
     return format!("{SWEEPER_LOG_FOLDER}/sweeps-{pool}.log");
+}
+
+/// How many bytes from the end of the sweeper's log a failed scene reads.
+/// Value:
+///  a fixed bound so a long arm's log cannot make a test's failure text unbounded.
+const SWEEPER_LOG_TAIL_BYTES: u64 = 8192;
+
+/// How many lines from that tail a failed scene prints.
+/// Value:
+///  a fixed bound so a person reads the last passes without the whole log.
+const SWEEPER_LOG_TAIL_LINES: usize = 20;
+
+/// What:
+///  The last bounded lines of one arm's sweeper log,
+///  or why they could not be read.
+/// Why:
+///  Every root pass writes its answer into the guest's shared folder,
+///  which a run's artifact does not keep,
+///  so a scene whose removal ended unexpectedly shows what root last said.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tail = readLastLines(sweeperLog(pool), 8192).slice(-20).join('\n');
+/// ```
+pub(super) fn the_sweeper_log_tail(pool: &str) -> String {
+    let path: String = the_sweeper_log(pool);
+    let mut file: std::fs::File = match std::fs::File::open(path.as_str()) {
+        Ok(opened) => opened,
+        Err(error) => return format!("the sweeper log {path} could not be opened: {error}"),
+    };
+    let length: u64 = file.metadata().map(|facts| return facts.len()).unwrap_or(0);
+    let start: u64 = length.saturating_sub(SWEEPER_LOG_TAIL_BYTES);
+    // What: read only the last bounded bytes of the log, skipping earlier passes.
+    // Why:  the sweeper runs for the whole removal, so an unbounded read would grow with the arm.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // stream.seek(Math.max(0, length - 8192)); const tail = stream.readAll();
+    // ```
+    if let Err(error) = file.seek(SeekFrom::Start(start)) {
+        return format!("the sweeper log {path} could not seek to its last bytes: {error}");
+    }
+    let mut bytes: Vec<u8> = Vec::new();
+    if let Err(error) = file.read_to_end(&mut bytes) {
+        return format!("the sweeper log {path} could not be read: {error}");
+    }
+    let text: std::borrow::Cow<'_, str> = String::from_utf8_lossy(bytes.as_slice());
+    let lines: Vec<&str> = text.lines().collect();
+    let first: usize = lines.len().saturating_sub(SWEEPER_LOG_TAIL_LINES);
+    return format!("last lines of {path}:\n{}", lines[first..].join("\n"));
 }

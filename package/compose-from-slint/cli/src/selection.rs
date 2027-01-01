@@ -119,6 +119,18 @@ pub fn select(
             }
         }
     }
+    // A heading component named by `--heading` must be a component some loaded file declares.
+    if let Some(heading) = &options.heading_component
+        && !library
+            .iter()
+            .any(|component| return component.id == *heading)
+    {
+        return Err(format!(
+            "{}: no component named `{}` is declared for --heading by this file",
+            options.slint_file.display(),
+            heading
+        ));
+    }
     // The selected roots, in the order the options ask for.
     let mut roots: Vec<Rc<Component>> = Vec::new();
     // Walk each requested component name; `*` expands to the root file's exported components.

@@ -617,7 +617,10 @@ private fun folderNameHeading(label: String) {
                 bottom = HEADING_BOTTOM,
             ),
         color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleLarge,
+        style = scaledTextStyle(
+            base = MaterialTheme.typography.titleLarge,
+            sizeSp = LocalAppTextSizes.current.groupHeadingSp,
+        ),
     )
 }
 
@@ -684,7 +687,10 @@ private fun folderNameTarget(
     /** Text color of the name, primary when it is the current folder and on-surface otherwise. */
     val textColor: Color = if (selected) accentColor else MaterialTheme.colorScheme.onSurface
     /** Text style of the name, graded bold when it is the current folder (D218). */
-    val textStyle = listNameStyle(emphasised = selected)
+    val textStyle = listNameStyle(
+        emphasised = selected,
+        sizeSp = LocalAppTextSizes.current.folderNameSp,
+    )
     Box(
         modifier = Modifier
             .defaultMinSize(minWidth = NAME_TARGET_MIN, minHeight = NAME_TARGET_MIN)

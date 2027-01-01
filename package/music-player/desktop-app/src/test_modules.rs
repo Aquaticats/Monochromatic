@@ -275,6 +275,11 @@ mod ui_lists_render_tests;
 #[path = "ui_track_list_names_window_tests.rs"]
 mod ui_track_list_names_window_tests;
 
+/// Rendered tests of the song list's first frame after every kind of scroll and jump.
+#[cfg(test)]
+#[path = "ui_lists_scroll_render_tests.rs"]
+mod ui_lists_scroll_render_tests;
+
 /// Rendered tests of the desktop seek bar:
 /// no loose dot or square rest near the end,
 /// and rounded ends beside the handle.

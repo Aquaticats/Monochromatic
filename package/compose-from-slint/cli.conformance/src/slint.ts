@@ -36,7 +36,9 @@ import {
   type ViewerTree,
 } from './slint_elements.ts';
 import {
+  controlSocketPathOf,
   stopSession,
+  viewerArguments,
 } from './slint_session.ts';
 import type {
   Variant,
@@ -104,6 +106,8 @@ export async function measureSlint({
   workDir,
   picturePath,
   state,
+  edition,
+  experimentalFeatures,
 }: {
   readonly example: string;
   readonly slintFile: string;
@@ -113,6 +117,8 @@ export async function measureSlint({
   readonly variant: Variant;
   readonly workDir: string;
   readonly picturePath: string;
+  readonly edition?: string;
+  readonly experimentalFeatures?: readonly string[];
   readonly state?: {
     readonly kind: 'pressed' | 'hovered' | 'focused';
     readonly element: string
@@ -156,12 +162,9 @@ export async function measureSlint({
    */
   const port = await freePort();
   /**
-   Control socket path inside the compositor's scratch folder.
+   Control socket path short enough for the Unix socket path limit.
    */
-  const socketPath = join(
-    folder,
-    'control.sock',
-  );
+  const socketPath = await controlSocketPathOf(workDir,);
   /**
    What the compositor and viewer printed, kept for an error message.
    */
@@ -184,12 +187,14 @@ export async function measureSlint({
       'SLINT_BACKEND=winit-femtovg',
       'SLINT_EMIT_DEBUG_INFO=1',
       `SLINT_MCP_PORT=${String(port)}`,
+      ...(experimentalFeatures === undefined ? [] : [`SLINT_ENABLE_EXPERIMENTAL_FEATURES=${experimentalFeatures.join(',',)}`,]),
       'slint-viewer',
-      '--component',
-      component,
-      '--load-data',
-      dataPath,
-      slintFile,
+      ...viewerArguments({
+        component,
+        dataPath,
+        slintFile,
+        ...(edition === undefined ? {} : { edition, }),
+      },),
     ],
     {
       cwd: folder,
@@ -404,6 +409,11 @@ export async function measureSlint({
     },);
     return measurement;
   } catch (error) {
+    await writeFile(
+      `${picturePath}.error.txt`,
+      String(error,),
+      'utf8',
+    );
     await stopSession({
       session,
       exited,

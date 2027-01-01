@@ -294,6 +294,161 @@ fn a_give_way_word_of_a_reused_number_does_not_hold_the_record() {
     remove(root.as_path());
 }
 
+/// What:
+///  A running record whose process number now names a process that started after the record was written
+///  does not keep the service's try from being made,
+///  while a running record whose owner still runs keeps its try.
+/// Why:
+///  A process number is given again after its owner ended,
+///  and a record of a dead try naming a stranger's number must not hold the try off for ever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantOldRecord(home, 'topic', 'running', process.pid, hourAgo);
+/// settleTheUnfinishedAdds(common);
+/// expect(nudges.length).toBeGreaterThan(0);
+/// ```
+#[test]
+fn a_running_record_of_a_reused_process_number_does_not_stop_the_try() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-running-reused-number");
+    let home: PathBuf = home_folder(common.as_path());
+    let record: PathBuf = home.join("topic.attempt");
+    // The record an earlier release wrote, with no birth line: `pid` names this process, which started
+    // an hour after the record's write time, so the number was given again.
+    std::fs::write(
+        record.as_path(),
+        format!(
+            "nonce={NONCE}\nstate=running\npid={}\nseen=\nsaid=\ntries=0\n",
+            std::process::id()
+        ),
+    )
+    .expect("the old record writes");
+    let old: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(record.as_path())
+        .expect("the old record opens");
+    file.set_modified(old)
+        .expect("the record's write time is before this process started");
+    drop(file);
+    let mut nudges: Vec<String> = Vec::new();
+    let lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            nudges.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert!(
+        !nudges.is_empty(),
+        "the reused number does not keep the try from running: {lines:?}"
+    );
+    let after: Attempt =
+        read_attempt(home.as_path(), "topic", Some(NONCE)).expect("the try's record");
+    assert_ne!(
+        after.state,
+        AttemptState::Running,
+        "the try wrote its ending over the reused owner: {after:?}"
+    );
+    remove(root.as_path());
+}
+
+/// A running record written by this process,
+/// whose birth identity still matches,
+/// keeps its try.
+#[test]
+fn a_running_record_of_a_living_owner_keeps_its_try() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-running-live-owner");
+    let home: PathBuf = home_folder(common.as_path());
+    let running: Attempt = Attempt {
+        state: AttemptState::Running,
+        pid: std::process::id(),
+        seen: String::new(),
+        said: String::new(),
+        tries: 0,
+    };
+    write_attempt(home.as_path(), "topic", NONCE, &running).expect("the live record writes");
+    let mut nudges: Vec<String> = Vec::new();
+    let _lines: Vec<String> = settle_the_unfinished_adds_with_nudge(
+        common.as_path(),
+        Path::new("/nonexistent-real-git"),
+        &mut |clone: &str| {
+            nudges.push(String::from(clone));
+            return Ok(());
+        },
+    );
+    assert!(
+        nudges.is_empty(),
+        "a living owner keeps its try: {nudges:?}"
+    );
+    assert_eq!(
+        read_attempt(home.as_path(), "topic", Some(NONCE)),
+        Some(running),
+        "the living owner's record stays whole"
+    );
+    remove(root.as_path());
+}
+
+/// What:
+///  An asked record whose asking process number was given again lets the next command ask again.
+/// Why:
+///  The asking command ended,
+///  and only its own identity says whether that number still asks for the try.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// plantOldRecord(home, 'topic', 'asked', process.pid, hourAgo);
+/// expect(whatACommandElsewhereSays(meeting)).not.toBeUndefined();
+/// expect(waitingRecords(common)).toBe(1);
+/// ```
+#[test]
+fn an_asked_record_of_a_reused_process_number_is_asked_again() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-asked-reused-number");
+    let home: PathBuf = home_folder(common.as_path());
+    let record: PathBuf = home.join("topic.attempt");
+    std::fs::write(
+        record.as_path(),
+        format!(
+            "nonce={NONCE}\nstate=asked\npid={}\nseen=\nsaid=\ntries=0\n",
+            std::process::id()
+        ),
+    )
+    .expect("the old ask writes");
+    let old: std::time::SystemTime =
+        std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(record.as_path())
+        .expect("the old ask opens");
+    file.set_modified(old)
+        .expect("the ask's write time is before this process started");
+    drop(file);
+    let said: String = what_a_command_says(root.as_path(), true);
+    assert!(
+        !said.is_empty(),
+        "the next command asks again rather than trusting the reused number"
+    );
+    assert_eq!(
+        waiting_records(common.as_path()),
+        1,
+        "one upkeep record asks for the try"
+    );
+    let after: Attempt =
+        read_attempt(home.as_path(), "topic", Some(NONCE)).expect("the new ask's record");
+    assert_eq!(after.state, AttemptState::Asked);
+    assert_eq!(
+        after.pid,
+        std::process::id(),
+        "the new ask names the asking process"
+    );
+    remove(root.as_path());
+}
+
 /// A repository beside an unfinished add that needs no pool to refuse:
 /// its exchange is prepared as far as the published index says,
 /// and the slot's copied administration has no trash to finish it with.

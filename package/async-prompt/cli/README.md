@@ -1,7 +1,5 @@
 # async-prompt
 
-EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
-
 Draws a shell prompt in bash,
 zsh and fish on Linux,
 and in PowerShell on Linux and Windows,
@@ -209,11 +207,11 @@ In PowerShell:
 
 </details>
 
-Known issues:
-the bash limits listed under [What stays wrong](#what-stays-wrong) can still appear in ordinary use,
-including overpainting the start of a wrapped typed line,
-losing late rows after clear screen or a completion listing,
-and laying out a late result at the old window width.
+Some things a shell or its line editor does not allow are listed under
+[Limitations that will not be fixed](#limitations-that-will-not-be-fixed).
+You meet them most often in bash and in PowerShell on Linux,
+after a long line that wraps,
+after clear screen or after a completion listing.
 
 ## Install
 
@@ -513,9 +511,10 @@ so `render` draws them without starting a child process:
   else by looking for `.git` in the working folder and each folder over it,
   stopping at `GIT_CEILING_DIRECTORIES` and at a file system boundary unless `GIT_DISCOVERY_ACROSS_FILESYSTEM` is set.
   A `.git` file's `gitdir:` line names the Git folder of a linked worktree.
-  A repository that keeps references in reftable holds `ref: refs/heads/.invalid` in `HEAD`;
-  the design waits for the status call's branch line there,
-  and the branch segment on `main` currently shows nothing for that case.
+  A repository that keeps its references in reftable holds only `ref: refs/heads/.invalid` in `HEAD`,
+  so there the branch appears when `git status` names it,
+  a moment after the prompt.
+  Anywhere else Git's answer replaces the one from `HEAD` only when the two differ.
   Bold purple ` name` after `on `.
 - `git-operation`:
   an unfinished Git operation from marker files in the same Git folder,
@@ -551,8 +550,8 @@ so `render` draws them without starting a child process:
   `❯`,
   bold green when the last exit status is zero and bold red otherwise.
 
-These built-in segments are not in the shipped default lines,
-but can be added to a line in your configuration:
+These built-in segments are known when the prompt appears too,
+and each shows only under its own condition:
 
 - `user` or `username`:
   your user name under Starship's condition,
@@ -773,7 +772,15 @@ so its kept value stays dimmed.
 - A state file that cannot be read is treated as missing,
   and a failed state write does not stop the prompt from drawing.
 
-## What stays wrong
+## Limitations that will not be fixed
+
+Each of these comes from what the shell or its line editor allows.
+bash keeps its own line editor,
+readline,
+which offers a program no way to have the prompt drawn again
+([why it stays](../../../doc/decision/async-prompt-is-finished-and-bash-keeps-readline.md)).
+What a shell runs is never changed by any of them,
+and the next prompt is drawn right.
 
 - In zsh,
   the first line is not drawn again while a command of several lines is being typed,
@@ -806,15 +813,17 @@ so its kept value stays dimmed.
   while what the shell runs is unchanged.
   A command of several lines is not painted over:
   the worker ends when `PS2` is shown.
-- In bash,
-  after a change of window size,
-  a late result can be laid out for the old width;
-  the worker does not follow the window's size between results.
+- In bash and PowerShell on Linux,
+  a prompt already on the screen is laid out for a new window width only when the next late result arrives,
+  or in PowerShell when it draws the prompt again itself.
+  After the window became narrower,
+  the first part of the old row can stay above the prompt,
+  because the terminal broke that row in two.
 - In PowerShell on Linux,
-  with a wrapped typed line or a command of several lines the worker paints over the prompt row,
-  and after a change of window size the picture is wrong and stays so.
-- In PowerShell,
-  a repaint after a change of window size is wrong.
+  with a wrapped typed line the worker paints over the prompt row.
+- In PowerShell on Windows,
+  a late result after a change of window size can be drawn on the wrong row.
+  That was seen in a prototype in December 2026 and not looked at again.
 
 ## Checks
 
@@ -832,6 +841,9 @@ zsh,
 fish and PowerShell on pseudo-terminals in disposable folders.
 The PowerShell tests need `pwsh` on `PATH` or in this checkout's `.cache/chromapm-bin` folder;
 `pants --no-pantsd run //:chromapm.install` installs locked tools there.
+Give a run that is held to fewer processors about as many as the computer has:
+PowerShell needs most of a processor for its first prompt,
+and its tests give up when they get too little.
 The README itself is checked with `monochromatic-lint package/async-prompt/cli/README.md`.
 
 ## Speed
@@ -869,11 +881,7 @@ the milliseconds change with whatever else the machine does.
 
 ## Status
 
-Unapproved and non-final (rule `SGO`).
-Written by Pi on 2026-12-20T23:31:08-05:00.
-Built,
-linted and tested on Linux by Pi;
-no reviewer from another vendor has read it.
-The PowerShell on Windows hook is built and tested on Windows x86-64 with PowerShell 7.7.1.
-The package's tests also passed once on Windows ARM64 with PowerShell 7.6.11,
-on 2026-12-23.
+Every change is tested on Linux and on Windows x86-64 before it counts as good.
+On Windows ARM64 the tests passed once,
+on 2026-12-23,
+and no check runs them there.

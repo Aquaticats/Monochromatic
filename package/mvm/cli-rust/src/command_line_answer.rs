@@ -127,6 +127,45 @@ use crate::gcloud_sizes_answer::{
     answer as gcloud_sizes_answer,
 };
 
+/// Import the beam list answer.
+/// What:
+///     `answer` answers `mvm --backend beam list` from one Beam listing call.
+///     Its sibling is the TypeScript report that stays for provider-record reads and failures it cannot print.
+/// Why:
+///     The command answers without Node while no provider record or other read stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::beam_list_answer::answer as beam_list_answer;
+
+/// Import the beam destroy answer.
+/// What:
+///     `answer` answers `mvm --backend beam destroy <name>` from Beam's listing,
+///     delete and record-removal order.
+///     Its sibling is the TypeScript command that stays for every other form.
+/// Why:
+///     The plain destroy answers without Node while every other form is handed over.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { beamDestroy } from './backend/beam/destroy-and-list.ts';
+/// ```
+use crate::beam_destroy_answer::answer as beam_destroy_answer;
+/// Import the podman list answer.
+/// What:
+///     `answer` answers `mvm --backend podman list` from one Podman listing call.
+///     Its sibling is the TypeScript report that stays for provider-record reads and failures it cannot print.
+/// Why:
+///     The command answers without Node while no provider record or other read stands in its way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { printListing } from './list-command.ts';
+/// ```
+use crate::podman_list_answer::answer as podman_list_answer;
+
 /// The hidden words today's program answers before its ordinary parser.
 /// What:
 ///     These five words each run a background worker or tunnel process.
@@ -343,8 +382,8 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
                 Some(sentence) => Answer::Backend {
                     sentence,
                 },
-                None => match sizes_answer_of(&issued, &matches) {
-                    // A sizes call with fresh kept files was answered here.
+                None => match command_answer_of(&issued, &matches) {
+                    // A sizes or Beam listing call answered here was answered here.
                     Some(answer) => answer,
                     // Anything else stays handed over unchanged.
                     None => Answer::HandOver,
@@ -378,27 +417,28 @@ pub(crate) fn answer(arguments: &[OsString]) -> Answer {
     }
 }
 
-/// Answer a `sizes` call from the kept files of its backend,
+/// Answer a `sizes`,
+/// `list` or `destroy` call from the backend's own answer module,
 /// or ask for a hand-over.
 /// What:
-///     `fn sizes_answer_of(issued: &IssuedCommandLine, matches: &clap::ArgMatches) -> Option<Answer>`
-///     reads the backend word and the `sizes` command,
-///     and answers it through the backend's sizes module.
+///     `fn command_answer_of(issued: &IssuedCommandLine, matches: &clap::ArgMatches) -> Option<Answer>`
+///     reads the backend word and the command,
+///     and answers it through that backend's module.
 ///     Its sibling is the TypeScript listing that answers every other backend.
 /// Why:
-///     Only a settled backend and command can be answered from the kept files.
+///     Only a settled backend and command can be answered from the kept files or one listing call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function sizesAnswerOf(issued, matches) {
+/// function commandAnswerOf(issued, matches) {
 ///   const backend = issued.backendValue === '' ? process.env.MVM_BACKEND : issued.backendValue;
-///   if (matches.subcommandName !== 'sizes') return undefined;
-///   if (backend === 'gcloud') return gcloudSizes(matches.subcommandValues);
-///   if (backend === 'beam') return beamSizes(matches.subcommandValues);
+///   if (matches.subcommandName === 'sizes') return sizesOf(backend, matches.subcommandValues);
+///   if (matches.subcommandName === 'list' || matches.subcommandName === 'ls') return backend === 'beam' ? beamList(matches.subcommandValues) : undefined;
+///   if (matches.subcommandName === 'destroy' || matches.subcommandName === 'rm') return backend === 'beam' ? beamDestroy(matches.subcommandValues) : undefined;
 ///   return undefined;
 /// }
 /// ```
-fn sizes_answer_of(
+fn command_answer_of(
     issued: &IssuedCommandLine,
     matches: &clap::ArgMatches,
 ) -> Option<Answer> {
@@ -409,20 +449,35 @@ fn sizes_answer_of(
     } else {
         issued.backend_value.clone()
     };
-    // What: the parsed `sizes` options, or nothing for any other command.
-    // Why:  this answer handles only the sizes listing.
+    // What: the parsed command word and its options, or nothing for any other command.
+    // Why:  only `sizes`, the Beam listing and the Beam destroy are answered here without Node.
     let subcommand = matches.subcommand()?;
-    if subcommand.0 != "sizes" {
-        return None;
-    }
     // What: the backend's own listing answer, or nothing when this backend's
-    // kept files never answer here.
-    // Why:  each backend reads its own kept files and hands over on its own
-    // rule.
-    let sizes_answer: SizesAnswer = if backend_word == "gcloud" {
-        gcloud_sizes_answer(subcommand.1)
-    } else if backend_word == "beam" {
-        beam_sizes_answer(subcommand.1)
+    // module never answers here.
+    // Why:  each backend reads its own files or calls its own provider and hands
+    // over on its own rule.
+    let sizes_answer: SizesAnswer = if subcommand.0 == "sizes" {
+        if backend_word == "gcloud" {
+            gcloud_sizes_answer(subcommand.1)
+        } else if backend_word == "beam" {
+            beam_sizes_answer(subcommand.1)
+        } else {
+            return None;
+        }
+    } else if subcommand.0 == "list" || subcommand.0 == "ls" {
+        if backend_word == "beam" {
+            beam_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else if backend_word == "podman" {
+            podman_list_answer(subcommand.1, issued.raw_words.as_slice())
+        } else {
+            return None;
+        }
+    } else if subcommand.0 == "destroy" || subcommand.0 == "rm" {
+        if backend_word == "beam" {
+            beam_destroy_answer(subcommand.1, issued.raw_words.as_slice())
+        } else {
+            return None;
+        }
     } else {
         return None;
     };

@@ -1,0 +1,26 @@
+// Draws the player's PermissionsPage for the conformance bench with invented content, inside a window of 411 by
+// 891 logical pixels.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { PermissionsPage } from "../../../../music-player/desktop-app/ui/permissions_page.slint";
+
+export component PermissionsPageBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 411px;
+    height: 891px;
+    background: Theme.canvas;
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    PermissionsPage {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        notifications-row: true;
+        notifications-status: "Allowed";
+    }
+}

@@ -1,12 +1,8 @@
 # @monochromatic-dev/monorepo-task-core-exec
 
 CLI utilities for task orchestration:
-a command executor with `allowFailure` support,
-a file append helper,
-a make-style dependency checker,
 a `tsrs` wrapper that filters `node_modules` diagnostics,
 an `oxlint` wrapper that augments diagnostics while preserving every finding and exit status,
-a `pnpm` wrapper that filters known-benign workspace cycle warnings,
 the pull-or-build step for the Playwright container image,
 the runner of the lock's `chromapm`,
 and the daily update of every lock,
@@ -17,168 +13,17 @@ and opens a fix-forward issue for each package it newly breaks.
 
 ## What it does
 
-The commands typed in these recordings are `task-command`,
-`task-append`,
-`task-depends` and `task-daily-update-status`,
-the package's bin names;
-each scenario's shell start-up maps them to bundles built from the same entries.
+The command typed in these recordings is `task-daily-update-status`;
+each scenario's shell start-up maps it to a bundle built from the same entry.
+The package declares no `bin` entries;
+each program starts by its file path.
 The recordings use invented files and names.
 The daily update status recording uses labelled stand-ins for `systemctl` and `systemd-analyze`
 and an invented Git repository at `~/Projects/update-demo`;
 its answers are sample data.
 
-Wrap a command that fails and control its exit status:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-zsh.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-zsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-zsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-zsh-still-light.svg">
-<img src="asset/readme/task-command-exit-status-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
-</picture>
-</a>
-
-<details>
-<summary>The same in bash, fish and PowerShell</summary>
-
-In bash:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-bash.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-bash-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-bash-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-bash-still-light.svg">
-<img src="asset/readme/task-command-exit-status-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
-</picture>
-</a>
-
-In fish:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-fish.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-fish-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-fish-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-fish-still-light.svg">
-<img src="asset/readme/task-command-exit-status-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
-</picture>
-</a>
-
-In PowerShell:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-command-exit-status-in-pwsh.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-pwsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-command-exit-status-in-pwsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-command-exit-status-in-pwsh-still-light.svg">
-<img src="asset/readme/task-command-exit-status-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: task-command runs a failing command, prints its output and exit status 3, then runs it with --allowFailure and exits 0.">
-</picture>
-</a>
-
-</details>
-
 Each picture opens the recording in a player where you can pause,
 seek and copy the text.
-
-Append lines to an existing file:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-zsh.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-zsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-zsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-zsh-still-light.svg">
-<img src="asset/readme/task-append-lines-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
-</picture>
-</a>
-
-<details>
-<summary>The same in bash, fish and PowerShell</summary>
-
-In bash:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-bash.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-bash-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-bash-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-bash-still-light.svg">
-<img src="asset/readme/task-append-lines-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
-</picture>
-</a>
-
-In fish:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-fish.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-fish-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-fish-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-fish-still-light.svg">
-<img src="asset/readme/task-append-lines-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
-</picture>
-</a>
-
-In PowerShell:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-append-lines-in-pwsh.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-pwsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-append-lines-in-pwsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-append-lines-in-pwsh-still-light.svg">
-<img src="asset/readme/task-append-lines-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: task-append adds one line and then two lines to notes.md, and cat shows all four lines.">
-</picture>
-</a>
-
-</details>
-
-Run a command when a source file is newer than its output,
-and skip it when the output is fresh.
-What the command prints is hidden when it succeeds and shown when it fails,
-so the word `built` does not appear:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-zsh.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-zsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-zsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-zsh-still-light.svg">
-<img src="asset/readme/task-depends-only-when-stale-in-zsh-animated-light.svg" width="1024" alt="Terminal recording: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
-</picture>
-</a>
-
-<details>
-<summary>The same in bash, fish and PowerShell</summary>
-
-In bash:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-bash.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-bash-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-bash-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-bash-still-light.svg">
-<img src="asset/readme/task-depends-only-when-stale-in-bash-animated-light.svg" width="1024" alt="Terminal recording in bash: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
-</picture>
-</a>
-
-In fish:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-fish.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-fish-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-fish-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-fish-still-light.svg">
-<img src="asset/readme/task-depends-only-when-stale-in-fish-animated-light.svg" width="1024" alt="Terminal recording in fish: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
-</picture>
-</a>
-
-In PowerShell:
-
-<a href="https://aquaticats.github.io/Monochromatic/?recording=package/monorepo-task/core-exec/asset/readme/task-depends-only-when-stale-in-pwsh.cast">
-<picture>
-<source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-pwsh-still-dark.svg">
-<source media="(prefers-color-scheme: dark)" srcset="asset/readme/task-depends-only-when-stale-in-pwsh-animated-dark.svg">
-<source media="(prefers-reduced-motion: reduce)" srcset="asset/readme/task-depends-only-when-stale-in-pwsh-still-light.svg">
-<img src="asset/readme/task-depends-only-when-stale-in-pwsh-animated-light.svg" width="1024" alt="Terminal recording in PowerShell: head shows src/memo newer than dist/memo, task-depends runs a copy command and hides its output, and a second verbose call reports the output is fresh and skips the command.">
-</picture>
-</a>
-
-</details>
 
 Read the daily update's state from the service manager and the repository's history.
 The command prints nothing when all is well;
@@ -440,8 +285,8 @@ With explicit test paths,
 it builds each owning package that has a `build` target
 and runs the requested files through `src/root-unit-test-discovery.ts`.
 For example,
-`pants --no-pantsd run //:buildAndTest -- package/monorepo-task/core-exec/src/depends-exec.unit.test.ts`
-exercises the command executor.
+`pants --no-pantsd run //:buildAndTest -- package/monorepo-task/core-exec/src/tool-failure.unit.test.ts`
+checks the tool-failure classification.
 
 `src/dprint-toml-inline-table.unit.test.ts` runs the shared dprint configuration
 through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a
@@ -465,8 +310,6 @@ workspace import names a source path rather than built output,
 leaving the two documented fuzz sidecars out.
 `src/package-declared-dependencies-have-references.unit.test.ts` checks that no installed
 dependency declaration is absent from every tracked file of its package.
-`src/pnpm-filter.unit.test.ts` checks the pnpm cycle-warning filter,
-including the plain `[WARN]` prefix pnpm 12 writes and several semicolon-separated loops on one line.
 
 ```sh
 # Repository root
@@ -502,107 +345,9 @@ PATH or by shipping a Pants plugin that overrides the goal;
 neither is small compared with this guard,
 so both were left out.
 
-## Binaries
+## Programs
 
-### task-command
-
-Wraps command execution to work around task runner limitations where tasks with
-`allowFailure: true` can't be dependencies.
-Controls exit codes while preserving all output and errors.
-
-```sh
-# Exit with the command's exit code
-task-command -- oxlint
-
-# Always exit with 0 regardless of command result
-task-command --allowFailure -- oxlint
-task-command -a -- oxlint
-
-# Execute through the shell (enables pipes, &&, etc.)
-task-command --shell -- "echo hello && echo world"
-task-command -s -- "echo hello && echo world"
-
-# Set a timeout in milliseconds
-task-command --timeout 5000 -- npm test
-task-command -t 5000 -- npm test
-
-# Combine flags
-task-command -a -s -- "oxlint && dprint check"
-```
-
-The `--` separator is required to distinguish script flags from command arguments.
-
-### task-append
-
-Appends text lines to a file.
-Validates that the target file exists and has write permissions before appending.
-
-```sh
-# Append a single line
-task-append "new line" --to output.md
-
-# Append multiple lines as separate arguments
-task-append "line 1" "line 2" "line 3" --to output.md
-
-# Short flag
-task-append "new line" -t output.md
-```
-
-### task-depends
-
-Make-style dependency checker that replaces mise's built-in `depends`.
-Runs the command only when dependencies are stale,
-and collapses command output
-(hidden on success,
-shown on failure).
-
-Both `-s` and `-o` accept file globs or `sh:` prefixed shell commands.
-`sh:` commands must output a parseable timestamp on stdout
-(`Infinity`,
-`-Infinity`,
-unix epoch,
-or a date `Date.parse` accepts,
-including ISO 8601 and legacy forms such as `March 1, 2024`).
-Non-zero exit codes are errors,
-not silent staleness signals.
-
-Nothing waits forever.
-Every `sh:` item and `sh:` time strategy is ended after `--query-timeout-seconds` (default 60),
-and the command after `--` is ended after `--command-timeout-seconds` (default 3600;
-a provisional value).
-Both accept fractions of a second.
-An ended child is a failure with exit code 1,
-and the message names the bound and the option that changes it.
-The child runs in its own process group and the whole group is killed,
-so a pipeline leaves no member behind.
-A stop signal also ends the whole group,
-and task-depends waits for it to leave before ending with that signal.
-The glob reads of `-s` and `-o` run inside task-depends itself and have no bound of their own.
-
-```sh
-# File-based: run build only when sources changed
-task-depends -s "src/**/*.ts" -o "dist/**/*.js" -- pants --no-pantsd export-codegen //:build
-
-# Command-based gate: rebuild container only when image is missing
-task-depends -s "sh:echo Infinity" -o "sh:podman image exists img && echo Infinity || echo -Infinity" -- podman build .
-
-# Timestamp from command: use git commit time as source mtime
-task-depends -s "sh:git log -1 --format=%ct" -o "dist/**" -- pants --no-pantsd export-codegen //:build
-
-# Catch missing outputs in mixed lists with oldest strategy
-task-depends --output-time-strategy oldest -s "src/**" -o "dist/**" -o "sh:curl -sf localhost/health && echo Infinity || echo -Infinity" -- pants --no-pantsd export-codegen //:build
-
-# With verbose logging
-task-depends -v -s "src/**" -o "dist/**" -- pants --no-pantsd export-codegen //:build
-
-# Allow command failure
-task-depends -a -s "src/**" -o "dist/**" -- pants --no-pantsd export-codegen //:build
-
-# Longer bounds for a slow probe and a long build
-task-depends --query-timeout-seconds 120 --command-timeout-seconds 7200 -s "src/**" -o "sh:slow-probe" -- pants --no-pantsd export-codegen //:build
-```
-
-### task-tsrs
+### tsrs-filter
 
 Wrapper for `tsrs` that cleans stale incremental caches and
 filters out diagnostics originating from `node_modules/` paths.
@@ -620,7 +365,7 @@ The TypeScript 7 `--build` mode has a cache invalidation bug
 ([#2666](https://github.com/microsoft/typescript-go/issues/2666))
 where stale `.tsbuildinfo` files cause false negatives after dependency updates.
 To work around this,
-`task-tsrs` deletes all `dist/**/*.tsbuildinfo` files
+`src/tsrs-filter.ts` deletes all `dist/**/*.tsbuildinfo` files
 before each invocation,
 forcing a clean check every time.
 
@@ -661,14 +406,14 @@ and each active expensive file the check leaves out stands there with its reason
 
 ```sh
 # Default: runs tsrs --build with filtering
-task-tsrs --build
+node package/monorepo-task/core-exec/src/tsrs-filter.ts --build
 
 # Forward any tsrs arguments
-task-tsrs --build --noEmit
-task-tsrs --noEmit -p tsconfig.json
+node package/monorepo-task/core-exec/src/tsrs-filter.ts --build --noEmit
+node package/monorepo-task/core-exec/src/tsrs-filter.ts --noEmit -p tsconfig.json
 
 # Without arguments, defaults to --build
-task-tsrs
+node package/monorepo-task/core-exec/src/tsrs-filter.ts
 ```
 
 **`TSRS_SINGLE_THREADED` requests TypeScript single-threaded mode.
@@ -684,7 +429,7 @@ and `off` opt out.
 
 See `TROUBLESHOOTING.typescript.md` section "JSR packages ship `.ts` source files that `skipLibCheck` cannot skip" for the full root cause analysis.
 
-### task-playwright-image
+### playwright-image
 
 Makes the Playwright container image available locally;
 it is what `pants --no-pantsd export-codegen //:prepare.playwright` runs.
@@ -716,7 +461,7 @@ changes the tag.
 
 ```sh
 # Repository root
-task-playwright-image
+node package/monorepo-task/core-exec/src/playwright-image.ts
 ```
 
 ### playwright-image.yml start check
@@ -731,7 +476,7 @@ What it needs,
 what a failure means and how to run it on a local image:
 `doc/runbook/publish-playwright-image.md`.
 
-### task-chromapm
+### chromapm
 
 The root `chromapm:*` tasks use the Node entry in `src/chromapm.ts`.
 It walks up to the nearest `chromapm.lock.json` and reads the `chromapm` row.
@@ -755,12 +500,12 @@ Its own diagnostics go to standard error,
 so consumers of `bin --json` can read standard output directly.
 
 ```sh
-task-chromapm install --lockfile-only --frozen-lockfile --offline
+node package/monorepo-task/core-exec/src/chromapm.ts install --lockfile-only --frozen-lockfile --offline
 ```
 
 See [the package manager reference](../../chromapm/cli/README.md) for command and layout details.
 
-### task-daily-update
+### daily-update
 
 The daily update of the toolchain locks and the dependency locks,
 and the report of what it breaks.
@@ -1245,7 +990,7 @@ unapproved and non-final,
 written on 2026-12-27,
 no review by another vendor has read it.
 
-### task-daily-update-status
+### daily-update-status
 
 The daily update's own state as a sentence a session or a person meets,
 because a timer left off or a toolchain lock nobody moved is otherwise silent.
@@ -1287,11 +1032,11 @@ and each unread answer is said rather than guessed:
   or one where the units were never installed,
   is told what could not be read and is not called faulty.
 
-### task-take-plugin-bundles
+### take-plugin-bundles
 
 Takes the committed bundle files a red `plugin-bundles` run built into the checkout.
 `pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles` runs it;
-the package bin is `task-take-plugin-bundles`.
+its entry is `src/take-plugin-bundles.ts`.
 Given a run number it reads that run;
 given none it asks GitHub for the newest failed `push-checks` run of the branch checked out.
 It refuses a run of another commit unless `--allow-another-commit` is given.
@@ -1323,7 +1068,7 @@ pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles -- 1
 pants --no-pantsd run //package/monorepo-task/core-exec:take.plugin.bundles
 ```
 
-### task-oxlint
+### oxlint-wrapper
 
 Wrapper for `oxlint` that augments diagnostics with extra guidance from `oxlint-augment.ts`.
 The repository runs lint through this wrapper,
@@ -1332,13 +1077,13 @@ The wrapper never removes diagnostics or converts Oxlint failures to success.
 
 ```sh
 # Type-aware lint from the shared config (what the Pants lint.oxlint target runs)
-task-oxlint
+node package/monorepo-task/core-exec/src/oxlint-wrapper.ts
 
 # Auto-fix
-task-oxlint --fix
+node package/monorepo-task/core-exec/src/oxlint-wrapper.ts --fix
 
 # Any oxlint arguments are forwarded
-task-oxlint src/
+node package/monorepo-task/core-exec/src/oxlint-wrapper.ts src/
 ```
 
 Several behaviors differ from invoking `oxlint` directly.
@@ -1384,7 +1129,7 @@ and behavior-changing fixes should not be iterated on their own.
 Oxlint's piped default reporter is not stable across versions.
 The guidance injector needs graphical diagnostic boundaries to place notes beside their matching findings.
 Consequently,
-`task-oxlint` uses the graphical reporter even when piped,
+`src/oxlint-wrapper.ts` uses the graphical reporter even when piped,
 while an explicit format always wins.
 Non-graphical formats may not receive added guidance,
 but their diagnostics and exit status still pass through unchanged.
@@ -1431,27 +1176,6 @@ Every pass forwards Oxlint's own output first,
 so the findings that did survive are still shown.
 A `--fix` run is judged by its final convergence pass:
 a crash or lost evidence in an earlier pass that the final pass does not repeat goes unreported.
-
-### task-pnpm
-
-Wrapper for `pnpm` that filters known-benign workspace cycle warnings.
-Runs `pnpm` with all provided arguments,
-captures stdout and stderr,
-and removes the cyclic workspace dependencies warning only when every loop it names
-passes through a development dependency,
-read from the member packages' own manifests in `src/pnpm-output-filter.ts`.
-pnpm writes several loops on one line separated by semicolons,
-and the filter reads both the plain `[WARN]` prefix pnpm 12 writes and the older formed prefix.
-A warning with a loop that keeps no development dependency,
-and a warning naming a package whose manifest cannot be read,
-passes through,
-and all other output and the command's exit status are unchanged.
-
-```sh
-# Any pnpm arguments are forwarded
-task-pnpm install
-task-pnpm install --frozen-lockfile
-```
 
 ## Starting a program from a workflow step
 
@@ -2008,176 +1732,30 @@ on every call.
 and fails above the ratio it names,
 with the measurement beside it.
 
-## Why task-depends over mise native `depends`
-
-Mise's built-in `depends` has three problems that make it unsuitable for
-environment prerequisites like container image builds.
-
-**`depends` always re-runs.
-** Mise's `depends` field unconditionally re-executes every listed task on every invocation.
-A `podman build` that takes 30 seconds runs before every test,
-even when the image already exists.
-Mise does offer `sources`/`outputs` for staleness checking,
-but these only work with files;
-they cannot check whether a container image,
-a system package,
-or a running service exists.
-
-**`sources`/`outputs` is file-only.
-** Mise's staleness detection compares file modification times and metadata hashes.
-This works for source-to-artifact builds but cannot express conditions like
-"does this container image exist" (`podman image exists`) or
-"is this service healthy" (`curl --fail http://localhost:8080/health`).
-`task-depends` accepts `sh:` prefixed shell commands in both `-s` and `-o`.
-Commands must output a parseable timestamp (`Infinity`,
-`-Infinity`,
-unix epoch seconds/ms,
-or a date `Date.parse` accepts).
-Non-zero exit codes are treated as errors,
-preventing silent misinterpretation when commands fail unexpectedly.
-
-**`depends` output is noisy.
-**
-When a depended-on task runs,
-its full stdout/stderr streams into the parent task's output.
-For long-running builds this drowns out the actual task output.
-`task-depends` captures the command's output and only shows it when the command fails,
-keeping the happy path clean.
-
-### Staleness model
-
-Everything resolves to timestamps.
-Stale when `strategy(sources) > strategy(outputs)`.
-
-**File globs** resolve to file modification times.
-Empty globs contribute no timestamps;
-the aggregation strategy returns `-Infinity`
-("no information"),
-which means empty sources never trigger and empty outputs always trigger.
-
-**`sh:` commands** must output a parseable timestamp on stdout:
-
-- `Infinity` or `-Infinity` (gate pattern:
-   exists/missing)
-- Unix epoch seconds or milliseconds
-- A date string `Date.parse` accepts,
-  including ISO 8601 and legacy forms such as `March 1, 2024`
-
-Non-zero exit codes throw an error.
-To handle command failures gracefully,
-use the shell gate pattern:
-`sh:command && echo Infinity || echo -Infinity`.
-
-**Aggregation strategies** reduce multiple timestamps per side to one value:
-
-- `newest` (default):
-   `Math.max`;
-   any new source or any fresh output dominates
-- `oldest`:
-   `Math.min`;
-   catches the oldest/missing item in mixed lists
-- `mean`:
-   arithmetic mean of all timestamps
-- `median`:
-   middle value,
-   robust to outliers
-- `sh:command`:
-   custom shell command that receives millisecond timestamps
-  on stdin (one per line) and must output a single millisecond timestamp,
-  `Infinity`,
-   or `-Infinity`
-
-```sh
-# Custom strategy using Unix sort (minimum = oldest)
-task-depends --output-time-strategy "sh:sort -n | head -1" -s "src/**" -o "dist/**" -- pants --no-pantsd export-codegen //:build
-
-# Custom strategy using awk for weighted average
-task-depends --source-time-strategy "sh:awk '{s+=$1;n++} END{print s/n}'" -s "src/**" -o "dist/**" -- pants --no-pantsd export-codegen //:build
-```
-
-Commands run via `/bin/sh` (Node.
-js `child_process` with `shell: true`).
-
 ## Flags
 
-### task-command
-
-- -a,
-   --allowFailure:
-   suppress the command's non-zero exit code (always exit 0)
-- -s,
-   --shell:
-   execute the command string through the system shell
-- -t,
-   --timeout \<ms\>:
-   kill the command after the given number of milliseconds
-
-### task-append
-
-- -t,
-   --to \<file\>:
-   target file to append to (required)
-
-### task-depends
-
-- -s,
-   --sources \<glob | sh:
-  command\>:
-   source item (repeatable,
-   optional)
-- -o,
-   --outputs \<glob | sh:
-  command\>:
-   output item (repeatable,
-   at least one required)
-- --source-time-strategy \<strategy\>:
-   aggregation for source timestamps (default:
-   `newest`)
-- --output-time-strategy \<strategy\>:
-   aggregation for output timestamps (default:
-   `newest`)
-- -a,
-   --allowFailure:
-   suppress the command's non-zero exit code (always exit 0)
-- -v,
-   --verbose:
-   log staleness decision details to stderr
-
-Strategies:
-`newest`,
-`oldest`,
-`mean`,
-`median`,
-or `sh:command`.
-
-### task-tsrs
+### tsrs-filter
 
 No flags of its own.
 All arguments are forwarded directly to `tsrs`.
 Defaults to `--build` when no arguments are provided.
 
-### task-playwright-image
+### playwright-image
 
 No flags and no arguments;
 it reads `playwright.Dockerfile` in the current directory and needs `podman` on `PATH`.
 
-### task-chromapm
+### chromapm
 
 No flags of its own;
 every argument is passed to `chromapm`.
 
-### task-oxlint
+### oxlint-wrapper
 
 No flags of its own;
 all arguments are forwarded to `oxlint`.
 The wrapper prepends `--format=default` unless an explicit `--format`/`-f` is present,
 and reads the `OXLINT_THREADS` env var to inject `--threads <value>`.
-
-### task-pnpm
-
-No flags of its own;
-all arguments are forwarded to `pnpm`.
-The wrapper removes only cycle warnings whose every loop passes through a development dependency from both output streams.
 
 ## Shared Oxlint configuration startup
 
@@ -6788,7 +6366,7 @@ refuses another commit's run unless `--allow-another-commit` is given,
 takes no run of a pull request,
 says each path it wrote,
 and commits nothing.
-Its bin is `task-take-plugin-bundles` (`src/take-plugin-bundles.ts`).
+Its entry is `src/take-plugin-bundles.ts`.
 The daily update takes the same artifact for the update commit with `src/daily-update-plugin-bundles*.ts`,
 applying the same path and commit refusals and committing the files it writes with explicit paths;
 a run whose commit is not the update commit is refused by the take command and never taken by the update.

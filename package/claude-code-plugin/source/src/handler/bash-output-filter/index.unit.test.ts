@@ -3,7 +3,6 @@ import type {
   PreToolUseInput,
   SessionStartInput,
 } from '@monochromatic-dev/claude-code-plugin-hook-type/ts';
-import { join, } from 'node:path';
 import {
   describe,
   expect,
@@ -25,11 +24,6 @@ import {
  per `doc/planning/claude-code-bash-caller-timeout-cap.md`.
  */
 const OBSERVED_LONG_CALLER_TIMEOUT_MS = 3_480_000;
-
-/**
- Start of every command the output filter wraps.
- */
-const FILTER_WRAPPER_START = 'set -o pipefail && ';
 
 function environmentOverride(env: Readonly<NodeJS.ProcessEnv>,): { [Symbol.dispose]: () => void } {
   const original = process.env;
@@ -112,21 +106,6 @@ await describe({
       },
     },),
     it({
-      name: 'quotes the filter script path in the rewritten shell command',
-      fn: async () => {
-        const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
-          bashEvent({ input: { command: 'printf ok', }, }),
-        ) },);
-        /**
-         Path of the source filter this source-mode test wraps.
-         */
-        const filterPath = join(import.meta.dirname, 'filter.ts',);
-        expect(updatedInput(output,).command,).toBe(
-          `${FILTER_WRAPPER_START}printf ok 2>&1 | node '${filterPath}' && true`,
-        );
-      },
-    },),
-    it({
       name: 'adds the timeout to a filtered main-agent command and preserves description',
       fn: async () => {
         const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
@@ -134,7 +113,7 @@ await describe({
         ) },);
         expect(updatedInput(output,).timeout,).toBe(BLOCKING_TIMEOUT_MS,);
         expect(updatedInput(output,).description,).toBe('quick check',);
-        expect(updatedInput(output,).command,).toContain('set -o pipefail && printf ok',);
+        expect(updatedInput(output,).command,).toBe('printf ok',);
       },
     },),
     it({
@@ -176,14 +155,12 @@ await describe({
       },
     },),
     it({
-      name: 'filters a subagent without changing execution fields',
+      name: 'leaves the call of a subagent as it is',
       fn: async () => {
         const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
           bashEvent({ agentId: 'agent-1', input: { command: 'printf ok', }, }),
         ) },);
-        expect(updatedInput(output,).command,).toContain('printf ok',);
-        expect(updatedInput(output,).timeout,).toBeUndefined();
-        expect(updatedInput(output,).run_in_background,).toBeUndefined();
+        expect(output,).toEqual({},);
       },
     },),
     it({
@@ -192,7 +169,7 @@ await describe({
         const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
           bashEvent({ agentId: 'agent-1', input: { command: 'printf ok', timeout: OBSERVED_LONG_CALLER_TIMEOUT_MS, }, }),
         ) },);
-        expect(updatedInput(output,).timeout,).toBe(OBSERVED_LONG_CALLER_TIMEOUT_MS,);
+        expect(output,).toEqual({},);
       },
     },),
     it({
@@ -219,8 +196,7 @@ await describe({
         const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
           bashEvent({ input: { command: 'printf ok', run_in_background: true, }, }),
         ) },);
-        expect(updatedInput(output,).run_in_background,).toBe(true,);
-        expect(updatedInput(output,).timeout,).toBeUndefined();
+        expect(output,).toEqual({},);
       },
     },),
     it({
@@ -229,8 +205,7 @@ await describe({
         const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
           bashEvent({ input: { command: 'printf ok', run_in_background: true, timeout: 500, }, }),
         ) },);
-        expect(updatedInput(output,).run_in_background,).toBe(true,);
-        expect(updatedInput(output,).timeout,).toBe(500,);
+        expect(output,).toEqual({},);
       },
     },),
     it({
@@ -239,7 +214,7 @@ await describe({
         const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
           bashEvent({ input: { command: 'printf ok', run_in_background: true, timeout: OBSERVED_LONG_CALLER_TIMEOUT_MS, }, }),
         ) },);
-        expect(updatedInput(output,).timeout,).toBe(OBSERVED_LONG_CALLER_TIMEOUT_MS,);
+        expect(output,).toEqual({},);
       },
     },),
     it({
@@ -258,7 +233,7 @@ await describe({
           const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
             bashEvent({ input: { command: 'printf ok', timeout, }, }),
           ) },);
-          expect(updatedInput(output,).timeout,).toBe(timeout,);
+          expect(output,).toEqual({},);
         },
       },);
     },),
@@ -284,22 +259,22 @@ await describe({
       },
     },),
     it({
-      name: 'times a bare numeric sleep and filters it without a prefix',
+      name: 'prefixes and times a bare numeric sleep',
       fn: async () => {
         const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
           bashEvent({ input: { command: 'sleep 5', }, }),
         ) },);
-        expect(updatedInput(output,).command.startsWith(`${FILTER_WRAPPER_START}sleep 5`,),).toBe(true,);
+        expect(updatedInput(output,).command,).toBe(`${SLEEP_PREFIX}sleep 5`,);
         expect(updatedInput(output,).timeout,).toBe(BLOCKING_TIMEOUT_MS,);
       },
     },),
     it({
-      name: 'filters a leading sleep chain without a prefix',
+      name: 'prefixes a leading sleep chain',
       fn: async () => {
         const output = withEnv({ env: {}, fn: () => bashOutputFilterHandler(
           bashEvent({ input: { command: 'sleep 5 && printf ok', timeout: OBSERVED_LONG_CALLER_TIMEOUT_MS, }, }),
         ) },);
-        expect(updatedInput(output,).command.startsWith(`${FILTER_WRAPPER_START}sleep 5 && printf ok`,),).toBe(true,);
+        expect(updatedInput(output,).command,).toBe(`${SLEEP_PREFIX}sleep 5 && printf ok`,);
         expect(updatedInput(output,).timeout,).toBe(BLOCKING_TIMEOUT_MS,);
       },
     },),
@@ -340,7 +315,7 @@ await describe({
         const output = withEnv({ env: { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: '1', }, fn: () => bashOutputFilterHandler(
           bashEvent({ input: { command: 'printf ok', timeout: OBSERVED_LONG_CALLER_TIMEOUT_MS, }, }),
         ) },);
-        expect(updatedInput(output,).timeout,).toBe(OBSERVED_LONG_CALLER_TIMEOUT_MS,);
+        expect(output,).toEqual({},);
       },
     },),
     it({
@@ -349,7 +324,7 @@ await describe({
         const output = withEnv({ env: { CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: 'true', }, fn: () => bashOutputFilterHandler(
           bashEvent({ input: { command: 'printf ok', timeout: OBSERVED_LONG_CALLER_TIMEOUT_MS, }, }),
         ) },);
-        expect(updatedInput(output,).timeout,).toBe(OBSERVED_LONG_CALLER_TIMEOUT_MS,);
+        expect(output,).toEqual({},);
       },
     },),
     it({
@@ -399,12 +374,11 @@ await describe({
       },
     },),
     it({
-      name: 'filters without a timeout when the new policy is disabled',
+      name: 'changes nothing when the new policy is disabled',
       fn: async () => {
         const output = withEnv({ env: { [BLOCKING_TIMEOUT_ENABLED_ENV]: 'off', }, fn: () =>
           bashOutputFilterHandler(bashEvent({ input: { command: 'printf ok', }, })) },);
-        expect(updatedInput(output,).command,).toContain('printf ok',);
-        expect(updatedInput(output,).timeout,).toBeUndefined();
+        expect(output,).toEqual({},);
       },
     },),
     it({

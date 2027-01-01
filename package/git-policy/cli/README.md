@@ -1676,6 +1676,18 @@ run the real Git unchanged.
   because this release has no way to clean up after a restore that fails at a slot;
   that decline ends when plan step 16's settle lands.
   Every other source the route cannot copy stops the add before it writes anything.
+  The route asks its source with one
+  `git --no-optional-locks status --porcelain=v1 -z --untracked-files=normal --no-renames`:
+  that status names the untracked paths and the changed tracked paths,
+  settles a stat difference by content,
+  walks the folders once when the repository has no untracked cache,
+  uses the repository's own cache when it has one,
+  and leaves the index unwritten.
+  The operation marks,
+  the index flags no reset can undo,
+  submodules and an index layout the reader does not know are read from the source's index in process;
+  a directory where the index records a file is asked only of the tracked paths the status named.
+  The snapshot and clone rungs' source check keeps its untracked listing and tracked-file proof.
   `SPEC.md`,
   "The add that registers a ZFS clone before it fills the slot",
   states every step,

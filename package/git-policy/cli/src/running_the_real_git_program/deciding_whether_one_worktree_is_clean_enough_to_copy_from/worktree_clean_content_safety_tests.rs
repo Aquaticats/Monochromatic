@@ -28,6 +28,7 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::stored_stats;
 use crate::converting_the_main_checkout::worktree_convert_candidate::inspect;
 use std::os::unix::ffi::OsStrExt;
+use std::path::PathBuf;
 
 /// How long a step that must not block may take in a control.
 const PATIENCE: std::time::Duration = std::time::Duration::from_secs(20);

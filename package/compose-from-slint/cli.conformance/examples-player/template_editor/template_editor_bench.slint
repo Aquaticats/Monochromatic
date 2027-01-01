@@ -1,0 +1,41 @@
+// Draws the player's TemplateEditor for the conformance bench with invented content, inside a window of 411 by
+// 891 logical pixels.
+import "../../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+import { Theme } from "../../../../music-player/desktop-app/ui/theme.slint";
+import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "../../../../music-player/desktop-app/ui/template_editor.slint";
+
+export component TemplateEditorBench inherits Window {
+    in property <bool> bench-dark: false;
+    in property <float> bench-text-scale: 1.0;
+    in property <bool> bench-rtl: false;
+    default-font-family: "Roboto Flex";
+    width: 411px;
+    height: 891px;
+    background: Theme.canvas;
+    init => {
+        Theme.scheme-override = root.bench-dark ? 2 : 1;
+    }
+    TemplateEditor {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        title: "Track rows";
+        text: "$tf(mi(len), m:ss)$ $mi(peak)$";
+        preview-rows: [
+        { title: "Bright Tide", supporting: "3:35 −1.0 dBTP" },
+        { title: "Paper Lantern", supporting: "2:48 −1.3 dBTP" },
+    ];
+        notes: ["From your library."];
+        fields: [
+        { label: "Title", insert: "mi(title)", value: "Bright Tide" },
+        { label: "File name", insert: "mi(file)", value: "Bright Tide.flac" },
+        { label: "Extension", insert: "mi(ext)", value: "flac" },
+        { label: "Folder", insert: "mi(folder)", value: "Lantern Harbour" },
+        { label: "Path", insert: "mi(path)", value: "Lantern Harbour/Bright Tide.flac" },
+        { label: "Duration", insert: "mi(len)", value: "215" },
+        { label: "True peak", insert: "mi(peak)", value: "−1.0 dBTP" },
+    ];
+        can-reset: false;
+    }
+}

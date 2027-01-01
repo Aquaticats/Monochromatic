@@ -1,7 +1,5 @@
 # before-enter
 
-EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE
-
 Checks a command line typed in bash,
 zsh,
 fish or PowerShell 7 against your own rules when you press Enter.
@@ -168,11 +166,6 @@ In PowerShell:
 </a>
 
 </details>
-
-Known issue:
-in bash the prompt row goes blank while the question is shown,
-so the typed line appears only as choice 0
-([issue 7212](https://github.com/Aquaticats/Monochromatic/issues/7212)).
 
 ## Install
 
@@ -372,9 +365,13 @@ In PowerShell:
   A rule with a `rewrite` may leave it out and then acts wherever `replace` matches.
 - `on`:
   `"command"` looks at each command in the line by itself and is the default.
+  The commands in the text of `bash -c '...'`,
+  `eval '...'` and the like count too.
   `"line"` looks at the whole line.
 - `warn`:
   text to print.
+  Say why the line is not what you want and what to type instead,
+  with the exact text where there is one.
 - `hold`:
   `true` asks before the line runs.
   When you know the better line,
@@ -558,6 +555,78 @@ PowerShell's PSReadLine queues keys typed ahead before the hook runs.
 The hook takes them away while a held line is asked about and puts them back when no question opens.
 The person sees that their keys were thrown away in the question.
 
+## Commands that programs run
+
+A program that wants one command run often starts `bash -c 'the command'`.
+Editors,
+build tools and coding agents do that.
+No key is pressed there,
+so the hook for Enter never sees it.
+
+`before-enter init --every-shell` covers these as well on Linux,
+for `bash -c`,
+`zsh -c`,
+`fish -c` and `pwsh -Command`:
+
+- All your rules apply.
+  Nobody can be asked,
+  so a command that a rule holds does not run.
+  The program gets exit code 126 and the messages on its error output.
+- A rule that changes a command without `hold` changes it there too.
+  The shell starts again with the changed command in place of the old one,
+  so its arguments and options stay.
+- `~/.local/state/monochromatic-dev/before-enter/stopped-commands.log` says when a command was stopped,
+  which program ran it and which rule stopped it.
+  The command itself is left out,
+  because it can hold a password.
+- When before-enter is missing,
+  fails or takes longer than two seconds,
+  the command runs as it was given.
+
+Each `bash -c` took about 3 thousandths of a second longer with it on a loaded computer.
+
+### Where it stands
+
+Each shell has a hook of its own in `~/.local/share/monochromatic-dev/before-enter/`.
+`init` writes them,
+so run it again after an update.
+
+- zsh reads its hook through a line in `~/.zshenv`,
+  and in `$ZDOTDIR/.zshenv` when that variable is set.
+- fish and PowerShell read theirs through a line in the start file that has the line for Enter.
+- bash reads the file that `BASH_ENV` names,
+  and `~/.config/environment.d/60-monochromatic-before-enter.conf` sets that from your next login on.
+  bash passes over `BASH_ENV` and reads `~/.bashrc` when its input is a socket and no shell is around it.
+  Programs on Node that you start from the desktop do that,
+  so a line stands there as well.
+  A `~/.bashrc` that returns early in shells without a prompt never comes to it.
+
+In your terminals these lines do nothing.
+`before-enter init --no-shell` takes all of this away.
+
+Some desktops drop a variable on the way from `environment.d` to your programs.
+After the login,
+see whether it arrived:
+
+```sh
+# a terminal
+printenv BASH_ENV
+```
+
+When another file in `environment.d` sets `BASH_ENV` already,
+`init` names that file and leaves bash alone.
+
+### What is not covered
+
+- Script files,
+  which are programs of their own.
+- `sh -c`,
+  which reads no file before the command.
+- A bash that is started with an emptied environment,
+  and a shell that is told to read no start file,
+  such as `pwsh -NoProfile` or `fish --no-config`.
+- PowerShell before 7.4 stops a held command and cannot change one.
+
 ## Skip it
 
 `BEFORE_ENTER=off` in front of a command skips the rules for that command.
@@ -588,7 +657,8 @@ Exporting it turns the program off for that shell.
   and the question is asked on the terminal as in the other shells.
 
 It stores which mistakes in your rule files it already told you about,
-and never what you typed.
+and which rule stopped a command of which program,
+but never what you typed or what the program ran.
 
 ## What it costs
 
@@ -616,6 +686,14 @@ That was a few milliseconds for each Enter.
 
 ## Write a hook
 
+A hook for a shell without a prompt adds `--nobody-to-ask`.
+Its answer can be the word `stop`:
+a rule holds the command,
+and it must not run.
+With `--shell-process=<number>`,
+the process number of that shell,
+the record says which program started it.
+
 `before-enter check --shell=<shell> --session=<token>` reads the typed text on standard input.
 One line end at the very end is taken off.
 
@@ -636,6 +714,13 @@ When the cursor is not at the end of the text,
 `--cursor=<count>` says how many characters are in front of it,
 so that the question covers none of the text.
 Without `--ask` a held line runs as it was typed.
+
+bash takes the typed line off the screen before it calls its hook.
+So its hook passes `--ask-later` first,
+and a held line gives only the word `ask`.
+The hook then calls again with `--ask` and `--prompt=<text>`,
+the last row of its prompt,
+and the program draws the line above the question and takes it away afterwards.
 
 The answer on standard output is:
 

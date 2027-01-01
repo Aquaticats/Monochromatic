@@ -6007,6 +6007,8 @@ files(
         "package/chromapm/cli/src/constants.rs",
         "package/claude-code-plugin/guardrail/BUILD",
         "package/common-folder/core-rust/Cargo.toml",
+        "package/compose-from-slint/cli/src/main.rs",
+        "package/compose-from-slint/compose-support/support/src/main/kotlin/screensonce/runtime/SlintPath.kt",
         "package/config/dprint/index.json",
         "package/config/pnpr/BUILD",
         "package/crate-release/cli/releasable-crates.json",
@@ -6105,6 +6107,7 @@ files(
         "package/music-player/android-app/rust/Cargo.toml",
         "package/music-player/android-app/rust/src/*",
         "package/music-player/android-app/uniffi-bindgen/Cargo.lock",
+        "package/music-player/desktop-app/asset/icon.svg",
         "package/music-player/desktop-app/bin/assemble-macos-bundle.ts",
         "package/music-player/desktop-app/bin/build-flatpak-from-the-commit.ts",
         "package/music-player/desktop-app/bin/release-version-fields.ts",
@@ -6112,6 +6115,7 @@ files(
         "package/music-player/desktop-app/flatpak/dev.monochromatic.musicplayer.yml",
         "package/music-player/desktop-app/macos/Info.plist",
         "package/music-player/desktop-app/src/main.rs",
+        "package/music-player/desktop-app/ui/app_window.slint",
         "package/music-player/desktop-app/windows/*",
         "package/music-player/desktop-e2e/src/cli.ts",
         "package/music-player/desktop-e2e/src/wide-playback-modes.ts",
@@ -6381,7 +6385,11 @@ files(
 
 files(
     name="external_inputs_package_mvm_cli-rust",
-    sources=["package/mvm/cli/src/cli.ts"],
+    sources=[
+        "package/mvm/cli/src/backend/beam/fixture.beam-cli-stand-in.ts",
+        "package/mvm/cli/src/cli.ts",
+        "package/mvm/cli/src/fixture.fake-podman.ts",
+    ],
 )
 
 files(
