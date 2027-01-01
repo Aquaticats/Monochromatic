@@ -200,12 +200,16 @@ class GeneratedSettingsPageTest {
         }
         rule.runOnIdle { current.value = true }
         rule.waitForIdle()
-        println("SETTINGS_STATE assigned=${state.assignedWidth}/${state.assignedHeight} headingInfo=${state.templatesHeading.infoV(411f)} headingCells=${state.templatesHeading.cells().size} headingPad=${state.templatesHeading.paddingTop.value}/${state.templatesHeading.paddingBottom.value} text=${state.text.text.value} metrics=${state.text.metrics != null} fam=${state.text.resolvedFontFamily != null}")
+        println("SETTINGS_STATE assigned=${state.assignedWidth}/${state.assignedHeight} headingInfo=${state.templatesHeading.infoV(411f)} heading0=${state.templatesHeading.infoV(0f)} headingCells=${state.templatesHeading.cells().size} headingPad=${state.templatesHeading.paddingTop.value}/${state.templatesHeading.paddingBottom.value} text=${state.text.text.value} metrics=${state.text.metrics != null} fam=${state.text.resolvedFontFamily != null}")
+        println("SETTINGS_BODY body=${state.body.infoV(411f)} body0=${state.body.infoV(0f)} contentHeight=${state.bodyFlick.contentHeight.value} templatePad=${state.templatesPad.infoV(411f)} templatePad0=${state.templatesPad.infoV(0f)} rowHeight=${state.rowHeight.value} theme=${Theme.labelLarge.value}/${Theme.labelLargeLine.value}/${Theme.bodyLargeLine.value}/${Theme.bodyMediumLine.value}")
         val rowStates = state.scope_SettingsPage_templateFoldRows.instances()
         for ((rowIndex, rowState) in rowStates.withIndex()) {
             val box = rowState.rowBox
-            println("SETTINGS_ROWSTATE $rowIndex info=${rowState.infoV(379f)} boxHeight=${box.height.value} least=${box.leastHeight.value} assigned=${box.assignedWidth} content=${box.rowContent.intrinsicInfoV(box.assignedWidth)} title=${box.rowTitle.text.value} titleHeight=${box.rowTitle.infoV(295f)}")
+            println("SETTINGS_ROWSTATE $rowIndex info=${rowState.infoV(379f)} info0=${rowState.infoV(0f)} boxHeight=${box.height.value} least=${box.leastHeight.value} assigned=${box.assignedWidth} content=${box.rowContent.intrinsicInfoV(box.assignedWidth)} content0=${box.rowContent.intrinsicInfoV(0f)} title=${box.rowTitle.text.value} titleHeight=${box.rowTitle.infoV(295f)} shift=${rowState.shift.value} textTop=${rowState.textTop.value} textHeight=${rowState.textHeight.value} placedTop=${rowState.placedTop.value}")
         }
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+        println("SETTINGS_AFTER_FRAME contentHeight=${state.bodyFlick.contentHeight.value} heading=${logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode()).joinToString()}")
         val heading = logicalBounds(rule.onNodeWithTag("templates-heading", useUnmergedTree = true).fetchSemanticsNode())
         println("SETTINGS_HEADING ${heading.joinToString()}")
         val rows = rule.onAllNodesWithTag("row-box", useUnmergedTree = true)
