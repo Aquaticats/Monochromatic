@@ -442,10 +442,9 @@ impl Writer {
                     ));
                 } else {
                     let field = format!("{}Rows", child_scope.state_var);
-                    let local = format!("slintRow{nested_index}");
                     // Reuse one cell per row and refresh its constraints, so a size read allocates no row cells.
                     let constraint_assignments: Vec<String> =
-                        cell_constraint_arguments(&local, &child_scope.owner_element)
+                        cell_constraint_arguments("slintRow", &child_scope.owner_element)
                             .split(", ")
                             .map(|part| return format!("slintRowCell.{part}"))
                             .collect();
