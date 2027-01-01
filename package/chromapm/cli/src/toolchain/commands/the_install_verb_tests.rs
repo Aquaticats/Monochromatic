@@ -111,6 +111,7 @@ fn an_install_with_nothing_to_do_builds_no_http_client() {
     let matches = crate::toolchain::commands::build_command()
         .find_subcommand("install")
         .expect("an install verb")
+        .clone()
         .try_get_matches_from(["install", "--frozen-lockfile"])
         .expect("the install arguments parse");
     reset_client_builds_in_this_test();
