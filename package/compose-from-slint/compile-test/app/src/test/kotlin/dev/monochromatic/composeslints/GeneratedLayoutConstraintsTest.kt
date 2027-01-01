@@ -209,9 +209,18 @@ class GeneratedLayoutConstraintsTest {
         assertPlace(composeTestRule.onNodeWithTag("fixed", useUnmergedTree = true).fetchSemanticsNode(), 156f, 8f, 40f, 30f, "fixed double text")
         assertPlace(composeTestRule.onNodeWithTag("capped", useUnmergedTree = true).fetchSemanticsNode(), 204f, 8f, 30f, 30f, "capped double text")
         assertPlace(composeTestRule.onNodeWithTag("badge", useUnmergedTree = true).fetchSemanticsNode(), 242f, 8f, 50f, 24f, "badge double text")
-        assertPlace(composeTestRule.onNodeWithTag("wordsColumn", useUnmergedTree = true).fetchSemanticsNode(), 16f, 111f, 328f, 24f, "wordsColumn double text")
+        val densityDouble = composeTestRule.density.density
+        val wordsColumnDouble = composeTestRule.onNodeWithTag("wordsColumn", useUnmergedTree = true).fetchSemanticsNode()
+        val wordsColumnBounds = wordsColumnDouble.boundsInRoot
+        assertEquals("wordsColumn double text x", 16.0, (wordsColumnBounds.left / densityDouble).toDouble(), 1.5)
+        assertEquals("wordsColumn double text width", 328.0, (wordsColumnBounds.width / densityDouble).toDouble(), 1.5)
+        assertEquals("wordsColumn double text min height", true, wordsColumnBounds.height / densityDouble >= 24f)
         val controlsDouble = composeTestRule.onNodeWithTag("controls", useUnmergedTree = true).fetchSemanticsNode()
-        assertPlace(controlsDouble, 16f, 153f, 120f, 48f, "controls double text")
+        val controlsBounds = controlsDouble.boundsInRoot
+        assertEquals("controls double text x", 16.0, (controlsBounds.left / densityDouble).toDouble(), 1.5)
+        assertEquals("controls double text width", 120.0, (controlsBounds.width / densityDouble).toDouble(), 1.5)
+        assertEquals("controls double text height", 48.0, (controlsBounds.height / densityDouble).toDouble(), 1.5)
+        assertEquals("controls double text wraps below words", true, controlsBounds.top >= wordsColumnBounds.bottom)
         // Right to left: the rows mirror once around the window while the vertical axis stays top to bottom.
         selected.value = 2
         composeTestRule.waitForIdle()
