@@ -273,15 +273,15 @@ impl Drop for Fixture {
     fn drop(&mut self) {
         let _ = fs::write(self.release(), b"abort");
         if let Ok(text) = fs::read_to_string(self.tool_pid())
-            && let Ok(pid) = text.trim().parse::<i32>()
-            && let Ok(pid) = Pid::from_raw(pid)
+            && let Ok(raw) = text.trim().parse::<i32>()
+            && let Some(tool_pid) = Pid::from_raw(raw)
         {
-            let _ = kill_process(pid, Signal::KILL);
+            let _ = kill_process(tool_pid, Signal::KILL);
         }
-        if let Some(pid) = self.worker_pid()
-            && let Ok(pid) = Pid::from_raw(pid as i32)
+        if let Some(worker_pid) = self.worker_pid()
+            && let Some(worker) = Pid::from_raw(worker_pid as i32)
         {
-            let _ = kill_process(pid, Signal::KILL);
+            let _ = kill_process(worker, Signal::KILL);
         }
     }
 }
