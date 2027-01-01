@@ -84,7 +84,9 @@ await describe({
     it({
       name: 'answers nothing when there is nothing to shorten',
       fn: async () => {
-        expect(answerToAFinishedCommand(finished({ command: 'printf x', result: { stdout: 'a\nb\n', }, },),),).toEqual({},);
+        const event = finished({ command: 'printf x', result: { stdout: 'a\nb\n', }, },);
+        const answer = answerToAFinishedCommand(event,);
+        expect(answer,).toEqual({},);
       },
     },),
     // These are the ways our instructions give to read an output unfiltered.
@@ -98,7 +100,9 @@ await describe({
       return it({
         name: `leaves the output of ${command} as it is`,
         fn: async () => {
-          expect(answerToAFinishedCommand(finished({ command, },),),).toEqual({},);
+          const event = finished({ command, },);
+          const answer = answerToAFinishedCommand(event,);
+          expect(answer,).toEqual({},);
         },
       },);
     },),
@@ -110,7 +114,9 @@ await describe({
       return it({
         name: `leaves ${name} as it is`,
         fn: async () => {
-          expect(answerToAFinishedCommand(finished({ command: 'printf x', result, },),),).toEqual({},);
+          const event = finished({ command: 'printf x', result, },);
+          const answer = answerToAFinishedCommand(event,);
+          expect(answer,).toEqual({},);
         },
       },);
     },),

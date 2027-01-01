@@ -29,6 +29,8 @@
 //! - `telling_the_shell_process_from_its_ancestors.rs`:
 //!   reads a process's command name,
 //!   walks its ancestors and reads what the shell is blocked on.
+//! - `bytes_that_paint_the_reserved_rows.rs`:
+//!   builds the bytes that draw rows above the prompt row and put the cursor back.
 //! - `painting_the_reserved_rows.rs`:
 //!   paints the rows bash or PowerShell on Linux reserved from the rows `render` would draw now.
 //! - `keeping_this_worker_in_a_job_object.rs`:
@@ -64,6 +66,7 @@
 //! export * from './reading_a_code_backed_tool_version';
 //! export * from './writing_a_result_and_its_last_value';
 //! export * from './telling_the_shell_process_from_its_ancestors';
+//! export * from './bytes_that_paint_the_reserved_rows';
 //! export * from './painting_the_reserved_rows';
 //! export * from './worker_events_and_the_liveness_path';
 //! export * from './hearing_from_the_shell_through_its_pipe';
@@ -86,6 +89,9 @@ pub mod writing_a_result_and_its_last_value;
 /// Reads a process's command name,
 /// walks its ancestors and reads what the shell is blocked on.
 pub mod telling_the_shell_process_from_its_ancestors;
+
+/// Builds the bytes that draw rows above the prompt row and put the cursor back.
+pub mod bytes_that_paint_the_reserved_rows;
 
 /// Paints the prompt's reserved rows for bash or PowerShell on Linux.
 pub mod painting_the_reserved_rows;

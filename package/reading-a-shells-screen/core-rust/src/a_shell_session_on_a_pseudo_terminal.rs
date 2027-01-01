@@ -218,17 +218,17 @@ pub struct ScreenSession {
     child: Child,
     /// The shared pseudo-terminal master writer,
     /// or `None` after finishing.
-    writer: Arc<Mutex<Option<File>>>,
+    pub(crate) writer: Arc<Mutex<Option<File>>>,
     /// The receiving end of the reader thread's output chunks.
     receiver: Receiver<Vec<u8>>,
     /// The emulated terminal holding the screen grid.
-    terminal: Term<AnsweringShellQueries>,
+    pub(crate) terminal: Term<AnsweringShellQueries>,
     /// The parser that feeds output bytes into `terminal`.
     parser: Processor,
     /// The terminal width in columns.
-    columns: usize,
+    pub(crate) columns: usize,
     /// The terminal height in screen rows.
-    screen_lines: usize,
+    pub(crate) screen_lines: usize,
     /// Every byte collected from the pseudo-terminal,
     /// for failure messages.
     collected: Vec<u8>,
@@ -321,7 +321,7 @@ impl ScreenSession {
     ///   while (true) { const chunk = self.receiver.tryRecv(); if (chunk === undefined) break; this.feed(chunk); }
     /// }
     /// ```
-    fn feed_pending(&mut self) {
+    pub(crate) fn feed_pending(&mut self) {
         // `loop { ... }` drains chunks until `try_recv` reports the queue empty.
         loop {
             match self.receiver.try_recv() {

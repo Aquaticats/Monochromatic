@@ -31,6 +31,10 @@ terminal_size = { workspace = true }
 # Runs one Beam command to its end or its deadline, the same way on Linux, macOS and Windows.
 tokio = { workspace = true, features = ["process", "rt", "time"] }
 
+[target.'cfg(unix)'.dependencies]
+# Reads process birth identities and namespace facts for provider-record owners, on Unix only.
+monochromatic-starting-and-watching-programs = { path = "../../starting-and-watching-programs/core-rust", version = "=0.1.0-alpha.1" }
+
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }

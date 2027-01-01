@@ -69,6 +69,7 @@ use std::process::Output;
 use std::time::{
     Duration,
     Instant,
+    SystemTime,
 };
 
 /// Standard error as text.
@@ -328,4 +329,69 @@ fn a_command_elsewhere_reads_nothing_of_an_unfinished_add_and_no_second_try_is_m
         tried,
         "no second try was made"
     );
+}
+
+/// What:
+///  A cut-off add whose running record names a process number that was given again
+///  is asked for and tried by the real commit service,
+///  while a command that asks does not wait for it.
+/// Why:
+///  The record of a dead try keeps its number after the owner ended,
+///  and only the birth identity tells the stranger from the owner.
+///  Without the owner's identity the next command stays silent,
+///  queues nothing and no try is made.
+#[test]
+fn a_running_record_of_a_reused_process_number_gets_the_service_try_made() {
+    let fixture: Fixture = fixture("unfinished-add-reused-number");
+    let repo: PathBuf = repository(&fixture, OsStr::new("repo"));
+    std::fs::write(repo.join("a.txt"), "base\n").expect("a file");
+    git(&fixture, &repo, &["add", "a.txt"]);
+    git(&fixture, &repo, &["commit", "--quiet", "--message=base"]);
+    let common: PathBuf = repo.join(".git");
+    let slot: PathBuf = repo.join(".claude").join("worktrees").join("topic");
+    std::fs::create_dir_all(slot.join(".git")).expect("the copied administration");
+    std::fs::create_dir_all(slot.join(".claude").join("cli-git-trash")).expect("folders");
+    let registration: PathBuf = common.join("worktrees").join("topic");
+    std::fs::create_dir_all(registration.as_path()).expect("the registration");
+    std::fs::write(registration.join("index"), b"DIRC").expect("the published index");
+    write_binding(
+        &open_or_create_home(common.as_path()).expect("the record home"),
+        "topic",
+        &a_mounted_record(slot.as_path(), registration.as_path()),
+    )
+    .expect("the record writes");
+    let record: PathBuf = home_folder(common.as_path()).join("topic.attempt");
+    // The record an earlier release wrote, with no birth line: this process has its number now,
+    // and it started an hour after the record's write time.
+    let nonce: &str = "9f2c41d7b0a34e6c8f5d1a2b3c4d5e6f";
+    std::fs::write(
+        record.as_path(),
+        format!(
+            "nonce={nonce}\nstate=running\npid={}\nseen=\nsaid=\ntries=0\n",
+            std::process::id()
+        ),
+    )
+    .expect("the old record writes");
+    let old: SystemTime = SystemTime::now() - Duration::from_secs(3600);
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .write(true)
+        .open(record.as_path())
+        .expect("the old record opens");
+    file.set_modified(old)
+        .expect("the record's write time is before this process started");
+    drop(file);
+    let runtime: PathBuf = service_runtime(&fixture).expect("the fixture serves");
+    let watch: OwnedFd = watching(std::slice::from_ref(&slot));
+    let (first, _read): (Output, bool) =
+        a_command(&fixture, &repo, &runtime, &watch, &["worktree", "list"]);
+    assert_eq!(first.status.code(), Some(0), "{}", stderr_of(&first));
+    let said: String = stderr_of(&first);
+    assert!(
+        said.contains("asked the commit service to settle the unfinished ZFS add at `topic`"),
+        "the command asks for the try after the reused number: {said}"
+    );
+    wait_until("the service's try", &|| {
+        return std::fs::read_to_string(record.as_path())
+            .is_ok_and(|text| return text.contains("state=stays"));
+    });
 }

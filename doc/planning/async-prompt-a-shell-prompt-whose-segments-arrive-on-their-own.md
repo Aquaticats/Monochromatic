@@ -17,8 +17,11 @@ Each choice it rests on is the owner's and is quoted in
 [owner answers](../decision/owner-answers-of-2026-12-20-a-bash-prompt-side-work-to-pi-and-public-reproduction-repositories.md);
 what this page added starts with "Proposal",
 and the owner's acceptance covers those as written.
-Nothing is built.
-The prototypes the reviews asked for are in.
+It is built,
+and the owner had it finished on 2027-01-01
+([decision](../decision/async-prompt-is-finished-and-bash-keeps-readline.md)).
+This page is the plan as it was accepted;
+what the program does now is in [its README](../../package/async-prompt/cli/README.md).
 
 ## What it is for
 
@@ -773,12 +776,16 @@ as the owner chose,
 "Stop on continuation":
 results not yet arrived are not shown for that prompt,
 and a command of several lines is never painted over.
-This is not yet tested in bash.
+A test in bash covers it
+(`a_command_of_several_lines_ends_the_worker_when_continuation_appears`
+in `package/async-prompt/cli/tests/bash_hook.rs`).
 
 ## What stays wrong
 
 From the prototypes,
-with a worker that ends when a command starts:
+with a worker that ends when a command starts.
+What holds for the finished program is in its README,
+section "Limitations that will not be fixed".
 
 - In zsh,
   the first line is not drawn again while a command of several lines is being typed,

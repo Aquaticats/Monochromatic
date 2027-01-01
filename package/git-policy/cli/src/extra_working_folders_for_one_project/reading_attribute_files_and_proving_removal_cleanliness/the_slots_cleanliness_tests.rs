@@ -16,7 +16,12 @@ use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_start
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::CleanRefusalKind;
-use std::path::PathBuf;
+use crate::waits_logs_names_and_checksums_used_everywhere::sha_1_and_sha_256_of_bytes::sha_1_and_sha_256::sha256;
+use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::hexadecimal_of_bytes::hexadecimal_of_bytes;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 ///  One repository with one commit and one linked worktree of it,
@@ -459,4 +464,269 @@ fn only_an_exact_record_outside_the_indexes_clock_tick_can_settle_the_second() {
     assert!(!proven_earlier_in_the_same_second(
         &rounded, &coarse, enough, tick
     ));
+}
+
+/// What:
+///  One repository and linked worktree with a filtered file whose index entry holds `indexed`
+/// and whose worktree copy holds `working`,
+///  with its stat data stale.
+/// Why:
+///  The removal's content proof is asked on a real registration index,
+///  and a stale entry is what makes it read the file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const slot = anLfsSlot('name', attributes, indexed, working);
+/// ```
+struct LfsSlot {
+    /// The fixture folder removed when the control ends.
+    root: PathBuf,
+    /// The repository's common Git directory.
+    common: PathBuf,
+    /// The linked worktree holding the filtered file.
+    worktree: PathBuf,
+    /// The registration directory Git made for the worktree.
+    registration: PathBuf,
+}
+
+/// What:
+///  The pointer text that names `content`.
+/// Why:
+///  It is the three lines Git LFS writes into the index.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function pointerText(content: Buffer): string;
+/// ```
+fn pointer_text(content: &[u8]) -> String {
+    return format!(
+        "version https://git-lfs.github.com/spec/v1\noid sha256:{}\nsize {}\n",
+        hexadecimal_of_bytes(sha256(content).as_slice()),
+        content.len()
+    );
+}
+
+/// What:
+///  Replace a worktree file with `bytes` and give it a time ahead of its index.
+/// Why:
+///  The stat proof must leave the file open for the content proof.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rewriteStale(path: string, bytes: Buffer): void;
+/// ```
+fn rewrite_stale(
+    path: &Path,
+    bytes: &[u8],
+) {
+    std::fs::write(path, bytes).expect("the file writes");
+    let ahead: std::time::SystemTime =
+        std::time::SystemTime::now() + std::time::Duration::from_secs(120);
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(path)
+        .expect("the file opens")
+        .set_times(
+            std::fs::FileTimes::new()
+                .set_modified(ahead)
+                .set_accessed(ahead),
+        )
+        .expect("the file time is set ahead");
+}
+
+/// What:
+///  A repository with one filtered file at a linked worktree.
+/// Why:
+///  Each control states the index blob and the worktree bytes it wants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function anLfsSlot(name, attributes, indexed, working): LfsSlot;
+/// ```
+fn an_lfs_slot(
+    name: &str,
+    attributes: &str,
+    indexed: &[u8],
+    working: &[u8],
+) -> LfsSlot {
+    let root: PathBuf = fixture(name);
+    let repository: PathBuf = root.join("repo");
+    std::fs::create_dir_all(repository.as_path()).expect("the repository folder");
+    git(
+        repository.as_path(),
+        &["init", "--quiet", "--initial-branch=main"],
+    );
+    std::fs::write(repository.join(".gitattributes"), attributes).expect("attributes");
+    std::fs::write(repository.join("picture.png"), indexed).expect("the indexed file");
+    git(
+        repository.as_path(),
+        &["add", ".gitattributes", "picture.png"],
+    );
+    git(
+        repository.as_path(),
+        &["commit", "--quiet", "--message=one"],
+    );
+    let worktree: PathBuf = root.join("worktree");
+    git(
+        repository.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "--detach",
+            worktree.to_str().expect("the fixture path is text"),
+        ],
+    );
+    let canonical: PathBuf = std::fs::canonicalize(worktree.as_path()).expect("canonical");
+    rewrite_stale(canonical.join("picture.png").as_path(), working);
+    return LfsSlot {
+        common: repository.join(".git"),
+        registration: repository.join(".git/worktrees/worktree"),
+        worktree: canonical,
+        root,
+    };
+}
+
+/// What:
+///  The slot proof's answer for one filtered slot.
+/// Why:
+///  Every filtered control asks the same proof at the same seam.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const verdict = slotProof(slot);
+/// ```
+fn slot_proof(slot: &LfsSlot) -> Result<(), CleanRefusal> {
+    let context = git_context();
+    let reading = TheLiveCleanliness {
+        context: &context,
+    };
+    return reading.the_slot_is_clean(&the_places(
+        slot.worktree.as_path(),
+        slot.registration.as_path(),
+        slot.common.as_path(),
+    ));
+}
+
+/// What:
+///  A `filter=lfs` file whose stale entry hides content the pointer names is clean.
+/// Why:
+///  The removal must prove the bytes by the pointer's size and digest without running a filter.
+#[test]
+fn a_lfs_pointer_unchanged_with_stale_stat_data_is_clean() {
+    let content: &[u8] = b"the image bytes\n";
+    let pointer: String = pointer_text(content);
+    let slot: LfsSlot = an_lfs_slot(
+        "slots-lfs-unchanged",
+        "*.png filter=lfs diff=lfs merge=lfs -text\n",
+        pointer.as_bytes(),
+        content,
+    );
+    slot_proof(&slot).expect("the pointer's size and digest prove the file unchanged");
+    remove(slot.root.as_path());
+}
+
+/// What:
+///  One changed byte of the same length is refused as an edit.
+/// Why:
+///  The size still fits the pointer,
+///  so only the digest shows the change.
+#[test]
+fn a_lfs_file_with_one_changed_byte_of_the_same_size_is_refused() {
+    let content: &[u8] = b"the image bytes\n";
+    let pointer: String = pointer_text(content);
+    let changed: &[u8] = b"the image bytez\n";
+    assert_eq!(content.len(), changed.len());
+    let slot: LfsSlot = an_lfs_slot(
+        "slots-lfs-one-byte",
+        "*.png filter=lfs diff=lfs merge=lfs -text\n",
+        pointer.as_bytes(),
+        changed,
+    );
+    let refused: CleanRefusal = slot_proof(&slot).expect_err("another digest is not clean");
+    assert!(refused.reason.contains("picture.png"), "{refused}");
+    assert_eq!(refused.kind, CleanRefusalKind::FileChanged, "{refused}");
+    remove(slot.root.as_path());
+}
+
+/// What:
+///  The unchanged content with another executable bit is refused.
+/// Why:
+///  A changed file mode is a change even when every byte agrees.
+#[test]
+fn a_lfs_file_with_same_bytes_and_another_mode_is_refused() {
+    let content: &[u8] = b"the image bytes\n";
+    let pointer: String = pointer_text(content);
+    let slot: LfsSlot = an_lfs_slot(
+        "slots-lfs-mode",
+        "*.png filter=lfs diff=lfs merge=lfs -text\n",
+        pointer.as_bytes(),
+        content,
+    );
+    std::fs::set_permissions(
+        slot.worktree.join("picture.png").as_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o755),
+    )
+    .expect("the executable bit is set");
+    let refused: CleanRefusal = slot_proof(&slot).expect_err("another mode is not clean");
+    assert!(refused.reason.contains("executable bit"), "{refused}");
+    assert_eq!(refused.kind, CleanRefusalKind::FileChanged, "{refused}");
+    remove(slot.root.as_path());
+}
+
+/// What:
+///  A file that still holds the pointer text itself is clean.
+/// Why:
+///  A never-downloaded checkout holds the index blob's own bytes.
+#[test]
+fn a_lfs_pointer_never_downloaded_is_clean() {
+    let content: &[u8] = b"the image bytes\n";
+    let pointer: String = pointer_text(content);
+    let slot: LfsSlot = an_lfs_slot(
+        "slots-lfs-never-downloaded",
+        "*.png filter=lfs diff=lfs merge=lfs -text\n",
+        pointer.as_bytes(),
+        pointer.as_bytes(),
+    );
+    slot_proof(&slot).expect("the pointer text itself is the index blob's bytes");
+    remove(slot.root.as_path());
+}
+
+/// What:
+///  A broken pointer blob is refused as inconclusive.
+/// Why:
+///  Without a valid pointer neither size nor digest can be read from the index blob.
+#[test]
+fn a_lfs_broken_pointer_is_refused() {
+    let broken: &[u8] = b"not an lfs pointer\n";
+    let slot: LfsSlot = an_lfs_slot(
+        "slots-lfs-broken-pointer",
+        "*.png filter=lfs diff=lfs merge=lfs -text\n",
+        broken,
+        broken,
+    );
+    let refused: CleanRefusal = slot_proof(&slot).expect_err("a broken pointer proves nothing");
+    assert!(refused.reason.contains("filter=lfs"), "{refused}");
+    assert_eq!(refused.kind, CleanRefusalKind::ContentUnproven, "{refused}");
+    remove(slot.root.as_path());
+}
+
+/// What:
+///  Another filter is refused even when the bytes match its pointer.
+/// Why:
+///  Only `filter=lfs` has a proof that runs no filter.
+#[test]
+fn another_filter_is_refused() {
+    let content: &[u8] = b"the image bytes\n";
+    let pointer: String = pointer_text(content);
+    let slot: LfsSlot = an_lfs_slot(
+        "slots-lfs-other-filter",
+        "*.png filter=other diff=other merge=other -text\n",
+        pointer.as_bytes(),
+        content,
+    );
+    let refused: CleanRefusal = slot_proof(&slot).expect_err("another filter proves nothing");
+    assert!(refused.reason.contains("filter=other"), "{refused}");
+    assert_eq!(refused.kind, CleanRefusalKind::ContentUnproven, "{refused}");
+    remove(slot.root.as_path());
 }

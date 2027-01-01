@@ -947,6 +947,7 @@ fn the_note_counts_paths() {
         first: Some(String::from("a")),
         attributes_changed: false,
         untracked: Vec::new(),
+        tracked_paths: Vec::new(),
     };
     let many = ChangedPaths {
         count: 3,
@@ -954,6 +955,7 @@ fn the_note_counts_paths() {
         first: Some(String::from("a")),
         attributes_changed: false,
         untracked: Vec::new(),
+        tracked_paths: Vec::new(),
     };
     assert!(
         left_out_note(&one).contains(format!("({} path)", one.count).as_str()),
