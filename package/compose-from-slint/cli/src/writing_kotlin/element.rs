@@ -740,7 +740,7 @@ fn collect_field(
 ) {
     // Read the base type once and derive the state class.
     let base_type = element.borrow().base_type.clone();
-    let state_class = if list_view_delegate(&element.borrow()).is_some() {
+    let base_state_class = if list_view_delegate(&element.borrow()).is_some() {
         // A ListView element holds its live list properties over the runtime list state.
         "ListViewElementState".to_string()
     } else {
@@ -780,8 +780,7 @@ fn collect_field(
     }
     used.insert(field.clone());
     // A child that declares its own properties gets a generated state class holding them.
-    let mut state_class = state_class;
-    if has_written_property_declarations(element) {
+    let state_class = if has_written_property_declarations(element) {
         // The generated state class name is unique across the package by component, scope and field.
         let inline_class = format!(
             "Element_{component_type}_{scope_index}_{}State",
@@ -789,11 +788,13 @@ fn collect_field(
         );
         ctx.inline_states.push(InlineElementState {
             state_class: inline_class.clone(),
-            base_class: state_class.clone(),
+            base_class: base_state_class.clone(),
             element: element.clone(),
         });
-        state_class = inline_class;
-    }
+        inline_class
+    } else {
+        base_state_class
+    };
     // Record the field and its address in this scope.
     let index = ctx.scopes[scope_index].fields.len();
     ctx.scopes[scope_index]
