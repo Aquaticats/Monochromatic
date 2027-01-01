@@ -176,11 +176,8 @@ impl TryFixture {
         let package: PathBuf = worktree.join("package").join("demo");
         fs::create_dir_all(package.join("src").as_path()).expect("package folders are made");
         fs::write(worktree.join("README.md"), "base\n").expect("README is written");
-        fs::write(
-            package.join("Cargo.toml"),
-            "[package]\nname = \"demo\"\n",
-        )
-        .expect("manifest is written");
+        fs::write(package.join("Cargo.toml"), "[package]\nname = \"demo\"\n")
+            .expect("manifest is written");
         fs::write(
             package.join("BUILD"),
             format!(

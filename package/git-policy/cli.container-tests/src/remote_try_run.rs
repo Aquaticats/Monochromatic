@@ -56,6 +56,7 @@ use crate::remote_try_verdict::{
     try_verdict_of,
 };
 /// Import the Git questions the rented gate asks too.
+use crate::rented_commit_address::is_full_commit_hash_of;
 use crate::rented_commit_git_query::{
     GitQueries,
     PlainGit,
@@ -133,9 +134,13 @@ fn log_path_of(
 fn check_request(
     worktree: &str,
     name: &str,
+    commit_revision: Option<&str>,
 ) -> Result<(), String> {
     if let Some(refusal) = name_refusal(name) {
         return Err(refusal);
+    }
+    if commit_revision.is_some() {
+        return Ok(());
     }
     let git: PlainGit = PlainGit::new();
     let status = git.query(
@@ -157,11 +162,36 @@ fn check_request(
 
 /// Wait until origin lists the worktree's commit,
 /// or refuse at the deadline.
-fn wait_for_origin(worktree: &str) -> Result<String, String> {
+fn wait_for_origin(
+    worktree: &str,
+    revision: Option<&str>,
+) -> Result<String, String> {
     let git: PlainGit = PlainGit::new();
     let text: String = worktree.to_owned();
-    let commit: String =
-        head_commit_of(&git, text.as_str()).map_err(|error| return error.message().to_owned())?;
+    let commit: String = match revision {
+        Some(revision) => {
+            let spec: String = format!("{revision}^{{commit}}");
+            let outcome = git.query(
+                text.as_str(),
+                &["rev-parse", "--verify", "--end-of-options", spec.as_str()],
+            );
+            if outcome.status != 0 {
+                return Err(format!(
+                    "the revision '{revision}' names no commit in the worktree at '{worktree}': git rev-parse exited {}",
+                    outcome.status
+                ));
+            }
+            let resolved: String = outcome.stdout.trim().to_owned();
+            if !is_full_commit_hash_of(resolved.as_str()) {
+                return Err(format!(
+                    "the revision '{revision}' answered '{resolved}', which is not a full hash"
+                ));
+            }
+            resolved
+        }
+        None => head_commit_of(&git, text.as_str())
+            .map_err(|error| return error.message().to_owned())?,
+    };
     let deadline: Instant = Instant::now() + Duration::from_secs(ORIGIN_WAIT_SECONDS);
     loop {
         let refs: RemoteRefsAnswer = remote_refs_of(&git, text.as_str(), "origin");
@@ -253,23 +283,25 @@ fn print_what_asked_for_btrfs(report: &LogReport) {
 /// ```
 pub fn run_try(
     worktree: &str,
+    commit_revision: Option<&str>,
     name: &str,
     log_dir: &Path,
     words: &[String],
 ) -> Result<i32, String> {
     let mut step: TryStep = try_step_of(words)?;
     let requested: String = request_words_of(&step);
-    check_request(worktree, name)?;
+    check_request(worktree, name, commit_revision)?;
     std::fs::create_dir_all(log_dir).map_err(|error| {
         return format!(
             "could not make the log folder {}: {error}",
             log_dir.display()
         );
     })?;
-    let commit: String = wait_for_origin(worktree)?;
+    let commit: String = wait_for_origin(worktree, commit_revision)?;
     let absolute_worktree = std::fs::canonicalize(worktree)
         .map_err(|error| return format!("could not resolve the worktree {worktree}: {error}"))?;
     let mut selection_problem: Option<String> = None;
+    let mut log_notice: Option<String> = None;
     let mut added_lines: Vec<String> = Vec::new();
     let mut package_checks: Vec<PackageCheck> = Vec::new();
     if let TryStep::Tests(test_words) = &step {
@@ -277,9 +309,15 @@ pub fn run_try(
         let selected: SelectedTests = selected_tests_for_commit(
             &git,
             absolute_worktree.to_string_lossy().as_ref(),
+            absolute_worktree.to_string_lossy().as_ref(),
             commit.as_str(),
             test_words.as_slice(),
         );
+        if commit_revision.is_some() {
+            log_notice = Some(String::from(
+                "added test names read the worktree module files, not the named commit",
+            ));
+        }
         selection_problem = selected.problem.clone();
         added_lines = added_lines_of(&selected);
         step = TryStep::Tests(selected.words.clone());
@@ -288,6 +326,7 @@ pub fn run_try(
         let git: PlainGit = PlainGit::new();
         match changed_packages_of(
             &git,
+            absolute_worktree.to_string_lossy().as_ref(),
             absolute_worktree.to_string_lossy().as_ref(),
             commit.as_str(),
         ) {
@@ -299,7 +338,9 @@ pub fn run_try(
                     }
                 }
                 match package_checks_of(
+                    &git,
                     absolute_worktree.to_string_lossy().as_ref(),
+                    commit.as_str(),
                     changed.as_slice(),
                 ) {
                     Ok(checks) => package_checks = checks,
@@ -318,8 +359,22 @@ pub fn run_try(
     for line in &added_lines {
         println!("{}", mask_line(line.as_str()));
     }
-    let outcome: ProviderOutcome =
-        rent_through_providers(&step, package_checks.as_slice(), name, log_path.as_str())?;
+    if let Some(ref notice) = log_notice {
+        println!("notice: {}", mask_line(notice.as_str()));
+    }
+    let commit_option: Option<&str> = match commit_revision {
+        Some(_revision) => Some(commit.as_str()),
+        None => None,
+    };
+    let outcome: ProviderOutcome = rent_through_providers(
+        &step,
+        package_checks.as_slice(),
+        name,
+        log_path.as_str(),
+        commit.as_str(),
+        commit_option,
+        log_notice.as_deref(),
+    )?;
     println!("provider: {}", outcome.backend);
     let report: LogReport = log_report_of(outcome.log_text.as_str());
     for record in &report.steps {
