@@ -31,6 +31,8 @@ use music_player::fold::{
 };
 /// Imports the action name of opening Search from the binding table.
 use music_player::keymap::ShortcutAction;
+/// Imports the spoken name prefix of the Memory stepper the memory test reads.
+use music_player::memory_limit::MEMORY_LABEL;
 /// Imports the text element whose size the Text size stepper test reads.
 use music_player::text_size::TextElement;
 /// Imports the component handle that reaches the window and its globals.
@@ -610,18 +612,16 @@ fn check_text_size_change(
     let size = read_state(|state| return state.text_sizes.get(TextElement::PaneTitle));
     note(
         failures,
-        size == 12,
+        size == 21,
         format!(
-            "{name}: after typing 2 before the 1 the size is {size}, wanted 12 (the caret kept its place)"
+            "{name}: after typing 2 before the 1 the size is {size}, wanted 21 (the caret kept its place)"
         ),
     );
-    // Start typing again; the click selects the whole 12, and after the layout comes back one
-    // digit replaces that selection. Below the minimum of 10 the applied size is 10, while text
-    // that kept the old value would clamp to 32.
-    let number = ElementHandle::find_by_accessible_label(&app, "Pane titles, 12 sp")
-        .find(|element| return element.accessible_role() != Some(AccessibleRole::Text))
-        .expect("the first text size number exists after applying 12");
-    click_center(&app, &number);
+    // Enter leaves the keyboard on the number. Enter again starts typing with the whole 21
+    // selected, and after the layout comes back one digit replaces that selection. Below the
+    // minimum of 10 the applied size is 10, while a lost selection would keep the old digits and
+    // clamp to 32.
+    tap(&app, "Enter");
     settle();
     restore(&app);
     type_chars(&app, "1");
@@ -646,8 +646,103 @@ fn check_text_size_change(
 }
 
 /// What:
+/// `open_memory_number` opens the Memory page and starts typing in its number,
+/// selecting the old value.
+/// Why:
+/// the Memory page shares the NumberStepper with the Text size page,
+/// and a click on its number is what a person does before typing a limit.
+fn open_memory_number(app: &AppWindow) {
+    open_settings(app);
+    settle();
+    let row = ElementHandle::find_by_accessible_label(app, "Memory for track levels")
+        .find(|element| return element.accessible_role() != Some(AccessibleRole::Text))
+        .expect("the Memory for track levels row exists");
+    row.invoke_accessible_default_action();
+    settle();
+    advance(160);
+    let label = format!("{MEMORY_LABEL}, {} megabytes", app.get_memory_value());
+    let number = ElementHandle::find_by_accessible_label(app, label.as_str())
+        .find(|element| return element.accessible_role() != Some(AccessibleRole::Text))
+        .expect("the memory number exists");
+    click_center(app, &number);
+    settle();
+}
+
+/// What:
+/// `check_memory_change` checks one layout change while the Memory number is being typed.
+/// Why:
+/// the Memory page shares the NumberStepper and lives beside the Settings list when wide,
+/// so it must keep the keyboard,
+/// its text,
+/// its caret and its selection the same way as the Text size page.
+fn check_memory_change(
+    failures: &mut Vec<String>,
+    name: &str,
+    change: impl Fn(&AppWindow),
+    restore: impl Fn(&AppWindow),
+) {
+    let (app, host) = fresh_window_at(WIDE.0, WIDE.1);
+    open_memory_number(&app);
+    note(
+        failures,
+        focus_label(&app) == "memory-field" && app.global::<Focus>().get_zone() == 7,
+        format!(
+            "{name}: typing starts with focus {:?} zone {}",
+            focus_label(&app),
+            app.global::<Focus>().get_zone()
+        ),
+    );
+    // The old value is selected; typing 12 leaves the caret between the two digits.
+    type_chars(&app, "12");
+    tap(&app, "Left");
+    change(&app);
+    note(
+        failures,
+        focus_label(&app) == "memory-field" && app.global::<Focus>().get_zone() == 7,
+        format!(
+            "{name}: after the change focus is {:?} zone {}, wanted memory-field zone 7",
+            focus_label(&app),
+            app.global::<Focus>().get_zone()
+        ),
+    );
+    type_chars(&app, "5");
+    tap(&app, "Enter");
+    settle();
+    let limit = read_state(|state| return state.memory_limit_mb);
+    note(
+        failures,
+        limit == Some(152),
+        format!(
+            "{name}: after typing 5 between the 1 and the 2 the limit is {limit:?}, wanted Some(152) (the caret kept its place)"
+        ),
+    );
+    tap(&app, "Enter");
+    settle();
+    restore(&app);
+    type_chars(&app, "2");
+    tap(&app, "Enter");
+    settle();
+    let limit = read_state(|state| return state.memory_limit_mb);
+    note(
+        failures,
+        limit == Some(2),
+        format!(
+            "{name} back: after typing 2 over the selected value the limit is {limit:?}, wanted Some(2) (the selection came back)"
+        ),
+    );
+    note(
+        failures,
+        host.sent_texts().is_empty(),
+        format!(
+            "{name}: typing sent player commands {:?} instead of nothing",
+            host.sent_texts()
+        ),
+    );
+}
+
+/// What:
 /// `number_stepper_keeps_keyboard_text_caret_and_selection_across_layout_changes` checks the
-/// Text size stepper across the width switch,
+/// Text size and Memory steppers across the width switch,
 /// the short window and a fold.
 /// Why:
 /// the owner asked the other text fields to keep the keyboard the same way as Search.
@@ -669,6 +764,24 @@ fn number_stepper_keeps_keyboard_text_caret_and_selection_across_layout_changes(
     check_text_size_change(
         &mut failures,
         "text size upright fold appears",
+        |app| return apply_fold(app, &upright_fold(WIDE.1)),
+        |app| return apply_fold(app, &FoldAnswer::NoFoldKnown),
+    );
+    check_memory_change(
+        &mut failures,
+        "memory narrowed",
+        |app| return resize(app, NARROW.0, NARROW.1),
+        |app| return resize(app, WIDE.0, WIDE.1),
+    );
+    check_memory_change(
+        &mut failures,
+        "memory window becomes short",
+        |app| return resize(app, SHORT.0, SHORT.1),
+        |app| return resize(app, WIDE.0, WIDE.1),
+    );
+    check_memory_change(
+        &mut failures,
+        "memory upright fold appears",
         |app| return apply_fold(app, &upright_fold(WIDE.1)),
         |app| return apply_fold(app, &FoldAnswer::NoFoldKnown),
     );
