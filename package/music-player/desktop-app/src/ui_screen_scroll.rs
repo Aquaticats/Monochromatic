@@ -25,7 +25,7 @@ use crate::ui_screen_view::{
 
 /// Least height of a track row without a second line at 100 percent,
 /// in logical pixels.
-/// Mirrors the 48 px touch target in `row-min-height` of `ui/tracks.slint`.
+/// Mirrors the 48 px least height in `row-min-height` of `ui/tracks.slint`.
 const ROW_MIN_HEIGHT_PX: f32 = 48.0;
 /// Least height of a track row with a second line at 100 percent,
 /// in logical pixels.
@@ -136,7 +136,7 @@ pub use crate::ui_screen_text_height::text_height_px;
 /// What:
 /// `row_height_with_lines` gives the height of one list row from what its kind and its lines need.
 /// Why:
-/// a one-line name keeps the row height it always had,
+/// every track row keeps 12 px above and below its text as Android's track rows do,
 /// a wrapped name grows the row by the line it added,
 /// and the least heights stay the touch targets and spacing rules.
 ///
@@ -160,20 +160,10 @@ pub fn row_height_with_lines(
     }
     let title_height: f32 = text_height_px(lines.title.max(1), metrics.title_line);
     if row.supporting.is_empty() {
-        // What:
-        // `top_padding` is the 12 px a row takes before its title once the title starts a second line.
-        // Why:
-        // a single line stays centered in the 48 px target, while two title lines need the 12 px offset above them.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const topPadding = lines.title > 1 ? 12 : 0;
-        // ```
-        let top_padding: f32 = if lines.title > 1 { 12.0 } else { 0.0 };
-        return ROW_MIN_HEIGHT_PX.max(top_padding + title_height);
+        return ROW_MIN_HEIGHT_PX.max(12.0 + title_height + 12.0);
     }
     let supporting_height: f32 = text_height_px(lines.supporting.max(1), metrics.small_line);
-    return ROW_TWO_LINE_HEIGHT_PX.max(12.0 + title_height + 2.0 + supporting_height);
+    return ROW_TWO_LINE_HEIGHT_PX.max(12.0 + title_height + 2.0 + supporting_height + 12.0);
 }
 
 /// What:

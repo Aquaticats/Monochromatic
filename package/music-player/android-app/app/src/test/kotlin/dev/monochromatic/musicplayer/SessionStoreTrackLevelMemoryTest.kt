@@ -2,6 +2,7 @@
 // unreadable means Automatic, a chosen size round-trips, a reset removes the key, and unrelated saves keep it.
 
 package dev.monochromatic.musicplayer
+import dev.monochromatic.musicplayer.core.playSession
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
@@ -105,7 +106,7 @@ class SessionStoreTrackLevelMemoryTest {
             SessionStore.saveTrackLevelMemoryLimit(context, TrackLevelMemoryLimit.Chosen(megabytes = 32))
             SessionStore.saveAutoPlayOnSelect(context, enabled = false)
             SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
-            SessionStore.save(context, dev.monochromatic.musicplayer.core.Session(selected = "content://invented/a/1"))
+            SessionStore.save(context, dev.monochromatic.musicplayer.core.playSession(selected = "content://invented/a/1"))
             SessionStore.awaitPendingSaves()
             assertEquals(
                 TrackLevelMemoryLimit.Chosen(megabytes = 32),

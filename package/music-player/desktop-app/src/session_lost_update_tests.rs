@@ -15,6 +15,7 @@ use std::time::Duration;
 use super::*;
 use crate::controller::Controller;
 use crate::peakcache::CacheHandle;
+use crate::text_size::TextElement;
 use monochromatic_waiting_in_tests::A_HANG;
 use truepeak_core::appended_records::ListeningState;
 

@@ -20,7 +20,6 @@ import {
   chordKeys,
   tapKey,
 } from './actions.ts';
-import { readClipboard, } from './clipboard.ts';
 import {
   isMenuClosed,
   menuHasFirstRow,
@@ -37,6 +36,7 @@ import {
 } from './press.ts';
 import type { Session, } from './session.ts';
 import { EFFECT_SETTLE_MS, } from './timing.ts';
+import { checkRowCopies, } from './wide-row-copies.ts';
 import { indexText, } from './ui-state.ts';
 
 /**
@@ -85,38 +85,9 @@ export async function checkRowChords(
     until: ringIsOnTrashFile,
     what: 'the ring on the file to trash',
   },);
-  await recorder.check({
-    id: 'row/ctrl-shift-c',
-    title: 'Ctrl+Shift+C copies the file name of the row under the ring to the clipboard',
-    body: async function ctrlShiftCCopiesFileName(): Promise<string> {
-      await session.chord({
-        mods: [
-          'ctrl',
-          'shift',
-        ],
-        key: 'c',
-      },);
-      await wait(EFFECT_SETTLE_MS,);
-
-      /**
-       Name of the nested Wayland display, whose clipboard is read.
-       */
-      const display = await session.waylandDisplay();
-      expect({
-        condition: display !== '',
-        message: 'the nested Wayland display name is unknown',
-      },);
-
-      /**
-       Text on that display's clipboard.
-       */
-      const text = await readClipboard(display,);
-      expect({
-        condition: text.includes('99 Trash me',),
-        message: `the clipboard holds ${JSON.stringify(text,)}`,
-      },);
-      return `clipboard of ${display}: ${JSON.stringify(text,)}`;
-    },
+  await checkRowCopies({
+    context,
+    session,
   },);
   await recorder.check({
     id: 'row/ctrl-shift-e',

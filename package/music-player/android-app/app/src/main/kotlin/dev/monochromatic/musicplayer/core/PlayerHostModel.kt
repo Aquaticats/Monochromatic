@@ -273,17 +273,17 @@ object PlayerHostModel {
     // What:     `fun editorWithPreview(...)` sets the editor's preview to the example tracks of the library.
     // Why:      The editor previews the user's own tracks, and D138 makes the examples the first tracks inside a
     //           folder, so a library with loose files at its root still fills every field; stand-in values are shown
-    //           only while no example track is known or none of them has a measure yet.
+    //           only while the library holds no track.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // function editorWithPreview(editor, examples): EditorState { /* two rows, or stand-ins */ }
     // ```
     /**
-     * Sets the editor preview to the given example tracks, with each row's measured duration and peak.
+     * Sets the editor preview to the given example tracks, with each row's measured duration and peak where known.
      *
-     * Stand-in values replace the rows when no example track is known, and when none of the examples has a measure
-     * yet, so the Settings lines never come out blank for a template that has text.
+     * Stand-in values replace the rows only when the library holds no example track, so the Settings lines never
+     * come out blank for a template that has text.
      */
     fun editorWithPreview(
         editor: TemplateEditorState,
@@ -297,13 +297,6 @@ object PlayerHostModel {
                 previewTracks = TEMPLATE_SAMPLE_TRACKS,
                 usesSampleValues = true,
                 sampleNote = TEMPLATE_SAMPLE_NOTE,
-            )
-        }
-        if (previewRows.none { example -> measuresByIndex.containsKey(example.entry.index) }) {
-            return editor.copy(
-                previewTracks = TEMPLATE_SAMPLE_TRACKS,
-                usesSampleValues = true,
-                sampleNote = TEMPLATE_UNREAD_NOTE,
             )
         }
         /** Preview fields of the example rows, each with its place in its folder, measured duration, and peak. */

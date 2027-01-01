@@ -376,6 +376,11 @@ type StandInWorld = {
   readonly pullContents?: string;
   readonly guestFolder?: string;
   readonly guestVanishesWithTheCommand?: boolean;
+  /**
+   Whether the command phase removes the machine from the world just after
+   the pretend guest answers it, once, as Google taking it back before a pull.
+   */
+  readonly guestVanishesAfterCommand?: boolean;
 };
 
 //endregion State
@@ -3237,6 +3242,15 @@ async function computeSsh({
         command,
         folder: world.guestFolder,
       },);
+      if (world.guestVanishesAfterCommand === true) {
+        await editWorld(function vanishAfterCommand(current,) {
+          return {
+            ...current,
+            guestVanishesAfterCommand: false,
+            instances: [],
+          };
+        },);
+      }
       return;
     }
     /**

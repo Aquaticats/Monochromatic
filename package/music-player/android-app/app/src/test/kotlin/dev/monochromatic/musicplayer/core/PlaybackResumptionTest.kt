@@ -30,7 +30,7 @@ class PlaybackResumptionTest {
 
     /** A saved session holding [savedUri] at [positionSecs] seconds. */
     private fun saved(positionSecs: Double = 12.5): Session =
-        Session(selected = savedUri, positionSecs = positionSecs)
+        playSession(selected = savedUri, positionSecs = positionSecs)
 
     /** A library that holds the saved track and one other. */
     private val libraryWithSaved: List<String> = listOf("content://invented/alpha/1", savedUri)
@@ -67,7 +67,7 @@ class PlaybackResumptionTest {
     fun aSessionWithoutASelectedTrackResumesNothing() {
         assertEquals(
             Resumption.NothingSaved,
-            resumptionFor(Session(selected = null), libraryWithSaved),
+            resumptionFor(playSession(selected = null), libraryWithSaved),
         )
     }
 

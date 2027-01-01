@@ -27,6 +27,8 @@ use std::sync::mpsc::{
     self,
     Receiver,
 };
+/// Keep the child process,
+/// its pipes and its end apart from what is asked of FFmpeg.
 #[path = "decode_ffmpeg_process.rs"]
 mod process;
 /// Read the reference samples independently of the library under test.
@@ -263,6 +265,7 @@ struct FfmpegSource {
     stream: Option<Stream>,
 }
 
+/// Let the player read FFmpeg's output as it reads any other decoder.
 impl Source for FfmpegSource {
     /// Marks the source as sequential-only because FFmpeg decodes one pipe in order.
     fn prefers_sequential_analysis(&self) -> bool {
@@ -274,7 +277,6 @@ impl Source for FfmpegSource {
         return self.spec;
     }
 
-    /// Reads the next chunk and finishes the stream at a clean pipe EOF.
     /// FFmpeg reads the file for as long as it runs.
     fn reads_the_file_itself(&self) -> bool {
         return true;

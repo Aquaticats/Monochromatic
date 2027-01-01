@@ -1,9 +1,14 @@
 // Preview windows for the three first-run states, using the exact copy from core/FirstRunState.kt.
+// Render each window from this package's folder with `cargo run --example preview -- --project-root . --component <name>`;
+// `slint-project.json` names the edition
+// and the bundled font.
 import { Theme } from "../theme.slint";
 import { FirstRunPane } from "../first_run.slint";
 
 // Declined state on the 443 wide cover, dark.
 export component DeclinedCoverDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 620px;
     background: Theme.canvas;
@@ -20,6 +25,8 @@ export component DeclinedCoverDark inherits Window {
 
 // Declined state on the 443 wide cover, light.
 export component DeclinedCoverLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 620px;
     background: Theme.canvas;
@@ -36,6 +43,8 @@ export component DeclinedCoverLight inherits Window {
 
 // Declined state on the 851 wide inner panel, dark: the left half stays blank (D101).
 export component DeclinedInnerDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 851px;
     height: 620px;
     background: Theme.canvas;
@@ -52,6 +61,8 @@ export component DeclinedInnerDark inherits Window {
 
 // Declined state in a short window, so the Flickable must scroll; checks that nothing clips.
 export component DeclinedShortDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 300px;
     background: Theme.canvas;
@@ -68,6 +79,8 @@ export component DeclinedShortDark inherits Window {
 
 // System library with no audio, dark, on the cover.
 export component SystemNoAudioCoverDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 620px;
     background: Theme.canvas;
@@ -84,6 +97,8 @@ export component SystemNoAudioCoverDark inherits Window {
 
 // System library with no audio, light, on the cover.
 export component SystemNoAudioCoverLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 620px;
     background: Theme.canvas;
@@ -100,6 +115,8 @@ export component SystemNoAudioCoverLight inherits Window {
 
 // Folder with no audio, dark, on the inner panel with the folder name in the headline.
 export component FolderNoAudioInnerDark inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 851px;
     height: 620px;
     background: Theme.canvas;
@@ -117,6 +134,8 @@ export component FolderNoAudioInnerDark inherits Window {
 
 // Folder with no audio, light, on the cover.
 export component FolderNoAudioCoverLight inherits Window {
+    // The bundled family every text without one of its own draws in.
+    default-font-family: "Roboto Flex";
     width: 443px;
     height: 620px;
     background: Theme.canvas;

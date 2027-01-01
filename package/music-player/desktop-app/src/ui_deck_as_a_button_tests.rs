@@ -393,7 +393,7 @@ fn does_not_lay_the_deck_out_anew_while_it_travels() {
     let counted = Rc::clone(&plans);
     window
         .global::<crate::DeckLabels>()
-        .on_heading(move |folder, title, _, _, _, _, _| {
+        .on_heading(move |folder, title, _, _, _, _| {
             counted.set(counted.get() + 1);
             let _ = (folder, title);
             return crate::HeadingPlan::default();

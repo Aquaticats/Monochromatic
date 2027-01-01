@@ -151,7 +151,8 @@ fn write_license_notices() {
 fn main() {
     // Produce the decoder part of the cache identity from Cargo.lock.
     write_decoder_stack_id();
-    slint_build::compile("ui/app.slint").expect("Slint UI compilation failed");
+    // Compile through `slint-project.json`, the one place the Slint edition and the entry file are named.
+    slint_build::compile("slint-project.json").expect("Slint UI compilation failed");
 
     // What:     Write the license notices `src/licenses.rs` embeds.
     // Why:      See `write_license_notices`.

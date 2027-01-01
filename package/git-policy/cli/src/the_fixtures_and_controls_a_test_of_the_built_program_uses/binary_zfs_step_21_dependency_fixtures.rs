@@ -63,20 +63,17 @@ const PACKAGE: &str = "{\n  \"name\": \"step21-fixture\",\n  \"private\": true,\
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const settings = 'packageImportMethod: clone-or-copy\nstoreDir: ${HOME}/.local/share/pnpm/store\nvirtualStoreType: global\n';
+/// const settings = 'packageImportMethod: clone-or-copy\nstoreDir: ${HOME}/.local/share/fixture-package-store\nvirtualStoreType: global\n';
 /// ```
-const PNPM_SETTINGS: &str = "packageImportMethod: clone-or-copy\nstoreDir: ${HOME}/.local/share/pnpm/store\nvirtualStoreType: global\n";
+const PNPM_SETTINGS: &str = "packageImportMethod: clone-or-copy\nstoreDir: ${HOME}/.local/share/fixture-package-store\nvirtualStoreType: global\n";
 
 /// The one dependency the pnpm and queued arms resolve after their install,
 /// so a relink that never ran is a failure and not a silence.
 const RESOLVED: &str = "is-odd";
 
-/// The folder the design keeps the one pnpm store in,
-/// under the home every install of a round runs with
-/// (`doc/planning/cli-git-zfs-worktree-design-proposal.md`,
-/// section "Dependency repair and watchers",
-/// which names `${HOME}/.local/share/pnpm/store`).
-pub(super) const STORE_FROM_HOME: &str = ".local/share/pnpm/store";
+/// The fixture folder the round keeps its one store in,
+/// under the home every install of a round runs with.
+pub(super) const STORE_FROM_HOME: &str = ".local/share/fixture-package-store";
 
 /// The workspace manifest the Cargo arm's fixture holds.
 const WORKSPACE_MANIFEST: &str =
@@ -126,7 +123,7 @@ const CHROMAPM_STAND_IN: &str = "#!/bin/sh\nprintf '%s|%s|%s\\n' \"$*\" \"$(pwd 
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const store = join(fixture.homeFolder(), '.local/share/pnpm/store');
+/// const store = join(fixture.homeFolder(), '.local/share/fixture-package-store');
 /// ```
 fn the_store(fixture: &Fixture) -> PathBuf {
     return fixture.home_folder().join(STORE_FROM_HOME);
