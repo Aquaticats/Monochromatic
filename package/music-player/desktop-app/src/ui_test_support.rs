@@ -1,43 +1,35 @@
-//! Shared helpers of the window tests that press real key events.
+//! Shared helpers of the window tests:
+//! the testing-backend setup,
+//! the wired test window,
+//! the synthetic library and the focus and element queries.
 //!
 //! What:
-//! a recording `Host`,
-//! the testing-backend setup,
-//! and helpers that dispatch key presses,
-//! releases and chords to a window the way the platform backend does.
+//! `fresh_window_at` and `wire_test_window` build a window with a recording host,
+//! `load_library` gives it the invented queue,
+//! and `focus_label`,
+//! `elements_under`,
+//! `only_under` and `tab_labels` read what the window shows.
+//! The sibling files hold the test clock (`ui_test_clock`),
+//! the recording host (`ui_test_recording_host`),
+//! and the key presses (`ui_test_key_presses`),
+//! in that order.
 //! Why:
-//! every shortcut is tested through the window's own key scope and callbacks,
+//! every shortcut and layout test is run through the window's own callbacks and properties,
 //! so the tests share one setup and one recording host instead of each file inventing its own.
 
-/// Imports the cell types that the recording host keeps its log in.
-use std::cell::{
-    Cell,
-    RefCell,
-};
-/// Imports the shared ownership type that shares the log with the test.
+/// Imports the cell that remembers whether the testing platform was installed on this thread.
+use std::cell::Cell;
+/// Imports the shared ownership type that shares the recording host with the test.
 use std::rc::Rc;
 
-/// Imports the command that the recording host logs.
-use music_player::command::Command;
-/// Imports the activation a row press carries.
-use music_player::row_activation::RowActivation;
-/// Imports the menu action that the recording host logs.
-use music_player::track_menu::TrackMenuAction;
-/// Imports the key and window event types that tests dispatch.
-use slint::platform::{
-    Key,
-    WindowEvent,
-};
-/// Imports the component handle,
-/// model trait and shared string that build and read events.
-use slint::{
-    ComponentHandle,
-    SharedString,
-};
+/// Imports the component handle that shows the window and reaches its globals.
+use slint::ComponentHandle;
+/// Imports the window event that marks the window active.
+use slint::platform::WindowEvent;
 
 /// Imports the window under test.
 use crate::AppWindow;
-/// Imports the host trait that the recording host implements.
+/// Imports the host trait that the wired callbacks take.
 use crate::ui_host::Host;
 /// Imports the projection and the state updater of the screen.
 use crate::ui_screen::{
@@ -48,15 +40,30 @@ use crate::ui_screen::{
 use crate::ui_screen_view::ScreenState;
 /// Imports the element handle for the row helpers.
 use i_slint_backend_testing::ElementHandle;
+/// The test clock and frame settling (`src/ui_test_clock.rs`).
+#[path = "ui_test_clock.rs"]
+mod clock;
 /// File details model helpers (`src/ui_test_file_details.rs`).
 #[path = "ui_test_file_details.rs"]
 mod file_details;
 /// What a screen reader is given for the focused element (`src/ui_test_focused_element.rs`).
 #[path = "ui_test_focused_element.rs"]
 mod focused_element;
+/// Key presses,
+/// releases and chords for the window tests (`src/ui_test_key_presses.rs`).
+#[path = "ui_test_key_presses.rs"]
+mod key_presses;
 /// Log capture for tests that read the window's own log lines.
 #[path = "ui_test_logging.rs"]
 mod logging;
+/// A recording host for the window tests (`src/ui_test_recording_host.rs`).
+#[path = "ui_test_recording_host.rs"]
+mod recording_host;
+/// Re-exports the test clock and settling under the support path the window tests use.
+pub(crate) use clock::{
+    advance,
+    settle,
+};
 /// Re-exports the File details model helpers.
 pub(crate) use file_details::{
     file_details_rows,
@@ -64,134 +71,17 @@ pub(crate) use file_details::{
 };
 /// Re-exports the question what the focused element is to a screen reader.
 pub(crate) use focused_element::focused_accessible;
+/// Re-exports the key helpers under the support path the window tests use.
+pub(crate) use key_presses::{
+    chord,
+    key_down,
+    key_up,
+    tap,
+};
 /// Import the log-capturing helper for the tests that call it.
 pub(crate) use logging::logged_by;
-
-/// What:
-/// `RecordingHost` is a host that records what the shortcuts ask for and does nothing else.
-/// Why:
-/// a test must see the request without playing audio,
-/// opening a dialog,
-/// trashing a file or ending the process.
-#[derive(Default)]
-pub(crate) struct RecordingHost {
-    /// The engine commands sent,
-    /// in order,
-    /// described as short texts.
-    pub sent: RefCell<Vec<String>>,
-    /// How many times the system folder dialog was requested.
-    pub dialogs: Cell<u32>,
-    /// How many times quitting was requested.
-    pub quits: Cell<u32>,
-    /// The track menu actions run on a row,
-    /// in order.
-    pub row_actions: RefCell<Vec<TrackMenuAction>>,
-}
-
-/// Methods of `RecordingHost`.
-impl RecordingHost {
-    /// What:
-    /// `describe` writes a command as a short text a test can compare.
-    /// Why:
-    /// `Command` is not `Debug`,
-    /// and the tests need only its kind and a number or two.
-    fn describe(command: &Command) -> String {
-        return match command {
-            Command::TogglePlay => "toggle".to_owned(),
-            Command::Prev => "prev".to_owned(),
-            Command::Next => "next".to_owned(),
-            Command::Play => "play".to_owned(),
-            Command::Pause => "pause".to_owned(),
-            Command::Seek(seconds) => format!("seek {seconds}"),
-            Command::SetPlaybackMode(mode) => format!("mode {mode:?}"),
-            Command::SetPageScope(indices) => format!("scope {}", indices.len()),
-            Command::SelectIndex(index) => format!("select {index}"),
-            Command::SelectPage(identity) => format!("page {identity}"),
-            Command::PressRow {
-                activation: RowActivation::TogglePlay,
-                ..
-            } => "toggle".to_owned(),
-            Command::PressRow {
-                row,
-                ..
-            } => format!("select {row}"),
-            Command::WatchFileDetails(Some(path)) => format!("watch-details {}", path.display()),
-            Command::WatchFileDetails(None) => "watch-details none".to_owned(),
-            _ => "other".to_owned(),
-        };
-    }
-
-    /// What:
-    /// `sent_texts` lists the commands sent so far.
-    /// Why:
-    /// tests compare the whole list.
-    pub(crate) fn sent_texts(&self) -> Vec<String> {
-        return self.sent.borrow().clone();
-    }
-
-    /// What:
-    /// `clear` forgets everything recorded so far.
-    /// Why:
-    /// a test checks one key at a time.
-    pub(crate) fn clear(&self) {
-        self.sent.borrow_mut().clear();
-        self.row_actions.borrow_mut().clear();
-        self.dialogs.set(0);
-        self.quits.set(0);
-    }
-}
-
-/// The recording host.
-impl Host for RecordingHost {
-    /// What:
-    /// `send` records the command.
-    fn send(
-        &self,
-        command: Command,
-    ) {
-        self.sent.borrow_mut().push(Self::describe(&command));
-        // A press that starts the row reads as the selection and the start it asks for.
-        if matches!(
-            command,
-            Command::PressRow {
-                activation: RowActivation::SelectAndPlay,
-                ..
-            }
-        ) {
-            self.sent.borrow_mut().push("play".to_owned());
-        }
-    }
-
-    /// What:
-    /// `pick_folder` counts the request instead of opening a dialog.
-    fn pick_folder(&self) {
-        self.dialogs.set(self.dialogs.get() + 1);
-    }
-
-    /// What:
-    /// `quit` counts the request instead of ending the process.
-    fn quit(&self) {
-        crate::ui_file_details::cancel_pending();
-        self.quits.set(self.quits.get() + 1);
-    }
-
-    /// What:
-    /// `run_row_action` records the action instead of touching a file.
-    fn run_row_action(
-        &self,
-        _window: &AppWindow,
-        action: TrackMenuAction,
-    ) {
-        self.row_actions.borrow_mut().push(action);
-    }
-}
-
-thread_local! {
-    /// What:
-    /// the test clock in milliseconds,
-    /// which `advance` moves together with Slint's mock clock.
-    static CLOCK_MS: Cell<u64> = const { Cell::new(10_000) };
-}
+/// Re-exports the recording host under the support path the window tests use.
+pub(crate) use recording_host::RecordingHost;
 
 /// What:
 /// `keep_records_in_scratch` gives the library a configuration folder below the build directory,
@@ -229,32 +119,6 @@ pub(crate) fn init_platform() {
 }
 
 /// What:
-/// `settle` lets Slint run its pending `changed` handlers and timers,
-/// as the event loop does before a frame.
-pub(crate) fn settle() {
-    slint::platform::update_timers_and_animations();
-}
-
-/// What:
-/// `advance` moves the mock clock forward in 16 ms frames,
-/// running the timers after each,
-/// as a window does.
-/// Why:
-/// a timer fires once per update however far the clock jumped,
-/// so one big jump would count as one frame.
-pub(crate) fn advance(milliseconds: u64) {
-    let mut remaining = milliseconds;
-    while remaining > 0 {
-        let step = remaining.min(16);
-        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(step));
-        CLOCK_MS.set(CLOCK_MS.get() + step);
-        crate::ui_hints::set_test_clock_ms(CLOCK_MS.get());
-        settle();
-        remaining -= step;
-    }
-}
-
-/// What:
 /// `wire_test_window` wires the window's callbacks to a fresh recording host,
 /// shows the window,
 /// marks it active and projects the screen state onto it.
@@ -287,7 +151,7 @@ pub(crate) fn fresh_window_at(
     height: f32,
 ) -> (AppWindow, Rc<RecordingHost>) {
     init_platform();
-    crate::ui_hints::set_test_clock_ms(CLOCK_MS.get());
+    crate::ui_hints::set_test_clock_ms(clock::clock_ms());
     update_state(|state| {
         *state = ScreenState::default();
     });
@@ -305,93 +169,6 @@ pub(crate) fn fresh_window_at(
     let host = wire_test_window(&app);
     settle();
     return (app, host);
-}
-
-/// What:
-/// `key_text` gives the text a platform backend would report for a named key or a character.
-/// Why:
-/// Slint reports special keys as private characters.
-fn key_text(key: &str) -> SharedString {
-    return match key {
-        "Up" => Key::UpArrow.into(),
-        "Down" => Key::DownArrow.into(),
-        "Left" => Key::LeftArrow.into(),
-        "Right" => Key::RightArrow.into(),
-        "Home" => Key::Home.into(),
-        "End" => Key::End.into(),
-        "PageUp" => Key::PageUp.into(),
-        "PageDown" => Key::PageDown.into(),
-        "Enter" => Key::Return.into(),
-        "Escape" => Key::Escape.into(),
-        "Delete" => Key::Delete.into(),
-        "Backspace" => Key::Backspace.into(),
-        "Tab" => Key::Tab.into(),
-        "Backtab" => Key::Backtab.into(),
-        "F5" => Key::F5.into(),
-        "F10" => Key::F10.into(),
-        "Menu" => Key::Menu.into(),
-        "Ctrl" => Key::Control.into(),
-        "Shift" => Key::Shift.into(),
-        "Alt" => Key::Alt.into(),
-        "Meta" => Key::Meta.into(),
-        other => other.into(),
-    };
-}
-
-/// What:
-/// `key_down` sends one key press.
-pub(crate) fn key_down(
-    app: &AppWindow,
-    key: &str,
-) {
-    app.window().dispatch_event(WindowEvent::KeyPressed {
-        text: key_text(key),
-    });
-    settle();
-}
-
-/// What:
-/// `key_up` sends one key release.
-pub(crate) fn key_up(
-    app: &AppWindow,
-    key: &str,
-) {
-    app.window().dispatch_event(WindowEvent::KeyReleased {
-        text: key_text(key),
-    });
-    settle();
-}
-
-/// What:
-/// `tap` presses and releases one key.
-pub(crate) fn tap(
-    app: &AppWindow,
-    key: &str,
-) {
-    key_down(app, key);
-    key_up(app, key);
-}
-
-/// What:
-/// `chord` holds the modifiers,
-/// taps the key,
-/// and releases the modifiers,
-/// as a person does.
-/// Why:
-/// Slint tracks the modifiers from the modifier key events,
-/// so a chord must press them first.
-pub(crate) fn chord(
-    app: &AppWindow,
-    modifiers: &[&str],
-    key: &str,
-) {
-    for modifier in modifiers {
-        key_down(app, modifier);
-    }
-    tap(app, key);
-    for modifier in modifiers.iter().rev() {
-        key_up(app, modifier);
-    }
 }
 
 /// What:
