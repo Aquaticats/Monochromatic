@@ -470,7 +470,8 @@ jobs:
   # could.
   publish-crate-alpha:
     needs: [detect, speed-crate]
-    if: ${{ !cancelled() && needs.detect.outputs.publish_alpha != '[]' }}
+    # A failed speed job does not skip this one: each entry asks for its own crate's record and refuses without it.
+    if: ${{ !cancelled() && needs.detect.result == 'success' && needs.detect.outputs.publish_alpha != '[]' }}
     strategy:
       fail-fast: false
       matrix:

@@ -502,8 +502,8 @@ merges the bump into a throwaway branch `release/dry-run-target-<crate>-<to>`,
 and deletes both branches.
 A rehearsal that fails keeps the trial branch for its failed jobs to be run again;
 the next dry run of the version makes it anew.
-`--build-and-test-only` with `--dry-run` starts only the archive builds and crate tests,
-including the speed tasks the crate test job runs,
+`--build-and-test-only` with `--dry-run` starts only the archive builds,
+the crate tests and the speed tests,
 without the ZFS suite or the release check;
 a real release refuses the word and keeps both checks.
 `--ref <branch>` starts the workflows of that branch,
