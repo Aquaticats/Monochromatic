@@ -326,6 +326,11 @@ const SANDBOXED_EXTENSION_COMMAND: Command = [
  */
 export const QUICK_CHECKS: readonly QuickCheck[] = [
   {
+    name: 'the Cargo lock files the branch changed hold no release younger than the minimum age',
+    calledBy: ['**/Cargo.lock',],
+    runs: [nodeCommand('package/monorepo-task/core-exec/src/quick-checks-cargo-lock-age.ts',),],
+  },
+  {
     name: 'the repository linter over the changed static files and the workflow security check',
     calledBy: catalogueReads('lint',),
     runs: [nodeCommand('package/monorepo-task/core-exec/src/ci-push-checks-lint-changed.ts',),],
