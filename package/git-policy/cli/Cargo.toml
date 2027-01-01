@@ -173,9 +173,6 @@ monochromatic-quoting-a-word-for-every-shell = { path = "../../quoting-a-word-fo
 # (`doc/planning/cli-git-source-layout-target-tree.md`, "Which libraries are lifted"). The program's own test modules
 # read its in-memory workspace, so the dependency is not test-only.
 monochromatic-dependent-version-bump-check = { path = "../../dependent-version-bump-check/core-rust", version = "=0.1.0" }
-# The pure catalog specifier rule behind the `mono/catalog-specifiers` policy: manifest bytes in, findings out.
-# The pnpm wrapper shares it, so the policy never re-implements the grammar (doc/handover/catalog-specifier-policy.md).
-monochromatic-catalog-specifier = { path = "../../catalog-specifier/core-rust", version = "=0.1.1" }
 # The repository's own scanner, linked in-process instead of spawned: `src/reading_what_a_commit_would_save/scanning_those_bytes_for_forbidden_strings/the_forbidden_strings_scanner.rs`
 # loads its rules once per invocation and scans candidate bytes through `Scanner::scan`.
 # Its catch boundaries need this crate's effective profile to unwind; `scanner_adapter.rs` refuses to build otherwise.
