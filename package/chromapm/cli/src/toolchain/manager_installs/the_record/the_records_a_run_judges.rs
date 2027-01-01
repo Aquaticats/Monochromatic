@@ -65,18 +65,21 @@ pub fn held_records(ctx: &Context) -> Result<Vec<HeldRecord>, ToolchainError> {
 }
 
 /// What:
-/// Every record file this run judges and the folder record evidence it read to find them.
+/// Every record file this run judges and the folder record evidence it read to find them,
+/// or `None` when the folder record was not read for this scope or could not be read.
 /// Why:
 /// The retirement's lock reader needs the same folder record evidence,
-/// and reading it once answers both.
+/// and reading it once answers both;
+/// a `None` makes that reader read the folder record itself,
+/// so it refuses a record it cannot read and reads the other scope's folders too.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function heldRecordsAndEvidence(ctx: Context): [HeldRecord[], FolderEvidence]  // throws
+/// export function heldRecordsAndEvidence(ctx: Context): [HeldRecord[], FolderEvidence | undefined]  // throws
 /// ```
 pub fn held_records_and_evidence(
     ctx: &Context
-) -> Result<(Vec<HeldRecord>, FolderEvidence), ToolchainError> {
+) -> Result<(Vec<HeldRecord>, Option<FolderEvidence>), ToolchainError> {
     let own: PathBuf = record_file(ctx);
     let (record, unreadable): (Record, Option<String>) = read_record(ctx.scope.kind, &own);
     if let Some(warning) = unreadable {
@@ -90,13 +93,16 @@ pub fn held_records_and_evidence(
         record,
     }];
     if ctx.scope.kind != ScopeKind::Repo {
-        return Ok((held, FolderEvidence::default()));
+        return Ok((held, None));
     }
-    // What: the recorded folders that exist, or none when the record cannot be read.
+    // What: the recorded folders that exist, or `None` when the record cannot be read.
     // Why: reading another folder's record only ever keeps an install where this run would otherwise remove it,
     //  so an unreadable record costs removals and never makes one; the locks, which a removal does rest on,
-    //  refuse the run instead when they cannot be read.
-    let evidence = evidence_of(ctx.scope, false).unwrap_or_default();
+    //  refuse the run instead when they cannot be read, so the reader of the locks reads it itself.
+    let evidence: FolderEvidence = match evidence_of(ctx.scope, false) {
+        Ok(found) => found,
+        Err(_) => return Ok((held, None)),
+    };
     let own_root_physical: PathBuf = physical_path(&ctx.scope.root);
     for entry in &evidence.existing {
         if entry.folder == ctx.scope.root || physical_path(&entry.folder) == own_root_physical {
@@ -121,5 +127,5 @@ pub fn held_records_and_evidence(
             record: from_it,
         });
     }
-    return Ok((held, evidence));
+    return Ok((held, Some(evidence)));
 }

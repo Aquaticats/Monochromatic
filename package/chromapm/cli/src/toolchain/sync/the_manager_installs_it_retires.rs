@@ -85,7 +85,7 @@ pub(super) fn retire_the_manager_installs(
             report
                 .manager_installs_left
                 .extend(leftovers_nothing_records_from(ctx, &held));
-            match retire_with_held(ctx, held, Some(&evidence), false, Some(this_run), &[]) {
+            match retire_with_held(ctx, held, evidence.as_ref(), false, Some(this_run), &[]) {
                 Ok(retirement) => {
                     report.manager_install_notices = retirement.notices;
                     report.removed_manager_installs = retirement.removed;
@@ -98,8 +98,13 @@ pub(super) fn retire_the_manager_installs(
                     .push(("manager installs".to_string(), error.text())),
             }
         }
-        Err(error) => report
-            .failed
-            .push(("manager installs".to_string(), error.text())),
+        Err(error) => {
+            report
+                .manager_installs_left
+                .extend(leftovers_nothing_records_from(ctx, &[]));
+            report
+                .failed
+                .push(("manager installs".to_string(), error.text()));
+        }
     }
 }
