@@ -2628,7 +2628,7 @@ A result row is 72 px high at least and measures its own lines:
 24 px of padding and the title and parent lines at 1.5 times their scaled sizes (D205,
 D207).
 The name and the parent folder take two lines at most,
-broken in Rust with the window's measuring (`ui_search_layout.rs`),
+broken in Rust with the window's measuring (`ui_search_layout/`),
 with the matched part never cut;
 a line that needs more ends in an ellipsis on the second,
 and the tooltip shows the full name only while a name is cut.
