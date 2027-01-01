@@ -1084,6 +1084,12 @@ fn ends_the_machine_and_removes_the_record_with_closed_stdout() {
         calls_log(ts_sandbox.state.as_path()),
         "both programs must call Podman the same way with closed stdout"
     );
+    // What: the stop time both programs hand to Podman.
+    // Why:  nothing in a machine answers the stop signal, and waiting for it cost ten seconds at every destroy.
+    assert!(
+        calls_log(rust_sandbox.state.as_path()).contains("\"--time\",\"0\""),
+        "a destroy must not wait for a stop signal nothing answers"
+    );
 }
 
 /// A missing Podman program prints today's two-line sentence and exits one.

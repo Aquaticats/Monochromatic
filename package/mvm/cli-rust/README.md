@@ -127,7 +127,7 @@ or when the configured Podman command variable is malformed.
 `--backend podman destroy <name>` and its hidden `rm` alias are answered here for the plain case:
 a valid name whose record folder is known and whose command variable parses.
 The program refuses an identifier reading and an invalid name in today's words before Podman runs,
-removes only the named container with `podman rm --force` and today's sixty-second deadline,
+removes only the named container with `podman rm --force --time 0` and today's sixty-second deadline,
 reads `podman ps --all --format json` until two reads a second apart omit the container or today's two-minute wait bound passes,
 and removes the valid Podman provider record under the name as today's wrapper does.
 A wait that passes its bound leaves the record,
