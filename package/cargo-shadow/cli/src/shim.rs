@@ -423,7 +423,7 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
     if will_exec {
         // The vetted program owns the open file that a compiled program is started through (`/proc/self/fd/<n>`): it must stay open
         // until `exec` has replaced this process, so it is a binding of this block and is not taken apart into the command.
-        let vetted: crate::shadow_identity::Vetted =
+        let mut vetted: crate::shadow_identity::Vetted =
             match crate::shadow_identity::vet(&program, std::ffi::OsStr::new(SHADOWED_NAME)) {
                 Ok(vetted) => vetted,
                 // What:     The check refused the program, which is a state of its own.
@@ -436,24 +436,44 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
                 // ```
                 Err(refusal) => return refused_by_the_check(&program, &refusal),
             };
-        let mut command: Command = vetted.command();
-        command.args(&arguments).env(GUARD_VARIABLE, &guard_value);
-        // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
-        if let Err(message) = crate::lean_keyed_folder::apply_keyed_build_dir(
-            &mut command,
+        let mut command: Command = match crate::shim_running_the_program::prepared_command(
+            &mut vetted,
             &arguments,
-            &env::current_dir().unwrap_or_default(),
-            vetted.spelled(),
-        ) {
-            eprintln!("{message}");
-            return INSTALL_FAILED_EXIT_CODE;
-        }
-        crate::shadow_identity::mark_start(
-            &mut command,
+            Some(&guard_value),
             crate::shadow_identity::StartMode::Exec,
-            SHADOWED_NAME,
-        );
+            false,
+        ) {
+            Ok(prepared) => prepared,
+            Err(message) => {
+                eprintln!("{message}");
+                return INSTALL_FAILED_EXIT_CODE;
+            }
+        };
         let error: std::io::Error = command.exec();
+        let error: std::io::Error = if error.kind() == std::io::ErrorKind::NotFound
+            && crate::refused_start::everything_the_start_needs_is_there(&program)
+        {
+            eprintln!(
+                "{}",
+                crate::refused_start::the_line_that_says_the_start_is_tried_once_more(&program)
+            );
+            let mut again: Command = match crate::shim_running_the_program::prepared_command(
+                &mut vetted,
+                &arguments,
+                Some(&guard_value),
+                crate::shadow_identity::StartMode::Exec,
+                true,
+            ) {
+                Ok(prepared) => prepared,
+                Err(message) => {
+                    eprintln!("{message}");
+                    return INSTALL_FAILED_EXIT_CODE;
+                }
+            };
+            again.exec()
+        } else {
+            error
+        };
         return refused_by_the_system(&program, &error);
     }
 

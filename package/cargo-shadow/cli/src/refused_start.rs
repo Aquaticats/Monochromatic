@@ -839,6 +839,52 @@ pub fn refused_by_the_system(
 mod refused_start_tests;
 
 /// What:
+/// `pub fn everything_the_start_needs_is_there(program: &Path) -> bool` answers whether the program,
+/// the loader it names and the working folder all stand.
+/// Why:
+/// A start that failed with `No such file or directory` although all of them stand is tried once more,
+/// and the reading that decides that is the same reading that chooses the sentence if it fails again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function everythingTheStartNeedsIsThere(program: string): boolean
+/// ```
+pub fn everything_the_start_needs_is_there(program: &Path) -> bool {
+    // What:     `what_to_do::the_missing_thing(program)` answers nothing when the working folder is there,
+    //           the program is there and executable,
+    //           and the interpreter or loader it names is there or it names none.
+    // Why:      That one reading chooses both the retry and the sentence that says all stand.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theMissingThing(program) === undefined;
+    // ```
+    return what_to_do::the_missing_thing(program).is_none();
+}
+
+/// What:
+/// `pub fn the_line_that_says_the_start_is_tried_once_more(program: &Path) -> String` is the line printed before
+/// that one retry.
+/// Why:
+/// A person reads that the start is tried again because everything it needs stands,
+/// instead of a refusal saying a loader is missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function theLineThatSaysTheStartIsTriedOnceMore(program: string): string
+/// ```
+pub fn the_line_that_says_the_start_is_tried_once_more(program: &Path) -> String {
+    // What:     `what_to_do::the_line_that_says_it_tries_once_more(program)` builds that line from the same reading.
+    // Why:      The line and the retry it announces are chosen by one reading.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return theLineThatSaysItTriesOnceMore(program);
+    // ```
+    return what_to_do::the_line_that_says_it_tries_once_more(program);
+}
+
+/// What:
 /// `mod what_to_do;` declares the arms that repair each state the kernel answers,
 /// in `src/refused_start/what_to_do.rs`.
 /// Why:
@@ -852,3 +898,16 @@ mod refused_start_tests;
 /// // import ... from './refused_start/what_to_do.ts';
 /// ```
 mod what_to_do;
+
+/// What:
+/// `mod the_loader_the_program_names;` declares the reader of a compiled program's interpreter entry,
+/// in `src/refused_start/the_loader_the_program_names.rs`.
+/// Why:
+/// The loader path a missing-loader sentence names is read from the program itself,
+/// and that reading is the half of this subject that keeps the file under the code-line limit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // import ... from './refused_start/the-loader-the-program-names.ts';
+/// ```
+mod the_loader_the_program_names;

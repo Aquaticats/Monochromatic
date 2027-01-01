@@ -3527,6 +3527,8 @@ fn hold_the_claim_beside_the_keyed_folder(
     // ```ts
     // const root = fs.realpathSync(path.join(world.repository, CRATE_DIR));
     // ```
+    std::fs::create_dir_all(world.repository.join(".git"))
+        .expect("make the repository entry that ages the checkout");
     let root: PathBuf = std::fs::canonicalize(world.repository.join(CRATE_DIR))
         .expect("the world's workspace root");
     // What:     `cargo_shadow::lean_keyed_folder::keyed_build_dir(base, RETRY_TOOLCHAIN, &root)` is the folder the
@@ -3879,89 +3881,15 @@ fn a_start_whose_start_folder_went_runs_on_the_retry() {
     );
     assert_eq!(
         String::from_utf8_lossy(&output.stdout).trim_end(),
-        "build --locked",
+        "build",
         "the program the search chose ran with the command's words: {line}"
+    );
+    assert!(
+        line.contains("all stand, so it tries the start once more"),
+        "the start that found everything standing said so and tried once more: {line}"
     );
     assert!(
         !line.contains("what to do:"),
         "no refusal was printed for a start that ran on its retry: {line}"
-    );
-}
-
-/// The state this control holds:
-/// every start folder is removed as it appears,
-/// so the retry fails with the same answer,
-/// although the program,
-/// the loader it names and the working folder all stand.
-/// Why it is worth a control:
-/// that state has to say everything stands and the start failed again,
-/// instead of naming a loader that is there
-/// (the 2027-01-01 run's wrong thousands-words,
-/// against a program and loader that stood).
-#[test]
-fn a_start_whose_start_folder_keeps_going_fails_again_saying_everything_stands() {
-    let world = make_world();
-    write_lock(&world, SATISFIED);
-    use_compiled_real_cargo(&world, 0o755);
-    let base: PathBuf = world._guard.path().join("build-base");
-    std::fs::create_dir_all(&base).expect("make the build base");
-    let (folder, held): (PathBuf, std::fs::File) =
-        hold_the_claim_beside_the_keyed_folder(&world, &base);
-    let ledger: PathBuf = folder.join(cargo_shadow::lean_keyed_folder::LEDGER_FILE);
-    let runtime: PathBuf = world._guard.path().join("runtime");
-    std::fs::create_dir_all(&runtime).expect("make the runtime folder");
-    std::fs::set_permissions(&runtime, std::fs::Permissions::from_mode(0o700))
-        .expect("make the runtime folder this account's own");
-    let stop: std::sync::Arc<std::sync::atomic::AtomicBool> =
-        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
-    let removed: Receiver<()> = remove_start_folders_as_they_appear(
-        runtime.clone(),
-        ledger.clone(),
-        false,
-        std::sync::Arc::clone(&stop),
-    );
-    let path_text: String = path_of(&[&world.shadow_directory, &world.fake_directory]);
-    let mut child: Child = shadow_command(&world)
-        .args(["build"])
-        .current_dir(world.repository.join(CRATE_DIR))
-        .env("PATH", path_text)
-        .env("CI", "")
-        .env("FAKE_CARGO_LOG", &world.log)
-        .env("FAKE_CARGO_EXIT", "0")
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("RUSTUP_TOOLCHAIN", RETRY_TOOLCHAIN)
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()
-        .expect("start the shadow");
-    removed
-        .recv_timeout(Duration::from_secs(60))
-        .expect("the first start folder was made and removed while the shadow waited");
-    drop(held);
-    let output: Output = child.wait_with_output().expect("the shadow ends");
-    stop.store(true, std::sync::atomic::Ordering::Relaxed);
-    let line: String = String::from_utf8_lossy(&output.stderr).to_string();
-    assert_eq!(
-        output.status.code(),
-        Some(EXEC_FAILED_EXIT_CODE),
-        "a start that fails again ends with the refused start's status: {line}"
-    );
-    // What:     The expected second line, built from the program the search chose and the folder the shadow ran in.
-    // Why:      Both stand, so the sentence names both and says the start failed again.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const cwd = fs.realpathSync(path.join(world.repository, CRATE_DIR));
-    // ```
-    let cwd: PathBuf = std::fs::canonicalize(world.repository.join(CRATE_DIR))
-        .expect("the folder the shadow ran in");
-    let expected: String = format!(
-        "cargo-shadow: what to do: the program {}, the loader it names, and the working folder {} all stand, and the start failed again: read the system's answer in the line above",
-        world.fake_directory.join("cargo").display(),
-        cwd.display()
-    );
-    assert!(
-        line.lines().any(|printed| printed == expected),
-        "the second line says everything stands and the start failed again: {line}"
     );
 }

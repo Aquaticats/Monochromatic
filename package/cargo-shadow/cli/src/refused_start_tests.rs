@@ -1858,3 +1858,25 @@ fn a_file_the_check_cannot_open_either_way_names_the_program_once_and_keeps_both
         "the print keeps the answer of the open as a file and the answer of the open by path only: {printed}"
     );
 }
+
+/// What:
+/// `a_start_where_everything_stands_says_so_and_failed_again` reads the repair line for a start whose program,
+/// loader and working folder all stand.
+/// Why:
+/// The old sentence named a loader that was there;
+/// the repair has to say that all three stand and the start failed again.
+#[test]
+fn a_start_where_everything_stands_says_so_and_failed_again() {
+    let program: PathBuf = std::env::current_exe().expect("this test program's own path");
+    let cwd: PathBuf = std::env::current_dir().expect("this test program's working folder");
+    let printed: String = RefusedStart::RefusedByTheSystem {
+        program: &program,
+        error: &Error::from_raw_os_error(NO_SUCH_FILE),
+    }
+    .printed();
+    assert_eq!(
+        the_repair_of(&printed),
+        the_what_to_do_part_of_a_start_whose_things_all_stand(&program, &cwd),
+        "the arm where everything stands says so and that the start failed again: {printed}"
+    );
+}

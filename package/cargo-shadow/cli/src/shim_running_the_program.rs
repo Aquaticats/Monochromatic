@@ -115,6 +115,64 @@ pub fn exit_code_of(status: ExitStatus) -> i32 {
 }
 
 /// What:
+/// `pub(crate) fn prepared_command(vetted, arguments, guard_value, mode, fresh_start_name) -> Result<Command, String>`
+/// builds the command that starts a vetted program,
+/// with its arguments,
+/// its loop guard when there is one,
+/// the keyed build folder of the toolchain and workspace,
+/// and the arrival marker.
+/// Why:
+/// The exec and spawn starts and their one retry all need that same command,
+/// and a retry needs a fresh start name because the first one's folder may have gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function preparedCommand(vetted, args, guard, mode, freshStartName): Command { /* build the command */ }
+/// ```
+pub(crate) fn prepared_command(
+    vetted: &mut crate::shadow_identity::Vetted,
+    arguments: &[OsString],
+    guard_value: Option<&str>,
+    mode: crate::shadow_identity::StartMode,
+    fresh_start_name: bool,
+) -> Result<Command, String> {
+    // What:     `if fresh_start_name` asks `vetted.command_again()` for a newly made start folder and link,
+    //           and `vetted.command()` for the path made at the check otherwise.
+    // Why:      The first start uses the path the check made,
+    //           and the retry needs a new one when the first path's folder has gone.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const command = freshStartName ? vetted.commandAgain() : vetted.command();
+    // ```
+    let mut command: Command = if fresh_start_name {
+        vetted.command_again()
+    } else {
+        vetted.command()
+    };
+    command.args(arguments);
+    if let Some(value) = guard_value {
+        command.env(GUARD_VARIABLE, value);
+    }
+    // What:     `apply_keyed_build_dir` sets the child's keyed build folder in the command's environment,
+    //           and `?` passes its message to the caller when it refuses.
+    // Why:      Both the child start and the exec start use the same build folder rule.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // applyKeyedBuildDir(command, arguments, process.cwd(), vetted.spelled());
+    // ```
+    crate::lean_keyed_folder::apply_keyed_build_dir(
+        &mut command,
+        arguments,
+        &env::current_dir().unwrap_or_default(),
+        vetted.spelled(),
+    )?;
+    crate::shadow_identity::mark_start(&mut command, mode, SHADOWED_NAME);
+    return Ok(command);
+}
+
+/// What:
 /// `pub fn run_program(program: &Path, arguments: &[OsString]) -> std::io::Result<i32>` returns `Ok(code)` when the
 /// program ran to the end and `Err(error)` when it could not be started.
 /// Why:
@@ -149,29 +207,59 @@ pub fn run_program(
     // ```ts
     // const vetted = vet(program, SHADOWED_NAME);  // throws VetRefusal
     // ```
-    let vetted: crate::shadow_identity::Vetted =
+    let mut vetted: crate::shadow_identity::Vetted =
         crate::shadow_identity::vet(program, std::ffi::OsStr::new(SHADOWED_NAME))
             .map_err(std::io::Error::other)?;
-    let mut command: Command = vetted.command();
-    command.args(arguments);
-    if let Some(value) = guard_value {
-        command.env(GUARD_VARIABLE, value);
-    }
-    // Mechanism A: the build folder of this toolchain and workspace, for the child cargo only (`lean_keyed_folder.rs`).
-    if let Err(message) = crate::lean_keyed_folder::apply_keyed_build_dir(
-        &mut command,
+    let mut command: Command = match prepared_command(
+        &mut vetted,
         arguments,
-        &env::current_dir().unwrap_or_default(),
-        vetted.spelled(),
-    ) {
-        eprintln!("{message}");
-        return Ok(crate::constants::INSTALL_FAILED_EXIT_CODE);
-    }
-    crate::shadow_identity::mark_start(
-        &mut command,
+        guard_value,
         crate::shadow_identity::StartMode::Spawn,
-        SHADOWED_NAME,
-    );
-    let status: ExitStatus = command.status()?;
+        false,
+    ) {
+        Ok(prepared) => prepared,
+        Err(message) => {
+            eprintln!("{message}");
+            return Ok(crate::constants::INSTALL_FAILED_EXIT_CODE);
+        }
+    };
+    // What:     `command.status()` starts the child and waits for it;
+    //           when it fails with `NotFound` and the program, its loader and the working folder all stand,
+    //           one new command with a fresh start name is started once more.
+    // Why:      A start folder removed while the build folder was prepared answers `NotFound` although all stand,
+    //           and a new start name lets that start happen.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let result = command.status();
+    // if (result is ENOENT && everythingTheStartNeedsIsThere(program)) { say(itTriesOnceMore); result = preparedCommand(vetted, ..., true).status(); }
+    // ```
+    let status: ExitStatus = match command.status() {
+        Ok(finished) => finished,
+        Err(error)
+            if error.kind() == std::io::ErrorKind::NotFound
+                && crate::refused_start::everything_the_start_needs_is_there(program) =>
+        {
+            eprintln!(
+                "{}",
+                crate::refused_start::the_line_that_says_the_start_is_tried_once_more(program)
+            );
+            let mut again: Command = match prepared_command(
+                &mut vetted,
+                arguments,
+                guard_value,
+                crate::shadow_identity::StartMode::Spawn,
+                true,
+            ) {
+                Ok(prepared) => prepared,
+                Err(message) => {
+                    eprintln!("{message}");
+                    return Ok(crate::constants::INSTALL_FAILED_EXIT_CODE);
+                }
+            };
+            again.status()?
+        }
+        Err(error) => return Err(error),
+    };
     return Ok(exit_code_of(status));
 }
