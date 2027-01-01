@@ -385,12 +385,14 @@ export async function hyperVMachineStates({
 export async function endHyperVMachine({
   alias,
   note,
+  tidy = false,
 }: Parameters<HostEndMachine>[0],): Promise<HostEndOutcome> {
   /**
    PowerShell that ends the maker and then everything the attempt left.
    */
   const script = cutOffCreateCleanUpScript({
     folder: note.folder,
+    ...(tidy ? { leaveFoundMachines: true, } : {}),
     ...(note.state === 'ready' ? { machineId: note.machineId, } : {}),
   },);
   /**

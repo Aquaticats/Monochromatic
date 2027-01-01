@@ -1264,7 +1264,8 @@ in `src/repo-tools-setup-cargo-installs.ts` and `src/music-player-notices-action
 Both call `runCargoBinstall` in `src/cargo-binstall-run.ts`.
 
 A failed transfer is asked again under the shared policy of
-[`@monochromatic-dev/download-retry-core`](../../download-retry/core/README.md):
+[`@monochromatic-dev/download-retry-core`](../../download-retry/core/README.md),
+which `src/load-download-retry.ts` passes on by path so the step runs before any install:
 `DOWNLOAD_RETRY_COUNT` retries with pauses that start at `DOWNLOAD_RETRY_DELAY_SECONDS` and double.
 The step warns before each retry,
 echoing `cargo-binstall`'s own output as it arrives,
@@ -4048,6 +4049,7 @@ A crate gets no such run for a system when one of these holds:
   with why.
   The run prints the reason each time it passes the crate over.
 
+`rust-released-mac-programs.unit.test.ts` refuses reached crates' Mac excuses unless a C library cannot be built.
 `package-test-kinds.ts` refuses an entry that no longer leaves anything out,
 and a changed entry lints its crate again.
 

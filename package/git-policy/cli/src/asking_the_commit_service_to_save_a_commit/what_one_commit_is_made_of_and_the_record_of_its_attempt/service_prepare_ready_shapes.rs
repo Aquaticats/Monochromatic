@@ -296,6 +296,9 @@ pub struct Ready {
     /// are what is committed;
     /// the person is warned once the commit has landed (`conflicted_path_warning`).
     pub committed_conflicted: Vec<Vec<u8>>,
+    /// The tracked paths deleted in the working tree that a merge conclusion does not stage,
+    /// so the commit keeps them and the person is warned once the commit has landed.
+    pub(crate) left_out_deletions: Vec<Vec<u8>>,
     /// The operation a commit of named paths leaves in progress:
     /// the merge,
     /// the cherry-pick or the revert whose state the commit does not conclude.
@@ -434,6 +437,7 @@ impl ReadyShape {
             fixed_parents: self.fixed_parents,
             captured_at: self.captured_at,
             committed_conflicted: Vec::new(),
+            left_out_deletions: Vec::new(),
             leaves_open: None,
             conclusion_state: self.conclusion_state.clone(),
         });

@@ -15,6 +15,7 @@ import {
   runOnHost,
   type HostEndOutcome,
   type HostNote,
+  type MakerProcess,
 } from '../hosts/index.ts';
 import { utmBaseFolder, } from './config.ts';
 import { utmList, } from './utm-list.ts';
@@ -126,25 +127,17 @@ async function folderStands({
 
  @param alias - SSH alias of the Mac
 
- @param folder - attempt folder
+ @param maker - maker process the attempt folder records, when one was written
 
  @returns whether a recorded process is gone
  */
 async function endMakerProcess({
   alias,
-  folder,
+  maker,
 }: {
   readonly alias: string;
-  readonly folder: string;
+  readonly maker: MakerProcess | typeof NO_MAKER_PROCESS;
 },): Promise<boolean> {
-  /**
-   Maker process the attempt folder records, when one was written.
-   */
-  const maker = await readMakerProcess({
-    alias,
-    folder,
-    os: 'macos',
-  },);
   if (maker === NO_MAKER_PROCESS)
     return true;
   /**
@@ -189,29 +182,52 @@ if kill -0 "$pid" 2>/dev/null; then printf LEFT; else printf GONE; fi`;
 export async function endUtmMachine({
   alias,
   note,
+  tidy = false,
 }: {
   readonly alias: string;
   readonly note: HostNote;
   readonly os: 'macos' | 'windows';
+  readonly tidy?: boolean;
 },): Promise<HostEndOutcome> {
   /**
    Attempt folder the note carries, checked to lie under mvm's folder.
    */
   const folder = assertAttemptFolder(note.folder,);
-  if (!await endMakerProcess({
+  /**
+   Identifier the note carries, when it has one.
+   */
+  const uuid = note.machineId;
+  /**
+   Maker process the attempt folder records, when one was written.
+   */
+  const maker = await readMakerProcess({
     alias,
     folder,
+    os: 'macos',
+  },);
+  if ((uuid !== undefined) && tidy) {
+    /**
+     Current UTM listing, asked before anything is touched.
+     */
+    const rows = await utmList({ alias, },);
+    if (rows.some(function sameUuid(row,) {
+      return row.uuid === uuid;
+    },))
+      return {
+        gone: false,
+        left: `UTM still lists machine ${uuid}`,
+      };
+  }
+  if (!await endMakerProcess({
+    alias,
+    maker,
   },)) {
     return {
       gone: false,
       left: `the maker process recorded in ${folder} is still running`,
     };
   }
-  /**
-   Identifier the note carries, when it has one.
-   */
-  const uuid = note.machineId;
-  if (uuid !== undefined) {
+  if ((uuid !== undefined) && (!tidy)) {
     /**
      Current UTM listing.
      */
