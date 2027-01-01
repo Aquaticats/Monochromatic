@@ -238,12 +238,8 @@ fn run_guest_ssh(
         .into_owned();
     let guest_target: String = format!("{HYPER_V_GUEST_USER}@{guest_address}");
     let remote_command: String = shell_line_from_words(words);
-    let mut args: Vec<String> = guest_ssh_options(
-        host,
-        alias,
-        reach_options.as_slice(),
-        relay.port,
-    );
+    let mut args: Vec<String> =
+        guest_ssh_options(host, alias, reach_options.as_slice(), relay.port);
     args.push(String::from("-i"));
     args.push(key_path);
     args.push(String::from("-T"));

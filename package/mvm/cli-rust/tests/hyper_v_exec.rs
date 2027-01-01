@@ -923,17 +923,30 @@ fn ends_a_windows_command_on_interrupt_and_stops_the_guest_process() {
         &["exec", "win-1", "--", "Write-Output", "hi"],
         &ts_sandbox,
     );
-    assert!(!rust_sandbox.node_marker.exists(), "the Rust program must not start Node");
+    assert!(
+        !rust_sandbox.node_marker.exists(),
+        "the Rust program must not start Node"
+    );
     assert_eq!(rust_output.status.signal(), None);
     assert_eq!(rust_output.status.code(), Some(130));
     assert_eq!(ts_output.status.code(), Some(130));
     assert_eq!(rust_output.stdout.as_slice(), b"before\n");
     assert_eq!(rust_output.stdout.as_slice(), ts_output.stdout.as_slice());
     assert_eq!(rust_output.stderr.as_slice(), ts_output.stderr.as_slice());
-    let rust_stopped: Vec<Value> =
-        json_lines(rust_sandbox.state.join(HOST_ALIAS).join("stopped-pids.jsonl").as_path());
-    let ts_stopped: Vec<Value> =
-        json_lines(ts_sandbox.state.join(HOST_ALIAS).join("stopped-pids.jsonl").as_path());
+    let rust_stopped: Vec<Value> = json_lines(
+        rust_sandbox
+            .state
+            .join(HOST_ALIAS)
+            .join("stopped-pids.jsonl")
+            .as_path(),
+    );
+    let ts_stopped: Vec<Value> = json_lines(
+        ts_sandbox
+            .state
+            .join(HOST_ALIAS)
+            .join("stopped-pids.jsonl")
+            .as_path(),
+    );
     assert_eq!(rust_stopped, ts_stopped);
     assert_eq!(rust_stopped, vec![json_value(r#"{"pid":4242}"#)]);
 }
@@ -972,7 +985,10 @@ fn ends_a_linux_command_on_interrupt_and_stops_the_relay() {
         &["exec", "linux-1", "--", "true"],
         &ts_sandbox,
     );
-    assert!(!rust_sandbox.node_marker.exists(), "the Rust program must not start Node");
+    assert!(
+        !rust_sandbox.node_marker.exists(),
+        "the Rust program must not start Node"
+    );
     assert_eq!(rust_output.status.signal(), None);
     assert_eq!(rust_output.status.code(), Some(130));
     assert_eq!(ts_output.status.code(), Some(130));

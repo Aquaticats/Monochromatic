@@ -36,10 +36,10 @@ use crate::streaming_a_programs_output::{
     StreamedStderr,
 };
 
-/// Declare the reader threads that drain a started child's pipes.
-mod starting_the_readers_of_a_started_program;
 /// Declare the stream pump that reads and waits for one started child.
 mod pumping_a_started_programs_streams;
+/// Declare the reader threads that drain a started child's pipes.
+mod starting_the_readers_of_a_started_program;
 /// Export the stream pump's entry point.
 pub(crate) use pumping_a_started_programs_streams::stream_started_program;
 

@@ -24,11 +24,8 @@ use std::time::{
     Instant,
 };
 
-/// Import the shared stream answer types.
-use crate::streaming_a_programs_output::{
-    StdoutStream,
-    StreamedStderr,
-};
+/// Import the reader-thread starter and its shared records.
+use super::starting_the_readers_of_a_started_program::start_readers;
 /// Import the parent's types,
 /// events and helpers.
 use super::{
@@ -44,8 +41,11 @@ use super::{
     receive_while_reading,
     status_code_of,
 };
-/// Import the reader-thread starter and its shared records.
-use super::starting_the_readers_of_a_started_program::start_readers;
+/// Import the shared stream answer types.
+use crate::streaming_a_programs_output::{
+    StdoutStream,
+    StreamedStderr,
+};
 
 /// Pump one started child's streams to their sinks and answer what it saw.
 pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedProgramAnswer {
@@ -121,11 +121,7 @@ pub(crate) fn stream_started_program(started: StartedProgram<'_>) -> StreamedPro
                     received_stdout = true;
                     last_activity = Instant::now();
                     if let StdoutSink::Lines(on_line) = &mut stdout {
-                        push_completed_lines(
-                            &mut pending_stdout,
-                            bytes.as_slice(),
-                            &mut **on_line,
-                        );
+                        push_completed_lines(&mut pending_stdout, bytes.as_slice(), &mut **on_line);
                     }
                 }
                 Ok(StdoutEvent::LinesDone {

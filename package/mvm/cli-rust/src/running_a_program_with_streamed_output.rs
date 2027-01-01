@@ -16,6 +16,8 @@
 /// Declare the shared pump for one started child's streams.
 mod streaming_a_started_program;
 
+/// Import the finished-answer type of the shared pump.
+use streaming_a_started_program::StreamedProgramAnswer;
 /// Export the shared pump and its stream sink choices.
 /// What:
 ///     `StartedProgram` carries one started child and its stream sinks,
@@ -38,8 +40,6 @@ pub(crate) use streaming_a_started_program::{
     start_streaming_program,
     stream_started_program,
 };
-/// Import the finished-answer type of the shared pump.
-use streaming_a_started_program::StreamedProgramAnswer;
 
 /// Import the error kind that names a missing program.
 ///

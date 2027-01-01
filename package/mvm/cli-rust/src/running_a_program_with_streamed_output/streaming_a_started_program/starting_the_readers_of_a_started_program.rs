@@ -25,6 +25,12 @@ use std::sync::{
 /// Import the thread spawner for the readers and input writer.
 use std::thread;
 
+/// Import the event and choice types sent by the readers.
+use super::{
+    StderrEvent,
+    StderrSink,
+    StdoutEvent,
+};
 /// Import the shared output reader,
 /// types and byte helper.
 use crate::streaming_a_programs_output::{
@@ -33,12 +39,6 @@ use crate::streaming_a_programs_output::{
     read_pipe_chunk,
     stream_stdout,
     write_stderr_bytes,
-};
-/// Import the event and choice types sent by the readers.
-use super::{
-    StderrEvent,
-    StderrSink,
-    StdoutEvent,
 };
 
 /// The receivers and shared records the pump polls.
@@ -87,11 +87,8 @@ pub(super) fn start_readers(
                 let mut received: bool = false;
                 let mut buffer = [0u8; READ_CHUNK_BYTES];
                 loop {
-                    let count: usize = read_pipe_chunk(
-                        &mut pipe,
-                        buffer.as_mut_slice(),
-                        thread_progress.as_ref(),
-                    );
+                    let count: usize =
+                        read_pipe_chunk(&mut pipe, buffer.as_mut_slice(), thread_progress.as_ref());
                     if count == 0 {
                         break;
                     }
@@ -127,11 +124,10 @@ pub(super) fn start_readers(
             StderrSink::Parsed(read_stderr) => {
                 let thread_progress: Arc<ReaderProgress> = Arc::clone(&stderr_progress);
                 let _reader = thread::spawn(move || {
-                    let _ = stderr_sender
-                        .send(StderrEvent::Streamed(read_stderr(
-                            pipe,
-                            thread_progress.as_ref(),
-                        )));
+                    let _ = stderr_sender.send(StderrEvent::Streamed(read_stderr(
+                        pipe,
+                        thread_progress.as_ref(),
+                    )));
                 });
             }
             StderrSink::Collected {
