@@ -550,6 +550,19 @@ function toolchainLockTextOf(): string {
         },
         version: '12.0.0',
       },
+      pwsh: {
+        artifacts: {
+          'linux-arm64': {
+            sha256: '4'.repeat(64,),
+            url: 'https://example.invalid/powershell-arm64.tar.gz',
+          },
+          'linux-x64': {
+            sha256: '3'.repeat(64,),
+            url: 'https://example.invalid/powershell-x64.tar.gz',
+          },
+        },
+        version: '7.7.1',
+      },
       rust: {
         options: {
           rustComponents: ['clippy', 'rustfmt',],
@@ -1399,6 +1412,23 @@ await describe({
               lockRoot: root,
               needsAndroidSdk: false,
               needsCCompiler: false,
+              needsToolchain: true,
+              needsWorkspace: true,
+            },);
+            await mkdir(join(root, 'package', 'rust-crate-with-typescript'), { recursive: true, },);
+            await writeFile(join(root, 'package', 'rust-crate-with-typescript', 'Cargo.toml',), '',);
+            await writeFile(
+              join(root, 'package', 'rust-crate-with-typescript', 'BUILD',),
+              'adhoc_tool(\n    name="lint.types",\n    runnable="//:tsrs",\n)\n',
+            );
+            const mixedNeeds = await runCommitNeedsOf({
+              root,
+              words: ['pants', '--no-pantsd', 'export-codegen', '//package/rust-crate-with-typescript:lint.types',],
+            },);
+            expect(mixedNeeds,).toEqual({
+              lockRoot: root,
+              needsAndroidSdk: false,
+              needsCCompiler: true,
               needsToolchain: true,
               needsWorkspace: true,
             },);

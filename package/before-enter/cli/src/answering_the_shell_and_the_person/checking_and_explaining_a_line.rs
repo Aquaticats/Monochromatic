@@ -206,6 +206,18 @@ use crate::answering_the_shell_and_the_person::mistakes_already_shown::news_for;
 use crate::answering_the_shell_and_the_person::asking_about_a_held_line::ask_about;
 
 /// What:
+/// Writes down that a command was stopped.
+/// Why:
+/// A program can throw the messages away,
+/// and the person looks for the reason later.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recordAStoppedCommand } from './recording_a_stopped_command.ts';
+/// ```
+use crate::answering_the_shell_and_the_person::recording_a_stopped_command::record_a_stopped_command;
+
+/// What:
 /// The mark of the hook that belongs to this program.
 /// Why:
 /// A shell that was opened before an update still has the earlier hook.
@@ -238,7 +250,7 @@ pub(crate) struct TypedLine {
         long,
         value_name = "shell",
         hide_possible_values = true,
-        help = "Shell the line runs in: bash, zsh or fish",
+        help = "Shell the line runs in: bash, zsh, fish or pwsh",
         long_help = None
     )]
     shell: Shell,
@@ -280,6 +292,29 @@ pub(crate) struct TypedLine {
         long_help = None
     )]
     ask: bool,
+    /// Whether the hook has to draw the line again before the person is asked.
+    /// bash takes the line off the screen before it calls the hook,
+    /// and only the hook knows the prompt in front of it.
+    /// A prompt can be slow to make,
+    /// so the hook makes it only when it learns here that a question follows.
+    #[arg(
+        long,
+        conflicts_with_all = ["ask", "nobody_to_ask"],
+        help = "Answer only `ask` when a rule holds the line, so the shell can call again with --ask and --prompt",
+        long_help = None
+    )]
+    ask_later: bool,
+    /// The last row of the prompt in front of the typed text.
+    /// With it the line is drawn above the question and taken away with it.
+    /// It can hold bytes that are no text.
+    #[arg(
+        long,
+        value_name = "text",
+        requires = "ask",
+        help = "Draw this prompt and the typed text above the question, for a shell that has cleared them",
+        long_help = None
+    )]
+    prompt: Option<std::ffi::OsString>,
     /// How many characters of the typed text are in front of the cursor.
     /// The question is drawn below the text,
     /// and only the shell knows whether its cursor is at the end.
@@ -310,6 +345,17 @@ pub(crate) struct TypedLine {
         long_help = None
     )]
     nobody_to_ask: bool,
+    /// The process number of the shell that was started for one command.
+    /// The program that started it is found from there,
+    /// for the record of what was stopped.
+    #[arg(
+        long,
+        value_name = "number",
+        requires = "nobody_to_ask",
+        help = "Process number of that shell, so the record can name the program that started it",
+        long_help = None
+    )]
+    shell_process: Option<u32>,
 }
 
 /// What:
@@ -348,6 +394,14 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
         return Ok(answer_text(AnswerWord::Run, &[], &line));
     }
     let program: CompiledProgram = read_rules()?;
+    let floor: Option<usize> = edit_floor(&line, typed.earlier_lines);
+    let result: EvalResult = evaluate(&program, &line, typed.shell, floor);
+    let new_from: usize = floor.unwrap_or(0);
+    // The hook calls a second time then,
+    // so nothing is told or remembered yet.
+    if typed.ask_later && result.hold {
+        return Ok(String::from("ask\n"));
+    }
     // What:
     // `as_deref` lends the text inside an `Option<String>`.
     // Why:
@@ -381,9 +435,6 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
              open a new terminal, or rules that ask will not ask here",
         ));
     }
-    let floor: Option<usize> = edit_floor(&line, typed.earlier_lines);
-    let result: EvalResult = evaluate(&program, &line, typed.shell, floor);
-    let new_from: usize = floor.unwrap_or(0);
     if !result.hold {
         // What:
         // `flat_map` puts the rules of all lines into one list,
@@ -404,7 +455,14 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
             .filter(|rule| return !rule.has_warning)
             .map(|rule| return rule.name.as_str())
             .collect();
+        // A program gave the command when there is no prompt, and nobody typed it.
+        let front: &str = if typed.nobody_to_ask {
+            "changed this command"
+        } else {
+            "you typed"
+        };
         messages.extend(typed_line_message(
+            front,
             &line,
             &result.line,
             new_from,
@@ -427,12 +485,17 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
                 "before-enter: what you typed before this question was thrown away",
             ));
         }
+        let prompt: Option<String> = typed
+            .prompt
+            .as_ref()
+            .map(|text| return text.to_string_lossy().into_owned());
         match ask_about(
             &line,
             &result.offers,
             &question_messages,
             new_from,
             typed.cursor,
+            prompt.as_deref(),
             typed.shell,
         ) {
             Ok(answer) => return Ok(answer),
@@ -440,6 +503,8 @@ pub(crate) fn check(typed: &TypedLine) -> Result<String, String> {
         }
     }
     if typed.nobody_to_ask {
+        // Many programs throw the error output of a command away.
+        record_a_stopped_command(typed.shell_process, &messages);
         messages.push(String::from(
             "before-enter: the command did not run, because nobody can be asked here",
         ));

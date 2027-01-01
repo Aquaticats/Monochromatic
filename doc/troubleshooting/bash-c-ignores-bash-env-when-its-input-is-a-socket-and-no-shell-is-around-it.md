@@ -84,11 +84,13 @@ so its commands read the file.
 ## Verified workarounds
 
 - Read the same file from `~/.bashrc` as well,
-  when `$-` has no `i` and `BASH_EXECUTION_STRING` is set.
+  when `BASH_EXECUTION_STRING` is set.
   `before-enter init --every-shell` writes that line
   (`package/before-enter/cli/src/answering_the_shell_and_the_person/checking_commands_without_a_prompt.rs`).
   Tradeoff:
-  a `~/.bashrc` that returns early in shells without a prompt never comes to it.
+  a `~/.bashrc` that returns early in shells without a prompt never comes to it,
+  and a login shell or a command that reads `~/.bashrc` itself reads the file twice,
+  so the file has to remember the process number of a shell it was read in.
 - Start the program with `SHLVL=1`.
   Tradeoff:
   it has to be done for every such program.

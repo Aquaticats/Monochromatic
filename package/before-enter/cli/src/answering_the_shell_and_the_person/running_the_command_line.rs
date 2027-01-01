@@ -292,7 +292,7 @@ pub fn run_cli(arguments: Vec<OsString>) -> i32 {
             shell: Some(shell),
             without_a_prompt: true,
             ..
-        } => hook_text_without_a_prompt(shell),
+        } => Ok(String::from(hook_text_without_a_prompt(shell))),
         Task::Init {
             shell: Some(shell),
             ..

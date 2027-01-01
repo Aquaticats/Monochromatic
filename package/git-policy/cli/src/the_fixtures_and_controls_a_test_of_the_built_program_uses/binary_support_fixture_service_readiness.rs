@@ -20,7 +20,12 @@ use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::re
     ask_to_retire,
     reach,
 };
-use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::Bind;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_address_of_a_worktree::socket_address_of;
+use git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::finding_starting_and_ending_the_commit_service_and_removing_the_scratch_tree_after_its_landing::service_server_socket_address::{
+    Bind,
+    address_text,
+};
+use std::path::PathBuf;
 
 /// How long the fixture's service may show no sign of work before the fixture fails the control,
 /// so a service that never listens still ends the control instead of holding it.
@@ -280,4 +285,73 @@ pub fn end_what_answers(address: &Bind) {
         }
         std::thread::sleep(ADDRESS_LOOK_PAUSE);
     }
+}
+
+/// What:
+///  Asks every commit service a control of this guest left running to retire,
+///  whichever form its address has,
+///  and waits up to the look interval until none answers,
+///  failing with the address that still answers.
+/// Why:
+///  A service left by another control keeps that control's environment and claims this control's asks;
+///  a long runtime folder gives its service an abstract name with no socket file to find.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// retireTheServicesOfTheGuest(runtimeFolders, instance);
+/// ```
+///
+/// # Panics
+/// When a service still answers after the look interval.
+pub fn retire_the_services_of_this_guest(
+    runtime_folders: &[PathBuf],
+    instance: &str,
+) {
+    let mut addresses: Vec<Bind> = Vec::new();
+    for runtime in runtime_folders {
+        let socket_dir: PathBuf =
+            runtime.join(git_policy_cli::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::SOCKET_DIRECTORY);
+        if let Ok(listing) = std::fs::read_dir(socket_dir.as_path()) {
+            for entry in listing.flatten() {
+                if entry.path().extension().is_some_and(|found| {
+                    return found == "sock";
+                }) {
+                    addresses.push(Bind::Path(entry.path()));
+                }
+            }
+        }
+        let own: Bind = socket_address_of(runtime.as_path(), instance);
+        if !addresses.contains(&own) {
+            addresses.push(own);
+        }
+    }
+    for address in &addresses {
+        ask_to_retire(address);
+    }
+    let started: std::time::Instant = std::time::Instant::now();
+    let bound: std::time::Duration = git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::LOOK_AGAIN_AFTER;
+    while started.elapsed() < bound
+        && addresses
+            .iter()
+            .any(|address| return an_address_answers(address))
+    {
+        std::thread::sleep(ADDRESS_LOOK_PAUSE);
+    }
+    let answering: Vec<String> = addresses
+        .iter()
+        .filter(|address| return an_address_answers(address))
+        .map(|address| return address_text(address))
+        .collect();
+    assert!(
+        answering.is_empty(),
+        "the commit services of this guest did not retire; still answering at {}",
+        answering.join(", ")
+    );
+}
+
+/// What:
+///  Whether a service answers at `address` now.
+///  A stale socket file alone does not answer.
+fn an_address_answers(address: &Bind) -> bool {
+    return !matches!(reach(address), Reached::Nothing);
 }

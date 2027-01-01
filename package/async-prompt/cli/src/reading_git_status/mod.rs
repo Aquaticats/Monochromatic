@@ -18,6 +18,8 @@
 //!   branch head,
 //!   upstream with ahead and behind counts,
 //!   stash count and entry counts.
+//! - `a_line_git_status_does_not_print.rs`:
+//!   the mistake the parser answers with.
 //! - `parsing_porcelain_v2.rs`:
 //!   turns one complete porcelain v2 output into those values.
 //! - `running_the_git_status_child.rs`:
@@ -29,6 +31,7 @@
 //! ```ts
 //! // reading_git_status/index.ts
 //! export * from './git_status_of_a_folder';
+//! export * from './a_line_git_status_does_not_print';
 //! export * from './parsing_porcelain_v2';
 //! export * from './running_the_git_status_child';
 //! ```
@@ -43,6 +46,17 @@
 /// export * from './git_status_of_a_folder.ts';
 /// ```
 pub mod git_status_of_a_folder;
+
+/// What:
+/// The mistake the parser answers with when a line is not one Git prints.
+/// Why:
+/// It says which line was wrong and how.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export * from './a_line_git_status_does_not_print.ts';
+/// ```
+pub mod a_line_git_status_does_not_print;
 
 /// What:
 /// Reads one complete porcelain v2 output into the segment values.

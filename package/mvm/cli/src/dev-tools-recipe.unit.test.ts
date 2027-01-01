@@ -133,6 +133,15 @@ async function rootWithFixedLock(): Promise<string> {
         },
         version: '10.2.3',
       },
+      pwsh: {
+        artifacts: {
+          'linux-x64': {
+            sha256: '99'.repeat(32,),
+            url: 'https://example.invalid/powershell.tar.gz',
+          },
+        },
+        version: '7.7.1',
+      },
       rust: {
         options: { rustComponents: ['clippy', 'rustfmt',], },
         version: 'nightly-2026-12-22',
@@ -387,7 +396,7 @@ await describe({
          Pins both recipes share from the lock and recorded releases.
          */
         const pins = await devToolsPinsOf({ root, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.git, pins.gitManpages, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
           for (const needle of [release.url, release.sha256,]) {
             expect(ubuntu.script,).toContain(needle,);
             expect(cachyos.script,).toContain(needle,);
@@ -406,6 +415,7 @@ await describe({
           `git=${pins.git.release}`,
           `git-lfs=${pins.gitLfs.release}`,
           `openssh=${pins.openssh.release}`,
+          `pwsh=${pins.pwsh.release}`,
         ]) {
           // The digest of the install lines follows the release.
           expect(cachyos.script,).toContain(`'${line}:`,);
@@ -423,7 +433,7 @@ await describe({
          Pins whose digests the script must print before checking each archive.
          */
         const pins = await devToolsPinsOf({ root: REPO_ROOT, },);
-        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.git, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
+        for (const release of [pins.node, pins.pnpm, pins.pants, pins.linter, pins.nextest, pins.cargoShadow, pins.podman, pins.pwsh, pins.git, pins.gitLfs, pins.openssh, pins.rustupInit,]) {
           expect(script,).toContain(`printf '%s  %s\\n' ${release.sha256} `,);
         }
       },
@@ -472,12 +482,13 @@ await describe({
           `git=${pins.git.release}:`,
           `git-lfs=${pins.gitLfs.release}:`,
           `openssh=${pins.openssh.release}:`,
+          `pwsh=${pins.pwsh.release}:`,
           `packages=${DEV_TOOLS_PACKAGES.join(' ',)}:`,
         ]) {
           expect(script,).toContain(`'${line}`,);
         }
         expect(script,).toContain(`'digest=${digest}'`,);
-        for (const tool of ['node', 'npm', 'npx', 'pnpm', 'pants', 'monochromatic-lint', 'cargo-nextest', 'git', 'git-lfs', 'rustup',]) {
+        for (const tool of ['node', 'npm', 'npx', 'pnpm', 'pants', 'monochromatic-lint', 'cargo-nextest', 'git', 'git-lfs', 'pwsh', 'rustup',]) {
           expect(script,).toContain(`/usr/local/bin/${tool}`,);
         }
         expect(script,).toContain('CARGO_HOME=/opt/mvm-dev-tools/rustup-cargo',);
@@ -509,6 +520,7 @@ await describe({
           `dev_tools_has 'git' '${pins.git.release}:`,
           `dev_tools_has 'git-lfs' '${pins.gitLfs.release}:`,
           `dev_tools_has 'openssh' '${pins.openssh.release}:`,
+          `dev_tools_has 'pwsh' '${pins.pwsh.release}:`,
           `dev_tools_has 'rust' '${pins.rust.release}:`,
           `dev_tools_has 'rustup-init' '${pins.rustupInit.release}:`,
         ]) {
@@ -705,6 +717,7 @@ await describe({
          update moves them, so each entry leaves the version open.
          */
         const files = [
+          { ends: '-linux-arm64.tar.gz', starts: 'powershell-', },
           { ends: '-linux-arm64.tar.gz', starts: 'node-v', },
           { ends: '-linux_aarch64', starts: 'pants.', },
           { ends: '-aarch64-unknown-linux-gnu.tar.gz', starts: 'monochromatic-lint-', },
@@ -731,6 +744,39 @@ await describe({
         expect(arm.script,).not.toContain('podman-linux-amd64',);
         expect(arm.script,).not.toContain('linux-x64',);
         expect(x64.script,).toContain('x86_64-unknown-linux-gnu',);
+      },
+    },),
+    it({
+      name: 'installs PowerShell 7 from the lock archive of its processor and links it where a search path finds it',
+      fn: async () => {
+        /**
+         x64 pins of the repository lock.
+         */
+        const x64Pins = await devToolsPinsOf({ root: REPO_ROOT, },);
+        /**
+         Arm pins of the same lock.
+         */
+        const armPins = await devToolsPinsOf({ architecture: 'arm64', root: REPO_ROOT, },);
+        /**
+         x64 recipe of the repository lock.
+         */
+        const x64 = await devToolsRecipeOf({ root: REPO_ROOT, },);
+        /**
+         Arm recipe of the same lock.
+         */
+        const arm = await devToolsRecipeOf({ architecture: 'arm64', root: REPO_ROOT, },);
+        expect(x64Pins.pwsh.url,).not.toBe(armPins.pwsh.url,);
+        expect(x64.script,).toContain(x64Pins.pwsh.url,);
+        expect(x64.script,).toContain(x64Pins.pwsh.sha256,);
+        expect(x64.script,).not.toContain(armPins.pwsh.url,);
+        expect(arm.script,).toContain(armPins.pwsh.url,);
+        expect(arm.script,).toContain(armPins.pwsh.sha256,);
+        expect(arm.script,).not.toContain(x64Pins.pwsh.url,);
+        for (const script of [x64.script, arm.script,]) {
+          expect(script,).toContain('mkdir --parents /opt/mvm-dev-tools/pwsh',);
+          expect(script,).toContain('chmod 0755 /opt/mvm-dev-tools/pwsh/pwsh',);
+          expect(script,).toContain('link_tool /opt/mvm-dev-tools/pwsh/pwsh /usr/local/bin/pwsh',);
+        }
       },
     },),
   ],

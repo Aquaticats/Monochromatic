@@ -97,13 +97,15 @@ struct State {
     refs: String,
     /// Whether the commit's timing record exists.
     timing_record: bool,
-    /// Every name under the service's journal directory.
+    /// Every file under the service's journal directory.
     journal: Vec<String>,
 }
 
-/// The names under `directory`,
+/// The names of the files under `directory`,
 /// relative to it,
 /// sorted.
+/// A folder alone is no record:
+/// the service makes its empty `busy` folder a moment after it starts to listen.
 fn names_under(directory: &Path) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     let Ok(entries) = std::fs::read_dir(directory) else {
@@ -116,11 +118,12 @@ fn names_under(directory: &Path) -> Vec<String> {
             .unwrap_or(path.as_path())
             .display()
             .to_string();
-        found.push(name);
         if path.is_dir() {
             for inner in names_under(path.as_path()) {
-                found.push(format!("{}/{inner}", entry.file_name().display()));
+                found.push(format!("{name}/{inner}"));
             }
+        } else {
+            found.push(name);
         }
     }
     found.sort();

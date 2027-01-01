@@ -127,6 +127,13 @@ function moveGuestPathsUnderRoot(script: string, root: string,): string {
       }
       continue;
     }
+    // The scratch folder of the machine that runs this test stays where it is: the pushed fixture repository lies in it. On
+    // a rented machine that folder is below `/home/ubuntu` too, and was moved away with the guest's own paths.
+    if (script.startsWith(`${scratchRoot()}/`, index)) {
+      moved += scratchRoot();
+      index += scratchRoot().length;
+      continue;
+    }
     /**
      Guest path starting at this position, when one does.
      */

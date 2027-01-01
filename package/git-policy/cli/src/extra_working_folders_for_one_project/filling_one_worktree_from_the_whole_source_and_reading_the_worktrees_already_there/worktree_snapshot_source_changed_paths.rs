@@ -102,6 +102,13 @@ pub struct ChangedPaths {
     ///  and these are the names it judges,
     ///  from the same moment as the counts beside them.
     pub(crate) untracked: Vec<Vec<u8>>,
+    /// What:
+    ///  The tracked paths Git lists as changed,
+    ///  in status order.
+    /// Why:
+    ///  The ZFS preflight asks whether any of them is a folder where the index records a file,
+    ///  and asks no other tracked path.
+    pub(crate) tracked_paths: Vec<Vec<u8>>,
 }
 
 /// What:
@@ -307,6 +314,7 @@ pub fn changed_paths(
     //  tracks, and every other pair names a tracked path whose change a checkout has to write.
     let mut paths: Vec<&[u8]> = Vec::new();
     let mut untracked: Vec<Vec<u8>> = Vec::new();
+    let mut tracked_paths: Vec<Vec<u8>> = Vec::new();
     let mut tracked: usize = 0;
     for entry in listing.split(is_nul_byte) {
         if entry.is_empty() {
@@ -320,6 +328,7 @@ pub fn changed_paths(
                 untracked.push(path.to_vec());
             } else {
                 tracked += 1;
+                tracked_paths.push(path.to_vec());
             }
         }
     }
@@ -351,6 +360,7 @@ pub fn changed_paths(
         first,
         attributes_changed,
         untracked,
+        tracked_paths,
     });
 }
 

@@ -19,7 +19,7 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::{
     AttributeFile,
     FixedSources,
-    first_converting_token,
+    converting_tokens,
     has_quoted_line,
 };
 use std::ffi::OsString;
@@ -55,13 +55,12 @@ impl<'a> ContentJudge<'a> {
         return Ok(self.directories.get(&key).cloned().flatten());
     }
 
-    /// The first converting attribute that may apply to the file at `path` and where it is set,
-    /// or nothing.
-    pub(crate) fn converting_attribute(
+    /// Every converting attribute that may apply to the file at `path` and where each is set.
+    pub(crate) fn converting_attributes(
         &mut self,
         path: &[u8],
         parents: &[OsString],
-    ) -> Result<Option<(String, String)>, String> {
+    ) -> Result<Vec<(String, String)>, String> {
         if self.fixed.is_none() {
             self.fixed = Some(self.load_fixed());
         }
@@ -70,6 +69,9 @@ impl<'a> ContentJudge<'a> {
             None => return Err(String::from("the attributes were not loaded")),
         };
         let fixed: FixedSources = loaded?;
+        // What: `Vec::new()` is an empty growable list.
+        // Why:  the answer lists every converting token that may apply.
+        let mut found: Vec<(String, String)> = Vec::new();
         let mut files: Vec<AttributeFile> = fixed.files;
         for depth in 1..=parents.len() {
             if let Some(file) = self.directory_file(&parents[..depth])? {
@@ -83,25 +85,33 @@ impl<'a> ContentJudge<'a> {
             };
             let below: bool = file.base.is_empty() || below_base;
             if below && has_quoted_line(file.lines.as_slice()) {
-                return Ok(Some((String::from("a quoted line"), file.label.clone())));
+                // What: `.push` appends one pair to the list.
+                // Why:  a quoted line may set anything, so it is reported as its own kind of match.
+                found.push((String::from("a quoted line"), file.label.clone()));
+                continue;
             }
             for line in &file.lines {
                 if line.is_macro {
                     continue;
                 }
-                let Some(token) = first_converting_token(line.tokens.as_slice(), &fixed.macros)
-                else {
+                let tokens: Vec<&Vec<u8>> =
+                    converting_tokens(line.tokens.as_slice(), &fixed.macros);
+                if tokens.is_empty()
+                    || !may_apply(line.subject.as_slice(), file.base.as_slice(), path)
+                {
                     continue;
-                };
-                if may_apply(line.subject.as_slice(), file.base.as_slice(), path) {
-                    return Ok(Some((
+                }
+                for token in tokens {
+                    // What: `.push` appends one converting token and the file that set it.
+                    // Why:  a caller can see whether `filter=lfs` is the only conversion.
+                    found.push((
                         String::from_utf8_lossy(token.as_slice()).into_owned(),
                         file.label.clone(),
-                    )));
+                    ));
                 }
             }
         }
-        return Ok(None);
+        return Ok(found);
     }
 }
 

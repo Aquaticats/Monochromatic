@@ -342,6 +342,7 @@ the linter,
 nextest,
 Podman,
 OpenSSH,
+PowerShell 7,
 git-lfs and the Ubuntu packages),
 and installs only a component whose entry differs or is absent.
 The rules,
