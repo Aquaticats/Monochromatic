@@ -34,7 +34,7 @@ import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.FoldReading
 import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.TemplateEditorState
-import dev.monochromatic.musicplayer.generated.DESTINATION_SIDE_INSET
+import dev.monochromatic.musicplayer.DESTINATION_SIDE_INSET
 import dev.monochromatic.musicplayer.generated.RowClearOfLyingFoldState
 import dev.monochromatic.musicplayer.generated.S_EditorFieldRow
 import dev.monochromatic.musicplayer.generated.S_EditorPreviewRow
