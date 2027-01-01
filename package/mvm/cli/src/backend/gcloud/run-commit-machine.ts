@@ -356,6 +356,7 @@ export async function createGcloudRunCommitMachine({
       .id,
     provider: 'gcloud',
     providerName: setup.fullName,
+    spot: madeOption.model === 'SPOT',
     templatePresent: setup.keptDisk !== NO_RUN_COMMIT_TEMPLATE_DISK,
     size: {
       ...((madeOption.priceUsdPerHour === undefined)

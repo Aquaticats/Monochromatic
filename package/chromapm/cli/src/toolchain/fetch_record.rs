@@ -143,8 +143,7 @@ pub fn fetch_record_path(
     scope: &Scope,
     lock_digest: &str,
 ) -> PathBuf {
-    let folder_text: String = scope.root.to_string_lossy().into_owned();
-    let folder_hash: String = sha256_hex(folder_text.as_bytes());
+    let folder_hash: String = sha256_hex(scope.root.as_os_str().as_encoded_bytes());
     let digest_text: &str = lock_digest.strip_prefix("sha256:").unwrap_or(lock_digest);
     return scope
         .state_dir

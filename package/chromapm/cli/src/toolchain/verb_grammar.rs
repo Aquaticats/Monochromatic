@@ -5,6 +5,7 @@
 use super::compiling_on_this_computer::THE_OPTION_THAT_ALLOWS_COMPILING;
 /// The verbs that answer other programs.
 use super::verb_grammar_of_questions_other_programs_ask::{
+    bin_command,
     cache_folders_command,
     catalog_specifiers_command,
     fetch_command,
@@ -132,7 +133,7 @@ fn install_command(
     tools: Arg,
     with_background: bool,
 ) -> Command {
-    let command = command
+    let with_shared_options = command
         .arg(tools)
         .arg(
             Arg::new("frozen-lockfile")
@@ -181,9 +182,9 @@ fn install_command(
         )
         .arg(global_flag());
     if !with_background {
-        return command;
+        return with_shared_options;
     }
-    return command.arg(
+    return with_shared_options.arg(
         Arg::new("background")
             .long("background")
             .action(ArgAction::SetTrue)
@@ -275,21 +276,6 @@ fn status_command() -> Command {
             Arg::new("platform")
                 .long("platform")
                 .help("The lock's platform id (default: this machine's, for example linux-x64)"),
-        )
-        .arg(global_flag());
-}
-
-/// The `bin` verb:
-/// the exposure directory,
-/// or the JSON document for the IDE launcher.
-fn bin_command() -> Command {
-    return Command::new("bin")
-        .about("Print the directory the toolchain's executables are linked into (read-only, offline)")
-        .arg(
-            Arg::new("json")
-                .long("json")
-                .action(ArgAction::SetTrue)
-                .help("Print the program directories and exposed binaries as JSON instead (for the IDE launcher)"),
         )
         .arg(global_flag());
 }

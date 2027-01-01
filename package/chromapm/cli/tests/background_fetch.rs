@@ -114,7 +114,7 @@ impl Fixture {
     fn new(port: u16) -> Fixture {
         let directory =
             tempfile::tempdir_in(env!("CARGO_TARGET_TMPDIR")).expect("make fixture root");
-        let fixture = Fixture {
+        let mut fixture = Fixture {
             directory,
             archive: Vec::new(),
             port,
@@ -246,7 +246,6 @@ impl Fixture {
             render_lock(&parsed.lock),
         )
         .expect("write lock");
-        let mut fixture = fixture;
         fixture.archive = archive;
         return fixture;
     }
@@ -608,10 +607,12 @@ impl Fixture {
         let started = Instant::now();
         loop {
             let record = self.record();
-            if let Some(pid) = record.get("worker_pid").and_then(|value| value.as_u64()) {
-                if pid != 0 {
-                    return u32::try_from(pid).expect("pid fits");
-                }
+            if let Some(pid) = record
+                .get("worker_pid")
+                .and_then(|value| return value.as_u64())
+                && pid != 0
+            {
+                return u32::try_from(pid).expect("pid fits");
             }
             if started.elapsed() > Duration::from_secs(5) {
                 panic!("record never named a worker: {record}");
@@ -649,12 +650,12 @@ impl Drop for Fixture {
                         continue;
                     };
                     saw_record = true;
-                    if let Some(pid) = record
+                    if let Some(recorded) = record
                         .get("worker_pid")
                         .and_then(|value| return value.as_u64())
-                        && pid != 0
+                        && recorded != 0
                     {
-                        let pid = u32::try_from(pid).expect("pid fits");
+                        let pid = u32::try_from(recorded).expect("pid fits");
                         if !killed.contains(&pid) {
                             let _ =
                                 kill_process(Pid::from_raw(pid as i32).expect("pid"), Signal::KILL);
@@ -756,11 +757,11 @@ impl TlsServer {
             Arc::new(Mutex::new(HashMap::new()));
         let stop = Arc::new(AtomicBool::new(false));
         let thread = {
-            let responders = Arc::clone(&responders);
-            let stop = Arc::clone(&stop);
+            let waiting = Arc::clone(&responders);
+            let stop_asked = Arc::clone(&stop);
             std::thread::spawn(move || {
                 let mut next_id: u64 = 1;
-                while !stop.load(Ordering::Relaxed) {
+                while !stop_asked.load(Ordering::Relaxed) {
                     let (mut tcp, _) = match listener.accept() {
                         Ok(pair) => pair,
                         Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -772,16 +773,14 @@ impl TlsServer {
                     let id = next_id;
                     next_id += 1;
                     let (response_tx, response_rx) = mpsc::channel();
-                    responders
-                        .lock()
-                        .expect("responders")
-                        .insert(id, response_tx);
-                    let config = Arc::clone(&config);
-                    let requests_tx = requests_tx.clone();
-                    let responders = Arc::clone(&responders);
+                    waiting.lock().expect("responders").insert(id, response_tx);
+                    let config_of_this_one = Arc::clone(&config);
+                    let heard = requests_tx.clone();
+                    let waiting_here = Arc::clone(&waiting);
                     std::thread::spawn(move || {
-                        let Ok(mut session) = rustls::ServerConnection::new(config) else {
-                            responders.lock().expect("responders").remove(&id);
+                        let Ok(mut session) = rustls::ServerConnection::new(config_of_this_one)
+                        else {
+                            waiting_here.lock().expect("responders").remove(&id);
                             return;
                         };
                         let mut stream = rustls::Stream::new(&mut session, &mut tcp);
@@ -799,17 +798,17 @@ impl TlsServer {
                             .find(|line| return line.starts_with("GET "))
                             .map(str::to_owned)
                         else {
-                            responders.lock().expect("responders").remove(&id);
+                            waiting_here.lock().expect("responders").remove(&id);
                             return;
                         };
-                        if requests_tx
+                        if heard
                             .send(Request {
                                 id,
                                 line,
                             })
                             .is_err()
                         {
-                            responders.lock().expect("responders").remove(&id);
+                            waiting_here.lock().expect("responders").remove(&id);
                             return;
                         }
                         let Ok(body) = response_rx.recv_timeout(Duration::from_secs(10)) else {
@@ -959,12 +958,12 @@ fn a_background_install_answers_before_the_download_and_the_worker_connects() {
         if let Some(request) = server.try_request() {
             break request;
         }
-        let status = fixture.fetch_status();
-        if status.contains("failed") {
-            panic!("worker failed: {status}");
+        let now = fixture.fetch_status();
+        if now.contains("failed") {
+            panic!("worker failed: {now}");
         }
         if started.elapsed() > Duration::from_secs(10) {
-            panic!("no worker request; status: {status}");
+            panic!("no worker request; status: {now}");
         }
         std::thread::sleep(Duration::from_millis(25));
     };

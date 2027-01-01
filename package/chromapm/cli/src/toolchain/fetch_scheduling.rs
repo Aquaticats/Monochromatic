@@ -134,6 +134,15 @@ pub fn schedule_fetches(
     lock_digest: &str,
     missing: &[(String, String)],
 ) -> Result<(), ToolchainError> {
+    // What: the folder as the record's JSON holds it, which is text.
+    // Why:  A folder whose name is no valid text would be written down under another name,
+    //       and the worker would then install for a folder nobody named.
+    let Some(folder) = scope.root.to_str() else {
+        return Err(ToolchainError::failure(format!(
+            "cannot download in the background for {}: the folder's name is not valid UTF-8, and the record of a background download holds it as text. Run the same command without --background",
+            shown_in_a_sentence(&scope.root)
+        )));
+    };
     let record_path = fetch_record_path(scope, lock_digest);
     let Some(lock) = try_lock_the_record(&record_path)? else {
         return Ok(());
@@ -148,7 +157,7 @@ pub fn schedule_fetches(
         });
     }
     let record = FetchRecord {
-        folder: scope.root.to_string_lossy().into_owned(),
+        folder: String::from(folder),
         global: scope.kind == ScopeKind::Global,
         tools,
         worker_pid: 0,

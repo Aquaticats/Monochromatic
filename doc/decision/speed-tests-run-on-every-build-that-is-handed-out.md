@@ -31,6 +31,9 @@ The owner chose "Every build handed out" from four options in the question tool 
   so measuring it costs no further build.
 - It is the very program that somebody gets.
 - In the ordinary run an optimized build was made for these tests alone.
+- Alphas are measured too,
+  as `async-prompt` already was:
+  a release that is slower than the one before it is not made.
 
 What it costs:
 a slowdown shows at the next such build and not at the change that made it,
@@ -59,6 +62,16 @@ one of its words is `speed`,
 `limits` or `timing`,
 or the package is a `.bench` sidecar.
 The check `package-test-kinds` holds that list of words.
+
+A release starts those of them that judge what they measure:
+a test task with such a word in its name,
+and in a `.bench` package beside the crate each test task that is compiled with optimizations.
+A task named `measure.…` or `bench.…` prints numbers for a person,
+so no release starts it.
+A speed test that no job can run,
+such as one that needs the screen of the owner's computer,
+stands with its reason in the list of tasks no job runs,
+and no release starts it either.
 
 A time limit that only keeps a test from hanging is no measurement of speed.
 Where such a limit no longer fits a build that is not optimized,
