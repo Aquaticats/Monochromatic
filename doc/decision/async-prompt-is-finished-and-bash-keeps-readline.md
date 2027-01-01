@@ -17,13 +17,25 @@ the owner wrote:
 If there's something we can't do,
 just mark it as a wontfix limitation."
 
+Asked later that day which release should go out,
+with "0.1.0 (Recommended)",
+"0.1.0-alpha.16" and "No release now" offered,
+the owner answered:
+"2,
+but the readme shouldn't say "finished" - only remove the "unfinished" marker sentence."
+
 So:
 
 - "Finished" covers bash,
   zsh,
   fish and PowerShell alike.
-  It replaces the text accepted on 2026-12-23,
-  which would have called bash on Linux ready and the other shells unstable.
+- The README only loses its sentence "EXTREMELY UNSTABLE AND UNFINISHED DO NOT USE".
+  It does not call the program finished,
+  and the text accepted on 2026-12-23,
+  which would have called bash on Linux ready and the other shells unstable,
+  is not used.
+- The version stays an alpha:
+  `0.1.0-alpha.16`.
 - bash keeps readline,
   its own line editor,
   as it is.
