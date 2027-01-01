@@ -296,14 +296,13 @@ pub(crate) fn cell_constraint_arguments(
     // One named argument per written constraint, read from the child's state.
     let mut arguments: Vec<String> = Vec::new();
     // A written fixed width or height is an explicit override, never a zero default.
-    if source_binding_is_length(element, "width")
-        && !fills_parent_cross_axis(element, "width", parent_layout)
-    {
+    // One that only follows its parent's cross size is left to the parent to solve.
+    let width_fills = fills_parent_cross_axis(element, "width", parent_layout);
+    let height_fills = fills_parent_cross_axis(element, "height", parent_layout);
+    if source_binding_is_length(element, "width") && !width_fills {
         arguments.push(format!("width = {receiver}.width.value"))
     }
-    if source_binding_is_length(element, "height")
-        && !fills_parent_cross_axis(element, "height", parent_layout)
-    {
+    if source_binding_is_length(element, "height") && !height_fills {
         arguments.push(format!("height = {receiver}.height.value"))
     }
     // Every stretch, bound and alignment property reaches the cell from its state.
@@ -320,6 +319,19 @@ pub(crate) fn cell_constraint_arguments(
         "heightPercent",
     ] {
         arguments.push(format!("{field} = {receiver}.{field}.value"));
+    }
+    // A child as large as its parent on the cross axis is stretched there,
+    // also in a layout that places its children at the start:
+    // nothing else gives it a size,
+    // since its written one is left out.
+    let parent_solves = |property: &str| {
+        return parent_layout.is_none_or(|parent| {
+            return is_cross_layout_base(&parent.borrow().base_type, property);
+        });
+    };
+    if (width_fills && parent_solves("width")) || (height_fills && parent_solves("height")) {
+        arguments.push("crossAxisAlignment = CrossAxisAlignment.Stretch".to_string());
+        return arguments.join(", ");
     }
     // The Cell names the self-alignment parameter crossAxisAlignment.
     arguments.push(format!(

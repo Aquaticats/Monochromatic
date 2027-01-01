@@ -714,7 +714,9 @@ when no fixed binding is written,
 so a `parent.width` or `parent.height` expression follows the solved cell.
 A layout child whose width or height binding follows its parent layout's cross size is marked
 `widthFillsParent` or `heightFillsParent`,
-so the parent layout solves that axis without reading the binding back as the child's fixed size.
+so the parent layout solves that axis without reading the binding back as the child's fixed size;
+its cell is stretched there whatever the layout's own alignment says,
+because nothing else gives it a size.
 A non-layout element with unplaced children merges its layout info into its own,
 as Slint does:
 its minimum and preferred size take the largest child values,
