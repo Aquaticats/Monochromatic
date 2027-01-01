@@ -68,6 +68,7 @@ import com.sun.management.ThreadMXBean
 import java.lang.management.ManagementFactory
 // What: JUnit and Robolectric run the real Compose renderer on the host JVM.
 // Why: every count comes from a real composition, layout and draw pass.
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -283,5 +284,10 @@ class GeneratedPlayerPropsPerformanceTest {
         )
         printEvaluations("settings-pixel-steps", state)
         println("PERF player settings-pixel-steps contentY=${state.bodyFlick.contentY.value}")
+        assertEquals(
+            "a row that only moved with the scroll evaluates no unchanged binding",
+            0L,
+            SlintPropEvaluations.of(state.rowClearOfLyingFold.shift),
+        )
     }
 }
