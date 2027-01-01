@@ -391,6 +391,23 @@ The 13 crossed import edges that bring the 24,567 unopened lines in are:
 
 ## Shape in Rust: folders in layers
 
+Since 2027-01-01 the layers that only calculate stand in a crate of their own,
+`package/mvm/run-commit-rust`,
+which depends on nothing that knows a provider,
+so the compiler refuses what would mix one in.
+Its folders are the layers named here:
+`names_of_a_run`,
+`what_a_command_needs`,
+`tool_releases_from_the_lock` and `lines_that_install_the_dev_tools`,
+`scripts_that_run_in_the_machine`,
+`sentences_and_exit_statuses`,
+`the_pushed_commit`,
+and `what_a_run_used_and_cost`.
+Files,
+programs,
+the clock and the providers stay in `package/mvm/cli-rust`,
+which hands their answers in.
+
 Each folder uses only folders below it.
 No folder uses a folder that uses it.
 No provider folder is imported by another provider folder or by shared code;
