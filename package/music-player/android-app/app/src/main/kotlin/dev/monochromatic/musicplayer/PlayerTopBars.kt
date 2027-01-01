@@ -408,7 +408,7 @@ private fun searchButton(onSearch: () -> Unit) {
  * @param folderPickerEnabled false while there is no folder to pick, which switches the title trigger off
  */
 @Composable
-fun coverTopRow(
+internal fun handWrittenCoverTopRow(
     folderTitle: String?,
     pickerOpen: Boolean,
     onToggleFolderPicker: () -> Unit,
@@ -570,7 +570,7 @@ private fun coverTopRowContent(
  * ending clear of the crease with the same pane end clearance every other left-pane row keeps.
  */
 @Composable
-fun unfoldedFoldersHeader(title: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun handWrittenUnfoldedFoldersHeader(title: String, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     SubcomposeLayout(
         modifier = modifier
             .fillMaxWidth()
@@ -665,7 +665,7 @@ private enum class FoldersHeaderSlot {
  * @param modifier outer modifier applied to the row
  */
 @Composable
-fun unfoldedTrackHeader(
+internal fun handWrittenUnfoldedTrackHeader(
     folderTitle: String,
     onSettings: () -> Unit,
     onSearch: (() -> Unit)?,

@@ -285,7 +285,7 @@ only their room,
 and the folder's name and its caret appear there with the tracks.
 A chosen folder without tracks keeps its name,
 its caret switched off.
-`Open` keeps its label or drops it as for the name of Android's music folder while that room is empty,
+`Open folder` keeps its label or drops it as for the name of Android's music folder while that room is empty,
 so the bar's actions do not move when a short name arrives.
 The rule beside the letter rail is drawn only with letters.
 A word of one or two letters never ends a line of the headline or the sentence
@@ -1063,11 +1063,11 @@ They cover the Compose call sites that no pure function can reach:
   and stands between the header and its first button in Android's accessibility tree.
 - the narrow header's Open action,
   in `OpenActionWiringTest` at 360 dp and `OpenActionWideHeaderWiringTest` at 900 dp (D166):
-  a title that fits keeps the word `Open`,
+  a title that fits keeps the word `Open folder`,
   a cut title drops it,
   also in the unfolded left pane header,
-  and the icon-only button keeps a 48 dp target and speaks `Open`.
-  The header measures a probe of the labelled action before it decides,
+  and the icon-only button keeps a 48 dp target and speaks `Open folder`.
+  The shared header measures a probe of the labelled action before it decides,
   so the cases count only the placed nodes.
 - the Memory for track levels setting (D144),
   in `TrackLevelMemorySettingWiringTest` on the folded cover,
@@ -2948,8 +2948,8 @@ not a monospace face.
 
 The cover header and the unfolded left pane header hide the Open action's label whenever the folder title is cut
 beside the label and gets more room without it (D166),
-which `core/OpenActionLabel.kt` decides.
-The icon-only button keeps its 48 dp target and the word `Open` as its spoken name.
+which `bars.slint` decides.
+The icon-only button keeps its 48 dp target and the words `Open folder` as its spoken name.
 
 ## The round button in a short window
 
@@ -3210,8 +3210,13 @@ which no person sees,
 and `LicensesPage`
 and `TextSizePage`,
 which the app's Settings page shows,
-and `FileDetailsDialog`,
-which the track menu shows.
+`FileDetailsDialog`,
+which the track menu shows,
+and `CoverTopRow`,
+`HeaderActions`,
+`UnfoldedFoldersHeader` and
+`UnfoldedTrackHeader`,
+which draw the player's top bars in both layouts.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
 global,
@@ -3275,6 +3280,31 @@ a lying and an upright fold,
 right to left,
 reduced motion,
 and 100 and 200 percent text.
+The player's three top bars come from `bars.slint` too:
+[`PlayerHeadersFromSlint.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/PlayerHeadersFromSlint.kt)
+fills `CoverTopRow`,
+`UnfoldedFoldersHeader` and `UnfoldedTrackHeader` and lays the shared `HeaderActions` over the action targets each
+header reserves,
+as the desktop window lays them.
+What only Android has is a property in `bars.slint` that the desktop leaves at its default:
+`top-inset` (the status bar and camera cutout inset,
+zero on a desktop),
+`show-trigger` and `trigger-enabled` on the cover header (empty or switched-off folder trigger),
+and `show-title` on the right unfolded header (no empty heading).
+The unfolded headers write the saved pane-title size into the generated `TextSize` global.
+[`GeneratedPlayerHeadersWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPlayerHeadersWiringTest.kt)
+checks through the real player host and composition the trigger's spoken name,
+role,
+expanded/collapsed state and switched-off state,
+the Search,
+Open folder and Settings actions at 48 dp,
+the camera-cutout inset,
+the lying-fold hop of both unfolded headers and the absent empty heading.
+[`HeaderShotsTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/HeaderShotsTest.kt)
+renders pictures of the headers in light and dark,
+at 100 and 200 percent text,
+narrow and wide,
+right to left and with a long title when `MUSIC_PLAYER_HEADER_SHOTS` names a folder.
 The wiring tests
 [`GeneratedScreenFromSlintWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedScreenFromSlintWiringTest.kt),
 [`GeneratedPermissionsPageHostWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/GeneratedPermissionsPageHostWiringTest.kt)

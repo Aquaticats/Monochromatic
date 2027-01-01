@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalDensity
 // import { hasClickAction } from "compose/ui/test";
 // ```
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -49,22 +50,6 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 // ```
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.unit.Density
-// What:     `import dev.monochromatic.musicplayer.OPEN_ACTION_ICON_TAG` finds the Open action's folder glyph.
-// Why:      The glyph has no description of its own, so the test reads its placed box by its tag.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { OPEN_ACTION_ICON_TAG } from "dev.monochromatic.musicplayer";
-// ```
-import dev.monochromatic.musicplayer.OPEN_ACTION_ICON_TAG
-// What:     `import dev.monochromatic.musicplayer.OPEN_ACTION_LABEL_TAG` finds the Open action's word.
-// Why:      The case reads the word's own placed box, not the button's merged box.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { OPEN_ACTION_LABEL_TAG } from "dev.monochromatic.musicplayer";
-// ```
-import dev.monochromatic.musicplayer.OPEN_ACTION_LABEL_TAG
 // What:     `import dev.monochromatic.musicplayer.OPEN_ACTION_SIDE_PADDING` is the expected room on each side.
 // Why:      The owner's decision sets 16 dp on both sides, and the assertion derives its number from that constant.
 //
@@ -99,6 +84,15 @@ private const val MIN_TARGET_DP: Float = 48f
 
 /** Title that fits beside the labelled Open action at the narrow width, so nothing is gained by hiding the label. */
 private const val FITTING_TITLE = "Music"
+
+/** Tag of the shared Open action's folder glyph, the `.slint` element id `open-glyph`. */
+private const val OPEN_GLYPH_TAG = "open-glyph"
+
+/** Tag of the shared Open action's drawn label, the `.slint` element id `open-label`. */
+private const val OPEN_LABEL_TAG = "open-label"
+
+/** Spoken name of the shared Open action, which both its forms keep. */
+private const val OPEN_SPOKEN_NAME = "Open folder"
 
 /**
  * Title that is cut beside the labelled Open action at the narrow width and shows whole once the action keeps only
@@ -152,12 +146,12 @@ class OpenActionWiringTest {
      * unplaced, so only placed nodes count.
      */
     private fun placedOpenLabelCount(): Int =
-        composeTestRule.onAllNodes(hasText("Open", substring = false)).fetchSemanticsNodes()
+        composeTestRule.onAllNodesWithTag(OPEN_LABEL_TAG, useUnmergedTree = true).fetchSemanticsNodes()
             .count { node -> node.layoutInfo.isPlaced }
 
-    /** Returns how many placed nodes speak Open, which the icon-only action does through its description. */
+    /** Returns how many placed nodes speak Open folder, which the shared action always does. */
     private fun placedOpenDescriptionCount(): Int =
-        composeTestRule.onAllNodesWithContentDescription("Open").fetchSemanticsNodes()
+        composeTestRule.onAllNodesWithContentDescription(OPEN_SPOKEN_NAME).fetchSemanticsNodes()
             .count { node -> node.layoutInfo.isPlaced }
 
     /** Returns the placed box of the one node with [tag], in pixels, which are dp at the test's density. */
@@ -171,12 +165,12 @@ class OpenActionWiringTest {
     fun theOpenActionLeavesSixteenDpOnBothSides() {
         renderHeader(folderTitle = FITTING_TITLE)
         val button: Rect = composeTestRule
-            .onAllNodes(hasText("Open", substring = false) and hasClickAction())
+            .onAllNodes(hasContentDescription(OPEN_SPOKEN_NAME) and hasClickAction())
             .fetchSemanticsNodes()
             .single { node -> node.layoutInfo.isPlaced }
             .boundsInRoot
-        val glyph: Rect = placedBounds(OPEN_ACTION_ICON_TAG)
-        val label: Rect = placedBounds(OPEN_ACTION_LABEL_TAG)
+        val glyph: Rect = placedBounds(OPEN_GLYPH_TAG)
+        val label: Rect = placedBounds(OPEN_LABEL_TAG)
         val before: Float = glyph.left - button.left
         val after: Float = button.right - label.right
         assertEquals("room before the glyph in dp", OPEN_ACTION_SIDE_PADDING.value, before, EDGE_SLACK_DP)
@@ -188,20 +182,20 @@ class OpenActionWiringTest {
     fun aTitleThatFitsKeepsTheOpenLabel() {
         renderHeader(folderTitle = FITTING_TITLE)
         assertEquals("placed Open labels", 1, placedOpenLabelCount())
-        assertEquals("placed Open descriptions", 0, placedOpenDescriptionCount())
+        assertEquals("placed Open spoken names", 1, placedOpenDescriptionCount())
     }
 
     @Test
     fun aTitleThatOnlyFitsWithoutTheLabelDropsIt() {
         renderHeader(folderTitle = MIDDLING_TITLE)
-        assertEquals("placed Open descriptions", 1, placedOpenDescriptionCount())
+        assertEquals("placed Open spoken names", 1, placedOpenDescriptionCount())
         assertEquals("placed Open labels", 0, placedOpenLabelCount())
     }
 
     @Test
     fun aTitleTooLongForEitherStillDropsTheOpenLabel() {
         renderHeader(folderTitle = TOO_LONG_TITLE)
-        assertEquals("placed Open descriptions", 1, placedOpenDescriptionCount())
+        assertEquals("placed Open spoken names", 1, placedOpenDescriptionCount())
         assertEquals("placed Open labels", 0, placedOpenLabelCount())
     }
 
@@ -220,13 +214,13 @@ class OpenActionWiringTest {
     fun theFoldersHeaderKeepsTheOpenLabelBesideANameThatFits() {
         renderFoldersHeader(folderTitle = FITTING_TITLE)
         assertEquals("placed Open labels", 1, placedOpenLabelCount())
-        assertEquals("placed Open descriptions", 0, placedOpenDescriptionCount())
+        assertEquals("placed Open spoken names", 1, placedOpenDescriptionCount())
     }
 
     @Test
     fun theFoldersHeaderDropsTheOpenLabelBesideACutName() {
         renderFoldersHeader(folderTitle = TOO_LONG_TITLE)
-        assertEquals("placed Open descriptions", 1, placedOpenDescriptionCount())
+        assertEquals("placed Open spoken names", 1, placedOpenDescriptionCount())
         assertEquals("placed Open labels", 0, placedOpenLabelCount())
     }
 
@@ -234,7 +228,7 @@ class OpenActionWiringTest {
     fun theIconOnlyActionKeepsItsTargetAndSpokenName() {
         renderHeader(folderTitle = MIDDLING_TITLE)
         val iconOnly = composeTestRule
-            .onAllNodesWithContentDescription("Open")
+            .onAllNodesWithContentDescription(OPEN_SPOKEN_NAME)
             .fetchSemanticsNodes()
             .single { node -> node.layoutInfo.isPlaced }
             .boundsInRoot
@@ -286,11 +280,11 @@ class OpenActionWideHeaderWiringTest {
     @Test
     fun aWideHeaderKeepsTheOpenLabel() {
         renderHeader()
-        val labels = composeTestRule.onAllNodes(hasText("Open", substring = false)).fetchSemanticsNodes()
-            .count { node -> node.layoutInfo.isPlaced }
-        val descriptions = composeTestRule.onAllNodesWithContentDescription("Open").fetchSemanticsNodes()
+        val labels = composeTestRule.onAllNodesWithTag(OPEN_LABEL_TAG, useUnmergedTree = true)
+            .fetchSemanticsNodes().count { node -> node.layoutInfo.isPlaced }
+        val descriptions = composeTestRule.onAllNodesWithContentDescription(OPEN_SPOKEN_NAME).fetchSemanticsNodes()
             .count { node -> node.layoutInfo.isPlaced }
         assertEquals("placed Open labels", 1, labels)
-        assertEquals("placed Open descriptions", 0, descriptions)
+        assertEquals("placed Open spoken names", 1, descriptions)
     }
 }
