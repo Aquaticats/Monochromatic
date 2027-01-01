@@ -52,11 +52,18 @@ const DIGEST = '0123456789abcdef0123456789abcdef';
 /**
  The tags one stored image and its snapshot carry.
  */
-function imageTags(madeAtMs: number,): readonly { readonly Key: string; readonly Value: string; }[] {
+function imageTags(
+  madeAtMs: number,
+  base = 'ubuntu-resolute-26.04-amd64',
+): readonly { readonly Key: string; readonly Value: string; }[] {
   return [
     {
       Key: 'mvm',
       Value: 'true',
+    },
+    {
+      Key: 'mvm-image-base',
+      Value: base,
     },
     {
       Key: 'mvm-image-made-at',
@@ -201,8 +208,52 @@ await describe({
           'true',
         ],);
         expect(result.exitCode,).toBe(0,);
-        expect(result.stderr,).toContain('no stored AWS dev-tools image is stored in us-east-1',);
+        expect(result.stderr,).toContain('no stored AWS dev-tools image for Ubuntu 26.04 is stored in us-east-1',);
         expect(result.stderr,).toContain('starts an image bake beside itself',);
+        expect(await launchedImageIdOf(made,),).toBe('ami-newest',);
+      },
+    },),
+    it({
+      name: 'installs as before and says so when the only stored image was baked from the old Ubuntu family',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        await using made = await awsRunCommitCase({
+          sandbox,
+          world: awsWorldOf(),
+        },);
+        /**
+         Time the image was made, an hour before now.
+         */
+        const madeAtMs = Date.now() - 3_600_000;
+        await putStandInAwsImage({
+          image: {
+            imageId: 'ami-old-family',
+            name: 'mvm-devtools-old-family',
+            snapshotIds: ['snap-old-family',],
+            state: 'available',
+            tags: imageTags(madeAtMs, 'ubuntu-noble-24.04-amd64',),
+          },
+          region: 'us-east-1',
+          stateDirectory: made.state,
+        },);
+        /**
+         Run in the region holding the old-family image.
+         */
+        const result = await made.mvm([
+          'run-commit',
+          '--location',
+          'us-east-1',
+          '--prefix',
+          'ai',
+          '--vcpus',
+          '4',
+          '--no-run-report',
+          '--',
+          'true',
+        ],);
+        expect(result.exitCode,).toBe(0,);
+        expect(result.stderr,).not.toContain('booting the stored AWS dev-tools image mvm-devtools-old-family',);
+        expect(result.stderr,).toContain('no stored AWS dev-tools image for Ubuntu 26.04 is stored in us-east-1',);
         expect(await launchedImageIdOf(made,),).toBe('ami-newest',);
       },
     },),

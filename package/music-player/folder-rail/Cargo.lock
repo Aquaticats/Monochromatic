@@ -36,9 +36,9 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "bitflags"
-version = "2.13.3"
+version = "2.13.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b5a669bcc736fea33ebf6dd91582933f8a3a409fec6b08e0a36d401736a86a6"
+checksum = "c2d47281998f4d2ec3a63acf067df95af90e24463102b0e318f2bc3a979722cf"
 
 [[package]]
 name = "bytes"
@@ -571,7 +571,7 @@ dependencies = [
 [[package]]
 name = "uniffi"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=c463de29bf4bd26a14fd692d85077476d6624dc8#c463de29bf4bd26a14fd692d85077476d6624dc8"
 dependencies = [
  "anyhow",
  "uniffi_core",
@@ -582,7 +582,7 @@ dependencies = [
 [[package]]
 name = "uniffi_core"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=c463de29bf4bd26a14fd692d85077476d6624dc8#c463de29bf4bd26a14fd692d85077476d6624dc8"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -594,7 +594,7 @@ dependencies = [
 [[package]]
 name = "uniffi_internal_macros"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=c463de29bf4bd26a14fd692d85077476d6624dc8#c463de29bf4bd26a14fd692d85077476d6624dc8"
 dependencies = [
  "anyhow",
  "indexmap",
@@ -606,7 +606,7 @@ dependencies = [
 [[package]]
 name = "uniffi_macros"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=c463de29bf4bd26a14fd692d85077476d6624dc8#c463de29bf4bd26a14fd692d85077476d6624dc8"
 dependencies = [
  "camino",
  "fs-err",
@@ -622,7 +622,7 @@ dependencies = [
 [[package]]
 name = "uniffi_meta"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=c463de29bf4bd26a14fd692d85077476d6624dc8#c463de29bf4bd26a14fd692d85077476d6624dc8"
 dependencies = [
  "anyhow",
  "siphasher",
@@ -633,7 +633,7 @@ dependencies = [
 [[package]]
 name = "uniffi_pipeline"
 version = "0.33.0"
-source = "git+https://github.com/mozilla/uniffi-rs?rev=3c41e07ccb2e576b955ef0a3b5db4e652844b51c#3c41e07ccb2e576b955ef0a3b5db4e652844b51c"
+source = "git+https://github.com/mozilla/uniffi-rs?rev=c463de29bf4bd26a14fd692d85077476d6624dc8#c463de29bf4bd26a14fd692d85077476d6624dc8"
 dependencies = [
  "anyhow",
  "heck",

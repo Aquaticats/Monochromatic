@@ -134,6 +134,10 @@ export async function runCommitWithPorts({
   const lostMachines: LostMachine[] = [];
   for (;;) {
     /**
+     Machine taken away before this start, absent at the first.
+     */
+    const previousLoss = lostMachines.at(-1,);
+    /**
      Arguments this start reads: after enough lost machines one that is not
      spot, unless the caller asked for spot.
      */
@@ -154,6 +158,7 @@ export async function runCommitWithPorts({
     const attempts = await attemptsFor({
       args: attemptArgs,
       lockHolder,
+      ...((previousLoss?.place === undefined) ? {} : { lostPlace: previousLoss.place, }),
       notePassover: function notePassover(reason: string,): void {
         passovers.push(reason,);
       },
@@ -240,13 +245,27 @@ export async function runCommitWithPorts({
       answerLine,
       provider,
     } = chosen.attempt;
-    /**
-     Machine taken away before this start, absent at the first.
-     */
-    const previousLoss = lostMachines.at(-1,);
     if (previousLoss !== undefined) {
+      /**
+       Zone the lost machine stood in, when the provider named it.
+       */
+      const { place: lostZone, } = previousLoss;
+      /**
+       Zone the lost machine clause, empty when no zone is known.
+       */
+      const lostPlace = (lostZone === undefined) ? '' : ` in zone ${lostZone}`;
+      /**
+       Zone the new machine stands in, when the provider named it.
+       */
+      const { created: { zone: newZone, }, } = chosen;
+      /**
+       Zone the new machine clause, empty when no zone is known.
+       */
+      const newPlace = ((newZone === undefined) || (newZone === ''))
+        ? ''
+        : ` in zone ${newZone}`;
       rl.info(
-        `mvm: the machine ${previousLoss.fullName} on the ${previousLoss.provider} provider was taken away after ${previousLoss.durationSeconds} seconds; running the command again on ${fullName} on the ${provider} provider`,
+        `mvm: the machine ${previousLoss.fullName} on the ${previousLoss.provider} provider was taken away after ${previousLoss.durationSeconds} seconds${lostPlace}; running the command again on ${fullName} on the ${provider} provider${newPlace}`,
       );
     }
     if (answerLine !== undefined) rl.info(answerLine,);
@@ -320,9 +339,14 @@ export async function runCommitWithPorts({
       rl.info(`mvm: the machine ${fullName} on the ${provider} provider was taken away too, so the command is not started again`,);
       return outcome;
     }
+    /**
+     Zone the lost machine stood in, when the provider named it.
+     */
+    const { created: { zone: lostPlace, }, } = chosen;
     lostMachines.push({
       durationSeconds: ((performance.now() - createStartedAt) / MS_PER_SECOND).toFixed(1,),
       fullName,
+      ...((lostPlace === undefined) || (lostPlace === '') ? {} : { place: lostPlace, }),
       provider,
     },);
   }

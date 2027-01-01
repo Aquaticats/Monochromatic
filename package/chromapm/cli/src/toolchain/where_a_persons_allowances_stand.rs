@@ -155,8 +155,35 @@ pub fn allowed_list_file(
             )));
         }
     };
-    let mut file: PathBuf = allowed_lists_root(env, home);
-    for component in canonical.components() {
+    return allowed_list_file_for_physical_folder(&allowed_lists_root(env, home), &canonical);
+}
+
+/// What:
+/// Answers the allowed copy's path for a folder known by its physical path,
+/// without asking the file system whether that folder still exists.
+/// Why:
+/// `forget` and the older-folder take-over clean up the allowance of a folder that is gone,
+/// so they cannot resolve that folder through a link as `allowed_list_file` does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function allowedListFileForPhysicalFolder(root: string, physical: string): string {
+///   return join(root, physical.replace(/^\//, ''), 'list')
+/// }
+/// ```
+pub(crate) fn allowed_list_file_for_physical_folder(
+    root: &Path,
+    physical_folder: &Path,
+) -> Result<PathBuf, ToolchainError> {
+    // What: the path under `allowed-lists` that mirrors `physical_folder`.
+    // Why: the copy and its records stand together below `root`, so one layout lays out both.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let file: string = root
+    // ```
+    let mut file: PathBuf = root.to_path_buf();
+    for component in physical_folder.components() {
         match component {
             Component::RootDir => continue,
             Component::CurDir => continue,
@@ -164,18 +191,25 @@ pub fn allowed_list_file(
             Component::ParentDir => {
                 return Err(ToolchainError::failure(format!(
                     "the checkout {} resolves to a path that climbs with .., so its allowed list has no place",
-                    shown_in_a_sentence(&canonical)
+                    shown_in_a_sentence(physical_folder)
                 )));
             }
             Component::Prefix(_) => {
                 return Err(ToolchainError::failure(format!(
                     "the checkout {} starts with a path prefix this computer cannot lay out as folders",
-                    shown_in_a_sentence(&canonical)
+                    shown_in_a_sentence(physical_folder)
                 )));
             }
         }
     }
     file.push(ALLOWED_LIST_FILE_NAME);
+    // What: the finished path of the allowed copy.
+    // Why: every caller needs the path, not just the folder around it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return file
+    // ```
     return Ok(file);
 }
 

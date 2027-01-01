@@ -39,6 +39,7 @@ use crate::support_btrfs_controls::on_btrfs_or_acknowledged;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_executable::executable;
 use crate::support_fixture_directories::{
     fixture,
+    record_chromapm_leaves_out,
     remove,
 };
 use crate::support_fixture_service::Fixture;
@@ -264,11 +265,14 @@ fn repository_with_launcher_records(fixture: &Fixture) -> PathBuf {
 /// which is all a real install does,
 /// and prints the summary of what it installed.
 fn fake_chromapm(fixture: &Fixture) {
-    let script: String = String::from(
+    let answer: PathBuf = fixture.root.join("chromapm-leaves-out-answer");
+    let script: String = format!(
         "#!/bin/sh\n\
-         printf '{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/chromapm-launchers/own.launch\"\n\
+         if [ \"$1\" = \"leaves-out\" ]; then exec cat '{}'; fi\n\
+         printf '{{\"toolId\":\"cargo:own\",\"lockFile\":\"%s/chromapm.lock.json\",\"real\":\"/tools/own\",\"scope\":\"repo\"}}' \"$MONOCHROMATIC_WORKTREE_ROOT\" > \"$MONOCHROMATIC_WORKTREE_ROOT/.cache/chromapm-launchers/own.launch\"\n\
          echo 'chromapm install: 1 installed, 0 unchanged, 0 failed'\n\
          exit 0\n",
+        answer.display()
     );
     executable(bin(fixture).join("chromapm").as_path(), script.as_bytes());
 }
@@ -2733,6 +2737,7 @@ fn real_cargo_rebuilds_own_crates_with_an_external_build_directory() {
 fn a_build_started_at_once_is_correct_and_the_add_starts_no_clean() {
     let name: &str = "a_build_started_at_once_is_correct_and_the_add_starts_no_clean";
     let fixture: Fixture = fixture("repair-at-once");
+    record_chromapm_leaves_out(&fixture, &["other/target"]);
     if !prepare_cargo(&fixture, name) {
         remove(&fixture);
         return;
@@ -2869,6 +2874,7 @@ fn an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder() {
     let name: &str = "an_add_copies_no_cargo_build_folder_and_keeps_another_target_folder";
     for (layout, external) in [("default", false), ("external", true)] {
         let fixture: Fixture = fixture(&format!("repair-copy-build-folder-{layout}"));
+        record_chromapm_leaves_out(&fixture, &["target"]);
         if !prepare_cargo(&fixture, name) {
             remove(&fixture);
             continue;

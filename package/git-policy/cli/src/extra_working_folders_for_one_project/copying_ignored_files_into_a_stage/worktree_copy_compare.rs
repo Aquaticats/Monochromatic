@@ -69,7 +69,7 @@ pub fn assert_final_source_equivalence(
         excluded_source_roots,
         staged_entries,
         &FinalCheck {
-            prune: Prune::Never,
+            prune: Prune::never(),
             stamps: &[],
         },
     );
@@ -244,7 +244,7 @@ pub async fn differences_from_the_source(
                 source_root.to_path_buf(),
                 selected_roots.to_vec(),
                 excluded_source_roots.to_vec(),
-                check.prune,
+                check.prune.clone(),
             ),
             walk_source_pruned,
         ),

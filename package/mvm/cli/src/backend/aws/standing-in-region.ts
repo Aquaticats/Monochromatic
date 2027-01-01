@@ -1,6 +1,6 @@
 /**
  What stands in one AWS region for mvm's machines: the default network, the
- group of network rules that lets no connection in, and the newest Ubuntu 24.04
+ group of network rules that lets no connection in, and the newest Ubuntu 26.04
  image.
 
  @module
@@ -179,7 +179,7 @@ export async function ensureAwsSecurityGroup(region: string,): Promise<string> {
 }
 
 /**
- The newest Ubuntu 24.04 image of a region.
+ The newest Ubuntu 26.04 image of a region.
 
  @param region - region
 
@@ -209,7 +209,7 @@ export async function newestUbuntuImage(region: string,): Promise<string> {
     region,
   },),);
   if (image === '')
-    throw new AwsCallError(`aws ec2 describe-images in ${region} lists no Ubuntu 24.04 image: ask another region with --location`,);
+    throw new AwsCallError(`aws ec2 describe-images in ${region} lists no Ubuntu 26.04 image: ask another region with --location`,);
   return image;
 }
 

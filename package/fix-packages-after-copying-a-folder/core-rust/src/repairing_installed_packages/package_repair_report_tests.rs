@@ -201,6 +201,7 @@ fn a_tool_stopped_at_its_ceiling_is_named_with_what_it_did_and_the_command_to_ru
             millis: ceiling.as_millis(),
             stdout: Vec::new(),
             notes: Vec::new(),
+            exit_code: None,
         };
         let finding: Finding = finding_from(tool, &run, "detail", "the command to run");
         let Outcome::Failed {

@@ -58,7 +58,7 @@ function diskCreateArgs(name: string,): readonly string[] {
     'create',
     name,
     `--zone=${ZONE}`,
-    '--image-family=ubuntu-2404-lts-amd64',
+    '--image-family=ubuntu-2604-lts-amd64',
     '--image-project=ubuntu-os-cloud',
     '--size=50GB',
     '--type=pd-balanced',
@@ -632,7 +632,7 @@ await describe({
           work: async () => {
             const controller = new AbortController();
             await runGcloud({
-              args: ['compute', 'disks', 'create', 'mvm-wt-disk', `--zone=${ZONE}`, '--size=50GB', '--type=pd-balanced', '--image-family=ubuntu-2404-lts-amd64', '--image-project=ubuntu-os-cloud', '--labels=mvm=true',],
+              args: ['compute', 'disks', 'create', 'mvm-wt-disk', `--zone=${ZONE}`, '--size=50GB', '--type=pd-balanced', '--image-family=ubuntu-2604-lts-amd64', '--image-project=ubuntu-os-cloud', '--labels=mvm=true',],
             },);
             const cutRunning = runGcloud({
               args,

@@ -396,7 +396,7 @@ fn final_check(
         &[],
         entries,
         &FinalCheck {
-            prune: Prune::Never,
+            prune: Prune::never(),
             stamps,
         },
     );

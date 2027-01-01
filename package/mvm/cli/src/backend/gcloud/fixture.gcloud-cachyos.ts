@@ -15,6 +15,7 @@ import { join, } from 'node:path';
 import {
   CACHYOS_DISK_SIZE_GB,
   cachyosImageLabels,
+  GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_IMAGE_WAIT_POLL_ENV,
   storedImageLabels,
 } from '../../../dist/final/node/index.mjs';
@@ -180,6 +181,7 @@ export function devToolsImageOfAge({
   return {
     diskSizeGb: 50,
     labels: labelsOfList(storedImageLabels({
+      base: GCLOUD_DEFAULT_IMAGE_FAMILY,
       digest: DIGEST,
       madeAtMs: Date.now() - ageMs,
     },),),

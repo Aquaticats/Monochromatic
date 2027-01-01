@@ -188,6 +188,8 @@ fn run_staged_gate(
     checks.markdown.options = request.config.markdown_autofix.clone();
     // The forbidden-strings rules variable is read from this invocation's environment.
     checks.scanner_settings.rules_variable = environment_value(request.environment, RULES_VARIABLE);
+    // A policy that starts a program finds it on the invocation's search path.
+    checks.environment = request.environment.to_vec();
     let stage: StageRequest = StageRequest {
         trigger: Trigger::PostCommit,
         config: request.config.clone(),

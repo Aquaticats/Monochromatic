@@ -233,7 +233,7 @@ pub fn settle_the_copy(request: SettlingRequest<'_>) -> Result<Settled, Worktree
             request.excluded_source_roots,
             entries.as_slice(),
             &FinalCheck {
-                prune: request.prune,
+                prune: request.prune.clone(),
                 stamps: stamps.as_slice(),
             },
         )?;
