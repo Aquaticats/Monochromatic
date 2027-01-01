@@ -670,7 +670,7 @@ and the first run of all crates on a rented one showed each difference as a red 
 - The setting with which Google's Ubuntu asks for packages for newer processors.
   The source of the newer Git has none of those.
 
-Three things are put right the other way around:
+Four things are put right the other way around:
 
 - Cargo is called through `rustup`,
   because the driver of the closure rule learns its toolchain from it.
@@ -679,17 +679,40 @@ Three things are put right the other way around:
   which hangs once a server has refused a login;
   GitHub's machines have a newer one.
 - The container programs a GitHub machine has on board are installed.
+- Its user may watch as many places for changes as on a GitHub machine.
+  Ubuntu allows 128,
+  and the tests of several crates at once reached that:
+  "Too many open files".
 
 ### How large the machine is
 
 A leg gets 16 processors and 64 GiB,
 and twice that once it has more crates than the small machine tests at once.
-An hour costs twice as much then and a long run takes about half as many,
-while an agent waits for its end.
-All 107 crates on the small machine took 40 minutes of testing,
-at most 44 GiB of memory,
-61 GB of disk and $0.054 on 2027-01-01.
-Clippy over the same crates took 19 minutes there,
+Never more than six crates run at once,
+however large the machine is:
+each of them starts as many compilers and tests as there are processors.
+
+Measured on 2027-01-01 with the tests of all 107 crates:
+
+- 16 processors,
+  six crates at once:
+  38 minutes,
+  $0.054,
+  at most 44 GiB of memory and 61 GB of disk.
+- 32 processors,
+  twelve at once:
+  27 minutes,
+  $0.081,
+  and twice as many tests red,
+  most of them at a time limit.
+- 32 processors,
+  six at once:
+  24.5 minutes,
+  $0.074.
+
+The last one is what large runs get.
+It costs two cents more than the small machine and saves an agent a quarter of an hour of waiting.
+Clippy over the same crates took 19 minutes on the small machine,
 at most 32 GiB of memory,
 and $0.030.
 
