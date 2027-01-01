@@ -106,8 +106,8 @@ That is 24 states,
 
 ## The list, worst first
 
-1. **File details breaks its folder path in a different place,
-   because the two paths differ.**
+1. File details breaks its folder path in a different place,
+   because the two paths differ.
    The run kept the libraries of the two programs in folders with names of different length,
    `…/full-work-main/sessions/main-normal-850-s1-light/…` and `…/full-work-feat/sessions/feat-normal-850-s1-light/…`.
    Both programs break a path wherever the line is full (`wrap: char-wrap` in both).
@@ -115,9 +115,9 @@ That is 24 states,
    it is none.
    The cells below the path stand in the same places.
 
-2. **The deck's seek bar and round buttons are shaded a fraction differently
+2. The deck's seek bar and round buttons are shaded a fraction differently
    (merely different,
-   invisible).**
+   invisible).
    Every picture that shows the deck differs in the deck's band
    (at 850 px wide,
    x 64..361,
@@ -135,9 +135,9 @@ That is 24 states,
    because none shows a visible difference;
    the counts stand in the scratch `keep/pixel-differences-100pct.txt`.
 
-3. **The Settings line's `Learn more` link is shaded a fraction differently
+3. The Settings line's `Learn more` link is shaded a fraction differently
    (merely different,
-   invisible).**
+   invisible).
    At 443 px wide and 100 percent,
    `folder-write-line-443-1-light` differs by 506 pixels in x 304..379,
    y 83..94,
@@ -146,14 +146,14 @@ That is 24 states,
    with the same small channel differences as the deck.
    The words stand in the same place in both programs.
 
-4. **The song menu is cut when it is taller than the window.**
+4. The song menu is cut when it is taller than the window.
    Seen at 400 percent text in a window 900 px high:
    the last entry lies outside the window and the shortcuts are cut at the card's edge.
    `menu.slint` is the same on `main`,
    so the layouts did not bring it.
    Being mended on `fix/music-player-desktop-app-the-song-menu-fits-every-window`.
 
-5. **Everything else at 100 percent is pixel-identical.**
+5. Everything else at 100 percent is pixel-identical.
    The Settings list,
    Text size,
    Memory,

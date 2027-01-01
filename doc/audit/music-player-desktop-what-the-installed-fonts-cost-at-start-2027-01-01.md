@@ -1137,25 +1137,16 @@ The remembered file written by the mixed suite was
 - The two abandoned branches were not re-timed;
   the reasons above are from their own report and the probe output kept here.
 
-## Sentence a decision record would need
+### What came of it
 
-Measured on 2027-01-01 with a release build on this computer's fonts,
-a measurement-only build that put today's first-covering families at the head of `SystemUi`
-made the main thread 31.3 ms quicker before the first picture for Chinese,
-Japanese and Arabic names
-and 39.0 ms for mixed names,
-opening 50 instead of 346 main-thread font files for Chinese,
-Japanese and Arabic names,
-while Latin names stayed within control noise,
-so the desktop player records the families today's order chooses for the visible characters
-the bundled font lacks and puts those installed families first at the next start;
-the release remembering build then measured 31.7 ms and 27.4 ms quicker on those libraries
-and opened 50 instead of 346 font files before the first picture.
-
-## One sentence a listener would understand
-
-The player now remembers,
-between starts,
-which of the fonts already installed drew the Chinese,
-Japanese or Arabic names it showed last time and tries those first,
-so those rows appear about 30 ms sooner on the main thread with the same fonts as before.
+The owner took it on 2027-01-01,
+for about 30 ms less work before the first picture
+(D223 in [the player's decisions](../../package/music-player/design/decisions.md)).
+One thing is different from the program measured here:
+the remembered families stand first for the first picture only,
+and from then on the system's own order applies again.
+A remembered family also holds signs that an earlier one draws today,
+such as a star,
+and a name must not look different from one start to the next.
+The families are asked in plain loops now and no longer through fontique's query.
+Neither changes what happens before the first picture.
