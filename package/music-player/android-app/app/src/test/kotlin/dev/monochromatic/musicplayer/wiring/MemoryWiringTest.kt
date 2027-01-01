@@ -37,6 +37,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -431,6 +432,7 @@ class MemoryWiringTest {
         fieldNode().assertIsFocused()
         val field = fieldNode().fetchSemanticsNode()
         assertEquals(
+            "tap selected the whole old number",
             TextRange(0, TEST_AUTOMATIC_MB.toString().length),
             field.config.getOrNull(SemanticsProperties.TextSelectionRange),
         )
@@ -525,7 +527,7 @@ class MemoryWiringTest {
         openPage()
         startTyping()
         replaceWholeDraft("64")
-        plusNode(128).performClick()
+        plusNode(32).performClick()
         composeTestRule.waitForIdle()
         numberNode(128).assertExists()
     }
@@ -635,14 +637,14 @@ class MemoryWiringTest {
         val minus = minusNode(1024).getUnclippedBoundsInRoot()
         val plus = plusNode(null).getUnclippedBoundsInRoot()
         val reset = resetNode().getUnclippedBoundsInRoot()
-        assertFalse("minus and number do not overlap", overlaps(minus, number))
-        assertFalse("plus and number do not overlap", overlaps(plus, number))
-        assertFalse("the two buttons do not overlap", overlaps(minus, plus))
-        assertFalse("reset does not overlap the number", overlaps(reset, number))
-        assertTrue("number inside the screen", sitsInside(number, root))
-        assertTrue("minus inside the screen", sitsInside(minus, root))
-        assertTrue("plus inside the screen", sitsInside(plus, root))
-        assertTrue("reset inside the screen", sitsInside(reset, root))
+        assertFalse("minus and number do not overlap: minus=$minus number=$number", overlaps(minus, number))
+        assertFalse("plus and number do not overlap: plus=$plus number=$number", overlaps(plus, number))
+        assertFalse("the two buttons do not overlap: minus=$minus plus=$plus", overlaps(minus, plus))
+        assertFalse("reset does not overlap the number: reset=$reset number=$number", overlaps(reset, number))
+        assertTrue("number inside the screen: number=$number root=$root", sitsInside(number, root))
+        assertTrue("minus inside the screen: minus=$minus root=$root", sitsInside(minus, root))
+        assertTrue("plus inside the screen: plus=$plus root=$root", sitsInside(plus, root))
+        assertTrue("reset inside the screen: reset=$reset root=$root", sitsInside(reset, root))
         numberNode(TEST_DEVICE_MEMORY_MB).assertWidthIsAtLeast(48.dp)
         minusNode(1024).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
         plusNode(null).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
@@ -729,9 +731,9 @@ class MemoryWiringTest {
         dispatchInsets(statusBarPx = 0, keyboardPx = (KEYBOARD_HEIGHT_DP * PIXELS_PER_DP).toInt())
         composeTestRule.waitForIdle()
         val root = composeTestRule.onRoot().getUnclippedBoundsInRoot()
-        val number = numberNode(TEST_DEVICE_MEMORY_MB).getUnclippedBoundsInRoot()
-        val minus = minusNode(1024).getUnclippedBoundsInRoot()
-        val plus = plusNode(null).getUnclippedBoundsInRoot()
+        val number = composeTestRule.onNodeWithTag("number-stop").getUnclippedBoundsInRoot()
+        val minus = minusNode(8).getUnclippedBoundsInRoot()
+        val plus = plusNode(32).getUnclippedBoundsInRoot()
         val top = root.bottom.value - KEYBOARD_HEIGHT_DP
         assertTrue("number cell bottom ${number.bottom} stays above keyboard top $top", number.bottom.value <= top + 0.5f)
         assertTrue("minus bottom ${minus.bottom} stays above keyboard top $top", minus.bottom.value <= top + 0.5f)
@@ -753,6 +755,7 @@ class MemoryWiringTest {
         composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
         assertEquals(
+            "another row applied the open draft before leaving",
             TrackLevelMemoryLimit.Chosen(megabytes = 25),
             SessionStore.loadTrackLevelMemoryLimit(context, TEST_DEVICE_MEMORY_MB),
         )
