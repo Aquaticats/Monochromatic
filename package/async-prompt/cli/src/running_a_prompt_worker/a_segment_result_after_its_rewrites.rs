@@ -9,6 +9,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
+//! function branchTextFromStatus(status: GitStatus): string | undefined;
 //! function gitStatusText(status: GitStatus): string;
 //! function gcloudText(configuration: Configuration, values: GoogleCloudAccountAndRegion): string | undefined;
 //! function textAfterRewrite(rewrite: CompiledRewrite | undefined, text: string): string;
@@ -16,15 +17,38 @@
 
 /// Import the parsed Git status values.
 /// What:
-/// `GitStatus` is the record the porcelain v2 parser returns.
+/// `GitStatus` is the record the porcelain v2 parser returns,
+/// and `GitBranchHead` says whether its branch has a name,
+/// is a detached head or is unknown.
 /// Why:
-/// The `git-status` result text maps its counts and upstream relation to Starship's default symbols.
+/// The `git-status` result text maps its counts and upstream relation to Starship's default symbols,
+/// and the `git-branch` result text is the branch the same answer names.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import type { GitStatus } from '../reading_git_status/git_status_of_a_folder.ts';
+/// import type { GitBranchHead, GitStatus } from '../reading_git_status/git_status_of_a_folder.ts';
 /// ```
-use crate::reading_git_status::git_status_of_a_folder::GitStatus;
+use crate::reading_git_status::git_status_of_a_folder::{
+    GitBranchHead,
+    GitStatus,
+};
+
+/// Import what `HEAD` says and how long a shown commit id is.
+/// What:
+/// `BranchFromHead` is the branch name or short commit id read from the `HEAD` file,
+/// and `SHORT_OBJECT_ID_LENGTH` is how many characters of a commit id are shown.
+/// Why:
+/// A detached head must read the same whether the `HEAD` file or `git status` gave it,
+/// and the two answers are compared as the text a person sees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type BranchFromHead, SHORT_OBJECT_ID_LENGTH } from '../reading_what_is_known_at_once/reading_the_branch_from_head.ts';
+/// ```
+use crate::reading_what_is_known_at_once::reading_the_branch_from_head::{
+    BranchFromHead,
+    SHORT_OBJECT_ID_LENGTH,
+};
 
 /// Import the prepared configuration's types.
 /// What:
@@ -423,6 +447,67 @@ pub fn git_status_text(status: &GitStatus) -> String {
     // return text;
     // ```
     return text;
+}
+
+/// What:
+/// Gives the text `git-branch` shows for the branch a finished `git status` names,
+/// when that differs from what the `HEAD` file gave.
+/// `status` is the finished answer;
+/// `from_head` is what the prompt already shows,
+/// or `None` when `HEAD` named no branch.
+/// `None` means the prompt already shows the right text,
+/// or that Git could not name the branch either.
+/// Why:
+/// A repository that keeps its references in reftable holds only a placeholder in `HEAD`,
+/// so Git's own answer is the first to name the branch there.
+/// Where both agree no result is written,
+/// so an ordinary repository gets no extra repaint.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function branchTextWhereStatusDiffersFromHead(status: GitStatus, fromHead: BranchFromHead | undefined): string | undefined {
+///   const named = status.branch.head.kind === 'on-branch' ? status.branch.head.name
+///     : status.branch.head.kind === 'detached' ? status.branch.commitId?.slice(0, 7)
+///     : undefined;
+///   const shown = fromHead?.kind === 'on-branch' ? fromHead.name : fromHead?.shortObjectId;
+///   return named === shown ? undefined : named;
+/// }
+/// ```
+pub fn branch_text_where_status_differs_from_head(
+    status: &GitStatus,
+    from_head: Option<&BranchFromHead>,
+) -> Option<String> {
+    // What:
+    // `match` picks the name of a branch, or the first characters of a detached head's commit id.
+    // `.as_deref()` borrows the optional id, `.and_then` goes on only when there is one,
+    // and `.get(..n)` borrows its first characters, or nothing when the id is shorter than that.
+    // Why:
+    // Those are the two texts `git-branch` can show.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const named = head.kind === 'on-branch' ? head.name : head.kind === 'detached' ? commitId?.slice(0, 7) : undefined;
+    // ```
+    let named_by_status: Option<&str> = match &status.branch.head {
+        GitBranchHead::OnBranch(name) => Some(name.as_str()),
+        GitBranchHead::Detached => status
+            .branch
+            .commit_id
+            .as_deref()
+            .and_then(|id| return id.get(..SHORT_OBJECT_ID_LENGTH)),
+        GitBranchHead::Unknown => None,
+    };
+    // `.map` turns either variant of what `HEAD` gave into the text the prompt shows for it.
+    let shown_from_head: Option<&str> = from_head.map(|branch| match branch {
+        BranchFromHead::OnBranch(name) => return name.as_str(),
+        BranchFromHead::DetachedAtShortObjectId(id) => return id.as_str(),
+    });
+    // The same text on both sides leaves the prompt as it is.
+    if named_by_status == shown_from_head {
+        return None;
+    }
+    // `visible` copies the name with every control or hidden character spelled out.
+    return named_by_status.map(visible);
 }
 
 /// What:

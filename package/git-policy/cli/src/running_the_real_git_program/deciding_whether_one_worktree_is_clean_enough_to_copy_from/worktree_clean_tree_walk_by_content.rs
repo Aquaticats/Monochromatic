@@ -240,7 +240,21 @@ fn tree_fields_at_index_time_within(
                 if proven_earlier_in_the_same_second(&now, &entry.stored, index_time, tick) => {}
             StatVerdict::Unproven(_reason) => {
                 let size: u64 = metadata.len();
-                planned_bytes = planned_bytes.saturating_add(size);
+                // What: whether this entry is read by its large-file pointer rather than whole into memory.
+                // Why:  a large file may be larger than the removal's bound and is streamed instead.
+                let only_large_file: bool = read_limit.is_some()
+                    && match judge.converting_attributes(entry.path.as_slice(), parents) {
+                        Ok(found) => {
+                            !found.is_empty()
+                                && found
+                                    .iter()
+                                    .all(|(token, _label)| return token == "filter=lfs")
+                        }
+                        Err(_) => false,
+                    };
+                if !only_large_file {
+                    planned_bytes = planned_bytes.saturating_add(size);
+                }
                 needed.push((position, size));
             }
         }

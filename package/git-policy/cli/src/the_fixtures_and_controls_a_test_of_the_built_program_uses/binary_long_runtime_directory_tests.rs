@@ -24,7 +24,10 @@ use super::commit::{
 };
 use crate::support_fixture_directories::fixture;
 use crate::support_fixture_service::Fixture;
-use crate::support_fixture_service_readiness::end_what_answers;
+use crate::support_fixture_service_readiness::{
+    end_what_answers,
+    retire_the_services_of_this_guest,
+};
 use crate::support_fixture_service_start::start_fixture_service;
 use crate::support_fixture_services_of_the_worktrees::start_fixture_service_in;
 use crate::support_running_a_command_and_reading_the_answer::{
@@ -494,4 +497,41 @@ fn runtime_directory_spelled_through_a_missing_directory(
         spelled.as_os_str().len()
     );
     return (holder, spelled);
+}
+
+/// What:
+///  A commit service listening at an abstract name under a runtime folder one byte past the longest socket path
+///  is gone after the setup's retirement pass ran.
+/// Why:
+///  Such a service has no socket file,
+///  so a pass that scans socket files leaves it alive,
+///  and it claims the next control's work with this control's holds.
+#[test]
+#[cfg(target_os = "linux")]
+fn a_service_at_a_long_runtime_folder_is_retired_by_the_setup() {
+    let (fixture, repo) = edited("long-runtime-retired-by-setup");
+    let instance: String = instance_of(repo.join(".git").as_path());
+    let runtime: PathBuf = runtime_directory_of_length(
+        &fixture,
+        longest_runtime_directory(instance.as_str()) + 1,
+        "retired-by-setup",
+    );
+    let address: Bind = socket_address_of(runtime.as_path(), instance.as_str());
+    assert!(
+        matches!(address, Bind::Abstract(_)),
+        "a runtime folder past the longest socket path gives an abstract name"
+    );
+    let service = start_fixture_service_in(runtime.clone());
+    service.serve(&fixture, repo.join(".git").as_path());
+    *fixture.service.lock().expect("the fixture's service lock") = Some(service);
+    assert!(
+        the_address_is_there(&address),
+        "the service answers before the setup retires it"
+    );
+    retire_the_services_of_this_guest(std::slice::from_ref(&runtime), instance.as_str());
+    assert!(
+        !the_address_is_there(&address),
+        "the service is gone after the setup retired the services of this guest"
+    );
+    remove_settled(&fixture);
 }

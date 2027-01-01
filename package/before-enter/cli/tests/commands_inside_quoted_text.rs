@@ -77,7 +77,10 @@ fn a_text_that_no_shell_runs_is_left_alone() {
 fn a_changed_command_is_written_back_as_one_word() {
     for (line, wanted) in [
         ("bash -c 'npm i'", "bash -c $'pnpm i'"),
-        ("eval 'npm i \"a b\"; echo it'\\''s'", "eval $'pnpm i \"a b\"; echo it\\'s'"),
+        (
+            "eval 'npm i \"a b\"; echo it'\\''s'",
+            "eval $'pnpm i \"a b\"; echo it\\'s'",
+        ),
         (
             "bash -c 'npm i' one && bash -c 'npm t' && npm x",
             "bash -c $'pnpm i' one && bash -c $'pnpm t' && pnpm x",
