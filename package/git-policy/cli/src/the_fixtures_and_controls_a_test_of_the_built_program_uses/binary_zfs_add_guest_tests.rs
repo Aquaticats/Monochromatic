@@ -6901,18 +6901,16 @@ fn install_chromapm_stand_in(fixture: &Fixture) -> PathBuf {
 ///  The result of an arm that writes a file and adds a worktree at a slot.
 /// Why:
 ///  The guard lives until the test ends,
-///  and the two paths name the file in the source and in the new worktree.
+///  and the path names the same file in the new worktree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type AddAfterWrite = { restore: MappedFixtureRestore; source: string; worktree: string };
+/// type AddAfterWrite = { restore: MappedFixtureRestore; worktree: string };
 /// ```
 struct AddAfterWrite {
     /// Clears the slot,
     /// folder and ignore rule when the test ends.
     _restore: MappedFixtureRestore,
-    /// The file in the main checkout.
-    source: PathBuf,
     /// The same file in the new worktree.
     worktree: PathBuf,
 }
@@ -6927,7 +6925,7 @@ struct AddAfterWrite {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const fixture = prepare(); ignoreFolder(); write(source); runAdd(slot); return { source, worktree };
+/// const fixture = prepare(); ignoreFolder(); write(source); runAdd(slot); return { worktree };
 /// ```
 fn add_after_writing(
     slot: &str,
@@ -6959,7 +6957,6 @@ fn add_after_writing(
     let worktree: PathBuf = fixture.slot(slot).join(MAPPED_FOLDER).join(file_name);
     return AddAfterWrite {
         _restore: restore,
-        source,
         worktree,
     };
 }
