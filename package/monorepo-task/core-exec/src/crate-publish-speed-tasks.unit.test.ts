@@ -4,13 +4,35 @@
  @module
  */
 
+import { join, } from 'node:path';
+
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { speedTasksIn, } from '../dist/final/node/testing-crate-release.mjs';
+import {
+  RELEASE_SPEED_STEPS,
+  speedTasksIn,
+  speedTasksOf,
+  TEST_TASKS_RUN_AS_A_PROGRAM,
+} from '../dist/final/node/testing-crate-release.mjs';
+
+/**
+ The root of the checkout, four folders above this one.
+ */
+const CHECKOUT = join(
+  import.meta.dirname,
+  '../../../..',
+);
+
+/**
+ The tasks the repository's list says a release's own speed step runs.
+ */
+const RUN_BY_A_RELEASE = TEST_TASKS_RUN_AS_A_PROGRAM.filter(function isOfARelease({ text, },) {
+  return RELEASE_SPEED_STEPS.includes(text,);
+},);
 
 /**
  One target of a made-up `BUILD` file.
@@ -46,7 +68,7 @@ await describe({
       name: speedTasksIn.name,
       children: [
         it({
-          name: 'finds every task whose name has a speed word, and marks which run nextest',
+          name: 'finds every test whose name has a speed word, marks which run nextest, and leaves out what only prints numbers',
           fn: async () => {
             /**
              The text of the made-up `BUILD` file.
@@ -86,22 +108,14 @@ await describe({
                 nextest: true,
               },
               {
-                task: '//package/a/cli:bench',
-                nextest: false,
-              },
-              {
                 task: '//package/a/cli:test.limits',
-                nextest: true,
-              },
-              {
-                task: '//package/a/cli:timing-report',
                 nextest: true,
               },
             ],);
           },
         },),
         it({
-          name: 'treats every task of a speed-named package folder as a speed task',
+          name: 'takes the optimized tests of a speed-named package folder, and none of its builds, lints and plain tests',
           fn: async () => {
             /**
              The text of the sidecar's `BUILD` file.
@@ -112,32 +126,70 @@ await describe({
                 args: ['build', '--release'],
               },),
               targetOf({
-                name: 'test',
-                args: ['nextest', 'run'],
+                name: 'format.rust',
+                args: ['fmt'],
               },),
               targetOf({
                 name: 'run',
                 args: ['run', '--release'],
               },),
+              targetOf({
+                name: 'test',
+                args: ['nextest', 'run', '--release'],
+              },),
+              targetOf({
+                name: 'test.unit',
+                args: ['nextest', 'run'],
+              },),
             ].join('',);
             expect(speedTasksIn({
               folder: 'package/a/core.bench',
               buildText,
-            },),).toEqual([
-              {
-                task: '//package/a/core.bench:build',
-                nextest: false,
-              },
-              {
-                task: '//package/a/core.bench:test',
-                nextest: true,
-              },
-              {
-                task: '//package/a/core.bench:run',
-                nextest: false,
-              },
-            ],);
+            },),).toEqual([{
+              task: '//package/a/core.bench:test',
+              nextest: true,
+            },],);
           },
+        },),
+        it({
+          name: 'leaves out a speed test on the list of the tasks no job runs',
+          fn: async () => {
+            expect(speedTasksIn({
+              folder: 'package/browser-selector/desktop-app',
+              buildText: targetOf({
+                name: 'test.link-timing',
+                args: ['nextest', 'run', '--release'],
+              },),
+            },),).toEqual([],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: speedTasksOf.name,
+      children: [
+        it({
+          name: 'has tasks to look for',
+          fn: async () => {
+            expect(RUN_BY_A_RELEASE.length,).toBeGreaterThan(0,);
+          },
+        },),
+        ...RUN_BY_A_RELEASE.map(function findsIt({ task, },) {
+          return it({
+            name: `finds ${task}, which the list says a release runs`,
+            fn: async () => {
+              const found = await speedTasksOf({
+                folder: task.slice(
+                  '//'.length,
+                  task.lastIndexOf(':',),
+                ),
+                cwd: CHECKOUT,
+              },);
+              expect(found.map(function taskOf(one,) {
+                return one.task;
+              },),).toContain(task,);
+            },
+          },);
         },),
       ],
     },),

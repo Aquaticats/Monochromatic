@@ -5,31 +5,78 @@
 //! and the tier distinction between a word start and a CJK run.
 
 /// What:
-///      `const WORD_SEPARATORS: [char; 7]`.
-///  The characters after which a new word begins inside a normalized name.
+///      `pub(crate) fn is_apostrophe(character: char) -> bool`.
+///  Tests whether a character is one of the apostrophes and single quotes a name may carry.
 /// Why:
-///       A term may start a name or start a word after one of these,
-///  but never in the middle of a word.
+///       A name can open a word with an apostrophe or keep a contraction whole,
+///  and normalization leaves the straight and curly apostrophes and the modifier letter apostrophe as themselves.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const WORD_SEPARATORS = new Set([" ", "-", "_", ".", "(", "[", "/"]);
+/// const isApostrophe = (c: string) =>
+///   c === "'" || c === "’" || c === "‘" || c === "ʼ";
 /// ```
-pub(crate) const WORD_SEPARATORS: [char; 7] = [' ', '-', '_', '.', '(', '[', '/'];
+pub(crate) fn is_apostrophe(character: char) -> bool {
+    return matches!(character, '\'' | '\u{2019}' | '\u{2018}' | '\u{02BC}');
+}
 
 /// What:
-///      `pub(crate) fn is_word_separator(character: char) -> bool`.
-///  Tests whether a character is one of the seven word separators.
+///      `fn is_word_character(character: char) -> bool`.
+///  Tests whether a character is a letter,
+///  a digit or a combining mark that can stand right before an apostrophe in a word.
+/// Why:
+///       An apostrophe belongs to the word before it only when one of these comes right before it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isWordCharacter = (c: string) =>
+///   !isApostrophe(c) && /[\p{L}\p{N}\p{M}]/u.test(c);
+/// ```
+fn is_word_character(character: char) -> bool {
+    // The modifier letter apostrophe is a letter by Unicode category, so it never acts as one here.
+    if is_apostrophe(character) {
+        return false;
+    }
+    // A letter, a digit or a combining mark is part of a word.
+    return character.is_alphanumeric()
+        || unicode_normalization::char::is_combining_mark(character);
+}
+
+/// What:
+///      `pub(crate) fn is_word_separator(before: Option<char>, character: char) -> bool`.
+///  Tests whether a character separates words inside a normalized name,
+///  given the character right before it.
 /// Why:
 ///       The matcher,
 ///  the index key extraction and the query bucket rule must agree on which characters separate words.
+///  Every character that is no letter,
+///  no digit and no mark separates words,
+///  and an apostrophe belongs to the word before it only when a letter,
+///  a digit or a mark stands right before it,
+///  so `t` does not match inside `Don't` while `till` starts a word in `'Till I Collapse`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const isWordSeparator = (c: string) => WORD_SEPARATORS.has(c);
+/// const isWordSeparator = (before: string | undefined, c: string) =>
+///   isApostrophe(c)
+///     ? before === undefined || !isWordCharacter(before)
+///     : !isWordCharacter(c);
 /// ```
-pub(crate) fn is_word_separator(character: char) -> bool {
-    return WORD_SEPARATORS.contains(&character);
+pub(crate) fn is_word_separator(
+    before: Option<char>,
+    character: char,
+) -> bool {
+    // An apostrophe belongs to the word before it when a letter, digit or mark stands right there.
+    if is_apostrophe(character) {
+        // An apostrophe at the start of a name has nothing before it, so it separates words.
+        let Some(previous) = before else {
+            return true;
+        };
+        // Any other character before it makes the apostrophe separate words.
+        return !is_word_character(previous);
+    }
+    // Every other character separates words when it is no letter, no digit and no mark.
+    return !is_word_character(character);
 }
 
 /// What:
@@ -182,36 +229,6 @@ fn is_cjk_character(character: char) -> bool {
 }
 
 /// What:
-///      `fn is_cjk_punctuation(character: char) -> bool`.
-///  Tests whether a character is CJK punctuation such as `「`,
-///  `」`,
-///  `【`,
-///  `】`,
-///  `・`,
-///  or `、`.
-/// Why:
-///       D197 lets a letter or digit begin after such punctuation.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isCjkPunctuation = (c: string) => /[\u3001-\u3003\u3008-\u301F\u3030\u30A0\u30FB...]/u.test(c);
-/// ```
-fn is_cjk_punctuation(character: char) -> bool {
-    return matches!(
-        character,
-        '\u{3001}'..='\u{3003}'
-            | '\u{3008}'..='\u{301F}'
-            | '\u{3030}'
-            | '\u{30A0}'
-            | '\u{30FB}'
-            | '\u{FF01}'..='\u{FF0F}'
-            | '\u{FF1A}'..='\u{FF20}'
-            | '\u{FF3B}'..='\u{FF40}'
-            | '\u{FF5B}'..='\u{FF65}'
-    );
-}
-
-/// What:
 ///      `fn is_mid_syllable_continuation(before: Option<char>, at: char) -> bool`.
 ///  Tests whether `at` is a vowel after a leading jamo or a trailing jamo after a vowel jamo.
 /// Why:
@@ -242,35 +259,38 @@ fn is_mid_syllable_continuation(
 }
 
 /// What:
-///      `pub(crate) fn may_term_begin(before: Option<char>, at: char) -> bool`.
+///      `pub(crate) fn may_term_begin(earlier: Option<char>, before: Option<char>, at: char) -> bool`.
 ///  Tests whether a search term may begin at `at`,
-///  given the character `before` it.
+///  given the character `before` it and the character `earlier` before that.
 /// Why:
 ///       One rule decides every allowed start for the matcher,
 ///  the index keys and the tier search,
 ///  so the index and the oracle can never disagree.
 ///  A term begins at the start of a name,
-///  after one of the seven separators,
+///  after any word separator
+///  (and an apostrophe separates unless a letter,
+///      a digit or a mark stands right before it),
 ///  at a CJK character not in the middle of a Hangul syllable,
-///  or at a letter or digit after a CJK character or CJK punctuation.
+///  or at a letter or digit after a CJK character.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const mayTermBegin = (before: string | undefined, at: string): boolean => {
-///   if (before === undefined || isWordSeparator(before)) return true;
+/// const mayTermBegin = (earlier: string | undefined, before: string | undefined, at: string): boolean => {
+///   if (before === undefined || isWordSeparator(earlier, before)) return true;
 ///   if (isMidSyllableContinuation(before, at)) return false;
 ///   if (isCjkCharacter(at)) return true;
-///   return (isCjkCharacter(before) || isCjkPunctuation(before)) && /[\p{L}\p{N}]/u.test(at);
+///   return isCjkCharacter(before) && /[\p{L}\p{N}]/u.test(at);
 /// };
 /// ```
 pub(crate) fn may_term_begin(
+    earlier: Option<char>,
     before: Option<char>,
     at: char,
 ) -> bool {
     let Some(before_character) = before else {
         return true;
     };
-    if is_word_separator(before_character) {
+    if is_word_separator(earlier, before_character) {
         return true;
     }
     if is_mid_syllable_continuation(Some(before_character), at) {
@@ -279,22 +299,22 @@ pub(crate) fn may_term_begin(
     if is_cjk_character(at) {
         return true;
     }
-    return (is_cjk_character(before_character) || is_cjk_punctuation(before_character))
-        && at.is_alphanumeric();
+    return is_cjk_character(before_character) && at.is_alphanumeric();
 }
 
 /// What:
-///      `pub(crate) fn starts_inside_run(before: Option<char>, at: char) -> bool`.
+///      `pub(crate) fn starts_inside_run(earlier: Option<char>, before: Option<char>, at: char) -> bool`.
 ///  Tests whether a match beginning at `at` starts inside a run of CJK characters.
 /// Why:
 ///       D197 ranks a match inside such a run below a match at a word start.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const startsInsideRun = (before: string | undefined, at: string) =>
-///   before !== undefined && isCjkCharacter(before) && mayTermBegin(before, at);
+/// const startsInsideRun = (earlier: string | undefined, before: string | undefined, at: string) =>
+///   before !== undefined && isCjkCharacter(before) && mayTermBegin(earlier, before, at);
 /// ```
 pub(crate) fn starts_inside_run(
+    earlier: Option<char>,
     before: Option<char>,
     at: char,
 ) -> bool {
@@ -304,5 +324,5 @@ pub(crate) fn starts_inside_run(
     if !is_cjk_character(before_character) {
         return false;
     }
-    return may_term_begin(Some(before_character), at);
+    return may_term_begin(earlier, Some(before_character), at);
 }

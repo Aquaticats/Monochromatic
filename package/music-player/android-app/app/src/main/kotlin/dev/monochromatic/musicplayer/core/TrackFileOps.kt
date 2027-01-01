@@ -397,13 +397,13 @@ data class TrashRecord(
     /** Unique key of this trash operation. */
     val id: String,
     // What:     `val displayName: String` is the document's name as the provider reported it.
-    // Why:      Undo recreates the document under this exact name, and the message names the file.
+    // Why:      Undo asks the provider to recreate the document under this name, and the message names the file.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // displayName: string;
     // ```
-    /** File name the provider reported, which Undo recreates. */
+    /** File name the provider reported, which Undo asks the provider to recreate. */
     val displayName: String,
     // What:     `val route: TrashRoute` is the route the trash used.
     // Why:      Undo runs through the same route, so the record names the route.
@@ -469,6 +469,18 @@ data class TrashRecord(
     // ```
     /** Byte count the cache copy was verified against, or zero for the media library. */
     val sizeBytes: Long,
+    // What:     `val chosenPositionSecs: Double? = null` is the second where the track stood when it was chosen or
+    //           playing at the trash, or null when it was neither.
+    // Why:      Undo chooses the restored song paused at this second only when the record holds one; other songs keep
+    //           their undo and touch no music. `Double` is the 64-bit float (sibling `Float` is 32-bit), because the
+    //           engine and session position use `Double`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // chosenPositionSecs?: number | null;
+    // ```
+    /** Second where the track stood when it was chosen or playing at the trash, or null when it was neither. */
+    val chosenPositionSecs: Double? = null,
     // What:     `val state: TrashUndoState` is where this record stands in its Undo.
     // Why:      Each transition checks this value, so an Undo cannot run twice or resume after it finished.
     //

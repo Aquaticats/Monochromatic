@@ -11,9 +11,10 @@
 package dev.monochromatic.musicplayer
 
 import androidx.compose.ui.graphics.Color
-import dev.monochromatic.musicplayer.core.Srgb8
-import dev.monochromatic.musicplayer.core.ThemePalette
-import dev.monochromatic.musicplayer.core.deriveRoles
+import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.ThemePalette
+import dev.monochromatic.musicplayer.theme.deriveRoles
+import dev.monochromatic.musicplayer.theme.fromRgbInt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue

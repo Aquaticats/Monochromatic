@@ -136,6 +136,8 @@ fn text_size_stepper() -> NumberStepperWindow {
     let stepper =
         NumberStepperWindow::new().expect("the stepper window builds on the testing backend");
     stepper.set_label("Track titles".into());
+    stepper.set_unit("sp".into());
+    stepper.set_spoken_unit("sp".into());
     stepper.set_value(14);
     stepper.set_minimum(10);
     stepper.set_maximum(32);
@@ -359,7 +361,7 @@ fn the_caller_sets_the_step_and_each_buttons_spoken_description() {
 #[test]
 fn an_empty_description_keeps_the_default_button_wording() {
     let stepper = text_size_stepper();
-    let number = ElementHandle::find_by_accessible_label(&stepper, "Track titles, 14 pixels")
+    let number = ElementHandle::find_by_accessible_label(&stepper, "Track titles, 14 sp")
         .next()
         .expect("the number is labelled with the setting and spoken value");
     assert_eq!(

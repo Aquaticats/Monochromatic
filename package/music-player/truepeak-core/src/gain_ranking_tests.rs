@@ -118,11 +118,19 @@ fn a_weaker_level_is_taken_for_a_track_the_table_let_go() {
 }
 
 /// The read a track start makes,
-/// timed over a full table.
-/// Run by hand,
-/// old and new build in turns.
+/// timed over a full table of a million keys.
+///
+/// What it answers:
+/// how many nanoseconds one gain read costs in a full million-key table.
+/// When to run it:
+/// before and after a change to how the table stores or looks up entries,
+/// in a release build and never on every push,
+/// because it builds a million keys.
+/// How:
+/// `cargo nextest run --release --all-features --run-ignored only --no-capture -E 'test(measure_reading_each_of_a_million_keys)'`.
+/// Run the old and new builds in turns when comparing.
 #[test]
-#[ignore = "release-build read measurement; run once with cargo nextest --release --run-ignored only"]
+#[ignore = "builds a million keys to time one gain read; run in release before a change to how the table looks up entries"]
 fn measure_reading_each_of_a_million_keys() {
     let mut gains = GainsOfTracksHeldInMemory::with_entry_capacity(MILLION_TRACKS);
     let keys: Vec<TrackGainKey> = (0..MILLION_TRACKS).map(key).collect();

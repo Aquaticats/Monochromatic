@@ -40,9 +40,6 @@ use crate::ui_screen::{
     write_screen,
 };
 
-/// Imports the row offset calculation that places the menu beside its row.
-use crate::ui_screen_scroll::row_offset_px;
-
 /// What:
 /// `menu_action_of` maps a track row shortcut to the menu action it runs.
 /// Why:
@@ -159,7 +156,7 @@ fn request_row_menu(window: &AppWindow) {
         state.menu_by_key = true;
     }
     window.set_track_menu_index(ring.unwrap_or(-1));
-    window.set_track_menu_offset(row_offset_px(&rows, position));
+    window.set_track_menu_offset(crate::ui_lists::row_offset_at(position));
     window.set_track_menu_tick(window.get_track_menu_tick() + 1);
 }
 

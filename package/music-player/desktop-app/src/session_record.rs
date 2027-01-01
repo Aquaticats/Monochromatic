@@ -73,6 +73,54 @@ pub struct PlaceByHash {
     pub written_at_nanos: u64,
 }
 
+/// Written text for the shared playback mode.
+/// What:
+/// `playback_mode_wire` serializes `PlaybackMode` as its stored name.
+/// Why:
+/// the stored strings live in the shared crate,
+/// so the desktop session writes them without deriving serde on the shared enum;
+/// reading goes through `PlaybackMode::from_stored_name` in `session.rs`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const playbackModeWire = { serialize: (m) => m.storedName };
+/// ```
+mod playback_mode_wire {
+    /// Import the writing side of serde.
+    /// What:
+    ///     `serde` turns Rust values into text or bytes and back,
+    ///     and leaves the format to another library,
+    ///     here the one for JSON.
+    ///     `Serializer` is the interface such a format fills in:
+    ///     it has one method for each kind of value,
+    ///     such as `serialize_str`.
+    /// Why:
+    ///     The function of this module receives the format as a parameter
+    ///     and hands it the stored name of the mode,
+    ///     so it has to name the interface.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // Built in, so there is nothing to import: JSON.stringify calls a value's own toJSON().
+    /// const session = { toJSON: () => ({ playbackMode: mode.storedName }) };
+    /// ```
+    use serde::Serializer;
+
+    /// Import the shared playback mode.
+    use crate::command::PlaybackMode;
+
+    /// Write a mode as its stored name.
+    pub(super) fn serialize<S>(
+        mode: &PlaybackMode,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        return serializer.serialize_str(mode.stored_name());
+    }
+}
+
 /// Current session shape written to disk.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Session {
@@ -111,6 +159,7 @@ pub struct Session {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub position_written_at_nanos: Option<u64>,
     /// Single selected completion and transport behavior.
+    #[serde(with = "playback_mode_wire")]
     pub playback_mode: PlaybackMode,
     /// Track rows template text the user edited,
     /// or None to use the default.

@@ -71,9 +71,9 @@ internal fun pageIdentityForDisplayPath(displayPath: String): String {
     // return slash >= 0 ? "folder:" + displayPath.slice(0, slash) : "root:" + looseFolderLabel(displayPath);
     // ```
     return if (slash >= 0) {
-        "folder:${displayPath.substring(0, slash)}"
+        "folder:${textRustCanHold(displayPath.substring(0, slash))}"
     } else {
-        "root:${looseFolderLabel(displayPath)}"
+        "root:${textRustCanHold(looseFolderLabel(displayPath))}"
     }
 }
 
@@ -128,10 +128,12 @@ internal fun pageIdentityForItems(
     // ```ts
     // return folderPage ? "folder:" + label : "root:" + label;
     // ```
+    /** Label made of whole characters only, so the identity stays well formed wherever it is sent. */
+    val wellFormed: String = textRustCanHold(label)
     return if (folderPage) {
-        "folder:$label"
+        "folder:$wellFormed"
     } else {
-        "root:$label"
+        "root:$wellFormed"
     }
 }
 

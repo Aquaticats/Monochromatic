@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.monochromatic.musicplayer.core.DeckButtonValues
 import dev.monochromatic.musicplayer.core.DeckStatus
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.core.deckLetterSizeDp
 import dev.monochromatic.musicplayer.core.deckStatus
 

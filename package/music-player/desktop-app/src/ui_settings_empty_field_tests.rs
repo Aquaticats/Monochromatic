@@ -12,6 +12,8 @@
 //! which the repo test task sets.
 
 use i_slint_backend_testing::ElementHandle;
+use music_player::command::Update;
+use std::path::PathBuf;
 
 use crate::ui_test_support::{
     fresh_window_at,
@@ -110,5 +112,45 @@ fn a_field_with_a_value_keeps_its_value() {
     assert!(
         texts.iter().any(|text| return text == "01 Waterloo"),
         "the Title field shows its value"
+    );
+}
+
+/// What:
+/// `the_duration_field_lists_minutes_and_seconds` opens the editor on a track measured at 275 seconds.
+/// Why:
+/// the field list shows the duration the way rows show it,
+/// as minutes and seconds,
+/// not as raw seconds.
+#[test]
+fn the_duration_field_lists_minutes_and_seconds() {
+    let (app, _host) = fresh_window_at(WINDOW_WIDTH_PX, WINDOW_HEIGHT_PX);
+    load_library(&app);
+    let path = PathBuf::from("/nonexistent-library").join(crate::ui_test_support::LIBRARY[0]);
+    let measure = row_templates::track_measure::TrackMeasure {
+        duration_secs: Some(275.0),
+        peak_dbtp: Some(-1.2),
+        peak_exact: true,
+    };
+    crate::ui_screen::apply_update(&app, &Update::Measures(vec![(path, measure)]));
+    i_slint_backend_testing::mock_elapsed_time(crate::ui_screen_throttle::PROJECT_INTERVAL);
+    settle();
+    crate::ui_settings::open_settings(&app);
+    settle();
+    let rows: Vec<ElementHandle> =
+        ElementHandle::find_by_element_id(&app, "SettingsPage::row-touch").collect();
+    assert!(
+        !rows.is_empty(),
+        "the Settings list draws its template rows"
+    );
+    rows[0].invoke_accessible_default_action();
+    settle();
+    let texts = drawn_texts(&app);
+    assert!(
+        texts.iter().any(|text| return text == "4:35"),
+        "the Duration field shows minutes and seconds; drawn texts: {texts:?}"
+    );
+    assert!(
+        !texts.iter().any(|text| return text == "275"),
+        "the Duration field does not show raw seconds; drawn texts: {texts:?}"
     );
 }

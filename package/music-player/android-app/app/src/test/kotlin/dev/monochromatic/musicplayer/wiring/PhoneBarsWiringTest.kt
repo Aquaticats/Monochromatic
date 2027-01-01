@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import dev.monochromatic.musicplayer.MODE_SLIDE_MILLIS
 import dev.monochromatic.musicplayer.TransportDeckActions
 import dev.monochromatic.musicplayer.TransportDeckModel
-import dev.monochromatic.musicplayer.core.PlaybackMode
+import dev.monochromatic.musicplayer.queue.PlaybackMode
 import dev.monochromatic.musicplayer.coverTopRow
 import dev.monochromatic.musicplayer.transportDeck
 import kotlin.math.abs

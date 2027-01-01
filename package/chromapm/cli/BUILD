@@ -802,8 +802,8 @@ adhoc_tool(
     name="test",
     runnable="//:cargo",
     args=["nextest", "run", "--features", "test-seams", "--filterset", "not binary(/^how_fast_/)"],
-    # The speed tests run with these until the release runs of this program check its speed.
-    execution_dependencies=[":sources", "//:gitignore", ":test.speed"],
+    # The speed tests are a task of their own, `test.speed`, which a release runs.
+    execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
