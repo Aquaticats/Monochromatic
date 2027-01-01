@@ -29,15 +29,22 @@ const STANDING_WORKTREE_NAME = 'origin-main-quick-checks';
 const STANDING_LOCK_NAME = 'land-a-branch-asking-main.lock';
 
 /**
- The lock file whose difference makes the installed packages fit only another checkout, so the worktree refuses to
- move.
+ The lock files whose difference makes the installed packages fit only another checkout, so the worktree is made anew.
  */
-const LOCK_FILE = 'pnpm-lock.yaml';
+const LOCK_FILES = [
+  'pnpm-lock.yaml',
+  'chromapm.lock.json',
+];
 
 /**
- The sign that the standing worktree already stands at the wanted commit.
+ The refusal of a comparison that cannot ask `main` in the standing worktree.
  */
-const MOVED = Symbol('a detached checkout already holds the wanted commit',);
+export class StandingMainUnavailableError extends Error {
+  /**
+   Names the refusal for logs and tests
+   */
+  override readonly name = 'StandingMainUnavailableError';
+}
 
 /**
  Where the standing worktree and its lock live.
@@ -46,7 +53,7 @@ const MOVED = Symbol('a detached checkout already holds the wanted commit',);
 
  @param environment - the environment Git gets
 
- @returns the main checkout, the standing worktree path and its lock file, or why they could not be found
+ @returns the main checkout, the standing worktree path and its lock file
  */
 async function standingPlacesFor({
   worktree,
@@ -58,7 +65,7 @@ async function standingPlacesFor({
   readonly mainCheckout: string;
   readonly path: string;
   readonly lockPath: string
-} | { readonly reason: string }> {
+}> {
   try {
     /**
      The main checkout of this repository.
@@ -96,18 +103,18 @@ async function standingPlacesFor({
     };
   }
   catch (error) {
-    return { reason: `cannot find the standing worktree place: ${String(error,)}`, };
+    throw new StandingMainUnavailableError(`cannot find the standing worktree place: ${String(error,)}`,);
   }
 }
 
 /**
- Takes the standing worktree's lock or answers why it could not be taken.
+ Takes the standing worktree's lock.
 
  @param lockPath - the lock file's path
 
  @param environment - the environment the lock holder gets
 
- @returns the held lock or why it could not be taken
+ @returns the held lock
  */
 async function standingLockFor({
   lockPath,
@@ -115,7 +122,7 @@ async function standingLockFor({
 }: {
   readonly lockPath: string;
   readonly environment: NodeJS.ProcessEnv
-},): Promise<AsyncDisposable | { readonly reason: string }> {
+},): Promise<AsyncDisposable> {
   try {
     return await takeLandingLock({
       lockPath,
@@ -123,7 +130,7 @@ async function standingLockFor({
     },);
   }
   catch (error) {
-    return { reason: `cannot lock the standing worktree: ${String(error,)}`, };
+    throw new StandingMainUnavailableError(`cannot lock the standing worktree: ${String(error,)}`,);
   }
 }
 
@@ -146,6 +153,49 @@ async function pathExists(path: string,): Promise<boolean> {
 }
 
 /**
+ Adds the standing worktree at a commit.
+
+ @param mainCheckout - the main checkout
+
+ @param path - the standing worktree path
+
+ @param mainCommit - the commit of main the comparison stands on
+
+ @param environment - the environment Git gets
+ */
+async function addStandingWorktree({
+  mainCheckout,
+  path,
+  mainCommit,
+  environment,
+}: {
+  readonly mainCheckout: string;
+  readonly path: string;
+  readonly mainCommit: string;
+  readonly environment: NodeJS.ProcessEnv
+},): Promise<void> {
+  /**
+   What adding the standing worktree answered.
+   */
+  const added = await run({
+    program: 'git',
+    args: [
+      'worktree',
+      'add',
+      '--detach',
+      '--quiet',
+      path,
+      mainCommit,
+    ],
+    cwd: mainCheckout,
+    environment,
+  },);
+  if (added.exitStatus !== 0) {
+    throw new StandingMainUnavailableError(`cannot add the standing worktree ${path}: ${`${added.stdout}${added.stderr}`.trim()}`,);
+  }
+}
+
+/**
  Adds or moves the standing worktree to a commit.
 
  @param mainCheckout - the main checkout
@@ -155,8 +205,6 @@ async function pathExists(path: string,): Promise<boolean> {
  @param mainCommit - the commit of main the comparison stands on
 
  @param environment - the environment Git gets
-
- @returns why nobody may be asked, or {@link MOVED} when the worktree stands at the wanted commit
  */
 async function moveStandingWorktree({
   mainCheckout,
@@ -168,7 +216,7 @@ async function moveStandingWorktree({
   readonly path: string;
   readonly mainCommit: string;
   readonly environment: NodeJS.ProcessEnv
-},): Promise<string | typeof MOVED> {
+},): Promise<void> {
   /**
    Git's worktree listing.
    */
@@ -198,27 +246,15 @@ async function moveStandingWorktree({
         environment,
       },);
     }
-    /**
-     What adding the standing worktree answered.
-     */
-    const added = await run({
-      program: 'git',
-      args: [
-        'worktree',
-        'add',
-        '--detach',
-        '--quiet',
-        path,
-        mainCommit,
-      ],
-      cwd: mainCheckout,
+    await addStandingWorktree({
+      mainCheckout,
+      path,
+      mainCommit,
       environment,
     },);
-    return added.exitStatus === 0
-      ? MOVED
-      : `cannot add the standing worktree ${path}: ${`${added.stdout}${added.stderr}`.trim()}`;
+    return;
   }
-  if (!registered) return `${path} is not a worktree of this repository`;
+  if (!registered) throw new StandingMainUnavailableError(`${path} is not a worktree of this repository`,);
   /**
    What `git status --porcelain` in the standing worktree printed.
    */
@@ -231,11 +267,15 @@ async function moveStandingWorktree({
     environment,
   },);
   if (status !== '') {
-    return `the standing worktree ${path} holds changes: ${status.split('\n',)
-      .join(', ',)}`;
+    /**
+     The changed paths, on one line each.
+     */
+    const changed = status.split('\n',)
+      .join(', ',);
+    throw new StandingMainUnavailableError(`the standing worktree ${path} holds changes (${changed}), so the red check counts as the branch's own; remove the standing worktree with: git worktree remove --force ${path}`,);
   }
   /**
-   Whether the lock file differs between the standing worktree and the wanted commit.
+   Whether a lock file differs between the standing worktree and the wanted commit.
    */
   const lockDiffers = await run({
     program: 'git',
@@ -245,13 +285,35 @@ async function moveStandingWorktree({
       'HEAD',
       mainCommit,
       '--',
-      LOCK_FILE,
+      ...LOCK_FILES,
     ],
     cwd: path,
     environment,
   },);
   if (lockDiffers.exitStatus !== 0) {
-    return `${LOCK_FILE} differs between the standing worktree and ${mainCommit}, so its installed packages do not fit`;
+    /**
+     What removing the standing worktree for a new lock answered.
+     */
+    const removed = await run({
+      program: 'git',
+      args: [
+        'worktree',
+        'remove',
+        path,
+      ],
+      cwd: mainCheckout,
+      environment,
+    },);
+    if (removed.exitStatus !== 0) {
+      throw new StandingMainUnavailableError(`cannot remove the standing worktree ${path} when a lock file differs: ${`${removed.stdout}${removed.stderr}`.trim()}`,);
+    }
+    await addStandingWorktree({
+      mainCheckout,
+      path,
+      mainCommit,
+      environment,
+    },);
+    return;
   }
   /**
    The standing worktree's current commit.
@@ -264,7 +326,7 @@ async function moveStandingWorktree({
     ],
     environment,
   },);
-  if (current === mainCommit) return MOVED;
+  if (current === mainCommit) return;
   /**
    What moving the standing worktree answered.
    */
@@ -279,13 +341,13 @@ async function moveStandingWorktree({
     cwd: path,
     environment,
   },);
-  return checkedOut.exitStatus === 0
-    ? MOVED
-    : `cannot move the standing worktree ${path} to ${mainCommit}: ${`${checkedOut.stdout}${checkedOut.stderr}`.trim()}`;
+  if (checkedOut.exitStatus !== 0) {
+    throw new StandingMainUnavailableError(`cannot move the standing worktree ${path} to ${mainCommit}: ${`${checkedOut.stdout}${checkedOut.stderr}`.trim()}`,);
+  }
 }
 
 /**
- Moves the standing detached worktree to a commit, adding it when it is absent, or answers why it cannot be asked in.
+ Moves the standing detached worktree to a commit, adding it when it is absent, or throws why it cannot be asked in.
 
  @param worktree - the branch worktree
 
@@ -293,7 +355,9 @@ async function moveStandingWorktree({
 
  @param environment - the environment Git gets
 
- @returns the standing worktree path and its held lock, or the reason nobody may be asked in it
+ @returns the standing worktree path and its held lock
+
+ @throws StandingMainUnavailableError when nobody may be asked in the standing worktree
 
  @example
  ```ts
@@ -311,15 +375,14 @@ export async function standingMainWorktreeFor({
 },): Promise<{
   readonly path: string;
   readonly lock: AsyncDisposable
-} | { readonly reason: string }> {
+}> {
   /**
-   Where the standing worktree and its lock live, or why they could not be found.
+   Where the standing worktree and its lock live.
    */
   const places = await standingPlacesFor({
     worktree,
     environment,
   },);
-  if ('reason' in places) return places;
   /**
    The lock that serializes moves of the standing worktree; a kernel flock is needed because the worktree stays held
    across a checkout and a check, and no atomic rename or exclusive create holds a folder for a run.
@@ -328,21 +391,13 @@ export async function standingMainWorktreeFor({
     lockPath: places.lockPath,
     environment,
   },);
-  if ('reason' in lock) return lock;
   try {
-    /**
-     Why nobody may be asked in the standing worktree, or {@link MOVED} when it is ready.
-     */
-    const reason = await moveStandingWorktree({
+    await moveStandingWorktree({
       mainCheckout: places.mainCheckout,
       path: places.path,
       mainCommit,
       environment,
     },);
-    if (reason !== MOVED) {
-      await lock[Symbol.asyncDispose]();
-      return { reason, };
-    }
     return {
       path: places.path,
       lock,
@@ -350,6 +405,8 @@ export async function standingMainWorktreeFor({
   }
   catch (error) {
     await lock[Symbol.asyncDispose]();
-    return { reason: `cannot ask main in ${places.path}: ${String(error,)}`, };
+    throw error instanceof StandingMainUnavailableError
+      ? error
+      : new StandingMainUnavailableError(`cannot ask main in ${places.path}: ${String(error,)}`,);
   }
 }
