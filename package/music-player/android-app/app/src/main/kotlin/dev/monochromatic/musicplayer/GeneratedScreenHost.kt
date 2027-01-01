@@ -471,15 +471,17 @@ private fun writeGeneratedFold(
     if (Fold.creaseFloor.value != floor) Fold.creaseFloor.value = floor
 }
 
-// What: `@Composable internal fun GeneratedScreenHost(...)` gives a generated screen every answer its host asks for.
+// What: `@Composable internal fun generatedScreenHost(...)` gives a generated screen every answer its host asks for.
 // Why: every generated screen call wraps itself in this one place, so it draws in the app's font, theme, text
 //      curve, fold, window size, insets and motion answers and follows changes while it is open.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function GeneratedScreenHost({ fold, reducedMotionProperty, children }) {
+// function generatedScreenHost({ fold, reducedMotionProperty, children }) {
 //   syncGlobals(fold, ...);
-//   return <HostContext.Provider value={answers}><FontHost.Provider value={font}>{children}</FontHost.Provider></HostContext.Provider>;
+//   return <HostContext.Provider value={answers}>
+//     <FontHost.Provider value={font}>{children}</FontHost.Provider>
+//   </HostContext.Provider>;
 // }
 // ```
 /**
@@ -490,7 +492,7 @@ private fun writeGeneratedFold(
  * @param content the generated screen to draw
  */
 @Composable
-internal fun GeneratedScreenHost(
+internal fun generatedScreenHost(
     // The window's fold report; the platform detector reads it unless a test supplies one.
     fold: CreaseState = rememberCrease(),
     // The generated screen's own `reduced-motion` property, when it has one.
@@ -543,7 +545,8 @@ internal fun GeneratedScreenHost(
         if (SlintPlatform.systemDark != systemDark) {
             SlintPlatform.systemDark = systemDark
         }
-        // The generated Sp table keeps the base sizes because Compose's sp already applies Android's own text scale curve.
+        // The generated Sp table keeps the base sizes because Compose's sp already applies
+        // Android's own text scale curve.
         /** The base sizes Compose's sp curve scales at draw time. */
         val spTo = Sp.from.value
         if (Sp.to.value != spTo) {

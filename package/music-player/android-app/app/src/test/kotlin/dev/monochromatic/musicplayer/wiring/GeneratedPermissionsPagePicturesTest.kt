@@ -168,14 +168,14 @@ import androidx.compose.ui.unit.Density
 // ```
 import androidx.compose.ui.unit.dp
 
-// What:     `import dev.monochromatic.musicplayer.GeneratedScreenHost` supplies the generated page's host.
+// What:     `import dev.monochromatic.musicplayer.generatedScreenHost` supplies the generated page's host.
 // Why:      the generated page must draw with the app's answers.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { GeneratedScreenHost } from '../GeneratedScreenHost';
+// import { generatedScreenHost } from '../GeneratedScreenHost';
 // ```
-import dev.monochromatic.musicplayer.GeneratedScreenHost
+import dev.monochromatic.musicplayer.generatedScreenHost
 
 // What:     `import dev.monochromatic.musicplayer.PermissionsAllowed` gives the handwritten page its row states.
 // Why:      the handwritten page is drawn with both permissions allowed.
@@ -336,7 +336,7 @@ class GeneratedPermissionsPagePicturesTest {
                             )
                         }
                         Box(modifier = Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT).testTag(GENERATED_PAGE_TAG)) {
-                            GeneratedScreenHost(fold = flatCrease()) {
+                            generatedScreenHost(fold = flatCrease()) {
                                 PermissionsPage(state, Modifier.fillMaxSize())
                             }
                         }
@@ -454,7 +454,7 @@ class GeneratedPermissionsPagePicturesTest {
                             )
                         }
                         Box(modifier = Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT).testTag(GENERATED_PAGE_TAG)) {
-                            GeneratedScreenHost(fold = flatCrease()) {
+                            generatedScreenHost(fold = flatCrease()) {
                                 PermissionsPage(state, Modifier.fillMaxSize())
                             }
                         }
