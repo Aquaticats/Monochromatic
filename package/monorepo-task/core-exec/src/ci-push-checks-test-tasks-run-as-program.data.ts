@@ -69,9 +69,15 @@ export const TEST_TASKS_RUN_AS_A_PROGRAM: readonly TestTaskRunAsAProgram[] = [
     file: '.github/workflows/async-prompt-speed.yml',
     text: '--test how_fast_a_prompt_is',
   },
-  // The music player is built from the two audio crates and the sound engine, and its release runs their speed tasks.
+  // The music player is built from the audio crates and the sound engine, and its release runs their speed tasks,
+  // including the sidecar comparison package beside the shared decoder.
   {
     task: '//package/audio-decode/aac:test.speed',
+    file: APP_RELEASE_TESTS,
+    text: SPEED_TASKS_OF_AN_APP,
+  },
+  {
+    task: '//package/audio-decode/core-rust.bench:test.speed',
     file: APP_RELEASE_TESTS,
     text: SPEED_TASKS_OF_AN_APP,
   },
@@ -112,6 +118,11 @@ export const TEST_TASKS_RUN_AS_A_PROGRAM: readonly TestTaskRunAsAProgram[] = [
   },
   {
     task: '//package/podman-shadow/cli:test.speed',
+    file: CRATE_RELEASE,
+    text: SPEED_TASKS_OF_A_CRATE,
+  },
+  {
+    task: '//package/secret-store/cli:test.speed',
     file: CRATE_RELEASE,
     text: SPEED_TASKS_OF_A_CRATE,
   },
