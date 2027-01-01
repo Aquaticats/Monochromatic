@@ -189,5 +189,5 @@ pub fn unusable_beside_newest(
 
 /// The controls of reading one unit's fingerprint.
 #[cfg(test)]
-#[path = "package_repair_prewarm_job_unit_fingerprint_tests.rs"]
+#[path = "unit_fingerprint_tests.rs"]
 mod tests;

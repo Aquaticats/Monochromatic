@@ -7,6 +7,7 @@
 import * as nodeFileSystem from 'node:fs/promises';
 
 import { anyPathMatches, } from './ci-push-checks-paths.ts';
+import { LINT_CHANGED_FILES_ONLY, } from './ci-push-checks-types.ts';
 import type * as stepSupport from './github-actions-step-support-program.ts';
 import type * as table from './quick-checks-table.data.ts';
 
@@ -303,7 +304,10 @@ export async function runQuickChecks({
       file,
       args,
       cwd: root,
-      env: { SINCE: change.base, },
+      env: {
+        SINCE: change.base,
+        [LINT_CHANGED_FILES_ONLY]: '1',
+      },
     },);
     return {
       ...result,

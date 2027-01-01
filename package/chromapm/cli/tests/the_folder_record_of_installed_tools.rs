@@ -299,6 +299,11 @@ fn forget_drops_a_recorded_folder_and_says_so_for_one_that_was_not_recorded() {
         "{}",
         text(&again.stdout)
     );
+    assert!(
+        !text(&again.stdout).contains("allowance"),
+        "a folder that stands keeps its allowance: {}",
+        text(&again.stdout)
+    );
 }
 
 #[test]
@@ -700,6 +705,11 @@ fn forget_keeps_a_forbidden_marker_while_removing_the_two_allowance_files() {
     assert!(
         !allowance.join("list").exists(),
         "the allowed list of the gone folder is removed"
+    );
+    assert!(
+        text(&forgot.stdout).contains("; removed its allowance"),
+        "the printed line says the allowance went: {}",
+        text(&forgot.stdout)
     );
     assert!(
         !allowance.join("same-allowance-as").exists(),

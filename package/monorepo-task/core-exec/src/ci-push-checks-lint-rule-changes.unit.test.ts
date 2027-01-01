@@ -204,6 +204,8 @@ function gitOf({ range, }: { readonly range: Range; },): GitRunner {
 
  @param cwd - the checkout
 
+ @param changedFilesOnly - whether the caller asks for the changed files alone
+
  @returns one list of paths per linter run; an empty list is a run over the whole tree
 
  @example
@@ -215,10 +217,12 @@ async function lintRunsOf({
   run,
   since = SINCE_COMMIT,
   cwd = '/checkout',
+  changedFilesOnly = false,
 }: {
   readonly run: GitRunner;
   readonly since?: string;
   readonly cwd?: string;
+  readonly changedFilesOnly?: boolean;
 },): Promise<readonly (readonly string[])[]> {
   /**
    The path arguments of each linter run.
@@ -227,6 +231,7 @@ async function lintRunsOf({
   await lintChangedFiles({
     since,
     cwd,
+    changedFilesOnly,
     runGit: run,
     runLinter: async function lint({ args, },) {
       runs.push(args,);
@@ -577,6 +582,22 @@ await describe({
           },
         },);
       },),
+    },),
+    it({
+      name: 'a range that changes the configuration is linted as its changed files when the caller asks for those alone',
+      fn: async () => {
+        /**
+         What answers for a range that changes the root configuration and one page.
+         */
+        const run = gitOf({
+          range: {
+            changed: [ROOT_CONFIGURATION, 'doc/a.md',],
+            staticFiles: ['doc/a.md',],
+          },
+        },);
+        expect(await lintRunsOf({ run, changedFilesOnly: true, },),).toStrictEqual([['doc/a.md',],],);
+        expect(await lintRunsOf({ run, },),).toStrictEqual(WHOLE_TREE,);
+      },
     },),
     describe({
       name: 'the log says what the range changed, so a reader knows why every file was read',

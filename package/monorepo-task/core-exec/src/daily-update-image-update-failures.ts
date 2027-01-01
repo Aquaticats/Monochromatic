@@ -27,6 +27,16 @@ import type {
 const FAILURE_FILE_PREFIX = 'chromapm-daily-update-mvm-failure-';
 
 /**
+ Longest standard-error line kept in a failure record, in characters.
+
+ A real mvm failure line measured 164 characters. Keeping the first 500 keeps
+ the program's own words whole for such a line and leaves room for the ending,
+ reason and journal command in the 1,000-character desktop notification body
+ (`NOTIFICATION_BODY_CHARACTERS` in `daily-update-effects.ts`).
+ */
+export const IMAGE_UPDATE_FAILURE_REASON_CHARACTERS = 500;
+
+/**
  One backend's image update failure record.
  */
 export type ImageUpdateFailureRecord = {
@@ -42,6 +52,21 @@ export type ImageUpdateFailureRecord = {
    Signal that ended the update, empty when it exited by itself.
    */
   readonly signal: string;
+  /**
+   When the update started, an ISO 8601 instant, absent in a record written
+   before this field existed.
+   */
+  readonly startedAt?: string;
+  /**
+   When the update ended, an ISO 8601 instant, absent in a record written before
+   this field existed.
+   */
+  readonly endedAt?: string;
+  /**
+   Last non-progress line the update printed on standard error, bounded, absent
+   in a record written before this field existed.
+   */
+  readonly lastStderrLine?: string;
 };
 
 //endregion Constants
@@ -137,12 +162,41 @@ function parseImageUpdateFailure(text: string,): ParsedImageUpdateFailure {
         reason: 'record does not hold backend, exitCode and signal',
       };
     }
+    if (
+      (!('startedAt' in parsed)) && (!('endedAt' in parsed))
+        && (!('lastStderrLine' in parsed))
+    ) {
+      return {
+        kind: 'record',
+        record: {
+          backend: parsed.backend,
+          exitCode: parsed.exitCode,
+          signal: parsed.signal,
+        },
+      };
+    }
+    if (
+      (!('startedAt' in parsed))
+        || ((typeof parsed.startedAt) !== 'string')
+        || (!('endedAt' in parsed))
+        || ((typeof parsed.endedAt) !== 'string')
+        || (!('lastStderrLine' in parsed))
+        || ((typeof parsed.lastStderrLine) !== 'string')
+    ) {
+      return {
+        kind: 'invalid',
+        reason: 'record holds only some of startedAt, endedAt and lastStderrLine',
+      };
+    }
     return {
       kind: 'record',
       record: {
         backend: parsed.backend,
         exitCode: parsed.exitCode,
         signal: parsed.signal,
+        startedAt: parsed.startedAt,
+        endedAt: parsed.endedAt,
+        lastStderrLine: parsed.lastStderrLine,
       },
     };
   }
@@ -152,6 +206,46 @@ function parseImageUpdateFailure(text: string,): ParsedImageUpdateFailure {
       reason: String(error,),
     };
   }
+}
+
+/**
+ Two digits of a date or time part.
+
+ @param value - number from 0 to 99
+
+ @returns the number as two digits
+
+ @example
+ ```ts
+ twoDigits(5); // '05'
+ ```
+ */
+function twoDigits(value: number,): string {
+  return String(value,)
+    .padStart(
+    2,
+    '0',
+    );
+}
+
+/**
+ Formats an ISO 8601 instant as the local date and time a person reads.
+
+ @param iso - ISO 8601 instant
+
+ @returns local date and time as `YYYY-MM-DD HH:MM:SS`
+
+ @example
+ ```ts
+ localDateTime('2027-01-01T05:36:12.000Z');
+ ```
+ */
+function localDateTime(iso: string,): string {
+  /**
+   The instant in this computer's local time.
+   */
+  const when = new Date(iso,);
+  return `${String(when.getFullYear(),)}-${twoDigits(when.getMonth() + 1,)}-${twoDigits(when.getDate(),)} ${twoDigits(when.getHours(),)}:${twoDigits(when.getMinutes(),)}:${twoDigits(when.getSeconds(),)}`;
 }
 
 /**
@@ -181,7 +275,21 @@ export function imageUpdateFailureProblem({
   const ending = record.signal === ''
     ? `exit status ${String(record.exitCode,)}`
     : `signal ${record.signal}`;
-  return `mvm images: mvm --backend ${backend} update failed in its unit mvm-daily-image-update-${backend}.service with ${ending}; its output is in that unit's journal`;
+  /**
+   Unit whose failed update the record names.
+   */
+  const unit = `mvm-daily-image-update-${backend}.service`;
+  if ((record.startedAt === undefined) || (record.endedAt === undefined)
+    || (record.lastStderrLine === undefined)) {
+    return `mvm images: mvm --backend ${backend} update failed in its unit ${unit} with ${ending}; its output is in that unit's journal`;
+  }
+  /**
+   The reason clause, naming the run the line came from.
+   */
+  const reason = record.lastStderrLine === ''
+    ? 'that run printed no line on standard error'
+    : `its last standard-error line from that run was: ${record.lastStderrLine}`;
+  return `mvm images: mvm --backend ${backend} update failed in its unit ${unit} with ${ending} when it ended at ${localDateTime(record.endedAt,)} local time; ${reason}. Show that run's journal with: \`journalctl --user --unit ${unit} --since ${record.startedAt} --until ${record.endedAt}\``;
 }
 
 /**

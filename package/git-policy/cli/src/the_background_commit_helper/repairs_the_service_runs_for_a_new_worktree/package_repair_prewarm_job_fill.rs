@@ -37,13 +37,21 @@ use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packa
 /// Import the entries the filling names and their payload decoder is not needed here.
 use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_entry::PrewarmEntry;
 /// Import the filling work one entry is handed.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::{
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::build_folder_filling::{
     Fill,
+    FillFailure,
     Filled,
+    FillingRequest,
+    FillingStats,
     fill_one_with_stats_classified,
 };
+/// Import the thread of its own that runs the filling outside the process runtime.
+use monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::starting_a_job_on_a_helper_thread::{
+    refused_thread_sentence,
+    spawn_named,
+};
 /// Import the test for an out-of-open-files error and the bounds of its wait.
-use monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_tree_clone_open_files::{
+use monochromatic_cargo_build_folder_copy::copying_a_build_folder::tree_clone_open_files::{
     FIRST_OPEN_FILE_PAUSE,
     LONGEST_OPEN_FILE_PAUSE,
     WAIT_FOR_OPEN_FILES,
@@ -64,6 +72,9 @@ use std::path::{
 /// The program the filling resolves,
 /// as the repair does.
 const PROGRAM: &str = "cargo";
+
+/// The thread name one filling carries in a process listing.
+const FILLING_THREAD_NAME: &str = "cli-git-build-folder-fill";
 
 /// What:
 ///  The program that cleans a staging copy:
@@ -164,6 +175,7 @@ pub(crate) async fn fill_the_entries_awaiting_with(
         write: crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::saving_private_files::write_exclusive_synced,
         encode: crate::waits_logs_names_and_checksums_used_everywhere::the_fields_of_a_record_with_a_path_as_hexadecimal_bytes::path_bytes_in_records::hex_of_path,
         copy: crate::extra_working_folders_for_one_project::copying_ignored_files_into_a_stage::worktree_copy_stage_file_copying::copy_file_exclusive,
+        run_tool: monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_command::run_tool,
     };
     let work_began: std::time::Instant = std::time::Instant::now();
     let waited_ms: u128 = match instant_of_iso(item.created.as_str()) {
@@ -195,8 +207,8 @@ pub(crate) async fn fill_the_entries_awaiting_with(
             return refusal;
         }
         source_stale = source_stale || source_build_stale(entry);
-        let mut outcome: Result<(Filled, monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::FillingStats), monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::package_repair_prewarm_job_filling::FillFailure> =
-            fill_one_with_stats_classified(&fill, entry).await;
+        let mut outcome: Result<(Filled, FillingStats), FillFailure> =
+            fill_one_on_its_own_thread(&fill, entry).await;
         let mut waited: std::time::Duration = std::time::Duration::ZERO;
         let mut pause: std::time::Duration = FIRST_OPEN_FILE_PAUSE;
         while let Err(failure) = &outcome
@@ -206,7 +218,7 @@ pub(crate) async fn fill_the_entries_awaiting_with(
             tokio::time::sleep(pause).await;
             waited += pause;
             pause = (pause * 2).min(LONGEST_OPEN_FILE_PAUSE);
-            outcome = fill_one_with_stats_classified(&fill, entry).await;
+            outcome = fill_one_on_its_own_thread(&fill, entry).await;
         }
         match outcome {
             Ok((Filled::Published, stats)) => {
@@ -245,6 +257,73 @@ pub(crate) async fn fill_the_entries_awaiting_with(
         return Verdict::Retry(first_failure.clone());
     }
     return Verdict::Failed(first_failure.clone());
+}
+
+/// What:
+///  The filling request one record's entry names.
+/// Why:
+///  The record's entry carries the workspace,
+///  both build directories and the member names,
+///  which are the manifest facts the build-folder copy library's filling works from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fillingRequestOf = (entry: PrewarmEntry): FillingRequest => ({ root: entry.root, from: entry.from, to: entry.to, members: entry.members, stagedIn: entry.stagedIn });
+/// ```
+fn filling_request_of(entry: &PrewarmEntry) -> FillingRequest {
+    return FillingRequest {
+        root: entry.root.clone(),
+        from: entry.from.clone(),
+        to: entry.to.clone(),
+        members: entry.members.clone(),
+        staged_in: entry.staged_in.clone(),
+    };
+}
+
+/// What:
+///  One filling on a thread of its own,
+///  awaited by the task that serves the record.
+/// Why:
+///  The copy library's tool runner enters the process's runtime for a Cargo run,
+///  and a thread of the blocking pool still carries the runtime,
+///  so the runner answers that the runtime was asked for from inside itself and runs nothing.
+///  The thread this starts carries no runtime and leaves no worker of the runtime holding the wait.
+///  A thread refused is a failure of this entry that says so,
+///  and every other answer is the filling's own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fillOneOnItsOwnThread = async (fill: Fill, entry: PrewarmEntry) => new Promise((resolve) => spawnThread(() => resolve(fillOneWithStatsClassified(fill, fillingRequestOf(entry)))));
+/// ```
+async fn fill_one_on_its_own_thread(
+    fill: &Fill,
+    entry: &PrewarmEntry,
+) -> Result<(Filled, FillingStats), FillFailure> {
+    let held_fill: Fill = fill.clone();
+    let held_entry: PrewarmEntry = entry.clone();
+    let (sender, receiver): (
+        tokio::sync::oneshot::Sender<Result<(Filled, FillingStats), FillFailure>>,
+        tokio::sync::oneshot::Receiver<Result<(Filled, FillingStats), FillFailure>>,
+    ) = tokio::sync::oneshot::channel();
+    let _handle = match spawn_named(FILLING_THREAD_NAME, move || {
+        let request: FillingRequest = filling_request_of(&held_entry);
+        let _sent = sender.send(fill_one_with_stats_classified(&held_fill, &request));
+    }) {
+        Ok(handle) => handle,
+        Err(error) => {
+            return Err(FillFailure {
+                reason: refused_thread_sentence("copy the Cargo build folder", &error),
+                source_missing: false,
+            });
+        }
+    };
+    return match receiver.await {
+        Ok(outcome) => outcome,
+        Err(_dropped) => Err(FillFailure {
+            reason: String::from("the filling ended on its own thread without an answer"),
+            source_missing: false,
+        }),
+    };
 }
 
 /// What:

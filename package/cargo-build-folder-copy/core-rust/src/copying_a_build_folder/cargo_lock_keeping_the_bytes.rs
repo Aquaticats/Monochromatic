@@ -37,7 +37,7 @@
 //! ```
 
 /// Import the names a copy of one lock is written under.
-use crate::repairing_installed_packages::package_repair_cargo_lock_names::{
+use crate::copying_a_build_folder::cargo_lock_names::{
     LOCK_FILE,
     a_free_staging_name,
 };
@@ -102,12 +102,13 @@ fn create_a_private_folder(path: &Path) -> std::io::Result<()> {
     // Why: a fresh worktree's Git directory holds neither the repair's folder nor the lock's own.
     // In TS: `builder.recursive = true;`
     builder.recursive(true);
-    // What: the platform block that hands the builder the mode; `DirBuilderExt` is the extension trait that adds
-    //  `mode` to it, and either way the answer of `mode` is the builder itself, which this line drops.
+    // What: the platform block that hands the builder the mode; either way the answer of `mode` is the builder
+    //  itself, which this line drops.
     // Why: a mode is a Unix idea, and this crate builds for no platform without one (README, Requirements).
     // In TS: `builder.mode = PRIVATE_DIRECTORY_MODE;`
     #[cfg(unix)]
     {
+        /// Import the trait that adds the Unix-only `mode` setting to the directory builder.
         use std::os::unix::fs::DirBuilderExt;
         builder.mode(PRIVATE_DIRECTORY_MODE);
     }
