@@ -7,11 +7,12 @@ import androidx.compose.ui.text.font.FontFamily
 // What: `createComposeRule` runs a composition in a Compose test activity.
 // Why: the text measurer comes out of a composition.
 import androidx.compose.ui.test.junit4.createComposeRule
-// What: `HorizontalLayoutState` and `SlintBoxCell` are a generated row and one place in it, and `ItemState`,
-// `TextInputState` and `TextState` are the support classes behind generated texts.
+// What: `HorizontalLayoutState` and `SlintBoxCell` are a generated row and one place in it, `Prop` is one property,
+// and `ItemState`, `TextInputState` and `TextState` are the support classes behind generated texts.
 // Why: the check asks them for their sizes the way a layout does.
 import dev.monochromatic.composeslints.screens.support.HorizontalLayoutState
 import dev.monochromatic.composeslints.screens.support.ItemState
+import dev.monochromatic.composeslints.screens.support.Prop
 import dev.monochromatic.composeslints.screens.support.SlintBoxCell
 import dev.monochromatic.composeslints.screens.support.TextInputState
 import dev.monochromatic.composeslints.screens.support.TextState
@@ -110,6 +111,44 @@ class KeptLayoutInfoTest {
         rule.runOnIdle { text.text.set("Auto-play on select, and on every other row too") }
         assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(row(text)))
         assertEquals("width of the inner row after its text changed", widthOf(row(text)), widthOf(inner), 0.01f)
+    }
+
+    // What: a text shows a property that a child element changes through a link in both directions.
+    // Why: the two sides share the outer property's value, and a property only its own component may write is not
+    // observed, so the link must make it observed or the kept width stays.
+    @Test
+    fun aTextFollowsAPropertyThatALinkedChildChanges() {
+        val metrics = measurer()
+        val outer = Prop("Auto")
+        val inner = Prop("Auto", live = true)
+        rule.runOnIdle { inner.linkTwoWay(outer) }
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { outer.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle { inner.value = "Auto-play on select" }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the linked child changed the words", widthOf(fresh), widthOf(text), 0.01f)
+    }
+
+    // What: a text shows a property that starts with an expression and is assigned later.
+    // Why: an assignment ends the expression, and whoever read only what the expression reads must notice that.
+    @Test
+    fun aTextFollowsAPropertyThatIsAssignedAfterItsExpressionWasRead() {
+        val metrics = measurer()
+        val shown = Prop("", live = true)
+        rule.runOnIdle { shown.bind { "Auto" } }
+        val text = words().apply {
+            applyTextMetrics(metrics)
+            text.bind { shown.value }
+        }
+        val before = widthOf(text)
+        rule.runOnIdle { shown.value = "Auto-play on select" }
+        val fresh = words().apply { applyTextMetrics(metrics) }
+        assertNotEquals("the longer words must need more room, or this shows nothing", before, widthOf(fresh))
+        assertEquals("width after the property was assigned", widthOf(fresh), widthOf(text), 0.01f)
     }
 
     // What: a text asked before its font is resolved answers with the width in that font once it is.
