@@ -460,17 +460,18 @@ fun Modifier.slintSemantics(
     }
 }
 
-// What: `fun Modifier.slintMeasuredTextSemantics(state, spokenText, textLayout)` attaches the semantics of a text drawn from a measured layout.
-// Why: an elided text keeps its full spoken words, its authored label once, and its visible layout for accessibility services.
+// What: `fun Modifier.slintMeasuredTextSemantics(state, spokenText, textLayout, extraSemantics)` attaches the semantics of a text drawn from a measured layout.
+// Why: an elided text keeps its full spoken words, its authored label once, its visible layout and any extra role such as a heading.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function slintMeasuredTextSemantics(modifier: Modifier, state: ItemState, spokenText: AnnotatedString, textLayout: () => TextLayoutResult): Modifier
+// function slintMeasuredTextSemantics(modifier: Modifier, state: ItemState, spokenText: AnnotatedString, textLayout: () => TextLayoutResult, extraSemantics?: (receiver: SemanticsPropertyReceiver) => void): Modifier
 // ```
 fun Modifier.slintMeasuredTextSemantics(
     state: ItemState,
     spokenText: AnnotatedString,
     textLayout: () -> TextLayoutResult,
+    extraSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
 ): Modifier {
     // An explicit none removes the element and its children from the accessibility tree.
     if (state.accessibleRole.value == AccessibleRole.None) {
@@ -484,6 +485,8 @@ fun Modifier.slintMeasuredTextSemantics(
     if (state.accessibleLabel.value != null) {
         return this.clearAndSetSemantics {
             applySlintAccessibility(state, null)
+            // Extra semantics, such as a heading role, belong to the node that speaks the label.
+            extraSemantics?.invoke(this)
             getTextLayoutResult(
                 action = { results ->
                     results.add(textLayout())
@@ -495,6 +498,8 @@ fun Modifier.slintMeasuredTextSemantics(
     // Other authored semantics keep the full spoken text and the visible layout beside them.
     return this.semantics {
         applySlintAccessibility(state, null)
+        // Extra semantics, such as a heading role, join the node that reads the text.
+        extraSemantics?.invoke(this)
         text = spokenText
         getTextLayoutResult(
             action = { results ->
@@ -505,14 +510,17 @@ fun Modifier.slintMeasuredTextSemantics(
     }
 }
 
-// What: `fun Modifier.slintTextSemantics(state)` attaches a text's written semantics without reading it twice.
-// Why: a text with its own label says that label once instead of its drawn characters and the label together.
+// What: `fun Modifier.slintTextSemantics(state, extraSemantics)` attaches a text's written semantics without reading it twice.
+// Why: a text with its own label says that label once instead of its drawn characters and the label together, and carries any extra role such as a heading.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function slintTextSemantics(modifier: Modifier, state: ItemState): Modifier
+// function slintTextSemantics(modifier: Modifier, state: ItemState, extraSemantics?: (receiver: SemanticsPropertyReceiver) => void): Modifier
 // ```
-fun Modifier.slintTextSemantics(state: ItemState): Modifier {
+fun Modifier.slintTextSemantics(
+    state: ItemState,
+    extraSemantics: (SemanticsPropertyReceiver.() -> Unit)? = null,
+): Modifier {
     // The written element id stays a test tag even when the text clears its semantics.
     val testId = state.slintTestId.value
     // An explicit none clears the text's own semantics.
@@ -521,8 +529,8 @@ fun Modifier.slintTextSemantics(state: ItemState): Modifier {
             if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
         }
     }
-    // Without authored semantics MaterialText keeps its own text semantics.
-    if (!state.hasAccessibleSemantics()) {
+    // Without authored semantics and without extra semantics MaterialText keeps its own text semantics.
+    if (!state.hasAccessibleSemantics() && extraSemantics == null) {
         return Modifier.slintTestTag(state)
     }
     // An authored label replaces the drawn characters as the spoken name.
@@ -530,11 +538,15 @@ fun Modifier.slintTextSemantics(state: ItemState): Modifier {
         return Modifier.clearAndSetSemantics {
             if (testId.isNotEmpty()) this[SemanticsProperties.TestTag] = testId
             applySlintAccessibility(state, null)
+            // Extra semantics, such as a heading role, belong to the node that speaks the label.
+            extraSemantics?.invoke(this)
         }
     }
     // Other authored semantics, such as a live region, keep the text semantics beside them.
     return Modifier.semantics {
         applySlintAccessibility(state, null)
+        // Extra semantics, such as a heading role, join the node that reads the text.
+        extraSemantics?.invoke(this)
     }.slintTestTag(state)
 }
 

@@ -2,6 +2,7 @@
 // it shows comes in as properties, so the list and a Compose list can both use it; it reads none of the list's
 // layout or pool state.
 import { Theme } from "theme.slint";
+import { HeadingText } from "heading_text.slint";
 import { Tip } from "tip.slint";
 
 // One subfolder heading row. The caller places it and gives its measured height; the name and count lines are
@@ -63,7 +64,7 @@ export component HeadingRow inherits Rectangle {
         spacing: 2px;
 
         // Nothing else says the subfolder's name and its number of songs, so both lines keep their own words.
-        header-text := Text {
+        header-text := HeadingText {
             font-variations: Theme.variations(self.font-size, 0);
             text: root.title;
             accessible-role: text;
