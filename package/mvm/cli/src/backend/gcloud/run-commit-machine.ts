@@ -322,7 +322,7 @@ export async function createGcloudRunCommitMachine({
     throw new GcloudRunCommitFailureError({
       cause: thrown.readiness
         .error,
-      kind: 'outage',
+      kind: 'machine-did-not-answer',
       message: `Google Cloud machine ${setup.fullName} did not answer SSH: ${caughtValueText(thrown.readiness
         .error,)}`,
     },);

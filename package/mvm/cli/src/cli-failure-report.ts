@@ -9,6 +9,8 @@ import { inspect, } from 'node:util';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 
 import { REFUSAL_EXIT_STATUS, } from './branch-scan-exit-status.ts';
+import { RUN_COMMIT_NO_MACHINE_EXIT_STATUS, } from './backend/run-commit/machine-gone.ts';
+import { RunCommitNoMachineError, } from './backend/run-commit/no-machine-error.ts';
 
 //region Constants
 
@@ -61,7 +63,9 @@ export function reportCliFailure({
       )
       : `mvm: ${caughtValueText(error,)}`,
   );
-  process.exitCode = args.cmd === 'scan-a-branch' ? REFUSAL_EXIT_STATUS : 1;
+  process.exitCode = args.cmd === 'scan-a-branch'
+    ? REFUSAL_EXIT_STATUS
+    : (error instanceof RunCommitNoMachineError ? RUN_COMMIT_NO_MACHINE_EXIT_STATUS : 1);
 }
 
 //endregion Report

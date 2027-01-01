@@ -63,7 +63,7 @@ const againWhenTakenAwayOption = withDefault(
     '--again-when-taken-away',
     {
       description:
-        message`Run the command again from the beginning on another machine when its provider took the machine back or it went away for a reason that is not the command's own; after a second machine is taken away the next is not spot unless --rental spot was asked, and a provider that answers only a status cannot tell the command's own 121 apart from a gone machine; runs with --backend auto, --backend gcloud, --backend aws and --backend beam, and is refused on backends whose machines nobody takes away`,
+        message`Run the command again from the beginning on another machine when its provider took the machine back or it went away for a reason that is not the command's own; after a second machine is taken away the next is not spot unless --rental spot was asked, and a provider that answers only a status cannot tell the command's own 121 apart from a gone machine; a run that rents no machine and so starts no command, including when a provider did not answer, ends with 120; runs with --backend auto, --backend gcloud, --backend aws and --backend beam, and is refused on backends whose machines nobody takes away`,
     },
   ),
   false,

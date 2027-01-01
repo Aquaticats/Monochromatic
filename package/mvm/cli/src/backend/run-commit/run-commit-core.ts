@@ -20,9 +20,11 @@ import { chooseAttempt, } from './run-commit-choose-attempt.ts';
 import { keepingNoNewDisk, } from './port-that-keeps-no-disk.ts';
 import {
   commandScriptForPortOf,
+  passoverReasonOf,
   prepareRunCommitPlan,
   scriptForPortOf,
   setupScriptForPortOf,
+  type Passover,
 } from './run-commit-plan.ts';
 import { runCommitNoOfferMessage, } from './run-commit-refusal-message.ts';
 import { attemptsThatCanRunAsNormalUser, } from './normal-user.ts';
@@ -33,6 +35,7 @@ import {
 } from '../run-report/guest-metrics.ts';
 import { runCommitJobAndArgs, } from './run-commit-recorded-size.ts';
 import { RUN_COMMIT_MACHINE_GONE_EXIT_STATUS, } from './machine-gone.ts';
+import { RunCommitNoMachineError, } from './no-machine-error.ts';
 import {
   LOSSES_BEFORE_NO_SPOT,
   type LostMachine,
@@ -153,6 +156,11 @@ export async function runCommitWithPorts({
      */
     const passovers: string[] = [];
     /**
+     Whether a provider's listing could not be read, so nobody knows whether it
+     had a machine for the job.
+     */
+    const listings = { oneFailed: false, };
+    /**
      Provider attempts in the order they are tried.
      */
     // oxlint-disable-next-line no-await-in-loop -- one start is asked before the next follows a loss
@@ -160,8 +168,10 @@ export async function runCommitWithPorts({
       args: attemptArgs,
       lockHolder,
       ...((previousLoss?.place === undefined) ? {} : { lostPlace: previousLoss.place, }),
-      notePassover: function notePassover(reason: string,): void {
-        passovers.push(reason,);
+      notePassover: function notePassover(passover: Passover,): void {
+        if ((typeof passover) !== 'string')
+          listings.oneFailed = true;
+        passovers.push(passoverReasonOf(passover,),);
       },
       plan: {
         digest: plan.digest,
@@ -173,12 +183,16 @@ export async function runCommitWithPorts({
       },
     },);
     if (attempts.length === 0) {
-      throw new Error(
-        runCommitNoOfferMessage({
-          machineName: plan.machineName,
-          passovers,
-        },),
-      );
+      /**
+       Sentence naming every passed-over offer.
+       */
+      const message = runCommitNoOfferMessage({
+        machineName: plan.machineName,
+        passovers,
+      },);
+      if (listings.oneFailed)
+        throw new RunCommitNoMachineError({ message, },);
+      throw new Error(message,);
     }
     /**
      Attempts that may run a command as the normal account, refusing the others.

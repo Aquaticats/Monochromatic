@@ -1440,3 +1440,79 @@ process.exit(result.status ?? 1);
         "the fallback must not change PATH for the handed-over program"
     );
 }
+
+/// The status today's `mvm run-commit` answers when no machine could be rented.
+/// What:
+///     `120` is the exit status the TypeScript program gives when it gives up
+///     because no machine could be had,
+/// before the command started.
+///     Its siblings are `121` for a gone machine and `125` for a guest setup failure.
+/// Why:
+///     The wrapper test hands this status to the stand-in so the caller can see
+///     it arrive unchanged through the wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_MACHINE_EXIT_STATUS = 120;
+/// ```
+const NO_MACHINE_EXIT_STATUS: i32 = 120;
+
+/// `mvm --backend beam run-commit` hands the no-machine status over unchanged.
+/// What:
+///     Spawns the copied `mvm` with a `run-commit` command line whose stand-in exits with `120`,
+/// and checks the caller receives `120`.
+/// Why:
+///     The wrapper's promise for `run-commit` is that a status from today's program reaches the caller unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('hands a run-commit no-machine status over unchanged', () => { ... });
+/// ```
+#[test]
+fn hands_a_run_commit_no_machine_status_over() {
+    // What:     a disposable checkout holding the copied `mvm` and the stand-in.
+    // Why:      the copied program finds the stand-in `cli.ts` by walking up from itself.
+    let checkout: FakeCheckout = fake_checkout("run-commit-status-");
+    // What:     this machine's Node executable.
+    // Why:      the wrapper needs `node` on PATH and the test builds a one-entry PATH.
+    let node: PathBuf = node_on_path();
+    // What:     the folder that becomes the child's whole PATH.
+    // Why:      it holds one `node` symlink and nothing else.
+    let binary_folder: PathBuf = node_bin_folder(node.as_path(), checkout.root.path());
+    // What:     the child command for the copied program.
+    // Why:      `Command` lets the test choose arguments, environment and streams.
+    let mut command = Command::new(checkout.mvm.as_path());
+    // What:     the words a caller types for a `run-commit` on Beam.
+    // Why:      the wrapper must parse this call and hand it over without an answer of its own.
+    command.args(["--backend", "beam", "run-commit", "--", "true"]);
+    // What:     drop every inherited variable.
+    // Why:      the stand-in then sees exactly the test's variables.
+    command.env_clear();
+    // What:     point the child's PATH at the one-entry Node folder.
+    // Why:      the wrapper resolves `node` on PATH exactly as the shell shim does.
+    command.env("PATH", binary_folder.as_os_str());
+    // What:     ask the stand-in to exit with the no-machine status.
+    // Why:      only the stand-in's own status can put 120 on the caller's status.
+    command.env(
+        "MVM_FIXTURE_EXIT_CODE",
+        NO_MACHINE_EXIT_STATUS.to_string().as_str(),
+    );
+    // What:     run the child to the end and collect its output and status.
+    // Why:      `output` closes standard input and captures both streams.
+    let output: Output = command
+        .output()
+        .expect("the copied mvm must start and finish");
+    // What:     the status the caller receives.
+    // Why:      it must be exactly the status today's program exited with.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(output.status).toBe(NO_MACHINE_EXIT_STATUS);
+    // ```
+    assert_eq!(
+        output.status.code(),
+        Some(NO_MACHINE_EXIT_STATUS),
+        "the caller must see the handed-over run-commit status: stderr={:?}",
+        String::from_utf8_lossy(output.stderr.as_slice())
+    );
+}

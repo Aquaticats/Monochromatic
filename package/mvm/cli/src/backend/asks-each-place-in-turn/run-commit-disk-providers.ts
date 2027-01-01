@@ -15,6 +15,28 @@ import type { MachineKind, } from '../machine-kind.ts';
 import { PROVIDER_NAMES, } from '../provider-record-types.ts';
 import type { ProviderName, } from '../provider-records.ts';
 import type { VirtualRunCommitArgs, } from './run-commit-chain-arguments.ts';
+import type { Passover, } from '../run-commit/run-commit-plan.ts';
+
+export { passoverReasonOf, } from '../run-commit/run-commit-plan.ts';
+
+/**
+ Passover for an offer whose provider listing could not be read.
+
+ @param reason - sentence naming the provider and what failed
+
+ @returns the passover record
+
+ @example
+ ```ts
+ listingFailedPassover('the gcloud provider: its offers could not be listed');
+ ```
+ */
+export function listingFailedPassover(reason: string,): Passover {
+  return {
+    kind: 'listing-failed',
+    reason,
+  };
+}
 
 //region Sentences
 
@@ -60,7 +82,7 @@ export function diskProvidersPassedOver({
   rl,
 }: {
   readonly diskGiB?: number;
-  readonly notePassover: (reason: string,) => void;
+  readonly notePassover: (passover: Passover,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
 },): ReadonlyMap<ProviderName, string> {
   /**
@@ -108,7 +130,7 @@ export async function admitRunCommitWorkstation({
   readonly args: VirtualRunCommitArgs;
   readonly ctx: VirtualContext;
   readonly kind: MachineKind;
-  readonly notePassover: (reason: string,) => void;
+  readonly notePassover: (passover: Passover,) => void;
   readonly rl: { readonly info: (message: string,) => void; };
 },): Promise<LocalAdmission> {
   /**
