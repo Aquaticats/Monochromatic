@@ -174,7 +174,7 @@ fn restore_and_name_what_was_kept(
         },
         None => None,
     };
-    let questions: StageQuestions = end_step_with(
+    let mut questions: StageQuestions = end_step_with(
         clean_list,
         match still_true {
             Some(found) => Ok(found),
@@ -194,7 +194,7 @@ fn restore_and_name_what_was_kept(
         real_git: input.real_git,
         overlay: input.overlay,
     };
-    let with_kept: Option<TrashManifest> = end_step_with(
+    let (with_kept, tracked_files_stand): (Option<TrashManifest>, bool) = end_step_with(
         begin_step("zfsRestore"),
         super::add_fill_keep_the_writers_files::set_aside_who_wrote(
             input,
@@ -203,6 +203,8 @@ fn restore_and_name_what_was_kept(
             questions.ignored.as_slice(),
         ),
     )?;
+    // Git's answer about the tracked files is older than this look: a file moved aside or deleted since has to be written again.
+    questions.tracked_agrees = questions.tracked_agrees && tracked_files_stand;
     end_step_with(
         begin_step("zfsRestore"),
         restore_dirty_carrying(

@@ -1158,3 +1158,36 @@ fn a_link_in_place_of_a_folder_the_questions_named_asks_git_again() {
     );
     remove(root.as_path());
 }
+
+/// What:
+///  A tracked file deleted after Git answered that every tracked file agrees is written again by the restore.
+/// Why:
+///  The deletion is no write,
+///  so nothing is set aside for it,
+///  and with the earlier answer alone the reset would be left out and the file would be missing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const questions = { ...cloneQuestions(input), trackedAgrees: true };
+/// rmSync(join(slot, 'plain.txt'));
+/// await restoreTheClone(input, questions);
+/// expect(readFileSync(join(slot, 'plain.txt'))).toEqual(TARGET_PLAIN);
+/// ```
+#[test]
+fn a_tracked_file_deleted_after_the_questions_is_written_again() {
+    let root: PathBuf = fixture("fill-restore-deleted-tracked-file");
+    let f: ACloneTwoCommitsApart = a_clone_two_commits_apart(root.as_path());
+    let context: GitContext = git_context();
+    let stops: Stops = Stops::none();
+    let input: FillInput<'_> = input_of(&f, &context, context.real_git.as_path(), &stops);
+    let mut questions: StageQuestions = clone_questions(&input).expect("the clone's questions");
+    questions.tracked_agrees = true;
+    std::fs::remove_file(f.slot.join("plain.txt")).expect("the tracked file goes");
+    let restored = restore_the_clone(&input, false, None, Some(questions));
+    assert!(restored.is_ok(), "{restored:?}");
+    assert_eq!(
+        std::fs::read(f.slot.join("plain.txt")).expect("the tracked file stands again"),
+        TARGET_PLAIN
+    );
+    remove(root.as_path());
+}
