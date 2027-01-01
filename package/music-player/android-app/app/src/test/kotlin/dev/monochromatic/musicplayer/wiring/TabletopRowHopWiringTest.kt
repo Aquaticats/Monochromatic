@@ -175,13 +175,17 @@ class TabletopRowHopWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Bounds in the root of the text [text], read from the unmerged tree. */
+    /** Bounds in the root of the text [text], read from the drawn title under a row or the unmerged tree. */
     private fun textBounds(text: String): DpRect =
-        composeTestRule.onNode(hasText(text), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        if (composeTestRule.rowsTitled(text) > 0) {
+            composeTestRule.boundsInDp(composeTestRule.drawnTextNode("title-text", text))
+        } else {
+            composeTestRule.onNode(hasText(text), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        }
 
     /** The clickable row that holds [title], whose bounds are the row's box and its tap target. */
     private fun rowBox(title: String): SemanticsNodeInteraction =
-        composeTestRule.onNode(hasClickAction().and(hasText(title)))
+        composeTestRule.onNode(hasClickAction().and(rowNamed(title)))
 
     /** The bounds in the root of the row whose title is [title]: its box, which is also its tap target. */
     private fun rowBounds(title: String): DpRect = rowBox(title).getUnclippedBoundsInRoot()

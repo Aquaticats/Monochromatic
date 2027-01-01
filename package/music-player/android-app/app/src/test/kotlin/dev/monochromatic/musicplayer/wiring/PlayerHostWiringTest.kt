@@ -118,9 +118,9 @@ class PlayerHostWiringTest {
         composeTestRule.waitForIdle()
     }
 
-    /** Count of nodes whose text list holds exactly [text], zero when no composed row shows it. */
+    /** Count of rows whose one spoken name is [text], zero when no composed row shows it. */
     private fun countNodesWithText(text: String): Int =
-        composeTestRule.onAllNodes(hasText(text)).fetchSemanticsNodes().size
+        composeTestRule.rowsNamed(text)
 
     // What:     `@Test fun thePlayingRowIsTheOnlyCurrentTrackRow()` checks the host's playing index reaches the rows.
     // Why:      The host provides `LocalPlayingIndex provides state.currentIndex`; with any other value the rows get
@@ -136,10 +136,10 @@ class PlayerHostWiringTest {
         controller.openLibrary(alpha(count = 8))
         controller.playIndex(3)
         showHost()
-        composeTestRule.onAllNodes(hasText(titleOf(3)) and currentTrackRowState()).assertCountEquals(1)
-        composeTestRule.onAllNodes(hasText(titleOf(2)) and hasNoStateDescription()).assertCountEquals(1)
-        composeTestRule.onAllNodes(hasText(titleOf(4)) and hasNoStateDescription()).assertCountEquals(1)
-        composeTestRule.onAllNodes(hasText("Track", substring = true) and currentTrackRowState()).assertCountEquals(1)
+        composeTestRule.onAllNodes(rowNamed(titleOf(3)) and currentTrackRowState()).assertCountEquals(1)
+        composeTestRule.onAllNodes(rowNamed(titleOf(2)) and hasNoStateDescription()).assertCountEquals(1)
+        composeTestRule.onAllNodes(rowNamed(titleOf(4)) and hasNoStateDescription()).assertCountEquals(1)
+        composeTestRule.onAllNodes(hasContentDescription("Track", substring = true) and inTrackList() and currentTrackRowState()).assertCountEquals(1)
     }
 
     // What:     `@Test fun theMarkerFollowsNextAndPrevious()` checks the host updates the marker on a track change.
@@ -157,11 +157,11 @@ class PlayerHostWiringTest {
         controller.playIndex(3)
         showHost()
         change { controller.next() }
-        composeTestRule.onAllNodes(hasText(titleOf(4)) and currentTrackRowState()).assertCountEquals(1)
-        composeTestRule.onAllNodes(hasText(titleOf(3)) and hasNoStateDescription()).assertCountEquals(1)
+        composeTestRule.onAllNodes(rowNamed(titleOf(4)) and currentTrackRowState()).assertCountEquals(1)
+        composeTestRule.onAllNodes(rowNamed(titleOf(3)) and hasNoStateDescription()).assertCountEquals(1)
         change { controller.prev() }
-        composeTestRule.onAllNodes(hasText(titleOf(3)) and currentTrackRowState()).assertCountEquals(1)
-        composeTestRule.onAllNodes(hasText(titleOf(4)) and hasNoStateDescription()).assertCountEquals(1)
+        composeTestRule.onAllNodes(rowNamed(titleOf(3)) and currentTrackRowState()).assertCountEquals(1)
+        composeTestRule.onAllNodes(rowNamed(titleOf(4)) and hasNoStateDescription()).assertCountEquals(1)
     }
 
     // What:     `@Test fun theHostOpensTheListOnThePlayingRow()` checks the page entry scroll through the whole host.
@@ -179,7 +179,7 @@ class PlayerHostWiringTest {
         controller.playIndex(40)
         showHost()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
+            composeTestRule.onAllNodes(rowNamed(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
         assertEquals(0, countNodesWithText(titleOf(0)))
     }
@@ -199,14 +199,14 @@ class PlayerHostWiringTest {
         controller.playIndex(40)
         showHost()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
+            composeTestRule.onAllNodes(rowNamed(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
         change { controller.selectPage(1) }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { countNodesWithText("Other 00") == 1 }
         assertEquals(0, countNodesWithText("Other 40"))
         change { controller.selectPage(0) }
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
+            composeTestRule.onAllNodes(rowNamed(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
         assertEquals(0, countNodesWithText(titleOf(0)))
     }
@@ -235,7 +235,7 @@ class PlayerHostWiringTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
+            composeTestRule.onAllNodes(rowNamed(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
         assertEquals(0, countNodesWithText("Other 00"))
     }
@@ -272,7 +272,7 @@ class PlayerHostWiringTest {
         controller.playIndex(40)
         showHost()
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodes(hasText(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
+            composeTestRule.onAllNodes(rowNamed(titleOf(40)) and currentTrackRowState()).fetchSemanticsNodes().size == 1
         }
         // Three ask about the same tracks side by side: the page's read, the one for the rows on screen and the read
         // ahead that follows it. Once all their questions were asked, none of theirs can follow the clearing below.
@@ -318,7 +318,8 @@ class PlayerHostWiringTest {
         showHost()
         assertEquals(5, countNodesWithText(EXTENSION_LINE))
         change { controller.reconcileLibrary(alpha(count = 6)) }
-        composeTestRule.onAllNodes(hasText(titleOf(5)) and hasText(EXTENSION_LINE)).assertCountEquals(1)
+        composeTestRule.onAllNodes(rowNamed(titleOf(5)) and hasContentDescription(EXTENSION_LINE, substring = true))
+            .assertCountEquals(1)
         assertEquals(6, countNodesWithText(EXTENSION_LINE))
     }
 

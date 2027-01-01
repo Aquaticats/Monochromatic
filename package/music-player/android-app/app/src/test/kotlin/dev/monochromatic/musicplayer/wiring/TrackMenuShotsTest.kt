@@ -6,11 +6,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
+import android.view.ViewConfiguration
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
 import dev.monochromatic.musicplayer.FeedbackHostState
@@ -18,7 +16,6 @@ import dev.monochromatic.musicplayer.PlayerController
 import dev.monochromatic.musicplayer.ReportingAudioEngine
 import dev.monochromatic.musicplayer.SessionStore
 import dev.monochromatic.musicplayer.SweepProgress
-import dev.monochromatic.musicplayer.TRACK_LIST_TAG
 import dev.monochromatic.musicplayer.playerHost
 import dev.monochromatic.musicplayer.playerTheme
 import java.io.File
@@ -66,9 +63,13 @@ class TrackMenuShotsTest {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNode(
-            hasText(titleOf(3)) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
-        ).performTouchInput { longClick() }
+        /** Row node the finger rests on. */
+        val row = composeTestRule.onNode(rowNamed(titleOf(3)) and hasClickAction())
+        row.performTouchInput { down(center) }
+        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeBy(ViewConfiguration.getLongPressTimeout().toLong() + 100L)
+        composeTestRule.waitForIdle()
+        row.performTouchInput { up() }
         composeTestRule.waitForIdle()
         val into = File(folder).apply { mkdirs() }
         val wmgClass = Class.forName("android.view.WindowManagerGlobal")

@@ -31,6 +31,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.toDp
 import androidx.compose.ui.text.TextLayoutResult
 import dev.monochromatic.musicplayer.CURRENT_TRACK_STATE_DESCRIPTION
 import dev.monochromatic.musicplayer.TRACK_LIST_TAG
@@ -136,7 +138,18 @@ internal fun hasNoStateDescription(): SemanticsMatcher =
 internal fun inTrackList(): SemanticsMatcher = hasAnyAncestor(hasTestTag(TRACK_LIST_TAG))
 
 /** Matches the row whose one spoken name contains [title]. */
-internal fun rowNamed(title: String): SemanticsMatcher = hasContentDescription(title, substring = true) and inTrackList()
+internal fun rowNamed(title: String): SemanticsMatcher = rowTitled(title)
+
+/** Matches the row whose one spoken name is [title] or starts with [title] followed by a comma and its second line. */
+internal fun rowTitled(title: String): SemanticsMatcher = SemanticsMatcher("row named $title") { node ->
+    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { name ->
+        name == title || name.startsWith("$title, ")
+    }
+} and inTrackList()
+
+/** Count of rows in the track list whose one spoken name is [title] or starts with it and its second line. */
+internal fun ComposeContentTestRule.rowsTitled(title: String): Int =
+    onAllNodes(rowTitled(title)).fetchSemanticsNodes().size
 
 /** Count of rows in the track list whose one spoken name contains [text]. */
 internal fun ComposeContentTestRule.rowsNamed(text: String): Int =
@@ -151,6 +164,13 @@ internal fun ComposeContentTestRule.drawnTextNode(tag: String, rowName: String? 
         hasTestTag(tag) and hasAnyAncestor(hasContentDescription(rowName, substring = true))
     }
     return onNode(matcher, useUnmergedTree = true).fetchSemanticsNode()
+}
+
+/** Returns the unclipped bounds in dp of a drawn node. */
+internal fun ComposeContentTestRule.boundsInDp(node: SemanticsNode): DpRect {
+    /** Bounds of the node in root pixels. */
+    val rect = node.boundsInRoot
+    return with(density) { DpRect(rect.left.toDp(), rect.top.toDp(), rect.right.toDp(), rect.bottom.toDp()) }
 }
 
 /** Returns the measured layout of the drawn text node with [tag] under [rowName], or anywhere in the list. */

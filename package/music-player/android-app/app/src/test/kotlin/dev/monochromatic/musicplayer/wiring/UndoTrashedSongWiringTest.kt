@@ -434,7 +434,7 @@ class UndoTrashedSongWiringTest {
     /** Holds the row titled [title] for the platform long-press time to open its menu. */
     private fun openMenuFor(title: String) {
         /** Row node the finger rests on. */
-        val row = composeTestRule.onNode(hasText(title) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)))
+        val row = composeTestRule.onNode(rowNamed(title) and hasClickAction())
         row.performTouchInput { down(center) }
         composeTestRule.waitForIdle()
         // The shared row's timer waits on frame time, so a hold advances the test clock as a real phone does.
@@ -491,7 +491,7 @@ class UndoTrashedSongWiringTest {
     private fun awaitChosenRow(title: String) {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(
-                hasText(title) and currentTrackRowState() and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+                rowNamed(title) and currentTrackRowState(),
             ).fetchSemanticsNodes().size == 1
         }
         composeTestRule.waitForIdle()
@@ -894,9 +894,7 @@ class UndoTrashedSongWiringTest {
         assertEquals(
             "the trashed song is not listed",
             0,
-            composeTestRule.onAllNodes(
-                hasText(TRASHED_TITLE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
-            ).fetchSemanticsNodes().size,
+            composeTestRule.rowsTitled(TRASHED_TITLE),
         )
     }
 
