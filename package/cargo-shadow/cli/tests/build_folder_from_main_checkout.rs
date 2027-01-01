@@ -306,7 +306,8 @@ fn real_world() -> RealWorld {
     let root: PathBuf = fs::canonicalize(guard.path()).expect("canonical scratch");
     let main: PathBuf = root.join("main");
     let worktree: PathBuf = root.join("worktree");
-    let shared_dep: PathBuf = root.join("shared-dep");
+    let vendor: PathBuf = root.join("vendor");
+    let vendored: PathBuf = vendor.join("shared-dep-0.1.0");
     let base: PathBuf = root.join("build");
     let cargo_home: PathBuf = root.join("cargo-home");
     let state_home: PathBuf = root.join("state");
@@ -314,33 +315,36 @@ fn real_world() -> RealWorld {
     for folder in [
         &main.join("src"),
         &main.join(".cargo"),
-        &shared_dep.join("src"),
+        &vendored.join("src"),
         &cargo_home,
         &state_home,
         &shadow_directory,
     ] {
         fs::create_dir_all(folder).expect("fixture folder");
     }
+    fs::write(vendored.join(".cargo-checksum.json"), "{\"files\":{}}\n")
+        .expect("vendored checksums");
+    fs::write(
+        vendored.join("Cargo.toml"),
+        "[package]\nname = \"shared-dep\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    )
+    .expect("dependency manifest");
+    fs::write(
+        vendored.join("src/lib.rs"),
+        "pub fn shared() -> u32 { 7 }\n",
+    )
+    .expect("dependency source");
     let setting: String = format!(
-        "[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n",
-        base.display()
+        "[build]\nbuild-dir = \"{}/{{workspace-path-hash}}\"\n[source.crates-io]\nreplace-with = \"vendored\"\n[source.vendored]\ndirectory = \"{}\"\n",
+        base.display(),
+        vendor.display()
     );
     for folder in [&cargo_home, &main.join(".cargo")] {
         fs::write(folder.join("config.toml"), &setting).expect("configuration");
     }
     fs::write(
-        shared_dep.join("Cargo.toml"),
-        "[package]\nname = \"shared-dep\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[workspace]\n",
-    )
-    .expect("dependency manifest");
-    fs::write(
-        shared_dep.join("src/lib.rs"),
-        "pub fn shared() -> u32 { 7 }\n",
-    )
-    .expect("dependency source");
-    fs::write(
         main.join("Cargo.toml"),
-        "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[workspace]\n\n[dependencies]\nshared-dep = { path = \"../shared-dep\" }\n",
+        "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2024\"\n[workspace]\n\n[dependencies]\nshared-dep = \"0.1.0\"\n",
     )
     .expect("app manifest");
     fs::write(
