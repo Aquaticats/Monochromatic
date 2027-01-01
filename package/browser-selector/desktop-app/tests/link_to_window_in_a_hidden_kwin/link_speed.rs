@@ -14,17 +14,6 @@
 /// import { CLOSING } from './main.ts';
 /// ```
 use crate::CLOSING;
-/// One turn of the control.
-/// What:
-///     `processor_time_of_an_empty_slint_window` of the file beside this one.
-/// Why:
-///     Each control turn opens the smallest Slint window in the same session.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { processorTimeOfAnEmptySlintWindow } from './empty_slint_window.ts';
-/// ```
-use crate::empty_slint_window::processor_time_of_an_empty_slint_window;
 /// Whether the control draws on a graphics card.
 /// What:
 ///     `control_draws_on_a_graphics_card` of the file beside this one.
@@ -36,6 +25,17 @@ use crate::empty_slint_window::processor_time_of_an_empty_slint_window;
 /// import { controlDrawsOnAGraphicsCard } from './empty_slint_window.ts';
 /// ```
 use crate::empty_slint_window::control_draws_on_a_graphics_card;
+/// One turn of the control.
+/// What:
+///     `processor_time_of_an_empty_slint_window` of the file beside this one.
+/// Why:
+///     Each control turn opens the smallest Slint window in the same session.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { processorTimeOfAnEmptySlintWindow } from './empty_slint_window.ts';
+/// ```
+use crate::empty_slint_window::processor_time_of_an_empty_slint_window;
 /// One link.
 /// What:
 ///     `show_one_link` of the file beside this one.
