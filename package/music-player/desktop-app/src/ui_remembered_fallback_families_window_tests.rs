@@ -381,6 +381,11 @@ fn a_stale_remembered_family_is_corrected_after_the_first_picture_and_the_next_s
     let path = cache_file();
     std::fs::create_dir_all(path.parent().expect("the cache file has a folder"))
         .expect("make the test cache folder");
+    // What:
+    // `_probe` is a first window with no cache file that registers the bundled font in the testing context.
+    // Why:
+    // the expected family's walk reads the bundled font's character map before this test writes the stale file.
+    let (_probe_app, _probe_host) = fresh_window_at(WIDE_WINDOW.0, WIDE_WINDOW.1);
     let names: Vec<String> = vec![format!("Aster Vale/{CHINESE_NAME}.flac")];
     let expected = expected_names_for(&[CHINESE_NAME], 0);
     if expected.is_empty() {
