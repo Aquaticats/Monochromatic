@@ -454,12 +454,12 @@ fn a_screen_reader_hears_the_same_state_line_and_mode_buttons() {
             }
         }
     }
-    let heard = heard.expect("the first width gave what a screen reader hears");
+    let first_heard = heard.expect("the first width gave what a screen reader hears");
     assert!(
-        heard
+        first_heard
             .iter()
             .any(|name| return name.contains("No sound output")),
-        "the state line's words are heard: {heard:?}"
+        "the state line's words are heard: {first_heard:?}"
     );
     for expected in [
         "radio-button:Repeat track",
@@ -467,8 +467,8 @@ fn a_screen_reader_hears_the_same_state_line_and_mode_buttons() {
         "radio-button:Shuffle all folders",
     ] {
         assert!(
-            heard.iter().any(|name| return name == expected),
-            "a screen reader hears {expected}: {heard:?}"
+            first_heard.iter().any(|name| return name == expected),
+            "a screen reader hears {expected}: {first_heard:?}"
         );
     }
 }
@@ -493,23 +493,25 @@ fn the_mode_group_selects_another_mode_from_the_keyboard() {
         let before = host.sent_texts().len();
         tap(&app, "Right");
         settle();
-        let sent = host.sent_texts();
+        let after_right_sent = host.sent_texts();
         assert!(
-            sent.iter()
+            after_right_sent
+                .iter()
                 .skip(before)
                 .any(|text| return text.starts_with("mode ")),
-            "at {width} px Right asks for the next mode, sent {sent:?}"
+            "at {width} px Right asks for the next mode, sent {after_right_sent:?}"
         );
         assert_eq!(focus_label(&app), "mode-group", "at {width} px after Right");
-        let after_right = sent.len();
+        let after_right = after_right_sent.len();
         tap(&app, "Left");
         settle();
-        let sent = host.sent_texts();
+        let after_left_sent = host.sent_texts();
         assert!(
-            sent.iter()
+            after_left_sent
+                .iter()
                 .skip(after_right)
                 .any(|text| return text.starts_with("mode ")),
-            "at {width} px Left asks for the previous mode, sent {sent:?}"
+            "at {width} px Left asks for the previous mode, sent {after_left_sent:?}"
         );
     }
 }

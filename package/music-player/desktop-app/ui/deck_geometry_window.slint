@@ -26,17 +26,17 @@ export component DeckGeometryWindow inherits Window {
     in property <length> band-top: 0px;
     in property <length> band-bottom: 0px;
 
-    // The deck under test stands at the window's top edge, so a fold band in window pixels is the band the deck
-    // sees.
+    // The holder takes the deck's top edge as its own, so a fold strip that makes the deck taller does not move the
+    // deck's top edge.
     Rectangle {
-        // The holder fills the window.
+        // The holder starts at the deck area's left edge.
         x: 0px;
-        // It starts at the window's top edge.
+        // The holder starts at the deck area's top edge.
         y: 0px;
-        // It spans the window's width.
-        width: root.width;
-        // It spans the window's height.
-        height: root.height;
+        // It spans the window's whole width, so the deck's top edge never moves when a fold makes it taller.
+        width: 100%;
+        // It spans the window's whole height, so the deck's top edge never moves when a fold makes it taller.
+        height: 100%;
         // The deck under test, at the window's whole width, at the holder's top-left corner.
         deck := TransportDeck {
             width: root.width;

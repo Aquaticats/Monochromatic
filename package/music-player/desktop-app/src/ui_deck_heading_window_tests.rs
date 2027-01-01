@@ -260,17 +260,22 @@ fn a_lying_fold_moves_the_deck_heading_off_its_band_at_each_width_and_text_size(
         for scale in SCALES {
             for (output_missing, folder_missing) in [(false, false), (true, false), (false, true)] {
                 let deck = deck_at(width, scale, FOLDER, TITLE, output_missing, folder_missing);
+                let heading = heading_box(&deck);
                 let title = one_id(&deck, "DeckHeading::title-text");
-                let band_top = title.1 - 8.0;
-                let band_bottom = title.1 + title.3 + 8.0;
+                // The deck fixture passes window-top 0, so its fold row's row-top is the heading's own top edge.
+                let title_top = title.1 - heading.1;
+                let band_top = title_top - 8.0;
+                let band_bottom = title_top + title.3 + 8.0;
+                let window_band_top = heading.1 + band_top;
+                let window_band_bottom = heading.1 + band_bottom;
                 deck.set_band_top(band_top);
                 deck.set_band_bottom(band_bottom);
                 settle();
                 advance(200);
                 let moved_title = one_id(&deck, "DeckHeading::title-text");
                 assert!(
-                    moved_title.1 >= band_bottom - 0.5,
-                    "at {width} px and {scale} scale the title at {moved_title:?} does not move below the band {band_top}..{band_bottom}"
+                    moved_title.1 >= window_band_bottom - 0.5,
+                    "at {width} px and {scale} scale the title at {moved_title:?} does not move below the band {window_band_top}..{window_band_bottom}"
                 );
                 let mut boxes: Vec<(f32, f32, f32, f32)> =
                     visible_of_id(&deck, "DeckHeading::title-text");
@@ -284,10 +289,10 @@ fn a_lying_fold_moves_the_deck_heading_off_its_band_at_each_width_and_text_size(
                 assert!(!boxes.is_empty(), "the heading draws a box at {width} px");
                 for (x, top, box_width, box_height) in boxes {
                     let bottom = top + box_height;
-                    let touches = bottom > band_top + 0.5 && top < band_bottom - 0.5;
+                    let touches = bottom > window_band_top + 0.5 && top < window_band_bottom - 0.5;
                     assert!(
                         !touches,
-                        "at {width} px and {scale} scale a heading box at x {x}, y {top}..{bottom} (width {box_width}) sits on the lying fold band {band_top}..{band_bottom}"
+                        "at {width} px and {scale} scale a heading box at x {x}, y {top}..{bottom} (width {box_width}) sits on the lying fold band {window_band_top}..{window_band_bottom}"
                     );
                 }
             }
