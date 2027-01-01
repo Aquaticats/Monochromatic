@@ -32,7 +32,7 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::state_directory;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_settings_and_watches::ClientConfig;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_client_wake::wake;
-use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_review_credential_that_hides_its_value::service_review_key::{
+use crate::waits_logs_names_and_checksums_used_everywhere::the_review_credential_that_hides_its_value::service_review_key::{
     ReviewKey,
     key_from_environment,
 };

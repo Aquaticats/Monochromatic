@@ -166,8 +166,9 @@ pub(crate) fn check_linked_worktree(
     };
     let allowed: &[ToolCacheDirectory] = allowed_worktree_dirs.for_repository(&location.identity);
     let target: EffectiveTarget = classify_effective_target(&location.identity, allowed);
-    // A checkout or a restore that would replace a conflict's resolution is refused before anything is measured;
-    //  the refusal names every such file and keeps no copy (`policy_linked_worktree_conflicted_file_refusal.rs`).
+    // A checkout or a restore that would replace a conflicted file is decided before anything else is measured:
+    //  it runs when every named file still holds Git's recorded result, and otherwise is refused naming only
+    //  the files holding work a person wrote, keeping no copy (`policy_linked_worktree_conflicted_file_refusal.rs`).
     if let Some(outcome) = refuse_a_form_that_would_replace_a_conflicted_file(ConflictedFileForm {
         facts,
         identity: &location.identity,

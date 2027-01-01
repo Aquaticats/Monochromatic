@@ -22,9 +22,12 @@ With the rule file in the section "Write a rule",
 this is what you see after typing `claude --yolo`:
 
 ```text
-before-enter: you typed: claude --yolo
+before-enter: you typed: claude --yolo (claude-yolo)
 $ claude --dangerously-skip-permissions
 ```
+
+The name in parentheses is the rule that changed the line.
+A rule with a `warn` is named in front of its own text instead.
 
 fish shows the new line first and the message below it.
 
@@ -105,7 +108,9 @@ $ claude --yolo
   After a change it is checked again.
 - Esc and Ctrl+C drop the line.
 
-The question disappears afterwards.
+The question disappears afterwards,
+and its messages with it.
+What you still need then goes into the key `afterwards` of the rule.
 Every key counts at once,
 so pressing Enter a second time runs the marked line.
 What you typed before the question appeared does not count,
@@ -375,6 +380,14 @@ In PowerShell:
   When you know the better line,
   let the rule make it with `rewrite` as well,
   so that one key runs it and nobody has to type it.
+- `afterwards`:
+  text to print once the question is gone,
+  such as how to undo the command.
+  It is printed only when you run the line that this rule changed,
+  and not after 0,
+  Tab,
+  Esc or Ctrl+C.
+  The rule needs `"hold": true` and a `rewrite` or `env`.
 - `rewrite`:
   `replace` is a pattern,
   and `with` is the [template](#rewrite-templates) to fill for each match.
@@ -628,7 +641,7 @@ The answer on standard output is:
 
 ```text
 run 1
-before-enter: you typed: claude --yolo
+before-enter: you typed: claude --yolo (claude-yolo)
 claude --dangerously-skip-permissions
 ```
 

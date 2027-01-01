@@ -239,45 +239,25 @@ pub(crate) fn describe(command: GuardedCommand) -> (&'static str, &'static str, 
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// conflictedFilesMessage({ command, operation, inMainWorktree, paths });
+/// conflictedFilesMessage({ command, operation, inMainWorktree, conflicted, edited, unrecorded });
 /// ```
 pub fn conflicted_files_message(
     command: GuardedCommand,
     operation: Operation,
     in_main_worktree: bool,
-    paths: &[String],
+    conflicted: &[String],
+    edited: &[String],
+    unrecorded: bool,
 ) -> String {
     let (name, risk, _instead): (&str, &str, &str) = describe(command);
-    let place: &str = if in_main_worktree {
-        "in the main git worktree"
-    } else {
-        "because this worktree has uncommitted changes to tracked files"
-    };
-    let mut named: Vec<String> =
-        Vec::<String>::with_capacity(SHARED_PATHS_NAMED.min(paths.len()) + 1);
-    for path in paths.iter().take(SHARED_PATHS_NAMED) {
-        named.push(format!("`{path}`"));
-    }
-    let mut listed: String = named.join(", ");
-    if paths.len() > SHARED_PATHS_NAMED {
-        listed.push_str(format!(", and {} more", paths.len() - SHARED_PATHS_NAMED).as_str());
-    }
-    let (subject, pronoun, them): (&str, &str, &str) = if paths.len() == 1 {
-        ("it holds", "its", "it")
-    } else {
-        ("they hold", "their", "them")
-    };
-    return format!(
-        "monochromatic-git-policy-cli: {name} is rejected {place}: {risk}. The {} in progress left {listed} with an \
-         unmerged index entry, and {subject} the resolution you have written so far, which exists nowhere else: this \
-         command replaces {pronoun} content, and it keeps no copy of {them}. To settle the conflict and keep what you \
-         wrote, edit the file, stage it (`git add -- <paths>`) and commit the result with no paths (`git commit --message \
-         <message>`); `git show :1:<path>`, `git show :2:<path>` and `git show :3:<path>` print the base \
-         and the two sides, and `git diff -- <path>` prints the file as it stands. If you have decided to replace {them} on purpose, copy the file first \
-         (`cp -- <path> <path>.before-the-opt-out`) and pass `--no-enforce-worktree` directly after the subcommand: the \
-         command then runs exactly as real Git runs it, and no copy is kept; `cp -- <path>.before-the-opt-out <path>` puts \
-         your file back afterwards, and you can delete the copy then.",
-        operation_name(operation)
+    return crate::rules_about_what_a_command_may_do::rules_about_where_a_command_may_run::conflicted_files_message_text::conflicted_files_message_text(
+        name,
+        risk,
+        operation_name(operation),
+        in_main_worktree,
+        conflicted,
+        edited,
+        unrecorded,
     );
 }
 
@@ -291,7 +271,7 @@ pub fn conflicted_files_message(
 /// ```ts
 /// operationName(Operation.CherryPick) === 'cherry-pick'
 /// ```
-fn operation_name(operation: Operation) -> &'static str {
+pub(crate) fn operation_name(operation: Operation) -> &'static str {
     return match operation {
         Operation::Merge => "merge",
         Operation::Rebase => "rebase",
