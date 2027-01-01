@@ -413,6 +413,8 @@ impl Fixture {
             lock_file: self.work().join("chromapm.lock.json"),
             real: self.installed_program(),
             scope: ScopeKind::Repo,
+            source: None,
+            placed: None,
         };
         fs::write(record_path(&launcher), render_record(&record)).expect("write launcher record");
         return launcher;

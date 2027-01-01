@@ -64,10 +64,15 @@ use super::launcher_current_link::{
 /// Imports `ScopeKind` from `super::scope`.
 use super::scope::ScopeKind;
 
+/// The metadata fields that identify one exact file without reading its bytes.
+mod a_file_identity;
 /// The launcher file:
 /// the hard link or copy of the newest installed `chromapm`,
 /// and its record.
 mod making_the_launcher;
+/// Re-exports the identity a launch record stores beside the program it was made from and the file it became.
+pub use self::a_file_identity::FileIdentity;
+pub(super) use self::a_file_identity::identity_of;
 /// Running a launcher:
 /// the program check,
 /// the warning,
@@ -101,6 +106,12 @@ pub struct LaunchRecord {
     /// Which scope made the launcher,
     /// so the warning names the upgrade command of that scope's lock.
     pub scope: ScopeKind,
+    /// The program the launcher file was made from,
+    /// or `None` in a record written before the identity was stored.
+    pub source: Option<FileIdentity>,
+    /// The launcher file that was placed,
+    /// or `None` in a record written before the identity was stored.
+    pub placed: Option<FileIdentity>,
 }
 
 /// The record file beside a launcher.
@@ -128,7 +139,59 @@ pub fn render_record(record: &LaunchRecord) -> String {
         ScopeKind::Global => "global",
     };
     fields.insert("scope".to_string(), Value::String(scope.to_string()));
+    if let Some(source) = &record.source {
+        fields.insert("source".to_string(), identity_value(source));
+    }
+    if let Some(placed) = &record.placed {
+        fields.insert("placed".to_string(), identity_value(placed));
+    }
     return Value::Object(fields).to_string();
+}
+
+/// What:
+/// The JSON object one file identity is rendered as.
+/// Why:
+/// The record holds each field under its own name so a reader can see which of them disagreed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function identityValue(identity: FileIdentity): object
+/// ```
+fn identity_value(identity: &FileIdentity) -> Value {
+    let mut fields: Map<String, Value> = Map::new();
+    fields.insert("device".to_string(), Value::from(identity.device));
+    fields.insert("inode".to_string(), Value::from(identity.inode));
+    fields.insert("size".to_string(), Value::from(identity.size));
+    fields.insert(
+        "changedSeconds".to_string(),
+        Value::from(identity.changed_seconds),
+    );
+    fields.insert(
+        "changedNanoseconds".to_string(),
+        Value::from(identity.changed_nanoseconds),
+    );
+    return Value::Object(fields);
+}
+
+/// What:
+/// The file identity a JSON object holds,
+/// or `None` when it holds none of the five fields as the numbers they are.
+/// Why:
+/// A record from an older version carries no identity,
+/// and a record whose identity is malformed makes its launcher be made anew rather than trusted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function identityOfValue(value: Value): FileIdentity | undefined
+/// ```
+fn identity_of_value(value: &Value) -> Option<FileIdentity> {
+    return Some(FileIdentity {
+        device: value.get("device")?.as_u64()?,
+        inode: value.get("inode")?.as_u64()?,
+        size: value.get("size")?.as_u64()?,
+        changed_seconds: value.get("changedSeconds")?.as_i64()?,
+        changed_nanoseconds: value.get("changedNanoseconds")?.as_i64()?,
+    });
 }
 
 /// The record in `text`,
@@ -145,6 +208,8 @@ pub fn parse_record(text: &str) -> Option<LaunchRecord> {
         lock_file: PathBuf::from(value.get("lockFile")?.as_str()?),
         real: PathBuf::from(value.get("real")?.as_str()?),
         scope,
+        source: value.get("source").and_then(identity_of_value),
+        placed: value.get("placed").and_then(identity_of_value),
     });
 }
 
