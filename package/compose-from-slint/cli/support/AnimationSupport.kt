@@ -265,15 +265,8 @@ fun SlintPlaced(
     height: () -> Float,
     content: @Composable () -> Unit,
 ) {
-    // Offset reads x and y during placement, so a moving element redraws without recomposing the screen.
-    val offsetModifier = Modifier.layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        layout(placeable.width, placeable.height) {
-            placeable.place((x() * density).roundToInt(), (y() * density).roundToInt())
-        }
-    }
-    // Size reads width and height during measurement, leaving unset axes unconstrained.
-    val sizeModifier = Modifier.layout { measurable, constraints ->
+    // Size and offset are read during layout, so a moving element redraws without recomposing the screen.
+    val placeModifier = Modifier.layout { measurable, constraints ->
         val logicalWidth = width()
         val logicalHeight = height()
         val minWidth = if (logicalWidth > 0f) (logicalWidth * density).roundToInt() else constraints.minWidth
@@ -283,9 +276,16 @@ fun SlintPlaced(
         val placeable = measurable.measure(
             Constraints(minWidth = minWidth, maxWidth = maxWidth, minHeight = minHeight, maxHeight = maxHeight)
         )
-        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        // Report a size inside the parent's bounds while the element keeps its written size and overflows as Slint does;
+        // a placed node wider than its parent is otherwise shifted by half its overflow.
+        layout(
+            constraints.constrainWidth(placeable.width),
+            constraints.constrainHeight(placeable.height),
+        ) {
+            placeable.place((x() * density).roundToInt(), (y() * density).roundToInt())
+        }
     }
-    Box(modifier = offsetModifier.then(sizeModifier)) {
+    Box(modifier = placeModifier) {
         content()
     }
 }
