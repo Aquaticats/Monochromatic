@@ -1085,6 +1085,21 @@ Proof:
 a fixture add with no chromapm still makes the worktree;
 a fixture add with old chromapm copies more and still makes the worktree;
 a fixture removal calls `forget`.
+Done by Claude unapproved and non-final on 2026-12-31:
+`leaves-out` was already called before the copy on this branch.
+Every removal that took a worktree from Git now calls `chromapm forget <folder>` after its answer,
+through the stand-in `bin/chromapm` that records the call:
+an ordinary removal,
+a forced removal,
+a landed worktree's service sweep,
+a folder deleted by hand,
+and a removal finished after a kill.
+The call changes no answer or exit status,
+and a missing,
+old or failing chromapm gives one line in the service's log or on standard error,
+at most once per folder.
+`chromapm forget` resolves the folder through its physical path,
+which matches the stored entry after the folder is renamed or deleted while its parent exists.
 Depends:
 parts 2 and 4.
 Parallel:
