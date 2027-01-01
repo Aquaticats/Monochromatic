@@ -30,17 +30,6 @@ use std::path::{
     PathBuf,
 };
 
-/// How often the control of the moved branch runs its scenario.
-/// Why:
-///  A merge the branch already holds was once called a failure,
-///  and only a race shows it.
-///  With that mend taken out,
-///  the race came twice in 314 rounds with the shortened wait and once in 54 with the shipping one
-///  (measured 2026-12-28,
-///  `doc/where-the-tests-spend-their-time.md`),
-///  so three times the former twenty rounds find it no less often.
-const ROUNDS_THAT_MEET_THE_RACE_OF_A_MOVED_BRANCH: usize = 60;
-
 /// What:
 ///  A pull typed while an earlier commit of its branch is held waits behind that commit and lands after it,
 ///  and one command after the lock goes shows both.
@@ -175,6 +164,9 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
 ///  The merge computed on the old tip must neither land on a branch the held commit moved nor stay behind as a
 ///  merge that never lands;
 ///  the round that finds the branch moved is made again on the commit the held commit left.
+///  One round stays for that,
+///  because the race for a merge the branch already holds is brought about on purpose by
+///  `a_pull_whose_merge_another_command_lands_succeeds`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -182,14 +174,7 @@ fn a_pull_waits_behind_a_held_commit_and_lands_after_it_once(round: usize) {
 /// ```
 #[test]
 fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip() {
-    for round in 0..ROUNDS_THAT_MEET_THE_RACE_OF_A_MOVED_BRANCH {
-        a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round);
-    }
-}
-
-/// One round of the pull whose branch moved by the held commit control.
-fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round: usize) {
-    let fixture: Fixture = fixture(format!("pull-moved-by-held-commit-{round}").as_str());
+    let fixture: Fixture = fixture("pull-moved-by-held-commit");
     crate::support::give_service_environment(&fixture, "MONOCHROMATIC_VERBOSE", "true");
     shorten_reference_lock_wait(&fixture);
     let repo: PathBuf = diverged_with_remote(&fixture);
@@ -313,6 +298,8 @@ fn a_pull_whose_branch_moved_by_the_held_commit_lands_on_the_new_tip_once(round:
 ///  The commit service's reconcile merge can land a merge of the same two commits under its own commit id
 ///  between this pull computing its merge and its fast-forward;
 ///  a merge never fails for a reason that passes.
+///  This test guards the `AlreadyLanded` arm of `settle_a_failed_step`:
+///  without it the pull refuses the merge the branch already holds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
