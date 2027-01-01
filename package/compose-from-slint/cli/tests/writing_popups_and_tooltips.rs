@@ -234,7 +234,7 @@ fn tooltip_writes_the_host_answer_and_its_conditional_tip() {
     assert!(text.contains("enabled = state.cut.value"), "text: {text}");
     // The authored Tip child is drawn inside the tooltip lambda with its own remembered state.
     assert!(text.contains("tooltip = {"), "text: {text}");
-    assert!(text.contains("Tip(tipContent"), "text: {text}");
+    assert!(text.contains("Tip(state.tip)"), "text: {text}");
     // The Tip reads the owning screen property through the content scope.
     assert!(text.contains("outer.heading.value"), "text: {text}");
 }
@@ -258,7 +258,7 @@ fn slint_popup_shapes_beyond_this_piece_are_refused_by_name_and_line() {
     );
     // A Tooltip with the simple text property is refused by name.
     let tooltip_text = refused_fixture(
-        "export component Refused inherits Window {\n    width: 100px;\n    TouchArea {\n        Tooltip {\n            text: \"Hi\";\n        }\n    }\n}\n",
+        "export component Refused inherits Window {\n    width: 100px;\n    TouchArea {\n        Tooltip {\n            text: @markdown(\"Hi\");\n        }\n    }\n}\n",
     );
     assert!(
         tooltip_text.contains("property `text` of `Tooltip`"),
