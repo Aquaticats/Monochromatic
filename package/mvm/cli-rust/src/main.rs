@@ -105,9 +105,10 @@ mod spot_machine_log;
 mod beam_sizes_answer;
 
 /// What:
-///     Answers `mvm --backend gcloud sizes` from the kept machine types and price list.
+///     Answers `mvm --backend gcloud sizes` from the kept zone list,
+///     machine types and price list.
 /// Why:
-///     The listing prints today's lines without starting Node while both kept files are young.
+///     The listing prints today's lines without starting Node while those kept files are young.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -203,6 +204,18 @@ mod gcloud_sizes_settings;
 /// ```
 #[cfg(unix)]
 mod kept_machine_types_file;
+
+/// What:
+///     Reads the kept Google Cloud zone list and selects zones from it.
+/// Why:
+///     `sizes` answers regions and the default zone set from that file without starting Node.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as keptZonesFile from './backend/gcloud/kept-zones-file.ts';
+/// ```
+#[cfg(unix)]
+mod kept_zones_file;
 
 /// What:
 ///     Reads a provider's dated price-list copy from disk.
