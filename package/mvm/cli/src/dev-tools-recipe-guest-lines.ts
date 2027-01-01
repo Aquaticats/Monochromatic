@@ -147,6 +147,12 @@ export function manifestLinesOf({
       .release,
     'pwsh': pins.pwsh
       .release,
+    'age': pins.age
+      .release,
+    'file-enforcer': pins.fileEnforcer
+      .release,
+    'slint-viewer': pins.slintViewer
+      .release,
     'packages': devToolsPackagesOf(system,)
       .join(' ',),
   };

@@ -13,9 +13,12 @@
  */
 
 import {
+  DEV_TOOLS_AGE_DIR,
   DEV_TOOLS_BIN_DIR,
+  DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,
   DEV_TOOLS_DIGEST_PLACEHOLDER,
   DEV_TOOLS_DOWNLOAD_PATH,
+  DEV_TOOLS_FILE_ENFORCER_DIR,
   DEV_TOOLS_GIT_LFS_PREFIX,
   DEV_TOOLS_GIT_PREFIX,
   DEV_TOOLS_LINTER_DIR,
@@ -31,6 +34,7 @@ import {
   DEV_TOOLS_RUSTUP_CARGO_HOME,
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
+  DEV_TOOLS_SLINT_VIEWER_DIR,
 } from './dev-tools-recipe-paths.ts';
 import type { CompiledProgramRecipeEntries, } from './dev-tools-compiled-programs.ts';
 import { cargoShadowInstallLinesOf, } from './dev-tools-recipe-cargo-shadow.ts';
@@ -218,6 +222,64 @@ export function devToolsRecipeTemplateOf({
       entries: { 'monochromatic-lint': pins.linter
         .release, },
       remove: [DEV_TOOLS_LINTER_DIR,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: [
+        ...archiveInstallLinesOf({
+          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+          compressFlag: '--gzip',
+          destination: DEV_TOOLS_AGE_DIR,
+          release: pins.age,
+          stripComponents: 1,
+        },),
+        `chmod 0755 ${DEV_TOOLS_AGE_DIR}/age ${DEV_TOOLS_AGE_DIR}/age-keygen`,
+        `${DEV_TOOLS_AGE_DIR}/age --version >/dev/null`,
+        `${DEV_TOOLS_AGE_DIR}/age-keygen --version >/dev/null`,
+      ],
+      entries: { 'age': pins.age
+        .release, },
+      remove: [DEV_TOOLS_AGE_DIR,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: [
+        ...archiveInstallLinesOf({
+          archivePath: DEV_TOOLS_DOWNLOAD_PATH,
+          compressFlag: '--gzip',
+          destination: DEV_TOOLS_FILE_ENFORCER_DIR,
+          release: pins.fileEnforcer,
+          stripComponents: 1,
+        },),
+        `chmod 0755 ${DEV_TOOLS_FILE_ENFORCER_DIR}/file-enforcer`,
+        `${DEV_TOOLS_FILE_ENFORCER_DIR}/file-enforcer --version >/dev/null`,
+      ],
+      entries: { 'file-enforcer': pins.fileEnforcer
+        .release, },
+      remove: [DEV_TOOLS_FILE_ENFORCER_DIR,],
+      values: componentValues,
+    },),
+    ...componentLinesOf({
+      body: [
+        `echo ${quotedWord(`mvm dev tools: installing slint-viewer ${pins.slintViewer
+          .release}`,)}`,
+        `mkdir --parents ${DEV_TOOLS_SLINT_VIEWER_DIR} ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}`,
+        `curl --fail --location --retry 2 --max-time 600 --output ${DEV_TOOLS_DOWNLOAD_PATH} ${pins.cargoBinstall
+          .url}`,
+        String.raw`printf '%s  %s\n' ${pins.cargoBinstall
+          .sha256} ${DEV_TOOLS_DOWNLOAD_PATH} | sha256sum --check --strict -`,
+        `tar --extract --gzip --file ${DEV_TOOLS_DOWNLOAD_PATH} --directory ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR} --strip-components=0`,
+        `rm --force ${DEV_TOOLS_DOWNLOAD_PATH}`,
+        `chmod 0755 ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall`,
+        `CARGO_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-home XDG_CACHE_HOME=${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cache ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}/cargo-binstall --no-confirm --disable-strategies compile,quick-install --version ${quotedWord(pins.slintViewer
+          .release,)} --root ${DEV_TOOLS_SLINT_VIEWER_DIR} slint-viewer`,
+        `rm --recursive --force ${DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR}`,
+        `chmod 0755 ${DEV_TOOLS_SLINT_VIEWER_DIR}/bin/slint-viewer`,
+        `${DEV_TOOLS_SLINT_VIEWER_DIR}/bin/slint-viewer --version >/dev/null`,
+      ],
+      entries: { 'slint-viewer': pins.slintViewer
+        .release, },
+      remove: [DEV_TOOLS_SLINT_VIEWER_DIR, DEV_TOOLS_CARGO_BINSTALL_TEMP_DIR,],
       values: componentValues,
     },),
     ...componentLinesOf({

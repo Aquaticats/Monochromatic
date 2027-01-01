@@ -91,6 +91,86 @@ const PWSH_ARM64_SHA256 = '94'.repeat(32,);
 const PWSH_ARM64_URL = 'https://example.invalid/powershell-arm64.tar.gz';
 
 /**
+ Release word the stand-in lock records for `age`.
+ */
+const AGE_LOCK_RELEASE = '1.4.100';
+
+/**
+ Sha256 the stand-in lock records for the x64 age archive.
+ */
+const AGE_X64_SHA256 = '95'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the x64 age archive.
+ */
+const AGE_X64_URL = 'https://example.invalid/age-x64.tar.gz';
+
+/**
+ Sha256 the stand-in lock records for the Arm age archive.
+ */
+const AGE_ARM64_SHA256 = '96'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the Arm age archive.
+ */
+const AGE_ARM64_URL = 'https://example.invalid/age-arm64.tar.gz';
+
+/**
+ Release word the stand-in lock records for `file-enforcer`.
+ */
+const FILE_ENFORCER_LOCK_RELEASE = '0.1.4-alpha.100';
+
+/**
+ Sha256 the stand-in lock records for the x64 file-enforcer archive.
+ */
+const FILE_ENFORCER_X64_SHA256 = '97'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the x64 file-enforcer archive.
+ */
+const FILE_ENFORCER_X64_URL = 'https://example.invalid/file-enforcer-x64.tar.gz';
+
+/**
+ Sha256 the stand-in lock records for the Arm file-enforcer archive.
+ */
+const FILE_ENFORCER_ARM64_SHA256 = '98'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the Arm file-enforcer archive.
+ */
+const FILE_ENFORCER_ARM64_URL = 'https://example.invalid/file-enforcer-arm64.tar.gz';
+
+/**
+ Release word the stand-in lock records for `cargo-binstall`.
+ */
+const CARGO_BINSTALL_LOCK_RELEASE = '1.31.100';
+
+/**
+ Sha256 the stand-in lock records for the x64 cargo-binstall archive.
+ */
+const CARGO_BINSTALL_X64_SHA256 = '9a'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the x64 cargo-binstall archive.
+ */
+const CARGO_BINSTALL_X64_URL = 'https://example.invalid/cargo-binstall-x64.tgz';
+
+/**
+ Sha256 the stand-in lock records for the Arm cargo-binstall archive.
+ */
+const CARGO_BINSTALL_ARM64_SHA256 = '9b'.repeat(32,);
+
+/**
+ Address the stand-in lock records for the Arm cargo-binstall archive.
+ */
+const CARGO_BINSTALL_ARM64_URL = 'https://example.invalid/cargo-binstall-arm64.tgz';
+
+/**
+ Release word the stand-in lock records for `cargo:slint-viewer`.
+ */
+const SLINT_VIEWER_LOCK_RELEASE = '1.19.100';
+
+/**
  Writes a temporary lock root whose `cargo-nextest` row records distinct
  digests and addresses for x64 and Arm.
 
@@ -141,13 +221,56 @@ async function rootWithNextestArtifacts(): Promise<string> {
         },
         version: NEXTEST_LOCK_RELEASE,
       },
+      'age': {
+        artifacts: {
+          'linux-arm64': {
+            sha256: AGE_ARM64_SHA256,
+            url: AGE_ARM64_URL,
+          },
+          'linux-x64': {
+            sha256: AGE_X64_SHA256,
+            url: AGE_X64_URL,
+          },
+        },
+        version: AGE_LOCK_RELEASE,
+      },
+      'cargo-binstall': {
+        artifacts: {
+          'linux-arm64': {
+            sha256: CARGO_BINSTALL_ARM64_SHA256,
+            url: CARGO_BINSTALL_ARM64_URL,
+          },
+          'linux-x64': {
+            sha256: CARGO_BINSTALL_X64_SHA256,
+            url: CARGO_BINSTALL_X64_URL,
+          },
+        },
+        version: CARGO_BINSTALL_LOCK_RELEASE,
+      },
       'cargo:monochromatic-cargo-shadow': {
         artifacts: both,
         version: '0.1.5-alpha.66',
       },
+      'cargo:monochromatic-file-enforcer-cli': {
+        artifacts: {
+          'linux-arm64': {
+            sha256: FILE_ENFORCER_ARM64_SHA256,
+            url: FILE_ENFORCER_ARM64_URL,
+          },
+          'linux-x64': {
+            sha256: FILE_ENFORCER_X64_SHA256,
+            url: FILE_ENFORCER_X64_URL,
+          },
+        },
+        version: FILE_ENFORCER_LOCK_RELEASE,
+      },
       'cargo:monochromatic-lint': {
         artifacts: both,
         version: '1.4.5',
+      },
+      'cargo:slint-viewer': {
+        artifacts: {},
+        version: SLINT_VIEWER_LOCK_RELEASE,
       },
       java: {
         artifacts: { 'linux-x64': { sha256: '55'.repeat(32,), url: 'https://example.invalid/java.tar.gz', }, },
@@ -465,9 +588,16 @@ await describe({
         const expected = new Set([
           ...rented,
           ...zfsGuest,
+          'desktop-file-utils',
+          'fontconfig',
           'g++',
           'gcc',
           'libc6-dev',
+          'libfontconfig1',
+          'libfreetype6',
+          'libgbm1',
+          'libinput10',
+          'libxkbcommon0',
           'make',
           'python3',
           'ca-certificates',
@@ -503,6 +633,40 @@ await describe({
         expect(arm64.pwsh.release,).toBe(PWSH_LOCK_RELEASE,);
         expect(arm64.pwsh.sha256,).toBe(PWSH_ARM64_SHA256,);
         expect(arm64.pwsh.url,).toBe(PWSH_ARM64_URL,);
+      },
+    },),
+    it({
+      name: 'reads the age, file-enforcer, cargo-binstall and slint-viewer lock rows of each architecture',
+      fn: async () => {
+        /**
+         Folder holding the fixture lock.
+         */
+        const root = await rootWithNextestArtifacts();
+        /**
+         x64 pins read from the fixture lock.
+         */
+        const x64 = await devToolsPinsOf({ architecture: 'x64', root, },);
+        /**
+         Arm pins read from the same fixture lock.
+         */
+        const arm64 = await devToolsPinsOf({ architecture: 'arm64', root, },);
+        expect(x64.age.release,).toBe(AGE_LOCK_RELEASE,);
+        expect(x64.age.sha256,).toBe(AGE_X64_SHA256,);
+        expect(x64.age.url,).toBe(AGE_X64_URL,);
+        expect(arm64.age.sha256,).toBe(AGE_ARM64_SHA256,);
+        expect(arm64.age.url,).toBe(AGE_ARM64_URL,);
+        expect(x64.fileEnforcer.release,).toBe(FILE_ENFORCER_LOCK_RELEASE,);
+        expect(x64.fileEnforcer.sha256,).toBe(FILE_ENFORCER_X64_SHA256,);
+        expect(x64.fileEnforcer.url,).toBe(FILE_ENFORCER_X64_URL,);
+        expect(arm64.fileEnforcer.sha256,).toBe(FILE_ENFORCER_ARM64_SHA256,);
+        expect(arm64.fileEnforcer.url,).toBe(FILE_ENFORCER_ARM64_URL,);
+        expect(x64.cargoBinstall.release,).toBe(CARGO_BINSTALL_LOCK_RELEASE,);
+        expect(x64.cargoBinstall.sha256,).toBe(CARGO_BINSTALL_X64_SHA256,);
+        expect(x64.cargoBinstall.url,).toBe(CARGO_BINSTALL_X64_URL,);
+        expect(arm64.cargoBinstall.sha256,).toBe(CARGO_BINSTALL_ARM64_SHA256,);
+        expect(arm64.cargoBinstall.url,).toBe(CARGO_BINSTALL_ARM64_URL,);
+        expect(x64.slintViewer.release,).toBe(SLINT_VIEWER_LOCK_RELEASE,);
+        expect(arm64.slintViewer.release,).toBe(SLINT_VIEWER_LOCK_RELEASE,);
       },
     },),
     it({

@@ -12,8 +12,10 @@ import {
   opensshCompiledLinesOf,
 } from './dev-tools-recipe-compiled-lines.ts';
 import {
+  DEV_TOOLS_AGE_DIR,
   DEV_TOOLS_BIN_DIR,
   DEV_TOOLS_DOWNLOAD_PATH,
+  DEV_TOOLS_FILE_ENFORCER_DIR,
   DEV_TOOLS_GIT_LFS_PREFIX,
   DEV_TOOLS_GIT_PREFIX,
   DEV_TOOLS_LINTER_DIR,
@@ -27,6 +29,7 @@ import {
   DEV_TOOLS_RUSTUP_CARGO_HOME,
   DEV_TOOLS_RUSTUP_HOME,
   DEV_TOOLS_RUSTUP_INIT_PATH,
+  DEV_TOOLS_SLINT_VIEWER_DIR,
   devToolsPodmanArchiveOf,
 } from './dev-tools-recipe-paths.ts';
 import type { DevToolsRecipePins, } from './dev-tools-recipe-pins.ts';
@@ -330,6 +333,10 @@ export function linksLinesOf(pins: DevToolsRecipePins,): readonly string[] {
     `link_tool ${DEV_TOOLS_PNPM_DIR}/pnpm /usr/local/bin/pnpm`,
     `link_tool ${DEV_TOOLS_PANTS_DIR}/pants /usr/local/bin/pants`,
     `link_tool ${DEV_TOOLS_LINTER_DIR}/monochromatic-lint /usr/local/bin/monochromatic-lint`,
+    `link_tool ${DEV_TOOLS_AGE_DIR}/age /usr/local/bin/age`,
+    `link_tool ${DEV_TOOLS_AGE_DIR}/age-keygen /usr/local/bin/age-keygen`,
+    `link_tool ${DEV_TOOLS_FILE_ENFORCER_DIR}/file-enforcer /usr/local/bin/file-enforcer`,
+    `link_tool ${DEV_TOOLS_SLINT_VIEWER_DIR}/bin/slint-viewer /usr/local/bin/slint-viewer`,
     `link_tool ${DEV_TOOLS_NEXTEST_DIR}/cargo-nextest /usr/local/bin/cargo-nextest`,
     `link_tool ${DEV_TOOLS_GIT_PREFIX}/bin/git /usr/local/bin/git`,
     `link_tool ${DEV_TOOLS_GIT_LFS_PREFIX}/git-lfs /usr/local/bin/git-lfs`,

@@ -20,6 +20,7 @@ import {
 import {
   downloadInLock,
   LOCK_ARTIFACT_OF,
+  textInLock,
   TOOLCHAIN_LOCK_FILE_NAME,
 } from './backend/run-commit/toolchain-lock-read.ts';
 import {
@@ -199,6 +200,16 @@ export type DevToolsRelease = {
 };
 
 /**
+ One locked release whose row names no archive of its own.
+ */
+export type DevToolsReleaseVersion = {
+  /**
+   Version word the lock names.
+   */
+  readonly release: string;
+};
+
+/**
  Every pinned release and component one dev-tools image holds.
  */
 export type DevToolsRecipePins = {
@@ -216,6 +227,10 @@ export type DevToolsRecipePins = {
   readonly gitLfs: DevToolsRelease;
   readonly openssh: DevToolsRelease;
   readonly pwsh: DevToolsRelease;
+  readonly age: DevToolsRelease;
+  readonly fileEnforcer: DevToolsRelease;
+  readonly cargoBinstall: DevToolsRelease;
+  readonly slintViewer: DevToolsReleaseVersion;
   readonly rust: {
     readonly release: string;
     readonly components: readonly string[];
@@ -327,9 +342,42 @@ export async function devToolsPinsOf({
    `pwsh` row, so the daily lock renewal moves it like Node and pnpm.
    */
   const pwsh = lockReleaseOf('pwsh',);
+  /**
+   Age release and archive of the chosen architecture, from the lock's `age`
+   row, which carries `age` and `age-keygen`.
+   */
+  const age = lockReleaseOf('age',);
+  /**
+   file-enforcer release and archive of the chosen architecture, from the
+   lock's `cargo:monochromatic-file-enforcer-cli` row.
+   */
+  const fileEnforcer = lockReleaseOf('cargo:monochromatic-file-enforcer-cli',);
+  /**
+   cargo-binstall release and archive of the chosen architecture, from the
+   lock's `cargo-binstall` row, used to install the locked slint-viewer release.
+   */
+  const cargoBinstall = lockReleaseOf('cargo-binstall',);
+  /**
+   slint-viewer release word from the lock's `cargo:slint-viewer` row, whose
+   cargo-binstall route names no archive of its own.
+   */
+  const slintViewer: DevToolsReleaseVersion = {
+    release: textInLock({
+      lock,
+      names: [
+        'tools',
+        'cargo:slint-viewer',
+        'version',
+      ],
+      what: 'the cargo:slint-viewer version',
+    },),
+  };
   return {
+    age,
     architecture,
+    cargoBinstall,
     cargoShadow,
+    fileEnforcer,
     git: {
       release: GIT_RELEASE,
       sha256: GIT_TARBALL_SHA256,
@@ -373,6 +421,7 @@ export async function devToolsPinsOf({
       sha256: (architecture === 'arm64') ? RUSTUP_INIT_ARM64_SHA256 : RUSTUP_INIT_SHA256,
       url: (architecture === 'arm64') ? RUSTUP_INIT_ARM64_URL : RUSTUP_INIT_URL,
     },
+    slintViewer,
   };
 }
 
