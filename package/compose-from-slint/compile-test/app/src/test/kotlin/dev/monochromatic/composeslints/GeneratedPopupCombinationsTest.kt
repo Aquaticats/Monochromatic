@@ -278,6 +278,7 @@ class GeneratedPopupCombinationsTest {
             .fetchSemanticsNode().positionOnScreen.x
         // Trigger the move and read a frame halfway through the 100 ms linear animation.
         composeTestRule.runOnIdle { state.moved.set(true) }
+        composeTestRule.waitForIdle()
         composeTestRule.mainClock.advanceTimeBy(50L, ignoreFrameDuration = true)
         composeTestRule.waitForIdle()
         val halfway = composeTestRule.runOnIdle { state.cardPopup.x.value }
