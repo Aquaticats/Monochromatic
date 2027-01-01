@@ -164,8 +164,10 @@ export component TemplateEditor inherits Rectangle {
         width: root.width;
         band-top: Fold.band-top(root.width, root.height);
         band-bottom: Fold.band-bottom(root.width, root.height);
-        // The title and controls fill the header from its top edge.
-        text-top: 0px;
+        // The header stands at the window top and its title and controls fill it from its top edge.
+        row-top: 0px;
+        row-height: header.height;
+        text-inset: 0px;
         text-height: header.height;
 
         // Page header with the Back target and the page title, in the same geometry as the Settings header.
@@ -296,7 +298,10 @@ export component TemplateEditor inherits Rectangle {
                 width: parent.width;
                 band-top: Fold.band-top(root.width, root.height);
                 band-bottom: Fold.band-bottom(root.width, root.height);
-                text-top: header-row.height + flick.content-y;
+                // The block starts at the top of the scrolled body and covers the body viewport.
+                row-top: header-row.height + flick.content-y;
+                row-height: flick.height;
+                text-inset: 0px;
                 text-height: flick.height;
                 // Heading above the preview rows.
                 preview-heading-fold := VerticalLayout {

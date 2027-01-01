@@ -463,21 +463,22 @@ fn the_keyboard_reaches_each_control_in_the_same_order() {
                     "at {width} px and {scale} scale"
                 );
             } else {
-                let field = only(&app, "TemplateEditor::field-input");
-                click(&app, &field);
-                chord(&app, &["Shift"], "Tab");
-                settle();
-                advance(160);
+                assert_eq!(
+                    focus_label(&app),
+                    "settings-list",
+                    "at {width} px and {scale} scale the wide editor starts beside the Settings list"
+                );
+                tap(&app, "Tab");
                 assert_eq!(
                     focus_label(&app),
                     "reset",
-                    "at {width} px and {scale} scale Shift+Tab reaches Reset"
+                    "at {width} px and {scale} scale Tab reaches Reset"
                 );
                 tap(&app, "Tab");
                 assert_eq!(
                     focus_label(&app),
                     "template-field",
-                    "at {width} px and {scale} scale Tab returns to the field"
+                    "at {width} px and {scale} scale"
                 );
                 tap(&app, "Tab");
                 assert_eq!(
