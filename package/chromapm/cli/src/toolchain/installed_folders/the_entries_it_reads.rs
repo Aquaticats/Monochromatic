@@ -267,10 +267,10 @@ fn seed_folders_of(scope: &Scope) -> BTreeSet<PathBuf> {
             //
             // In TS you'd write (pseudocode):
             // ```ts
-            // const name = entry.fileName()
+            // const entryName = entry.fileName()
             // ```
-            let name: std::ffi::OsString = entry.file_name();
-            if !kind.is_file() || (name != "list" && name != "same-allowance-as") {
+            let entry_name: std::ffi::OsString = entry.file_name();
+            if !kind.is_file() || (entry_name != "list" && entry_name != "same-allowance-as") {
                 continue;
             }
             let Some(parent) = path.parent() else {
