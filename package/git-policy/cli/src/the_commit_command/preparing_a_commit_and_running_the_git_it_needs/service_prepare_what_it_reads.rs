@@ -27,7 +27,11 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_gi
     capture_invocation_base,
     capture_invocation_layout,
 };
-use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::list_unmerged_index_paths;
+use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_index_listings::{
+    list_unmerged_index_paths,
+    list_unstaged_deletions,
+};
+use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::service_prepare_own_git_steps::stage_the_unmerged_files;
 use crate::the_commit_command::preparing_a_commit_and_running_the_git_it_needs::commit_prepare_part_durations::PreparePartClock;
 use crate::asking_the_commit_service_to_save_a_commit::what_one_commit_is_made_of_and_the_record_of_its_attempt::commit_transaction::{
     CommitInvocation,
@@ -115,6 +119,39 @@ pub(crate) struct Preparation {
     /// The pathspec file the selection reads,
     /// when the command gave one.
     pub(crate) pathspec_file: Option<PathBuf>,
+}
+
+impl Preparation {
+    /// What:
+    ///  Stages every unmerged file into the commit's own index,
+    ///  then lists the tracked files a conclusion commit leaves deleted in the working tree.
+    /// Why:
+    ///  The preparation's body asks once for the unmerged paths it stages and the deletions it warns about.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// preparation.stageUnmergedAndNoteDeletions(context, cwd)
+    /// ```
+    pub(crate) fn stage_unmerged_and_note_deletions(
+        &self,
+        context: &GitContext,
+        cwd: &Path,
+    ) -> Result<(Vec<Vec<u8>>, Vec<Vec<u8>>), TransactionStop> {
+        let unmerged_files: Vec<Vec<u8>> =
+            list_unmerged_index_paths(context, cwd, self.indexes.commit_index.as_path())?;
+        stage_the_unmerged_files(context, cwd, &self.indexes, unmerged_files.as_slice())?;
+        let note_deletions: bool = matches!(
+            self.capture.layout.conclusion,
+            Conclusion::Merge | Conclusion::CherryPick | Conclusion::Revert
+        ) && !self.named
+            && !self.selection.staged_all;
+        let left_out_deletions: Vec<Vec<u8>> = if note_deletions {
+            list_unstaged_deletions(context, cwd, self.indexes.commit_index.as_path())?
+        } else {
+            Vec::new()
+        };
+        return Ok((unmerged_files, left_out_deletions));
+    }
 }
 
 /// What:

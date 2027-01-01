@@ -82,6 +82,7 @@ use crate::gcloud_https_token::GcloudReadContext;
 /// ```ts
 /// type GcloudAnswer = { status?: number; stdout: string; stderr: string; timedOut: boolean; deadlineMs?: number; apiUnanswered?: boolean };
 /// ```
+#[derive(Clone)]
 pub(crate) struct GcloudAnswer {
     /// Exit status,
     /// or absent when no answer arrived.
@@ -132,13 +133,38 @@ pub(crate) enum HttpOutcome {
     },
 }
 
+/// The HTTP method one Compute Engine request uses.
+/// What:
+///     `HttpMethod` names the read,
+/// delete and operation wait methods this client sends.
+///     Its siblings are the other methods of HTTP,
+/// which mvm never sends to Compute Engine.
+/// Why:
+///     A write and an operation wait share the same sign-in,
+/// deadline and refusal handling as a read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type HttpMethod = 'GET' | 'DELETE' | 'POST';
+/// ```
+#[derive(Clone, Copy)]
+pub(crate) enum HttpMethod {
+    /// A read request.
+    Get,
+    /// A delete request.
+    Delete,
+    /// A write request whose body is empty,
+    /// such as an operation wait.
+    Post,
+}
+
 /// The answer for a request whose deadline passed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function timedOutAnswer({ deadlineEnded, deadlineMs }): GcloudAnswer { ... }
 /// ```
-fn timed_out_answer(
+pub(crate) fn timed_out_answer(
     context: &GcloudReadContext,
     deadline_ended: bool,
 ) -> GcloudAnswer {
@@ -206,23 +232,74 @@ fn request_failure(
     };
 }
 
-/// Send one GET request with one token.
+/// Add the headers and query a request sends with one token.
 /// What:
-///     `fn send_request(context, label, path, query, token)` sends the authenticated GET through the shared agent
+///     `decorate_request` puts the JSON accept and bearer headers on a ureq request builder
+///     and appends each query pair.
+///     Its sibling is `with_timeout`,
+/// which adds the deadline.
+/// Why:
+///     Reads,
+/// deletes and operation waits share these same headers and query encoding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const decorate = (request, token, query) => request.header('Accept', 'application/json').header('Authorization', `Bearer ${token}`);
+/// ```
+fn decorate_request<Body>(
+    mut request: ureq::RequestBuilder<Body>,
+    query: &[(&str, &str)],
+    token: &str,
+) -> ureq::RequestBuilder<Body> {
+    request = request
+        .header("Accept", "application/json")
+        .header("Authorization", format!("Bearer {token}"));
+    for (key, value) in query {
+        request = request.query(key, value);
+    }
+    return request;
+}
+
+/// Give one request the remaining deadline.
+/// What:
+///     `with_timeout` sets the request's global timeout to the milliseconds left.
+///     Its sibling is today's per-request `AbortSignal`.
+/// Why:
+///     The agent has no fixed timeout because each call has its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const withTimeout = (request, timeoutMs) => request.config().timeout_global(Some(timeoutMs)).build();
+/// ```
+fn with_timeout<Body>(
+    request: ureq::RequestBuilder<Body>,
+    timeout_ms: u64,
+) -> ureq::RequestBuilder<Body> {
+    return request
+        .config()
+        .timeout_global(Some(Duration::from_millis(timeout_ms)))
+        .build();
+}
+
+/// Send one request with one token.
+/// What:
+///     `fn send_request(context, label, method, path, query, token)` sends the authenticated request through the shared agent
 ///     with the read's remaining time as timeout,
 ///     reads the whole body without ureq's ten-megabyte cap,
 ///     and turns the status and body into an attempt outcome.
 ///     Its sibling is today's `sendRequest`.
 /// Why:
-///     Every page and zone request shares the agent and keeps today's refusal and timeout behavior.
+///     Every read,
+/// delete and operation wait shares the agent and keeps today's refusal and timeout behavior.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function sendRequest({ context, label, token, url }): Promise<Attempt> { ... }
+/// async function sendRequest({ context, label, method, token, url }): Promise<Attempt> { ... }
 /// ```
 fn send_request(
     context: &GcloudReadContext,
     label: &str,
+    method: HttpMethod,
     path: &str,
     query: &[(&str, &str)],
     token: &str,
@@ -231,24 +308,31 @@ fn send_request(
     // Why:  every request of the read shares the same deadline.
     let remaining: i64 = context.deadline_at_ms - crate::gcloud_sizes_folders::system_clock_ms();
     let timeout_ms: u64 = u64::try_from(remaining.max(1)).unwrap_or(u64::MAX);
-    // What: the request builder for this path and its encoded query.
-    // Why:  ureq encodes query values and shares the agent's connection pool.
-    let mut request = context
-        .agent
-        .get(format!("{}{}", context.base_url, path))
-        .header("Accept", "application/json")
-        .header("Authorization", format!("Bearer {token}"));
-    for (key, value) in query {
-        request = request.query(key, value);
-    }
+    // What: the absolute URL of this request.
+    // Why:  reads, deletes and waits differ only in the method and path handed here.
+    let url: String = format!("{}{}", context.base_url, path);
+    // What: the response of this method's request, or its transport failure.
+    // Why:  each HTTP method has its own ureq builder type.
+    let response_result = match method {
+        HttpMethod::Get => with_timeout(
+            decorate_request(context.agent.get(url.as_str()), query, token),
+            timeout_ms,
+        )
+        .call(),
+        HttpMethod::Delete => with_timeout(
+            decorate_request(context.agent.delete(url.as_str()), query, token),
+            timeout_ms,
+        )
+        .call(),
+        HttpMethod::Post => with_timeout(
+            decorate_request(context.agent.post(url.as_str()), query, token),
+            timeout_ms,
+        )
+        .send_empty(),
+    };
     // What: the request with this read's remaining time as its deadline.
     // Why:  the agent has no fixed timeout because each call has its own.
-    let mut response = match request
-        .config()
-        .timeout_global(Some(Duration::from_millis(timeout_ms)))
-        .build()
-        .call()
-    {
+    let mut response = match response_result {
         Ok(response) => response,
         Err(error) => {
             return Attempt::Outcome {
@@ -340,10 +424,11 @@ fn send_request(
 /// renewing the token once after a 401.
 /// What:
 ///     `pub(crate) fn request_url(context, label, path, query) -> HttpOutcome`
-///     sends one request,
+///     sends one GET request,
 ///     renews the token on 401 and tries once more,
 ///     and words a second 401 as today's refusal.
-///     Its sibling is today's `requestUrl`.
+///     Its sibling is `request_with_method`,
+/// which sends a write or an operation wait the same way.
 /// Why:
 ///     Every listing page and zone request goes through this one authenticated call.
 ///
@@ -357,6 +442,32 @@ pub(crate) fn request_url(
     path: &str,
     query: &[(&str, &str)],
 ) -> HttpOutcome {
+    return request_with_method(context, label, HttpMethod::Get, path, query);
+}
+
+/// Ask one URL with the read's token and a chosen HTTP method,
+/// renewing the token once after a 401.
+/// What:
+///     `pub(crate) fn request_with_method(context, label, method, path, query) -> HttpOutcome`
+///     sends one authenticated request with the given method,
+///     renews the token on 401 and tries once more,
+///     and words a second 401 as today's refusal.
+///     Its sibling is `request_url` for the read case.
+/// Why:
+///     A delete and an operation wait share the exact sign-in,
+/// deadline and refusal behavior of a read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// async function requestWithMethod({ context, label, method, path, query }): Promise<HttpOutcome> { ... }
+/// ```
+pub(crate) fn request_with_method(
+    context: &GcloudReadContext,
+    label: &str,
+    method: HttpMethod,
+    path: &str,
+    query: &[(&str, &str)],
+) -> HttpOutcome {
     // What: the token the first attempt sends.
     // Why:  a missing token was already handed over in `read_context`.
     let Some(first_token) = context.current_token() else {
@@ -365,7 +476,9 @@ pub(crate) fn request_url(
             status: 401,
         };
     };
-    let first: Attempt = send_request(context, label, path, query, first_token.as_str());
+    // What: the outcome of the first attempt.
+    // Why:  only a 401 asks gcloud for another token.
+    let first: Attempt = send_request(context, label, method, path, query, first_token.as_str());
     // What: the renewed token after a 401, or the answer of a completed first attempt.
     // Why:  only a 401 asks gcloud for a new token.
     let renewed: String = match first {
@@ -390,7 +503,14 @@ pub(crate) fn request_url(
             token
         }
     };
-    return match send_request(context, label, path, query, renewed.as_str()) {
+    return match send_request(
+        context,
+        label,
+        method,
+        path,
+        query,
+        renewed.as_str(),
+    ) {
         Attempt::Outcome {
             outcome,
         } => outcome,

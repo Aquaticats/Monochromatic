@@ -1709,6 +1709,7 @@ fn a_stale_owed_index_record_is_named_by_the_report_and_kept() {
             new: String::from("the commit the landing published"),
             paths: vec![b"one.txt".to_vec()],
             derived: false,
+            cleanup: false,
             corrections: Vec::new(),
         };
     let written: PathBuf =
