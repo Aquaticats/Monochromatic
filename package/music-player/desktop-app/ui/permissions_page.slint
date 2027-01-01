@@ -91,6 +91,11 @@ export component PermissionsPage inherits Rectangle {
             y: 0px;
             width: root.width;
             start-inset: root.start-inset;
+            // Embedded, the page body spans the pane and each row keeps the heading's shared text start;
+            // narrow, the page keeps the 16 px margin and the rows their own 16 px start padding.
+            side-margin: root.embedded ? 0px : 16px;
+            end-padding: root.embedded ? 0px : 16px;
+            inner-start-padding: root.embedded ? header.embedded-start-inset : 16px;
             padding-top: 0px;
             padding-bottom: 0px;
             spacing: root.row-gap;
@@ -130,8 +135,8 @@ export component PermissionsPage inherits Rectangle {
                         y: 0px;
                         width: parent.width;
                         height: parent.height;
-                        padding-left: 16px;
-                        padding-right: 16px;
+                        padding-left: root.embedded ? header.embedded-start-inset : 16px;
+                        padding-right: root.embedded ? header.embedded-start-inset : 16px;
                         padding-top: 12px;
                         padding-bottom: 12px;
                         // 12 px beside the circle, as in every row of Settings.
@@ -218,7 +223,8 @@ export component PermissionsPage inherits Rectangle {
                         activated => { root.press-music(); }
                     }
                     FocusRing {
-                        // The ring lies around the whole row, rounded as the group's first row.
+                        // The ring lies around the whole row, rounded as the group's first row, inside its edge when the
+                        // row reaches the pane's start.
                         width: parent.width;
                         height: parent.height;
                         radius: 0px;
@@ -227,6 +233,7 @@ export component PermissionsPage inherits Rectangle {
                         radius-bl: root.notifications-row ? root.joint-radius : root.group-radius;
                         radius-br: root.notifications-row ? root.joint-radius : root.group-radius;
                         active: music-stop.ring;
+                        inside: root.embedded;
                     }
                 }
             }
@@ -265,8 +272,8 @@ export component PermissionsPage inherits Rectangle {
                         y: 0px;
                         width: parent.width;
                         height: parent.height;
-                        padding-left: 16px;
-                        padding-right: 16px;
+                        padding-left: root.embedded ? header.embedded-start-inset : 16px;
+                        padding-right: root.embedded ? header.embedded-start-inset : 16px;
                         padding-top: 12px;
                         padding-bottom: 12px;
                         // 12 px beside the circle, as in every row of Settings.
@@ -353,7 +360,8 @@ export component PermissionsPage inherits Rectangle {
                         activated => { root.press-notifications(); }
                     }
                     FocusRing {
-                        // The ring lies around the whole row, rounded as a one-row group or the group's last row.
+                        // The ring lies around the whole row, rounded as a one-row group or the group's last row, inside
+                        // its edge when the row reaches the pane's start.
                         width: parent.width;
                         height: parent.height;
                         radius: 0px;
@@ -362,6 +370,7 @@ export component PermissionsPage inherits Rectangle {
                         radius-bl: root.group-radius;
                         radius-br: root.group-radius;
                         active: notifications-stop.ring;
+                        inside: root.embedded;
                     }
                 }
             }

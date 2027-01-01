@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import dev.monochromatic.musicplayer.LocalPlayingIndex
 import dev.monochromatic.musicplayer.TemplateEditorActions
 import dev.monochromatic.musicplayer.TransportDeckActions
@@ -577,7 +578,7 @@ class RobotoFlexTextWiringTest {
     fun theClocksKeepTheirWidthWhileTheSongRuns() {
         val position = mutableStateOf(0.0)
         val duration = mutableStateOf(100.0)
-        val probe = IntArray(3)
+        val probe = IntArray(4)
         composeTestRule.setContent {
             playerTheme {
                 val measurer = rememberTextMeasurer()
@@ -590,6 +591,7 @@ class RobotoFlexTextWiringTest {
                 probe[0] = with(density) { measurer.measure("0:00", flexStyle).size.width }
                 probe[1] = with(density) { measurer.measure(SAMPLE_TEXT, flexStyle).size.width }
                 probe[2] = with(density) { measurer.measure(SAMPLE_TEXT, systemStyle).size.width }
+                probe[3] = with(density) { measurer.measure("0:11", flexStyle).size.width }
                 transportDeck(
                     model = TransportDeckModel(
                         title = SONG_TITLE,
@@ -612,29 +614,26 @@ class RobotoFlexTextWiringTest {
             }
         }
         composeTestRule.waitForIdle()
-        val widths = mutableListOf<Int>()
+        val widths = mutableListOf<Float>()
         val bounds = mutableListOf<Float>()
-        for ((seconds, label) in listOf(0.0 to "0:00", 11.0 to "0:11", 38.0 to "0:38", 59.0 to "0:59")) {
+        for (seconds in listOf(0.0, 11.0, 38.0, 59.0)) {
             composeTestRule.runOnIdle { position.value = seconds }
             composeTestRule.waitForIdle()
-            val layout = layoutOfText(label)
-            widths += layout.size.width
-            val box = textNode(label).getUnclippedBoundsInRoot()
+            val box = composeTestRule.onNodeWithTag("elapsed-text", useUnmergedTree = true)
+                .getUnclippedBoundsInRoot()
+            widths += box.width.value
             bounds += box.left.value
             bounds += box.right.value
         }
-        assertEquals("every elapsed clock has the same width: $widths", 1, widths.distinct().size)
-        assertEquals(
-            "the elapsed clock stays at the same edges",
-            2,
-            bounds.distinct().size,
-        )
-        /** Widths of the total clock for durations of equal digit count. */
-        val totalWidths = mutableListOf<Int>()
-        for ((seconds, label) in listOf(100.0 to "1:40", 260.0 to "4:20", 599.0 to "9:59")) {
+        assertEquals("every elapsed clock cell has the same width: $widths", 1, widths.distinct().size)
+        assertEquals("the elapsed clock stays at the same edges", 2, bounds.distinct().size)
+        /** Widths of the total clock cell for durations of equal digit count. */
+        val totalWidths = mutableListOf<Float>()
+        for (seconds in listOf(100.0, 260.0, 599.0)) {
             composeTestRule.runOnIdle { duration.value = seconds }
             composeTestRule.waitForIdle()
-            totalWidths += layoutOfText(label).size.width
+            totalWidths += composeTestRule.onNodeWithTag("total-text", useUnmergedTree = true)
+                .getUnclippedBoundsInRoot().width.value
         }
         assertEquals(
             "every total clock of equal digit count has the same width: $totalWidths",
@@ -645,6 +644,16 @@ class RobotoFlexTextWiringTest {
             "the probe tells Roboto Flex from the system font: ${probe[1]} and ${probe[2]}",
             probe[1] != probe[2],
         )
-        assertEquals("the elapsed clock draws in Roboto Flex with equal-width digits", probe[0], widths.first())
+        assertEquals("the drawn clock uses Roboto Flex's equal-width digits", probe[0], probe[3])
+        val slider = composeTestRule.onNodeWithTag("slider-box", useUnmergedTree = true)
+        val sliderEdges = mutableListOf<Float>()
+        for (seconds in listOf(0.0, 59.0)) {
+            composeTestRule.runOnIdle { position.value = seconds }
+            composeTestRule.waitForIdle()
+            val box = slider.getUnclippedBoundsInRoot()
+            sliderEdges += box.left.value
+            sliderEdges += box.right.value
+        }
+        assertEquals("the bar stays between the same clock cells", 2, sliderEdges.distinct().size)
     }
 }

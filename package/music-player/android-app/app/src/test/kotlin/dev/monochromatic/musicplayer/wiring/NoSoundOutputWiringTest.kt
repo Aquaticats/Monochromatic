@@ -69,7 +69,7 @@ class NoSoundOutputWiringTest {
         missing = true
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText(NO_SOUND_OUTPUT_TEXT).assertExists()
-        composeTestRule.onNodeWithText("1 of 3").assertExists()
+        composeTestRule.onNodeWithTag("place-text").assertExists()
         assertEquals(before, composeTestRule.onNodeWithTag(TRANSPORT_DECK_TAG).getUnclippedBoundsInRoot())
     }
 }

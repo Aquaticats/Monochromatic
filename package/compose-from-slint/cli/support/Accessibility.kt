@@ -71,6 +71,14 @@ import androidx.compose.ui.semantics.selectableGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+// What: `import androidx.compose.ui.semantics.traversalIndex` names Compose's order key for screen-reader traversal.
+// Why: an item with an authored place keeps that reading order even when the visual layout wraps it into rows.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { traversalIndex } from '@compose/ui/semantics';
+// ```
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.selected
@@ -268,9 +276,10 @@ internal fun SemanticsPropertyReceiver.applySlintAccessibility(
     val expandable = state.accessibleExpandable.value == true
     // The spoken name and what follows it. TalkBack says a state before the name, so only what is a state goes there.
     val spokenNames = ArrayList<String>()
-    // A list item's description says how it stands in its list, such as "Current track"; any other one explains its name.
+    // A list item's description says how it stands in its list, such as "Current track"; a slider's description is its
+    // spoken state on a host whose numeric value carries the place; any other one explains its name.
     val descriptionIsState = description != null && description != label && description != value &&
-        roleValue == AccessibleRole.ListItem
+        (roleValue == AccessibleRole.ListItem || roleValue == AccessibleRole.Slider)
     // The label is the spoken name, or the description when the source gave no label and it is not a state.
     val name = label ?: if (descriptionIsState) null else description
     // Add the name when the source wrote one.
@@ -283,8 +292,10 @@ internal fun SemanticsPropertyReceiver.applySlintAccessibility(
     if (spokenNames.isNotEmpty()) this[SemanticsProperties.ContentDescription] = spokenNames
     // The state description parts, joined in the order they are spoken.
     val stateParts = ArrayList<String>()
+    // A slider with a description speaks that description as its state instead of its numeric range value.
+    val valueIsSpokenState = !(roleValue == AccessibleRole.Slider && description != null && description != value)
     // The authored value is spoken as the state.
-    if (value != null) stateParts.add(value)
+    if (value != null && valueIsSpokenState) stateParts.add(value)
     // Add a description that does not repeat the name or the value.
     if (descriptionIsState) stateParts.add(description)
     // An expandable element says whether it is open or closed.
@@ -346,6 +357,8 @@ internal fun SemanticsPropertyReceiver.applySlintAccessibility(
             columnIndex = 0,
             columnSpan = 1,
         )
+        // The authored place also orders TalkBack's traversal when the layout wraps the items into rows.
+        traversalIndex = itemIndex.toFloat()
     }
     // A radio group says it is one selectable group.
     if (roleValue == AccessibleRole.RadioGroup) selectableGroup()

@@ -262,26 +262,26 @@ fun sqrtValue(value: Float): Float =
     sqrt(value.toDouble()).toFloat()
 
 // What: `fun sinValue(value: Float): Float` is `sin(x)` in a `.slint` file.
-// Why: Kotlin's `sin` takes a Double; the helper keeps Slint's float type.
+// Why: Slint's angle value is in degrees and Kotlin's `sin` takes radians, so the helper converts the unit and keeps Slint's float type.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function sinValue(value: number): number { return Math.sin(value); }
+// function sinValue(value: number): number { return Math.sin(value * Math.PI / 180); }
 // ```
 fun sinValue(value: Float): Float =
-    // `sin` returns a Double, so it converts back to Float.
-    sin(value.toDouble()).toFloat()
+    // `sin` returns a Double, so it converts back to Float after the degree-to-radian conversion.
+    sin(Math.toRadians(value.toDouble())).toFloat()
 
 // What: `fun cosValue(value: Float): Float` is `cos(x)` in a `.slint` file.
-// Why: Kotlin's `cos` takes a Double; the helper keeps Slint's float type.
+// Why: Slint's angle value is in degrees and Kotlin's `cos` takes radians, so the helper converts the unit and keeps Slint's float type.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function cosValue(value: number): number { return Math.cos(value); }
+// function cosValue(value: number): number { return Math.cos(value * Math.PI / 180); }
 // ```
 fun cosValue(value: Float): Float =
-    // `cos` returns a Double, so it converts back to Float.
-    cos(value.toDouble()).toFloat()
+    // `cos` returns a Double, so it converts back to Float after the degree-to-radian conversion.
+    cos(Math.toRadians(value.toDouble())).toFloat()
 
 // What: `fun powValue(base: Float, exponent: Float): Float` is `pow(a, b)` in a `.slint` file.
 // Why: Kotlin's `pow` takes Doubles; the helper keeps Slint's float type.

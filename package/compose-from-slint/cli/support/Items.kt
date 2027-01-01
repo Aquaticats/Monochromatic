@@ -941,11 +941,12 @@ open class TextState : ItemState() {
     val maxLines = Prop(0)
 
     // What: `override fun baseInfoH(ownHeight)` measures the text's horizontal preferred width with Compose's measurer.
-    // Why: a parent layout solves the label's width without asking Compose to measure the Text.
+    // Why: a parent layout solves the label's width without asking Compose to measure the Text, and an elided text's
+    // minimum width is its dots so the cell may shrink to the room its parent leaves.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // baseInfoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap); }
+    // baseInfoH(ownHeight = NaN): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, overflow); }
     // ```
     override fun baseInfoH(ownHeight: Float): LayoutInfo {
         // Fall back to an approximate width when no composable has installed metrics yet.
@@ -962,6 +963,7 @@ open class TextState : ItemState() {
             wrap = wrap.value != TextWrap.NoWrap,
             fontItalic = fontItalic.value,
             fontFamily = resolvedFontFamily,
+            overflow = overflow.value,
         )
     }
 

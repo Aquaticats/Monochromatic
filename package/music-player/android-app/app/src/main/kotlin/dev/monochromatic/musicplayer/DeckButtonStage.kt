@@ -1,88 +1,173 @@
 //! The stage that holds the page, the deck and the round button, and decides which of the two stands there (D162).
 //!
 //! The deck is composed and measured once, and has one place: the bottom of the stage, or of its start pane. A tall
-//! window keeps that place free under the list; in a short one the button stands there, and the opened deck lies over
-//! the list. Only layer properties and drawing change in the motion, so no frame of it composes or lays out the deck.
+//! window keeps that place free under the list; in a short one the generated `DeckAsAButton` screen draws the round
+//! button and the card that travels into the deck's place. The hand-written deck is the card's content until the
+//! generated player panel takes its place.
 package dev.monochromatic.musicplayer
 
-// What:     The imports of Compose's layout, drawing and input pieces.
-// Why:      `SubcomposeLayout` composes its children during measurement, one after another, so the page is measured
-//           knowing what the deck came to in the same pass. Its sibling `Layout` composes everything first.
+// What:     `import android.util.Log` writes the stage's short/open decisions to logcat.
+// Why:      The capture tools and a debugger read which form the stage chose and a returned back gesture.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// // A container component that measures the deck, decides, then renders the page with the answer.
+// import { log } from 'android/util';
 // ```
 import android.util.Log
+
+// What:     `import androidx.activity.compose.PredictiveBackHandler` receives Android's back gesture while it is made.
+// Why:      The deck shows the back gesture's pull and closes when the person lets go.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { PredictiveBackHandler } from 'androidx/activity/compose';
+// ```
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
+
+// What:     `import androidx.compose.animation.core.Animatable`, `FastOutSlowInEasing` and `tween` drive the pull back
+//           to zero when a back gesture is taken back.
+// Why:      D162's back gesture retraces the same eased path as opening.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Animatable, FastOutSlowInEasing, tween } from '@compose/animation';
+// ```
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+
+// What:     `import androidx.compose.foundation.layout.WindowInsets`, `displayCutout`, `exclude`, `navigationBars`,
+//           `statusBars` and `union` name the system areas the deck and button keep clear of.
+// Why:      The generated button keeps clear of the navigation bar, cutouts and the keyboard, and the card keeps
+//           clear of the top row and status bar.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { WindowInsets, displayCutout, navigationBars, statusBars, union, exclude } from '@compose/foundation/layout';
+// ```
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ClipOp
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.layout.SubcomposeLayout
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-// What:     `import androidx.compose.ui.semantics.traversalIndex` is the number Compose sorts nodes by in the order
-//           it gives Android for TalkBack.
-// Why:      The round button takes the unfolded deck's own number so a screen reader reaches it where the deck stood.
+
+// What:     `import androidx.compose.runtime.Composable` and `CompositionLocalProvider` draw the stage and provide its
+//           round-button state to the deck and lists.
+// Why:      The stage reads Compose locals and hands the state down without threading it through every composable.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { traversalIndex } from "compose/ui/semantics";
+// import { CompositionLocalProvider } from '@compose/runtime';
 // ```
-import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.runtime.Composable
+
+// What:     `import androidx.compose.runtime.LaunchedEffect` runs effects keyed on the stage's decisions.
+// Why:      A changed short window closes the open flag and a back gesture's return animates outside composition.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useEffect } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.LaunchedEffect
+
+// What:     `import androidx.compose.runtime.SideEffect` runs after composition.
+// Why:      The card-mount flags change after the screen has drawn, never during composition.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useEffect } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.SideEffect
+
+// What:     `import androidx.compose.runtime.getValue`, `mutableStateOf`, `remember`, `setValue` bring Compose's
+//           remembered state.
+// Why:      The stage remembers whether the generated card is mounted and whether it has arrived.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { useMemo, useState } from '@compose/runtime';
+// ```
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+
+// What:     `import androidx.compose.ui.Modifier` and `compose.ui.geometry` supply the stage's modifier and rectangles.
+// Why:      The stage places the page, deck and card and records where the deck stands for outside presses.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Modifier, Offset, Rect, Size } from '@compose/ui';
+// ```
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+
+// What:     `import androidx.compose.ui.layout.SubcomposeLayout` measures the deck before the page so the page knows
+//           whether the window is short.
+// Why:      One measure pass decides the deck's place and the page's gap under the list.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { SubcomposeLayout } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
+
+// What:     `import androidx.compose.ui.layout.onGloballyPositioned` and `positionInWindow` record the stage's place.
+// Why:      Outside presses are compared with the deck's place in window coordinates.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { onGloballyPositioned, positionInWindow } from '@compose/ui/layout';
+// ```
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+
+// What:     `import androidx.compose.ui.platform.LocalDensity`, `LocalLayoutDirection`, `LocalWindowInfo` read the
+//           device's measurements and reading direction.
+// Why:      The generated screen receives lengths in logical pixels, the fold rectangle and the reading direction.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalDensity, LocalLayoutDirection, LocalWindowInfo } from '@compose/ui/platform';
+// ```
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
+
+// What:     `import androidx.compose.ui.unit.Constraints`, `Density`, `Dp` and `LayoutDirection` type the stage's
+//           measures and sides.
+// Why:      Widths come in pixels while Slint logical lengths come in dp.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { Constraints, Density, LayoutDirection } from '@compose/ui';
+// ```
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dev.monochromatic.musicplayer.core.CreaseSource
+import dev.monochromatic.musicplayer.core.CreaseState
 import dev.monochromatic.musicplayer.core.DeckButtonValues
-import dev.monochromatic.musicplayer.core.DeckPoint
-import dev.monochromatic.musicplayer.core.arcCentre
-import dev.monochromatic.musicplayer.core.deckButtonDescription
+import dev.monochromatic.musicplayer.core.FoldReading
+import dev.monochromatic.musicplayer.core.TabletopBand
 import dev.monochromatic.musicplayer.core.isShortWindow
-import dev.monochromatic.musicplayer.core.revealRadius
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Test tag of the round button. */
-internal const val DECK_BUTTON_TAG: String = "deck-button"
+/** Test tag of the round button, the generated screen's `button-stop` id. */
+internal const val DECK_BUTTON_TAG: String = "button-stop"
 
 /** Share of the way back to the button that a half-made Back gesture shows at its furthest. */
 private const val BACK_PREVIEW: Float = 0.3f
@@ -92,17 +177,14 @@ private const val DECK_BUTTON_LOG_TAG: String = "DeckButton"
 
 /** Which piece a subcomposition holds; `SubcomposeLayout` tells them apart by these keys. */
 private enum class StageSlot {
-    /** The transport deck. */
+    /** The transport deck, measured to decide a short window and to stand in its tall place. */
     DECK,
 
     /** Everything else on the screen. */
     PAGE,
 
-    /** The thin edge of the deck where it lies over something. */
-    EDGE,
-
-    /** The round button. */
-    FACE,
+    /** The generated round button and the card that opens into the deck. */
+    CARD,
 }
 
 /**
@@ -119,50 +201,72 @@ data class DeckGeometry(
     val buttonRadius: Float = 0f,
 )
 
-/** One frame of the motion: the rectangle that travels and the circle that shows it. */
-private data class DeckPose(val rect: Rect, val centre: Offset, val radius: Float)
-
-/** Whether the circle no longer cuts anything off the deck in its place, so it looks as it does under a list. */
-private fun DeckButtonState.isAtRestOpen(): Boolean = travelNow == 1f && growNow == 1f
-
-/** The frame the moving numbers stand at now. Reading them here makes the caller's layer or drawing follow. */
-private fun DeckButtonState.pose(): DeckPose {
-    /** Places measured by the last layout. */
-    val at: DeckGeometry = geometry
-    /** Middle of the circle on its arc. */
-    val centre: DeckPoint = arcCentre(
-        from = DeckPoint(at.button.x, at.button.y),
-        to = DeckPoint(at.deck.center.x, at.deck.center.y),
-        travelled = travelNow,
+/**
+ * Returns the fold report the generated screen reads, from the pane clearance and tabletop band the app already
+ * measured. The desktop's `Fold` global holds one fold; this host builds the same answer for the generated screen.
+ */
+private fun deckFold(
+    paneEnd: Dp,
+    tabletopBand: TabletopBand?,
+    windowWidthDp: Float,
+    windowHeightDp: Float,
+    density: Float,
+): CreaseState {
+    if (paneEnd.value > 0f) {
+        /** Half the crease width in physical pixels. */
+        val halfPx: Float = paneEnd.value * density
+        /** Centre of the crease across the window in physical pixels. */
+        val centrePx: Float = windowWidthDp * density / 2f
+        /** The vertical fold crossing the window. */
+        val fold = FoldReading(
+            vertical = true,
+            separating = true,
+            occluding = false,
+            leftPx = (centrePx - halfPx).toInt(),
+            rightPx = (centrePx + halfPx).toInt(),
+            topPx = 0,
+            bottomPx = (windowHeightDp * density).toInt(),
+        )
+        return CreaseState(
+            present = true,
+            reportedWidthPx = fold.widthPx.toFloat(),
+            fold = fold,
+            source = CreaseSource.FOLDING_FEATURE,
+            tabletopBand = tabletopBand,
+        )
+    }
+    if (tabletopBand != null) {
+        /** The horizontal fold that makes tabletop posture. */
+        val horizontal = FoldReading(
+            vertical = false,
+            separating = true,
+            occluding = false,
+            leftPx = 0,
+            rightPx = (windowWidthDp * density).toInt(),
+            topPx = tabletopBand.topPx,
+            bottomPx = tabletopBand.bottomPx,
+        )
+        return CreaseState(
+            present = false,
+            reportedWidthPx = 0f,
+            fold = null,
+            source = CreaseSource.FOLDING_FEATURE,
+            tabletopBand = tabletopBand,
+            horizontalFold = horizontal,
+        )
+    }
+    return CreaseState(
+        present = false,
+        reportedWidthPx = 0f,
+        fold = null,
+        source = CreaseSource.FOLDING_FEATURE,
+        tabletopBand = null,
+        horizontalFold = null,
     )
-    /** The same middle as an offset. */
-    val moved = Offset(centre.x, centre.y)
-    return DeckPose(
-        rect = at.deck.translate(moved - at.deck.center),
-        centre = moved,
-        radius = revealRadius(at.buttonRadius, at.deck.width, at.deck.height, growNow),
-    )
-}
-
-/** The visible part, the deck's rectangle cut by the circle, moved so that [origin] is at zero. */
-private fun DeckPose.visiblePath(origin: Offset): Path {
-    /** Outline of the deck. */
-    val deck = Path().apply { addRect(rect.translate(-origin)) }
-    /** Outline of the circle. */
-    val circle = Path().apply { addOval(Rect(centre - origin, radius)) }
-    // What:     `Path.combine(Intersect, ..)` is the area that lies in both paths.
-    return Path.combine(PathOperation.Intersect, deck, circle)
-}
-
-/** The clip and shadow outline of the deck's layer. */
-private data class DeckShape(val pose: DeckPose) : Shape {
-    /** Returns the visible part of the deck as the outline of its layer. */
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Generic(pose.visiblePath(origin = pose.rect.topLeft))
 }
 
 /**
- * Draws [page] and, either under its list or over it, [deck] or the round button that stands for it.
+ * Draws [page] and, either under its list or over it, [deck] or the generated round button that stands for it.
  *
  * What:     A `@Composable` function with two parameters that are themselves composables, TS's render props.
  *           `page` receives the composable to put where the deck stood.
@@ -172,14 +276,14 @@ private data class DeckShape(val pose: DeckPose) : Shape {
  * ```ts
  * function deckStage(props: { state: DeckButtonState; dockShare: number; between: number; face: DeckFace;
  *     modeText: string; deck: () => View; page: (slot: () => View) => View; onOccupied(height: number): void;
- *     paneEnd?: number; keyboard?: Insets; faceTraversalIndex?: number | null }): View
+ *     paneEnd?: number; keyboard?: Insets; faceTraversalIndex?: number | null; tabletopBand?: TabletopBand }): View
  * ```
  *
  * @param state what the button remembers.
  * @param dockShare share of the stage's width the deck takes: 1, or half for two panes.
  * @param between height between the list and the deck under it that is not the list's: the seams or the gap.
  * @param face what the button shows.
- * @param modeText the mode as the deck words it.
+ * @param modeText the mode as the deck words it; the generated screen speaks its own shared words.
  * @param deck the transport deck.
  * @param page everything else; it must place the slot it is given where the deck stands.
  * @param onOccupied receives the height of the bottom strip that messages keep above.
@@ -188,6 +292,7 @@ private data class DeckShape(val pose: DeckPose) : Shape {
  *     not counted a second time.
  * @param faceTraversalIndex the reading-order number the round button takes in an unfolded page, or null to keep
  *     geometry order on the folded cover.
+ * @param tabletopBand the hinge band of a half-opened device, so the generated button lifts above it.
  */
 @Composable
 internal fun deckStage(
@@ -195,13 +300,14 @@ internal fun deckStage(
     dockShare: Float,
     between: Dp,
     face: DeckFace,
-    modeText: String,
+    @Suppress("UNUSED_PARAMETER") modeText: String,
     deck: @Composable () -> Unit,
     onOccupied: (Dp) -> Unit,
     modifier: Modifier = Modifier,
     paneEnd: Dp = 0.dp,
     keyboard: WindowInsets = WindowInsets(0),
     faceTraversalIndex: Float? = null,
+    tabletopBand: TabletopBand? = null,
     page: @Composable (slot: @Composable () -> Unit) -> Unit,
 ) {
     /** Whether the button and the deck may travel, or change places at once (D172). */
@@ -210,15 +316,46 @@ internal fun deckStage(
     val rowPx: Int = usualTrackRowHeightPx()
     /** Pixels per dp and per sp. */
     val density: Density = LocalDensity.current
-    /** Scope that finishes the motion after a Back gesture is taken back. */
+    /** Reading direction of this window. */
+    val direction: LayoutDirection = LocalLayoutDirection.current
+    /** Scope that finishes the back gesture's return after it is taken back. */
     val scope = rememberCoroutineScope()
     /** Navigation bar and cutouts, less what the keyboard already lifted the stage above. */
     val bars: WindowInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout).exclude(keyboard)
     /** Status bar. */
     val statusBar: WindowInsets = WindowInsets.statusBars
-    // What:     `LaunchedEffect(keys)` runs its block when the keys change and cancels the run before it.
-    // Why:      A change of mind midway starts the new motion from where the old one stood.
-    LaunchedEffect(state.decided, state.short, state.open, bigMotion) {
+    /** Window width in logical pixels, for the generated fold report. */
+    val windowWidthDp: Float = LocalWindowInfo.current.containerDpSize.width.value
+    /** Window height in logical pixels, for the generated fold report. */
+    val windowHeightDp: Float = LocalWindowInfo.current.containerDpSize.height.value
+    /** Fold report the generated screen reads. */
+    val fold: CreaseState = remember(paneEnd, tabletopBand, windowWidthDp, windowHeightDp, density.density) {
+        deckFold(
+            paneEnd = paneEnd,
+            tabletopBand = tabletopBand,
+            windowWidthDp = windowWidthDp,
+            windowHeightDp = windowHeightDp,
+            density = density.density,
+        )
+    }
+    /** Whether the generated card has been mounted since the window became short. */
+    var cardMounted: Boolean by remember(state) { mutableStateOf(false) }
+    /** Whether the generated card has arrived at the tall deck's place, which returns to the docked deck. */
+    var cardArrived: Boolean by remember(state) { mutableStateOf(false) }
+    /** Button height plus foot distance in logical pixels, reported by the generated screen. */
+    var buttonRoomDp: Float by remember(state) { mutableFloatStateOf(Float.NaN) }
+    /** Width in pixels at which the hidden deck was last measured, so a turn measures it again. */
+    var measuredDeckWidth: Int by remember(state) { mutableIntStateOf(0) }
+    /** The back gesture's pull fraction, from zero to the capped preview share. */
+    val backPreview: Animatable<Float, AnimationVector1D> = remember(state) { Animatable(0f) }
+    /** Whether the generated card is on the screen now. */
+    val cardShows: Boolean = state.short || (cardMounted && !cardArrived)
+    /** True while a restored tall window still shows the card closing to the docked deck. */
+    val restoredClosing: Boolean = state.restoredShort != null && !state.short && !state.open && !cardArrived
+    // What:     `LaunchedEffect(state.decided, state.short)` runs after the first layout has decided the form.
+    // Why:      A tall window clears the short-only open flag, and the first settled frame switches the card from its
+    //           initial place into motion.
+    LaunchedEffect(state.decided, state.short) {
         if (!state.decided) {
             return@LaunchedEffect
         }
@@ -226,10 +363,16 @@ internal fun deckStage(
             state.open = false
         }
         Log.i(DECK_BUTTON_LOG_TAG, "short=${state.short} open=${state.open}")
-        state.settle(moves = (state.settled || state.restoredShort != null) && bigMotion)
-        // The first frame shows where things are; only what changes after it moves.
         withFrameNanos { }
         state.settled = true
+    }
+    // What:     `LaunchedEffect(state.open)` returns the back gesture's pull to zero when a fresh opening starts.
+    // Why:      A closed deck keeps its last pull so its close motion finished from the pulled place; the next opening
+    //           must begin with no pull.
+    LaunchedEffect(state.open) {
+        if (state.open && backPreview.value != 0f) {
+            backPreview.snapTo(0f)
+        }
     }
     // What:     `PredictiveBackHandler` receives Android's Back gesture while it is being made: `progress` is a
     //           stream of events that ends when the person lets go, and is cancelled when they take it back.
@@ -238,34 +381,49 @@ internal fun deckStage(
         try {
             progress.collect { event ->
                 if (bigMotion) {
-                    state.travel.snapTo(1f - event.progress * BACK_PREVIEW)
+                    backPreview.snapTo(event.progress * BACK_PREVIEW)
                 }
             }
             state.close()
         } catch (cancelled: CancellationException) {
             Log.i(DECK_BUTTON_LOG_TAG, "back gesture taken back", cancelled)
-            scope.launch { state.settle(moves = bigMotion) }
+            scope.launch {
+                if (bigMotion) {
+                    backPreview.animateTo(
+                        targetValue = 0f,
+                        animationSpec = tween(DeckButtonValues.TRAVEL_OPEN_MS, easing = FastOutSlowInEasing),
+                    )
+                } else {
+                    backPreview.snapTo(0f)
+                }
+            }
             throw cancelled
         }
     }
-
-    /** Whether the deck shows at all; derived, so frames of the motion do not lay the stage out again. */
-    val deckShows: Boolean by remember(state) {
-        derivedStateOf { !state.short || state.open || state.travelNow > 0f || state.growNow > 0f }
+    // Mount and clear the card flags after composition, never while it runs.
+    SideEffect {
+        if (state.short) {
+            if (!cardMounted) {
+                cardMounted = true
+            }
+        } else if (restoredClosing) {
+            if (!cardMounted) {
+                cardMounted = true
+            }
+        } else if (!cardShows) {
+            if (cardMounted) {
+                cardMounted = false
+            }
+            if (cardArrived) {
+                cardArrived = false
+            }
+        }
     }
-    /** Whether the button's face shows. */
-    val faceShows: Boolean by remember(state) {
-        derivedStateOf { state.faceNow > 0f || (state.short && !state.open) }
-    }
-    /** Colour of the thin edge. */
-    val outline: Color = MaterialTheme.colorScheme.outline
-    /** Fill of the round button. */
-    val buttonColor: Color = MaterialTheme.colorScheme.secondaryContainer
     /** Gap the page puts where the deck stands. */
     val slot: @Composable () -> Unit = {
         // What:     `layout { }` reports a size of its own for an empty element.
         // Why:      The gap is as high as the deck measured in this same pass, or nothing in a short window.
-        Box(
+        androidx.compose.foundation.layout.Box(
             modifier = Modifier.layout { measurable, constraints ->
                 // A column measures its header and this gap before its weighted list, so the header's height of this
                 // very pass is known here, and a short window never shows the docked deck first.
@@ -289,53 +447,6 @@ internal fun deckStage(
     }
     /** Everything but the deck and the button. */
     val pageContent: @Composable () -> Unit = { page(slot) }
-    /** The round button with its quarters. */
-    val faceContent: @Composable () -> Unit = {
-        /** What a screen reader says for the button. */
-        val spoken: String = deckButtonDescription(title = face.title, status = face.status, mode = modeText)
-        Box(
-            modifier = Modifier
-                .testTag(DECK_BUTTON_TAG)
-                .drawBehind {
-                    /** The frame drawn now. */
-                    val pose: DeckPose = state.pose()
-                    /** Stage position of the top left corner of the button. */
-                    val origin: Offset = pose.centre - Offset(size.width / 2, size.height / 2)
-                    /** Part of the deck that shows. */
-                    val shown: Path = pose.visiblePath(origin = origin)
-                    drawPath(path = shown, color = buttonColor)
-                    drawPath(path = shown, color = outline, style = Stroke(DeckButtonValues.EDGE_DP.dp.toPx()))
-                }
-                .clickable(role = Role.Button, onClickLabel = "Open the playback controls") { state.open = true }
-                .semantics(mergeDescendants = true) {
-                    contentDescription = spoken
-                    // An unfolded page gives the button its deck's place in reading order; the cover keeps none.
-                    if (faceTraversalIndex != null) {
-                        traversalIndex = faceTraversalIndex
-                    }
-                },
-        ) {
-            deckButtonQuarters(face)
-        }
-    }
-
-    /** The thin edge around what shows of a deck that lies over something, or travels. */
-    val edgeContent: @Composable () -> Unit = {
-        Spacer(
-            modifier = Modifier.fillMaxSize().drawBehind {
-                if (state.short || !state.isAtRestOpen()) {
-                    /** Part of the deck that shows. */
-                    val shown: Path = state.pose().visiblePath(origin = Offset.Zero)
-                    // Only the half of the stroke outside the deck is drawn, so the deck's own pixels are those of a
-                    // tall window, and along the window's edge the edge falls outside the window.
-                    clipPath(path = shown, clipOp = ClipOp.Difference) {
-                        drawPath(path = shown, color = outline, style = Stroke(DeckButtonValues.EDGE_DP.dp.toPx() * 2))
-                    }
-                }
-            },
-        )
-    }
-
     SubcomposeLayout(
         modifier = modifier.onGloballyPositioned { coordinates ->
             state.stageInWindow = coordinates.positionInWindow()
@@ -351,92 +462,111 @@ internal fun deckStage(
         val bottomBar: Int = bars.getBottom(this)
         /** Room kept between the button and the edges. */
         val margin: Int = DeckButtonValues.MARGIN_DP.dp.roundToPx()
-        /** Width and height of the button. */
-        val diameter: Int = DeckButtonValues.DIAMETER_DP.dp.roundToPx()
         // A row of two equal panes rounds the second one and gives the first what is left; the deck takes the first.
         /** Width of the deck. */
         val deckWidth: Int = width - (width * (1f - dockShare)).roundToInt()
         // The header is measured after the deck, with the page; a changed height is read here by measuring again.
         /** Height the deck never covers: the top row or header over the list, and the status bar in any case. */
         val covered: Int = maxOf(state.headerPx, statusBar.getTop(this))
-        /** The measured deck, as high as what is below the header at most, where it scrolls. */
-        val deckPlaced = subcompose(StageSlot.DECK, deck).first().measure(
-            Constraints(
-                minWidth = deckWidth,
-                maxWidth = deckWidth,
-                maxHeight = (height - covered).coerceAtLeast(0),
-            ),
-        )
-        state.dockedPx = deckPlaced.height
+        /** Whether the generated card was on the screen before this measure pass. */
+        val cardWasShowing: Boolean = state.short || (cardMounted && !cardArrived)
+        /** Whether a restored tall window's card is closing on its first pass. */
+        val closingFirstPass: Boolean = state.restoredShort != null && !state.short && !state.open && !cardArrived
+        /** Whether the deck must be measured to learn its height or to stand docked in a tall window. */
+        val needDeckMeasure: Boolean = !state.short || !cardWasShowing || state.dockedPx == 0 ||
+            measuredDeckWidth != deckWidth
+        /** The measured deck, hidden while the generated card holds its own copy. */
+        val deckPlaced = if (needDeckMeasure) {
+            subcompose(StageSlot.DECK, deck).first().measure(
+                Constraints(
+                    minWidth = deckWidth,
+                    maxWidth = deckWidth,
+                    maxHeight = (height - covered).coerceAtLeast(0),
+                ),
+            ).also { measured ->
+                state.dockedPx = measured.height
+                measuredDeckWidth = deckWidth
+            }
+        } else {
+            null
+        }
         state.stagePx = height
         /** The measured page. */
         val pagePlaced = subcompose(StageSlot.PAGE, pageContent).first().measure(constraints)
 
-        state.clearancePx = if (state.short) bottomBar + diameter + 2 * margin else 0
-
         /** Left edge of the deck: the start pane is on the right in a right-to-left layout. */
         val deckLeft: Int = if (rtl) width - deckWidth else 0
+        /** Height of the deck at its docked place. */
+        val deckHeight: Int = deckPlaced?.height ?: state.dockedPx
         /** Where the deck stands. */
         val deckAt = Rect(
-            offset = Offset(deckLeft.toFloat(), (height - deckPlaced.height).toFloat()),
-            size = Size(deckWidth.toFloat(), deckPlaced.height.toFloat()),
+            offset = Offset(deckLeft.toFloat(), (height - deckHeight).toFloat()),
+            size = Size(deckWidth.toFloat(), deckHeight.toFloat()),
         )
         // The end of a whole-width deck is the window's edge, with its bar; that of a pane's is the crease.
-        /** Room between the deck's end and where the button's margin starts. */
-        val endRoom: Int = when {
-            dockShare < 1f -> paneEnd.roundToPx()
-            rtl -> bars.getLeft(this, layoutDirection)
-            else -> bars.getRight(this, layoutDirection)
+        /** Room between the button and the end edge from system bars or a cutout. */
+        val endInsetPx: Float = if (dockShare < 1f) {
+            0f
+        } else if (rtl) {
+            bars.getLeft(this, layoutDirection).toFloat()
+        } else {
+            bars.getRight(this, layoutDirection).toFloat()
         }
-        /** Distance of the button centre from the deck's end. */
-        val fromEnd: Float = endRoom + margin + diameter / 2f
+        /** Height of the button plus its foot distance, from the generated screen or the ordinary 56 dp fallback. */
+        val fallbackRoom: Int = bottomBar + margin + DeckButtonValues.DIAMETER_DP.dp.roundToPx()
+        /** Button room in pixels. */
+        val roomPx: Int = if (buttonRoomDp.isNaN()) {
+            fallbackRoom
+        } else {
+            (buttonRoomDp * density.density).roundToInt()
+        }
+        state.clearancePx = if (state.short) roomPx + margin else 0
+        state.occupiedPx = if (!state.short || state.open) deckHeight else roomPx
+        /** Distance of the button centre from the deck's end, for the geometry record. */
+        val buttonRadius: Float = DeckButtonValues.DIAMETER_DP.dp.toPx() / 2f
         /** Centre of the button at rest, in the lower end corner of the area the deck takes. */
         val button = Offset(
-            x = if (rtl) deckAt.left + fromEnd else deckAt.right - fromEnd,
-            y = height - bottomBar - margin - diameter / 2f,
+            x = if (rtl) {
+                deckLeft + endInsetPx + margin + buttonRadius
+            } else {
+                deckLeft + deckWidth - endInsetPx - margin - buttonRadius
+            },
+            y = height - bottomBar - margin - buttonRadius,
         )
-        state.geometry = DeckGeometry(deck = deckAt, button = button, buttonRadius = diameter / 2f)
-        // Messages keep above the deck, under the list or over it, and above the button that stands for it.
-        state.occupiedPx = if (!state.short || state.open) deckPlaced.height else bottomBar + margin + diameter
-        /** The measured button. */
-        val facePlaced = subcompose(StageSlot.FACE, faceContent).first().measure(Constraints.fixed(diameter, diameter))
-        /** The measured edge. */
-        val edgePlaced = subcompose(StageSlot.EDGE, edgeContent).first().measure(constraints)
+        state.geometry = DeckGeometry(deck = deckAt, button = button, buttonRadius = buttonRadius)
+        /** Whether the generated card is on the screen after this pass's page measure. */
+        val cardNow: Boolean = closingFirstPass || state.short || (cardMounted && !cardArrived) ||
+            (cardWasShowing && !state.short && deckPlaced == null)
+        /** The measured generated card, when it stands on the screen. */
+        val cardPlaced = if (cardNow) {
+            subcompose(StageSlot.CARD) {
+                generatedDeckCard(
+                    state = state,
+                    face = face,
+                    fold = fold,
+                    deckWidthDp = deckWidth / density.density,
+                    heightDp = height / density.density,
+                    keptAboveDp = covered / density.density,
+                    bottomInsetDp = bottomBar / density.density,
+                    endInsetDp = endInsetPx / density.density,
+                    deckLeftDp = deckLeft / density.density,
+                    rightToLeft = rtl,
+                    faceTraversalIndex = faceTraversalIndex,
+                    backPull = backPreview,
+                    deck = deck,
+                    onArrived = { arrived -> cardArrived = arrived },
+                    onButtonRoom = { room -> buttonRoomDp = room },
+                )
+            }.first().measure(Constraints.fixed(width, height))
+        } else {
+            null
+        }
         layout(width, height) {
             pagePlaced.place(0, 0)
-            if (deckShows) {
-                // What:     `placeWithLayer` places an element in a layer of its own whose block sets where and how it
-                //           is drawn; the block runs again when a value it read changes, without a new layout.
-                deckPlaced.placeWithLayer(0, 0) {
-                    /** The frame drawn now. */
-                    val pose: DeckPose = state.pose()
-                    translationX = pose.rect.left
-                    translationY = pose.rect.top
-                    /** True while nothing moves. */
-                    val rests: Boolean = state.isAtRestOpen()
-                    shape = if (rests) RectangleShape else DeckShape(pose)
-                    clip = !rests
-                    /** True where the deck borders something it lies over. */
-                    val floats: Boolean = state.short || !rests
-                    shadowElevation = if (floats) DeckButtonValues.ELEVATION_DP.dp.toPx() else 0f
-                }
-                // Over the deck's shadow, so the thin edge keeps its colour.
-                edgePlaced.place(0, 0)
-            }
-            if (faceShows) {
-                facePlaced.placeWithLayer(0, 0) {
-                    /** The frame drawn now. */
-                    val pose: DeckPose = state.pose()
-                    translationX = pose.centre.x - diameter / 2f
-                    translationY = pose.centre.y - diameter / 2f
-                    alpha = state.faceNow
-                    // The face is larger than its node while it grows, so the alpha may not cut it to the node.
-                    compositingStrategy = CompositingStrategy.ModulateAlpha
-                    /** True while nothing moves. */
-                    val rests: Boolean = state.travelNow == 0f && state.growNow == 0f
-                    shape = androidx.compose.foundation.shape.CircleShape
-                    shadowElevation = if (rests) DeckButtonValues.ELEVATION_DP.dp.toPx() else 0f
-                }
+            if (cardPlaced != null) {
+                cardPlaced.place(0, 0)
+            } else if (!state.short && deckPlaced != null) {
+                deckPlaced.place(deckLeft, height - deckHeight)
             }
         }
     }

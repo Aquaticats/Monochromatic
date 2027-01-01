@@ -311,9 +311,18 @@ impl Controller {
         // const duration = index != null ? this.spec?.durationSecs ?? 0 : 0;
         // ```
         let duration = if index.is_some() {
-            match self.audible_spec() {
+            let decoder_duration: f64 = match self.audible_spec() {
                 Some(spec) => spec.duration_secs,
                 None => 0.0,
+            };
+            // The folder's facts can hold the length while the decoder has none yet.
+            if decoder_duration > 0.0 {
+                decoder_duration
+            } else {
+                self.queue
+                    .current_path()
+                    .and_then(|path| return self.known_duration_secs(path))
+                    .unwrap_or(0.0)
             }
         } else {
             0.0

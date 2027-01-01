@@ -7,14 +7,18 @@ It knows no app:
 it reads any `.slint` file with Slint's own compiler (`i-slint-compiler`,
 exact-pinned
 in the repository's Rust dependency catalog to the release the desktop player is built with),
-through `TypeLoader::load_file`,
+through `TypeLoader::load_root_file` with `keep_raw`,
 which parses the file,
-resolves its imports and runs only the import passes.
+resolves its imports,
+runs every compiler pass and keeps the early document taken before lowering.
 That early document still holds written component,
 property,
 callback and element names,
 component boundaries and resolved expressions;
 the generator reads structure and expressions from it and does not use the compiler's lowered last form.
+A file Slint's build refuses stops the generator with Slint's own message,
+file and line,
+and writes no output.
 
 ## License
 

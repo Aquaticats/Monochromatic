@@ -42,6 +42,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import dev.monochromatic.musicplayer.theme.RoleSet
 import dev.monochromatic.musicplayer.theme.Srgb8
 import dev.monochromatic.musicplayer.theme.ThemePalette
@@ -324,12 +325,16 @@ internal fun playerTheme(content: @Composable () -> Unit) {
     }
     /** Material slots of the appearance in use. */
     val scheme: ColorScheme = remember(palette, dark) { playerColorScheme(palette, dark) }
+    /** Device density and text scale that resolve each text role's optical size. */
+    val density = LocalDensity.current
+    /** Material text roles drawn in Roboto Flex at the size each is drawn in. */
+    val typography = remember(density) { playerTypography(density) }
     CompositionLocalProvider(
         LocalThemeInversion provides inversion,
         LocalThemeRoles provides if (dark) palette.dark else palette.light,
         LocalThemePalette provides palette,
         LocalThemeAccentColor provides (root?.toComposeColor() ?: Color.Transparent),
     ) {
-        MaterialTheme(colorScheme = scheme, typography = playerTypography) { focusRingTheme(content) }
+        MaterialTheme(colorScheme = scheme, typography = typography) { focusRingTheme(content) }
     }
 }

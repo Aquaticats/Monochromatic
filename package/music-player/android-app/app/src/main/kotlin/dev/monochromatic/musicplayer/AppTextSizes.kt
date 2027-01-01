@@ -37,6 +37,15 @@ import androidx.compose.runtime.compositionLocalOf
 // ```
 import androidx.compose.runtime.remember
 
+// What:     `import androidx.compose.ui.platform.LocalDensity` reads the device density and text scale of this window.
+// Why:      the scaled Roboto Flex family resolves its optical size axis with the density that draws the text.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { LocalDensity } from 'compose/ui/platform';
+// ```
+import androidx.compose.ui.platform.LocalDensity
+
 // What:     `import androidx.compose.ui.text.TextStyle` is the style type the scaling helper returns.
 // Why:      The four text sites start from a Material role and copy it with the chosen size.
 //
@@ -76,8 +85,9 @@ internal val LocalAppTextSizes = compositionLocalOf { TextSizes.Default }
 // function scaledTextStyle(base: TextStyle, sizeSp: number): TextStyle {
 //   if (base.fontSize.value === sizeSp) return base;
 //   const ratio = sizeSp / base.fontSize.value;
+//   const density = useDensity();
 //   return { ...base, fontSize: sizeSp.sp, lineHeight: base.lineHeight.value * ratio + 'sp',
-//     fontFamily: robotoFlexFamily(sizeSp.sp) };
+//     fontFamily: robotoFlexFamily(sizeSp.sp, density) };
 // }
 // ```
 /** Returns [base] at [sizeSp] sp with its line height scaled and Roboto Flex's optical size at the new size. */
@@ -94,7 +104,9 @@ internal fun scaledTextStyle(base: TextStyle, sizeSp: Int): TextStyle {
     } else {
         base.lineHeight
     }
+    /** Device density and text scale of the window drawing this style. */
+    val density = LocalDensity.current
     /** Roboto Flex family at the new size's optical size. */
-    val family = remember(sizeSp) { robotoFlexFamily(fontSize = sizeSp.sp) }
+    val family = remember(sizeSp, density) { robotoFlexFamily(fontSize = sizeSp.sp, density = density) }
     return base.copy(fontSize = sizeSp.sp, lineHeight = lineHeight, fontFamily = family)
 }

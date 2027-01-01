@@ -69,13 +69,13 @@ import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 // What: `androidx.compose.ui.text.style.TextOverflow` chooses clipping for text too long for its width.
-// Why: Slint's default overflow is clip.
+// Why: the measurer's clip mode lays a text out whole, and drawing maps Slint's overflow through it.
 //
 // In TS you'd write (pseudocode):
 // ```ts
 // import { TextOverflow } from '@compose/ui/text';
 // ```
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextOverflow as ComposeTextOverflow
 // What: `androidx.compose.ui.unit.Constraints` and `sp` build the width limit and text size.
 // Why: measure returns pixels for a width in pixels and a size in sp.
 //
@@ -96,6 +96,22 @@ import androidx.compose.ui.unit.sp
 // ```
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+
+// What: `enum class SlintTextOverflow` is Slint's text overflow, named apart from Compose's own `TextOverflow`.
+// Why: a text's `overflow` property holds it, and the layout info reads it to shrink an elided text to its dots
+// without the two enums colliding once the support files travel together; it stands here so the support module also
+// compiles on its own.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// enum SlintTextOverflow { Clip, Elide }
+// ```
+enum class SlintTextOverflow {
+    // Cut off at the edge.
+    Clip,
+    // Cut off with an ellipsis.
+    Elide,
+}
 
 // What: `FLOAT_ROUNDING_SHARE` is the share of a length that counts as an error of 32-bit arithmetic.
 // Why: a few multiplications of 32-bit numbers are off by less than a millionth of the value; this is ten times as much,
@@ -192,7 +208,7 @@ class SlintTextMetrics(
         val measured = measurer.measure(
             text = "A",
             style = probeStyle,
-            overflow = TextOverflow.Clip,
+            overflow = ComposeTextOverflow.Clip,
             softWrap = false,
             maxLines = 1,
             density = probeDensity,
@@ -350,12 +366,13 @@ fun rememberSlintTextMetrics(fontFamily: FontFamily? = null): SlintTextMetrics {
     return remember(measurer, density, style) { SlintTextMetrics(measurer, density, style) }
 }
 
-// What: `fun textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap)` returns a text's horizontal budget.
-// Why: a horizontal layout solves the width from the single-line width, or from the longest word when it wraps.
+// What: `fun textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, overflow)` returns a text's horizontal budget.
+// Why: a horizontal layout solves the width from the single-line width, or from the longest word when it wraps, while an
+// elided text may shrink to its ellipsis so the cell left for it can cut it with dots.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// function textInfoH(metrics, text, fontSize, fontWeight = 400, letterSpacing = 0, wrap = false): LayoutInfo
+// function textInfoH(metrics, text, fontSize, fontWeight = 400, letterSpacing = 0, wrap = false, overflow = Clip): LayoutInfo
 // ```
 fun textInfoH(
     // The text measurer, density and style to measure with.
@@ -374,6 +391,8 @@ fun textInfoH(
     fontItalic: Boolean = false,
     // The host-resolved family with its variation axes, or null to inherit the metrics base style.
     fontFamily: FontFamily? = null,
+    // How text too long for its box is cut; elision lets a cell shrink below the whole text.
+    overflow: SlintTextOverflow = SlintTextOverflow.Clip,
 ): LayoutInfo {
     // Slint measures an empty Text as one space: its width is the space advance and its line keeps the font height.
     val measuringText = if (text.isEmpty()) " " else text
@@ -388,7 +407,7 @@ fun textInfoH(
     val singleLine = metrics.measurer.measure(
         text = measuringText,
         style = style,
-        overflow = TextOverflow.Clip,
+        overflow = ComposeTextOverflow.Clip,
         softWrap = false,
         maxLines = 1,
         density = metrics.density,
@@ -396,15 +415,36 @@ fun textInfoH(
     // The preferred width in logical pixels, rounded up for empty text as Slint ceils every preferred width.
     val measuredWidth = singleLine.size.width.toFloat() / metrics.density.density
     val preferred = if (text.isEmpty()) ceil(measuredWidth) else measuredWidth
-    // What: `min` is the paragraph's minimum intrinsic width when the text wraps, otherwise its single-line width.
-    // Why: a wrapped text may shrink to its longest unbreakable fragment, while Slint gives an empty wrapped text a zero minimum.
+    // What: `min` is the paragraph's minimum intrinsic width when the text wraps, the ellipsis width when it elides,
+    // otherwise its single-line width.
+    // Why: a wrapped text may shrink to its longest unbreakable fragment, while an elided text may shrink until only
+    // its dots remain; Slint gives an empty wrapped text a zero minimum.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // let min = preferred;
-    // if (wrap) { min = text === '' ? 0 : singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density; }
+    // if (overflow === Elide) { min = Math.ceil(Math.min(preferred, measure('…'))); }
+    // else if (wrap) { min = text === '' ? 0 : singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density; }
     // ```
-    val min = if (wrap) {
+    val min = if (overflow == SlintTextOverflow.Elide) {
+        // What: `ellipsis` is the measured advance of the dots Slint keeps as the least width of an elided text.
+        // Why: Slint's minimum for an elided text is the ellipsis width, so a row's other cells keep their room as it cuts.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const ellipsis = metrics.measurer.measure('…', style, overflow = Clip, softWrap = false, maxLines = 1);
+        // ```
+        val ellipsis = metrics.measurer.measure(
+            text = "…",
+            style = style,
+            overflow = ComposeTextOverflow.Clip,
+            softWrap = false,
+            maxLines = 1,
+            density = metrics.density,
+        )
+        val ellipsisWidth = ellipsis.size.width.toFloat() / metrics.density.density
+        ceil(minOf(preferred, ellipsisWidth))
+    } else if (wrap) {
         if (text.isEmpty()) 0f else singleLine.multiParagraph.minIntrinsicWidth / metrics.density.density
     } else {
         preferred
@@ -484,7 +524,7 @@ fun textInfoV(
     val measured = metrics.measurer.measure(
         text = measuringText,
         style = style,
-        overflow = TextOverflow.Clip,
+        overflow = ComposeTextOverflow.Clip,
         softWrap = wrap,
         maxLines = lineLimit,
         constraints = constraints,
@@ -556,6 +596,8 @@ class SlintText(
     private val fontFamily: FontFamily? = null,
     // Slint's line-height-factor, one for the font's natural line height.
     private val lineHeightFactor: Float = 1f,
+    // How text too long for its box is cut; elision lets a cell shrink below the whole text.
+    private val overflow: SlintTextOverflow = SlintTextOverflow.Clip,
 ) : SlintLayoutInfoSource {
     // What: `override fun infoH(ownHeight)` answers the text's horizontal budget.
     // Why: a text's width does not depend on its height.
@@ -565,7 +607,7 @@ class SlintText(
     // override infoH(ownHeight?: number): LayoutInfo { return textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic); }
     // ```
     override fun infoH(ownHeight: Float): LayoutInfo =
-        textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic, fontFamily)
+        textInfoH(metrics, text, fontSize, fontWeight, letterSpacing, wrap, fontItalic, fontFamily, overflow)
 
     // What: `override fun infoV(assignedWidth)` answers the text's height at the width its parent solved.
     // Why: wrapped lines make height a function of width.

@@ -106,6 +106,7 @@ export component TransportButton inherits Rectangle {
     }
     // Whole target takes the pointer.
     button-touch := TouchArea {
+        enabled: root.enabled;
         mouse-cursor: pointer;
         clicked => {
             Focus.ring-visible = false;

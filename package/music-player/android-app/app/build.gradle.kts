@@ -667,6 +667,7 @@ val composeFromSlintScreens: List<String> = listOf(
     "TrackMenu",
     "FirstRunPane",
     "FeedbackOverlay",
+    "TransportDeck",
     "SearchPage",
     "SongRow",
     "HeadingRow",
@@ -678,6 +679,7 @@ val composeFromSlintScreens: List<String> = listOf(
     "FolderNameLine",
     "FolderNameHeading",
     "AppWindow",
+    "DeckAsAButton",
 )
 
 // What:

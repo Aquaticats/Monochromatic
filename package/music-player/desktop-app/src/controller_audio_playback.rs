@@ -157,11 +157,17 @@ impl Controller {
         // ```ts
         // this.emit({ kind: "nowPlaying", index, name, duration: durationSecs });
         // ```
+        // The decoder can know no length yet on a restore; the folder's facts already know one.
+        let announced_duration: f64 = if duration_secs > 0.0 {
+            duration_secs
+        } else {
+            self.known_duration_secs(path).unwrap_or(0.0)
+        };
         // A pressed row whose list is still being made lies first in the queue and elsewhere in the window.
         self.emit(Update::NowPlaying {
             index: self.shown_row(),
             name,
-            duration: duration_secs,
+            duration: announced_duration,
         });
         // What:     `self.emit(Update::Position(0.0));`. Reset the seek bar to 0.
         // Why:      New track starts at the beginning.

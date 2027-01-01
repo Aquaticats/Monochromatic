@@ -70,6 +70,7 @@ export component FocusStop inherits FocusScope {
     // action is the stop's own activation.
     accessible-role: button;
     accessible-label: root.spoken-name;
+    accessible-enabled: root.enabled;
     accessible-action-default => { root.activated(); }
     // True while the ring should be drawn around the element: it has focus and the keyboard is in use.
     out property <bool> ring: root.has-focus && Focus.ring-visible;
