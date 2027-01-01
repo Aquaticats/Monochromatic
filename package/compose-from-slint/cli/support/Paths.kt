@@ -44,14 +44,6 @@ import androidx.compose.runtime.Stable
 // import { Modifier } from '@compose/ui';
 // ```
 import androidx.compose.ui.Modifier
-// What: `import androidx.compose.ui.draw.alpha` applies the Path's opacity to its drawing.
-// Why: Slint's opacity dims the path and its stroke as one content layer.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { alpha } from '@compose/ui/draw';
-// ```
-import androidx.compose.ui.draw.alpha
 // What: `import androidx.compose.ui.graphics.Brush`, `Color` and `SolidColor` type the fill and stroke properties.
 // Why: the default fill and stroke are transparent brushes until a binding sets a colour.
 //
@@ -129,7 +121,7 @@ open class PathState : ItemState() {
 // ```ts
 // @Composable function Path(state: PathState, modifier: Modifier = Modifier) {
 //   if (!state.visible.value) return;
-//   Box(modifier.then(sizeOrFill).alpha(opacity).slintSemantics(state).slintTestTag(state)) {
+//   Box(modifier.then(sizeOrFill).slintOpacity(state).slintSemantics(state).slintTestTag(state)) {
 //     SlintPath(Modifier.fillMaxSize(), commands = state.commands.value, ...);
 //   }
 // }
@@ -157,7 +149,7 @@ fun Path(
     )
     // Apply opacity, screen-reader semantics, the written test tag and the assigned-size callback.
     base = base
-        .alpha(state.opacity.value)
+        .slintOpacity(state)
         .slintSemantics(state)
         .slintTestTag(state)
         .onSizeChanged { measured ->

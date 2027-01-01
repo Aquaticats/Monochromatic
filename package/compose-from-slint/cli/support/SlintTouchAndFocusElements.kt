@@ -58,15 +58,6 @@ import androidx.compose.runtime.SideEffect
 // ```
 import androidx.compose.ui.Modifier
 
-// What: `import androidx.compose.ui.graphics.graphicsLayer` applies the authored opacity in the draw phase.
-// Why: reading the opacity Prop there lets an animated opacity change without recomposing the view.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { graphicsLayer } from '@compose/ui/graphics';
-// ```
-import androidx.compose.ui.graphics.graphicsLayer
-
 // What: `class SlintTouchAreaElementState` holds one generated TouchArea's written properties, callbacks and its
 // real touch support state.
 // Why: generated bindings and handlers use `Prop` and `Cb` fields while `SlintTouchArea` takes `SlintTouchAreaState`.
@@ -189,7 +180,7 @@ open class SlintTouchAreaElementState : ItemState() {
 //   if (!state.visible.value) return;
 //   SideEffect(() => { sync enabled and cursor into state.runtime; });
 //   Box(Modifier.fillMaxSize().slintAssignedSize(state)) {
-//     SlintTouchArea(state.runtime, Modifier.graphicsLayer{...}.slintSemantics(state, fallback).slintTestTag(state), content);
+//     SlintTouchArea(state.runtime, Modifier.slintOpacity(state).slintSemantics(state, fallback).slintTestTag(state), content);
 //   }
 // }
 // ```
@@ -237,7 +228,7 @@ fun SlintTouchAreaElement(
         // Draw the real touch target over the authored box with opacity; the semantics stay on the authored box.
         SlintTouchArea(
             state = state.runtime,
-            modifier = Modifier.graphicsLayer { alpha = state.opacity.value },
+            modifier = Modifier.slintOpacity(state),
             content = content,
         )
     }
@@ -426,7 +417,7 @@ fun SlintFocusScopeElement(
     SlintFocusScope(
         state = state.runtime,
         modifier = modifier
-            .graphicsLayer { alpha = state.opacity.value }
+            .slintOpacity(state)
             .slintAssignedSize(state)
             .then(semantics)
             .slintTestTag(state),

@@ -40,15 +40,6 @@ import androidx.compose.runtime.SideEffect
 // ```
 import androidx.compose.ui.Modifier
 
-// What: `import androidx.compose.ui.draw.alpha` applies the element's written opacity.
-// Why: Slint's `opacity` property dims the field and its text.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { alpha } from '@compose/ui';
-// ```
-import androidx.compose.ui.draw.alpha
-
 // What: `import androidx.compose.ui.graphics.Brush` types Slint's `color` property, which is a brush.
 // Why: the text field support takes one colour, so the wrapper turns a solid brush into its colour.
 //
@@ -393,7 +384,7 @@ private fun solidColorOf(brush: Brush?): Color? = (brush as? SolidColor)?.value
 // ```ts
 // @Composable function TextInput(state: TextInputState, modifier = Modifier) {
 //   syncPropsToField(state);
-//   SlintTextInput(state.field, modifier.fillMaxSize().alpha(state.opacity.value).slintTestTag(state));
+//   SlintTextInput(state.field, modifier.fillMaxSize().slintOpacity(state).slintTestTag(state));
 // }
 // ```
 @Composable
@@ -408,7 +399,6 @@ fun TextInput(
     val visible = state.visible.value
     // Read every bound property here so a change recomposes this view and refreshes the support field.
     val text = state.text.value
-    val opacity = state.opacity.value
     val fontSize = state.fontSize.value
     val fontWeight = state.fontWeight.value
     val fontItalic = state.fontItalic.value
@@ -498,7 +488,7 @@ fun TextInput(
         state = state.field,
         modifier = modifier
             .fillMaxSize()
-            .alpha(opacity)
+            .slintOpacity(state)
             .slintTestTag(state),
     )
 }
