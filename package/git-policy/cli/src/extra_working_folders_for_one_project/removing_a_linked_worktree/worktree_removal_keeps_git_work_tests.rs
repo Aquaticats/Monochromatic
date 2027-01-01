@@ -563,6 +563,11 @@ fn a_lock_on_another_branch_stops_neither_the_proof_nor_its_next_update() {
 ///  trimmed and owned.
 /// Why:
 ///  Fixtures read each object name Git prints the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function aPrintedObjectName(output: Output): string { return output.stdout.trim(); }
+/// ```
 fn a_printed_object_name(output: std::process::Output) -> String {
     let shown: Vec<u8> = output.stdout;
     return String::from_utf8(shown)
@@ -646,9 +651,7 @@ fn a_commit_a_live_branch_log_entry_names_lets_the_worktree_go() {
         "a live entry of the branch log names it past the removal: {commit}"
     );
     assert!(
-        asked
-            .iter()
-            .any(|one| return one == "refs/heads/feature"),
+        asked.iter().any(|one| return one == "refs/heads/feature"),
         "the second step asked the branch's reflog expiry: {asked:?}"
     );
 }
@@ -682,9 +685,7 @@ fn a_commit_a_pattern_expiry_of_all_takes_keeps_the_worktree() {
     let asked: Vec<String> = expiry_reference_words(log.as_path());
     remove(made.root.as_path());
     assert!(
-        asked
-            .iter()
-            .any(|one| return one == "refs/heads/feature"),
+        asked.iter().any(|one| return one == "refs/heads/feature"),
         "the second step asked the branch's reflog expiry: {asked:?}"
     );
     let reason: String = said.expect("an expiry of all takes the only surviving entry");
