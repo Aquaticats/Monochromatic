@@ -152,24 +152,24 @@ fn a_missing_folder_and_a_leave_out_that_climbs_out_are_refused() {
     fixture.write_source("node_modules/root.txt", b"root\n");
 
     let missing_destination: PathBuf = fixture.directory.path().join("no-destination");
-    let output: Output = fixture.run_folders(
+    let missing_destination_output: Output = fixture.run_folders(
         missing_destination.as_path(),
         fixture.source().as_path(),
         &[],
     );
-    refusal_line(&output);
+    refusal_line(&missing_destination_output);
 
     let missing_source: PathBuf = fixture.directory.path().join("no-source");
-    let output: Output = fixture.run_folders(
+    let missing_source_output: Output = fixture.run_folders(
         fixture.destination().as_path(),
         missing_source.as_path(),
         &[],
     );
-    refusal_line(&output);
+    refusal_line(&missing_source_output);
 
     for climbing in ["../up", "node_modules/../../up", "/absolute"] {
-        let output: Output = fixture.run(&["--leave-out", climbing]);
-        let line: String = refusal_line(&output);
+        let climbing_output: Output = fixture.run(&["--leave-out", climbing]);
+        let line: String = refusal_line(&climbing_output);
         assert!(line.contains(climbing), "{line}");
         assert!(!fixture.destination().join("node_modules").exists());
     }
