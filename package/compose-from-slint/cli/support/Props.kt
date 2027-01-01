@@ -236,6 +236,85 @@ class SlintContext(
 // ```
 val LocalSlintContext = compositionLocalOf { SlintContext() }
 
+// What: `object SlintPropEvaluations` counts binding lambda runs for a test while enabled.
+// Why: a scroll must evaluate no binding whose inputs did not change, and a test needs that count.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const SlintPropEvaluations = { enabled: false, counts: new Map<object, number>(), reset() {}, stop() {}, total() {}, of(prop) {} };
+// ```
+object SlintPropEvaluations {
+    // What: `var enabled: Boolean = false` turns counting on only while one measured move runs.
+    // Why: a disabled counter leaves ordinary screens with one branch per binding evaluation.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let enabled = false;
+    // ```
+    var enabled: Boolean = false
+
+    // What: `private val counts = IdentityHashMap<Any, Long>()` counts evaluations per owning property.
+    // Why: one test reads a chosen binding's count by its property object.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const counts = new Map<object, number>();
+    // ```
+    private val counts = java.util.IdentityHashMap<Any, Long>()
+
+    // What: `fun reset()` clears old counts and starts counting.
+    // Why: each measured move starts from zero.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function reset() { counts.clear(); enabled = true; }
+    // ```
+    fun reset() {
+        counts.clear()
+        enabled = true
+    }
+
+    // What: `fun stop()` stops counting after one measured move.
+    // Why: the test harness's own probes after the move must not add to the count.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function stop() { enabled = false; }
+    // ```
+    fun stop() {
+        enabled = false
+    }
+
+    // What: `fun total()` returns the binding evaluations counted since `reset`.
+    // Why: the test prints one total as well as per-property counts.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function total() { return [...counts.values()].reduce((a, b) => a + b, 0); }
+    // ```
+    fun total(): Long = counts.values.sum()
+
+    // What: `fun of(property)` returns one property's counted binding evaluations.
+    // Why: a binding whose inputs stay still must show zero evaluations.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function of(property) { return counts.get(property) ?? 0; }
+    // ```
+    fun of(property: Prop<*>): Long = counts[property] ?: 0L
+
+    // What: `internal fun record(owner)` adds one evaluation to its owner's count.
+    // Why: every binding runs through `Prop.value`, which calls this while enabled.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // function record(owner) { counts.set(owner, (counts.get(owner) ?? 0) + 1); }
+    // ```
+    internal fun record(owner: Any) {
+        counts[owner] = (counts[owner] ?: 0L) + 1L
+    }
+}
+
 // What: `class Prop<T>(initial: T)` is one Slint property: either a stored value or a binding recomputed from what it reads.
 // Why: every written property has one Kotlin type, read as a value and bound with `bind`; a write clears the binding,
 // as assigning a bound property does in Slint.
@@ -415,7 +494,13 @@ class Prop<T>(
                 check(owner.animationVersion >= 0)
                 return animated.read()
             }
-            return owner.binding?.invoke() ?: owner.stored
+            // Run a binding and count it while a measurement is active.
+            val bound = owner.binding
+            if (bound != null) {
+                if (SlintPropEvaluations.enabled) SlintPropEvaluations.record(owner)
+                return bound.invoke()
+            }
+            return owner.stored
         }
         // `set(newValue)` stores the value and ends any binding, as writing a bound Slint property does.
         set(newValue) {
