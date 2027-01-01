@@ -642,6 +642,8 @@ export component AppWindow inherits Window {
             folder-title: root.folded-title;
             picker-open: root.picker-open;
             show-search: root.library-available;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
             toggle-picker(by-key) => { root.toggle-picker(by-key); }
             open => { root.open-files(); }
         }
@@ -734,6 +736,8 @@ export component AppWindow inherits Window {
             width: root.pane-split-x;
             title: root.library-name;
             end-inset: root.pane-clearance;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
             open => { root.open-files(); }
         }
         FolderPickerPane {
@@ -765,6 +769,8 @@ export component AppWindow inherits Window {
             folder-title: root.folder-title;
             show-search: root.library-available;
             start-inset: root.pane-clearance;
+            band-top: Fold.band-top(root.width, root.height);
+            band-bottom: Fold.band-bottom(root.width, root.height);
         }
         if root.first-run-state != 0 : FirstRunPane {
             x: root.pane-split-x;
@@ -835,11 +841,15 @@ export component AppWindow inherits Window {
     // They stay last, so Tab walks the folders, the tracks and the deck first, as the first review verified.
     HeaderActions {
         x: 0px;
-        y: 0px;
+        // The buttons follow the header row down when a lying fold moves it (E3).
+        y: root.unfolded ? unfolded-track-header.fold-shift : folded-header.fold-shift;
         width: root.width;
+        // The active header row's height without its lying-fold strip, so the actions stay centred in it.
+        height: root.unfolded ? unfolded-track-header.height - unfolded-track-header.fold-shift : folded-header.height - folded-header.fold-shift;
         visible: root.route == 0;
         show-search: root.library-available;
-        search-x: root.unfolded ? root.width - 112px : folded-header.search-x;
+        // The folded header puts the Open pill between the search and settings targets.
+        search-spacer: root.unfolded ? 0px : folded-header.search-spacer;
         search => { root.open-search(); }
         settings => { root.open-settings(); }
     }

@@ -370,6 +370,13 @@ mod ui_deck_as_a_button_render_tests;
 #[path = "ui_settings_empty_field_tests.rs"]
 mod ui_settings_empty_field_tests;
 
+/// Window tests of the player's header rows:
+/// their growth with text,
+/// their fold clearance and their controls.
+#[cfg(test)]
+#[path = "ui_header_rows_window_tests.rs"]
+mod ui_header_rows_window_tests;
+
 /// Window tests of the narrow header's Open folder button:
 /// its label goes whenever the folder title is cut and gets more room without it
 /// (D166).
