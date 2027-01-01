@@ -288,12 +288,12 @@ Found by a review on 2026-12-24 and confirmed at the source or by the session th
   If it was refused,
   the tests ran on GitHub's machines instead.
 
-- A cancelled run of the ZFS worktree tests has not shown yet that its last step ends the rented machines
-  ([decision](../decision/ci-provider.md#a-rented-machine-ends-with-the-job-that-rented-it)).
-  Its program is `ci-zfs-suite-ends-its-machines.ts`.
-  Start `git-wrapper-zfs-worktree-tests.yml` by hand for a branch,
-  cancel it when a guest stands,
-  and look with `mvm --backend gcloud list --prefix zfs-suite-`.
+- The step that ends the archive machine of a cancelled ZFS run can end red,
+  because `mvm --backend gcloud destroy --by run-name` reads every operation Google ever did for us and has 60 seconds for it
+  (run 53189163048).
+  The guests are ended all the same,
+  and Google ends a missed machine at the job's time limit.
+  Asked of the session that works on `mvm`.
 
 - The fault of Pants that restarts builds when an ignored folder is made has no answer yet on a report to its project.
   The work around it is in `pants.toml`
