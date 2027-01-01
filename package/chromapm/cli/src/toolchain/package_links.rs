@@ -35,6 +35,8 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 mod the_copy_of_dependency_trees;
 /// The folders that hold packages and the leave-out path checks.
 mod the_package_folders;
+/// The entries pnpm puts in a `node_modules` folder beside the packages.
+mod the_pnpm_entries_a_node_modules_holds;
 
 /// Imports the dependency-tree copier and the cleanup helpers.
 use self::the_copy_of_dependency_trees::{

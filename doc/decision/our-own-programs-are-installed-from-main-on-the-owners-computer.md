@@ -17,12 +17,24 @@ when a session had written that two repairs of the Git wrapper reach their compu
 > With next release?
 > Didn't we just talk about this and say it's fine to install from source?
 
+On 2027-01-01 at 15:13,
+asked whether a new version of `cargo-shadow` may be released now or with the next changes:
+
+> cargo-shadow:
+> with the next changes.
+> But we don't need a release to be able to use the latest commit.
+
 ## What follows
 
 - A repair that is on `main` and tested is installed on the owner's computer from `main`.
   It does not wait for a release.
 - A release is for people who have no checkout.
   When to release stays as `AGENTS.md` says it.
+- The same holds for machines `mvm` rents:
+  they are ours,
+  so they use what is on `main` and wait for no release either.
+- `cargo-shadow` is released together with its next changes,
+  and nobody asks again before those are in.
 - What needs the owner's key stays theirs:
   the copy of the Git wrapper that root runs is replaced only when its part changed,
   with one touch ([why](owner-answer-of-2026-12-30-on-version-153-and-the-part-that-runs-as-root.md)).

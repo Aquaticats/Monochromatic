@@ -24,7 +24,7 @@
 /// ```ts
 /// import { parseXmlRoot } from './aws-answer-text.ts';
 /// ```
-use crate::aws_list_answer::aws_xml_reading::{
+use crate::aws_requests::aws_xml_reading::{
     XmlElement,
     child_of,
     not_xml,
@@ -74,6 +74,18 @@ pub(crate) struct Reservation {
     /// Instances of this reservation,
     /// or nothing when its `instancesSet` was absent.
     pub(crate) instances: Option<Vec<AwsInstance>>,
+}
+
+/// Every page of one DescribeInstances answer merged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type InstancesListing = { Reservations?: Reservation[] };
+/// ```
+pub(crate) struct InstancesListing {
+    /// Reservations of every page,
+    /// or nothing when no page carried a `reservationSet`.
+    pub(crate) reservations: Option<Vec<Reservation>>,
 }
 
 /// One parsed page of a DescribeInstances answer.
@@ -346,15 +358,18 @@ pub(crate) fn parse_instances_page(
 }
 
 /// Join every reservation's instances,
-/// refusing one whose instance list was absent.
+/// refusing a missing reservations or instances list as today's `instancesOf` does.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function instancesFromReservations(reservations, what): AwsInstance[] { ... }
+/// function instancesOf({ answer }): AwsInstance[] { return listAt({ key: 'Reservations', value: answer, what: 'ec2 describe-instances' }).flatMap(r => listAt({ key: 'Instances', value: r, what: 'ec2 describe-instances' }).flatMap(...)); }
 /// ```
-pub(crate) fn instances_from_reservations(
-    reservations: Vec<Reservation>
-) -> Result<Vec<AwsInstance>, String> {
+pub(crate) fn instances_of_listing(listing: InstancesListing) -> Result<Vec<AwsInstance>, String> {
+    let Some(reservations) = listing.reservations else {
+        return Err(String::from(
+            "aws ec2 describe-instances answered no list named Reservations",
+        ));
+    };
     let mut machines: Vec<AwsInstance> = Vec::new();
     for reservation in reservations {
         let Some(instances) = reservation.instances else {

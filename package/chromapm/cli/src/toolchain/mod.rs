@@ -134,6 +134,9 @@ pub mod install_managers;
 /// and the retirement of it when the row leaves.
 pub mod manager_installs;
 
+/// Reads of other folders run side by side on the process's bounded blocking pool.
+mod the_reads_of_other_folders_side_by_side;
+
 /// The Rust toolchain and Android SDK routes.
 pub mod install_rust_android;
 

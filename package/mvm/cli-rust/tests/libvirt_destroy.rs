@@ -26,6 +26,9 @@
 /// Gives this test binary an empty home before main.
 use monochromatic_empty_home as _;
 
+/// Turns the logger's file sink off for programs this test starts.
+mod file_sink_off;
+
 /// Import the JSON value type that writes the stand-in's scenario and records.
 use serde_json::Value;
 /// Import the filesystem calls that build the world and read its results.
@@ -245,7 +248,7 @@ fn program_command(
     for (name, value) in extra_env {
         command.env(name, value);
     }
-    return command;
+    return file_sink_off::with_file_sink_off(command);
 }
 
 /// Make every folder and file under a path writable so cleanup can remove a locked folder.
@@ -485,30 +488,6 @@ fn record_snapshot(records: &Path) -> Vec<(String, Vec<u8>)> {
     return snapshot;
 }
 
-/// Remove logger notices a loaded host can add to a program's standard error.
-/// What:
-///     `fn without_logger_notices` drops every line starting `logger notice:`.
-///     Its sibling is `normalized_info_times`,
-/// which removes the clock reading from stdout.
-/// Why:
-///     Today's logger prints that notice when its own file probe misses its five-second bound on a busy disk,
-///     which is not a word of the destroy's answer.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const withoutLoggerNotices = (text) => text.split('\n').filter((line) => !line.startsWith('logger notice:')).join('\n');
-/// ```
-fn without_logger_notices(text: &str) -> String {
-    let mut out = String::new();
-    for line in text.split_inclusive('\n') {
-        if line.starts_with("logger notice:") {
-            continue;
-        }
-        out.push_str(line);
-    }
-    return out;
-}
-
 /// One program's complete result and world after its destroy ran.
 struct Snapshot {
     /// Exit status the program reported.
@@ -553,7 +532,7 @@ fn run_one(
     return Snapshot {
         status: output.status.code(),
         stdout: normalized_info_times(String::from_utf8_lossy(output.stdout.as_slice()).as_ref()),
-        stderr: without_logger_notices(String::from_utf8_lossy(output.stderr.as_slice()).as_ref()),
+        stderr: String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
         calls,
         state,
         home: home_snapshot(sandbox.home.as_path()),
