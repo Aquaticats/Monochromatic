@@ -393,6 +393,15 @@ async function relativeCrossPackageImports(): Promise<RelativeCrossPackageImport
    Every manifest and the files it owns.
    */
   const fileSets = await trackedPackageFileSets({ repositoryRoot, },);
+  /**
+   Every package folder, longest first, so a package nested below another one is found by its own folder.
+   */
+  const packageFolders = fileSets.map(function folderOf(set,) {
+    return set.directory;
+  },)
+    .toSorted(function longestFirst(left, right,) {
+      return right.length - left.length;
+    },);
   for (const { directory, files, } of fileSets) {
     if (directory.startsWith('package/test-fixture/',))
       continue;
@@ -429,15 +438,13 @@ async function relativeCrossPackageImports(): Promise<RelativeCrossPackageImport
           specifier,
         ),);
         /**
-         The path parts of the target.
+         The folder of the package holding the target, empty when none does.
          */
-        const parts = target.split('/',);
-        if ((parts.length < 3) || (parts[0] !== 'package')
-          || (parts.slice(
-            0,
-            3,
-          )
-            .join('/',) === directory))
+        const targetFolder = packageFolders.find(function holds(folder: string,): boolean {
+          return (target === folder) || target.startsWith(`${folder}/`,);
+        },)
+          ?? '';
+        if ((targetFolder === '') || (targetFolder === directory))
           continue;
         siteCounter.count += 1;
         if (relativeCrossPackageImportExceptions.has(file,))

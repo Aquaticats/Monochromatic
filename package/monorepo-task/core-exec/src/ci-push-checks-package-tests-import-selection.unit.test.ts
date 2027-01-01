@@ -318,7 +318,7 @@ await describe({
           name: 'chooses no package that neither changed nor imports a changed file',
           fn: async () => {
             expect(selectFolders({ changedPaths: ['package/a/core/src/helper.ts',], }),)
-              .not.toContain('package/d/core',);
+              .not.toContain('package/e/core',);
           },
         },),
         it({
