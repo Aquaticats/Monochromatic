@@ -64,8 +64,8 @@ fun SlintScrollContainer(
     // The composition's coroutine scope for the suspend scroll call.
     val scope = rememberCoroutineScope()
     // The callback that scrolls this container by one wheel's pixel delta.
-    val wheelScroll = remember(state, scope) {
-        { _, deltaY: Float ->
+    val wheelScroll: (Float, Float) -> Unit = remember(state, scope) {
+        { _: Float, deltaY: Float ->
             // Only the vertical delta moves this vertical scrollable; a horizontal wheel turn leaves it still.
             if (deltaY != 0f) {
                 scope.launch {
