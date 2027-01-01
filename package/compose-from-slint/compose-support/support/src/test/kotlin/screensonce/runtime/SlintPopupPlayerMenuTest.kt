@@ -56,7 +56,10 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
@@ -211,9 +214,12 @@ private fun DrawPlayerPopupMenu(
                             .padding(vertical = 8.dp)
                             .background(Color(0xFFF0F0F0))
                             .testTag("row$index")
-                            .semantics { contentDescription = label }
-                            .then(if (requester == null) Modifier else Modifier.focusRequester(requester))
-                            .clickable { }
+                            .semantics {
+                                contentDescription = label
+                                role = Role.Button
+                                onClick(label = "Activate") { true }
+                            }
+                            .then(if (requester == null) Modifier else Modifier.focusRequester(requester).focusable())
                         Box(rowModifier) {
                             Text(label, fontSize = 16.sp, textAlign = TextAlign.Left)
                         }

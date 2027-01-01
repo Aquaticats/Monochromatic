@@ -143,6 +143,23 @@ private fun tapOutsidePopup(rule: androidx.compose.ui.test.junit4.AndroidCompose
     event.recycle()
 }
 
+// What: `pressBackOnPopup` sends Android's back key to the popup window's own view.
+// Why: Android delivers back to the focused popup window; Robolectric does not route the activity back press there.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function pressBackOnPopup(rule) { const popup = findPopupLayout(rule); popup.dispatchKeyEvent(new KeyEvent(DOWN, KEYCODE_BACK)); popup.dispatchKeyEvent(new KeyEvent(UP, KEYCODE_BACK)); }
+// ```
+private fun pressBackOnPopup(rule: androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, ComponentActivity>) {
+    val shadow = Shadow.extract<ShadowWindowManagerImpl>(rule.activity.windowManager)
+    val popup = shadow.views.firstOrNull { view -> view.javaClass.name.contains("PopupLayout") }
+        ?: error("no open popup window")
+    val down = android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_BACK)
+    popup.dispatchKeyEvent(down)
+    val up = android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK)
+    popup.dispatchKeyEvent(up)
+}
+
 // What: `SlintPopupBehaviorTest` exercises the popup close policies, focus and back gesture.
 // Why: Slint and Android users close popups with clicks, Escape and Back, and focus must come back.
 //
@@ -197,6 +214,7 @@ class SlintPopupBehaviorTest {
                             .size(80.dp, 40.dp)
                             .background(Color.Blue)
                             .focusRequester(triggerFocus)
+                            .focusable()
                             .testTag("trigger")
                             .clickable { popup.show() },
                     )
@@ -367,8 +385,8 @@ class SlintPopupBehaviorTest {
         rule.onNodeWithTag("trigger").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("popup").assertIsFocused()
-        // Press Android's Back through the activity dispatcher.
-        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        // Press Android's Back on the popup window.
+        pressBackOnPopup(rule)
         rule.waitForIdle()
         rule.onNodeWithTag("status").assertTextEquals("CLOSED")
         rule.onNodeWithTag("trigger").assertIsFocused()
