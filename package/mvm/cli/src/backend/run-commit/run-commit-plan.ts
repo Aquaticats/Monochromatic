@@ -43,7 +43,7 @@ import {
 import { runCommitPreparationScriptOf, } from './run-commit-toolchain.ts';
 import type { DevToolsArchitecture, } from '../../dev-tools-recipe-systems.ts';
 import { runCommitNeedsOf, } from './run-commit-work-needs.ts';
-import { linesOfToolsLeftOut, } from './tools-left-out-of-a-run.ts';
+import { linesOfMachineCarries, } from './what-a-run-commit-machine-carries.ts';
 import { readToolchainPins, } from './toolchain-pins.ts';
 import type { VirtualMachineNeed, } from '../machine-kind.ts';
 import type { RentalKind, } from '../rental-kind.ts';
@@ -72,6 +72,7 @@ export type RunCommitArguments = {
   readonly vcpus?: number;
   readonly memoryGiB?: number;
   readonly diskGiB?: number;
+  readonly addedNeeds?: readonly string[];
   readonly needs?: readonly VirtualMachineNeed[];
   readonly pull?: readonly string[];
   readonly quietReport?: boolean;
@@ -293,11 +294,12 @@ export async function prepareRunCommitPlan({
   const needs = (guestOs === 'windows')
     ? undefined
     : await runCommitNeedsOf({
+      ...(args.addedNeeds === undefined ? {} : { addedNeeds: args.addedNeeds, }),
       root,
       words: args.words,
     },);
   if (needs !== undefined) {
-    for (const line of linesOfToolsLeftOut(needs,)) {
+    for (const line of linesOfMachineCarries(needs,)) {
       tagged({
         l,
         tag: prepareRunCommitPlan.name,
