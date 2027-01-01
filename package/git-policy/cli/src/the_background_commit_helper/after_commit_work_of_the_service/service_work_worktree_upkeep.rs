@@ -332,7 +332,7 @@ pub(crate) fn landed_sweep_awaiting_within<'a>(
         let started = std::thread::Builder::new()
             .name(String::from(LANDED_SWEEP_THREAD_NAME))
             .spawn(move || {
-                let running: LandedSweepIsRunning = running;
+                let sweep_right: LandedSweepIsRunning = running;
                 let control: LandedSweepControl = LandedSweepControl::with(sweep_stop, before_worktree);
                 let verdict: Verdict =
                     crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_landed_sweep::handle_landed_sweep_with_control(
@@ -344,7 +344,7 @@ pub(crate) fn landed_sweep_awaiting_within<'a>(
                 // What: give the repository's one sweep right back before the answer wakes the next sweep.
                 // Why:  back-to-back sweeps of one batch must not find this thread's right still held.
                 // In TS: `release(); reply(verdict);`
-                drop(running);
+                drop(sweep_right);
                 let _sent = sender.send(verdict);
             });
         if started.is_err() {
