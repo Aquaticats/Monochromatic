@@ -159,7 +159,7 @@ export component AppWindow inherits Window {
     // measured height, would leave less than two track rows in view above it: in the narrow form under the top row, in
     // the wide form under the header of the folder list it stands below. Two rows of a title and its line are 144 px at
     // 100 percent and grow with their text.
-    property <length> two-track-rows: 2 * (12px + TextSize.line-height(TextSize.track-title) + 2px + max(16px, Theme.body-small * 1.33) + 18px);
+    property <length> two-track-rows: 2 * max(72px, 12px + TextSize.line-height(TextSize.track-title) + 2px + Theme.body-small * 4 / 3 + 12px);
     // How much more room than that a short window has to gain before the deck comes back, so a window resized to and
     // fro at the limit does not change form each time.
     property <length> short-slack: 8px;
