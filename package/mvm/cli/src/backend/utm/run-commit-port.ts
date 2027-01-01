@@ -185,6 +185,7 @@ export function createUtmRunCommitPort({
   readonly host?: string;
 } = {},): RunCommitPort {
   return createHostRunCommitPort({
+    extras: { runsCommandsAsRoot: true, },
     fullNameOf(name: string,): string {
       return `${VM_PREFIX}${name}`;
     },

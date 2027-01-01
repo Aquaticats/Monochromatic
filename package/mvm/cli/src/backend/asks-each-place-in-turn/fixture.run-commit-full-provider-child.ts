@@ -135,6 +135,9 @@ const backend = createAsksEachPlaceInTurnBackend({
   readGcloudPriceList: function gcloudPrices() {
     return Promise.resolve(fixtureGcloudPriceListRead(),);
   },
+  spotProviderVerdicts: function noNaughtySpotProviders() {
+    return Promise.resolve(new Map(),);
+  },
   toolchain: function noLocalMachine() {
     return Promise.resolve({
       kvm: false,

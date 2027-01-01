@@ -34,6 +34,10 @@ import {
   PREFERRED_TIER,
   type BeamTier,
 } from './beam-configuration.ts';
+import {
+  rentalOfBeamTier,
+  type RentalKind,
+} from './rental-kind.ts';
 
 //region Constants
 
@@ -126,6 +130,28 @@ export function beamTiersToTry(): readonly BeamTier[] {
     'shared',
     'performance',
   ];
+}
+
+/**
+ The tiers a create with one rental kind may ask for: spot asks for the spot tier
+ alone, on-demand for the tiers Beam keeps (shared then performance).
+
+ @param rental - rental kind asked for, or absent for every tier in Beam's order
+
+ @returns the tiers to try, in order
+
+ @example
+ ```ts
+ beamTiersForRental({ rental: 'on-demand' }); // ['shared', 'performance']
+ ```
+ */
+export function beamTiersForRental({ rental, }: { readonly rental?: RentalKind; },): readonly BeamTier[] {
+  if (rental === undefined)
+    return beamTiersToTry();
+  return beamTiersToTry()
+    .filter(function ofKind(tier,) {
+      return rentalOfBeamTier(tier,) === rental;
+    },);
 }
 
 //endregion Allocation
@@ -304,11 +330,13 @@ export function describeBeamMachine({
  */
 function beamTierRow({
   allocation,
+  preferred,
   prices,
   taken,
   tier,
 }: {
   readonly allocation: BeamAllocation;
+  readonly preferred: boolean;
   readonly prices: BeamPriceListRead;
   readonly taken: boolean;
   readonly tier: BeamTier;
@@ -316,7 +344,7 @@ function beamTierRow({
   /**
    Where this tier stands among the fallback tiers, in words.
    */
-  const role = (tier === PREFERRED_TIER)
+  const role = preferred
     ? 'the tier a create asks for first'
     : (tier === 'shared')
       ? 'taken when spot is unavailable and Beam accepts the size on shared'
@@ -352,24 +380,39 @@ export function beamSizesLines({
   allocation,
   floors,
   prices,
+  rental,
 }: {
   readonly allocation: BeamAllocation;
   readonly floors: SizeFloors;
   readonly prices: BeamPriceListRead;
+  readonly rental?: RentalKind;
 },): readonly string[] {
   /**
    Tiers a create of this size may take, in the order it tries them.
    */
-  const tiers = beamTiersToTry();
+  const tiers = beamTiersForRental(rental === undefined ? {} : { rental, },);
+  /**
+   The first tier a create asks for among those of the rental kind.
+   */
+  const first = tiers[0] ?? PREFERRED_TIER;
+  /**
+   Words naming the order of the tiers printed.
+   */
+  const order = (rental === undefined)
+    ? 'it asks for spot first, then shared, then performance, which is taken when spot or shared is unavailable or shared refuses the machine\'s size'
+    : (rental === 'spot')
+      ? 'it asks for the spot tier alone'
+      : 'it asks for shared first, then performance, which is taken when shared is unavailable or shared refuses the machine\'s size';
   return [
     `Beam has no fixed server types: a create asks for ${String(allocation.vcpus,)} vCPUs and ${
       describeBeamMemory(allocation.memoryGiB,)
-    } of memory to satisfy ${describeFloors(floors,)} in region ${BEAM_PRICE_REGION}; ${beamPriceListClause(prices)}; it asks for spot first, then shared, then performance, which is taken when spot or shared is unavailable or shared refuses the machine's size:`,
+    } of memory to satisfy ${describeFloors(floors,)} in region ${BEAM_PRICE_REGION}; ${beamPriceListClause(prices)}; ${order}:`,
     ...tiers.map(function oneRow(tier,) {
       return beamTierRow({
         allocation,
+        preferred: tier === first,
         prices,
-        taken: tier === PREFERRED_TIER,
+        taken: tier === first,
         tier,
       },);
     },),

@@ -626,6 +626,7 @@ async function buildWorld({
       return fixtureGcloudPriceListRead();
     },
     records,
+    spotProviderVerdicts: () => Promise.resolve(new Map(),),
     toolchain: async function toolchainAnswer(): Promise<LocalToolchainCheck> {
       return toolchain;
     },

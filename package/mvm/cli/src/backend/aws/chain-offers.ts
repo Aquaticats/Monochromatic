@@ -75,6 +75,7 @@ export async function listAwsChainOffers({
     ...((args.memoryGiB === undefined) ? {} : { memoryGiB: args.memoryGiB, }),
     ...((args.needs === undefined) ? {} : { needs: args.needs, }),
     ...((args.serverType === undefined) ? {} : { serverType: args.serverType, }),
+    ...((args.rental === undefined) ? {} : { awsMarket: args.rental === 'spot' ? 'spot' as const : 'on-demand' as const, }),
     ...((args.vcpus === undefined) ? {} : { vcpus: args.vcpus, }),
   },);
   /**

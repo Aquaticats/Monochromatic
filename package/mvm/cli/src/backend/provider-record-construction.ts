@@ -10,6 +10,7 @@ import {
   type ProviderRecord,
   type RecordProviderName,
 } from './provider-record-types.ts';
+import type { RentalKind, } from './rental-kind.ts';
 
 //region Types
 
@@ -74,6 +75,7 @@ export function providerRecordOf({
   project,
   provider,
   providerName,
+  rental,
   state,
   worktree,
   zone,
@@ -88,6 +90,7 @@ export function providerRecordOf({
   readonly project?: string;
   readonly provider: RecordProviderName;
   readonly providerName?: string;
+  readonly rental?: RentalKind;
   readonly state: ProviderRecord['state'];
   readonly worktree?: string;
   readonly zone?: string;
@@ -106,6 +109,7 @@ export function providerRecordOf({
     ...(project === undefined ? {} : { project, }),
     provider,
     ...(providerName === undefined ? {} : { providerName, }),
+    ...(rental === undefined ? {} : { rental, }),
     state,
     version: PROVIDER_RECORD_VERSION,
     ...(worktree === undefined ? {} : { worktree, }),
@@ -139,12 +143,14 @@ export function readyProviderRecordOf({
   note,
   project,
   providerName,
+  rental,
   zone,
 }: {
   readonly creating: ProviderRecord;
   readonly note?: string;
   readonly project?: string;
   readonly providerName?: string;
+  readonly rental?: RentalKind;
   readonly zone?: string;
 },): ProviderRecord {
   return {
@@ -152,6 +158,7 @@ export function readyProviderRecordOf({
     ...(note === undefined ? {} : { note, }),
     ...(project === undefined ? {} : { project, }),
     ...(providerName === undefined ? {} : { providerName, }),
+    ...(rental === undefined ? {} : { rental, }),
     state: 'ready',
     ...(zone === undefined ? {} : { zone, }),
   };

@@ -25,6 +25,10 @@ import { runGcloud, } from '../gcloud-command-runner.ts';
 import { isRecord, } from '../plain-record.ts';
 import { maskGcloudText, } from '../gcloud-command-masking.ts';
 import {
+  refuseSpotOnOnDemandBackend,
+  type RentalKind,
+} from '../rental-kind.ts';
+import {
   CLOUDRUN_MIN_MEMORY_GIB,
   cloudRunJobAllocation,
   cloudRunMemoryWord,
@@ -186,14 +190,21 @@ export async function gcloudRunCreate({
   location,
   memoryGiB,
   name,
+  rental,
   vcpus,
 }: {
   readonly name: string;
+  readonly rental?: RentalKind;
   readonly image?: string;
   readonly location?: string;
   readonly memoryGiB?: number;
   readonly vcpus?: number;
 },): Promise<CreatedMachine> {
+  if (rental !== undefined)
+    refuseSpotOnOnDemandBackend({
+      backend: 'gcloud-run',
+      rental,
+    },);
   validateGcloudRunName(name,);
   /**
    Job size chosen for this request.
@@ -301,16 +312,17 @@ export async function gcloudRunCreate({
   return {
     machineKind: 'container',
     notes: [
-      `mvm: ${fullName} is a Google Cloud Run job (gcloud-run) in ${region} at ${price}`,
+      `mvm: ${fullName} is a Google Cloud Run job (gcloud-run) in ${region} at ${price}, rented as on-demand`,
     ],
     osFamily: 'linux',
     provider: 'gcloud-run',
     providerName: fullName,
+    rental: 'on-demand',
     size: {
       memoryGiB: size.memoryGiB,
       vcpus: size.vcpus,
     },
-    sizeLine: `size ${String(size.vcpus,)} vCPUs and ${cloudRunMemoryWord(size.memoryGiB,)} of memory in a Google Cloud Run job in ${region} at ${price}`,
+    sizeLine: `size ${String(size.vcpus,)} vCPUs and ${cloudRunMemoryWord(size.memoryGiB,)} of memory in a Google Cloud Run job in ${region} at ${price}, rented as on-demand`,
     zone: region,
   };
 }
