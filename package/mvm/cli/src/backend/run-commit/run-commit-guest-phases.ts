@@ -283,7 +283,9 @@ export async function runRunCommitGuestPhases({
   return {
     code: ran.code ?? 1,
     lost: lost.happened,
-    ...((ran.goneReason === undefined) ? {} : { goneReason: ran.goneReason, }),
+    ...(((ran.kind === 'connection-lost') && (ran.goneReason !== undefined))
+      ? { goneReason: ran.goneReason, }
+      : {}),
   };
 }
 
