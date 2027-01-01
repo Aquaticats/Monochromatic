@@ -127,7 +127,9 @@ The supported subset of this piece:
   while a hidden cell inside a layout keeps its place and spacing as Slint does),
   opacity,
   fills,
-  borders,
+  borders
+  (drawn before a rectangle's children,
+  so a child patch in the page colour hides the border behind it),
   corner radii and drop shadows,
   path viewbox,
   fill rule,
