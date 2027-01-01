@@ -11,6 +11,39 @@
 //! // package/mvm/cli/src/backend/beam-command-runner.ts, beam-configuration.ts, machine-presence.ts and provider-records.ts
 //! ```
 
+/// Import the shared bounded child runner.
+/// What:
+///     `output_of_within_bound` starts a command,
+///     waits for it up to a ceiling,
+///     kills and reaps it at that ceiling,
+///     and answers its status and both captured streams.
+///     Its sibling is `output_of`,
+/// which awaits on the tokio runtime;
+///     `output_of_within_bound` blocks the calling thread the way this synchronous command needs.
+/// Why:
+///     One Beam listing is one bounded call and its output is kept in anonymous files with no reader thread of our own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { outputOfWithinBound } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::starting_programs_catching_signals_and_keeping_their_output::captured_child_run_to_its_end::output_of_within_bound;
+
+/// Import the number of bytes each stream of the shared runner keeps.
+/// What:
+///     `STEP_OUTPUT_LIMIT` is the most bytes a shared captured run keeps from each stream,
+///     the last ones.
+///     Its sibling is the whole-stream capture today's Node runner keeps.
+/// Why:
+///     An answer that reached this limit may have its start cut off,
+/// so it must be refused rather than parsed into a shorter list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { STEP_OUTPUT_LIMIT } from '@monochromatic-dev/starting-and-watching-programs';
+/// ```
+use monochromatic_starting_and_watching_programs::a_start_that_is_tried_again_and_output_that_outlives_the_command::output_capture::STEP_OUTPUT_LIMIT;
+
 /// Import the JSON value type that parses the Beam command variable.
 /// What:
 ///     `Value` is one JSON value of any shape.
@@ -52,26 +85,20 @@ use std::env;
 /// ```
 use std::fs;
 
-/// Import the I/O traits and failure kind the runner and terminal width read.
+/// Import the failure kind that names a timeout.
 /// What:
-///     `ErrorKind` names a failure class such as `NotFound`,
-///     `Read` collects pipe bytes,
-///     and `IsTerminal` tells whether standard output is a terminal.
-///     Their siblings are `io::Error` (a failure value) and `BufRead` (line reads).
+///     `ErrorKind` is the standard library's name for a failure class and `ErrorKind::TimedOut`
+///     is its name for the shared runner's ceiling answer.
+///     Its sibling is `io::Error` (the failure value itself).
 /// Why:
-///     An absent provider-record folder is no hand-over,
-///     both pipes are drained while Beam runs,
-///     and a terminal width chooses today's name column.
+///     A past-deadline Beam listing keeps today's deadline sentence,
+///     and an absent provider-record folder is no hand-over.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Readable } from 'node:stream';
-/// // Built in: process.stdout.isTTY and process.stdout.columns.
+/// // Built in: AbortSignal.timeout(60_000) fires with a TimeoutError.
 /// ```
-use std::io::{
-    ErrorKind,
-    Read,
-};
+use std::io::ErrorKind;
 
 /// Import the borrowed and owned filesystem path types.
 /// What:
@@ -86,15 +113,14 @@ use std::io::{
 /// ```
 use std::path::PathBuf;
 
-/// Import the process builder and stream kinds that start Beam.
+/// Import the process builder and the standard-input kind.
 /// What:
 ///     `Command` describes the program and its arguments,
-///     `ExitStatus` is how it ended,
-///     and `Stdio` wires its three streams.
-///     Their sibling `Child` is the running process.
+///     and `Stdio::null` gives it an empty standard input.
+///     Their sibling `Child` is the still-running process the shared runner owns.
 /// Why:
-///     Beam starts with no standard input and captured output,
-///     and is killed at its deadline.
+///     Beam starts with today's words and no standard input;
+/// the shared runner sets and captures both outputs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -102,38 +128,22 @@ use std::path::PathBuf;
 /// ```
 use std::process::{
     Command,
-    ExitStatus,
     Stdio,
 };
 
-/// Import the thread spawner that drains both output pipes.
+/// Import the span type that names the listing ceiling.
 /// What:
-///     `std::thread::spawn` runs one closure on a new thread.
-///     Its sibling `thread::scope` lends captured values instead of moving them.
+///     `Duration` is a length of time.
+///     Its sibling `Instant` is a moment on the clock,
+/// which the shared runner reads itself.
 /// Why:
-///     Reading both pipes together keeps a large answer from blocking Beam.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Node reads the pipes asynchronously, so no thread call is needed.
-/// ```
-use std::thread;
-
-/// Import the clock and the pause between checks of Beam.
-/// What:
-///     `Instant` measures elapsed time and `Duration` names a span.
-///     Their siblings are `SystemTime` (wall-clock time) and `u64` (a bare count of units).
-/// Why:
-///     One listing may run at most today's sixty seconds before it is killed.
+///     One listing may run at most today's sixty seconds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// // Built in: AbortSignal.timeout(60_000).
 /// ```
-use std::time::{
-    Duration,
-    Instant,
-};
+use std::time::Duration;
 
 /// Environment variable naming the command that runs Beam,
 /// as a JSON array of non-empty strings.
@@ -160,14 +170,6 @@ const PROVIDER_RECORDS_DIR_ENV: &str = "MVM_PROVIDER_RECORDS_DIR";
 /// const LIST_TIMEOUT_MS = 60_000;
 /// ```
 const LIST_TIMEOUT_MS: u64 = 60_000;
-
-/// Pause between two checks of whether Beam has finished.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Node's child_process reports the close event itself.
-/// ```
-const POLL_MILLISECONDS: u64 = 10;
 
 /// What one run of the `beam` command answered.
 /// What:
@@ -371,48 +373,12 @@ fn beam_command() -> Option<(String, Vec<String>)> {
     return Some((executable, leading));
 }
 
-/// Read every byte one pipe writes.
-/// What:
-///     `fn read_all_bytes(mut stream: impl Read) -> Vec<u8>` reads until end of file and answers the bytes.
-///     Its sibling is Node's `for await` over a readable stream.
-/// Why:
-///     The reader thread drains Beam's pipe while the main thread waits.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const readAllBytes = async (stream) => { const chunks = []; for await (const chunk of stream) chunks.push(chunk); return Buffer.concat(chunks); };
-/// ```
-fn read_all_bytes(mut stream: impl Read) -> Vec<u8> {
-    let mut bytes: Vec<u8> = Vec::new();
-    let _ = stream.read_to_end(&mut bytes);
-    return bytes;
-}
-
-/// Start one reader thread for a Beam output pipe.
-/// What:
-///     `fn start_reader` moves one readable pipe into a new thread and answers its handle.
-///     Its sibling is Node's asynchronous stream reader.
-/// Why:
-///     Both pipes must be drained while the main thread waits for Beam.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const startReader = (pipe) => spawnThread(() => readAllBytes(pipe));
-/// ```
-fn start_reader<T: Read + Send + 'static>(pipe: T) -> thread::JoinHandle<Vec<u8>> {
-    // What: the new thread that reads this pipe to its end.
-    // Why:  draining it keeps a large answer from blocking Beam.
-    return thread::spawn(move || {
-        return read_all_bytes(pipe);
-    });
-}
-
 /// Start Beam with today's words,
 /// environment and deadline and keep its answer.
 /// What:
 ///     `fn run_beam(...) -> Option<BeamAnswer>` runs the executable with leading
 ///     arguments followed by `--no-input --json vm list`,
-///     kills it at the deadline and answers its streams and status.
+///     stops it at the deadline through the shared bounded runner and answers its streams and status.
 ///     Its sibling is today's `runBeam` with `listBeamMachines`.
 /// Why:
 ///     One listing is one Beam call with these exact words and limit.
@@ -423,75 +389,55 @@ fn start_reader<T: Read + Send + 'static>(pipe: T) -> thread::JoinHandle<Vec<u8>
 /// ```
 fn run_beam(listing: &BeamListing) -> Option<BeamAnswer> {
     // What: the complete command builder with the executable and leading words.
-    // Why:  the rest adds today's flags and captured streams.
+    // Why:  the rest adds today's flags and null input; the shared runner sets both output streams.
     let mut command: Command = Command::new(listing.executable.as_str());
     command.args(listing.leading.as_slice());
     command.args(["--no-input", "--json", "vm", "list"]);
     command.stdin(Stdio::null());
-    command.stdout(Stdio::piped());
-    command.stderr(Stdio::piped());
-    // What: the moment the deadline counts from.
-    // Why:  a program that never answers must be stopped after sixty seconds.
-    let started: Instant = Instant::now();
-    // What: the started Beam process, or a hand-over when it cannot start.
-    // Why:  today's program prints the precise missing-program refusal.
-    let mut child = match command.spawn() {
-        Ok(started_child) => started_child,
+    // What: Beam's status and both captured streams, or the shared runner's timeout or start failure.
+    // Why:  the shared runner keeps each stream's last STEP_OUTPUT_LIMIT bytes and ends a child at its ceiling.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const output = outputOfWithinBound(command, 60_000);
+    // ```
+    let output = match output_of_within_bound(&mut command, Duration::from_millis(LIST_TIMEOUT_MS))
+    {
+        // Beam ended by itself or by a signal, with both streams kept.
+        Ok(finished) => finished,
+        // The deadline ended Beam, so the parser prints today's deadline sentence.
+        Err(error) if error.kind() == ErrorKind::TimedOut => {
+            return Some(BeamAnswer {
+                status: None,
+                stdout: String::new(),
+                stderr: String::new(),
+                timed_out: true,
+            });
+        }
+        // Beam could not start, so today's program prints its precise missing-program refusal.
         Err(_) => return None,
     };
-    // What: the reader thread for standard output, when the pipe exists.
-    // Why:  draining both pipes together avoids filling one and blocking Beam.
-    let stdout_reader = child.stdout.take().map(start_reader);
-    // What: the reader thread for standard error, when the pipe exists.
-    // Why:  the error stream is part of today's masked failure text.
-    let stderr_reader = child.stderr.take().map(start_reader);
-    // What: how Beam finished, or the deadline that stopped it.
-    // Why:  the parser's wording depends on both.
-    let mut exit_status: Option<ExitStatus> = None;
-    let mut timed_out: bool = false;
-    loop {
-        match child.try_wait() {
-            Ok(Some(finished)) => {
-                exit_status = Some(finished);
-                break;
-            }
-            Ok(None) => {
-                if started.elapsed() >= Duration::from_millis(LIST_TIMEOUT_MS) {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    timed_out = true;
-                    break;
-                }
-                thread::sleep(Duration::from_millis(POLL_MILLISECONDS));
-            }
-            Err(_) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                break;
-            }
-        }
+    // What: whether either stream reached the shared runner's kept limit.
+    // Why:  a cut-off answer must be refused, never parsed into a shorter list from its kept tail.
+    let cut_off: bool =
+        output.stdout.len() >= STEP_OUTPUT_LIMIT || output.stderr.len() >= STEP_OUTPUT_LIMIT;
+    if cut_off {
+        // What: an empty stream pair with the command's own status.
+        // Why:  the existing parser turns it into a plain refusal with today's words and status one.
+        return Some(BeamAnswer {
+            status: output.status.code(),
+            stdout: String::new(),
+            stderr: String::new(),
+            timed_out: false,
+        });
     }
-    // What: the bytes both pipes wrote before Beam ended.
-    // Why:  the parser reads them as UTF-8 text like Node's stream collector.
-    let stdout_bytes: Vec<u8> = match stdout_reader {
-        Some(reader) => reader.join().unwrap_or_default(),
-        None => Vec::new(),
-    };
-    let stderr_bytes: Vec<u8> = match stderr_reader {
-        Some(reader) => reader.join().unwrap_or_default(),
-        None => Vec::new(),
-    };
-    // What: the exit status when Beam ended by itself.
-    // Why:  an absent status means a signal or the deadline ended it.
-    let status: Option<i32> = match exit_status {
-        Some(finished) => finished.code(),
-        None => None,
-    };
+    // What: both captured streams decoded as UTF-8 text, as Node's stream collector decodes them.
+    // Why:  the parser reads them as text.
     return Some(BeamAnswer {
-        status,
-        stdout: String::from_utf8_lossy(stdout_bytes.as_slice()).into_owned(),
-        stderr: String::from_utf8_lossy(stderr_bytes.as_slice()).into_owned(),
-        timed_out,
+        status: output.status.code(),
+        stdout: String::from_utf8_lossy(output.stdout.as_slice()).into_owned(),
+        stderr: String::from_utf8_lossy(output.stderr.as_slice()).into_owned(),
+        timed_out: false,
     });
 }
 

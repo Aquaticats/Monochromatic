@@ -9,23 +9,25 @@
 //! // package/mvm/cli/src/list-command.ts: showRows
 //! ```
 
-/// Import the I/O traits and failure kind the runner and terminal width read.
+/// Import the terminal-width reader clap's `wrap_help` already brings.
 /// What:
-///     `ErrorKind` names a failure class such as `NotFound`,
-///     `Read` collects pipe bytes,
-///     and `IsTerminal` tells whether standard output is a terminal.
-///     Their siblings are `io::Error` (a failure value) and `BufRead` (line reads).
+///     `terminal_size_of` asks one file descriptor for its terminal size and answers
+///     nothing when it is not a terminal,
+///     and `Width` is the column count it answers.
+///     Its sibling `terminal_size` falls back to stderr and stdin,
+/// which Node's `process.stdout.columns` does not.
 /// Why:
-///     An absent provider-record folder is no hand-over,
-///     both pipes are drained while Beam runs,
-///     and a terminal width chooses today's name column.
+///     Today's listing reads only standard output's columns,
+///     and this saves an ioctl wrapper of our own.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Readable } from 'node:stream';
-/// // Built in: process.stdout.isTTY and process.stdout.columns.
+/// // Built in: process.stdout.columns.
 /// ```
-use std::io::IsTerminal as _;
+use terminal_size::{
+    Width,
+    terminal_size_of,
+};
 
 /// Import the prefix every machine name mvm owns begins with.
 /// What:
@@ -108,22 +110,10 @@ const DEFAULT_TERMINAL_COLUMNS: usize = 120;
 /// const terminalColumns = process.stdout.columns ?? 120;
 /// ```
 fn terminal_columns() -> usize {
-    if !std::io::stdout().is_terminal() {
-        return DEFAULT_TERMINAL_COLUMNS;
-    }
-    // What: a zeroed terminal-size structure filled by the ioctl call.
-    // Why:  the kernel writes the terminal's rows and columns into it.
-    let mut size: libc::winsize = libc::winsize {
-        ws_row: 0,
-        ws_col: 0,
-        ws_xpixel: 0,
-        ws_ypixel: 0,
-    };
-    // SAFETY: `size` is a valid writable winsize for this process's standard output,
-    // and TIOCGWINSZ only writes that structure.
-    let result: i32 = unsafe { libc::ioctl(libc::STDOUT_FILENO, libc::TIOCGWINSZ, &mut size) };
-    if result == 0 && size.ws_col > 0 {
-        return usize::from(size.ws_col);
+    // What: standard output's terminal width when standard output is a terminal.
+    // Why:  Node's `process.stdout.columns` reads only standard output and is undefined elsewhere.
+    if let Some((Width(columns), _)) = terminal_size_of(std::io::stdout()) {
+        return usize::from(columns);
     }
     return DEFAULT_TERMINAL_COLUMNS;
 }

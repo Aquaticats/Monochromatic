@@ -9,6 +9,20 @@
 //! // package/mvm/cli/src/backend/beam/records.ts: parseBeamJson, machineOfRecord, beamVmInfoOf and machinesFromListAnswer
 //! ```
 
+/// Import JavaScript's own whitespace trim.
+/// What:
+///     `trim_javascript` removes the whitespace `String.prototype.trim` removes from both ends,
+///     including U+FEFF and excluding U+0085.
+///     Its sibling `str::trim` follows Unicode White_Space and differs at those two code points.
+/// Why:
+///     Today's failure sentences quote the command's words after JavaScript trimmed them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const said = maskBeamText(`${answer.stderr}${answer.stdout}`.trim());
+/// ```
+use monochromatic_javascript_text::trim_javascript;
+
 /// Import the JSON value type read from Beam's answer.
 /// What:
 ///     `Value` is one JSON value of any shape.
@@ -160,7 +174,7 @@ fn parse_beam_json(answer: &BeamAnswer) -> Result<Value, String> {
     // What: the command's own words masked before any message quotes them.
     // Why:  no identifier or address may reach an error line.
     let combined: String = format!("{}{}", answer.stderr, answer.stdout);
-    let said: String = mask_beam_text(combined.trim());
+    let said: String = mask_beam_text(trim_javascript(combined.as_str()));
     // What: the closing clause that names what Beam said, empty when it said nothing.
     // Why:  today's sentences add it only when there are words.
     let said_clause: String = if said.is_empty() {
