@@ -2585,6 +2585,7 @@ jobs:
         package/music-player/desktop-app/fixture/**
         package/music-player/desktop-app/src/scale_library_tests.rs
         package/music-player/folder-rail/**
+        package/music-player/license-notice-blocks/**
         package/music-player/paired-text/**
         package/music-player/play-queue/**
         package/music-player/play-session/**
