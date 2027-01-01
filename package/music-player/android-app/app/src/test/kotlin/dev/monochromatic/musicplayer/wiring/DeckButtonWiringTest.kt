@@ -592,6 +592,7 @@ class DeckButtonWiringTest {
         rule.mainClock.advanceTimeBy(SETTLED_MS)
         rule.mainClock.autoAdvance = false
         rule.onNodeWithTag(DECK_BUTTON_TAG).performClick()
+        rule.waitForIdle()
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeByFrame()
         val composedAtStart: Int = composed

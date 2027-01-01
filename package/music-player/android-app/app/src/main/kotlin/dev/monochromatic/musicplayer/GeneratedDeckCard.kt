@@ -238,7 +238,6 @@ internal fun generatedDeckCard(
     onArrived: (Boolean) -> Unit,
     onButtonRoom: (Float) -> Unit,
 ) {
-    println("DBGCOMPOSE card desiredOpen=${if (state.short) state.open else true}")
     /** Density of the composition, used to read the measured deck height in logical pixels. */
     val density = LocalDensity.current
     /** Desired open state: the user's choice in a short window, always open while the card travels to a tall deck. */
@@ -314,10 +313,6 @@ internal fun generatedDeckCard(
     // Arrival and button room change rarely and are copied out of the generated state outside composition.
     LaunchedEffect(cardState) {
         snapshotFlow { cardState.arrived.value }.collect { arrived -> onArrived(arrived) }
-    }
-    LaunchedEffect(cardState) {
-        snapshotFlow { Triple(cardState.travel.value, cardState.grow.value, cardState.uncovered.value) }
-            .collect { value -> println("DBGTRIPLE $value open=${cardState.open.value} holder=${cardState.holder.visible.value}") }
     }
     LaunchedEffect(cardState) {
         snapshotFlow { cardState.buttonRoom.value }.collect { room -> onButtonRoom(room) }
