@@ -268,10 +268,14 @@ pub(crate) fn answer(
         };
     // What: the first note whose name is the whole word, when one is.
     // Why:  a machine whose name begins the same way is never chosen.
-    let Some(note) = notes
-        .iter()
-        .find(|note| return note.name.as_str() == word.as_str())
-    else {
+    let mut matched: Option<&HostNote> = Option::None;
+    for note in notes.iter() {
+        if note.name.as_str() == word.as_str() {
+            matched = Some(note);
+            break;
+        }
+    }
+    let Some(note) = matched else {
         let warnings: String = host_ssh.take_warnings();
         let message: String = format!(
             "no machine recorded in mvm's notes on this host matches name {word}; nothing is ended, and a machine UTM lists under that name without a note is somebody else's"

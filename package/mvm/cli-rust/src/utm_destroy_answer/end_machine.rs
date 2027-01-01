@@ -120,7 +120,13 @@ pub(super) fn end_machine(
         let rows: Vec<UtmListRow> = utm_list(host, alias, settings)?;
         // What: the row UTM lists under this note's identifier, when one is.
         // Why:  a machine UTM no longer lists is not stopped or deleted again.
-        let entry: Option<&UtmListRow> = rows.iter().find(|row| return row.uuid == id);
+        let mut entry: Option<&UtmListRow> = Option::None;
+        for row in rows.iter() {
+            if row.uuid == id {
+                entry = Some(row);
+                break;
+            }
+        }
         if let Some(listed) = entry {
             // What: whether UTM does not already call the machine stopped.
             // Why:  a running machine is stopped before it is deleted.
@@ -159,10 +165,15 @@ pub(super) fn end_machine(
     let after: Vec<UtmListRow> = utm_list(host, alias, settings)?;
     // What: the row still listed under this identifier, when one is.
     // Why:  a still-listed machine is named with its status in today's left sentence.
-    let still_listed: Option<&UtmListRow> = match uuid {
-        Some(id) => after.iter().find(|row| return row.uuid == id),
-        None => None,
-    };
+    let mut still_listed: Option<&UtmListRow> = Option::None;
+    if let Some(id) = uuid {
+        for row in after.iter() {
+            if row.uuid == id {
+                still_listed = Some(row);
+                break;
+            }
+        }
+    }
     // What: whether the attempt folder still stands after removal.
     // Why:  a standing folder keeps the note.
     let folder_left: bool = folder_stands(host, alias, folder.as_str())?;
