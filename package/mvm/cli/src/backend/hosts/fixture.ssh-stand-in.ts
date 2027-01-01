@@ -4430,6 +4430,34 @@ async function runPowerShellScript({
           .startsWith(`${folder}\\`,))
         || ((machineId !== '') && (entry.id === machineId));
     },);
+    if (!script.includes('Stop-VM',)) {
+      if (removed.length > 0) {
+        return {
+          status: 0,
+          stderr: '',
+          stdout: `${removed.map(function machine(vm,) {
+            return `MACHINE ${vm.id}\n`;
+          },)
+            .join('',)}FOLDER_LEFT\n`,
+        };
+      }
+      await rm(
+        folder,
+        {
+          force: true,
+          recursive: true,
+        },
+      );
+      /**
+       Whether the folder still stands after the removal.
+       */
+      const left = await pathStands(folder,);
+      return {
+        status: 0,
+        stderr: '',
+        stdout: `MAKER_GONE\n${left ? 'FOLDER_LEFT' : 'FOLDER_GONE'}\n`,
+      };
+    }
     for (const vm of removed) {
       // oxlint-disable-next-line no-await-in-loop -- each removal rewrites one shared tasks file
       await removeTask({
@@ -7450,7 +7478,9 @@ async function main(): Promise<number> {
    Remote words joined for the pause check.
    */
   const remoteText = remoteWords.join(' ',);
-  if ((pauseContains !== '') && remoteText.includes(pauseContains,)) {
+  if ((pauseContains !== '')
+    && (remoteText.includes(pauseContains,)
+      || carriedScript.includes(pauseContains,))) {
     /**
      Whether this gate was already reached by another call.
      */
