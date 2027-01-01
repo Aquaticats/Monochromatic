@@ -4,13 +4,35 @@
  @module
  */
 
+import { join, } from 'node:path';
+
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { speedTasksIn, } from '../dist/final/node/testing-crate-release.mjs';
+import {
+  RELEASE_SPEED_STEPS,
+  speedTasksIn,
+  speedTasksOf,
+  TEST_TASKS_RUN_AS_A_PROGRAM,
+} from '../dist/final/node/testing-crate-release.mjs';
+
+/**
+ The root of the checkout, four folders above this one.
+ */
+const CHECKOUT = join(
+  import.meta.dirname,
+  '../../../..',
+);
+
+/**
+ The tasks the repository's list says a release's own speed step runs.
+ */
+const RUN_BY_A_RELEASE = TEST_TASKS_RUN_AS_A_PROGRAM.filter(function isOfARelease({ text, },) {
+  return RELEASE_SPEED_STEPS.includes(text,);
+},);
 
 /**
  One target of a made-up `BUILD` file.
@@ -140,6 +162,34 @@ await describe({
               },),
             },),).toEqual([],);
           },
+        },),
+      ],
+    },),
+    describe({
+      name: speedTasksOf.name,
+      children: [
+        it({
+          name: 'has tasks to look for',
+          fn: async () => {
+            expect(RUN_BY_A_RELEASE.length,).toBeGreaterThan(0,);
+          },
+        },),
+        ...RUN_BY_A_RELEASE.map(function findsIt({ task, },) {
+          return it({
+            name: `finds ${task}, which the list says a release runs`,
+            fn: async () => {
+              const found = await speedTasksOf({
+                folder: task.slice(
+                  '//'.length,
+                  task.lastIndexOf(':',),
+                ),
+                cwd: CHECKOUT,
+              },);
+              expect(found.map(function taskOf(one,) {
+                return one.task;
+              },),).toContain(task,);
+            },
+          },);
         },),
       ],
     },),

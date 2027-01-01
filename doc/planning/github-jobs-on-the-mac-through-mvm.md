@@ -11,10 +11,12 @@ in the words quoted in "What this is for";
 Claude read the files and GitHub's pages named,
 checked each link in `agent-browser`,
 and ran `monochromatic-lint` on this page;
-nothing is chosen and nothing is measured by this page.
+nothing is chosen.
+The same evening one fresh macOS machine ran the desktop player's tests
+([the record](mvm-on-the-windows-computer-and-the-mac-evidence.md#desktop-macos-player-tests-in-a-fresh-machine-under-utm-on-the-mac)).
 What is open:
 the owner questions in "Ranking and questions for the owner",
-and the trials in "What to measure first".
+and the trials left in "What to measure first".
 
 ## What this is for
 
@@ -803,41 +805,43 @@ E (an existing autoscaler for macOS virtual machines) > F (a tunnel from GitHub'
   E stays behind the home network;
   F publishes a way from the internet into this computer's `mvm`.
 
-Questions only the owner can answer:
+Three questions wait for the owner,
+with their choices,
+on [questions for the owner](../handover/questions-for-the-owner.md#how-jobs-of-github-reach-the-mac):
+which way a job takes,
+how the program signs in to GitHub,
+and when jobs may use the Mac.
 
-1.  May a GitHub sign-in that can change this repository's settings live on this computer for the launcher,
-    since minting a one-job runner sign-in needs it,
-    and should it be your own sign-in or a separate GitHub App?
-    The Mac and the Windows computer would hold no GitHub sign-in either way.
-2.  What may run from somebody else's pull request:
-    nothing,
-    only after your approval,
-    or only branches of this repository?
-    Inside a guest the code is contained to the guest,
-    but the guest shares the home network.
-3.  Must the Mac's release dmg keep the SDK 26.2 of the last release,
-    from macOS 15.8.5 with Xcode 26.3,
-    or may it come from the newer macOS 27 that the Mac's base carries now?
-    And where should Xcode for a kept macOS base come from?
-4.  May the kept macOS base on the external drive grow by Xcode and the runner,
-    and may the Windows base install Visual Studio's Build Tools for the MSVC jobs,
-    or do the MSVC and Windows arm64 jobs stay on GitHub's machines?
-5.  How much of the Mac and the Windows computer may GitHub jobs use:
-    one machine only when that computer is otherwise idle,
-    or also while you work on it?
-6.  Is it acceptable that no job starts on either computer while this computer is off,
-    and that the launcher runs as a service on this computer with your sign-in?
-7.  Should the home computers take these jobs only when Namespace is stopped or out of units,
-    as "in the meantime" said,
-    or beside Namespace?
-8.  On the Windows computer,
-    if the MSVC jobs cannot run there,
-    should it take the GNU tests and leave the MSVC and arm64 tests to Namespace or GitHub's machines?
+What the first draft of this page asked beside them is settled for now,
+each the narrower choice,
+which the owner can widen:
+
+- Somebody else's pull request runs on neither computer;
+  only branches of this repository do.
+  Chosen by Claude.
+- The Windows machines take the GNU jobs only,
+  because [the dev tools leave MSVC out](../decision/windows-dev-tools-leave-msvc-out.md).
+- No job starts on either computer while this computer is off.
+  It follows from the recommended way,
+  and the question to the owner says so.
+- The Mac takes these jobs first,
+  and GitHub's Mac is the way out,
+  as the owner's words in "What this is for" say.
+- Which SDK the release's disk image needs is left for later:
+  the tests do not depend on it.
 
 ## What to measure first
 
-Each trial is small and decides one question;
-none was run.
+Each trial is small and decides one question.
+The first two are done for the desktop app's tests:
+a fresh machine with Apple's Command Line Tools,
+Node,
+Rust and CMake passed them with 3 GiB,
+no Apple account was asked for,
+and the numbers are in
+[the record](mvm-on-the-windows-computer-and-the-mac-evidence.md#desktop-macos-player-tests-in-a-fresh-machine-under-utm-on-the-mac).
+Full Xcode and making the disk image were not tried.
+The others have not been run.
 
 1.  Does a macOS guest have what the job needs?
     Make one `mvm --backend utm` macOS machine at 4 processors and 4 GiB,
