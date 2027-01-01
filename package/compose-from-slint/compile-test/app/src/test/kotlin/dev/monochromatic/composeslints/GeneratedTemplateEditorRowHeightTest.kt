@@ -256,6 +256,7 @@ class GeneratedTemplateEditorRowHeightTest {
 
     @Test
     fun aTableWrittenAfterTheFirstCompositionLeavesTheRowsAsFresh() {
+        Sp.to.value = largeTable()
         oldTable = mutableStateOf(baseTable())
         shown = mutableStateOf(newState())
         pageWidth = mutableStateOf(PAGE_WIDTH_DP)
