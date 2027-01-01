@@ -125,6 +125,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import dev.monochromatic.musicplayer.core.FULL_APP_VOLUME_PERCENT
@@ -677,6 +678,8 @@ fun playerHost(
     var keyZone: HostKeyZone by remember { mutableStateOf(HostKeyZone.NONE) }
     /** The list that a focus chord asked to take keyboard focus and has not yet done so, or null. */
     var pendingFocus: HostKeyZone? by remember { mutableStateOf<HostKeyZone?>(null) }
+    /** True when leaving Search should return focus to the top bar's Search button (D79). */
+    var returnFocusToSearchButton: Boolean by remember { mutableStateOf(false) }
     /** Callback that the lists report their focus through, kept across frames so readers stay valid. */
     val reportKeyZone: (HostKeyZone, Boolean) -> Unit = remember {
         { zone: HostKeyZone, focused: Boolean ->
@@ -697,6 +700,8 @@ fun playerHost(
     var folderRevealToken: Int by remember { mutableIntStateOf(0) }
     /** Focus requester of the host root, which takes the player's keys when no control holds focus. */
     val rootFocusRequester: FocusRequester = remember { FocusRequester() }
+    /** Focus requester of the top bar's Search button, which takes focus back when Search closes (D79). */
+    val searchButtonFocusRequester: FocusRequester = remember { FocusRequester() }
     /** Callback that the Search query field reports its focus through, kept across frames so readers stay valid. */
     val reportSearchFieldFocus: (Boolean) -> Unit = remember { { focused: Boolean -> searchFieldFocused = focused } }
     /** Both templates as typed and as last applied, kept across a turn of the device. */
@@ -2380,12 +2385,26 @@ fun playerHost(
     // ```
     /** Requests focus for the playback area when the player is shown and no control holds focus. */
     LaunchedEffect(route, menuTarget == null) {
-        if (route == PlayerRoute.Player && !hostHasFocus) {
-            rootFocusRequester.requestFocus()
+        if (route == PlayerRoute.Player) {
+            if (returnFocusToSearchButton) {
+                withFrameNanos { }
+                returnFocusToSearchButton = false
+                try {
+                    searchButtonFocusRequester.requestFocus()
+                } catch (_: IllegalStateException) {
+                    rootFocusRequester.requestFocus()
+                }
+            } else if (!hostHasFocus) {
+                rootFocusRequester.requestFocus()
+            }
         }
     }
 
     BackHandler(enabled = route != PlayerRoute.Player) {
+        // A visible back from Search returns accessibility focus to the Search button (D79).
+        if (route == PlayerRoute.Search) {
+            returnFocusToSearchButton = true
+        }
         // On wide screens the editor and Licenses share the Settings list and its Back action.
         go(PlayerRouteRules.backFromHost(route = route, settingsIsWide = settingsIsWide))
     }
@@ -2440,6 +2459,7 @@ fun playerHost(
             HostKeyLocalReveal provides revealToken,
             HostKeyLocalRevealFolder provides folderRevealToken,
             HostKeyLocalSearchField provides reportSearchFieldFocus,
+            HostKeyLocalSearchButtonFocus provides searchButtonFocusRequester,
             HostKeyLocalContext provides keyContext,
             HostKeyLocalZone provides reportKeyZone,
             HostKeyLocalFocusRequest provides pendingFocus,
@@ -2602,12 +2622,15 @@ fun playerHost(
                             failed = controller.loadFailure != null,
                             creaseWidthPx = creaseWidthPx,
                         ) { deckSlot ->
-                            searchPage(
+                            searchRoute(
                                 creaseWidthPx = creaseWidthPx,
                                 state = results,
                                 query = query,
                                 onQueryChange = { text -> query = text },
-                                onBack = { go(PlayerRoute.Player) },
+                                onBack = {
+                                    returnFocusToSearchButton = true
+                                    go(PlayerRoute.Player)
+                                },
                                 onClear = { query = "" },
                                 onOpenResult = { result -> openSearchResult(result) },
                                 currentTrackIndex = playingResultId(results, playingUri),
@@ -2634,6 +2657,7 @@ fun playerHost(
                                         )
                                     }
                                 },
+                                fold = crease,
                             )
                         }
                     }

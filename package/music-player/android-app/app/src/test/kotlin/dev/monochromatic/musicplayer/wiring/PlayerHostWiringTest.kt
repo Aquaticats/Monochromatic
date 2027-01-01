@@ -15,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -327,7 +328,8 @@ class PlayerHostWiringTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(SEARCH_FIELD_LABEL).performTextInput(title)
         /** Matches a tappable result row whose text holds [title]; the query field also holds it and is not a row. */
-        val resultRow = hasClickAction() and hasText(title, substring = true) and !hasSetTextAction()
+        val resultRow = hasClickAction() and !hasSetTextAction() and
+            (hasText(title, substring = true) or hasContentDescription(title, substring = true))
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(resultRow).fetchSemanticsNodes().isNotEmpty()
         }

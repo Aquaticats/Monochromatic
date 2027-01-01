@@ -1,4 +1,4 @@
-// Pictures of the Search match and the folder list before and after bold-by-grade changes.
+// Pictures of the generated Search match and the folder list before and after bold-by-grade changes.
 // Skipped unless MUSIC_PLAYER_BOLD_SHOTS names the folder the pictures go to.
 package dev.monochromatic.musicplayer.wiring
 
@@ -17,7 +17,7 @@ import dev.monochromatic.musicplayer.core.SearchState
 import dev.monochromatic.musicplayer.core.railFor
 import dev.monochromatic.musicplayer.folderPickerPane
 import dev.monochromatic.musicplayer.playerTheme
-import dev.monochromatic.musicplayer.searchPage
+import dev.monochromatic.musicplayer.searchRoute
 import java.io.File
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -64,7 +64,7 @@ class BoldGradeShotsTest {
         composeTestRule.setContent {
             playerTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    searchPage(
+                    searchRoute(
                         creaseWidthPx = null,
                         state = SearchState.Results(items = listOf(result), truncated = false),
                         query = "Émi",
@@ -74,6 +74,7 @@ class BoldGradeShotsTest {
                         onOpenResult = { },
                         currentTrackIndex = null,
                         deck = { },
+                        fold = flatCrease(),
                     )
                 }
             }

@@ -667,6 +667,7 @@ val composeFromSlintScreens: List<String> = listOf(
     "TrackMenu",
     "FirstRunPane",
     "FeedbackOverlay",
+    "SearchPage",
 )
 
 // What:

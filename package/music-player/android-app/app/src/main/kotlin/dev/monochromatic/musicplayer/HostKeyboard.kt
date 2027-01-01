@@ -267,3 +267,7 @@ val HostKeyLocalReveal: ProvidableCompositionLocal<Int> = compositionLocalOf { 0
 // ```
 /** Callback that the Search query field calls with its focus state. */
 val HostKeyLocalSearchField: ProvidableCompositionLocal<(Boolean) -> Unit> = compositionLocalOf { { _ -> } }
+
+/** Focus requester of the top bar's Search button, so leaving Search can return focus to the control that opened it
+ * (D79). */
+val HostKeyLocalSearchButtonFocus: ProvidableCompositionLocal<FocusRequester?> = compositionLocalOf { null }
