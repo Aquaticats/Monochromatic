@@ -160,6 +160,12 @@ impl<F: RepositoryFacts> RepositoryFacts for &mut F {
         return (**self).abort_discard(command);
     }
 
+    fn work_beside_the_recorded_result(
+        &mut self
+    ) -> Result<Option<(Vec<Vec<u8>>, Vec<Vec<u8>>)>, String> {
+        return (**self).work_beside_the_recorded_result();
+    }
+
     fn remote_guess_creates_branch(
         &mut self,
         target: &OsStr,
