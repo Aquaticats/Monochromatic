@@ -104,11 +104,7 @@ pub(super) fn names_of(
                 layout.object_format,
             )?;
             for entry in index.entries.iter() {
-                if entry.stage() != 0
-                    && !names
-                        .iter()
-                        .any(|name| return name.as_slice() == entry.path.as_slice())
-                {
+                if entry.stage() != 0 && !names.contains(&entry.path) {
                     names.push(entry.path.clone());
                 }
             }

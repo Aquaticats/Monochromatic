@@ -235,7 +235,13 @@ fn names_with_unmerged(
             continue;
         };
         let path: &[u8] = &record[tab + 1..];
-        if !path.is_empty() && !names.iter().any(|name| return name.as_slice() == path) {
+        let mut known: bool = false;
+        for name in &names {
+            if name.as_slice() == path {
+                known = true;
+            }
+        }
+        if !path.is_empty() && !known {
             names.push(path.to_vec());
         }
     }
