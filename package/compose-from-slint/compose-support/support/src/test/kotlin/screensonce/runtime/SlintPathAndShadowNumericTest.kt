@@ -352,10 +352,56 @@ private fun comparePicture(
     if (inkRatio > 0.04) {
         return String.format(Locale.ROOT, "%s: painted ink differs by %.1f percent", name, inkRatio * 100.0)
     }
+    if (name == "path_commands@1x") {
+        for (side in listOf(0 to 48, 48 to 96)) {
+            println("PATH-DEBUG $name side=${side.first}")
+            for (y in 12 until 38 step 2) {
+                val slintRow = StringBuilder()
+                val composeRow = StringBuilder()
+                for (x in side.first until side.second step 2) {
+                    val color = imExpectedColor(expected.pixels[y * expected.width + x])
+                    val actualColor = imActualColor(actualPixels[y * actual.width + x])
+                    slintRow.append(color)
+                    composeRow.append(actualColor)
+                }
+                println("PATH-DEBUG y=$y S=$slintRow C=$composeRow")
+            }
+        }
+    }
     if (maxBlurred > 64) {
         return "$name: blurred colour differs by $maxBlurred (tolerance 64)"
     }
     return null
+}
+
+// What: `imExpectedColor` maps one Slint pixel to a coarse letter for a debug picture row.
+// Why: a failed picture comparison needs to show where the two shapes differ.
+private fun imExpectedColor(pixel: Int): Char {
+    val weight = maxOf(
+        255 - ((pixel ushr 16) and 0xFF),
+        255 - ((pixel ushr 8) and 0xFF),
+        255 - (pixel and 0xFF),
+    )
+    return when {
+        weight <= 8 -> '.'
+        ((pixel ushr 16) and 0xFF) > 150 -> 'R'
+        else -> 'B'
+    }
+}
+
+// What: `imActualColor` maps one Compose pixel to a coarse letter for a debug picture row.
+// Why: the same letters let a failure print both shapes row by row.
+private fun imActualColor(pixel: Int): Char {
+    val weight = maxOf(
+        255 - ((pixel ushr 16) and 0xFF),
+        255 - ((pixel ushr 8) and 0xFF),
+        255 - (pixel and 0xFF),
+    )
+    return when {
+        weight <= 8 -> '.'
+        ((pixel ushr 16) and 0xFF) > 150 -> 'R'
+        else -> 'B'
+    }
 }
 
 // What: `SlintPathAndShadowNumericTest` draws the four path and shadow fixtures at three densities and directions.
@@ -435,7 +481,7 @@ class SlintPathAndShadowNumericTest {
                     val inherited = LocalDensity.current
                     CompositionLocalProvider(
                         LocalDensity provides Density(1f, 2f),
-                        LocalLayoutDirection provides LayoutDirection.Rtl,
+                        LocalLayoutDirection provides LayoutDirection.Ltr,
                     ) {
                         Box(
                             modifier = Modifier
@@ -443,7 +489,9 @@ class SlintPathAndShadowNumericTest {
                                 .background(Color.White)
                                 .testTag("case-root"),
                         ) {
-                            pictureCase.content()
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                pictureCase.content()
+                            }
                         }
                     }
                 }
