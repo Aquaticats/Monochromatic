@@ -465,9 +465,9 @@ fn an_upright_fold_keeps_the_settings_scrollbar_off_controls_and_out_of_a_hinge_
     ];
     for occlusion in [FoldOcclusion::Bends, FoldOcclusion::Hides] {
         for scale in [1.0_f32, 2.0_f32] {
-            let (app, _host) = fresh_window_at(1000.0, 500.0);
+            let (app, _host) = fresh_window_at(1000.0, 800.0);
             load_library(&app);
-            apply_fold(&app, &upright_fold_with(SPLIT_X, 100.0, 500.0, occlusion));
+            apply_fold(&app, &upright_fold_with(SPLIT_X, 100.0, 800.0, occlusion));
             open_settings(&app);
             settle();
             crate::ui_text_scale::set_text_scale(&app, scale);
