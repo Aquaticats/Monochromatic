@@ -67,6 +67,8 @@ export function isGcloudHttpsRead(args: readonly string[],): boolean {
     return true;
   if ((resource === 'machine-types') && (verb === 'list'))
     return true;
+  if ((resource === 'operations') && (verb === 'list'))
+    return true;
   if ((resource === 'images') && ((verb === 'list') || (verb === 'describe-from-family')))
     return true;
   if ((resource === 'regions') && (verb === 'describe'))

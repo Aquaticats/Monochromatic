@@ -681,6 +681,21 @@ fn right_calls_still_reach_todays_program() {
         &[
             "--backend",
             "libvirt",
+            "destroy",
+            "--all",
+            "--prefix",
+            "yd-",
+        ],
+        &[
+            "--backend",
+            "libvirt",
+            "destroy",
+            "--all",
+            "--no-enforce-one-round",
+        ],
+        &[
+            "--backend",
+            "libvirt",
             "run",
             "--vcpus",
             "1",

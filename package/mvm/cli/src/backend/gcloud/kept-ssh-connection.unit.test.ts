@@ -798,6 +798,7 @@ await describe({
         words: [
           'destroy',
           '--all',
+          '--no-enforce-one-round',
         ],
         gone: false,
         exitCode: 0,
