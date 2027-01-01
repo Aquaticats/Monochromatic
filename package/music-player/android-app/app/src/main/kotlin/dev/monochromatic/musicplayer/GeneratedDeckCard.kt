@@ -279,6 +279,16 @@ internal fun generatedDeckCard(
             }
         }
     }
+    if (System.getenv("DECK_DEBUG") != null) {
+        error(
+            "DBG height=$heightDp kept=$keptAboveDp docked=${state.dockedPx} deckH=$deckHeightDp " +
+                "short=${state.short} open=${state.open} cardH=${cardState.cardH.value} " +
+                "holderPref=${cardState.holder.intrinsicInfoV(deckWidthDp).preferred} " +
+                "circleY=${cardState.circleY.value} cardY=${cardState.cardY.value} " +
+                "cardX=${cardState.cardX.value} assignedH=${cardState.assignedHeight} " +
+                "cardHolderH=${cardState.holder.assignedHeight}",
+        )
+    }
     // The first frame that starts at the docked deck draws the deck in place before the close motion begins.
     LaunchedEffect(cardState) {
         if (!firstFramePassed) {
