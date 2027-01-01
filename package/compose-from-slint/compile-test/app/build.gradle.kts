@@ -84,6 +84,7 @@ abstract class GenerateKotlinTask @Inject constructor(
             "array_length.slint" to "*",
             "color_channels.slint" to "*",
             "max_lines.slint" to "*",
+            "styled_text.slint" to "*",
         )
         for ((name, component) in files) {
             execOperations.exec {

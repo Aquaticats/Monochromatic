@@ -171,6 +171,65 @@ fn max_lines_is_written_as_compose_max_lines() {
     assert!(text.contains("2f"), "text: {text}");
 }
 
+// What: a styled label becomes a StyledText call drawing a Compose AnnotatedString from @markdown.
+// Why: Slint's StyledText and ParseMarkdown keep the written item's words and its underlined access letter.
+#[test]
+fn styled_text_is_written_as_annotated_string() {
+    // Generated window text, support files and file name.
+    let (text, _support, name) = generate("styled_text.slint");
+    // The window file is named after the exported component.
+    assert_eq!(name, "StyledLabel.kt");
+    // The element draws through the StyledText support view.
+    assert!(text.contains("StyledText(state.rowLabel)"), "text: {text}");
+    // The markdown call and its plain arguments become support helpers.
+    assert!(text.contains("parseMarkdown("), "text: {text}");
+    assert!(text.contains("stringToStyledText("), "text: {text}");
+}
+
+// What: Slint's styled-text features this generator does not write are refused by name and line.
+// Why: bold markdown and selection are left out on purpose, never dropped silently.
+#[test]
+fn unsupported_markdown_and_styled_text_properties_are_refused_by_name() {
+    // A disposable folder for the two fixtures.
+    let folder = fixture_folder();
+    // Path of the bold markdown fixture.
+    let markdown_fixture = folder.path().join("markdown.slint");
+    // Bold markdown is allowed by Slint and not written yet.
+    let markdown_source = "export component Marked inherits Window {\n    width: 100px;\n    StyledText {\n        text: @markdown(\"**bold**\");\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&markdown_fixture, markdown_source).expect("writing the fixture");
+    // Ask the generator for it.
+    let markdown_refusal = window_to_kotlin(&options_for(markdown_fixture))
+        .expect_err("bold markdown must be refused");
+    // The refusal names bold markdown and its line.
+    assert!(
+        markdown_refusal.contains("markdown.slint:4"),
+        "refusal: {markdown_refusal}"
+    );
+    assert!(
+        markdown_refusal.contains("bold"),
+        "refusal: {markdown_refusal}"
+    );
+    // Path of the selection fixture.
+    let selection_fixture = folder.path().join("selection.slint");
+    // Selection is allowed by Slint's StyledText and not written yet.
+    let selection_source = "export component Selectable inherits Window {\n    width: 100px;\n    StyledText {\n        selectable: true;\n        text: @markdown(\"plain\");\n    }\n}\n";
+    // Write the fixture.
+    std::fs::write(&selection_fixture, selection_source).expect("writing the fixture");
+    // Ask the generator for it.
+    let selection_refusal = window_to_kotlin(&options_for(selection_fixture))
+        .expect_err("selectable StyledText must be refused");
+    // The refusal names the property and its element at its own line.
+    assert!(
+        selection_refusal.contains("selection.slint:4"),
+        "refusal: {selection_refusal}"
+    );
+    assert!(
+        selection_refusal.contains("property `selectable` of `StyledText`"),
+        "refusal: {selection_refusal}"
+    );
+}
+
 // What: a red rectangle example keeps its written component, element field and bindings.
 // Why: the smallest screen shows written names, the fill casting and the written place.
 #[test]
