@@ -652,7 +652,8 @@ export component TemplateEditor inherits Rectangle {
                             alignment: start;
                             help-signature := Rectangle {
                                 height: max(Theme.body-small-line, help-signature-parts.preferred-height);
-                                accessible-role: text;
+                                // Qualified because the page's own `text` property shadows the role's short name here.
+                                accessible-role: AccessibleRole.text;
                                 accessible-label: root.help-signature;
                                 help-signature-parts := HorizontalLayout {
                                     x: 0px;
