@@ -7,6 +7,8 @@
 //! and what real Git does with them.
 
 use super::*;
+/// The parser that names the subcommand and where it stands past the caller's global options.
+use crate::waits_logs_names_and_checksums_used_everywhere::parsing_the_words_of_a_git_step::transaction_git_step_words::subcommand_of;
 /// What:
 ///  `output_of_within_bound` runs a command this control built and answers its output,
 ///  waiting on this thread for no longer than the ceiling it is given;
@@ -131,26 +133,16 @@ fn with_prefix(
 
 /// Build the command the wrapper builds for `arguments` once the options are switched on,
 /// for `owner`,
-/// with the subcommand at `command_start`.
-fn built_at(
-    owner: StartOwner,
-    arguments: &[&str],
-    command_start: Option<usize>,
-) -> Command {
-    let owned: Vec<OsString> = arguments.iter().map(OsString::from).collect();
-    let mut command: Command = Command::new(REAL_GIT);
-    command.args(hooks_off_arguments(owned.as_slice(), owner, command_start));
-    return command;
-}
-
-/// Build the command the wrapper builds for `arguments` once the options are switched on,
-/// for `owner`,
-/// whose subcommand starts at the first argument.
+/// with the subcommand found past the caller's global options by `subcommand_of`.
 fn built_as(
     owner: StartOwner,
     arguments: &[&str],
 ) -> Command {
-    return built_at(owner, arguments, Some(0));
+    let owned: Vec<OsString> = arguments.iter().map(OsString::from).collect();
+    let mut command: Command = Command::new(REAL_GIT);
+    let command_start: Option<usize> = subcommand_of(owned.as_slice()).map(|(index, _name)| index);
+    command.args(hooks_off_arguments(owned.as_slice(), owner, command_start));
+    return command;
 }
 
 /// Build the command for a start of the wrapper's own Git.
@@ -169,7 +161,13 @@ fn built_person(arguments: &[&str]) -> Command {
 fn the_option_is_added_only_after_the_process_switched_it_on() {
     let owned: Vec<OsString> = vec![OsString::from("status")];
     let mut command: Command = Command::new(REAL_GIT);
-    add_arguments(&mut command, owned.as_slice(), StartOwner::Wrapper, Some(0));
+    let command_start: Option<usize> = subcommand_of(owned.as_slice()).map(|(index, _name)| index);
+    add_arguments(
+        &mut command,
+        owned.as_slice(),
+        StartOwner::Wrapper,
+        command_start,
+    );
     assert_eq!(tokens(&command), vec!["status"]);
 }
 
@@ -180,18 +178,14 @@ fn the_option_is_added_only_after_the_process_switched_it_on() {
 fn the_options_follow_the_global_options_of_the_caller() {
     assert_eq!(tokens(&built(&["status"])), with_prefix(&[], &["status"]));
     assert_eq!(
-        tokens(&built_at(
-            StartOwner::Wrapper,
-            &[
-                "-C",
-                "dir",
-                "-c",
-                "core.hooksPath=mine",
-                "--config-env=hook.post-commit.enabled=V",
-                "push"
-            ],
-            Some(5)
-        )),
+        tokens(&built(&[
+            "-C",
+            "dir",
+            "-c",
+            "core.hooksPath=mine",
+            "--config-env=hook.post-commit.enabled=V",
+            "push"
+        ],)),
         with_prefix(
             &[
                 "-C",
@@ -219,11 +213,7 @@ fn a_configuration_query_goes_without_the_option() {
         vec!["config", "--get", "core.hooksPath"]
     );
     assert_eq!(
-        tokens(&built_at(
-            StartOwner::Wrapper,
-            &["-C", "dir", "-c", "a=b", "config", "--list"],
-            Some(4)
-        )),
+        tokens(&built(&["-C", "dir", "-c", "a=b", "config", "--list"])),
         vec!["-C", "dir", "-c", "a=b", "config", "--list"]
     );
     // A word that only looks like the command is not one.

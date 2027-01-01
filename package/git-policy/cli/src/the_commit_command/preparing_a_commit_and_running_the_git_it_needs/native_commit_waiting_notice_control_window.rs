@@ -38,9 +38,6 @@ use std::time::{
 /// in milliseconds,
 /// or -1 for none.
 static CEILING: AtomicI64 = AtomicI64::new(-1);
-/// The plant of the stall ceiling sits with the ceiling it changes,
-/// in the bottom folder's own control window.
-pub(crate) use crate::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::longest_waits::the_stall_ceiling_control::plant_the_stall_ceiling;
 /// What:
 ///  The stretch a control planted between two looks of one step's notice,
 ///  with the number of the step it applies to,
