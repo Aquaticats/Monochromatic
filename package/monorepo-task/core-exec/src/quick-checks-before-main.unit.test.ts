@@ -10,6 +10,7 @@ import {
   readFile,
 } from 'node:fs/promises';
 import { join, resolve as resolvePath, } from 'node:path';
+import { setImmediate, } from 'node:timers/promises';
 
 import {
   describe,
@@ -444,7 +445,7 @@ await describe({
           },
         },),
         it({
-          name: 'runs pants commands one after another with the core-exec build first',
+          name: 'runs pants commands one after another, with one build of all that the checks read first',
           fn: async () => {
             await using fixture = await mkdtempDisposable(join(scratchRoot(), 'quick-checks-pants-chain-',),);
             const events: string[] = [];
@@ -456,7 +457,23 @@ await describe({
                     reads: ['package/a/b/',],
                     command: ['node', 'stand-in-needs-build',],
                   },),
-                  buildsCoreExecFirst: true,
+                  buildsFirst: '//package/a/b:build',
+                },
+                {
+                  ...standInCheckOf({
+                    name: 'needs-another-build',
+                    reads: ['package/a/b/',],
+                    command: ['node', 'stand-in-needs-another-build',],
+                  },),
+                  buildsFirst: '//package/c/d:build',
+                },
+                {
+                  ...standInCheckOf({
+                    name: 'not-called-for',
+                    reads: ['package/e/f/',],
+                    command: ['node', 'stand-in-not-called-for',],
+                  },),
+                  buildsFirst: '//package/e/f:build',
                 },
                 standInCheckOf({
                   name: 'pants-one',
@@ -472,10 +489,14 @@ await describe({
               change: changeOf(['package/a/b/src/index.ts',],),
               root: fixture.path,
               runProgram: async (request: RunProgramRequest,): Promise<QuickCheckProgramResult> => {
-                const word = request.args.includes('//package/monorepo-task/core-exec:build',)
-                  ? 'build'
-                  : request.args[0] ?? '';
-                events.push(`start ${word}`, `end ${word}`,);
+                const targets = request.args.filter(function isTarget(word,): boolean {
+                  return word.startsWith('//',);
+                },);
+                const word = (targets.length > 0) ? `build of ${targets.join(' ',)}` : request.args[0] ?? '';
+                events.push(`start ${word}`,);
+                // A build takes longer than it takes to start every other command.
+                if (targets.length > 0) await setImmediate();
+                events.push(`end ${word}`,);
                 return {
                   status: SUCCESS_STATUS,
                   stdout: '',
@@ -484,8 +505,12 @@ await describe({
               },
             },);
             expect(results.failed,).toBe(false,);
-            expect(events.indexOf('start build',),).toBeLessThan(events.indexOf('end build',),);
-            expect(events.indexOf('end build',),).toBeLessThan(events.indexOf('start stand-in-needs-build',),);
+            expect(events.slice(0, 2,),).toEqual([
+              'start build of //package/a/b:build //package/c/d:build',
+              'end build of //package/a/b:build //package/c/d:build',
+            ],);
+            expect(events,).toContain('start stand-in-needs-build',);
+            expect(events,).toContain('start stand-in-needs-another-build',);
             expect(events.indexOf('end one',),).toBeLessThan(events.indexOf('start two',),);
           },
         },),
