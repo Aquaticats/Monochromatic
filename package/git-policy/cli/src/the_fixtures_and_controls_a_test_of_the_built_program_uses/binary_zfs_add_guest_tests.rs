@@ -8838,10 +8838,17 @@ fn traced_syscalls(path: &Path) -> Vec<TracedSyscall> {
         if fields.len() < 2 {
             continue;
         }
-        let stamp_index: usize = if fields[0].parse::<f64>().is_ok() {
+        let stamp_index: usize = if fields[0].parse::<u64>().is_ok()
+            && fields
+                .get(1)
+                .and_then(|word| return word.parse::<f64>().ok())
+                .is_some()
+        {
+            1
+        } else if fields[0].parse::<f64>().is_ok() {
             0
         } else {
-            1
+            continue;
         };
         if fields.len() < stamp_index + 2 {
             continue;
