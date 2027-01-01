@@ -167,8 +167,13 @@ and `sizes` lists and prices only the kind asked for.
 `run-commit --as-normal-user` runs the command line as an ordinary account that
 can use `sudo` without a password instead of root.
 The checkout,
-home and temporary folders of the command belong to that account,
-while mvm's own checkout,
+home and temporary folders of the command,
+the pnpm store asked of pnpm in the checkout,
+and `/opt/mvm-dev-tools` belong to that account,
+while `/etc`,
+`/usr`
+and what the image's own services use stay root's;
+mvm's own checkout,
 tool and cache steps still run as root.
 
 `create`,
