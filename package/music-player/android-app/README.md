@@ -1560,16 +1560,17 @@ the file from `pants --no-pantsd export-codegen //package/music-player/android-a
 else a short note,
 so `build` and the instrumented tests work without cargo-about.
 With `MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES=true` (the release workflow) a missing file fails the build.
-[`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt) reads the asset on the IO
+[`LicensesAccess.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesAccess.kt) reads the asset on the IO
 dispatcher,
-[`LicenseNoticeBlocks.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/LicenseNoticeBlocks.kt)
-cuts it into blocks (section and subsection titles,
-wrapped prose,
-preformatted lines;
-at most 40 lines each) on the default dispatcher,
-and a `LazyColumn` draws them.
-The preformatted lines keep a monospace face.
-The list is one keyboard stop:
+[`LicensesModel.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/core/LicensesModel.kt) cuts it into the source
+lines the shared page lists on the default dispatcher,
+and the page generated from the desktop's [`licenses.slint`](../desktop-app/ui/licenses.slint)
+([Screens generated from the desktop's Slint files](#screens-generated-from-the-desktops-slint-files))
+draws only the lines in view in a `ListView`.
+Android sets `shows-about-slint` to false,
+so the "Made with Slint" mark and the band it took are left out and the Notices heading closes up under the header;
+the page shows Loading licenses while the asset is read and the failure message when it cannot be read.
+The list is one keyboard stop and takes the keyboard when the page opens:
 Up,
 Down,
 Page Up,
@@ -1765,9 +1766,7 @@ whose headings,
 preview rows,
 notes,
 field,
-field rows and reset button are numbered the same way),
-and `theLicensesListHopsTheBlockTheBandCuts` for the Licenses list
-([`LicensesPage.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/LicensesPage.kt)).
+field rows and reset button are numbered the same way).
 `theTemplateEditorFieldDividerFollowsItsRow` and `theTemplateEditorPreviewDividerFollowsItsRow`
 pin the editor's row dividers to their rows,
 and the track menu's group dividers and the alphabet rail's section hairlines take the same row offset.
@@ -1778,16 +1777,14 @@ and the track menu
 ([`TrackMenuPopup.kt`](app/src/main/kotlin/dev/monochromatic/musicplayer/TrackMenuPopup.kt)),
 move their text out of the band too,
 but no case renders either of them in a band:
-the class holds eight cases,
-and none of them draws the overlay or the menu.
+none of the cases draws the overlay or the menu.
 The menu draws in a popup window of its own,
 so the band is first said in that window's pixels
 (`tabletopBandInPopup`),
 or its rows would be placed against another window's zero.
 A surface that draws one block and has no rows to move one by one
 (the search status block,
-the feedback overlay's message,
-the Licenses page's failure notice) takes `tabletopHoppedBlock`,
+the feedback overlay's message) takes `tabletopHoppedBlock`,
 which moves the block whole.
 A container whose children change forgets the ones it no longer draws
 (`TabletopChildHop.retain`),
@@ -3120,7 +3117,8 @@ The list of components the build writes is `composeFromSlintScreens`
 in [`app/build.gradle.kts`](app/build.gradle.kts).
 It holds `QuarterMark`,
 which no person sees,
-and `PermissionsPage`,
+`PermissionsPage`
+and `LicensesPage`,
 which the app's Settings page shows.
 One generator run receives every name in that list;
 the generator writes one Kotlin file for each reached `.slint` component,
@@ -3151,12 +3149,26 @@ the reading direction and the text size.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.
+The generated Licenses page lists the notice source lines lazily,
+shows Loading licenses while the asset is read and its failure message when it cannot be read,
+and leaves the "Made with Slint" band out because Android sets `shows-about-slint` false.
 [`PermissionsWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/PermissionsWiringTest.kt)
 opens it through the real app and checks both presses,
 Back,
 the change of its state words,
 the keyboard,
 TalkBack's words and roles,
+a lying and an upright fold,
+right to left,
+reduced motion,
+and 100 and 200 percent text.
+[`LicensesWiringTest`](app/src/test/kotlin/dev/monochromatic/musicplayer/wiring/LicensesWiringTest.kt)
+does the same for the generated Licenses page:
+its row and Back,
+the lazy notice lines,
+the loading and failure words,
+the keyboard scroll,
+the Notices heading and the absent Slint band,
 a lying and an upright fold,
 right to left,
 reduced motion,
