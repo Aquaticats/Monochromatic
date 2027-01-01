@@ -28,7 +28,10 @@ use std::os::fd::{
     AsRawFd as _,
     FromRawFd as _,
 };
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 use std::process::{
     Child,
     Command,
