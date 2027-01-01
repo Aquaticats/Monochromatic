@@ -83,6 +83,24 @@ object SlintKey {
     const val Backtab: String = "\u0019"
     // Delete, Slint Key.Delete.
     const val Delete: String = "\u007F"
+    // Left Shift, Slint Key.Shift, captured in fixtures/slint_key_names.json.
+    const val Shift: String = "\u0010"
+    // Right Shift, Slint Key.ShiftR, captured in fixtures/slint_key_names.json.
+    const val ShiftR: String = "\u0015"
+    // Left Control, Slint Key.Control, captured in fixtures/slint_key_names.json.
+    const val Control: String = "\u0011"
+    // Right Control, Slint Key.ControlR, captured in fixtures/slint_key_names.json.
+    const val ControlR: String = "\u0016"
+    // Left Alt, Slint Key.Alt, captured in fixtures/slint_key_names.json.
+    const val Alt: String = "\u0012"
+    // AltGr, Slint Key.AltGr, captured in fixtures/slint_key_names.json.
+    const val AltGr: String = "\u0013"
+    // Caps Lock, Slint Key.CapsLock, captured in fixtures/slint_key_names.json.
+    const val CapsLock: String = "\u0014"
+    // Left Meta, Slint Key.Meta, captured in fixtures/slint_key_names.json.
+    const val Meta: String = "\u0017"
+    // Right Meta, Slint Key.MetaR, captured in fixtures/slint_key_names.json.
+    const val MetaR: String = "\u0018"
     // Space, Slint Key.Space.
     const val Space: String = " "
     // Up arrow, Slint Key.UpArrow.
@@ -269,6 +287,15 @@ fun slintKeyEventOf(event: ComposeKeyEvent): SlintKeyEvent {
         pressed == Key.Delete -> SlintKey.Delete
         pressed == Key.Backspace -> SlintKey.Backspace
         pressed == Key.Menu -> SlintKey.Menu
+        pressed == Key.ShiftLeft -> SlintKey.Shift
+        pressed == Key.ShiftRight -> SlintKey.ShiftR
+        pressed == Key.CtrlLeft -> SlintKey.Control
+        pressed == Key.CtrlRight -> SlintKey.ControlR
+        pressed == Key.AltLeft -> SlintKey.Alt
+        pressed == Key.AltRight -> SlintKey.AltGr
+        pressed == Key.CapsLock -> SlintKey.CapsLock
+        pressed == Key.MetaLeft -> SlintKey.Meta
+        pressed == Key.MetaRight -> SlintKey.MetaR
         else -> printableKeyText(native)
     }
     return SlintKeyEvent(
