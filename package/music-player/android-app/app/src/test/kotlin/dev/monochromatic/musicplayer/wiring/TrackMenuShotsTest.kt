@@ -7,8 +7,8 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.View
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTouchInput
@@ -67,7 +67,7 @@ class TrackMenuShotsTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNode(
-            hasText(titleOf(3)) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+            hasContentDescription(titleOf(3), substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
         ).performTouchInput { longClick() }
         composeTestRule.waitForIdle()
         val into = File(folder).apply { mkdirs() }

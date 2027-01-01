@@ -25,7 +25,6 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
@@ -158,7 +157,7 @@ class TrackMenuWiringTest {
 
     private fun trackRow(track: Int = CHOSEN): SemanticsNodeInteraction =
         composeTestRule.onNode(
-            hasText(titleOf(track)) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+            hasContentDescription(titleOf(track), substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
         )
 
     private fun openByLongPress(track: Int = CHOSEN) {
@@ -433,7 +432,8 @@ class TrackMenuWiringTest {
         )
         assertTrue(
             "the player is still shown",
-            composeTestRule.onAllNodes(hasText(titleOf(CHOSEN))).fetchSemanticsNodes().isNotEmpty(),
+            composeTestRule.onAllNodes(hasContentDescription(titleOf(CHOSEN), substring = true))
+                .fetchSemanticsNodes().isNotEmpty(),
         )
     }
 

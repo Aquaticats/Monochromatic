@@ -433,8 +433,10 @@ class UndoTrashedSongWiringTest {
 
     /** Holds the row titled [title] for the platform long-press time to open its menu. */
     private fun openMenuFor(title: String) {
-        /** Row node the finger rests on. */
-        val row = composeTestRule.onNode(hasText(title) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)))
+        /** Row node the finger rests on, found by the name TalkBack says for it. */
+        val row = composeTestRule.onNode(
+            hasContentDescription(title, substring = true) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+        )
         row.performTouchInput { down(center) }
         composeTestRule.waitForIdle()
         // The shared row's timer waits on frame time, so a hold advances the test clock as a real phone does.
@@ -481,17 +483,21 @@ class UndoTrashedSongWiringTest {
     }
 
     /** Finds whether [text] is drawn inside the deck or one of its descendants. */
-    private fun deckHas(text: String): Boolean =
-        composeTestRule.onAllNodes(
-            hasText(text) and hasAnyAncestor(hasTestTag(TRANSPORT_DECK_TAG)),
+    private fun deckHas(text: String): Boolean {
+        /** Names of the deck in both frames: the hand-written wrapper and the generated window's own decks. */
+        val deckTags: List<String> = listOf(TRANSPORT_DECK_TAG, "deck", "side-deck", "card-deck")
+        return composeTestRule.onAllNodes(
+            hasText(text) and deckTags.any { tag -> hasAnyAncestor(hasTestTag(tag)) },
             useUnmergedTree = true,
         ).fetchSemanticsNodes().isNotEmpty()
+    }
 
     /** Waits until [title] is the marked current row of the track list. */
     private fun awaitChosenRow(title: String) {
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
             composeTestRule.onAllNodes(
-                hasText(title) and currentTrackRowState() and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+                hasContentDescription(title, substring = true) and currentTrackRowState() and
+                    hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
             ).fetchSemanticsNodes().size == 1
         }
         composeTestRule.waitForIdle()
@@ -887,7 +893,8 @@ class UndoTrashedSongWiringTest {
         // awaitChosenRow(OTHER_TITLE);
         // ```
         composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            composeTestRule.onAllNodesWithText(OTHER_TITLE).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodes(hasContentDescription(OTHER_TITLE, substring = true))
+                .fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.waitForIdle()
         assertEquals(oneSong, controller.uiState.queueSize)
@@ -895,7 +902,8 @@ class UndoTrashedSongWiringTest {
             "the trashed song is not listed",
             0,
             composeTestRule.onAllNodes(
-                hasText(TRASHED_TITLE) and hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
+                hasContentDescription(TRASHED_TITLE, substring = true) and
+                    hasAnyAncestor(hasTestTag(TRACK_LIST_TAG)),
             ).fetchSemanticsNodes().size,
         )
     }
