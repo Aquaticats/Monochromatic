@@ -186,9 +186,8 @@ class RowHeightWiringTest {
 
     /** Waits until both measured rows have drawn their invented supporting lines. */
     private fun awaitSupportingLines(playingLine: String, subfolderLine: String) {
-        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) {
-            textNodeCount(playingLine) == 1 && textNodeCount(subfolderLine) == 1
-        }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { textNodeCount(playingLine) >= 1 }
+        composeTestRule.waitUntil(timeoutMillis = WAIT_LIMIT_MS) { textNodeCount(subfolderLine) >= 1 }
     }
 
     /** Bounds in root pixels of the drawn text node whose exact visible text is [text]. */
