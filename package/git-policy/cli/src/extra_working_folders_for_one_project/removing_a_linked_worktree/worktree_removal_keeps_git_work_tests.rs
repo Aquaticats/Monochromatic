@@ -27,7 +27,10 @@ use super::{
 use crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_git_work_it_would_destroy::git_work_it_would_destroy;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::REAL_GIT;
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture;
-use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::{
+    git,
+    git_output,
+};
 use monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::git_context;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext;
@@ -384,6 +387,280 @@ fn a_branch_deleted_before_the_reflog_expiry_question_is_listed_and_asked_again(
 ///  The reachability question named a surviving reference from the listing before it,
 ///  and Git refused the whole question once that reference was gone;
 ///  a second listing and question prove the worktree holds nothing unreachable.
+/// What:
+///  A Git context whose program records every start and then runs the real Git.
+/// Why:
+///  A control counts the questions the proof asks by reading that record,
+///  so the proof runs against a real repository under the recording.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const context = aGitRecordingEveryStart(logPath, programPath);
+/// ```
+fn a_git_recording_every_start(
+    log: &Path,
+    program: &Path,
+) -> GitContext {
+    // What:     a shell program that writes its arguments to the record and then runs the real Git with them.
+    // Why:      every start the proof makes is one line of the record, whatever question it is.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // writeFileSync(program, `#!/bin/sh\nprintf '%s\\n' "$*" >> '${log}'\nexec '${REAL_GIT}' "$@"\n`);
+    // ```
+    let script: String = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexec '{}' \"$@\"\n",
+        log.display(),
+        REAL_GIT,
+    );
+    executable(program, script.as_bytes());
+    let mut context: GitContext = git_context();
+    context.real_git = program.to_path_buf();
+    return context;
+}
+
+/// What:
+///  The reference words one recorded start names after the word `expire`,
+///  over every recorded start.
+/// Why:
+///  The count a removal answers for is the references its expiry question names,
+///  and a question that names none of another branch's references takes no lock on it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const asked = expiryReferenceWords(logPath); // ['refs/heads/feature', ...]
+/// ```
+fn expiry_reference_words(log: &Path) -> Vec<String> {
+    let recorded: String = std::fs::read_to_string(log).unwrap_or_default();
+    let mut asked: Vec<String> = Vec::new();
+    for line in recorded.lines() {
+        let words: Vec<&str> = line.split_ascii_whitespace().collect();
+        if !words.iter().any(|one| return *one == "expire") {
+            continue;
+        }
+        for word in words {
+            if word.starts_with("refs/") || *word == "HEAD" {
+                asked.push(word.to_owned());
+            }
+        }
+    }
+    return asked;
+}
+
+/// What:
+///  The branch names `refs/heads/many-0` to `refs/heads/many-59` added to a repository,
+///  each at the commit its worktree's `HEAD` names.
+/// Why:
+///  A repository with many branches is the state the audit measured,
+///  where an expiry question over every reference grows with the branch count.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// addManyBranches(worktreePath); // 60 branches
+/// ```
+fn add_many_branches(worktree: &Path) {
+    for index in 0..60 {
+        git(
+            worktree,
+            &[
+                "update-ref",
+                format!("refs/heads/many-{index}").as_str(),
+                "HEAD",
+            ],
+        );
+    }
+}
+
+/// What:
+///  A proof over a repository with sixty other branches starts no `reflog expire` question at all,
+///  and names no reference of them.
+/// Why:
+///  `git reflog expire` locks every reference it is given,
+///  dry run included
+///  (`files_reflog_expire` in Git 2.98.0's `refs/files-backend.c` locks the reference before it reads an entry),
+///  so a removal that asks it over every branch takes a lock on a reference of anybody else and grows with the
+///  branch count.
+///  The landed worktree's commits are named by the branch that landed them,
+///  so no log entry needs asking about to let it go.
+#[test]
+fn a_removal_proof_over_many_branches_starts_no_reflog_expiry_question() {
+    let made: ALandedWorktree = a_landed_worktree_with_its_branch("many-branches-no-expiry");
+    add_many_branches(made.worktree.as_path());
+    let log: PathBuf = made.root.join("git-starts.log");
+    let program: PathBuf = made.root.join("git-recording-starts");
+    let context: GitContext = a_git_recording_every_start(log.as_path(), program.as_path());
+    let said: Option<String> = git_work_it_would_destroy(
+        &context,
+        made.common.as_path(),
+        made.worktree.as_path(),
+        made.admin.as_path(),
+        false,
+    );
+    let asked: Vec<String> = expiry_reference_words(log.as_path());
+    let starts: usize = std::fs::read_to_string(log.as_path())
+        .unwrap_or_default()
+        .lines()
+        .count();
+    remove(made.root.as_path());
+    assert_eq!(said, None, "the landed worktree may go: {said:?}");
+    assert!(
+        starts >= 3,
+        "the proof asked its other questions: {starts} starts recorded"
+    );
+    assert!(
+        asked.is_empty(),
+        "no reflog expiry question names a reference: {asked:?}"
+    );
+}
+
+/// What:
+///  A lock file standing on another branch,
+///  as a commit of that branch makes while it runs,
+///  stops neither the proof nor,
+///  once it goes,
+///  that branch's next update.
+/// Why:
+///  The lock file is the state a concurrent `git update-ref` holds:
+///  while it stands the update is refused,
+///  which the first arm proves,
+///  and a proof that took no lock on that reference answers the same with it standing as without it.
+#[test]
+fn a_lock_on_another_branch_stops_neither_the_proof_nor_its_next_update() {
+    let made: ALandedWorktree = a_landed_worktree_with_its_branch("other-branch-locked");
+    add_many_branches(made.worktree.as_path());
+    let lock: PathBuf = made.common.join("refs/heads/many-0.lock");
+    std::fs::write(lock.as_path(), b"").expect("the lock file a concurrent update holds");
+    let refused: std::process::Output = git_output(
+        made.worktree.as_path(),
+        &["update-ref", "refs/heads/many-0", "HEAD"],
+    );
+    let said: Option<String> = git_work_it_would_destroy(
+        &git_context(),
+        made.common.as_path(),
+        made.worktree.as_path(),
+        made.admin.as_path(),
+        false,
+    );
+    std::fs::remove_file(lock.as_path()).expect("the lock file goes");
+    git(
+        made.worktree.as_path(),
+        &["update-ref", "refs/heads/many-0", "HEAD"],
+    );
+    remove(made.root.as_path());
+    assert!(
+        !refused.status.success(),
+        "the standing lock refuses an update of that branch: {}",
+        String::from_utf8_lossy(refused.stderr.as_slice())
+    );
+    assert_eq!(
+        said, None,
+        "the proof answers the same with another branch locked: {said:?}"
+    );
+}
+
+/// What:
+///  The commit an amend in the linked worktree took off its branch,
+///  and that branch's tip after the amend.
+/// Why:
+///  The amended-away commit is named by the worktree's own `HEAD` log,
+///  which dies with it,
+///  and by the branch's log in the common directory,
+///  which outlives it,
+///  so a control states its name from the worktree itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const gone = anAmendedAwayCommit(worktreePath);
+/// ```
+fn an_amended_away_commit(worktree: &Path) -> String {
+    let tracked: PathBuf = worktree.join("feature.txt");
+    std::fs::write(tracked.as_path(), b"before the amend\n").expect("an edit to a tracked file");
+    git(worktree, &["add", "--", "feature.txt"]);
+    git(
+        worktree,
+        &[
+            "commit",
+            "--quiet",
+            "--message=before the amend",
+            "--",
+            "feature.txt",
+        ],
+    );
+    let shown: Vec<u8> = git(worktree, &["rev-parse", "HEAD"]).stdout;
+    let commit: String = String::from_utf8(shown)
+        .expect("a printed object name")
+        .trim()
+        .to_owned();
+    std::fs::write(tracked.as_path(), b"after the amend\n").expect("an edit to a tracked file");
+    git(
+        worktree,
+        &[
+            "commit",
+            "--quiet",
+            "--all",
+            "--amend",
+            "--message=the amended commit",
+        ],
+    );
+    return commit;
+}
+
+/// What:
+///  A commit an amend took off the worktree's branch,
+///  which the branch's own log still names inside Git's expiry,
+///  lets the worktree go.
+/// Why:
+///  The branch log outlives the removal and Git's collection keeps what a kept entry names,
+///  so the commit is saved elsewhere however the removal answers about the worktree's own logs.
+#[test]
+fn a_commit_a_live_branch_log_entry_names_lets_the_worktree_go() {
+    let made: ALandedWorktree = a_landed_worktree_with_its_branch("amended-commit-live-entry");
+    let commit: String = an_amended_away_commit(made.worktree.as_path());
+    let said: Option<String> = git_work_it_would_destroy(
+        &git_context(),
+        made.common.as_path(),
+        made.worktree.as_path(),
+        made.admin.as_path(),
+        false,
+    );
+    remove(made.root.as_path());
+    assert_eq!(
+        said, None,
+        "a live entry of the branch log names it past the removal: {commit}"
+    );
+}
+
+/// What:
+///  The same commit under a pattern expiry of `all` for its branch keeps the worktree,
+///  and the reason names the commit.
+/// Why:
+///  Git's expiry for `refs/heads/feature` then takes every entry of its log,
+///  so the entry names nothing a collection keeps:
+///  the pattern setting must count as Git counts it,
+///  or the removal destroys the only name that outlives it.
+#[test]
+fn a_commit_a_pattern_expiry_of_all_takes_keeps_the_worktree() {
+    let made: ALandedWorktree = a_landed_worktree_with_its_branch("amended-commit-pattern-expiry");
+    let commit: String = an_amended_away_commit(made.worktree.as_path());
+    git(
+        made.worktree.as_path(),
+        &["config", "gc.refs/heads/feature.reflogExpire", "all"],
+    );
+    let said: Option<String> = git_work_it_would_destroy(
+        &git_context(),
+        made.common.as_path(),
+        made.worktree.as_path(),
+        made.admin.as_path(),
+        false,
+    );
+    remove(made.root.as_path());
+    let reason: String = said.expect("an expiry of all takes the only surviving entry");
+    assert!(
+        reason.contains(&commit[..12]),
+        "the reason names the commit: {reason}"
+    );
+}
+
 #[test]
 fn a_branch_deleted_before_the_reachability_question_is_listed_and_asked_again() {
     let made: ALandedWorktree = a_landed_worktree_with_its_branch("ref-gone-reachability");
