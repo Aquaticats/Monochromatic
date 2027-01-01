@@ -1395,8 +1395,7 @@ fn a_stale_snapshot_claim_does_not_keep_a_gone_worktrees_service() {
     let machine: Machine = machine("units-stale-snapshot");
     let gone: PathBuf = machine.linked("gone", false);
     let instance: String = instance_of(gone.as_path());
-    record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path())
-        .expect("note");
+    record_worktree(machine.runtime.as_path(), instance.as_str(), gone.as_path()).expect("note");
     machine.a_killed_services_socket_of(instance.as_str());
     let work: PathBuf = machine
         .root

@@ -825,7 +825,10 @@ fn a_snapshot_claimed_push_is_lost_only_after_its_process_ends() {
     ));
     std::fs::remove_dir_all(&repo.linked).expect("Git removes the worktree");
     assert!(settle_removals(repo.common.as_path()).is_empty());
-    assert!(shown(&repo).is_empty(), "a live claimed push is not called lost");
+    assert!(
+        shown(&repo).is_empty(),
+        "a live claimed push is not called lost"
+    );
     assert!(
         snapshot_of(&repo).exists(),
         "the snapshot stays while the claim's process lives"

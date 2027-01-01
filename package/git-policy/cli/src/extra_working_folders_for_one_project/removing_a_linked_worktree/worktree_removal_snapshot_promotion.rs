@@ -122,9 +122,7 @@ pub(crate) fn snapshot_claimed_push_runs(
     let Some(claim) = name.strip_prefix(prefix.as_str()) else {
         return false;
     };
-    if !claim
-        .starts_with(format!("{}-", WorkKind::Push.name()).as_str())
-    {
+    if !claim.starts_with(format!("{}-", WorkKind::Push.name()).as_str()) {
         return false;
     }
     // What: The generation of the claim, or nothing for an earlier release's name.
@@ -199,10 +197,7 @@ pub(crate) fn promote(
     }
     let work_directory: PathBuf = snapshot.join(WORK);
     for path in files_of(work_directory.as_path()) {
-        if snapshot_claimed_push_runs(
-            work_directory.as_path(),
-            name_of(path.as_path()).as_str(),
-        ) {
+        if snapshot_claimed_push_runs(work_directory.as_path(), name_of(path.as_path()).as_str()) {
             complete = false;
             continue;
         }

@@ -1597,11 +1597,7 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
                 && String::from_utf8_lossy(&seen.stdout).trim() == commit.as_str();
         },
     );
-    let ended = wait_for_the_service_to_end(
-        &setup.fixture,
-        own.as_path(),
-        Duration::from_secs(90),
-    );
+    let ended = wait_for_the_service_to_end(&setup.fixture, own.as_path(), Duration::from_secs(90));
     assert!(
         matches!(ended, ServiceEnd::Ended(_)),
         "the service of the removed worktree ended by itself once the push arrived"
@@ -1646,7 +1642,10 @@ fn a_held_service_push_passes_the_next_command_and_the_sweep_and_leaves_nothing_
         .join(format!("{instance}.pid"));
     for (what, path) in [
         ("socket", socket),
-        ("worktree note", note_path(&setup.service.runtime, instance.as_str())),
+        (
+            "worktree note",
+            note_path(&setup.service.runtime, instance.as_str()),
+        ),
         ("process note", process_note),
         ("journal", journal),
         ("unit record", unit_record),

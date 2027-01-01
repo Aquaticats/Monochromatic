@@ -219,8 +219,7 @@ pub(crate) fn forget_snapshot_of_a_finished_push(
     };
     for entry in listing.flatten() {
         let snapshot: PathBuf = entry.path();
-        let Ok(recorded) =
-            read_plain_file(snapshot.join(GIT_DIR_FILE).as_path(), SMALL_FILE_LIMIT)
+        let Ok(recorded) = read_plain_file(snapshot.join(GIT_DIR_FILE).as_path(), SMALL_FILE_LIMIT)
         else {
             continue;
         };
@@ -432,10 +431,8 @@ pub(crate) fn snapshot_one(
                                     if let Some(tag) = holder {
                                         let source: PathBuf =
                                             work_directory.join(CLAIMANTS).join(tag);
-                                        let target: PathBuf = snapshot
-                                            .join(WORK)
-                                            .join(CLAIMANTS)
-                                            .join(tag);
+                                        let target: PathBuf =
+                                            snapshot.join(WORK).join(CLAIMANTS).join(tag);
                                         for record in files_of(source.as_path()) {
                                             if let Err(error) = copy_into(
                                                 target.as_path(),
