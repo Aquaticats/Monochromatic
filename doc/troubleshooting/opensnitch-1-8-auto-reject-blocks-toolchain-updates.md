@@ -411,6 +411,36 @@ and other programs in a scratch folder.
 A new test or program of this repository that needs the real network is added to this pattern by name
 before an agent is sent to run it.
 
+## The Rust program of mvm added at 2027-01-01T15:18:24-05:00
+
+`mvm` is being rewritten in Rust,
+and the new program was not named in `000-allow-monochromatic-programs-at-paths-that-change`:
+at 11:17 on 2027-01-01 the firewall asked on the desktop,
+and refused when nobody answered.
+The owner,
+on the question whether the new `mvm` may reach the internet:
+"yes."
+
+The rule now also takes `mvm` in the shared Cargo build folder,
+in scratch folders of agents,
+and below `package/mvm/cli-rust/target` of the checkout and of its worktrees.
+The saved copy is the one named in the section before.
+The pattern was tried on paths it has to take and on paths it has to leave,
+among them a program `mvm` of another package and one in `/tmp`.
+
+The first try did nothing:
+the new file was moved over the old one,
+and the firewall reloads on a write or a removal only
+([why](#live-reload-handles-only-write-and-remove)).
+Written in place with `cp`,
+it logged `Ruleset changed due to 000-allow-monochromatic-programs-at-paths-that-change.json, reloading ...`.
+**A changed rule is written in place,
+never moved there.**
+The new program then listed the machines at Google and at Beam.
+
+In between the owner allowed the one path `package/mvm/cli-rust/target/debug/mvm` of the checkout in a prompt.
+That rule stands beside this one and is no longer needed.
+
 ## Stray rules removed at 2026-12-31T13:13:30-05:00
 
 The owner asked:
