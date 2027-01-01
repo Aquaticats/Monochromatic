@@ -9064,6 +9064,8 @@ and the plan records each request's per-name answer before the next one is sent.
 The head destroy is not preceded by a fresh holder scan:
 the pool answers `EBUSY` for a held dataset,
 and the request is asked again and searched once as step 10 states.
+With two forces the scan stays before the head,
+because only it hands the holders to the arm that ends them.
 A private copy that appears after the last snapshot request and before the head is left to that answer,
 and the clone's snapshots are already gone then,
 which is the residual step 10 accepts.

@@ -193,9 +193,13 @@ pub(super) fn refuse_the_holders_before_a_snapshot(
 ///  `ZFS_IOC_DESTROY` itself answers `EBUSY` while anything holds the dataset,
 ///  and the removal already waits on that answer and searches for who keeps it busy,
 ///  so the head needs no second full all-namespace scan.
+///  Two forces end whoever holds the clone,
+///  and only the scan hands the holders to the arm that ends them,
+///  so there the scan stays.
 ///
 /// # Throws
-/// The root scan refusal.
+/// The root scan refusal,
+/// and with two forces the forced arm's own refusal of the holders.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -205,6 +209,10 @@ pub(super) fn refuse_the_holders_before_the_head(
     input: &RemovalCompletion<'_>,
     plan: &DestructionPlan,
 ) -> Result<(), RemovalStop> {
+    if input.force.is_twice() {
+        refuse_the_holders_with_record(input, plan)?;
+        return Ok(());
+    }
     return verify_the_root_scan(input, plan);
 }
 
