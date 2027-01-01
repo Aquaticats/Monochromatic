@@ -566,12 +566,12 @@ internal fun folderNameList(
                 val at: Int = rows.cellOf(row)
                 Box(modifier = Modifier.fillMaxWidth().tabletopRowOffset(child = row, hop = gridHop)) {
                     if (rows.isHeading(row)) {
-                        folderNameHeadingRow(
+                        folderNameHeading(
                             label = rows.cells[at].label,
                             endClearance = LocalPaneEndClearance.current,
                         )
                     } else {
-                        folderNameLineRow(
+                        folderNameLine(
                             names = rows.namesOn(row),
                             firstPlace = namesBefore.getOrElse(at) { 0 } + rows.fromOf(row),
                             last = rows.isLastOfCell(row),
@@ -590,7 +590,7 @@ internal fun folderNameList(
 
 /** Draws one letter's heading from the shared Slint row component. */
 @Composable
-private fun folderNameHeadingRow(
+private fun folderNameHeading(
     label: String,
     endClearance: Dp,
 ) {
@@ -617,7 +617,7 @@ private fun folderNameHeadingRow(
 
 /** Draws one line of folder names from the shared Slint row component. */
 @Composable
-private fun folderNameLineRow(
+private fun folderNameLine(
     names: List<String>,
     firstPlace: Int,
     last: Boolean,
