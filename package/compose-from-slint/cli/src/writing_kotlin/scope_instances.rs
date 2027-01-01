@@ -245,13 +245,10 @@ impl Writer {
             // A repeated scope builds one state per model row and updates changed places.
             match model_loop(&repeated.model) {
                 Some(ModelLoop::Count(count_expression)) => {
-                    let count_value = self.ex(count_expression, ctx);
+                    let count_value = self.count_rows_expression(count_expression, ctx);
                     let count_var = format!("slintCount{nested_index}");
-                    writeln!(
-                        out,
-                        "{indent}    val {count_var} = maxOf(0f, ({count_value}).toFloat()).toInt()"
-                    )
-                    .expect("writing into a String cannot fail");
+                    writeln!(out, "{indent}    val {count_var} = {count_value}")
+                        .expect("writing into a String cannot fail");
                     writeln!(out, "{indent}    {field}.syncCount({count_var},")
                         .expect("writing into a String cannot fail");
                     writeln!(out, "{indent}        create = {{ slintItem, slintIndex ->")

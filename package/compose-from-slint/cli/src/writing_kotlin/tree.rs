@@ -43,6 +43,7 @@ use super::{
     Writer,
     cell_constraint_arguments,
     element_ptr,
+    expressions::is_float_model_type,
     names,
 };
 
@@ -722,10 +723,10 @@ impl Writer {
         match model_loop(&model) {
             Some(ModelLoop::Count(count_expression)) => {
                 // A count model repeats its index and needs no list value.
-                let count_value = self.ex(count_expression, ctx);
+                let count_int = self.count_rows_expression(count_expression, ctx);
                 let body = row_body(&row_index);
                 return format!(
-                    "SlintListViewElement(\n    element = {receiver},\n    count = maxOf(0f, ({count_value}).toFloat()).toInt(),\n    modifier = Modifier,\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
+                    "SlintListViewElement(\n    element = {receiver},\n    count = {count_int},\n    modifier = Modifier,\n    verticalScrollbarPolicy = {receiver}.verticalScrollbarPolicy.value,\n    horizontalScrollbarPolicy = {receiver}.horizontalScrollbarPolicy.value,\n) {{ {row_index} ->\n{body}\n}}"
                 );
             }
             Some(ModelLoop::List(list_expression)) => {
@@ -883,6 +884,34 @@ impl Writer {
             cells.push("content()".to_string());
         }
         return cells.join("\n");
+    }
+}
+
+// What: `count_rows_expression(expression, ctx)` spells a count model as a non-negative Int row count.
+// Why: a Float count needs no Float conversion, while an Int count does before the ceiling and Int cast.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function countRowsExpression(expression: Expression, ctx: ComponentCtx): string {
+//   const value = this.ex(expression, ctx);
+//   return isFloatType(expression.ty()) ? `maxOf(0f, ${value}).toInt()` : `maxOf(0f, (${value}).toFloat()).toInt()`;
+// }
+// ```
+impl Writer {
+    // What: `count_rows_expression` builds the Kotlin row count for one number model.
+    // Why: both a ListView and a repeated scope count rows the same way.
+    pub(super) fn count_rows_expression(
+        &mut self,
+        expression: &Expression,
+        ctx: &ComponentCtx,
+    ) -> String {
+        // The rendered count value before the non-negative ceiling.
+        let value = self.ex(expression, ctx);
+        // A Float count is already a Float; an Int count converts before the ceiling.
+        if is_float_model_type(expression.ty()) {
+            return format!("maxOf(0f, {value}).toInt()");
+        }
+        return format!("maxOf(0f, ({value}).toFloat()).toInt()");
     }
 }
 

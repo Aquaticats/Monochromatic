@@ -324,7 +324,7 @@ fn child_component_keeps_its_written_name() {
     // Generated window text.
     let (text, _support, _name) = generate("child_component.slint");
     // The child component keeps its written name instead of a compiler-generated one.
-    assert!(text.contains("open class PillState : SlintRootState()"));
+    assert!(text.contains("open class PillState : RectangleState()"));
     assert!(text.contains("fun Pill(state: PillState, modifier: Modifier = Modifier)"));
     assert!(!text.contains("C_Pill"));
     assert!(!text.contains("Pill_root"));
@@ -349,7 +349,7 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     // The file is named after the written component.
     assert_eq!(name, "OpenPill.kt");
     // State class and composable keep the written component name.
-    assert!(text.contains("open class OpenPillState : SlintRootState()"));
+    assert!(text.contains("open class OpenPillState : RectangleState()"));
     assert!(text.contains("fun OpenPill(state: OpenPillState, modifier: Modifier = Modifier)"));
     // One field per written element id.
     assert!(text.contains("val mLabel = TextState()"));

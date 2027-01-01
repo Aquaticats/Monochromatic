@@ -72,6 +72,18 @@ use i_slint_compiler::expression_types::{
     MouseCursorInner,
 };
 
+// What: `is_float_model_type(t)` says whether a Slint type is already a Kotlin Float.
+// Why: Float, lengths, durations, angles and percentages all map to Float, so no conversion method is needed.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function isFloatModelType(t: Type): boolean { return t === Float32 || t.as_unit_product() !== undefined; }
+// ```
+pub(super) fn is_float_model_type(t: &i_slint_compiler::langtype::Type) -> bool {
+    // Unit products and Float32 both become Kotlin Float.
+    return matches!(t, i_slint_compiler::langtype::Type::Float32) || t.as_unit_product().is_some();
+}
+
 impl Writer {
     // What: `ex(expression, ctx)` renders one resolved expression as a Kotlin expression string.
     // Why: bindings and conditions need an expression value; statements are rendered by `statements`.
@@ -396,7 +408,7 @@ impl Writer {
             }
             // A cast to float converts to Float, or keeps a Float as it is.
             i_slint_compiler::langtype::Type::Float32 => {
-                if matches!(from.ty(), i_slint_compiler::langtype::Type::Float32) {
+                if is_float_model_type(from.ty()) {
                     return self.ex(from, ctx);
                 }
                 let inner = self.ex(from, ctx);
@@ -416,7 +428,7 @@ impl Writer {
                         | i_slint_compiler::langtype::Type::Int32
                 ) {
                     // A Float count needs no Float conversion before the ceiling and Int cast.
-                    let count = if matches!(from.ty(), i_slint_compiler::langtype::Type::Float32) {
+                    let count = if is_float_model_type(from.ty()) {
                         inner
                     } else {
                         format!("({inner}).toFloat()")

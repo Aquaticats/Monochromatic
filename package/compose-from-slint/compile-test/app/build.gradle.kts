@@ -342,6 +342,7 @@ tasks.withType<Test>().configureEach {
     inputs.files(generateKotlin)
     systemProperty("robolectric.dependency.dir", robolectricRuntimeDir.get().asFile.absolutePath)
     systemProperty("composeFromSlint.repoRoot", repositoryRoot.absolutePath)
+    systemProperty("composeFromSlint.playerGeneratedDir", generatedPlayerKotlinDir.get().asFile.absolutePath)
     systemProperty("composeSupport.repoRoot", repositoryRoot.absolutePath)
     jvmArgs(
         "--add-opens=java.base/java.lang=ALL-UNNAMED",
