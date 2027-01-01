@@ -54,9 +54,13 @@ use crate::watch_cache::{
     DependencyStamp,
     WatchCache,
 };
-/// Imports `source_baselines_before_look` from `crate::watch_cycle_guard`,
-/// which takes source stamp baselines before the cycle reads them.
-use crate::watch_cycle_guard::source_baselines_before_look;
+/// Imports `run_cycle_after_look`,
+/// `source_baselines_before_look` from `crate::watch_cycle_guard`,
+/// which take source stamp baselines and hold a raced source like an open write.
+use crate::watch_cycle_guard::{
+    run_cycle_after_look,
+    source_baselines_before_look,
+};
 /// Imports `WatchNotifier` from `crate::watch_notification`.
 use crate::watch_notification::WatchNotifier;
 /// Imports `cycle` from `crate::watch_round`.
@@ -373,4 +377,83 @@ fn a_hand_edit_beside_a_source_change_in_one_round_is_still_reported() {
         "a hand edit beside a source change is reported: {events:?}"
     );
     assert_eq!(read_text(harness.dir.path(), "CLAUDE.md"), "head\nnew\n");
+}
+
+/// What:
+///  A conflicted source change names that source,
+///  not the output the watch wrote in its previous round.
+/// Why:
+///  The watch's own write leaves the output's cached stamp behind;
+/// the next round's race check must not turn that output into a pending path named before the conflicted source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('names the conflicted source, not the output it just wrote', () => { ... });
+/// ```
+#[test]
+fn watch_names_the_conflicted_source_and_not_the_output_it_just_wrote() {
+    let mut harness = CycleHarness::new();
+    let initial = harness.round(&BTreeSet::new());
+    assert!(
+        initial
+            .iter()
+            .any(|event| return event.code == "file-written"),
+        "the first cycle writes the generated file: {initial:?}"
+    );
+    // Captured from `git merge` of two one-line branches with conflicting edits on 2026-12-16 (git 2.56.1).
+    let conflicted = "<<<<<<< HEAD\nold\n=======\nnew\n>>>>>>> main\n";
+    std::fs::write(harness.dir.path().join("AGENTS.md"), conflicted)
+        .expect("write the conflict");
+    let mut changed: BTreeSet<String> = BTreeSet::new();
+    changed.insert("AGENTS.md".to_string());
+    let mut pending = BTreeMap::new();
+    let mut announced: BTreeSet<String> = BTreeSet::new();
+    run_cycle_after_look(
+        harness.dir.path(),
+        Some("file-enforcer.config.jsonc"),
+        &harness.shared,
+        &mut harness.sink,
+        &harness.base,
+        &mut changed,
+        &mut harness.paths,
+        &mut harness.notifier,
+        &mut harness.last_written,
+        &harness.cache,
+        &mut pending,
+        &mut announced,
+        true,
+        false,
+    );
+    // The next loop pass announces any path the round put in `pending` without running another cycle.
+    run_cycle_after_look(
+        harness.dir.path(),
+        Some("file-enforcer.config.jsonc"),
+        &harness.shared,
+        &mut harness.sink,
+        &harness.base,
+        &mut changed,
+        &mut harness.paths,
+        &mut harness.notifier,
+        &mut harness.last_written,
+        &harness.cache,
+        &mut pending,
+        &mut announced,
+        false,
+        false,
+    );
+    let events = emitted_events(&mut harness.peer);
+    let waiting = events
+        .iter()
+        .find(|event| return event.code == "source-unsettled")
+        .unwrap_or_else(|| panic!("no source-unsettled event: {events:?}"));
+    assert_eq!(
+        waiting.fields.get("path").and_then(Value::as_str),
+        Some("AGENTS.md"),
+        "{events:?}"
+    );
+    assert_eq!(
+        read_text(harness.dir.path(), "CLAUDE.md"),
+        "head\nold\n",
+        "the copy must not receive conflict markers"
+    );
 }
