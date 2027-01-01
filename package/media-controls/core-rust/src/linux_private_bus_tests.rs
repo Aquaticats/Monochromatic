@@ -483,8 +483,7 @@ fn a_paused_players_threads_do_not_wake() {
 /// object is registered on the same bus object server.
 ///
 /// This is the order that used to hang:
-/// the question took the object tree
-/// read lock and waited for the held interface,
+/// the question took the object tree read lock and waited for the held interface,
 /// while the registration waited for the tree write lock.
 #[test]
 fn a_question_asked_while_an_interface_is_held_is_answered() {
