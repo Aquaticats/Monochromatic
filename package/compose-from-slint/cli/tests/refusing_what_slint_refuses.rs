@@ -80,7 +80,9 @@ use std::process::Command;
 /// ```
 fn fixtures_folder() -> PathBuf {
     // The crate's own folder plus its `tests/fixtures` subfolder.
-    return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures");
+    return PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests")
+        .join("fixtures");
 }
 
 /// What:
@@ -167,7 +169,10 @@ fn assert_refused_with_message_at(
     // Slint's own wording and file-and-line place must reach the person unchanged.
     assert!(refusal.contains(expected), "refusal: {refusal}");
     // Nothing may be written when the generation is refused.
-    assert!(!output.exists(), "a refused generation wrote an output folder");
+    assert!(
+        !output.exists(),
+        "a refused generation wrote an output folder"
+    );
 }
 
 /// What:
@@ -205,7 +210,11 @@ fn assert_written(
     );
     // The window's Kotlin file must exist in the output folder.
     let written = output.join(written_name);
-    assert!(written.is_file(), "missing output file: {}", written.display());
+    assert!(
+        written.is_file(),
+        "missing output file: {}",
+        written.display()
+    );
 }
 
 /// What:
