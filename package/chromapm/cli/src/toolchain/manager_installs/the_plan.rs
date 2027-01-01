@@ -64,7 +64,6 @@ mod the_row_that_still_asks;
 mod what_one_entry_no_lock_answered_becomes;
 /// Imports the row pass and its question whether any entry still needs the locks.
 pub(in crate::toolchain::manager_installs) use self::the_row_pass_before_the_locks::a_judged_entry_stands;
-use self::the_row_pass_before_the_locks::the_plan_before_the_locks;
 /// What the plan is made of:
 /// why an entry is judged,
 /// the removal it plans,
@@ -87,11 +86,7 @@ pub use self::the_preview::{
 /// the row test,
 /// and the entry brought to the row's version,
 /// so callers keep importing them from `the_plan`.
-pub use self::the_row_that_still_asks::{
-    ThisRun,
-    the_entry_brought_to,
-    the_lock_still_asks,
-};
+pub use self::the_row_that_still_asks::ThisRun;
 /// Imports the step that asks a manager about one entry and files its answer.
 use self::what_one_entry_no_lock_answered_becomes::what_one_entry_no_lock_answered_becomes;
 

@@ -28,8 +28,6 @@ use std::path::{
     PathBuf,
 };
 
-/// Imports `ToolchainError` from `super::super::super::error`.
-use super::super::super::error::ToolchainError;
 /// Imports the OS family a row may be restricted to.
 use super::super::super::model::OsFamily;
 /// Imports the shape of a lock the run could not read.
