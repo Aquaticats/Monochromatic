@@ -28,9 +28,9 @@ use super::fault::{
     Injection,
     Ran,
     When,
-    run_injected_until_nothing_prints,
     run_injected_with_environment,
     staged_repository,
+    traced,
     verify_recovery_with_the_packs_before,
 };
 use super::strace::strace_available_or_acknowledged;
@@ -44,6 +44,10 @@ use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the
 use git_policy_cli::waits_logs_names_and_checksums_used_everywhere::how_long_the_program_waits_for_git_steps::an_engine_failure_exit_code::ENGINE_FAILURE_EXIT_CODE;
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::process::{
+    Output,
+    Stdio,
+};
 
 /// What:
 /// Run the version query with the selected operation refused in the wrapper.
@@ -67,13 +71,27 @@ fn version_with_a_refusal(
         when: When::FromNth(1),
         follow_forks: false,
     };
-    let ran: Ran = run_injected_until_nothing_prints(
+    // `output` reads until every program that can still print has ended,
+    // so a Git that outlives the wrapper still has its say;
+    // the traced command's own line bounds the wrapper,
+    // and `git --version` ends by itself.
+    let trace: PathBuf = fixture.root.join(format!("trace-{error}.txt"));
+    let output: Output = traced(
         fixture,
         fixture.root.as_path(),
-        error,
         &["--version"],
-        &fault,
-    );
+        operation,
+        Some(&fault),
+        false,
+        trace.as_path(),
+    )
+    .stdin(Stdio::null())
+    .output()
+    .expect("the traced command starts");
+    let ran: Ran = Ran {
+        output,
+        trace: std::fs::read_to_string(&trace).unwrap_or_default(),
+    };
     assert!(
         ran.injected(),
         "the wrapper never met {error} at {operation}: {} {}",
