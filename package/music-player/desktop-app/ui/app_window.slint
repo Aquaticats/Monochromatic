@@ -3,8 +3,8 @@
 // engine-facing properties and callbacks that the Rust side binds. Width below 600 px uses the folded cover
 // layout; 600 px and wider uses the unfolded two-pane layout (D44, D47 to D77, D83 to D105).
 // Roboto Flex from package/font/roboto-flex (SIL OFL 1.1, see its roboto-flex-license.txt) is bundled so the text
-// looks the same on every machine; importing the file registers its family for `default-font-family` below.
-import "../../../font/roboto-flex/android-res/font/roboto_flex.ttf";
+// looks the same on every machine; `slint-project.json` lists the file as a font, which registers its family for
+// `default-font-family` below.
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Fold } from "fold.slint";

@@ -1606,8 +1606,8 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
    the queue builds the same index to scope In order and Shuffle the folder to a page.
 - `ui/app.slint` and `ui/app_window.slint`:
    `app.slint` is the entry point that `build.rs` compiles;
-   `slint-project.json` names it and the Slint edition,
-   1.20,
+   `slint-project.json` names it,
+   the Slint edition 1.20 and the bundled Roboto Flex file,
    which the program,
    the preview windows (rendered with `slint-viewer --project-root .`)
    and the window tests' fixtures all take from that one file;
