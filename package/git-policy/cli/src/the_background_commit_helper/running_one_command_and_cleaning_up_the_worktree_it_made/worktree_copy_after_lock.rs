@@ -259,3 +259,8 @@ pub(crate) fn finish_trash_and_repair(
 #[cfg(all(test, target_os = "linux"))]
 #[path = "worktree_copy_after_lock_tests.rs"]
 mod tests;
+
+/// The control that the repair's measured steps reach the add's own timing record.
+#[cfg(test)]
+#[path = "a_repairs_steps_reach_the_adds_own_timing_record_tests.rs"]
+mod a_repairs_steps_reach_the_adds_own_timing_record_tests;

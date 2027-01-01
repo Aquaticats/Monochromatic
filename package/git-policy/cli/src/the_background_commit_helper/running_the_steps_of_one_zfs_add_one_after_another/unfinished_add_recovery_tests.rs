@@ -62,8 +62,15 @@ use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_wi
     AttemptState,
     ask_to_give_way,
     read_attempt,
+    what_the_records_say,
     write_attempt,
 };
+use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::add_mount::a_control_states_that_a_clone_is_mounted;
+use super::super::add_proof_kept_path::{
+    KeptPathFact,
+    publish_kept_path,
+};
+use super::super::add_proof_origin_tree_walk::entry_of_path;
 use crate::making_and_mounting_a_worktree_clone::making_a_clone_of_a_worktree_with_zfs::unfinished_add_doctor_report::the_command_that_removes;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     fixture,
@@ -515,6 +522,75 @@ fn waiting_records(common: &Path) -> usize {
     };
 }
 
+/// What:
+///  A command elsewhere asks the service again once the one path that kept the tree no longer differs,
+///  though no record in the record folder changed since the earlier answer said the add stays.
+/// Why:
+///  A person who removes the draft gets the add settled by the next command,
+///  and the record times alone cannot tell that the draft went.
+#[test]
+fn a_command_elsewhere_asks_again_once_the_kept_path_no_longer_differs() {
+    let (root, common, slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-kept-gone");
+    let home: PathBuf = home_folder(common.as_path());
+    let record: BindingRecord =
+        read_binding(home.as_path(), "topic").expect("the add's binding record");
+    let draft: PathBuf = slot.join("draft-before-restore");
+    std::fs::write(draft.as_path(), b"work in progress\n").expect("the draft writes");
+    let facts: Vec<u8> = entry_of_path(slot.as_path(), b"draft-before-restore")
+        .expect("the draft reads")
+        .expect("the draft stands")
+        .facts;
+    publish_kept_path(
+        home.as_path(),
+        "topic",
+        &record.nonce,
+        &KeptPathFact {
+            path: b"draft-before-restore".to_vec(),
+            facts: Some(facts),
+        },
+    )
+    .expect("the kept path record writes");
+    let stays: Attempt = Attempt {
+        state: AttemptState::Stays,
+        pid: 0,
+        seen: what_the_records_say(home.as_path(), "topic", &record),
+        said: String::from("the tree is kept at once because draft-before-restore still differs"),
+        tries: 0,
+    };
+    write_attempt(home.as_path(), "topic", NONCE, &stays).expect("the earlier answer's record");
+    let _mounted = a_control_states_that_a_clone_is_mounted(true);
+    let still: String = what_a_command_says(root.as_path(), true);
+    assert!(
+        still.contains("the unfinished ZFS add at `topic` stays"),
+        "while the draft stands the add stays: {still}"
+    );
+    assert_eq!(
+        waiting_records(common.as_path()),
+        0,
+        "no try is asked while the draft stands"
+    );
+    std::fs::remove_file(draft.as_path()).expect("the person removes the draft");
+    let next: String = what_a_command_says(root.as_path(), true);
+    assert!(
+        !next.contains("stays"),
+        "the undone draft asks the service instead: {next}"
+    );
+    assert_eq!(
+        waiting_records(common.as_path()),
+        1,
+        "the next command queues one try"
+    );
+    assert_eq!(
+        read_attempt(home.as_path(), "topic", Some(NONCE))
+            .expect("the ask's record")
+            .state,
+        AttemptState::Asked,
+        "the next command asks for a try"
+    );
+    remove(root.as_path());
+}
+
 /// A command elsewhere that is no `git worktree` command reads no unfinished add and asks nothing;
 /// a `git worktree` command elsewhere takes no claim,
 /// asks the service once and says so;
@@ -543,6 +619,46 @@ fn an_ordinary_command_elsewhere_asks_nothing_and_a_worktree_command_asks_once()
         1,
         "nothing is asked twice"
     );
+    remove(root.as_path());
+}
+
+/// A worktree command beside a slot whose claim a live process holds says nothing,
+/// writes no attempt and queues no record;
+/// once the claim is gone it asks as before.
+#[test]
+fn a_live_slot_claim_keeps_a_worktree_command_from_asking() {
+    let (root, common, _slot) =
+        a_repository_beside_an_add_that_cannot_finish("unfinished-add-live-slot-claim");
+    let home: PathBuf = home_folder(common.as_path());
+    let mut claim = match take_claim(home.as_path(), claim_prefix("topic").as_os_str()) {
+        Ok(ClaimOutcome::Held(claim)) => claim,
+        _ => panic!("the test takes the slot claim"),
+    };
+    assert_eq!(
+        what_a_command_says(root.as_path(), true),
+        "",
+        "a live slot claim is not asked about"
+    );
+    assert_eq!(
+        waiting_records(common.as_path()),
+        0,
+        "no record is queued while the claim lives"
+    );
+    let attempt: PathBuf = home.join("topic.attempt");
+    assert!(
+        !attempt.exists(),
+        "no attempt is written while the claim lives"
+    );
+    claim.release().expect("the test gives the slot claim back");
+    let said: String = what_a_command_says(root.as_path(), true);
+    assert_eq!(said.lines().count(), 1, "{said}");
+    assert!(said.contains("the unfinished ZFS add at `topic`"), "{said}");
+    assert_eq!(
+        waiting_records(common.as_path()),
+        1,
+        "the ask queues a record"
+    );
+    assert!(attempt.exists(), "the ask writes an attempt");
     remove(root.as_path());
 }
 

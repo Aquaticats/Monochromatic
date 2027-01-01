@@ -90,7 +90,7 @@
 //!   permissions,
 //!   times and extended attributes onto a copy.
 //! - `subvolume_sync_attrs_fifo.rs`:
-//!   opening and creating the named pipes of a copied tree.
+//!   opening the named pipes of a copied tree.
 //! - `subvolume_sync_attrs_losses.rs`:
 //!   what a copy of one entry could not carry,
 //!   counted by kind.
@@ -265,7 +265,7 @@ pub mod subvolume_sync_attrs_extended;
 #[cfg(target_os = "linux")]
 pub mod subvolume_sync_attrs_owner_and_times;
 
-/// Opening and creating the named pipes of a copied tree.
+/// Opening the named pipes of a copied tree.
 #[cfg(target_os = "linux")]
 pub mod subvolume_sync_attrs_fifo;
 

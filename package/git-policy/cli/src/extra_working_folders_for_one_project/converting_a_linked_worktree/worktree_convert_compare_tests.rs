@@ -401,12 +401,12 @@ fn a_mode_change_of_the_old_root_is_a_difference() {
 #[test]
 fn a_mode_change_of_a_named_pipe_is_a_difference() {
     let (root, old, installed) = twin_trees("compare-fifo-mode");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         old.join("queue").as_path(),
         0o600,
     )
     .expect("the old queue");
-    crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(
         installed.join("queue").as_path(),
         0o644,
     )
@@ -445,7 +445,7 @@ fn a_named_pipe_planted_before_the_contents_are_read_does_not_block_the_comparis
                     return;
                 }
                 std::fs::remove_file(planted.as_path()).expect("replace the file");
-                crate::converting_the_main_checkout::subvolume_sync_attrs_fifo::make_fifo(planted.as_path(), 0o600)
+                monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::make_fifo(planted.as_path(), 0o600)
                     .expect("a named pipe");
             })));
             let decided =
