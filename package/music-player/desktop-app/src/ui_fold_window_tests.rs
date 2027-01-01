@@ -33,11 +33,13 @@ use crate::ui_test_support::{
 };
 
 /// A made-up upright fold of `width` logical pixels centred at `centre_x`,
-/// running the whole window height.
-fn upright_fold(
+/// running the whole window height,
+/// which either bends or hides.
+fn upright_fold_with(
     centre_x: f32,
     width: f32,
     height: f32,
+    occlusion: FoldOcclusion,
 ) -> FoldAnswer {
     return FoldAnswer::Fold(Fold {
         bounds: FoldBounds {
@@ -48,8 +50,18 @@ fn upright_fold(
         },
         orientation: FoldOrientation::Upright,
         separating: true,
-        occlusion: FoldOcclusion::Hides,
+        occlusion,
     });
+}
+
+/// A made-up upright fold of `width` logical pixels centred at `centre_x`,
+/// running the whole window height.
+fn upright_fold(
+    centre_x: f32,
+    width: f32,
+    height: f32,
+) -> FoldAnswer {
+    return upright_fold_with(centre_x, width, height, FoldOcclusion::Hides);
 }
 
 /// A made-up lying fold across the whole window width at `centre_y`.
@@ -421,33 +433,109 @@ fn an_upright_fold_starts_the_template_field_box_past_the_fold_clearance() {
     );
 }
 
+/// Gives true when two boxes overlap by more than half a pixel in both directions.
+fn boxes_overlap(
+    first: (f32, f32, f32, f32),
+    second: (f32, f32, f32, f32),
+) -> bool {
+    let overlap_x = (first.0 + first.2).min(second.0 + second.2) - first.0.max(second.0);
+    let overlap_y = (first.1 + first.3).min(second.1 + second.3) - first.1.max(second.1);
+    return overlap_x > 0.5 && overlap_y > 0.5;
+}
+
 #[test]
-fn an_upright_fold_keeps_the_settings_scrollbar_out_of_the_clearance() {
-    let (app, _host) = fresh_window_at(1000.0, 500.0);
-    load_library(&app);
-    let clearance = 50.0;
-    apply_fold(&app, &upright_fold(550.0, 100.0, 500.0));
-    open_settings(&app);
-    settle();
-    advance(200);
-    let bars: Vec<(f32, f32)> = ElementHandle::find_by_element_type_name(&app, "Scrollbar")
-        .map(|bar| {
-            let (x, _y, width, _height) = box_of(&bar);
-            return (x, width);
-        })
-        .filter(|(_x, width)| return *width > 0.0)
-        .filter(|(x, _width)| return *x < 550.0)
-        .collect();
-    assert!(
-        !bars.is_empty(),
-        "the Settings list scrolls and shows its bar"
-    );
-    for (x, width) in bars {
-        assert!(
-            x + width <= 550.0 - clearance + 0.5,
-            "the Settings scrollbar ends at {}, inside the fold clearance up to {}",
-            x + width,
-            550.0 - clearance
-        );
+fn an_upright_fold_keeps_the_settings_scrollbar_off_controls_and_out_of_a_hinge_at_both_text_sizes() {
+    const SPLIT_X: f32 = 550.0;
+    const FOLD_LEFT: f32 = 500.0;
+    const TEXT_IDS: [&str; 14] = [
+        "SettingsPage::row-title",
+        "SettingsPage::row-line",
+        "SettingsSwitchRow::switch-title",
+        "SettingsSwitchRow::switch-line",
+        "SettingsPage::volume-title",
+        "SettingsPage::volume-percent-text",
+        "SettingsPage::size-title",
+        "SettingsPage::size-line",
+        "SettingsPage::memory-title",
+        "SettingsPage::memory-line",
+        "SettingsPage::permissions-title",
+        "SettingsPage::permissions-line",
+        "SettingsPage::licenses-title",
+        "SettingsPage::licenses-line",
+    ];
+    for occlusion in [FoldOcclusion::Bends, FoldOcclusion::Hides] {
+        for scale in [1.0_f32, 2.0_f32] {
+            let (app, _host) = fresh_window_at(1000.0, 500.0);
+            load_library(&app);
+            apply_fold(&app, &upright_fold_with(SPLIT_X, 100.0, 500.0, occlusion));
+            open_settings(&app);
+            settle();
+            crate::ui_text_scale::set_text_scale(&app, scale);
+            settle();
+            advance(200);
+
+            let bar = ElementHandle::find_by_element_type_name(&app, "Scrollbar")
+                .map(|bar| return box_of(&bar))
+                .find(|(x, _y, width, height)| return *width > 0.0 && *height > 0.0 && *x < SPLIT_X)
+                .expect("the Settings list scrolls and shows its bar");
+            match occlusion {
+                FoldOcclusion::Bends => {
+                    assert!(
+                        (bar.0 + bar.2 - SPLIT_X).abs() < 0.5,
+                        "{occlusion:?} at {scale} text: the bar ends at {}, not at the pane edge {SPLIT_X}",
+                        bar.0 + bar.2
+                    );
+                }
+                FoldOcclusion::Hides => {
+                    assert!(
+                        bar.0 + bar.2 <= FOLD_LEFT + 0.5,
+                        "{occlusion:?} at {scale} text: the bar at {}..{} reaches into the hidden hinge from {FOLD_LEFT}",
+                        bar.0,
+                        bar.0 + bar.2
+                    );
+                    assert!(
+                        (bar.0 + bar.2 - FOLD_LEFT).abs() < 0.5,
+                        "{occlusion:?} at {scale} text: the bar ends at {}, not at the hinge edge {FOLD_LEFT}",
+                        bar.0 + bar.2
+                    );
+                }
+            }
+
+            let mut obstacles: Vec<(&str, (f32, f32, f32, f32))> = Vec::new();
+            for id in ["SettingSwitch::track", "SettingsVolumeSlider::handle"] {
+                for element in ElementHandle::find_by_element_id(&app, id) {
+                    let box_found = box_of(&element);
+                    if box_found.2 > 0.0 && box_found.3 > 0.0 && box_found.0 < SPLIT_X {
+                        obstacles.push((id, box_found));
+                    }
+                }
+            }
+            for id in TEXT_IDS {
+                for element in ElementHandle::find_by_element_id(&app, id) {
+                    let box_found = box_of(&element);
+                    if box_found.2 > 0.0 && box_found.3 > 0.0 && box_found.0 < SPLIT_X {
+                        obstacles.push((id, box_found));
+                    }
+                }
+            }
+            assert!(
+                obstacles.iter().any(|(id, _)| return *id == "SettingSwitch::track"),
+                "{occlusion:?} at {scale} text: the switch is drawn"
+            );
+            assert!(
+                obstacles.iter().any(|(id, _)| return *id == "SettingsVolumeSlider::handle"),
+                "{occlusion:?} at {scale} text: the slider handle is drawn"
+            );
+            assert!(
+                obstacles.iter().any(|(id, _)| return id.contains("title")),
+                "{occlusion:?} at {scale} text: the Settings text is drawn"
+            );
+            for (id, box_found) in obstacles {
+                assert!(
+                    !boxes_overlap(bar, box_found),
+                    "{occlusion:?} at {scale} text: the bar at {bar:?} overlaps {id} at {box_found:?}"
+                );
+            }
+        }
     }
 }
