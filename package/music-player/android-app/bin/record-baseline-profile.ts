@@ -137,16 +137,11 @@ async function stopRecording(name: string,): Promise<string> {
   shell(`am profile stop ${APP_ID}`,);
   await pause(3000,);
   const hostPath = join(traceDirectory(), `${name}.hrf`,);
-  const result = spawnSync(
-    sdkExecutable('adb',),
-    [
-      ...(process.env.ANDROID_SERIAL === undefined ? [] : ['-s', process.env.ANDROID_SERIAL,],),
-      'pull',
-      guestTrace(name,),
-      hostPath,
-    ],
-    { encoding: 'utf8', },
-  );
+  const serial = process.env.ANDROID_SERIAL;
+  const pullArgs = serial === undefined
+    ? ['pull', guestTrace(name,), hostPath,]
+    : ['-s', serial, 'pull', guestTrace(name,), hostPath,];
+  const result = spawnSync(sdkExecutable('adb',), pullArgs, { encoding: 'utf8', },);
   if (result.status !== 0) throw new Error(`adb pull of the ${name} trace failed: ${result.stderr}`,);
   return readFileSync(hostPath, 'utf8',);
 }
@@ -366,7 +361,8 @@ function traceMethods(trace: string, obfuscatedToOriginal: ReadonlyMap<string, s
  traceToProfileRules(traceText, mappingText, retracePath);
  ```
  */
-function traceToProfileRules(trace: string, mapping: string, retracePath: string,): string[] {
+function traceToProfileRules(trace: string, mappingPath: string, retracePath: string,): string[] {
+  const mapping = readFileSync(mappingPath, 'utf8',);
   const index = indexMapping(mapping,);
   const probeLines: string[] = [];
   for (const method of traceMethods(trace, index.obfuscatedToOriginal,)) {
@@ -379,7 +375,7 @@ function traceToProfileRules(trace: string, mapping: string, retracePath: string
   }
   const probePath = join(traceDirectory(), 'probe.txt',);
   writeFileSync(probePath, `${probeLines.join('\n',)}\n`,);
-  const output = execFileSync(retracePath, ['--verbose', mapping, probePath,], {
+  const output = execFileSync(retracePath, ['--verbose', mappingPath, probePath,], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
   },);
@@ -430,14 +426,13 @@ function writeProfile(path: string, existing: readonly string[], added: readonly
  */
 export async function recordBaselineProfile(): Promise<{ baseline: number; startup: number; }> {
   const traces = await recordTraces();
-  const mapping = readFileSync(MAPPING_FILE, 'utf8',);
   const retracePath = sdkExecutable('retrace',);
-  const startupAdded = traceToProfileRules(traces.startup, mapping, retracePath,);
+  const startupAdded = traceToProfileRules(traces.startup, MAPPING_FILE, retracePath,);
   const baselineAdded = [
     ...startupAdded,
-    ...traceToProfileRules(traces.folders, mapping, retracePath,),
-    ...traceToProfileRules(traces.songs, mapping, retracePath,),
-    ...traceToProfileRules(traces.search, mapping, retracePath,),
+    ...traceToProfileRules(traces.folders, MAPPING_FILE, retracePath,),
+    ...traceToProfileRules(traces.songs, MAPPING_FILE, retracePath,),
+    ...traceToProfileRules(traces.search, MAPPING_FILE, retracePath,),
   ];
   const baselinePath = join(PROFILE_DIRECTORY, 'baseline-prof.txt',);
   const startupPath = join(PROFILE_DIRECTORY, 'startup-prof.txt',);
