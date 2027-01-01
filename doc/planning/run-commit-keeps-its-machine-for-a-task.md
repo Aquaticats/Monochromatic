@@ -240,26 +240,28 @@ quoted in the brief).
 
 ### The cap, and the most a forgotten machine costs
 
-The cap is 4 hours,
-with renewal between commands:
+The cap is 8 hours and is never renewed:
 a single streamed Google Cloud command is cut off by `mvm` itself after one hour
 (`package/mvm/cli/src/backend/gcloud/ssh.ts:49`;
 used at `package/mvm/cli/src/backend/gcloud/stream-gcloud-command-directly.ts:159`),
-so a cap of 4 hours never falls on a running command.
-A call that takes a kept machine and finds less than one hour of cap left stops it,
-sets the cap with `setScheduling` and starts it,
-which is allowed while stopped and restarts the clock (measured).
+and a call that finds less than one hour of cap left rents a new machine and says so,
+so the cap never falls on a running command.
+(The draft renewed the cap by stopping the machine,
+`setScheduling` and a start,
+which works as measured;
+left out by Claude on 2027-01-01,
+because a build from nothing once in eight hours costs less than that code.)
 
 The most a forgotten machine can cost is cap times hourly price,
 with no disk left:
 
-- 4 h at 0.049476 USD per hour:
-  19.8 cents for a 2-vCPU,
+- 8 h at 0.049476 USD per hour:
+  39.6 cents for a 2-vCPU,
   4-GiB machine;
-- 4 h at 0.0553173 USD per hour:
-  22.1 cents for the `e2-medium` the trial ran;
-- 4 h at 0.223064 USD per hour:
-  89.2 cents for an 8-vCPU,
+- 8 h at 0.0553173 USD per hour:
+  44.3 cents for the `e2-medium` the trial ran;
+- 8 h at 0.223064 USD per hour:
+  1.78 USD for an 8-vCPU,
   24-GiB machine.
 
 ## What the plan builds
@@ -485,12 +487,8 @@ in the module-test harness of this package:
   and is started once per name;
   a record without an active unit gets one started at the next call.
 - `run-commit-kept-machine-cap.unit.test.ts`:
-  a call with less than an hour of cap left,
-  on a machine nobody claims,
-  stops it,
-  calls `setScheduling` with the new cap,
-  starts it and goes on;
-  a claimed machine is left running.
+  a call with less than an hour of cap left rents a new machine and says why;
+  the old one is ended by the keeper.
 - `run-commit-kept-machine-checkout.unit.test.ts`:
   the refresh script holds the checkout lines and no preparation line;
   the command script starts the line in its own session and ends its group after it.
@@ -518,9 +516,8 @@ in the module-test harness of this package:
    skipping teardown after a failed command and keeping it on a signal,
    with the gcloud and claim tests.
    The option starts working here.
-6. The keeper and cap renewal:
-   `keep-machine-keeper.ts`,
-   the hidden watch word and the renewal in the gcloud port,
+6. The keeper:
+   `keep-machine-keeper.ts` and the hidden watch word,
    with their tests.
 7. The docs and the help text,
    including the landing sentence below.
@@ -546,7 +543,7 @@ The help of `--keep-machine` says:
 > A failed command keeps it,
 > while a signal or a lost connection ends it.
 > It ends 15 idle minutes after its last command,
-> and Google deletes it and its disk no later than its 4-hour cap.
+> and Google deletes it and its disk no later than its 8-hour cap.
 > A run that decides whether something lands takes a fresh machine:
 > leave `--keep-machine` off for the check that decides a merge or a release.
 
