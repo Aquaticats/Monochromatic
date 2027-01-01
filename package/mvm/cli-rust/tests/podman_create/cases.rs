@@ -172,9 +172,11 @@ fn refuses_a_taken_name() {
 fn reports_no_room_from_podman() {
     let output: Output = check_both("no room", &["create", "pc-test"], "create-fail", "", &[]);
     assert_eq!(output.status.code(), Some(1));
-    assert_eq!(
-        String::from_utf8_lossy(output.stderr.as_slice()),
-        "mvm: podman create mvm-pc-test exited 125: Error: no space left on device\n"
+    // A computer without a disk weight for containers says so first, in both programs.
+    assert!(
+        String::from_utf8_lossy(output.stderr.as_slice()).ends_with(
+            "mvm: podman create mvm-pc-test exited 125: Error: no space left on device\n"
+        )
     );
 }
 
