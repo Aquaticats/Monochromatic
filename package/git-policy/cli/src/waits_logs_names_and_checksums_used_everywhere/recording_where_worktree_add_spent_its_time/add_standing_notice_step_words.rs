@@ -105,8 +105,12 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
         "it is reading the saved facts about the checkout",
     ),
     (
-        "zfsProof",
-        "it is comparing the new clone with the saved checkout",
+        "zfsProofBesidePackageLeaveOuts",
+        "it is comparing the new clone with the saved checkout beside asking chromapm what to leave out",
+    ),
+    (
+        "zfsPackageLeaveOuts",
+        "it is asking chromapm what package and build state the new worktree leaves out",
     ),
     (
         "zfsLeaveOuts",
@@ -135,6 +139,22 @@ pub(crate) const STEP_SENTENCES: &[(&str, &str)] = &[
     (
         "zfsExchange",
         "it is preparing to replace the copied Git directory with the worktree pointer",
+    ),
+    (
+        "zfsFillTreeDigest",
+        "it is fingerprinting the filled tree for the rollback record",
+    ),
+    (
+        "zfsFillRecords",
+        "it is writing and flushing the fill's records",
+    ),
+    (
+        "zfsPrivateIndexWrite",
+        "it is writing and flushing the private index",
+    ),
+    (
+        "zfsRestoreBesideConversionFence",
+        "it is restoring the tree beside reading which files Git must convert",
     ),
     (
         "zfsFinish",
