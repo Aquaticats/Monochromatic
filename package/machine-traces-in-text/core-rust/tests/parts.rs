@@ -122,7 +122,10 @@ fn identifiers_are_found_by_shape_and_words_and_test_constants_are_left_alone() 
     assert!(!classes_in_evidence(format!("sha256 {digest} of the image").as_str(), &[])
         .contains(&String::from("machine-identifier")));
     assert!(holds_a_machine_identifier_word("the image id was here"));
-    assert!(!holds_a_machine_identifier_word("the image was there"));
+    // The TypeScript word list names `image`, so a line carrying that word alone
+    // is still a line that names an identifier in words.
+    assert!(holds_a_machine_identifier_word("the image was there"));
+    assert!(!holds_a_machine_identifier_word("the host was there"));
 }
 
 #[test]
