@@ -17,8 +17,12 @@ One Pants command that builds several packages ends builds it is running and sta
 18:06:38.97 [INFO] Starting: Running the `adhoc_tool` at package/mvm/cli:build.js.node
 ```
 
-Between the two stands
-`Filesystem changed during run: retrying \`@rule(pants.backend.codegen.export_codegen_goal.export_codegen())\` in 500ms...`.
+Between the two stands:
+
+```text
+# the same log
+[INFO] Filesystem changed during run: retrying `@rule(pants.backend.codegen.export_codegen_goal.export_codegen())` in 500ms...
+```
 
 - On a machine where nothing is built yet,
   each package's first `dist` or `target` folder restarts whatever runs at that moment.
@@ -93,14 +97,27 @@ The builds of the other packages make theirs inside `dist/final`,
 which is ignored.
 A pattern for that folder is what ends the group reliably,
 see "Verification".
-In four seconds of the endless run the only thing that changed outside ignored folders was the folder `package/ssg/aquati.cat` itself.
 
-Which event on the disk keeps the group going is not known.
-Making that folder is not enough:
-the website with two other builds ended after one start with the old patterns,
+Pants names it in its own log,
+`.pants.d/workdir/pants.log` with `-ldebug`,
+which also holds what the watcher hears.
+In 56 seconds with the old patterns the whole command was started again 19 times and the website's build 20 times,
+and the watcher wrote this 20 times for a folder made and 18 times for one removed:
+
+```text
+# .pants.d/workdir/pants.log, the process number and the random part replaced
+notify invalidating {"package/ssg/aquati.cat/.dist.building-PID-ID", "package/ssg/aquati.cat"} because of Create(Folder)
+notify invalidating {"package/ssg/aquati.cat/.dist.building-PID-ID", "package/ssg/aquati.cat"} because of Remove(Folder)
+```
+
+With the new patterns it wrote neither,
+and nothing was started again.
+
+Not known:
+why a small group is spared.
+The website with two other builds gave the same two lines and was not started again,
 in six trials,
-two of them with a folder left behind by an ended build,
-which the next one removes.
+two of them with a folder left behind by an ended build.
 
 [watch-ignore]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/watch/src/lib.rs#L206-L220
 [watch-parent]: https://github.com/pantsbuild/pants/blob/a174b8e950d2ca828c353f5353a6dd75129815de/src/rust/watch/src/lib.rs#L225-L236
@@ -161,11 +178,16 @@ ended from outside when the time in brackets was over:
   ended after 54 seconds,
   1 restart.
 - Only `.*.building-*` added:
-  ended after 57 seconds,
-  4 restarts.
+  ended in three of three runs,
+  after 57,
+  72 and 76 seconds,
+  with 4,
+  4 and 7 restarts.
 - All four:
-  ended after 48 seconds,
-  no restart.
+  ended in three of three runs,
+  after 48,
+  62 and 64 seconds,
+  without a restart.
 
 That `dist` alone ended and `dist` with two others did not shows that chance has a part in it without the last pattern.
 
