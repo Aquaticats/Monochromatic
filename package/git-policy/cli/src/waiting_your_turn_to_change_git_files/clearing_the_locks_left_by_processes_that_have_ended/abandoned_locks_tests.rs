@@ -699,7 +699,11 @@ fn saved_files_and_linked_worktree_jobs_are_not_git_locks() {
 /// What:
 ///  A walk finds the locks Git writes beside the files a person's command writes:
 ///  the Git directory's own top level,
-///  every `refs` below it and the reftable backend's list,
+///  every `refs` below it,
+///  the reftable backend's list,
+///  `info/sparse-checkout`,
+///  the sequencer's `todo` and `head`,
+///  and the `rebase-merge` and `rebase-apply` state folders,
 ///  and no lock below a folder Git writes no such lock in.
 /// Why:
 ///  The common Git directory holds the wrapper's own record folders,
@@ -712,13 +716,19 @@ fn saved_files_and_linked_worktree_jobs_are_not_git_locks() {
 ///  `shallow.lock`,
 ///  `HEAD.lock` and `packed-refs.lock` at the top level,
 ///  beside `MERGE_RR.lock` there,
-///  and `logs` holds none.
+///  and `logs` holds none;
+///  it holds `info/sparse-checkout.lock` while `builtin/sparse-checkout.c` writes the patterns through
+///  `dir.c`'s `get_sparse_checkout_filename`,
+///  `sequencer/todo.lock` and `sequencer/head.lock` through `sequencer.c`'s `save_todo` and `save_head`,
+///  `rebase-merge/*.lock` through `sequencer.c`'s `write_message` and `write_update_refs_state`,
+///  and `rebase-apply/patch-merge-index.lock` through `builtin/am.c`'s `fall_back_threeway`
+///  and `apply.c`'s `build_fake_ancestor`.
 ///  A walk that descends the whole common directory therefore pays for folders a command's lock never stands in,
 ///  and on this repository those were about 560 folders before the first Git program started.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(walked([gitDir]).locks).toEqual([gitDir + '/index.lock', gitDir + '/refs/heads/main.lock', gitDir + '/reftable/tables.list.lock']);
+/// expect(walked([gitDir]).locks).toEqual([gitDir + '/index.lock', gitDir + '/refs/heads/main.lock', gitDir + '/reftable/tables.list.lock', gitDir + '/info/sparse-checkout.lock', gitDir + '/sequencer/todo.lock', gitDir + '/rebase-merge/git-rebase-todo.lock', gitDir + '/rebase-apply/patch-merge-index.lock']);
 /// ```
 #[test]
 fn a_walk_finds_only_the_locks_a_persons_command_can_meet() {
@@ -736,6 +746,12 @@ fn a_walk_finds_only_the_locks_a_persons_command_can_meet() {
         git.join("refs/remotes/origin/main.lock"),
         git.join("refs/worktree/topic.lock"),
         git.join("reftable/tables.list.lock"),
+        git.join("info/sparse-checkout.lock"),
+        git.join("sequencer/todo.lock"),
+        git.join("sequencer/head.lock"),
+        git.join("rebase-merge/git-rebase-todo.lock"),
+        git.join("rebase-merge/message.lock"),
+        git.join("rebase-apply/patch-merge-index.lock"),
     ];
     // A lock-shaped file in each folder a person's Git lock never stands in:
     // the wrapper's record folder and data folder,
