@@ -39,6 +39,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -169,11 +170,17 @@ class OldFileDetailsPicturesTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun loadedLight200() = capture(dark = false, textScale = 2f, rtl = false, name = "old-loaded-light-200")
+    fun loadedLight200() {
+        RuntimeEnvironment.setFontScale(2f)
+        capture(dark = false, textScale = 2f, rtl = false, name = "old-loaded-light-200")
+    }
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
-    fun loadedDark200() = capture(dark = true, textScale = 2f, rtl = false, name = "old-loaded-dark-200")
+    fun loadedDark200() {
+        RuntimeEnvironment.setFontScale(2f)
+        capture(dark = true, textScale = 2f, rtl = false, name = "old-loaded-dark-200")
+    }
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -185,7 +192,10 @@ class OldFileDetailsPicturesTest {
 
     @Test
     @Config(qualifiers = "w1200dp-h800dp-xhdpi")
-    fun loadedWideLight200() = capture(dark = false, textScale = 2f, rtl = false, name = "old-loaded-wide-light-200")
+    fun loadedWideLight200() {
+        RuntimeEnvironment.setFontScale(2f)
+        capture(dark = false, textScale = 2f, rtl = false, name = "old-loaded-wide-light-200")
+    }
 
     @Test
     @Config(qualifiers = "w411dp-h891dp-xxhdpi")
