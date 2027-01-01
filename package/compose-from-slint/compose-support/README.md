@@ -6,7 +6,8 @@ the flexbox layout,
 the pure layout-info functions for texts,
 rectangles,
 boxes and flexboxes,
-and Slint's vertical `ListView` as a keyed Compose `LazyColumn` with a scroll bar.
+Slint's vertical `ListView` as a keyed Compose `LazyColumn` with a scroll bar,
+and a state-based Compose text field matching Slint's `TextInput`.
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-31;
@@ -306,3 +307,157 @@ measured it once,
 composed no other row and measured no row twice.
 
 [slint-list-offset]: ../../../doc/troubleshooting/slint-listview-random-seek-offset.md
+
+## The text field
+
+All public names live in package `screensonce.runtime`:
+
+- `SlintTextInput(state, modifier)` draws one `SlintTextInputState` with Compose's
+  own `BasicTextField` state API,
+  or `BasicSecureTextField` for `input-type: password`.
+- `SlintTextInputState` holds `text`,
+  `preeditText`,
+  `cursorPositionByteOffset`,
+  `anchorPositionByteOffset`,
+  `hasFocus` and `hasSelection`,
+  the style and alignment properties,
+  the `edited`,
+  `accepted`,
+  `keyPressed` and `keyReleased` callbacks,
+  the `focus()`,
+  `clearFocus()`,
+  `setSelectionOffsets()`,
+  `selectAll()`,
+  `clearSelection()`,
+  `copy()`,
+  `cut()` and `paste()` functions,
+  and pure `infoH(metrics)` / `infoV(metrics, assignedWidth)` layout queries.
+- `SlintTextInputSource(metrics, state)` is the `SlintLayoutInfoSource` wrapper for a layout cell,
+  and `textInputInfoH` / `textInputInfoV` are the pure functions behind it.
+- `InputType`,
+  `HorizontalAlignment`,
+  `VerticalAlignment`,
+  `TextWrap`,
+  `AccessibleRole`,
+  `EventResult`,
+  `KeyEvent` and `KeyboardModifiers` are the Slint-facing records and enums.
+
+The field counts UTF-8 byte offsets as Slint does while Compose counts UTF-16 units:
+`setSelectionOffsets` and the two offset properties convert at character boundaries,
+rounding an offset inside a code point forward to that character's end,
+and `text` excludes an input method's composing characters while `preeditText` holds them.
+Writing `text` from outside keeps the composing letters (a same-text write is ignored),
+clamps the selection offsets as Slint does and does not fire `edited`;
+user edits and paste fire `edited` once.
+
+Compose's field provides the text editing,
+caret,
+selection handles,
+undo stack and input connection;
+what was switched off or added around it:
+
+- `BasicTextField` keeps its state object;
+  its legacy `KeyboardActions`,
+  `VisualTransformation` and
+  decoration overloads are not used.
+- `InputTransformation` rejects text that `input-type: number` or `decimal` forbids
+  (`revertAllChanges`),
+  and leaves text,
+  password and search to Compose.
+- `OutputTransformation` styles the selected range with `selection-foreground-color`,
+  while `LocalTextSelectionColors` sets the selection background and handle color.
+- `TextFieldDecorator` wraps the inner field in a box at the written vertical alignment,
+  with the inner field given the full width so horizontal alignment applies.
+- `BasicSecureTextField` masks a password with `*` and Compose refuses copy and cut there;
+  the field's own `copy()` also refuses for a password.
+- A `LocalDensity.fontScale` key recreates the text layout when the system text size changes,
+  because the state field keeps its cached layout when only the density changes.
+- Screen-reader semantics put the label once under the field's editable node;
+  `accessible-role: none` clears the field's semantics so an enclosing wrapper speaks instead.
+
+What the player's three fields use was the guide for the subset:
+`number_stepper.slint:378`,
+`search.slint:220` and `template_editor.slint:460` use
+`text`,
+`edited`,
+`accepted`,
+`has-focus`,
+`single-line`,
+`wrap: word-wrap`,
+`horizontal-alignment`,
+`vertical-alignment`,
+`selection-background-color`,
+`selection-foreground-color`,
+`cursor-position-byte-offset`,
+`anchor-position-byte-offset`,
+`select-all()`,
+`set-selection-offsets()`,
+`focus()`,
+`preferred-width`,
+`preferred-height`,
+`accessible-role`,
+`accessible-label` and `key-pressed`.
+The brief also asks for `read-only`,
+`input-type`,
+`copy`,
+`paste` and `preedit-text`,
+so those are implemented and tested too.
+Left unimplemented (for the generator to refuse by file and line if a screen uses them):
+`page-height`,
+`text-cursor-width`,
+`input-method-hints`,
+`font-metrics`,
+`cursor-position-changed`,
+`undo`,
+`redo`,
+`font-family`,
+`line-height-factor` and a custom password mask character.
+A multi-line `no-wrap` field draws with Compose's `MultiLine` line limits,
+which wraps long lines,
+and `char-wrap` uses Compose's word wrapping;
+the player's only multi-line field uses `word-wrap`.
+
+### Text field measurements and tests
+
+`fixtures/text_input.slint` and `fixtures/text_input_behavior.slint` were drawn by
+`slint-viewer 1.19.1` inside `monochromatic-nested-wayland-session --headless`,
+and `fixtures/slint_text_input_measurements.json` holds every named element's bounds and each
+behavior step's probe string (text,
+byte offsets,
+focus,
+preedit,
+callback counts and selection).
+`SlintTextInputNumericTest` holds those numbers against Compose's drawn bounds and replays the
+steps with real clicks,
+typing,
+hardware keys and state calls;
+`SlintTextInputInputMethodTest` drives a fake Android `InputConnection` through composition,
+an external text write,
+clipboard copy and paste,
+byte offsets for `é`,
+`花` and `👋`,
+read-only,
+number and decimal filtering,
+password copy refusal and focus;
+`SlintTextInputTalkBackTest` walks Android's accessibility nodes;
+`SlintTextInputRenderingTest` captures drawn pixels at top,
+center and bottom alignment,
+200 percent text,
+right to left and selection colors;
+`SlintTextInputPerformanceTest` counts one typed letter and one caret move.
+
+On the rented 4-vCPU Beam machine on 2027-01-01,
+the green Robolectric run measured:
+
+typing one letter:
+0 screen compositions,
+0 field measures,
+230,960 bytes allocated on the test thread;
+moving the caret:
+0 screen compositions,
+0 field measures,
+84,704 bytes allocated.
+
+The tests ran with
+`../../music-player/android-app/gradlew :support:testDebugUnitTest --tests "screensonce.runtime.SlintTextInput*" --no-daemon --console=plain`
+and all passed after the red commit recorded the missing field.
