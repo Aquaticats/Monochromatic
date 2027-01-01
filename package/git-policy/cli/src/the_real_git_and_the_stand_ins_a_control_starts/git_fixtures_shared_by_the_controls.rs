@@ -38,16 +38,6 @@ pub(crate) fn git_context()
 #[path = "git_fixtures_shared_by_the_controls_tests.rs"]
 mod tests;
 
-/// The controls of the bounded query of a fixture Git.
-#[cfg(test)]
-#[path = "fixture_git_commands_tests.rs"]
-mod fixture_git_commands_tests;
-
-/// The controls of the repository a fixture is given.
-#[cfg(test)]
-#[path = "fixture_repository_makers_tests.rs"]
-mod fixture_repository_makers_tests;
-
 /// The controls of the Cargo lock a repair's clean displaces and restores,
 /// which make their fixtures through this program's Git fixture,
 /// so they stand here and not in the library that owns them.

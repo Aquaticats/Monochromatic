@@ -438,15 +438,21 @@
     "why": "The controls of the parser a printed command is read with, whose subject left for the library and whose quoting this program's repair folder holds."
   },
   "native/testing/fixture_git_commands_tests.rs": {
-    "crate": "cli",
-    "folder": "the_real_git_and_the_stand_ins_a_control_starts",
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
     "file": "fixture_git_commands_tests",
-    "why": "Its subject moved to the test-support package, and its controls build their fixture repository through that package while staying with the program tests."
+    "why": "Its subject moved to the test-support package, so its controls move with it and test the bounded query there."
   },
   "native/testing/fixture_repository_makers_tests.rs": {
+    "crate": "git-policy-test-fixtures",
+    "folder": "the_fixtures_a_git_policy_test_starts",
+    "file": "fixture_repository_makers_tests",
+    "why": "Its subject moved to the test-support package, so its controls move with it and test the repository maker there."
+  },
+  "native/testing/git_fixtures_shared_by_the_controls.rs": {
     "crate": "cli",
     "folder": "the_real_git_and_the_stand_ins_a_control_starts",
-    "file": "fixture_repository_makers_tests",
-    "why": "Its subject moved to the test-support package, and its controls build their fixture repository through that package while staying with the program tests."
+    "file": "git_fixtures_shared_by_the_controls",
+    "why": "The two helpers that need a type of the program stay here, so this module stays with them while the rest of the hub moved to the test-support package."
   }
 }

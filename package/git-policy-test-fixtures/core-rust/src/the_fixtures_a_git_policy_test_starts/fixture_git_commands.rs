@@ -122,3 +122,8 @@ mod pipes_read_beside_the_query;
 /// ```
 #[path = "fixture_git_bounded_query.rs"]
 pub mod bounded_query;
+
+/// The controls of the bounded query above.
+#[cfg(test)]
+#[path = "fixture_git_commands_tests.rs"]
+mod tests;

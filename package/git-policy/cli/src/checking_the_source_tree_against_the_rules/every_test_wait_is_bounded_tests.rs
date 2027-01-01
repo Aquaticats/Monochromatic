@@ -346,7 +346,7 @@ const BOUNDED_BY_THE_HARNESS: &[Harness] = &[
 /// The test source the guard reads that proves its scope still reaches the code the ban is about,
 /// since the bounded helper file itself moved to the test-support package.
 const HELPERS_IN_SCOPE: &[&str] =
-    &["the_real_git_and_the_stand_ins_a_control_starts/fixture_git_commands_tests.rs"];
+    &["package/git-policy-test-fixtures/core-rust/src/the_fixtures_a_git_policy_test_starts/fixture_git_bounded_query.rs"];
 
 /// What:
 ///  `struct SourceTree { ... }` is one source tree this guard reads:

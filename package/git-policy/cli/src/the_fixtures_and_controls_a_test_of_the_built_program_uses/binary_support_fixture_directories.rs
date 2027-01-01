@@ -574,8 +574,6 @@ pub fn copy_executable(
 /// read from this program's own environment and handed to the test-folders library;
 /// the same file the unit tests use,
 /// which this crate includes because it holds no `testing` module of its own.
-#[path = "../../../../git-policy-test-fixtures/core-rust/src/the_fixtures_a_git_policy_test_starts/the_statements_of_the_run.rs"]
-pub(crate) mod the_statements_of_the_run;
 
 /// What:
 ///  This run's shared fixture root,
@@ -592,7 +590,7 @@ pub(crate) mod the_statements_of_the_run;
 /// export function runFixtureRoot(): string { theRunStatesThis(); return theLibrary.runFixtureRoot(); }
 /// ```
 pub fn run_fixture_root() -> std::path::PathBuf {
-    the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::run_fixture_root();
 }
 
@@ -608,6 +606,6 @@ pub fn run_fixture_root() -> std::path::PathBuf {
 /// export function fixtureRoot(): string { theRunStatesThis(); return theLibrary.fixtureRoot(); }
 /// ```
 pub fn fixture_root() -> std::path::PathBuf {
-    the_statements_of_the_run::the_run_states_this();
+    monochromatic_git_policy_test_fixtures::the_fixtures_a_git_policy_test_starts::the_statements_of_the_run::the_run_states_this();
     return monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::fixture_support_shared_by_both_test_targets::fixture_root();
 }

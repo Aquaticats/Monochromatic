@@ -40,3 +40,8 @@ pub fn repository(
     );
     return root;
 }
+
+/// What the fixture maker's repository says about automatic maintenance.
+#[cfg(test)]
+#[path = "fixture_repository_makers_tests.rs"]
+mod tests;

@@ -21,11 +21,6 @@ pub(crate) mod smart_http_support;
 #[cfg(test)]
 pub(crate) mod git_fixtures_shared_by_the_controls;
 
-/// The controls of the fixture root that takes any name.
-#[cfg(all(test, target_os = "linux"))]
-#[path = "fixture_root_taking_any_name_of_unit_tests_tests.rs"]
-mod fixture_root_taking_any_name_of_unit_tests_tests;
-
 /// The controls of the parser a printed command is read with,
 /// whose subject left this crate for the test-folders library in the crate split's round 10:
 /// they read every awkward value back through a real shell with the quoting this crate's repair folder holds,

@@ -37,3 +37,8 @@ use crate::the_fixtures_a_git_policy_test_starts::git_fixtures_shared_by_the_con
 pub fn in_a_fixture_root_taking_any_name(test: &str) -> bool {
     return in_a_root_taking_any_name(fixture_root().as_path(), test);
 }
+
+/// Controls for the wrapper above.
+#[cfg(all(test, target_os = "linux"))]
+#[path = "fixture_root_taking_any_name_of_unit_tests_tests.rs"]
+mod tests;
