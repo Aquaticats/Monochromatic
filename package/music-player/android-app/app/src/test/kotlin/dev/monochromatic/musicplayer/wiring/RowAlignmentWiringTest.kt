@@ -51,6 +51,7 @@ import dev.monochromatic.musicplayer.trackListPane
 import dev.monochromatic.musicplayer.unfoldedTrackHeader
 import dev.monochromatic.musicplayer.theme.RoleSet
 import dev.monochromatic.musicplayer.theme.Srgb8
+import dev.monochromatic.musicplayer.theme.fromRgbInt
 import dev.monochromatic.musicplayer.theme.ThemePalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

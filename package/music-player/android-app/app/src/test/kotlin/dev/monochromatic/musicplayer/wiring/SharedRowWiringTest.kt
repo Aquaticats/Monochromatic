@@ -19,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import dev.monochromatic.musicplayer.trackListPane
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -93,7 +94,7 @@ class SharedRowWiringTest {
             val row = placed.single { node -> node.info.collectionItemInfo.rowIndex == position }
             /** Title of the invented track at [position]. */
             val title: String = titleOf(position)
-            assert(
+            assertTrue(
                 "row $position carries $title: ${wordsUnder(nodes, row)}",
                 wordsUnder(nodes, row).any { word -> word.contains(title) },
             )
