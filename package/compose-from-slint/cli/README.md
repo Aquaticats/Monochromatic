@@ -14,6 +14,21 @@ callback and element names,
 component boundaries and resolved expressions;
 the generator reads structure and expressions from it and does not use the compiler's lowered last form.
 
+## License
+
+The generator is GPL-3.0-or-later
+([`LICENSES/GPL-3.0-or-later.txt`](LICENSES/GPL-3.0-or-later.txt))
+with this exception for what it writes,
+which every written file carries too
+(D213 in [the player's decisions](../../music-player/design/decisions.md)):
+
+> As an additional permission under section 7 of the GNU General Public License version 3,
+> you may convey a work that contains output of compose-from-slint,
+> including the support files it copies into that output,
+> changed or unchanged,
+> under terms of your choice,
+> so long as that work is not itself a program that generates screens from those support files.
+
 ## What it writes
 
 One Kotlin file for each reached `.slint` component,
