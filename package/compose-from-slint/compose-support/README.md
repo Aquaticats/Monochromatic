@@ -388,6 +388,9 @@ All public names live in package `screensonce.runtime`.
   Its hit target is at least 48 dp in each bounded direction,
   centered on the authored box,
   while the authored box and any picture beside it keep their Slint size and place.
+  In an unbounded direction,
+  such as a lazy list item's height,
+  the target keeps its content's height when that is taller than the minimum.
 - `SlintPointerEvent`,
   `SlintPointerEventKind`,
   `SlintPointerEventButton`,
