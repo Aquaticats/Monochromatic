@@ -277,6 +277,31 @@ and the read-only condition in `zfsvfs_teardown` skips its `txg_wait_synced`
 (`module/os/linux/zfs/zfs_vfsops.c:1384` to `:1386`,
 read-only test at `:88` to `:90`).
 
+Between the clone's record and the joined request,
+the clone has no local slot property yet.
+The root half's sweep,
+on the clone's own history event,
+verifies the clone with `verify` (`sweep_clone_check.rs:236`),
+whose `the_clones_slot` returns nothing,
+falls back to `slot_of` from the dataset's leaf (`:281`),
+and derives the same slot for an ordinary clone named `<container>/<slot>`.
+That sweep finds no origin snapshot request and no mount intent,
+so it asks nothing.
+A clone named with the add nonce's suffix derives that suffixed leaf as a slot,
+but the sweep finds no origin snapshot request and no mount intent there too,
+so it asks nothing and changes nothing;
+the joined request's own events read the slot property and its real slot.
+The commit service's record sweep does not read the slot property:
+`no_clone_dataset` (`service_worktree_clone_record_sweep.rs:137`)
+asks the pool for the clone named `<container>/<slot>` from the slot of its record files.
+A resumed add adopts the clone by its recorded origin and GUID in `step_clone`,
+needs no slot property there,
+and writes the slot with the mount request in `step_origin_snapshot_mount`.
+`doctor` does not read the slot property either:
+`gather_clone_facts` (`clone_facts_gathering.rs:116`) uses the binding record and the dataset name,
+and `check_clone_properties` (`zfs_checks_key_and_clones.rs:101`) reads `mountpoint`,
+`setuid` and `devices` from the dataset's properties.
+
 ### The capture from the snapshot
 
 `zfsCaptureFromSnapshot` reads the snapshot's index and tracked files on the read-only mount

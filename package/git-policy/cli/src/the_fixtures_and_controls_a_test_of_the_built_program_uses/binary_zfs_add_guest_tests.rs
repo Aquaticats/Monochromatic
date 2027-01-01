@@ -8552,7 +8552,7 @@ const POOL_SYNC_WRITE_ROUNDS: usize = 3;
 ///  (`add_route_origin_snapshot_mount.rs:137`),
 ///  the clone mount intent (`add_route_steps.rs:106`) and,
 ///  beside the repair,
-///  the origin snapshot unmount request (`add_route_origin_snapshot_mount.rs:279`).
+///  the origin snapshot unmount request (`add_route_origin_snapshot_mount.rs:285`).
 const SET_PROP_REQUESTS: usize = 3;
 
 /// One traced syscall of the add,
