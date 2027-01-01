@@ -798,8 +798,9 @@ class GeneratedPermissionsPageHostAnswersWiringTest {
             robotoFlexFamily(listOf("opsz" to resolved200, "GRAD" to 0f)),
             titleLayout().layoutInput.style.fontFamily,
         )
-        // The generated base text size stays at 100 percent so Compose applies Android's own curve once.
-        assertEquals(TITLE_FONT_SIZE_PX.sp, titleLayout().layoutInput.style.fontSize)
+        // The drawn text size is the outer-scale length, drawn under font scale one so it is not scaled twice.
+        assertEquals(resolved200.sp, titleLayout().layoutInput.style.fontSize)
+        assertEquals(1f, titleLayout().layoutInput.density.fontScale)
         // The drawn title grew taller with the system text size.
         assertTrue("title height at 200 percent ${titleLayout().size.height} > $height100", titleLayout().size.height > height100)
     }

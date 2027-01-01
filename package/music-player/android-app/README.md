@@ -3240,6 +3240,10 @@ the line-height factors of Material's text roles,
 and follows each platform change while the screen stands,
 including the motion scales,
 the reading direction and the text size.
+The `Sp` table's `to` side holds what Android's own text curve makes of each base size at the system text scale,
+and the generated area draws under a density with the same pixel density and a font scale of one,
+so line heights,
+row heights and insets grow with the letters and no letter is enlarged twice.
 The generated Permissions page mirrors its rows when the reading direction changes while it stands,
 and its title stands level with the Back arrow at 100,
 130 and 200 percent text.
