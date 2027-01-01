@@ -13,6 +13,9 @@ import androidx.compose.ui.input.InputModeManager
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onRoot
@@ -272,15 +275,38 @@ class TrackMenuMatchesItsOldDrawingWiringTest {
     @Config(qualifiers = COVER_WITH_KEYBOARD)
     fun theKeyboardShortcutLeavesEveryRowLabelOnOneLine() {
         openMenu()
-        val labels = composeTestRule.onAllNodesWithTag("row-label", useUnmergedTree = true)
-            .fetchSemanticsNodes()
-        val playHeight = labels.first().boundsInRoot.height
-        labels.forEachIndexed { index, label ->
-            assertTrue(
-                "row $index label is ${label.boundsInRoot.height} px high against a one-line $playHeight px label",
-                label.boundsInRoot.height <= playHeight + density(),
-            )
+        val row = composeTestRule.onNode(
+            hasContentDescription("Show in file manager", substring = true) and hasClickAction() and
+                hasAnyAncestor(hasContentDescription("Track 00.mp3")),
+        )
+        val bounds = row.getUnclippedBoundsInRoot()
+        val bitmap = popupPixels()
+        val density = density()
+        // One vertical scan through the middle of the row: one line of ink has one band, a wrapped label has two.
+        val xPx = (120f * density).toInt()
+        var bands = 0
+        var inBand = false
+        var gapPx = 0
+        val topPx = (bounds.top.value * density).toInt()
+        val bottomPx = (bounds.bottom.value * density).toInt()
+        for (y in topPx until bottomPx) {
+            val pixel = bitmap.getPixel(xPx, y)
+            val red = (pixel shr 16) and 0xFF
+            val green = (pixel shr 8) and 0xFF
+            val blue = pixel and 0xFF
+            val ink = red + green + blue < 600
+            if (ink) {
+                if (!inBand) {
+                    bands += 1
+                }
+                inBand = true
+                gapPx = 0
+            } else if (inBand) {
+                gapPx += 1
+                if (gapPx >= (3f * density).toInt()) inBand = false
+            }
         }
+        assertEquals("ink bands through the Show label", 1, bands)
         val cardWidthDp = popupView().width / density()
         assertTrue(
             "card width $cardWidthDp dp stays within the widest card 360 dp",

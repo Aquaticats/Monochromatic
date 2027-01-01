@@ -79,8 +79,9 @@ export component TrackMenu inherits Rectangle {
 
     // Card width the host gives the popup: the width the rows need, at least 280 px (the Android menu width) and at most
     // 360 px. A fixed 280 px cut the longest shortcut hints (`Ctrl+Shift+E`) at the card edge. The heading does not count
-    // toward it, because an ellipsized track name must not widen the menu.
-    out property <length> card-width: min(root.card-max-width, max(root.least-card-width, max(heading.preferred-width, rows.preferred-width)));
+    // toward it, because an ellipsized track name must not widen the menu. The rows' own side ring room counts beside
+    // their content so a shortcut row keeps its label on one line.
+    out property <length> card-width: min(root.card-max-width, max(root.least-card-width, max(heading.preferred-width, rows.preferred-width + 2 * root.ring-inset)));
     // Natural height of the whole menu before the window's limit: the heading and the rows without the ring room the
     // rows layout adds above and below them, plus any room the card keeps below its last row.
     property <length> natural-height: heading.preferred-height + rows.preferred-height - 2 * root.ring-reach + root.ring-inset;
