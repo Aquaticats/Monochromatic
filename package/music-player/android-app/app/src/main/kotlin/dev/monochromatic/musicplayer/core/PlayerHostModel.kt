@@ -437,12 +437,18 @@ object PlayerHostModel {
             lengthSec = lengthOf(durationSec) ?: measure?.durationSec,
             measure = measure,
         )
-        /** Outcome of evaluating the playing template for the playing track. */
-        val result: TemplateResult = evaluateTemplate(template, fields, TemplateKind.PLAYING_TRACK.fields)
-        return when (result) {
-            is TemplateResult.Shown -> result.text.trim()
-            is TemplateResult.Refused -> fallback
+        /** Shown text of the playing template, or null when the template is refused. */
+        val shown: String? = evaluateTemplateText(
+            template = template,
+            fields = fields.track,
+            playing = true,
+            placeInFolder = fields.placeInFolder,
+            tracksInFolder = fields.tracksInFolder,
+        )
+        if (shown == null) {
+            return fallback
         }
+        return shown.trim()
     }
 
     // What:     `private fun lengthOf(durationSec: Double): Double?` treats a zero duration as unknown.

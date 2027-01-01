@@ -205,6 +205,7 @@ impl Controller {
         self.loaded_file = None;
         self.retire_pending_peak();
         self.peak_generation = self.peak_generation.wrapping_add(1);
+        self.peak_measurements.begin(self.peak_generation);
         self.clock.restart(0);
     }
 

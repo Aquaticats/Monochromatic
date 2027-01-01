@@ -10,6 +10,8 @@
 // ```
 package dev.monochromatic.musicplayer
 
+import dev.monochromatic.musicplayer.core.TemplateSnapshot
+
 // =============================================================================
 // File summary (folds in the old comment's domain content)
 // =============================================================================
@@ -26,10 +28,10 @@ package dev.monochromatic.musicplayer
 //   - the REAL surface: the `nativeEngine*` create/load/transport/query/release calls `RustEngine`
 //     drives, and the decision-service calls `TruePeakGain`, `RustEngine` and the sweep make.
 //
-// `handle: Long` everywhere is an OPAQUE native engine pointer (a 64-bit address the Rust
-// side owns); `fd: Int` is a borrowed file descriptor. The JVM never dereferences either; it
-// just passes them back to the native side. Integer return codes follow the convention `0` =
-// success, negative = error.
+// `handle: Long` everywhere is an OPAQUE number the Rust side maps to a living engine (or to
+// none once released); `fd: Int` is a borrowed file descriptor. The JVM never dereferences
+// either; it just passes them back to the native side. Integer return codes follow the
+// convention `0` = success, negative = error.
 
 // What:     `object NativeBridge { ... }` declares a SINGLETON OBJECT named `NativeBridge`:
 //           Kotlin creates exactly one instance, with no constructor to call. Members are
@@ -51,6 +53,66 @@ package dev.monochromatic.musicplayer
  * shared role.
  */
 object NativeBridge {
+    /** Returns one template kind's label, default text and field triples from the shared row-templates crate. */
+    external fun nativeTemplateKindInfo(kind: Int): Array<String>
+
+    /** Returns one template editor state's whole derived snapshot from the shared row-templates crate. */
+    external fun nativeTemplateEditorSnapshot(
+        text: String,
+        kind: Int,
+        lastTrackRows: String,
+        lastPlaying: String,
+        titles: Array<String>,
+        files: Array<String>,
+        exts: Array<String>,
+        folders: Array<String>,
+        paths: Array<String>,
+        lengths: DoubleArray,
+        lengthPresent: ByteArray,
+        peaks: Array<String>,
+        places: IntArray,
+        placePresent: ByteArray,
+        totals: IntArray,
+        totalPresent: ByteArray,
+        selectionEnd: Int,
+        focused: Boolean,
+    ): TemplateSnapshot?
+
+    /** Evaluates a track rows template over a batch of tracks and returns one trimmed line per row. */
+    external fun nativeTemplateRowLines(
+        template: String,
+        paths: Array<String>,
+        folders: Array<String>,
+        lengths: DoubleArray,
+        lengthPresent: ByteArray,
+        peakDbtps: DoubleArray,
+        peakPresent: ByteArray,
+        peakExact: ByteArray,
+        unplayable: ByteArray,
+    ): Array<String>?
+
+    /** Evaluates one template for one track and returns `S` plus its shown text or `R` when refused. */
+    external fun nativeTemplateEvaluate(
+        template: String,
+        playing: Boolean,
+        title: String,
+        file: String,
+        ext: String,
+        folder: String,
+        path: String,
+        lengthPresent: Boolean,
+        length: Double,
+        peakPresent: Boolean,
+        peak: String,
+        placePresent: Boolean,
+        place: Int,
+        totalPresent: Boolean,
+        total: Int,
+    ): String?
+
+    /** Tells whether a caret offset lies inside one of a template's formulas. */
+    external fun nativeTemplateInsideFormula(text: String, caret: Int): Boolean
+
     /** Fit a pair of labels synchronously on the thread that owns the Compose text measurer. */
     external fun nativeHeading(
         host: Any,
@@ -734,9 +796,9 @@ object NativeBridge {
     external fun nativeGainOfAppVolume(percent: Int): Float
 
     // What:     `external fun nativeEngineCreate(): Long` is a JNI native function returning a `Long`
-    //           (64-bit signed integer). The `Long` is an OPAQUE HANDLE: a native pointer/address
-    //           the Rust engine owns, passed back on every later call. Sibling `Int` (32-bit) is
-    //           declined because a native pointer needs 64 bits on a 64-bit device.
+    //           (64-bit signed integer). The `Long` is an OPAQUE HANDLE: a number the Rust side maps
+    //           to the living engine, passed back on every later call. Sibling `Int` (32-bit) is
+    //           declined because the table's handle number needs 64 bits on a 64-bit device.
     // Why:      Create the native engine (spawning its worker thread) and return its handle; `0`
     //           means the worker could not be spawned.
     // Gotcha:   The returned `Long` is NOT a number to do math on; it is an opaque pointer. `0` is
@@ -1068,8 +1130,8 @@ object NativeBridge {
     //           `handle` and returning `Unit` (void).
     // Why:      Release the native engine (stop its worker thread, free its resources); after this
     //           the handle is invalid and must not be reused.
-    // Gotcha:   After `nativeEngineRelease`, the `handle` is dangling; the Kotlin side sets its
-    //           stored handle to `0` so later calls are guarded.
+    // Gotcha:   After `nativeEngineRelease`, the `handle` names no living engine; the Kotlin side
+    //           also sets its stored handle to `0` so later calls are guarded.
     //
     // In TS you'd write (pseudocode):
     // ```ts

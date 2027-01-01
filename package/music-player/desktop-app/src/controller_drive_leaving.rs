@@ -247,6 +247,8 @@ impl Controller {
             watcher.unwatch();
             self.known_folders = None;
         }
+        // The drive is leaving, so a refused watch of its folder is no lasting state now.
+        self.forget_watch_refusal();
         self.flush_before_switch();
     }
 

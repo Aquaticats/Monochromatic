@@ -106,6 +106,10 @@ fn every_player_fixture_agrees_with_and_without_a_known_file_length() {
     let mut played = 0usize;
     for item in fs::read_dir(folder).expect("player fixture set") {
         let path = item.expect("fixture path").path();
+        // The player leaves a folder of its own beside the songs of every folder somebody opens in it.
+        if path.is_dir() {
+            continue;
+        }
         let name = path
             .file_name()
             .expect("fixture")

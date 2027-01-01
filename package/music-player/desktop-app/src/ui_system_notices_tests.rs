@@ -157,6 +157,51 @@ fn a_folder_gone_is_one_lasting_notification_and_a_press_is_answered_in_the_wind
     assert_eq!(names(&reports)[1], "ended FolderNotThere");
 }
 
+/// A folder whose watch the system refused is said once as a lasting notification (D148),
+/// and withdrawn when a later walk finds the watch standing.
+#[test]
+fn a_refused_folder_watch_is_a_lasting_notification_and_is_withdrawn() {
+    let app = window();
+    let reports = super::record();
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::FolderWatchRefused {
+            name: "Music".to_string(),
+            refused: true,
+        },
+    );
+    assert!(
+        texts(&app).is_empty(),
+        "nothing is drawn for what came about by itself"
+    );
+    assert_eq!(
+        names(&reports),
+        vec!["began FolderWatchRefused: New songs may not appear right away"]
+    );
+    let body: String = match &reports.borrow()[0] {
+        Report::Began(_, words) => words.body.clone(),
+        other => panic!("expected a began report, got {other:?}"),
+    };
+    assert_eq!(
+        body,
+        "The player can't see changes to the folder “Music” on its own, so a song you add now appears when you switch back to the window."
+    );
+    crate::ui_screen::apply_update(
+        &app,
+        &Update::FolderWatchRefused {
+            name: "Music".to_string(),
+            refused: false,
+        },
+    );
+    assert_eq!(
+        names(&reports),
+        vec![
+            "began FolderWatchRefused: New songs may not appear right away",
+            "ended FolderWatchRefused",
+        ]
+    );
+}
+
 /// A person who ejected the drive gets no notification,
 /// and the line under the title still says the folder is away.
 #[test]

@@ -20,7 +20,7 @@ component QuarterLetter inherits Rectangle {
     in property <string> letter;
     in property <color> ink;
     clip: true;
-    Text {
+    letter-text := Text {
         // An empty quarter shows a dash, so it reads as "none" and not as a gap.
         text: root.letter == "" ? "–" : root.letter;
         font-family: "Inter Variable";
@@ -37,6 +37,40 @@ component QuarterLetter inherits Rectangle {
     }
 }
 
+// The letter box of the round button. At 100 percent each quarter is a 20 px box holding a 16 px letter line; a larger
+// system text size makes the box as tall as the tallest line of the two letters, so neither the Latin nor the fallback
+// face is cut.
+export component RoundButtonMeasure inherits Rectangle {
+    // The album and the track as the deck names them; their first characters stand in the two letter quarters.
+    in property <string> album;
+    in property <string> track;
+    // Side of one quarter's 20 px box at 100 percent, or the taller letter line at a larger text size.
+    out property <length> box: max(root.minimum, album-line.preferred-height, track-line.preferred-height);
+    // The 20 px square each quarter held at 100 percent.
+    property <length> minimum: 20px;
+    // The first character of each name, as the quarters draw it.
+    property <string> album-letter: DeckLabels.first-character(root.album);
+    property <string> track-letter: DeckLabels.first-character(root.track);
+    album-line := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: root.album-letter;
+        font-family: "Inter Variable";
+        font-size: Theme.title-medium;
+        font-weight: 600;
+        wrap: no-wrap;
+    }
+    track-line := Text {
+        opacity: 0;
+        accessible-role: none;
+        text: root.track-letter;
+        font-family: "Inter Variable";
+        font-size: Theme.title-medium;
+        font-weight: 600;
+        wrap: no-wrap;
+    }
+}
+
 export component RoundButtonFace inherits Rectangle {
     // The album and the track as the deck names them; the quarters show the first character of each.
     in property <string> album;
@@ -45,10 +79,15 @@ export component RoundButtonFace inherits Rectangle {
     // 0 repeat this track, 1 in order, 2 shuffle this folder, 3 shuffle all, as the deck numbers them.
     in property <int> mode;
 
-    // A quarter's content sits this far from the centre in both directions: 16 px of content, 2 px from the middle.
-    private property <length> reach: 10px;
-    private property <length> box: 20px;
-    private property <length> mark-size: 16px;
+    // The letter box grows with its text: 20 px at 100 percent, one line taller at a larger system text size.
+    measure := RoundButtonMeasure {
+        album: root.album;
+        track: root.track;
+    }
+    // A quarter's content sits this far from the centre in both directions: half its box, so two quarters side by side.
+    private property <length> box: measure.box;
+    private property <length> reach: root.box / 2;
+    private property <length> mark-size: root.box * 0.8;
     private property <color> ink: Theme.on-secondary-container;
     private property <string> status-mark: root.status == DeckStatus.playing ? "graphic_eq"
         : root.status == DeckStatus.paused ? "pause"

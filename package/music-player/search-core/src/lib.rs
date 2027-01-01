@@ -218,19 +218,6 @@ pub(crate) mod search_index_parts_snapshot_reads;
 mod search_counted_work;
 
 /// What:
-/// `mod search_broad_query_measurement_tests;` pulls in the ignored step-by-step timing of a search.
-/// Why:
-/// it is compiled with the tests only,
-/// and reads the steps of a search that are visible inside this crate.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // the timing is in search_broad_query_measurement_tests.rs
-/// ```
-#[cfg(test)]
-mod search_broad_query_measurement_tests;
-
-/// What:
 /// `pub(crate) mod scale_library_tests;` shares the deterministic scale library generator between test modules.
 /// Why:
 /// the search and path-swap measurements must build the same million generated names from one module.

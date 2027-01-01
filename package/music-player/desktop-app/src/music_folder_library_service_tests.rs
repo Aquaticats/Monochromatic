@@ -304,7 +304,7 @@ fn kill_child(child: &mut Child) {
 
 /// The ignored helper process that pauses after the pending note and before the append write.
 #[test]
-#[ignore]
+#[ignore = "the parent starts it as a child process of its own, which pauses and is killed"]
 fn child_process_stops_between_note_and_write() {
     let Ok(opened) = std::env::var("MP_MFL_CHILD_OPENED") else {
         return;

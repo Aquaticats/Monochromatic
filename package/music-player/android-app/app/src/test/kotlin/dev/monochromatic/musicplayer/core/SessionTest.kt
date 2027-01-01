@@ -9,6 +9,8 @@
 // ```
 package dev.monochromatic.musicplayer.core
 
+import dev.monochromatic.musicplayer.queue.PlaybackMode
+
 // What:     JUnit assertions compare values and nullable state.
 // Why:      Session defaults and copies are observable as plain values.
 //

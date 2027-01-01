@@ -199,6 +199,10 @@ use self::update_relay::UpdateRelay;
 #[path = "engine_sound_output.rs"]
 mod sound_output_setup;
 
+/// The constructor a window test uses to run the real engine with no sound output.
+#[path = "engine_without_a_sound_output.rs"]
+mod without_a_sound_output;
+
 /// What:
 ///      `fn panic_payload(payload: &(dyn std::any::Any + Send)) -> String`.
 ///  Turn a joined worker thread's panic payload into text a log line can show.

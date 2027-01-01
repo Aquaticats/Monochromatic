@@ -71,6 +71,10 @@ it refuses to start while another run of this suite is active.
 
 The release job `desktop-e2e` runs the suite on `ubuntu-24.04` as the runner's ordinary user,
 against the Linux x64 program unpacked from the packed release file that job built.
+The push check `music-player-desktop-e2e` runs the same setup program in its Pants-task mode once a night when something
+it reads changed since its last green night,
+never on a push or a request,
+building the program with `//package/music-player/desktop-app:test.e2e` and forwarding these variables into its task.
 `package/monorepo-task/core-exec/src/music-player-desktop-e2e-job.ts` makes what it needs there:
 
 - Ubuntu packages the suite reads:

@@ -209,7 +209,7 @@ struct Job {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Answer = { kind: 'moved'; path: string; name: string; wayBack: boolean | Error } | { kind: 'putBack'; error?: Error };
+/// type Answer = { kind: 'moved'; path: string; name: string; wayBack: boolean | Error } | { kind: 'putBack'; trashed: string; outcome: string | Error };
 /// ```
 enum Answer {
     /// A move ended.
@@ -225,11 +225,13 @@ enum Answer {
     /// The trash thread broke off in the middle of a request.
     BrokeOff,
     /// An Undo ended.
-    PutBack(
-        /// Nothing,
+    PutBack {
+        /// The path the file had before it was moved to the trash.
+        trashed: PathBuf,
+        /// The path where the file lies now,
         /// or why the file stays in the trash.
-        Result<(), FileActionError>,
-    ),
+        outcome: Result<PathBuf, FileActionError>,
+    },
 }
 
 /// The window thread's ends of the trash thread.
@@ -354,24 +356,15 @@ pub(crate) fn wire(sender: music_player::engine::CommandSender) {
     state_cell().borrow_mut().commands = Some(sender);
 }
 
-/// Ask the engine to rescan when an opened-songs list is showing.
-/// Why:
-/// a move leaves the list and an Undo brings the song back at its remembered place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function askTheEngineToRefreshOpenedSongs(): void { if (state.openedSongs) commands?.send({ kind: "rescan" }); }
-/// ```
-fn ask_the_engine_to_refresh_opened_songs() {
-    if !crate::ui_screen::read_screen().opened_songs {
-        return;
-    }
-    let sender: Option<music_player::engine::CommandSender> =
-        state_cell().borrow().commands.clone();
-    if let Some(commands) = sender {
-        commands.send(music_player::command::Command::Rescan);
-    }
-}
+/// What the trash tells the engine,
+/// in the sidecar file `ui_trash_tells_the_engine.rs`.
+#[path = "ui_trash_tells_the_engine.rs"]
+mod tells_the_engine;
+/// Imports the two messages sent to the engine.
+use tells_the_engine::{
+    ask_the_engine_to_refresh_opened_songs,
+    tell_the_engine_the_file_is_back,
+};
 
 /// What:
 ///     `ask_to_move` asks for `path` to go to the trash and returns at once.
@@ -623,8 +616,11 @@ fn run(
                 outcome,
             }
         }
-        // `Answer::PutBack(..)` wraps the outcome in the Undo shape.
-        Request::PutBack => Answer::PutBack(trash.put_back(&path)),
+        // `Answer::PutBack { .. }` wraps the outcome in the Undo shape.
+        Request::PutBack => Answer::PutBack {
+            trashed: path.clone(),
+            outcome: trash.put_back(&path),
+        },
     };
 }
 
@@ -715,11 +711,14 @@ pub(crate) fn deliver(window: &AppWindow) {
                 Err(error) => crate::ui_overlays::show_file_error(window, &error),
             },
             Answer::BrokeOff => say_broke_off(window),
-            Answer::PutBack(outcome) => match outcome {
-                // The list brings the row back by itself.
-                Ok(()) => {
+            Answer::PutBack {
+                trashed,
+                outcome,
+            } => match outcome {
+                // The list brings the row back by itself, and the engine chooses a song that left chosen.
+                Ok(restored) => {
                     tracing::info!("a file was put back from the trash");
-                    ask_the_engine_to_refresh_opened_songs();
+                    tell_the_engine_the_file_is_back(&trashed, &restored);
                 }
                 Err(error) => crate::ui_overlays::show_file_error(window, &error),
             },

@@ -39,8 +39,10 @@ use crate::search_index_tie_order::{
 };
 /// Imports the display path and folder lookup that a whole index or a snapshot of parts provides.
 use crate::search_index_view::ResultView;
-/// Imports the shared start rule and the inside-run test for ranking.
+/// Imports the apostrophe test,
+/// the shared start rule and the inside-run test for ranking.
 use crate::search_matcher_term_start::{
+    is_apostrophe,
     may_term_begin,
     starts_inside_run,
 };
@@ -119,18 +121,21 @@ pub(crate) fn fast_tier(
         while let Some(offset) = norm[from..].find(term.as_str()) {
             let start: usize = from + offset;
             // Read the whole character before this occurrence, or absent at the text start.
-            let before: Option<char> = if start == 0 {
-                None
+            let mut preceding = norm[..start].chars();
+            let before: Option<char> = preceding.next_back();
+            // An earlier character matters only when this one is an apostrophe.
+            let earlier: Option<char> = if before.is_some_and(is_apostrophe) {
+                preceding.next_back()
             } else {
-                norm[..start].chars().next_back()
+                None
             };
             // Read the occurrence's first character to test the shared start rule.
             let Some(at_character) = norm[start..].chars().next() else {
                 break;
             };
-            if may_term_begin(before, at_character) {
+            if may_term_begin(earlier, before, at_character) {
                 found = true;
-                if !starts_inside_run(before, at_character) {
+                if !starts_inside_run(earlier, before, at_character) {
                     found_at_word_start = true;
                     break;
                 }
