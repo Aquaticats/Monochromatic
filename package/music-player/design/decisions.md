@@ -8405,3 +8405,12 @@ because a remembered font may also hold a sign,
 such as a star,
 that another font draws today,
 and a name must not look different from one start to the next.
+
+And the song list,
+since 2027-01-01T08:33:22-05:00 (`3e9aa8c368a`):
+the number of its first row is set when it changes
+and no longer computed from the scroll position,
+so a frame that stays within one row calculates no row.
+A slow drag takes 0.72 times as long per frame,
+for about twenty lines
+([why Slint needs it](../../../doc/troubleshooting/slint-binding-with-the-same-value-still-recalculates-its-readers.md)).
