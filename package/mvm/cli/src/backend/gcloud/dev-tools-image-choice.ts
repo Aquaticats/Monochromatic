@@ -22,6 +22,7 @@ import {
 } from '../stored-cloud-images/index.ts';
 import {
   GCLOUD_BOOT_DISK_SIZE_GB,
+  GCLOUD_DEFAULT_IMAGE_FAMILY,
   GCLOUD_PLAIN_IMAGE_NAME,
 } from './config.ts';
 import type { GcloudLog, } from './machine-presence.ts';
