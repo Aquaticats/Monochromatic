@@ -29,6 +29,13 @@
 //! so a wave that settled only at its slowest left a finished push claimed,
 //! to be pushed again after its lease,
 //! and told the person of a refusal that long after Git knew it.
+//!  The caller's own step between two answers is awaited beside the wave
+//! (`while_awaiting`),
+//! never alone:
+//! a future that waits for a place of a bound is given the next free one in its turn,
+//! whether anybody polls it or not.
+//! A caller that waited alone for a place then waited for the one its own unpolled future had been given,
+//! and neither went on.
 //!  A panic in one item is kept as that item's answer
 //! (`a_panic_that_ends_one_item.rs`),
 //! so the items of its wave finish and are settled and the drain goes on.
@@ -39,6 +46,7 @@
 //! ```
 
 use super::a_panic_that_ends_one_item::keep_a_panic_awaiting;
+use std::collections::VecDeque;
 use std::future::Future;
 use std::pin::Pin;
 use std::task::Poll;
@@ -101,6 +109,9 @@ pub struct AnswersAsTheyCome<'wave, T> {
     /// Which of them have answered,
     /// by the index the caller gave each.
     answered: Vec<bool>,
+    /// What items answered while the caller awaited a step of its own,
+    /// the oldest first.
+    kept: VecDeque<(usize, AnAnswer<T>)>,
 }
 
 impl<'wave, T: 'wave> AnswersAsTheyCome<'wave, T> {
@@ -127,7 +138,60 @@ impl<'wave, T: 'wave> AnswersAsTheyCome<'wave, T> {
         return AnswersAsTheyCome {
             futures: guarded,
             answered,
+            kept: VecDeque::new(),
         };
+    }
+
+    /// What:
+    ///  Poll the item at `index` once,
+    ///  and give back its answer when it has one now.
+    /// Why:
+    ///   Two waits move the items of a wave,
+    /// the one for the next answer and the one beside a step of the caller,
+    /// and an item that answered must be marked in both,
+    /// because a future that answered may not be polled again.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const answer = poll(this.futures[index]); if (answer) this.answered[index] = true; return answer;
+    /// ```
+    fn one_step(
+        &mut self,
+        index: usize,
+        context: &mut std::task::Context<'_>,
+    ) -> Option<AnAnswer<T>> {
+        let answer: AnAnswer<T> = match self.futures[index].as_mut().poll(context) {
+            Poll::Ready(Ok(answered)) => AnAnswer::Answered(answered),
+            // The guard answered for the item: its work stopped, and this is what it left.
+            Poll::Ready(Err(said)) => AnAnswer::Stopped(said),
+            Poll::Pending => return None,
+        };
+        self.answered[index] = true;
+        return Some(answer);
+    }
+
+    /// What:
+    ///  Poll every item that has not answered once,
+    ///  and keep what answers for the caller's next question.
+    /// Why:
+    ///   The caller is inside a step of its own and can take no answer now.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// for (const item of unanswered) { const answer = poll(item); if (answer) this.kept.push(answer); }
+    /// ```
+    fn move_on(
+        &mut self,
+        context: &mut std::task::Context<'_>,
+    ) {
+        for index in 0..self.futures.len() {
+            if self.answered[index] {
+                continue;
+            }
+            if let Some(answer) = self.one_step(index, context) {
+                self.kept.push_back((index, answer));
+            }
+        }
     }
 
     /// What:
@@ -145,6 +209,36 @@ impl<'wave, T: 'wave> AnswersAsTheyCome<'wave, T> {
     pub async fn the_next_answer(&mut self) -> Option<(usize, AnAnswer<T>)> {
         return TheNextAnswer {
             wave: self,
+        }
+        .await;
+    }
+
+    /// What:
+    ///  Await `step`,
+    ///  a step of the caller's own,
+    ///  while the items that have not answered go on.
+    /// Why:
+    ///   An item that waits for a place of a bound keeps its turn in the queue while nobody polls it,
+    /// and a place that comes free is given to it all the same.
+    /// A caller that awaited its own step alone,
+    /// and that step needed a place too,
+    /// waited for a place its own item held without using it,
+    /// until the step's ceiling ended the wait:
+    /// on `2027-01-01` a service whose places had come free recorded nothing for its whole ceiling of sixty seconds.
+    /// What the items answer meanwhile is kept,
+    /// and the next questions for an answer give it in the order it came.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const recorded = await wave.whileAwaiting(settle(at, answer));
+    /// ```
+    pub async fn while_awaiting<'step, O>(
+        &mut self,
+        step: impl Future<Output = O> + Send + 'step,
+    ) -> O {
+        return AStepBesideTheWave {
+            wave: self,
+            step: Box::pin(step),
         }
         .await;
     }
@@ -195,23 +289,19 @@ impl<'wave, T: 'wave> Future for TheNextAnswer<'wave, '_, T> {
         context: &mut std::task::Context<'_>,
     ) -> Poll<Option<(usize, AnAnswer<T>)>> {
         let wave: &mut AnswersAsTheyCome<'_, T> = &mut *self.get_mut().wave;
+        // What answered while the caller was inside a step of its own comes first, in the order it came.
+        if let Some(kept) = wave.kept.pop_front() {
+            return Poll::Ready(Some(kept));
+        }
         let mut waiting: bool = false;
         for index in 0..wave.futures.len() {
             if wave.answered[index] {
                 continue;
             }
-            match wave.futures[index].as_mut().poll(context) {
-                Poll::Ready(Ok(answer)) => {
-                    wave.answered[index] = true;
-                    return Poll::Ready(Some((index, AnAnswer::Answered(answer))));
-                }
-                // The guard answered for the item: its work stopped, and this is what it left.
-                Poll::Ready(Err(said)) => {
-                    wave.answered[index] = true;
-                    return Poll::Ready(Some((index, AnAnswer::Stopped(said))));
-                }
-                Poll::Pending => waiting = true,
+            if let Some(answer) = wave.one_step(index, context) {
+                return Poll::Ready(Some((index, answer)));
             }
+            waiting = true;
         }
         // Nothing was left to answer; a wave with items still waiting asks for the wake that may let one answer.
         return if waiting {
@@ -219,6 +309,41 @@ impl<'wave, T: 'wave> Future for TheNextAnswer<'wave, '_, T> {
         } else {
             Poll::Ready(None)
         };
+    }
+}
+
+/// What:
+///  One wait for a step of the caller's own,
+///  whose polls move the items of the wave as well.
+/// Why:
+///   The step is polled first,
+/// so it ends at the poll that gives it what it waited for,
+/// and the items are polled only while it still waits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// class AStepBesideTheWave { poll(ctx) { const ended = poll(this.step); if (ended) return ended; this.wave.moveOn(ctx); return pending; } }
+/// ```
+struct AStepBesideTheWave<'wave, 'answers, 'step, T, O> {
+    /// The wave whose items go on.
+    wave: &'answers mut AnswersAsTheyCome<'wave, T>,
+    /// The caller's own step.
+    step: Pin<Box<dyn Future<Output = O> + Send + 'step>>,
+}
+
+impl<'wave, T: 'wave, O> Future for AStepBesideTheWave<'wave, '_, '_, T, O> {
+    type Output = O;
+
+    fn poll(
+        self: Pin<&mut Self>,
+        context: &mut std::task::Context<'_>,
+    ) -> Poll<O> {
+        let waiting: &mut AStepBesideTheWave<'_, '_, '_, T, O> = self.get_mut();
+        if let Poll::Ready(ended) = waiting.step.as_mut().poll(context) {
+            return Poll::Ready(ended);
+        }
+        waiting.wave.move_on(context);
+        return Poll::Pending;
     }
 }
 
