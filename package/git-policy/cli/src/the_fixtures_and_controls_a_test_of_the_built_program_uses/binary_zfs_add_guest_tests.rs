@@ -6620,6 +6620,99 @@ fn a_cargo_target_folder_written_before_the_add_snapshot_does_not_reach_the_work
     drop(restore);
 }
 
+/// Puts the shared fixture repository and the stand-in Cargo back when the no-Cargo arm ends.
+struct NoCargoStartsRestore {
+    /// The shared fixture repository.
+    fixture: Fixture,
+    /// The slot the arm fills.
+    slot: String,
+    /// The commit the shared repository stood at before the arm committed its manifest.
+    source_commit: String,
+    /// The stand-in Cargo program the arm put on the add's path.
+    cargo: PathBuf,
+    /// The file where the stand-in records each start.
+    record: PathBuf,
+}
+
+impl Drop for NoCargoStartsRestore {
+    fn drop(&mut self) {
+        let fixture: Fixture = <Fixture as Clone>::clone(&self.fixture);
+        let slot: String = self.slot.clone();
+        let source_commit: String = self.source_commit.clone();
+        let cargo: PathBuf = self.cargo.clone();
+        let record: PathBuf = self.record.clone();
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+            fixture.clear_the_slot(slot.as_str());
+            let _ = fixture.git(&["reset", "--hard", source_commit.as_str()]);
+            let _ = std::fs::remove_file(cargo.as_path());
+            let _ = std::fs::remove_file(record.as_path());
+        }));
+    }
+}
+
+/// What:
+///  An add through the ZFS clone route starts no Cargo,
+///  with a tracked `Cargo.toml` and a stand-in `cargo` that records each start.
+/// Why:
+///  The Git program has no Cargo look or clean for a worktree it makes,
+///  so the route's repair starts no Cargo either.
+#[test]
+fn an_add_through_the_zfs_route_starts_no_cargo() {
+    if !guest() {
+        return;
+    }
+    let fixture: Fixture = Fixture::prepare();
+    let slot: &str = "no-cargo-start";
+    fixture.clear_the_slot(slot);
+    let source_commit: String = fixture.git(&["rev-parse", "HEAD"]).trim().to_owned();
+    let cargo: PathBuf = fixture.bin_folder().join("cargo");
+    let record: PathBuf = PathBuf::from("/root/zfs-add-cargo-starts");
+    let _stale: std::io::Result<()> = std::fs::remove_file(record.as_path());
+    let script: String = format!(
+        "#!/bin/sh\nprintf '%s\\n' \"$*\" >> '{}'\nexit 0\n",
+        record.display()
+    );
+    std::fs::write(cargo.as_path(), script.as_bytes()).expect("the cargo stand-in is written");
+    std::fs::set_permissions(cargo.as_path(), std::fs::Permissions::from_mode(0o755))
+        .expect("the cargo stand-in is executable");
+    let restore: NoCargoStartsRestore = NoCargoStartsRestore {
+        fixture: <Fixture as Clone>::clone(&fixture),
+        slot: String::from(slot),
+        source_commit,
+        cargo,
+        record: record.clone(),
+    };
+    std::fs::write(
+        fixture.root.join("Cargo.toml"),
+        b"[package]\nname = \"fixture\"\nversion = \"0.0.0\"\nedition = \"2024\"\n",
+    )
+    .expect("manifest");
+    fixture.git(&["add", "--", "Cargo.toml"]);
+    fixture.git(&[
+        "-c",
+        "user.name=Fixture",
+        "-c",
+        "user.email=fixture@example.invalid",
+        "commit",
+        "--quiet",
+        "-m",
+        "cargo manifest",
+    ]);
+    let output: Output = fixture.run_add(slot);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add failed: {said}");
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the add made no ZFS clone: {said}"
+    );
+    let started: String = std::fs::read_to_string(record.as_path()).unwrap_or_default();
+    assert!(
+        started.is_empty(),
+        "the add through the ZFS route started Cargo: {started}"
+    );
+    drop(restore);
+}
+
 /// What:
 ///  The same bytes written with `write` shortly before the add's snapshot are whole in the worktree.
 /// Why:
@@ -9607,6 +9700,98 @@ fn how_many_write_rounds_one_add_waits_for() {
 }
 
 //endregion How many write rounds of the pool one add waits for
+
+//region The fill timing record names its parts and leaves a small rest
+
+/// What:
+///  One fresh snapshot add records every named part of its fill,
+///  the parts add up to the fill with a rest within the test's bound,
+///  and the log still names the fill itself.
+/// Why:
+///  The installed `zfsFill` number was one remainder and could not say which part spent its seconds;
+///  the parts let a reader see the leave-out question,
+///  the restore beside its conversion fence and the record flushes apart from each other.
+#[test]
+fn the_fill_timing_record_names_its_parts_and_leaves_a_small_rest() {
+    if !guest() {
+        return;
+    }
+    /// The slot this arm fills.
+    const SLOT: &str = "fill-timing-parts";
+    /// The fill parts a fresh snapshot add records,
+    /// each under its own step name.
+    const PARTS: &[&str] = &[
+        "zfsReadCapture",
+        "zfsPackageLeaveOuts",
+        "zfsLeaveOuts",
+        "zfsFillRecords",
+        "zfsPrivateIndex",
+        "zfsPrivateIndexWrite",
+        "zfsRestoreBesideConversionFence",
+        "zfsCleanList",
+        "zfsRestore",
+        "zfsConversions",
+        "zfsCheckWrites",
+        "zfsExchange",
+    ];
+    /// The share of the named fill parts the untimed rest may take.
+    const REST_SHARE: f64 = 0.05;
+    /// The least rest allowance for a small guest add,
+    /// so scheduling jitter cannot fail the arm.
+    const REST_FLOOR_MS: f64 = 250.0;
+    let fixture: Fixture = Fixture::prepare();
+    let restore: SharedFixtureRestore = fixture.shared_restore(Some(SLOT));
+    fixture.prepare_the_real_handler();
+    fixture.clear_the_slot(SLOT);
+    let output: Output = fixture.run_add(SLOT);
+    let said: String = String::from_utf8_lossy(output.stderr.as_slice()).into_owned();
+    assert!(output.status.success(), "the add failed: {said}");
+    assert!(
+        said.contains("made the worktree as a ZFS clone"),
+        "the add took the clone route: {said}"
+    );
+    let timing_path: PathBuf = fixture.common().join(
+        git_policy_cli::waits_logs_names_and_checksums_used_everywhere::recording_where_worktree_add_spent_its_time::where_worktree_add_spent_its_time::ADD_TIMING_FILE,
+    );
+    let text: String =
+        std::fs::read_to_string(timing_path.as_path()).expect("the timing log reads");
+    let row: serde_json::Value =
+        serde_json::from_str(text.lines().last().expect("one timing line"))
+            .expect("the timing line is JSON");
+    let steps: &serde_json::Map<String, serde_json::Value> =
+        row["steps"].as_object().expect("the record has steps");
+    assert_eq!(steps["zfsFill"]["calls"], 1, "the fill ran once: {row}");
+    let mut parts_ms: f64 = 0.0;
+    for part in PARTS {
+        let ms: f64 = steps
+            .get(*part)
+            .unwrap_or_else(|| panic!("the fill record names {part}: {row}"))["ms"]
+            .as_f64()
+            .expect("the part has milliseconds");
+        assert!(ms >= 0.0, "{part} has a duration: {row}");
+        parts_ms += ms;
+    }
+    let residual_ms: f64 = steps["zfsFill"]["ms"]
+        .as_f64()
+        .expect("the fill has milliseconds");
+    let fill_ms: f64 = residual_ms + parts_ms;
+    assert!(
+        parts_ms <= fill_ms,
+        "the named parts ({parts_ms} ms) fit inside the fill ({fill_ms} ms): {row}"
+    );
+    let rest_ms: f64 = fill_ms - parts_ms;
+    let allowance_ms: f64 = (parts_ms * REST_SHARE).max(REST_FLOOR_MS);
+    assert!(
+        rest_ms <= allowance_ms,
+        "the untimed rest ({rest_ms} ms) stays within {allowance_ms} ms beside parts of {parts_ms} ms: {row}"
+    );
+    println!("MEASUREMENT fill-timing parts={parts_ms} residual={residual_ms} rest={rest_ms}");
+    fixture.retire_the_services_of_this_guest();
+    fixture.clear_the_slot(SLOT);
+    restore.forget();
+}
+
+//endregion The fill timing record names its parts and leaves a small rest
 
 /// Guest controls for files somebody writes into the new worktree while the add runs.
 #[path = "binary_zfs_add_kept_writers_guest_tests.rs"]

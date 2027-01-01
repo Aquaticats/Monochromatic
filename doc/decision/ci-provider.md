@@ -779,9 +779,17 @@ only what runs does:
 
 No key is stored at GitHub.
 GitHub gives a running job a signed note,
-and Google takes it only from this repository,
-only from `rust-checks-on-rented-machines.yml` and only for a push or a run started by hand
-(`ci-google-sign-in.ts`).
+and Google takes it only from this repository and only from two workflows
+(`ci-google-sign-in.ts`):
+
+- `rust-checks-on-rented-machines.yml`,
+  for a push or a run started by hand.
+- `git-wrapper-zfs-worktree-tests-on-rented-machines.yml`,
+  for a push,
+  a run started by hand or the nightly run.
+
+Each of them only rents machines and collects the logs:
+no test runs on the machine at GitHub that holds the note.
 A pull request from a stranger gets nothing.
 The access runs out within an hour,
 and the job renews it while it runs.
@@ -799,11 +807,37 @@ the owner answered on 2026-12-31:
 
 > There's nothing I care about that isn't by mvm on my gcp anyway.
 
-A new project may rent 32 processors at once and the one `mvm` uses 128.
+A new project may rent 32 processors at once,
+and the one `mvm` uses could rent 128 that day.
 One large run takes up to four machines of 16,
 so CI uses the project `mvm` uses,
 and the new one was deleted again.
-The 128 are shared with the machines of the agents.
+Since 2027-01-01 that project may rent 512,
+shared with the machines of the agents.
+
+### The ZFS worktree tests take one place at GitHub
+
+Written by Claude.
+
+GitHub runs at most 20 jobs at once for us.
+In the early morning of 2027-01-01 all of them were taken in more than half of the minutes looked at,
+and about half belonged to the ZFS worktree tests,
+which ran each part in a job of its own.
+Other checks waited 283 minutes in all within less than three hours.
+
+Since then one job (`git-wrapper-zfs-worktree-tests-on-rented-machines.yml`) rents every machine these tests need:
+one that compiles,
+and one for each part of the tests.
+The machines for the parts are made while the first one still compiles.
+The same tests took 64 minutes on GitHub's machines (run 53128294082)
+and 14 on rented ones (run 53161438941),
+with all 191 tests green.
+
+When Google refuses the sign-in or has no machine for the compile,
+the parts run on GitHub's machines as before.
+When Google has no machine for one of the parts later on,
+the run is red and says so.
+A release asks for machines that Google does not take back (`rental: on-demand`).
 
 ## Kept open: GitHub self-hosted runners for ubuntu x86
 

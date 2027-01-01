@@ -15,6 +15,7 @@
 /// What:
 ///     `run_program` starts one configured program with its words and deadline,
 ///     `command_from_variable` reads the JSON array a tool variable holds,
+///     `missing_program_sentence` builds today's two-line missing-program sentence,
 ///     and `ProgramAnswer` holds one run's streams and status.
 ///     Their sibling is the TypeScript `BeamAnswer` type,
 /// which also carries a signal name this crate never reads.
@@ -28,6 +29,7 @@
 use crate::running_a_program_with_a_deadline::{
     ProgramAnswer,
     command_from_variable,
+    missing_program_sentence,
     run_program,
 };
 
@@ -61,7 +63,7 @@ const BEAM_COMMAND_ENV: &str = "MVM_BEAM_COMMAND";
 /// ```ts
 /// const BEAM_REMEDY = 'The beam backend needs the Beam CLI (`beam`) on PATH, or MVM_BEAM_COMMAND set to a JSON array naming it (for example ["beam"]).';
 /// ```
-const BEAM_REMEDY: &str = "The beam backend needs the Beam CLI (`beam`) on PATH, or MVM_BEAM_COMMAND set to a JSON array naming it (for example [\"beam\"]).";
+pub(crate) const BEAM_REMEDY: &str = "The beam backend needs the Beam CLI (`beam`) on PATH, or MVM_BEAM_COMMAND set to a JSON array naming it (for example [\"beam\"]).";
 
 /// Longest one Beam listing may take before mvm kills it,
 /// copied from `LIST_TIMEOUT_MS` in `package/mvm/cli/src/backend/beam/machine-presence.ts:46`.
@@ -139,35 +141,6 @@ pub(crate) fn names_host(words: &[String]) -> bool {
     return false;
 }
 
-/// Build today's missing-program sentence for one configured executable.
-/// What:
-///     `fn missing_program_sentence(executable: &str) -> String` answers the two lines
-///     `ExecutableNotFoundError` builds for a name not found or a path that does not exist.
-///     Its sibling is `run_with`,
-///which returns it when a call cannot start.
-/// Why:
-///     `mvm --backend beam destroy` prints today's words without starting Node,
-///     and the first failure of a Beam call is this sentence.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function missingProgramSentence(executable: string): string { return executable.includes('/') ? `The executable ${executable} does not exist, so nothing ran.\n${BEAM_REMEDY}` : `The executable \`${executable}\` was not found in any directory of PATH, so nothing ran.\n${BEAM_REMEDY}`; }
-/// ```
-fn missing_program_sentence(executable: &str) -> String {
-    // What: the first line, which names the executable and whether it was a path or a word.
-    // Why:  today's error class picks the wording from whether the text holds a slash.
-    let first_line: String = if executable.contains('/') {
-        format!("The executable {executable} does not exist, so nothing ran.")
-    } else {
-        format!(
-            "The executable `{executable}` was not found in any directory of PATH, so nothing ran."
-        )
-    };
-    // What: both lines joined by a newline, as today's message property holds them.
-    // Why:  the command line prints this text after `mvm: `.
-    return format!("{first_line}\n{BEAM_REMEDY}");
-}
-
 /// The command words one Beam call starts with.
 /// What:
 ///     `BeamCommand` holds the executable and its leading arguments.
@@ -182,9 +155,9 @@ fn missing_program_sentence(executable: &str) -> String {
 /// ```
 pub(crate) struct BeamCommand {
     /// Executable name or path of Beam.
-    executable: String,
+    pub(crate) executable: String,
     /// Arguments placed before today's own words.
-    leading: Vec<String>,
+    pub(crate) leading: Vec<String>,
 }
 
 /// Read the configured Beam command once for a command that starts Beam more than once.
@@ -246,9 +219,10 @@ pub(crate) fn run_with(
         // Beam answered; its streams and status are ready for today's parser.
         Ok(answer) => Ok(answer),
         // A missing program gets today's missing-program sentence.
-        Err(error) if error.kind() == ErrorKind::NotFound => {
-            Err(missing_program_sentence(command_words.executable.as_str()))
-        }
+        Err(error) if error.kind() == ErrorKind::NotFound => Err(missing_program_sentence(
+            command_words.executable.as_str(),
+            BEAM_REMEDY,
+        )),
         // Any other start failure keeps the operating system's own words.
         Err(error) => Err(error.to_string()),
     };

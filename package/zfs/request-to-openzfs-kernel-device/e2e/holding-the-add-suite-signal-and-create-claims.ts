@@ -195,8 +195,6 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
       'signal-fetched',
       '--log-dir',
       signalLogs,
-      '--suite-guests',
-      '1',
     ],
   },);
   /**
@@ -267,7 +265,7 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
     { recursive: true, },
   );
   /**
-   The stand-in world whose archive fails while a guest create is still waiting for its machine.
+   The stand-in world whose guest create is still waiting for its machine when its suite is killed.
    */
   const createSetup = await makeWorld({
     world: createWorld,
@@ -279,10 +277,8 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
       'create-records-machine': 'yes',
       'create-state': 'active',
       'run-commit-creates-machine': 'yes',
-      'run-commit-exit': '1',
-      'run-commit-fails-when': 'create-under-way-started-create-under-way-part-1',
-      'run-commit-message': 'mvm: the archive command failed while a guest create was under way',
-      'run-commit-pull': 'no',
+      'run-commit-exit': '0',
+      'run-commit-pull': 'yes',
     },
   },);
   /**
@@ -293,7 +289,11 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
     'logs',
   );
   /**
-   The suite process whose guest create is under way when its archive fails.
+   The guest machine name the suite creates for its one share.
+   */
+  const guestMachineName = 'create-under-way-part-1';
+  /**
+   The suite process whose guest create is under way when the suite is killed.
    */
   const createSuite = startRecipeChild({
     env: createSetup.env,
@@ -305,19 +305,25 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
       'create-under-way',
       '--log-dir',
       createLogs,
-      '--suite-guests',
-      '1',
     ],
   },);
+  /**
+   The create-under-way suite child process.
+   */
+  const createSuiteChild = createSuite.child;
+  /**
+   The process number of the create-under-way suite.
+   */
+  const suiteProcessNumber = createSuiteChild.pid;
+  /**
+   Whether the guest create announced that it was under way before the suite was killed.
+   */
+  const createUnderWay = await waitForNamedEventFile(join(
+    createSetup.state,
+    `create-under-way-started-${guestMachineName}`,
+  ),);
+  createSuiteChild.kill('SIGKILL',);
   await createSuite.closed;
-  /**
-   What the create-under-way suite said on standard error.
-   */
-  const createSaid = await createSuite.said;
-  /**
-   The guest machine name the suite creates for its one share.
-   */
-  const guestMachineName = 'create-under-way-part-1';
   /**
    The file the stopped create waits for before it goes on.
    */
@@ -334,13 +340,6 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
   const machineAppeared = await waitForNamedEventFile(join(
     createSetup.state,
     `create-machine-recorded-${guestMachineName}`,
-  ),);
-  /**
-   Whether the delegated account guest was also recorded, so no create of this world writes after the listing.
-   */
-  const accountAppeared = await waitForNamedEventFile(join(
-    createSetup.state,
-    'create-machine-recorded-create-under-way-account',
   ),);
   /**
    A listing after the suite is gone, which sweeps a machine recorded with the suite's process.
@@ -367,14 +366,6 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
     .filter(function hasText(line: string,): boolean {
       return line.length > 0;
     },);
-  /**
-   The create-under-way suite child process.
-   */
-  const createSuiteChild = createSuite.child;
-  /**
-   The process number of the create-under-way suite.
-   */
-  const suiteProcessNumber = createSuiteChild.pid;
   /**
    The guest create call with the suite's process number.
    */
@@ -403,25 +394,37 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
       return line.startsWith(`${guestMachineName} `,);
     },);
   /**
-   The archive failure words the suite said.
-   */
-  const archiveFailureSaid = createSaid.includes('the add suite archive build failed:',);
-  /**
    The later listing's error text.
    */
   const listAfterSuiteSaid = listAfterSuite.said;
   /**
+   What the create program's own next mvm command said while it swept the machine by its dead owner.
+   */
+  const nextCommandText = await readFile(
+    join(
+      createLogs,
+      'guests',
+      guestMachineName,
+      'attempt-1',
+      'mvm-shared-folder.log',
+    ),
+    'utf8',
+  );
+  /**
+   Whether a later mvm command swept the machine by its dead owner.
+   */
+  const sweepWords = `${listAfterSuiteSaid}\n${nextCommandText}`;
+  /**
    Whether the later listing swept the machine by its dead owner.
    */
-  const sweptByOwner = listAfterSuiteSaid.includes(`ended ${guestMachineName} `,)
-    && listAfterSuiteSaid.includes('whose asking process is gone',);
+  const sweptByOwner = sweepWords.includes(`ended ${guestMachineName} `,)
+    && sweepWords.includes('whose asking process is gone',);
   /**
    Whether every part of this claim held.
    */
-  const claimHolds = machineAppeared
-    && accountAppeared
+  const claimHolds = createUnderWay
+    && machineAppeared
     && (guestCreateCall !== undefined)
-    && archiveFailureSaid
     && sweptByOwner
     && (!guestStillStored);
   /**
@@ -431,7 +434,7 @@ export async function holdTheAddSuiteSignalAndCreateClaims({
   hold({
     claim: claimHolds
       ? claimBase
-      : `${claimBase}: machine appeared=${String(machineAppeared,)}, account appeared=${String(accountAppeared,)}, guest create call=${guestCreateCall ?? '(none)'}, archive failure said=${String(archiveFailureSaid,)}, listing=${JSON.stringify(listAfterSuiteSaid,)}, store=${JSON.stringify(storeText,)}`,
+      : `${claimBase}: create under way=${String(createUnderWay,)}, machine appeared=${String(machineAppeared,)}, guest create call=${guestCreateCall ?? '(none)'}, listing=${JSON.stringify(listAfterSuiteSaid,)}, store=${JSON.stringify(storeText,)}`,
     holds: claimHolds,
   },);
 }

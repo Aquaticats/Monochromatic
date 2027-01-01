@@ -2389,6 +2389,27 @@ files(
 )
 
 files(
+    name="workspace_sources_package_github-actions-step_core",
+    sources=[
+        "package/async-time/core/**",
+        "package/caught-value/core/**",
+        "package/config/rolldown/**",
+        "package/config/typescript/**",
+        "package/const/core/**",
+        "package/fs-path/core/**",
+        "package/github-actions-step/core/**",
+        "package/logger/core/**",
+        "package/numeric-format/core/**",
+        "package/or-throw/core/**",
+        "package/test-harness/core/**",
+        "package/test-harness/core-diagnostic/**",
+        "package/test-harness/core-expect/**",
+        "package/test-harness/core-sandbox/**",
+        "package/type-guard/core/**",
+    ],
+)
+
+files(
     name="workspace_sources_package_garage-file-sync_linux-client",
     sources=[
         "package/async-time/core/**",
@@ -3067,6 +3088,7 @@ files(
         "package/download-retry/core/**",
         "package/environment/checkout-folders-on-search-path/**",
         "package/fs-path/core/**",
+        "package/github-actions-step/core/**",
         "package/installing-a-user-unit/core-ts/**",
         "package/logger/core/**",
         "package/numeric-format/core/**",

@@ -271,6 +271,7 @@ export {
 } from './stored-image-bake.ts';
 export {
   beamBootImageOf,
+  beamUbuntuDevToolsDigestOf,
   lookUpBeamStoredImages,
   type BeamBootImageChoice,
   type BeamStoredImageListing,

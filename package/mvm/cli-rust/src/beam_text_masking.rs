@@ -130,7 +130,7 @@ fn is_identifier_char(character: char) -> bool {
 /// ```ts
 /// const isTokenSeparator = (c: string) => ' \t\n\r"\'(),;<>[]{}'.includes(c);
 /// ```
-fn is_token_separator(character: char) -> bool {
+pub(crate) fn is_token_separator(character: char) -> bool {
     return matches!(
         character,
         ' ' | '\t'

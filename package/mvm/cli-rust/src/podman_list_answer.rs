@@ -50,7 +50,7 @@ use crate::gcloud_sizes_settings::SizesAnswer;
 /// ```ts
 /// import { podmanList } from './backend/podman/lifecycle.ts';
 /// ```
-use crate::podman_list_command::run_listing;
+use crate::podman_command::run_listing;
 
 /// Import the two hand-over checks shared with the Beam listing.
 /// What:

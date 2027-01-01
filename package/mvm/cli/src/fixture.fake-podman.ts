@@ -279,7 +279,7 @@ async function run(args: readonly string[],): Promise<number> {
     /**
      Container name removed.
      */
-    const name = args[2] ?? '';
+    const name = args.at(-1) ?? '';
     state.containers = state.containers
       .filter(function kept(container: ReadonlyDeep<FakeContainer>,) {
         return !container.Names

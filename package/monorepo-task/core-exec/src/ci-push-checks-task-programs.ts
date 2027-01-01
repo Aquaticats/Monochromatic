@@ -320,6 +320,36 @@ export function runsNode({
 }
 
 /**
+ Whether any body of a task's own work is the TypeScript compiler of the npm packages.
+
+ @param targets - the targets of the task's `BUILD` file
+
+ @param name - the task's target name
+
+ @returns whether the compiler is started
+
+ @example
+ ```ts
+ startsTheCompiler({ targets: targetsIn(buildText), name: 'lint.types' });
+ ```
+ */
+export function startsTheCompiler({
+  targets,
+  name,
+}: {
+  readonly targets: ReadonlyMap<string, BuildTarget>;
+  readonly name: string;
+},): boolean {
+  return bodiesOf({
+    targets,
+    name,
+  },)
+    .some(function isTheCompiler(body: BuildTarget,): boolean {
+      return body.runnable === COMPILER_RUNNABLE;
+    },);
+}
+
+/**
  Whether a task's own work runs the Oxlint wrapper.
 
  @param targets - the targets of the task's `BUILD` file

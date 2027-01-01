@@ -48,6 +48,7 @@ export {
 } from './stored-image-bake-start.ts';
 export {
   gcloudBootImageOf,
+  gcloudUbuntuDevToolsDigestOf,
   lookUpGcloudStoredImages,
   type GcloudBootImageChoice,
   type GcloudStoredImageListing,
