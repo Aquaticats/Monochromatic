@@ -48,12 +48,13 @@ use super::super::scope::Scope;
 use super::super::util::file_name_text;
 /// Imports the one atomic write the launcher and the lock share.
 use super::super::util::write_atomically;
+/// Imports the file's own identity read from its sibling module.
+use super::a_file_identity::identity_of;
 /// Imports what this module uses from the launcher module.
 use super::{
     FileIdentity,
     LaunchRecord,
     RECORD_SUFFIX,
-    identity_of,
     parse_record,
     record_path,
     render_record,
