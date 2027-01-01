@@ -18,10 +18,7 @@ export component ComponentHeightRead inherits Window {
     // The row stands in a layout that is hidden, so Compose never measures it, as the unfolded headers are folded away.
     hidden := FlexboxLayout {
         visible: false;
-        tall-row := TallRow {
-            x: 0px;
-            y: 0px;
-        }
+        tall-row := TallRow { }
     }
 
     height-marker := Rectangle {
