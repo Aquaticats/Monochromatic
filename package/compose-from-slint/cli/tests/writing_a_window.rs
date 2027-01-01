@@ -1264,7 +1264,7 @@ fn flickable_writes_content_bounds_offsets_and_callback() {
     assert!(text.contains("flick.flicked.f = {"), "text: {text}");
     // The composable calls the scroll support and attaches the remembered runtime state.
     assert!(
-        text.contains("SlintFlickableElement(state.flick)"),
+        text.contains("SlintFlickableElement(state.flick, Modifier.slintOpacity(state.flick))"),
         "text: {text}"
     );
     assert!(
@@ -1321,7 +1321,7 @@ fn scroll_view_writes_policies_and_content() {
     );
     // The composable calls the ScrollView support with its bars.
     assert!(
-        text.contains("SlintScrollViewElement(state.view)"),
+        text.contains("SlintScrollViewElement(state.view, Modifier.slintOpacity(state.view))"),
         "text: {text}"
     );
 }

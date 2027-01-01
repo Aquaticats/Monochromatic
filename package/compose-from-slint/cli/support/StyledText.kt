@@ -55,15 +55,6 @@ import androidx.compose.runtime.Composable
 // ```
 import androidx.compose.ui.Modifier
 
-// What: `import androidx.compose.ui.draw.alpha` applies opacity to content.
-// Why: an element's `opacity` property dims it and its children.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// import { alpha } from '@compose/ui';
-// ```
-import androidx.compose.ui.draw.alpha
-
 // What: `import androidx.compose.ui.graphics.Brush` is a paint: a solid colour or a gradient.
 // Why: a StyledText's `default-color` is a brush.
 //
@@ -365,7 +356,7 @@ fun StyledText(state: StyledTextState) {
     // Draw the styled characters.
     MaterialText(
         text = state.text.value,
-        modifier = Modifier.alpha(state.opacity.value).then(semantics)
+        modifier = Modifier.slintOpacity(state).then(semantics)
             // Fill the layout cell's height, then place the styled text at Slint's vertical alignment inside it.
             .fillMaxHeight()
             .wrapContentHeight(verticalAlignmentOf(state.verticalAlignment.value)),
