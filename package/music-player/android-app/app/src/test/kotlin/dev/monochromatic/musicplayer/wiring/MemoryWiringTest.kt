@@ -495,6 +495,21 @@ class MemoryWiringTest {
     }
 
     @Test
+    fun theBackTargetAppliesTheOpenDraftBeforeLeaving() {
+        openPage()
+        startTyping()
+        replaceWholeDraft("25")
+        backNode().performClick()
+        composeTestRule.waitForIdle()
+        rowNode().assertExists()
+        composeTestRule.onNodeWithText("Up to 25 MB").assertExists()
+        assertEquals(
+            TrackLevelMemoryLimit.Chosen(megabytes = 25),
+            SessionStore.loadTrackLevelMemoryLimit(context, TEST_DEVICE_MEMORY_MB),
+        )
+    }
+
+    @Test
     fun systemBackWhileTypingRestoresTheOldNumberAndStays() {
         openPage()
         startTyping()
@@ -755,8 +770,10 @@ class MemoryWiringTest {
         fieldNode().assertTextEquals("25")
         composeTestRule.onNode(hasText("Track rows") and hasClickAction()).performClick()
         composeTestRule.waitForIdle()
+        numberNode(TEST_AUTOMATIC_MB).assertDoesNotExist()
+        val logs: String = ShadowLog.getLogs().joinToString(" | ") { line -> line.msg }
         assertEquals(
-            "another row applied the open draft before leaving",
+            "another row applied the open draft before leaving: logs=$logs",
             TrackLevelMemoryLimit.Chosen(megabytes = 25),
             SessionStore.loadTrackLevelMemoryLimit(context, TEST_DEVICE_MEMORY_MB),
         )

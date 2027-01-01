@@ -324,6 +324,7 @@ internal class MemoryAccess {
 
     /** Applies any open number field's draft before another Settings row replaces the page. */
     fun commitEditing() {
+        android.util.Log.i("MemoryAccess", "commitEditing page=${page != null}")
         page?.commitNumberEditing()
     }
 }
@@ -396,6 +397,7 @@ internal fun memoryRoute(
     val latestLimit = remember { mutableStateOf(limit) }
     /** Hands one changed choice to the host and keeps it for the callbacks that follow in the same event. */
     fun choose(next: TrackLevelMemoryLimit) {
+        android.util.Log.i("MemoryAccess", "choose next=$next")
         latestLimit.value = next
         onChoose(next)
     }
