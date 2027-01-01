@@ -134,3 +134,82 @@ fn folders_no_workspace_pattern_reaches_add_no_calls() {
     );
     assert_eq!(with.0, without.0);
 }
+
+/// What:
+/// One traced run's destination entry count,
+/// call count,
+/// and whole strace log.
+/// Why:
+/// The dot-folder control compares all three against a run without the folder.
+struct TracedCopy {
+    /// How many entries the destination holds.
+    entries: usize,
+    /// How many lines the strace log holds.
+    calls: usize,
+    /// The whole strace log text.
+    log: String,
+}
+
+/// Runs one fixture with `dot_files` files in a `node_modules/.monochromatic` folder.
+fn traced_with_dot_folder(dot_files: usize) -> TracedCopy {
+    let fixture: Fixture = Fixture::new();
+    fixture.workspace(&[]);
+    fixture.write_source("node_modules/entry.txt", b"entry\n");
+    for index in 0..dot_files {
+        let relative: String = format!("node_modules/.monochromatic/day-{index}.jsonl");
+        fixture.write_source(relative.as_str(), b"log\n");
+    }
+    let log: PathBuf = fixture.directory.path().join("strace.log");
+    let traced: Output = std::process::Command::new("strace")
+        .args(["-f", "-o"])
+        .arg(log.as_path())
+        .arg(env!("CARGO_BIN_EXE_chromapm"))
+        .args([
+            "package-links",
+            "--folder",
+            fixture.destination().to_str().expect("utf-8 destination"),
+            "--from",
+            fixture.source().to_str().expect("utf-8 source"),
+        ])
+        .env_clear()
+        .env("HOME", fixture.account().join("home"))
+        .env("XDG_DATA_HOME", fixture.account().join("data"))
+        .env("XDG_STATE_HOME", fixture.account().join("state"))
+        .env("XDG_CONFIG_HOME", fixture.account().join("config"))
+        .env("XDG_CACHE_HOME", fixture.account().join("cache"))
+        .env("PATH", "/usr/bin:/bin")
+        .output()
+        .expect("start strace");
+    assert!(
+        traced.status.success(),
+        "strace run failed: {}",
+        String::from_utf8_lossy(traced.stderr.as_slice())
+    );
+    let text: String = fs::read_to_string(log.as_path()).expect("read strace log");
+    return TracedCopy {
+        entries: snapshot_of(fixture.destination().as_path()).len(),
+        calls: text.lines().count(),
+        log: text,
+    };
+}
+
+#[test]
+fn a_dot_folder_beside_the_packages_adds_no_call_below_it() {
+    let plain: TracedCopy = traced_with_dot_folder(0);
+    let with_many: TracedCopy = traced_with_dot_folder(40);
+    assert_eq!(
+        with_many.entries, plain.entries,
+        "the dot folder copied entries: plain {}, with {with_many:?}",
+        plain.entries
+    );
+    assert_eq!(
+        with_many.calls, plain.calls,
+        "the dot folder added calls: plain {}, with {}",
+        plain.calls, with_many.calls
+    );
+    assert!(
+        !with_many.log.contains(".monochromatic"),
+        "a call named the dot folder:\n{}",
+        with_many.log
+    );
+}
