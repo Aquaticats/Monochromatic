@@ -495,9 +495,38 @@ The generated-state wrappers live in the generator's `support/Paths.kt` and `sup
 with `SLINT_BACKEND=winit-femtovg` and an MCP `take_screenshot` at each nested output scale.
 `SlintPathAndShadowNumericTest` draws the same cases with Compose under Robolectric at the three densities,
 in right to left and at 200 percent text,
-and compares every pixel with the Slint picture,
-allowing only antialiasing differences.
+and compares the painted bounding box,
+weighted centre,
+painted ink,
+a 5 by 5 blurred colour picture,
+and the count of edge pixels differing by more than 72 channel values.
+On the rented 4-vCPU Beam machine on 2027-01-01 the green run measured:
+`path_commands` at 1x differed on 32 of 6144 pixels (0.52 percent),
+with a centre shift of 0.12 px and 2.29 percent ink difference,
+from Slint's one-pixel antialias feather on curved fills,
+and at 2x differed on 45 of 30720 pixels (0.15 percent);
+`path_stroke` and `path_children` had zero or at most 21 edge pixels over 72,
+centre shifts at most 1.19 px and ink differences under 0.9 percent;
+`drop_shadow_round` at 1x,
+1.5x and 2x had a painted box edge shift of at most 1 px,
+centre shifts of 0.02 px and ink differences under 0.4 percent,
+a blurred colour difference of at most 8 channel values,
+and zero pixels over 72.
 `SlintPathPerformanceTest` counts path compositions and geometry builds while frames pass,
 the fill changes,
 the sibling changes,
 the path scales and its commands change.
+On 2027-01-01 it measured one build on the first draw,
+one build after two frames and a sibling colour change (with no path recomposition),
+one build after the fill colour and box width changed,
+and a second build only when the commands changed;
+the path composed once initially,
+once after the sibling change,
+and four times in all after the fill,
+width and commands changed.
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01;
+the picture comparison and its tolerances are open for review,
+and the drop shadow draws the filled rounded shape only,
+not a border-only or translucent-background shadow.

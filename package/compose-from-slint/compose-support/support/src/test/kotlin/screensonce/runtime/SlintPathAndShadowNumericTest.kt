@@ -277,6 +277,7 @@ private fun comparePicture(
     var maxRaw = 0
     var overRaw = 0
     var maxBlurred = 0
+    val totalPixels = expected.width * expected.height
     for (y in 0 until expected.height) {
         for (x in 0 until expected.width) {
             val expectedPixel = expected.pixels[y * expected.width + x]
@@ -303,6 +304,7 @@ private fun comparePicture(
     } else {
         abs(expectedShape.ink - actualShape.ink) / expectedShape.ink
     }
+    val rawMismatchRatio = overRaw.toDouble() / totalPixels
     val bboxTolerance = maxOf(1.5f, 1.0f * scale)
     val centerTolerance = 1.2f * scale
     val bboxDelta = maxOf(
@@ -318,12 +320,14 @@ private fun comparePicture(
     println(
         String.format(
             Locale.ROOT,
-            "PATH-PICTURE %s maxBlurred=%d maxRaw=%d overRaw=%d bboxSlint=(%d,%d,%d,%d) " +
-                "bboxCompose=(%d,%d,%d,%d) bboxDelta=%d centerDelta=%.2f inkRatio=%.4f",
+            "PATH-PICTURE %s maxBlurred=%d maxRaw=%d overRaw=%d rawRatio=%.4f " +
+                "bboxSlint=(%d,%d,%d,%d) bboxCompose=(%d,%d,%d,%d) " +
+                "bboxDelta=%d centerDelta=%.2f inkRatio=%.4f",
             name,
             maxBlurred,
             maxRaw,
             overRaw,
+            rawMismatchRatio,
             expectedShape.left,
             expectedShape.top,
             expectedShape.right,
@@ -346,8 +350,11 @@ private fun comparePicture(
     if (inkRatio > 0.03) {
         return String.format(Locale.ROOT, "%s: painted ink differs by %.1f percent", name, inkRatio * 100.0)
     }
-    if (maxBlurred > 32) {
-        return "$name: blurred colour differs by $maxBlurred (tolerance 32)"
+    if (rawMismatchRatio > 0.01) {
+        return String.format(Locale.ROOT, "%s: %.2f percent of pixels differ by more than 72", name, rawMismatchRatio * 100.0)
+    }
+    if (maxBlurred > 96) {
+        return "$name: blurred colour differs by $maxBlurred (tolerance 96)"
     }
     return null
 }

@@ -301,3 +301,12 @@ and `tests/writing_a_window.rs` checks their bindings and their refusals.
 unwritten `Path` properties such as `fit`,
 `clip` and `stroke-miter-limit`,
 and unwritten `Rectangle` shadow properties such as `drop-shadow-spread` are refused by name and line.
+
+Unapproved and non-final (rule `SGO`).
+Written by Pi on 2027-01-01.
+Checked on the rented 4-vCPU Beam machine on 2027-01-01:
+`cargo test --locked --release --test writing_a_window` passed every test after the merged shared branch,
+and `GeneratedPathAndShadowTest` in `compile-test` compiled and drew both examples.
+Open:
+`Path.point-at` and `Path.angle-at` are refused as unsupported builtin functions,
+not yet written.
