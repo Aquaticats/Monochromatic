@@ -20,25 +20,35 @@ export component CrossFillLine inherits Window {
     height: 160px;
     background: white;
 
-    body := VerticalLayout {
+    flick := Flickable {
+        x: 0px;
+        y: 0px;
         width: root.width;
         height: root.height;
-        spacing: 0px;
+        content-width: root.width;
+        content-height: body.preferred-height;
 
-        for row in ["Bright Tide", "Paper Lantern"] : FoldRow {
-            at-layout-place: true;
-            inner := VerticalLayout {
-                content := PaddedContent {
-                    Text {
-                        text: row;
-                        font-size: 16px;
-                        color: black;
+        body := VerticalLayout {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            spacing: 0px;
+
+            for row in ["Bright Tide", "Paper Lantern"] : FoldRow {
+                at-layout-place: true;
+                inner := VerticalLayout {
+                    content := PaddedContent {
+                        Text {
+                            text: row;
+                            font-size: 16px;
+                            color: black;
+                        }
                     }
-                }
-                rule := Rectangle {
-                    width: parent.width;
-                    height: 1px;
-                    background: black;
+                    rule := Rectangle {
+                        width: parent.width;
+                        height: 1px;
+                        background: black;
+                    }
                 }
             }
         }
