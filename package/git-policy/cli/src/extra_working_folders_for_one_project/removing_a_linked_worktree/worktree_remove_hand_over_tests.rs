@@ -2027,7 +2027,9 @@ fn the_warning_of_a_removal_the_service_was_not_told_names_both_commands_and_its
         line.contains(
             format!(
                 "`git worktree remove -- {}` removes it now",
-                monochromatic_cargo_build_folder_copy::copying_a_build_folder::shell_quotes::shell_quote(target.as_os_str().as_encoded_bytes())
+                monochromatic_quoting_a_word_for_every_shell::shell_quotes::shell_quote(
+                    target.as_os_str().as_encoded_bytes()
+                )
             )
             .as_str()
         ),

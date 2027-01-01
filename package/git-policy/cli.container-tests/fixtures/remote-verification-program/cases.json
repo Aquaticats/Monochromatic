@@ -1164,6 +1164,19 @@
               "--offline",
               "--locked",
               "--manifest-path",
+              "<root>/context/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
               "<root>/context/package/starting-and-watching-programs/core-rust/Cargo.toml"
             ]
           },
@@ -1396,6 +1409,19 @@
               "--offline",
               "--locked",
               "--manifest-path",
+              "<root>/context/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
               "<root>/context/package/starting-and-watching-programs/core-rust/Cargo.toml"
             ]
           },
@@ -1605,6 +1631,19 @@
               "--locked",
               "--manifest-path",
               "<root>/context/package/parallel-work-within-a-budget/core-rust/Cargo.toml"
+            ]
+          },
+          {
+            "program": "cargo",
+            "args": [
+              "metadata",
+              "--no-deps",
+              "--format-version",
+              "1",
+              "--offline",
+              "--locked",
+              "--manifest-path",
+              "<root>/context/package/quoting-a-word-for-every-shell/core-rust/Cargo.toml"
             ]
           },
           {

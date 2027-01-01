@@ -922,20 +922,26 @@ await describe({
           },
           what: 'the second worker to end the late machine',
         },);
-        /**
-         Command that prints the line once.
-         */
-        const printed = await runCli({
-          args: ['list',],
-          backendWords: ['--backend', 'beam',],
-          env: cliEnv({
-            sandbox,
-            state,
-          },),
-          sandbox: { ...sandbox, },
-          cwd: work,
+        // The worker leaves its line after the destroy that takes the record away, so the record can be gone a moment earlier.
+        await until({
+          holds: async function printed(): Promise<boolean> {
+            /**
+             Command that prints the line once it is there.
+             */
+            const next = await runCli({
+              args: ['list',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({
+                sandbox,
+                state,
+              },),
+              sandbox: { ...sandbox, },
+              cwd: work,
+            },);
+            return next.stderr.includes(`ended mvm-${lateName}`,);
+          },
+          what: 'a later command to print that the late machine was ended',
         },);
-        expect(printed.stderr,).toContain(`ended mvm-${lateName}`,);
       },
     },),
     it({

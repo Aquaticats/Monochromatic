@@ -491,3 +491,67 @@ fn the_fallback_registry_keeps_only_the_newest_words_a_line_can_need() {
         Some(oldest.as_str())
     );
 }
+
+/// What:
+///  A word quoted for a line that must stay one line of printable characters
+///  writes a line break and a tab through `printf` as it does a carriage return and a byte outside UTF-8,
+///  and leaves `shell_quote`'s own spellings alone.
+/// Why:
+///  Chromapm prints one-line sentences with commands in them,
+///  so a line break or a tab in a word there must stay printable and on that line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(shellQuoteOnOneLine(Buffer.from("a\\nb"))).toBe("'a'\"$(printf '\\012')\"'b'");
+/// expect(shellQuote(Buffer.from("a\\nb\\tc"))).toBe("'a\nb\tc'");
+/// ```
+#[test]
+fn a_word_on_one_line_writes_a_line_break_and_a_tab_through_printf() {
+    assert_eq!(shell_quote_on_one_line(b""), "''");
+    assert_eq!(
+        shell_quote_on_one_line(b"/mnt/work-1_a.b,c=d:e@f%g+h"),
+        "/mnt/work-1_a.b,c=d:e@f%g+h"
+    );
+    assert_eq!(shell_quote_on_one_line(b"it's"), "\"it's\"");
+    assert_eq!(shell_quote_on_one_line(b"-x.env"), "'-x.env'");
+    assert_eq!(
+        shell_quote_on_one_line(b"a\nb"),
+        "\"$(printf '\\141\\012\\142')\""
+    );
+    assert_eq!(
+        shell_quote_on_one_line(b"a\n"),
+        "$'\\141\\012'",
+        "a command substitution would drop the line break at the end"
+    );
+    assert_eq!(
+        shell_quote_on_one_line(b"a\tb"),
+        "'a'\"$(printf '\\011')\"'b'"
+    );
+    assert_eq!(shell_quote_on_one_line(b"a\rb"), shell_quote(b"a\rb"));
+    assert_eq!(
+        shell_quote_on_one_line(b"a\x1b[0m"),
+        shell_quote(b"a\x1b[0m")
+    );
+    assert_eq!(
+        shell_quote_on_one_line(b"work-\xff"),
+        shell_quote(b"work-\xff")
+    );
+    let values: [&[u8]; 5] = [b"a\nb", b"a\tb", b"a\rb", b"a\x1b[0m", b"work-\xff"];
+    for value in values {
+        let quoted: String = shell_quote_on_one_line(value);
+        assert!(
+            quoted
+                .chars()
+                .all(|character| return !character.is_control()),
+            "the one-line form {quoted:?} of {value:?} holds no control character"
+        );
+    }
+    // What: the shared spelling of a value with a line break and a tab, which must not change.
+    // Why:  the one-line function is added beside this one and takes no rule away from it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // expect(shellQuote(Buffer.from("a\nb\tc"))).toBe("'a\nb\tc'");
+    // ```
+    assert_eq!(shell_quote(b"a\nb\tc"), "'a\nb\tc'");
+}
