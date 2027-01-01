@@ -39,8 +39,6 @@ trustPolicyExclude = [
     # Approved on 2026-12-31. The library was handed over to the diesel project; the published files equal its signed commit.
     # See doc/decision/owner-answers-of-2026-12-31-on-three-releases-the-library-sqlstate-file-watches-and-pi-sessions.md.
     "sqlstate@0.2.0",
-    # Moved from SimonSapin/rust-utf8 to algesten/utf8-zero, the ureq maintainer; required by ureq 3.6.1.
-    "utf8-zero@0.8.1",
 ]
 trustPolicyExcludePrune = true
 # 365 days in minutes (owner decision, 2026-10-29): a release more than a year old cannot be a fresh takeover,
