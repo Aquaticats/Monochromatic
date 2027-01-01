@@ -54,13 +54,17 @@ use crate::running_a_program_with_a_deadline::{
 };
 
 /// Import the failure wording and deadline reader.
-use crate::aws_list_answer::aws_http_failures::{
+use crate::aws_requests::aws_http_failures::{
     aws_failure_of,
     configured_deadline_ms,
 };
-/// Import the Amazon machine shape and region-name check.
-use crate::aws_list_answer::aws_list_reading::{
+/// Import the Amazon machine shape,
+/// reservation shape,
+/// merged listing and region-name check.
+use crate::aws_requests::aws_list_reading::{
     AwsInstance,
+    InstancesListing,
+    Reservation,
     is_region_name,
 };
 
@@ -137,7 +141,7 @@ fn tag_of_json(
 /// ```ts
 /// async function runAwsJson({ args, profile, region, what }): Promise<unknown> { ... }
 /// ```
-fn run_aws_json(
+pub(crate) fn run_aws_json(
     args: &[String],
     profile: &str,
     region: &str,
@@ -228,33 +232,34 @@ pub(crate) fn read_regions_fallback(profile: &str) -> Result<Vec<String>, String
 /// ```ts
 /// async function readInstancesThroughAws(profile, region): Promise<AwsInstance[]> { ... }
 /// ```
-pub(crate) fn read_instances_in_region_fallback(
+pub(crate) fn read_instances_fallback(
     profile: &str,
     region: &str,
-) -> Result<Vec<AwsInstance>, String> {
+    filters: &[(String, Vec<String>)],
+) -> Result<InstancesListing, String> {
     let what: String = format!("ec2 describe-instances in {region}");
-    let args: Vec<String> = vec![
+    let mut args: Vec<String> = vec![
         String::from("ec2"),
         String::from("describe-instances"),
         String::from("--filters"),
-        String::from("Name=tag:mvm,Values=true"),
-        String::from(
-            "Name=instance-state-name,Values=pending,running,shutting-down,stopping,stopped",
-        ),
     ];
+    for (name, values) in filters {
+        args.push(format!("Name={name},Values={}", values.join(",")));
+    }
     let value: Value = run_aws_json(args.as_slice(), profile, region, what.as_str())?;
     let Some(reservations) = value.get("Reservations").and_then(Value::as_array) else {
         return Err(String::from(
             "aws ec2 describe-instances answered no list named Reservations",
         ));
     };
-    let mut machines: Vec<AwsInstance> = Vec::new();
+    let mut parsed_reservations: Vec<Reservation> = Vec::with_capacity(reservations.len());
     for reservation in reservations {
         let Some(instances) = reservation.get("Instances").and_then(Value::as_array) else {
             return Err(String::from(
                 "aws ec2 describe-instances answered no list named Instances",
             ));
         };
+        let mut machines: Vec<AwsInstance> = Vec::new();
         for record in instances {
             let Some(object) = record.as_object() else {
                 continue;
@@ -316,6 +321,11 @@ pub(crate) fn read_instances_in_region_fallback(
                 ends_at,
             });
         }
+        parsed_reservations.push(Reservation {
+            instances: Some(machines),
+        });
     }
-    return Ok(machines);
+    return Ok(InstancesListing {
+        reservations: Some(parsed_reservations),
+    });
 }

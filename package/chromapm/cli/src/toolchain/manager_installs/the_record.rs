@@ -51,6 +51,7 @@ mod the_text_of_the_file;
 pub use self::the_records_a_run_judges::{
     held_records,
     held_records_and_evidence,
+    held_records_for_retirement,
 };
 /// Re-exports the text reader and writer,
 /// and the warning an unreadable record earns.

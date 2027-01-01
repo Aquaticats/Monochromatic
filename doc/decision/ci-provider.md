@@ -873,6 +873,19 @@ So a job that signs in at Google ends its machines in two ways:
 
 `rented-machines-end-with-their-job.unit.test.ts` holds every job that runs `ci-google-sign-in.ts` to both.
 
+Tried the same day:
+run 53188617281 was cancelled while its machine worked,
+74 seconds later the machine was gone,
+and `mvm` listed none of that run.
+
+The ZFS worktree tests have a program of their own for that step,
+`ci-zfs-suite-ends-its-machines.ts`:
+their guests are made with `mvm create`,
+and `mvm destroy --by run-name` ends only what `mvm run-commit` made.
+Run 53189163048 was cancelled with 16 guests,
+and none was left when the run had ended,
+2 minutes and 53 seconds later.
+
 A cancelled job has five minutes for such a step.
 
 [cancel-steps]: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-cancellation#:~:text=For%20steps%20that%20need%20to%20be%20canceled

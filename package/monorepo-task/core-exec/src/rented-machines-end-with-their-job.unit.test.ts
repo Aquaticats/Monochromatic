@@ -32,9 +32,13 @@ const WORKFLOWS = new URL('../../../../.github/workflows/', import.meta.url,);
 const SIGN_IN = 'ci-google-sign-in.ts';
 
 /**
- What ends the machines of a job, whatever random digits their names end in.
+ What ends the machines of a job: those `mvm run-commit` made under the job's name, or those of a ZFS suite, which makes
+ most of its machines with `mvm create` under names that begin with it.
  */
-const ENDS_THEM = 'node package/mvm/cli/src/cli.ts --backend gcloud destroy --by run-name "$MACHINE_NAME"';
+const ENDS_THEM = [
+  'node package/mvm/cli/src/cli.ts --backend gcloud destroy --by run-name "$MACHINE_NAME"',
+  'node package/monorepo-task/core-exec/src/ci-zfs-suite-ends-its-machines.ts',
+];
 
 /**
  The part of a step this check reads.
@@ -147,7 +151,7 @@ await describe({
                The step that comes last.
                */
               const last = steps.at(-1,);
-              expect(last?.run,).toBe(ENDS_THEM,);
+              expect(ENDS_THEM,).toContain(last?.run,);
               expect(last?.if,).toBe(`\${{ !success() && steps.${signIn?.id ?? ''}.outcome == 'success' }}`,);
             },
           },),

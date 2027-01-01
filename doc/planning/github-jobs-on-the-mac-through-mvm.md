@@ -63,6 +63,33 @@ What shapes every way:
   and Windows can
   (`doc/decision/ci-provider.md:555-556`).
 
+## What the owner answered on 2027-01-01
+
+- How the program signs in:
+  an app of its own.
+- When jobs may use the Mac:
+  whenever memory is free,
+  one job at a time.
+- Which way a job takes:
+  not chosen yet.
+  The owner first:
+  "I don't really understand?
+  And I suspect some of the options might not be possible."
+  Then:
+  "I suggest to prototype each option.
+  Even when a vendor says something works,
+  we can't just take them at their word."
+
+So each of the three ways the owner was asked about is run once for real,
+in a private repository made for it:
+a fresh virtual Mac for each job,
+a program of our own that does the job without GitHub's runner,
+and GitHub's runner on the Mac itself.
+Each trial writes a page `github-jobs-on-the-mac-trial-…` beside this one.
+The sentence of this page that a program outside GitHub has no way to hand in files is one of the things to try:
+it was read and not tried,
+and a release takes files from outside.
+
 ## What a job needs, and what is there today
 
 ### The Mac job
@@ -805,12 +832,9 @@ E (an existing autoscaler for macOS virtual machines) > F (a tunnel from GitHub'
   E stays behind the home network;
   F publishes a way from the internet into this computer's `mvm`.
 
-Three questions wait for the owner,
-with their choices,
-on [questions for the owner](../handover/questions-for-the-owner.md#how-jobs-of-github-reach-the-mac):
-which way a job takes,
-how the program signs in to GitHub,
-and when jobs may use the Mac.
+The owner answered two of the three questions on 2027-01-01,
+and asked for a trial of each way before the third
+([their words](#what-the-owner-answered-on-2027-01-01)).
 
 What the first draft of this page asked beside them is settled for now,
 each the narrower choice,
