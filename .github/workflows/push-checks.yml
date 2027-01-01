@@ -296,6 +296,7 @@ jobs:
       check-rust-tests-runs: ${{ steps.plan.outputs.check-rust-tests-runs }}
       check-rust-tests-since: ${{ steps.plan.outputs.check-rust-tests-since }}
       check-rust-tests-packages: ${{ steps.plan.outputs.check-rust-tests-packages }}
+      check-rust-tests-rented: ${{ steps.plan.outputs.check-rust-tests-rented }}
       check-rust-tests-matrix: ${{ steps.plan.outputs.check-rust-tests-matrix }}
       check-rust-tests-record: ${{ steps.plan.outputs.check-rust-tests-record }}
       check-rust-tests-carry: ${{ steps.plan.outputs.check-rust-tests-carry }}
@@ -531,6 +532,9 @@ jobs:
           CI_PUSH_CHECKS_PACKAGES: ${{ inputs.packages }}
           CI_PUSH_CHECKS_CASES: ${{ inputs.cases }}
           CI_PUSH_CHECKS_MACHINES: ${{ inputs.machines }}
+# A run started by hand for a branch rents the machine for its Rust tests while this repository variable is "true"
+# (doc/decision/ci-provider.md).
+          CI_PUSH_CHECKS_RENTED: ${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && vars.BRANCH_RUNS_ON_RENTED_MACHINES == 'true' }}
         run: node package/monorepo-task/core-exec/src/choose-which-checks-a-push-needs.ts
 # A check with a known pass writes what the check chooser knows on into this run before any other work runs: an
 # unchanged check is carried as a pass at this head, and a check that runs is carried at its last observed pass so a
@@ -1491,19 +1495,39 @@ jobs:
           CHECKS_RUN: ${{ needs.choose-checks.outputs.checks-run }}
           STEPS: ${{ toJSON(steps) }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-job-gate.ts
+  rust-tests-rented-run:
+    name: Rust crate tests
+    needs: choose-checks
+# The tests of the check rust-tests on a machine rented at Google, when the check chooser says so; the job rust-tests reads
+# the result. Only the called workflow's own job can sign in there.
+    if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-rented == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/rust-tests-on-rented-machines.yml
+    with:
+      packages: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
+    secrets:
+      GOOGLE_PROJECT: ${{ secrets.GOOGLE_PROJECT }}
+      GOOGLE_SIGN_IN_PROVIDER: ${{ secrets.GOOGLE_SIGN_IN_PROVIDER }}
+      GOOGLE_SIGN_IN_ACCOUNT: ${{ secrets.GOOGLE_SIGN_IN_ACCOUNT }}
   rust-tests:
     concurrency:
       group: ${{ ((needs.choose-checks.outputs.bounded == 'true' && matrix.namespace != true) && format('push-checks-nightly-{0}-slot-{1}', github.run_id, matrix.slot)) || format('push-checks-{0}-{1}-{2}', github.run_id, 'rust-tests', matrix.shard) }}
       cancel-in-progress: false
       queue: max
     name: Rust crate tests (${{ matrix.shard }}/${{ matrix.shards }})
-    needs: choose-checks
+    needs:
+      - choose-checks
+      - rust-tests-rented-run
 # Every selected crate's own test target, one crate after another, so no other check waits behind them. Then the window
 # test, `test.wayland`, of each selected crate that declares one, which starts the built program in the nested Wayland
 # compositor: in this job, so that a program built for its tests is not built again on another runner, and after every
 # crate's tests, so that none of them waits for the compositor. A hosted runner has no graphics card, so the compositor
 # draws with Mesa's software rasterizer and the step's log says so; a window test whose session cannot start fails.
     if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
+# When the check chooser rents a machine for the tests, this job has one leg, which waits for the tests there and takes
+# over their result; the steps that prepare a machine for tests are left out.
 # The check chooser sends the check to a Namespace machine when that saves enough time, and says so in the matrix leg
 # (ci-push-checks-where-the-rust-jobs-run.ts).
     runs-on: ${{ (matrix.namespace != true) && 'ubuntu-latest' || fromJSON('["nscloud-ubuntu-26.04-amd64-16x32-with-cache-with-features", "nscloud-cache-size-100gb", "nscloud-cache-tag-push-checks-rust-tests-with-file-times", "namespace-features:container.privileged=true"]') }}
@@ -1527,6 +1551,7 @@ jobs:
       CONTAINER_LIMIT_DISK_WEIGHT: 'off'
     steps:
       - name: Take the stored copy of the repository
+        if: ${{ matrix.rented != true }}
         uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae
         with:
           path: .git
@@ -1544,8 +1569,10 @@ jobs:
           containers: 'true'
           control-group: 'true'
       - name: Set up node, pnpm and the task CLI
+        if: ${{ matrix.rented != true }}
         uses: ./.github/actions/pants-setup
       - name: Name the Git package cache this leg may reuse
+        if: ${{ matrix.rented != true }}
         id: git-packages-key
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
@@ -1569,6 +1596,7 @@ jobs:
           restore-keys: |
             ${{ steps.git-packages-key.outputs.prefix }}
       - name: Say what this leg's crates need of the runner
+        if: ${{ matrix.rented != true }}
         id: needs
         env:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
@@ -1582,21 +1610,24 @@ jobs:
           path: .cache/git-apt-packages
           key: ${{ steps.git-packages-key.outputs.key }}
       - name: Install the system libraries this leg's crates need
+        if: ${{ matrix.rented != true }}
 # The step bounds the whole APT download and switches the runner's mirror list when the bound is reached.
         env:
           LIBRARIES: ${{ steps.needs.outputs.libraries }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-system-libraries-install.ts
       - name: Install the pinned Rust toolchain and the components the crate tests read
+        if: ${{ matrix.rented != true }}
         uses: ./.github/actions/rust-toolchain-setup
         with:
           components: rust-src clippy rustfmt rustc-dev llvm-tools
       - name: Install the repository tools this leg's tests run
+        if: ${{ matrix.rented != true }}
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: ${{ steps.needs.outputs.tools }}
       - name: Restore the nested compositor build
         id: compositor-cache-restore
-        if: ${{ !cancelled() && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
+        if: ${{ !cancelled() && matrix.rented != true && needs.choose-checks.outputs.check-rust-tests-runs == 'true' }}
 # The key hashes the compositor's own source and build, its lock file, the locked toolchain and the Cargo config the build
 # reads, so a changed part never matches an older build (doc/decision/ci-caching.md). Linked libraries are left out: a binary
 # whose libraries are missing does not start, and the window tests check that before use. The only path dependency is a
@@ -1615,6 +1646,9 @@ jobs:
           PACKAGES: ${{ needs.choose-checks.outputs.check-rust-tests-packages }}
           SHARD: ${{ matrix.shard }}/${{ matrix.shards }}
           START_LIMIT_MINUTES: '50'
+          RENTED: ${{ matrix.rented == true }}
+          RENTED_RESULT: ${{ needs.rust-tests-rented-run.result }}
+          RENTED_RECORD_STATE: ${{ needs.rust-tests-rented-run.outputs.record-state }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-rust-tests-changed.ts
       - name: Save the nested compositor build
 # Only a run of main saves, as doc/decision/ci-caching.md decides: a branch's entry would restore into work main never
@@ -3126,6 +3160,7 @@ jobs:
       - browser-tests
       - rust-lint
       - rust-tests
+      - rust-tests-rented-run
       - container-tests
       - fuzz
       - guard-inspections

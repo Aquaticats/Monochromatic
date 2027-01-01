@@ -2,7 +2,7 @@
 //! in turns with an empty Slint window in the same compositor,
 //! both counted in processor time.
 //!
-//! Run through `pants --no-pantsd export-codegen //package/ide/app:test.wayland`.
+//! Run through `pants --no-pantsd export-codegen //package/ide/app:test.speed`.
 
 // What:     `#![cfg(target_os = "linux")]` compiles this whole file only for Linux; the `!` makes the
 //           attribute apply to the file it stands in.
@@ -124,22 +124,32 @@ use std::time::Duration;
 ///     `f64` is a 64-bit fraction,
 ///     as a TS `number` is.
 /// Why:
-///     One and a half times the highest of five measured ratios,
-///     5.428.
-///     Measured 2026-12-25 on a rented Google Cloud machine,
-///     c3-standard-4,
-///     4 vCPUs,
-///     16 GiB,
-///     Intel Xeon Platinum 8481C CPU @ 2.70GHz:
-///     ratios 5.333 to 5.428,
-///     control against itself 1.001 to 1.028,
-///     fastest subject turns 387.75 to 390.89 ms against 71.98 to 72.90 ms.
+///     Each kind of machine has its own bound,
+///     because one bound for both would let an x64 start take twice as long unseen.
+///     This one is one and a half times the highest of six ratios of GitHub's x64 runners,
+///     3.571 to 4.349 in six dry-run release workflows on 2027-01-01;
+///     the control against itself differed by at most 1.109.
+///     A rented Google Cloud c3-standard-4 gave 5.333 to 5.428 on 2026-12-25.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MOST_TIMES = 8.142;
+/// const MOST_TIMES = process.arch === 'arm64' ? 8.832 : 6.524;
 /// ```
-const MOST_TIMES: f64 = 8.142;
+#[cfg(not(target_arch = "aarch64"))]
+const MOST_TIMES: f64 = 6.524;
+
+/// What:
+///     The same bound on an arm64 machine.
+/// Why:
+///     One and a half times the higher of two ratios of GitHub's arm64 runners,
+///     5.551 and 5.888 in two of the same workflows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MOST_TIMES = process.arch === 'arm64' ? 8.832 : 6.524;
+/// ```
+#[cfg(target_arch = "aarch64")]
+const MOST_TIMES: f64 = 8.832;
 
 /// What:
 ///     One whole round of all arms thrown away first,
@@ -341,7 +351,7 @@ impl TimeASide for IdeAndEmptyWindow<'_> {
 /// it({ name: 'shows the source text within times of an empty window', fn: ... });
 /// ```
 #[test]
-#[ignore = "needs the nested compositor; run through the test.wayland Pants target"]
+#[ignore = "needs the nested compositor; run through the test.speed Pants target"]
 fn the_source_navigator_shows_the_file_text_about_as_soon_as_an_empty_slint_window() {
     // The test's folders, including the throwaway home the program gets.
     let folder: headless::TestFolder = headless::TestFolder::new(
