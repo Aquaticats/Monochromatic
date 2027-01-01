@@ -94,15 +94,27 @@ pub(crate) fn fold_layout_for(window: &AppWindow) -> FoldLayout {
     let answer = crate::ui_fold::answer_of(window);
     let start_inset: f32 = if logical_width >= UNFOLD_WIDTH_PX {
         music_player::fold::upright_crease(&answer, logical_width, logical_height)
-            .map(|fold| return music_player::fold::crease_half_clearance(&fold))
+            .as_ref()
+            .map(music_player::fold::crease_half_clearance)
             .unwrap_or(0.0)
     } else {
         0.0
     };
     let pane_top: f32 = window.get_track_pane_top();
-    let band: Option<(f32, f32)> =
+    // What:     `band` is the lying fold's band moved into the track list's own pixels.
+    // Why:      the row measurements and drawn rows both use list coordinates.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const band = lyingBand(answer, logicalWidth, logicalHeight)
+    //   ?.map(([top, bottom]) => [top - paneTop, bottom - paneTop]) ?? null;
+    // ```
+    let mut band: Option<(f32, f32)> = None;
+    if let Some((top, bottom)) =
         music_player::fold::lying_band(&answer, logical_width, logical_height)
-            .map(|(top, bottom)| return (top - pane_top, bottom - pane_top));
+    {
+        band = Some((top - pane_top, bottom - pane_top));
+    }
     return FoldLayout {
         start_inset,
         end_inset: 0.0,

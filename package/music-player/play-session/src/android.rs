@@ -7,8 +7,12 @@
 //! the record crosses UniFFI to Kotlin,
 //! and its defaults sit in one place beside the desktop defaults.
 
+/// Import the playback mode enum whose In order value is the first-run mode
+/// and whose stored name the desktop record shares.
 use play_queue::PlaybackMode;
 
+/// Import the shared stored-value fallbacks,
+/// whose default position this module's record starts from.
 use crate::stored;
 
 /// The Android playback state that survives process restarts.

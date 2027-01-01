@@ -1,7 +1,8 @@
 // Preview windows for the composed AppWindow, with authored sample data (a Camellia-like folder). Each window
 // fixes the scheme through Theme.scheme-override (1 light, 2 dark) and the width the layout is checked at:
 // 443 px is the folded cover width and 850 px the unfolded two-pane width.
-// Render each window with `slint-viewer --project-root . --component <name>`; `slint-project.json` names the edition
+// Render each window from this package's folder with `cargo run --example preview -- --project-root . --component <name>`;
+// `slint-project.json` names the edition
 // and the bundled font.
 import { Theme } from "../theme.slint";
 import { Fold } from "../fold.slint";

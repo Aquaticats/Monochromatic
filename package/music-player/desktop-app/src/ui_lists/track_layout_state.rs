@@ -237,10 +237,17 @@ pub(crate) fn recompute_geometry(
     // Why:
     // the hop measures glyphs,
     // and moving rows without reshaping names keeps a fold that moves cheap on a long list.
-    let mut texts: Option<Vec<(f32, f32)>> = stored
-        .fold_layout
-        .band
-        .map(|_| return Vec::with_capacity(rows.len()));
+    // What:     `texts` holds one slot per row only while a lying band can need the row bounds.
+    // Why:      `with_capacity` avoids growing the list while the rows are measured.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let texts: [number, number][] | null = band !== null ? new Array(rows.length) : null;
+    // ```
+    let mut texts: Option<Vec<(f32, f32)>> = None;
+    if stored.fold_layout.band.is_some() {
+        texts = Some(Vec::with_capacity(rows.len()));
+    }
     for (index, row) in rows.iter().enumerate() {
         let widths: RowTextWidths = stored.widths[index];
         let lines: RowLines = row_lines_from_widths(row, widths, text_width);

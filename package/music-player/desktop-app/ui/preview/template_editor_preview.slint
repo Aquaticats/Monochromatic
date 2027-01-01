@@ -1,7 +1,8 @@
 // Preview windows for the template editor, drawn from the Android Track rows captures. Each window fixes the scheme
 // through Theme.scheme-override so that light and dark render separately. The status bar is not part of the app,
 // so the windows are the page height only.
-// Render each window with `slint-viewer --project-root . --component <name>`; `slint-project.json` names the edition
+// Render each window from this package's folder with `cargo run --example preview -- --project-root . --component <name>`;
+// `slint-project.json` names the edition
 // and the bundled font.
 import { Theme } from "../theme.slint";
 import { TemplateEditor, EditorFieldRow, EditorPreviewRow } from "../template_editor.slint";

@@ -3407,8 +3407,10 @@ dependencies = [
  "futures-util",
  "i-slint-backend-testing",
  "i-slint-backend-winit",
+ "i-slint-compiler",
  "i-slint-core",
  "icu_segmenter",
+ "image",
  "jiff",
  "libc",
  "monochromatic-audio-decode",
@@ -3446,6 +3448,7 @@ dependencies = [
  "serde_json",
  "slint",
  "slint-build",
+ "slint-interpreter",
  "sound-output-recovery",
  "swash",
  "theme-roles",
@@ -5233,6 +5236,32 @@ dependencies = [
  "fontique",
  "i-slint-compiler",
  "toml_edit",
+]
+
+[[package]]
+name = "slint-interpreter"
+version = "1.20.0"
+source = "git+https://github.com/Aquaticat/slint?rev=0a499eeced5befb255fa4129d2a3e7a8a6afca16#0a499eeced5befb255fa4129d2a3e7a8a6afca16"
+dependencies = [
+ "derive_more",
+ "either",
+ "hashbrown 0.17.2",
+ "i-slint-backend-linuxkms",
+ "i-slint-backend-selector",
+ "i-slint-common",
+ "i-slint-compiler",
+ "i-slint-core",
+ "i-slint-core-macros",
+ "js-sys",
+ "lyon_path",
+ "num-traits",
+ "once_cell",
+ "smol_str",
+ "typed-index-collections",
+ "vtable",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

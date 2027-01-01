@@ -137,6 +137,46 @@ pub struct Session {
     pub app_volume_percent: u8,
 }
 
+/// What:
+/// Converts one shared desktop saved place into this crate's place record.
+/// Why:
+/// the shared reader parses the saved place,
+/// and the desktop app keeps its own record type beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function placeFromShared(place: SharedPlace): PlaceByHash {
+///   return { track: place.track, positionSecs: place.positionSecs, writtenAtNanos: place.writtenAtNanos };
+/// }
+/// ```
+fn place_from_shared(place: play_session::desktop::PlaceByHash) -> PlaceByHash {
+    return PlaceByHash {
+        track: place.track,
+        position_secs: place.position_secs,
+        written_at_nanos: place.written_at_nanos,
+    };
+}
+
+/// What:
+/// Converts one of this crate's place records into the shared desktop place for saving.
+/// Why:
+/// `Serialize` writes through the shared record,
+/// so the saved field names stay in the shared session crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function placeAsShared(place: PlaceByHash): SharedPlace {
+///   return { track: place.track, positionSecs: place.positionSecs, writtenAtNanos: place.writtenAtNanos };
+/// }
+/// ```
+fn place_as_shared(place: &PlaceByHash) -> play_session::desktop::PlaceByHash {
+    return play_session::desktop::PlaceByHash {
+        track: place.track.clone(),
+        position_secs: place.position_secs,
+        written_at_nanos: place.written_at_nanos,
+    };
+}
+
 /// Supplies first-run values for the current session shape.
 impl Default for Session {
     /// Returns first-run desktop session values from the shared session crate.
@@ -147,15 +187,21 @@ impl Default for Session {
 
 /// Converts the shared desktop record into this crate's session value.
 impl From<play_session::desktop::Session> for Session {
+    /// What:
+    /// Builds this crate's session value from the shared desktop record.
+    /// Why:
+    /// the shared reader parses `session.json`,
+    /// and the window and engine work with this crate's type.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function from(shared: SharedSession): Session {
+    ///   return { ...shared, lastPlace: shared.lastPlace ? placeFromShared(shared.lastPlace) : null };
+    /// }
+    /// ```
     fn from(shared: play_session::desktop::Session) -> Session {
         return Session {
-            last_place: shared.last_place.map(|place| {
-                return PlaceByHash {
-                    track: place.track,
-                    position_secs: place.position_secs,
-                    written_at_nanos: place.written_at_nanos,
-                };
-            }),
+            last_place: shared.last_place.map(place_from_shared),
             source_root: shared.source_root,
             selected_sealed: shared.selected_sealed,
             visited_since_the_place: shared.visited_since_the_place,
@@ -175,15 +221,21 @@ impl From<play_session::desktop::Session> for Session {
 
 /// Converts this crate's session value into the shared desktop record for writing and reading.
 impl From<&Session> for play_session::desktop::Session {
+    /// What:
+    /// Builds the shared desktop record from this crate's session value for saving.
+    /// Why:
+    /// the shared record owns the saved field names,
+    /// so `Serialize` and the desktop reader cannot drift apart.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function from(session: Session): SharedSession {
+    ///   return { ...session, lastPlace: session.lastPlace ? placeAsShared(session.lastPlace) : null };
+    /// }
+    /// ```
     fn from(session: &Session) -> play_session::desktop::Session {
         return play_session::desktop::Session {
-            last_place: session.last_place.as_ref().map(|place| {
-                return play_session::desktop::PlaceByHash {
-                    track: place.track.clone(),
-                    position_secs: place.position_secs,
-                    written_at_nanos: place.written_at_nanos,
-                };
-            }),
+            last_place: session.last_place.as_ref().map(place_as_shared),
             source_root: session.source_root.clone(),
             selected_sealed: session.selected_sealed.clone(),
             visited_since_the_place: session.visited_since_the_place,
@@ -203,6 +255,18 @@ impl From<&Session> for play_session::desktop::Session {
 
 /// Writes this app's value through the shared wire record so field names live in one crate.
 impl Serialize for Session {
+    /// What:
+    /// Writes this session through the shared wire record's serializer.
+    /// Why:
+    /// the field names and their omission rules stay in the shared session crate,
+    /// so the file reads back under the same names.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// serialize<S>(serializer: S): Result<S.Ok, S.Error> {
+    ///   return toSharedSession(this).serialize(serializer);
+    /// }
+    /// ```
     fn serialize<S>(
         &self,
         serializer: S,
