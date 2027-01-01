@@ -164,22 +164,118 @@ const NODE_PROGRAM: &str = "node";
 /// handOver(program);
 /// ```
 pub(crate) fn run() -> Result<(), String> {
-    // What:     find the checkout's TypeScript program.
-    // Why:      the hand-over needs the file path Node will run.
+    // What: the checkout root and TypeScript program this executable belongs to.
+    // Why:  the caller and the digest check both need the same checkout.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const program = todayProgramPath();
+    // const located = locateCheckout();
     // ```
-    let program: PathBuf = today_program_path()?;
-    // What:     hand the call over, which returns only when it could not.
-    // Why:      a failure is the only value this function's caller ever sees.
+    let located: LocatedCheckout = locate_checkout()?;
+    // What: hand over without this program answering anything when the source differs.
+    // Why:  a worktree with its own Rust change must run its own source through Node.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // return handOver(program);
+    // if (isStale()) return handOver(located.program);
     // ```
-    return hand_over(program.as_path());
+    if is_stale_checkout(located.root.as_path()) {
+        return hand_over(located.program.as_path());
+    }
+    // What: hand the call over, which returns only when it could not.
+    // Why:  a failure is the only value this function's caller ever sees.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return handOver(located.program);
+    // ```
+    return hand_over(located.program.as_path());
+}
+
+/// Whether this process must hand every call to Node instead of answering itself.
+/// What:
+///     `pub(crate) fn is_the_caller_source_stale() -> bool` finds the caller's checkout,
+///     hashes its Rust source,
+/// and answers whether that digest differs from the build's.
+///     Its sibling is `is_stale_checkout`,
+/// which takes an already-found root.
+/// Why:
+///     `main` asks this before clap or any backend answer so an old binary runs nothing itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isTheCallerSourceStale(): boolean { try { return isStaleCheckout(locateCheckout().root); } catch { return true; } }
+/// ```
+pub(crate) fn is_the_caller_source_stale() -> bool {
+    // What: the checkout the caller stands in, or the one this executable lives in.
+    // Why:  the source beside that checkout decides whether this binary may answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const root = checkoutRootOrNone();
+    // ```
+    let root: Option<PathBuf> = checkout_root_of_caller();
+    // What: the root when one was found, or stale when none stands.
+    // Why:  a binary outside any checkout has no matching source to run from.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (root === undefined) return true;
+    // ```
+    let Some(found) = root else {
+        return true;
+    };
+    // What: whether the found checkout's Rust source matches this build's source digest.
+    // Why:  matching source may run Rust; differing source must run Node.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return isStaleCheckout(found);
+    // ```
+    return is_stale_checkout(found.as_path());
+}
+
+/// Whether one checkout's Rust source digest differs from the digest baked into this binary.
+/// What:
+///     `fn is_stale_checkout(root: &Path) -> bool` hashes the checkout and compares it with
+///     `MVM_BUILT_SOURCE_DIGEST`,
+/// answering true when hashing fails or the texts differ.
+///     Its sibling is `crate::source_digest::digest_of_checkout`,
+/// which computes the text.
+/// Why:
+///     Any failure to read the source is treated as stale so no old answer is given.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isStaleCheckout(root: string): boolean { try { return digestOfCheckout(root) !== BUILT_DIGEST; } catch { return true; } }
+/// ```
+fn is_stale_checkout(root: &Path) -> bool {
+    // What: the checkout's source digest, or the refusal to read it.
+    // Why:  an unreadable source cannot prove the binary matches it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const digest = tryDigest(root);
+    // ```
+    let digest: Result<String, String> = crate::source_digest::digest_of_checkout(root);
+    // What: the digest text when hashing succeeded.
+    // Why:  only a readable digest can be compared.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const Ok(digest) = digest;
+    // ```
+    let Ok(actual) = digest else {
+        return true;
+    };
+    // What: whether the actual digest differs from the build's digest.
+    // Why:  matching source runs Rust and differing source hands everything to Node.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return actual !== builtDigest;
+    // ```
+    return actual != env!("MVM_BUILT_SOURCE_DIGEST");
 }
 
 /// Explain a failure to read this executable's own path.
@@ -201,92 +297,277 @@ fn explain_missing_current_exe(error: io::Error) -> String {
     );
 }
 
-/// Find today's TypeScript program from the checkout that holds this executable.
+/// The checkout root and its TypeScript program found for one call.
+/// What:
+///     `root` is the checkout the caller stands in when there is one,
+/// otherwise the checkout holding this executable;
+///     `program` is that checkout's `package/mvm/cli/src/cli.ts`.
+///     Their siblings are the bare paths each field holds,
+/// which do not keep them paired.
+/// Why:
+///     The digest check reads source under `root`,
+/// and a hand-over runs the `program` in that same checkout.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function todayProgramPath(): string {
-///   const executable = currentExecutable();
-///   for (const folder of ancestorsOf(executable)) {
-///     const candidate = join(folder, TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
-///     if (isFile(candidate)) return candidate;
-///   }
-///   throw new Error('...');
+/// type LocatedCheckout = { readonly root: string; readonly program: string };
+/// ```
+struct LocatedCheckout {
+    /// What:
+    /// the checkout root whose Rust source the digest check reads.
+    /// Why:
+    ///  a worktree's own source must decide whether this binary may answer.
+    root: PathBuf,
+    /// What:
+    /// the TypeScript program inside that checkout.
+    /// Why:
+    ///  Node runs this file for every handed-over call.
+    program: PathBuf,
+}
+
+/// The checkout root at or above one folder.
+/// What:
+///     `fn checkout_root_around(start: &Path) -> Option<PathBuf>` walks `start.ancestors()` and returns the first folder
+///     holding `package/mvm/cli-rust/Cargo.toml`;
+/// `None` means none was above it.
+///     Its sibling is `std::env::current_exe`,
+/// which only names a starting file.
+/// Why:
+///     A caller inside a worktree must find that worktree before the installed executable's own checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkoutRootAround(start: string): string | undefined { ... }
+/// ```
+fn checkout_root_around(start: &Path) -> Option<PathBuf> {
+    // What: visit each folder and its parents one at a time.
+    // Why:  the nearest checkout above the starting path is the one the path belongs to.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // for (const ancestor of ancestorsOf(start)) { if (isFile(join(ancestor, MANIFEST))) return ancestor; }
+    // ```
+    for ancestor in start.ancestors() {
+        // What: ask whether this folder holds this crate's manifest.
+        // Why:  that file marks one checkout root.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (existsSync(join(ancestor, 'package/mvm/cli-rust/Cargo.toml'))) return ancestor;
+        // ```
+        let own_manifest: PathBuf = ancestor.join(OWN_CRATE_MANIFEST_FROM_CHECKOUT_ROOT);
+        // What: whether the manifest is a regular file here.
+        // Why:  a directory named Cargo.toml is not a crate manifest.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (own_manifest.isFile()) return ancestor;
+        // ```
+        if own_manifest.is_file() {
+            // What: this ancestor folder is a checkout root.
+            // Why:  the caller needs the root and the program beside it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return ancestor;
+            // ```
+            return Some(ancestor.to_path_buf());
+        }
+    }
+    // What: no folder at or above the start held the manifest.
+    // Why:  the caller falls back to the executable's checkout or reports no checkout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return undefined;
+    // ```
+    return None;
+}
+
+/// The checkout root for this call,
+/// preferring the caller's working folder.
+/// What:
+///     `fn caller_checkout_root(executable: &Path) -> Option<PathBuf>` tries `std::env::current_dir()` first and
+///     then the executable's ancestors;
+/// `None` means neither found a crate manifest.
+///     Its sibling is `checkout_root_around`,
+/// which searches only one starting path.
+/// Why:
+///     A session in a worktree or a test child in a fake checkout must get that checkout's source and script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function callerCheckoutRoot(executable: string): string | undefined {
+///   const cwd = currentDirectoryOrUndefined();
+///   return (cwd && checkoutRootAround(cwd)) ?? checkoutRootAround(executable);
 /// }
 /// ```
-fn today_program_path() -> Result<PathBuf, String> {
-    // What:     `std::env::current_exe()` names this running executable, following symbolic links.
-    // Why:      its ancestors are the checkout's folders, wherever the caller's working folder is.
+fn caller_checkout_root(executable: &Path) -> Option<PathBuf> {
+    // What: the caller's working folder, or the operating system's refusal to name it.
+    // Why:  the working folder decides which checkout's source the caller meant.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const cwd = try { process.cwd(); } catch { undefined; };
+    // ```
+    let working_folder: Result<PathBuf, io::Error> = std::env::current_dir();
+    // What: check the working folder's ancestors only when it was named.
+    // Why:  a failed lookup has no folder to search.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (cwd !== undefined) { const root = checkoutRootAround(cwd); if (root !== undefined) return root; }
+    // ```
+    if let Ok(folder) = working_folder {
+        // What: the checkout root around the working folder, when one stands there.
+        // Why:  it wins over the executable's checkout so a worktree runs its own source.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const root = checkoutRootAround(folder);
+        // ```
+        let root: Option<PathBuf> = checkout_root_around(folder.as_path());
+        // What: return the working folder's checkout when it is there.
+        // Why:  the caller stands inside that checkout.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (root !== undefined) return root;
+        // ```
+        if let Some(found) = root {
+            return Some(found);
+        }
+    }
+    // What: the checkout root holding this executable, when one stands above it.
+    // Why:  an installed program in a checkout still finds that checkout when the caller stands outside one.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return checkoutRootAround(executable);
+    // ```
+    return checkout_root_around(executable);
+}
+
+/// Find the checkout root and TypeScript program for one call,
+/// or explain both missing pieces.
+/// What:
+///     `fn locate_checkout() -> Result<LocatedCheckout, String>` reads `std::env::current_exe()`,
+///     searches the caller's checkout first and the executable's second,
+/// and requires the TypeScript file inside it.
+///     Its sibling is `checkout_root_of_caller`,
+/// which answers only the root for the digest check.
+/// Why:
+///     The same lookup supplies both the digest comparison and the hand-over target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function locateCheckout(): { root: string; program: string } { ... }
+/// ```
+fn locate_checkout() -> Result<LocatedCheckout, String> {
+    // What: this running executable's path, with symbolic links resolved.
+    // Why:  its ancestors name the checkout this binary was built or installed in.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // const executable = realpathSync('/proc/self/exe');
     // ```
     let executable: PathBuf = std::env::current_exe().map_err(explain_missing_current_exe)?;
-    // What:     `executable.ancestors()` walks the executable path and then each folder above it,
-    //           one borrowed `Path` at a time.
-    // Why:      the built mvm sits under `target/` inside the checkout that holds the TypeScript file.
+    // What: the checkout root found for this call, or nothing.
+    // Why:  a missing checkout has to refuse with the path it searched.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // let current = executable;
-    // while (true) { ...; const parent = dirname(current); if (parent === current) break; current = parent; }
+    // const root = callerCheckoutRoot(executable);
     // ```
-    for ancestor in executable.ancestors() {
-        // What:     ask whether this ancestor is the checkout root holding this crate's manifest.
-        // Why:      the nearest one belongs to this executable; no folder above it is its checkout.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!isFile(join(ancestor, OWN_CRATE_MANIFEST_FROM_CHECKOUT_ROOT))) continue;
-        // ```
-        let own_manifest: PathBuf = ancestor.join(OWN_CRATE_MANIFEST_FROM_CHECKOUT_ROOT);
-        if !own_manifest.is_file() {
-            continue;
-        }
-        // What:     join the checkout's relative program path onto this ancestor.
-        // Why:      a file found there is today's program.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const candidate = join(ancestor, TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
-        // ```
-        let candidate: PathBuf = ancestor.join(TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
-        // What:     `.is_file()` asks the filesystem whether a regular file stands at that path.
-        // Why:      only an existing file can be handed to Node.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (statSync(candidate).isFile()) return candidate;
-        // ```
-        if candidate.is_file() {
-            // The found program is this call's answer.
-            return Ok(candidate);
-        }
-        // What:     name the checkout that holds this executable and the missing TypeScript file.
-        // Why:      the caller learns what was looked for, where, and the build command.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // throw new Error(`mvm: looked for ${TODAY_PROGRAM_FROM_CHECKOUT_ROOT} in the checkout at ${ancestor} (of executable ${executable}) and found none; ...`);
-        // ```
+    let root: Option<PathBuf> = caller_checkout_root(executable.as_path());
+    // What: the root when one was found, otherwise one refusal naming the executable.
+    // Why:  Node cannot run a TypeScript file when no checkout stands.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (root === undefined) throw new Error(`mvm: looked for ... beside this executable (${executable}) ...`);
+    // ```
+    let Some(found_root) = root else {
+        return Err(format!(
+            "mvm: looked for {TODAY_PROGRAM_FROM_CHECKOUT_ROOT} beside this executable ({}) and in each folder above it, and found none; build mvm inside a checkout with `pants --no-pantsd export-codegen //package/mvm/cli-rust:build`",
+            executable.display(),
+        ));
+    };
+    // What: the checkout's TypeScript program path.
+    // Why:  Node needs the file path inside the checkout the caller's source names.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const candidate = join(foundRoot, TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
+    // ```
+    let candidate: PathBuf = found_root.join(TODAY_PROGRAM_FROM_CHECKOUT_ROOT);
+    // What: whether the TypeScript program is a regular file there.
+    // Why:  only an existing file can be handed to Node.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!isFile(candidate)) throw new Error(`mvm: looked for ... in the checkout at ${foundRoot} ...`);
+    // ```
+    if !candidate.is_file() {
         return Err(format!(
             "mvm: looked for {TODAY_PROGRAM_FROM_CHECKOUT_ROOT} in the checkout at {} (of executable {}) and found none; build mvm inside that checkout with `pants --no-pantsd export-codegen //package/mvm/cli-rust:build`",
-            ancestor.display(),
+            found_root.display(),
             executable.display(),
         ));
     }
-    // What:     `Err(format!(...))` constructs the failure value with one message.
-    // Why:      the message names the relative path, the executable and each place searched, then the fix.
+    // What: the paired checkout root and its TypeScript program.
+    // Why:  the digest check reads the root and the hand-over runs the program.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // throw new Error(`mvm: looked for ${TODAY_PROGRAM_FROM_CHECKOUT_ROOT} beside this executable (${executable}) and in each folder above it, and found none; ...`);
+    // return { root: foundRoot, program: candidate };
     // ```
-    return Err(format!(
-        "mvm: looked for {TODAY_PROGRAM_FROM_CHECKOUT_ROOT} beside this executable ({}) and in each folder above it, and found none; build mvm inside a checkout with `pants --no-pantsd export-codegen //package/mvm/cli-rust:build`",
-        executable.display(),
-    ));
+    return Ok(LocatedCheckout {
+        root: found_root,
+        program: candidate,
+    });
+}
+
+/// The checkout root for the digest check,
+/// or nothing when no checkout stands.
+/// What:
+///     `fn checkout_root_of_caller() -> Option<PathBuf>` finds the executable and calls `caller_checkout_root`.
+///     Its sibling is `locate_checkout`,
+/// which also requires the TypeScript file and explains a failure.
+/// Why:
+///     The digest check runs before any answer and treats a failed lookup as stale.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function checkoutRootOfCaller(): string | undefined { try { return callerCheckoutRoot(realpathSync('/proc/self/exe')); } catch { return undefined; } }
+/// ```
+fn checkout_root_of_caller() -> Option<PathBuf> {
+    // What: this executable's path, or the operating system's refusal to name it.
+    // Why:  the fallback starts from the executable when the caller stands outside a checkout.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const executable = try { realpathSync('/proc/self/exe'); } catch { undefined; };
+    // ```
+    let executable: Result<PathBuf, io::Error> = std::env::current_exe();
+    // What: the executable path only when it was named.
+    // Why:  a missing path leaves no checkout to search.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (executable === undefined) return undefined;
+    // ```
+    let Ok(found) = executable else {
+        return None;
+    };
+    // What: the checkout root around the caller's folder or this executable.
+    // Why:  that root's source decides whether the Rust program may answer.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return callerCheckoutRoot(found);
+    // ```
+    return caller_checkout_root(found.as_path());
 }
 
 /// Hand the caller's arguments to Node running today's TypeScript program.

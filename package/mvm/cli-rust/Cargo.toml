@@ -59,6 +59,10 @@ quick-xml = { workspace = true }
 # Names an AWS CLI role-credential cache file by the SHA-1 digest of its profile arguments.
 sha1 = { workspace = true }
 
+[build-dependencies]
+# Hashes this crate's Rust source at build time so a start can tell its checkout's source from the build's.
+sha2 = { workspace = true }
+
 [dev-dependencies]
 # Every test binary starts with an empty home, its own XDG folders and its own temporary folder before main.
 monochromatic-empty-home = { path = "../../test-harness/empty-home-rust", version = "=0.1.0-alpha.1" }

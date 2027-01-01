@@ -1155,6 +1155,9 @@ fn delivers_one_sigint_to_the_handed_over_program_once() {
         // .args(['--backend', 'libvirt', 'list'])
         // ```
         .args(["--backend", "libvirt", "list"])
+        // What: run the child inside the fake checkout.
+        // Why:  the caller's checkout is the one whose source this call uses.
+        .current_dir(checkout.root.path())
         .env_clear()
         .env("PATH", binary_folder.as_os_str())
         .env("MVM_FIXTURE_MODE", "signal")
@@ -1379,6 +1382,9 @@ fn refuses_when_the_checkout_holds_no_typescript_program() {
         // .args(['--backend', 'libvirt', 'list'])
         // ```
         .args(["--backend", "libvirt", "list"])
+        // What: run the child inside the fake checkout.
+        // Why:  the caller's checkout is the one whose TypeScript file is looked for.
+        .current_dir(root.path())
         .env_clear()
         .env("PATH", binary_folder.as_os_str())
         .output()
@@ -1443,6 +1449,9 @@ fn refuses_when_path_holds_no_node_and_the_parent_is_not_node() {
         // .args(['--backend', 'libvirt', 'list'])
         // ```
         .args(["--backend", "libvirt", "list"])
+        // What: run the child inside the fake checkout.
+        // Why:  the caller's checkout is the one whose TypeScript file is looked for.
+        .current_dir(checkout.root.path())
         .env_clear()
         .env("PATH", empty_bin.as_os_str())
         .env("MVM_FIXTURE_MODE", "report")
@@ -1503,6 +1512,7 @@ fn uses_the_parent_node_when_path_holds_no_node() {
 const { spawnSync } = require('node:child_process');
 const program = process.argv[1];
 const result = spawnSync(program, ["--backend", "libvirt", "list"], {
+  cwd: process.argv[2],
   env: { PATH: '', MVM_FIXTURE_MODE: 'report', MVM_FIXTURE_MARKER: 'from-parent-node' },
   stdio: ['ignore', 'pipe', 'pipe'],
   encoding: 'utf8',
@@ -1522,6 +1532,9 @@ process.exit(result.status ?? 1);
         .arg("-e")
         .arg(script)
         .arg(checkout.mvm.as_os_str())
+        // What: the fake checkout the wrapper's child must stand in.
+        // Why:  its source and TypeScript program belong to that checkout.
+        .arg(checkout.root.path().as_os_str())
         .output()
         .expect("Node must start and finish");
     // What:     the Node-script process's exit status.
@@ -1599,6 +1612,9 @@ fn hands_a_run_commit_no_machine_status_over() {
     // What:     the child command for the copied program.
     // Why:      `Command` lets the test choose arguments, environment and streams.
     let mut command = Command::new(checkout.mvm.as_path());
+    // What:     run the child inside the fake checkout.
+    // Why:      the caller's checkout is the one whose TypeScript program is found.
+    command.current_dir(checkout.root.path());
     // What:     the words a caller types for a `run-commit` on Beam.
     // Why:      the wrapper must parse this call and hand it over without an answer of its own.
     command.args(["--backend", "beam", "run-commit", "--", "true"]);

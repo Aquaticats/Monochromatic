@@ -67,6 +67,19 @@ mod which_backend_answers_a_command;
 mod handing_over_to_the_typescript_program;
 
 /// What:
+///     `source_digest` hashes the Rust source files under a checkout root.
+///     Its sibling is `handing_over_to_the_typescript_program`,
+///     which compares the digest with the build's.
+/// Why:
+///     Each start checks whether the source beside the caller matches the source this binary was built from.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { digestOfCheckout } from './source-digest.ts';
+/// ```
+mod source_digest;
+
+/// What:
 ///     Runs the Git reads `mvm scan-a-branch` makes,
 ///     with today's limits and Git's own words when it fails.
 /// Why:
@@ -1277,6 +1290,38 @@ fn main() {
     // ```ts
     // const answer = answerCommandLine(args);
     // ```
+    // What: whether this build's source differs from the source in the caller's checkout.
+    // Why:  a worktree with its own Rust change must get Node's answers, not this binary's old ones.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (isTheCallerSourceStale()) handOver();
+    // ```
+    if handing_over_to_the_typescript_program::is_the_caller_source_stale() {
+        // What: hand every call over when the source differs.
+        // Why:  Node runs the checkout's own TypeScript program, which is today's source.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // try { handOver(); } catch (error) { console.error(error.message); process.exit(1); }
+        // ```
+        if let Err(message) = handing_over_to_the_typescript_program::run() {
+            // `eprintln!` writes the refusal on standard error.
+            eprintln!("{message}");
+            // Status 1 says no call was handed over.
+            std::process::exit(1);
+        }
+        // What: end this branch after a hand-over that unexpectedly returned nothing.
+        // Why:  the stale binary must never fall through to answering itself.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return;
+        // ```
+        return;
+    }
+    // What: ask this program to answer or hand over the command line.
+    // Why:  matching source may answer from Rust or hand the call to Node.
     match command_line_answer::answer(arguments.as_slice()) {
         command_line_answer::Answer::Help {
             error,
