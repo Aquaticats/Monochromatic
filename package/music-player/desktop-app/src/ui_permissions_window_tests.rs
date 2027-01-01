@@ -815,18 +815,19 @@ fn a_single_notification_row_keeps_the_pages_spacing_at_every_width_and_text_siz
 /// as before the group grew a second row.
 #[test]
 fn the_single_notification_row_is_rounded_at_its_top_corners() {
+    let rendered = Rendered::new(NARROW_WIDTH as usize, 400);
+    open_settings(&rendered.app);
+    rendered.wait(250);
+    rendered.app.set_notifications_row(true);
+    rendered.app.set_notifications_status("Allowed".into());
+    rendered.app.invoke_settings_open_permissions();
+    rendered.wait(250);
+    let row = only(&rendered.app, "PermissionsPage::notifications-touch");
+    let (left, top, width, height) = box_of(&row);
+    rendered.move_pointer_to(left + width / 2.0, top + height / 2.0);
     for dark in [false, true] {
-        let rendered = Rendered::new(NARROW_WIDTH as usize, 400);
         rendered.set_dark(dark);
-        open_settings(&rendered.app);
         rendered.wait(250);
-        rendered.app.set_notifications_row(true);
-        rendered.app.set_notifications_status("Allowed".into());
-        rendered.app.invoke_settings_open_permissions();
-        rendered.wait(250);
-        let row = only(&rendered.app, "PermissionsPage::notifications-touch");
-        let (left, top, width, height) = box_of(&row);
-        rendered.move_pointer_to(left + width / 2.0, top + height / 2.0);
         let frame = rendered.frame();
         let canvas = frame.at(4, 4);
         let corner = frame.at(left.floor() as usize + 1, top.floor() as usize + 1);
