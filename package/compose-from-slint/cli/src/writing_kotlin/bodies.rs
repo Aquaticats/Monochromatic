@@ -452,19 +452,18 @@ impl Writer {
     }
 
     // What: `render_expression_statement(expression, ctx)` renders an expression used as a statement.
-    // Why: a callback invocation or function call in a void body still leaves a Unit value in Kotlin.
+    // Why: a Kotlin statement needs no trailing `Unit`, and a trailing `Unit` in a branch warns as an unused expression.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // renderExpressionStatement(expression: Expression, ctx: ComponentCtx): string { return `${ex(expression)}; Unit`; }
+    // renderExpressionStatement(expression: Expression, ctx: ComponentCtx): string { return ex(expression); }
     // ```
     fn render_expression_statement(
         &mut self,
         expression: &Expression,
         ctx: &ComponentCtx,
     ) -> String {
-        let text = self.ex(expression, ctx);
-        return format!("{text}; Unit");
+        return self.ex(expression, ctx);
     }
 
     // What: `render_return(value, ctx, return_label)` renders a return with its label when inside a lambda.

@@ -189,6 +189,10 @@ impl Writer {
             } => {
                 let list = self.ex(array, ctx);
                 let position = self.ex(index, ctx);
+                // An Int index needs no conversion; Kotlin lists already take an Int.
+                if matches!(index.ty(), i_slint_compiler::langtype::Type::Int32) {
+                    return format!("({list})[({position})]");
+                }
                 return format!("({list})[({position}).toInt()]");
             }
             // An array literal becomes a Kotlin list.
@@ -382,13 +386,19 @@ impl Writer {
                 let inner = self.ex(from, ctx);
                 return format!("SolidColor({inner})");
             }
-            // A cast to int converts a Float value to Int.
+            // A cast to int converts a Float value to Int, or keeps an Int as it is.
             i_slint_compiler::langtype::Type::Int32 => {
+                if matches!(from.ty(), i_slint_compiler::langtype::Type::Int32) {
+                    return self.ex(from, ctx);
+                }
                 let inner = self.ex(from, ctx);
                 return format!("({inner}).toInt()");
             }
-            // A cast to float converts to Float.
+            // A cast to float converts to Float, or keeps a Float as it is.
             i_slint_compiler::langtype::Type::Float32 => {
+                if matches!(from.ty(), i_slint_compiler::langtype::Type::Float32) {
+                    return self.ex(from, ctx);
+                }
                 let inner = self.ex(from, ctx);
                 return format!("({inner}).toFloat()");
             }
@@ -405,7 +415,13 @@ impl Writer {
                     i_slint_compiler::langtype::Type::Float32
                         | i_slint_compiler::langtype::Type::Int32
                 ) {
-                    return format!("List(maxOf(0f, ({inner}).toFloat()).toInt()) {{ it }}");
+                    // A Float count needs no Float conversion before the ceiling and Int cast.
+                    let count = if matches!(from.ty(), i_slint_compiler::langtype::Type::Float32) {
+                        inner
+                    } else {
+                        format!("({inner}).toFloat()")
+                    };
+                    return format!("List(maxOf(0f, {count}).toInt()) {{ it }}");
                 }
                 return inner;
             }

@@ -288,8 +288,8 @@ android {
         compose = true
     }
     sourceSets {
-        getByName("main").kotlin.srcDir("build/generated/kotlin")
-        getByName("main").kotlin.srcDir("build/generated/player")
+        getByName("main").kotlin.directories.add("build/generated/kotlin")
+        getByName("main").kotlin.directories.add("build/generated/player")
     }
     testOptions {
         unitTests {

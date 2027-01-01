@@ -374,9 +374,9 @@ fn open_pill_keeps_written_names_and_component_accessibility() {
     // Role, name and action come from FocusStop, which PlayerStop inherits, not from the use site.
     assert!(text.contains("accessibleRole.bind { AccessibleRole.Button }"));
     assert!(text.contains("accessibleLabel.bind { spokenName.value }"));
-    assert!(text.contains("actionDefault.f = { activated.f?.invoke(); Unit }"));
+    assert!(text.contains("actionDefault.f = { activated.f?.invoke() }"));
     assert!(text.contains("openStop.spokenName.bind { \"Open folder\" }"));
-    assert!(text.contains("openStop.activated.f = { clicked.f?.invoke(); Unit }"));
+    assert!(text.contains("openStop.activated.f = { clicked.f?.invoke() }"));
     assert!(text.contains("FocusStop(state, modifier)"));
 }
 
@@ -951,9 +951,7 @@ fn accessibility_properties_and_actions_are_written() {
     assert!(text.contains("volumeSlider.accessibleValueMinimum.bind {"));
     assert!(text.contains("volumeSlider.accessibleValueMaximum.bind {"));
     assert!(text.contains("volumeSlider.accessibleValueStep.bind {"));
-    assert!(
-        text.contains("volumeSlider.actionSetValue.f = { a0 -> valueSet.f?.invoke(a0); Unit }")
-    );
+    assert!(text.contains("volumeSlider.actionSetValue.f = { a0 -> valueSet.f?.invoke(a0) }"));
     assert!(text.contains("volumeSlider.actionIncrement.f = {"));
     assert!(text.contains("volumeSlider.actionDecrement.f = {"));
     assert!(text.contains("sizeSpinbox.accessibleReadOnly.bind { false }"));
