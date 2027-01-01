@@ -242,17 +242,16 @@ class DeckCompareShotsTest {
         val root = composeTestRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
         fun walk(node: SemanticsNode, depth: Int) {
             val config = node.config
-            val text = config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty()
-            val description = config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ").orEmpty()
-            val role = config.getOrNull(SemanticsProperties.Role)?.toString().orEmpty()
-            val selected = config.getOrNull(SemanticsProperties.Selected)?.toString().orEmpty()
-            val tag = config.getOrNull(SemanticsProperties.TestTag).orEmpty()
-            val disabled = config.getOrNull(SemanticsProperties.Disabled) != null
+            val text = config.getOrElse(SemanticsProperties.Text) { emptyList() }.joinToString("") { it.text }
+            val description = config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }.joinToString(" ")
+            val role = config.getOrElse(SemanticsProperties.Role) { null }?.toString().orEmpty()
+            val selected = config.getOrElse(SemanticsProperties.Selected) { null }?.toString().orEmpty()
+            val tag = config.getOrElse(SemanticsProperties.TestTag) { "" }
             if (text.isNotEmpty() || description.isNotEmpty() || tag.isNotEmpty()) {
                 val b = node.boundsInRoot
                 measurements.add(
                     "  node d=$depth tag='$tag' text='$text' desc='$description' role=$role selected=$selected " +
-                        "disabled=$disabled boundsDp=(${b.left / pxPerDp},${b.top / pxPerDp}," +
+                        "boundsDp=(${b.left / pxPerDp},${b.top / pxPerDp}," +
                         "${b.right / pxPerDp},${b.bottom / pxPerDp})",
                 )
             }
