@@ -1138,12 +1138,14 @@ fn answers_a_ready_beam_record_without_node() {
     assert_eq!(rust_output.status.code(), Some(3));
     assert_eq!(rust_output.stdout.as_slice(), b"beam-out\n");
     assert_eq!(rust_output.stderr.as_slice(), b"beam-err\n");
+    // The guest's line as `shell_line_from_words` of `src/shell_line_from_exec_words.rs` quotes it.
+    let guest_line: &str = "'uname' '-a'";
     for world in [&rust_world, &ts_world] {
         let log: String = log_of(world);
         assert_eq!(log.lines().count(), 1, "Beam must be asked once: {log}");
         assert!(
-            log.contains("'uname' '-a'"),
-            "the one call must carry the guest's command: {log}"
+            log.contains(&format!("\"{BEAM_FULL_NAME}\"")) && log.contains(guest_line),
+            "the one call must carry the guest's command to the recorded machine: {log}"
         );
     }
 }
@@ -1209,6 +1211,102 @@ fn answers_a_ready_hyper_v_record_without_node() {
     assert_eq!(rust_output.status.code(), Some(7));
     assert_eq!(rust_output.stdout.as_slice(), b"hv-out\n");
     assert_eq!(rust_output.stderr.as_slice(), b"hv-err\n");
+}
+
+/// Run both programs over one host backend's ready record that names its host,
+/// as a create on a host computer writes it,
+/// and require the Rust program to hand the call to today's program,
+/// which answers through the guest on that host.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const handedOverToTheHost = (rustWorld, tsWorld, backend, machine, alias) => { writeRecord(..., { host: alias }); /* run both */ return rustOutput; };
+/// ```
+fn handed_over_record_naming_its_host(
+    rust_world: &mut World,
+    ts_world: &World,
+    backend: &str,
+    machine: &str,
+    alias: &str,
+) -> Output {
+    let node: PathBuf = node_on_path();
+    let extra: [(&str, Value); 1] = [("host", Value::from(alias))];
+    write_record_in(
+        rust_world.records.as_path(),
+        machine,
+        backend,
+        "ready",
+        &extra,
+    );
+    write_record_in(
+        ts_world.records.as_path(),
+        machine,
+        backend,
+        "ready",
+        &extra,
+    );
+    use_passthrough_node(rust_world, node.as_path());
+    let args: [&str; 5] = ["exec", machine, "--", "uname", "-a"];
+    let rust_output: Output = program_command(Path::new(BIN), &[], args.as_slice(), rust_world)
+        .output()
+        .expect("the Rust program must start");
+    assert!(
+        rust_world.node_marker.exists(),
+        "the Rust program must hand a {backend} record naming its host over to Node"
+    );
+    let ts_output: Output = run_typescript(ts_world, args.as_slice());
+    assert_same_answer("a record naming its host", &rust_output, &ts_output);
+    return rust_output;
+}
+
+/// A ready Hyper-V record that names its host is handed over:
+/// this program's Hyper-V exec takes no host from a record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('hands over a ready hyper-v record naming its host', () => { ... });
+/// ```
+#[test]
+fn hands_over_a_ready_hyper_v_record_naming_its_host() {
+    let mut rust_world: World = new_world("mvm-auto-hyper-v-host-");
+    add_hyper_v(&mut rust_world);
+    let mut ts_world: World = new_world("mvm-auto-hyper-v-host-ts-");
+    add_hyper_v(&mut ts_world);
+    let output: Output = handed_over_record_naming_its_host(
+        &mut rust_world,
+        &ts_world,
+        "hyper-v",
+        HYPER_V_MACHINE,
+        HOST_ALIAS,
+    );
+    assert_eq!(output.status.code(), Some(7));
+    assert_eq!(output.stdout.as_slice(), b"hv-out\n");
+    assert_eq!(output.stderr.as_slice(), b"hv-err\n");
+}
+
+/// A ready UTM record that names its Mac is handed over:
+/// this program's UTM exec takes no host from a record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('hands over a ready utm record naming its host', () => { ... });
+/// ```
+#[test]
+fn hands_over_a_ready_utm_record_naming_its_host() {
+    let mut rust_world: World = new_world("mvm-auto-utm-host-");
+    add_utm(&mut rust_world);
+    let mut ts_world: World = new_world("mvm-auto-utm-host-ts-");
+    add_utm(&mut ts_world);
+    let output: Output = handed_over_record_naming_its_host(
+        &mut rust_world,
+        &ts_world,
+        "utm",
+        UTM_MACHINE,
+        UTM_ALIAS,
+    );
+    assert_eq!(output.status.code(), Some(6));
+    assert_eq!(output.stdout.as_slice(), b"utm-out\n");
+    assert_eq!(output.stderr.as_slice(), b"utm-err\n");
 }
 
 /// A ready UTM record answers through the Linux guest over SSH without starting Node.
