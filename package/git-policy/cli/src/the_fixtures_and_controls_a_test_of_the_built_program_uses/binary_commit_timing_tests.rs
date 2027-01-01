@@ -4782,6 +4782,8 @@ fn a_commit_the_terminal_hangs_up_on_states_the_signal_and_who_sent_it() {
         Child,
         super::support_a_full_standard_error::PipeNobodyDrains,
     ) = started_on_a_full_pipe(&mut command);
+    // The parent's copy of the pipe's write end goes, so the pipe reaches its end when the command ends.
+    drop(command);
     let running_id: i32 = i32::try_from(child.id()).expect("a process ID fits");
     let saw_began: Instant = Instant::now();
     while !saw.exists() {
