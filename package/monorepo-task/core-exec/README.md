@@ -7855,6 +7855,7 @@ tagged or published.
 Every release that runs the action runs this step,
 alphas included:
 the action's `alpha` input leaves the ordinary tests out for an alpha and still runs the speed tasks.
+The system monitor release runs the same selection and speed steps in its `build` job after the build.
 
 - Both releases' `tests` jobs have an `x64` and an `arm64` leg.
   The Browser Selector release's `tests` and `build` jobs have the same two legs,

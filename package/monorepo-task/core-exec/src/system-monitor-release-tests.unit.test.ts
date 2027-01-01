@@ -347,7 +347,7 @@ await describe({
         expect(packagesAt,).toBeLessThan(speedAt,);
         expect(steps[packagesAt]?.id,).toBe('packages',);
         expect(steps[packagesAt]?.env?.RELEASED_PRODUCT,).toBe('system-monitor',);
-        expect(steps[speedAt]?.env?.PACKAGES,).toBe('${{ steps.packages.outputs.packages }}',);
+        expect(steps[speedAt]?.env?.PACKAGES,).toBe(`\${{ steps.packages.outputs.packages }}`,);
       },
     },),
     it({
