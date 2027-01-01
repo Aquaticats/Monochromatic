@@ -162,8 +162,8 @@ fn lerp_inv(
 }
 
 /// What:
-/// `constrained_map` maps `value` from the range `value_min` to `value_max` into the range `range_min` to
-/// `range_max`,
+/// `constrained_map` maps `value` from the range `value_min` to `value_max`,
+/// into the range `range_min` to `range_max`,
 /// with the output held inside that range.
 /// Why:
 /// Android's `MathUtils.constrainedMap` computes the interpolation share between two table scales.
@@ -184,6 +184,35 @@ fn constrained_map(
 ) -> f32 {
     let share: f32 = lerp_inv(value_min, value_max, value).clamp(0.0, 1.0);
     return lerp(range_min, range_max, share);
+}
+
+/// What:
+/// `sizes_times_factor` multiplies every common base size by `factor`.
+/// Why:
+/// the linear ends of the table scale every size by the same amount,
+/// and a named helper keeps that multiplication out of a closure that captures `factor`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function sizesTimesFactor(factor: number): number[] {
+///   const result = [...SP_SIZES];
+///   for (let index = 0; index < result.length; index++) result[index] = result[index] * factor;
+///   return result;
+/// }
+/// ```
+fn sizes_times_factor(factor: f32) -> [f32; 9] {
+    // What:     `result` starts as a copy of the common base sizes.
+    // Why:      each position is overwritten in place with its scaled size.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const result = [...SP_SIZES];
+    // ```
+    let mut result: [f32; 9] = SP_SIZES;
+    for index in 0..SP_SIZES.len() {
+        result[index] = SP_SIZES[index] * factor;
+    }
+    return result;
 }
 
 /// What:
@@ -209,7 +238,7 @@ pub fn table_for_factor(factor: f32) -> [f32; 9] {
         return SP_SIZES;
     }
     if factor < FIRST_NONLINEAR_FACTOR || factor > 2.0 {
-        return SP_SIZES.map(|size: f32| return size * factor);
+        return sizes_times_factor(factor);
     }
     let key: i32 = key_of(factor);
     let mut lower: Option<usize> = None;
@@ -223,7 +252,7 @@ pub fn table_for_factor(factor: f32) -> [f32; 9] {
         }
     }
     let Some(start_index) = lower else {
-        return SP_SIZES.map(|size: f32| return size * factor);
+        return sizes_times_factor(factor);
     };
     // What:     `end_index` is the row after `start_index`.
     // Why:      a key of 200 percent already returned its row above,

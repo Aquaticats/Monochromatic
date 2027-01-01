@@ -83,6 +83,7 @@ use crate::{
     },
     backend_select::{
         ParentEnvironment,
+        missing_wayland_message,
         nested_failure_message,
     },
     cli::Config,
@@ -150,6 +151,30 @@ pub fn init_backend(
     };
     let (physical_width, physical_height) = geometry.physical_size();
 
+    // Read the parent Wayland variables once so the refusal and winit's failure message agree.
+    let parent = ParentEnvironment::from_process();
+    // What:     `if !parent.any_display() { ... }`. `!` inverts the bool from the two Wayland
+    //           variables; the early return raises plain text when neither one is set.
+    // Why:      Our windows speak Wayland only. Refusing before winit runs keeps a set $DISPLAY
+    //           from being taken as a parent session and tells the user what is needed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const parent = ParentEnvironment.fromProcess();
+    // if (!parent.anyDisplay()) throw new Error(missingWaylandMessage());
+    // ```
+    if !parent.any_display() {
+        // What:     `Err(anyhow::anyhow!(...))` is the failure variant of `Result`,
+        //           wrapping the static message in an `anyhow` error.
+        // Why:      `run` propagates it to `main`, which prints it and exits nonzero.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error(missingWaylandMessage());
+        // ```
+        return Err(anyhow::anyhow!(missing_wayland_message()));
+    }
+
     // What:     `let attributes = WindowAttributes::default().with_title(...)
     //           .with_inner_size(PhysicalSize::new(w, h));`. Builds the winit window
     //           request. `physical_width as u32` casts the signed dimension to the
@@ -179,7 +204,7 @@ pub fn init_backend(
         Err(err) => {
             return Err(anyhow::anyhow!(nested_failure_message(
                 &err.to_string(),
-                ParentEnvironment::from_process()
+                parent
             )));
         }
     };

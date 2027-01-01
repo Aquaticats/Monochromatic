@@ -13,7 +13,21 @@
 //! Once the native window exists,
 //! its compositor-clamped physical size is copied into Slint before Slint's timers run,
 //! because the screen's scale arrives with that window and Slint would otherwise keep the preferred size at the new scale.
-//! On Windows and macOS the work area and decoration needed for the inner size are read here.
+//! On X11,
+//! Windows and macOS the work area and decoration needed for the inner size are read in `platform_free_area`.
+
+/// What:
+/// `mod platform_free_area;` loads the sibling module that asks each desktop system for the
+/// free area of its primary screen and the frame around a new window.
+/// Why:
+/// the fitting rules below need only that size,
+/// and each platform's screen query stays in a file of its own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as platformFreeArea from "./window_initial_size/platform_free_area";
+/// ```
+mod platform_free_area;
 
 /// What:
 /// The fitted Slint logical size of a new window.
@@ -49,10 +63,31 @@ pub fn slint_scale_factor_override() -> Option<f64> {
     let override_text = std::env::var("SLINT_SCALE_FACTOR").ok();
     let parsed = override_text
         .as_deref()
-        .and_then(|text| return text.parse::<f32>().ok())
-        .filter(|value| return *value > 0.0)
-        .map(f64::from);
+        .and_then(positive_scale_factor_from_text);
     return parsed;
+}
+
+/// What:
+/// The positive scale factor `text` names as a number,
+/// or nothing when it is not a positive number.
+/// Why:
+/// Slint ignores an unset,
+/// unparseable or non-positive override,
+/// so both readers of the variable drop those answers in the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function positiveScaleFactorFromText(text: string): number | undefined {
+///   const value = Number.parseFloat(text);
+///   return Number.isFinite(value) && value > 0 ? value : undefined;
+/// }
+/// ```
+fn positive_scale_factor_from_text(text: &str) -> Option<f64> {
+    let parsed = text.parse::<f32>().ok()?;
+    if parsed <= 0.0 {
+        return None;
+    }
+    return Some(f64::from(parsed));
 }
 
 /// What:
@@ -64,10 +99,7 @@ fn slint_scale_factor_from_text(
     os_scale: f64,
     override_text: Option<&str>,
 ) -> f64 {
-    let override_scale = override_text
-        .and_then(|text| return text.parse::<f32>().ok())
-        .filter(|value| return *value > 0.0)
-        .map(f64::from);
+    let override_scale = override_text.and_then(positive_scale_factor_from_text);
     return override_scale.unwrap_or(os_scale);
 }
 
@@ -109,125 +141,13 @@ pub fn fitted_size(
 /// with any title bar or frame removed.
 /// Why:
 /// The startup hook only needs the size;
-/// `os_scale` lets Windows and macOS turn their
-/// decorated-frame measurements into physical pixels.
-pub fn available_content_pixels(os_scale: f64) -> Option<(u32, u32)> {
-    #[cfg(target_os = "linux")]
-    {
-        let _ = os_scale;
-        return None;
-    }
-    #[cfg(windows)]
-    {
-        return available_content_pixels_windows(os_scale);
-    }
-    #[cfg(target_os = "macos")]
-    {
-        return available_content_pixels_macos(os_scale);
-    }
-    #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
-    {
-        let _ = os_scale;
-        return None;
-    }
-}
-
-/// What:
-/// Reads Windows' primary work area with `SPI_GETWORKAREA` and subtracts the frame that
-/// `AdjustWindowRectExForDpi` adds to the styles winit gives a decorated resizable Slint window.
-/// Why:
-/// The work area excludes the taskbar but not the title bar;
-/// the frame calculation converts a client rectangle into the outer rectangle for the current DPI.
-#[cfg(windows)]
-fn available_content_pixels_windows(os_scale: f64) -> Option<(u32, u32)> {
-    use windows::Win32::Foundation::RECT;
-    use windows::Win32::UI::HiDpi::AdjustWindowRectExForDpi;
-    use windows::Win32::UI::WindowsAndMessaging::{
-        SPI_GETWORKAREA,
-        SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
-        SystemParametersInfoW,
-        WS_EX_ACCEPTFILES,
-        WS_EX_APPWINDOW,
-        WS_EX_WINDOWEDGE,
-        WS_OVERLAPPEDWINDOW,
-    };
-    let mut work_area = RECT::default();
-    unsafe {
-        SystemParametersInfoW(
-            SPI_GETWORKAREA,
-            0,
-            Some(std::ptr::addr_of_mut!(work_area).cast()),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        )
-    }
-    .ok()?;
-    let work_width = u32::try_from(work_area.right - work_area.left).ok()?;
-    let work_height = u32::try_from(work_area.bottom - work_area.top).ok()?;
-    if work_width == 0 || work_height == 0 {
-        return None;
-    }
-    let mut frame = RECT {
-        left: 0,
-        top: 0,
-        right: i32::try_from(work_width).ok()?,
-        bottom: i32::try_from(work_height).ok()?,
-    };
-    let dpi = (os_scale * 96.0).round().max(1.0) as u32;
-    let ex_style = WS_EX_WINDOWEDGE | WS_EX_ACCEPTFILES | WS_EX_APPWINDOW;
-    unsafe { AdjustWindowRectExForDpi(&mut frame, WS_OVERLAPPEDWINDOW, false, ex_style, dpi) }
-        .ok()?;
-    let frame_width = u32::try_from(frame.right - frame.left).ok()?;
-    let frame_height = u32::try_from(frame.bottom - frame.top).ok()?;
-    let extra_width = frame_width.saturating_sub(work_width);
-    let extra_height = frame_height.saturating_sub(work_height);
-    return Some((
-        work_width.saturating_sub(extra_width),
-        work_height.saturating_sub(extra_height),
-    ));
-}
-
-/// What:
-/// Reads macOS's main screen `visibleFrame` and subtracts the frame of a titled,
-/// resizable window.
-/// Why:
-/// `visibleFrame` excludes the menu bar and Dock in points;
-/// `frameRectForContentRect:styleMask:` supplies the title bar height for the style Slint uses.
-#[cfg(target_os = "macos")]
-fn available_content_pixels_macos(os_scale: f64) -> Option<(u32, u32)> {
-    use objc2_app_kit::{
-        NSScreen,
-        NSWindow,
-        NSWindowStyleMask,
-    };
-    use objc2_foundation::{
-        MainThreadMarker,
-        NSPoint,
-        NSRect,
-        NSSize,
-    };
-    let main_thread = MainThreadMarker::new()?;
-    let screen = NSScreen::mainScreen(main_thread)?;
-    let visible = screen.visibleFrame();
-    let content = NSRect::new(
-        NSPoint::new(0.0, 0.0),
-        NSSize::new(visible.size.width, visible.size.height),
-    );
-    let style = NSWindowStyleMask::Titled
-        | NSWindowStyleMask::Closable
-        | NSWindowStyleMask::Miniaturizable
-        | NSWindowStyleMask::Resizable;
-    let frame = NSWindow::frameRectForContentRect_styleMask(content, style, main_thread);
-    let extra_width = (frame.size.width - visible.size.width).max(0.0);
-    let extra_height = (frame.size.height - visible.size.height).max(0.0);
-    let width_points = (visible.size.width - extra_width).max(0.0);
-    let height_points = (visible.size.height - extra_height).max(0.0);
-    let width = (width_points * os_scale).floor();
-    let height = (height_points * os_scale).floor();
-    if width <= 0.0 || height <= 0.0 {
-        return None;
-    }
-    return Some((width as u32, height as u32));
-}
+/// `os_scale` lets Windows and macOS turn their decorated-frame measurements into physical pixels.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export { availableContentPixels } from "./window_initial_size/platform_free_area";
+/// ```
+pub use platform_free_area::available_content_pixels;
 
 /// Tests of the pure fitting and scale rules.
 #[cfg(test)]

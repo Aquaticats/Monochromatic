@@ -59,6 +59,19 @@ use std::{
 };
 
 /// What:
+///  What a person reads when no Wayland desktop is offered.
+/// Why:
+///  The window speaks Wayland alone,
+///  so the program names what it needs and ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NO_WAYLAND = 'Monochromatic IDE needs a Wayland desktop. It cannot open its window on X11 or without one.';
+/// ```
+const NO_WAYLAND: &str = "Monochromatic IDE needs a Wayland desktop. \
+It cannot open its window on X11 or without one.";
+
+/// What:
 ///  Success when this window may start language servers,
 ///  otherwise the reason it starts none.
 ///       `anyhow::Result<()>` is success without a value,
@@ -106,6 +119,30 @@ fn start_language_worker(root: &Path) -> anyhow::Result<LanguageWorker> {
 
 /// Run one project window after display-independent argument parsing has completed.
 pub fn run(options: Options) -> anyhow::Result<()> {
+    // What: `var_os` reads one variable as an owned OS string, or `None` when it is unset;
+    //       `is_some_and` with that closure treats an empty value as unset too.
+    // Why: A Wayland desktop offers its display through `WAYLAND_DISPLAY` or `WAYLAND_SOCKET`,
+    //      and winit treats neither an absent nor an empty one as a display.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const hasWayland =
+    //   (process.env.WAYLAND_DISPLAY ?? '') !== '' || (process.env.WAYLAND_SOCKET ?? '') !== '';
+    // ```
+    let has_wayland_display: bool =
+        std::env::var_os("WAYLAND_DISPLAY").is_some_and(|value| return !value.is_empty());
+    let has_wayland_socket: bool =
+        std::env::var_os("WAYLAND_SOCKET").is_some_and(|value| return !value.is_empty());
+    if !has_wayland_display && !has_wayland_socket {
+        // What: `bail!` ends this function at once with the error message.
+        // Why: The window speaks Wayland alone, so a start without it must say what it needs and end.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // throw new Error('Monochromatic IDE needs a Wayland desktop. ...');
+        // ```
+        anyhow::bail!(NO_WAYLAND);
+    }
     // What: The writer thread owns standard output, where the log has always gone. `_log_flush` is
     //       bound first, so it is dropped last, after every other value of this function, and waits
     //       briefly for the queued records.

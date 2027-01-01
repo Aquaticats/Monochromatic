@@ -3,6 +3,28 @@
 use monochromatic_empty_home as _;
 
 /// What:
+///  ErrorKind names the `WouldBlock` answer of a nonblocking socket.
+/// Why:
+///  The decoy X11 listener is checked without waiting,
+///  so no connection is `WouldBlock`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ErrorKind } from 'node:os';
+/// ```
+use std::io::ErrorKind;
+/// What:
+///  TcpListener owns a local listening socket.
+/// Why:
+///  Bind a TCP port where an X11 server would listen,
+///  to prove the program does not connect.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { createServer } from 'node:net';
+/// ```
+use std::net::TcpListener;
+/// What:
 ///  Command launches the compiled fixture and Output owns its exit/stdio.
 /// Why:
 ///  Parser-only tests cannot prove main treats help as a successful exit.
@@ -28,6 +50,7 @@ fn execute(arguments: &[&str]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
     command.args(arguments);
     command.env_remove("WAYLAND_DISPLAY");
+    command.env_remove("WAYLAND_SOCKET");
     command.env_remove("DISPLAY");
     command.env_remove("XDG_RUNTIME_DIR");
     command.env_remove("DBUS_SESSION_BUS_ADDRESS");
@@ -89,17 +112,58 @@ fn usage_errors_are_reported_before_startup() {
     }
 }
 
-/// With no display and no `--headless`,
+/// With no Wayland display and no `--headless`,
 ///  the nested window fails to start,
 ///  exits with a runtime failure,
-///  and the message names the flag as an option.
+///  and the message says it needs a Wayland desktop and names `--headless`.
 #[test]
 fn start_without_a_display_and_without_the_flag_names_the_headless_option() {
     let output = execute(&["--size", "400x300", "--", "true"]);
     assert_eq!(output.status.code(), Some(1), "{:?}", output);
     let text = String::from_utf8(output.stderr).expect("UTF-8 error");
+    assert!(text.contains("needs a Wayland desktop"), "{text}");
     assert!(text.contains("--headless"), "{text}");
-    assert!(text.contains("winit backend init failed"), "{text}");
+}
+
+/// An X11 display offered through `DISPLAY` is not a parent session:
+///  the program says it needs a Wayland desktop and opens no connection to the offered X11 server.
+#[test]
+fn display_offers_an_x11_server_that_is_not_taken() {
+    // Bind a TCP socket where an X11 server would listen: X11 display `host:n` uses TCP port 6000+n.
+    let listener = TcpListener::bind("127.0.0.1:0").expect("binding a decoy X11 TCP port");
+    let port = listener
+        .local_addr()
+        .expect("reading the bound port")
+        .port();
+    assert!(
+        port >= 6000,
+        "the chosen port {port} cannot back an X11 display"
+    );
+    listener
+        .set_nonblocking(true)
+        .expect("making the decoy listener nonblocking");
+    let display = format!("127.0.0.1:{}", port - 6000);
+    let mut command = Command::new(env!("CARGO_BIN_EXE_monochromatic-nested-wayland-session"));
+    command.args(["--size", "400x300", "--", "true"]);
+    command.env("DISPLAY", &display);
+    command.env_remove("WAYLAND_DISPLAY");
+    command.env_remove("WAYLAND_SOCKET");
+    command.env_remove("XDG_RUNTIME_DIR");
+    command.env_remove("DBUS_SESSION_BUS_ADDRESS");
+    let output = command
+        .output()
+        .expect("launch compiled CLI with DISPLAY set");
+    assert_eq!(output.status.code(), Some(1), "{:?}", output);
+    let text = String::from_utf8(output.stderr).expect("UTF-8 error");
+    assert!(text.contains("needs a Wayland desktop"), "{text}");
+    assert!(text.contains("--headless"), "{text}");
+    match listener.accept() {
+        Err(error) if error.kind() == ErrorKind::WouldBlock => {}
+        Ok((_stream, address)) => panic!(
+            "the program connected to the offered X11 server at {address} (display {display})"
+        ),
+        Err(error) => panic!("checking the offered X11 server failed: {error}"),
+    }
 }
 
 /// A headless start without `XDG_RUNTIME_DIR` cannot create the Wayland listening socket,

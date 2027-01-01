@@ -2460,9 +2460,12 @@ jobs:
         package/music-player/android-app/rust/**
         package/music-player/desktop-app/fixture/**
         package/music-player/desktop-app/src/scale_library_tests.rs
+        package/music-player/folder-rail/**
         package/music-player/paired-text/**
+        package/music-player/row-templates/**
         package/music-player/search-core/**
         package/music-player/sound-output-recovery/**
+        package/music-player/theme-roles/**
         package/music-player/truepeak-core/**
         package/sound-engine/core-rust/**
         package/speed-comparison-in-turns/core-rust/**
@@ -2749,9 +2752,11 @@ jobs:
   music-player-desktop-tests-run:
     name: Desktop player Windows and macOS tests
     needs: choose-checks
-# The desktop player's Windows and macOS tests on GitHub's own machines, called from this workflow so the daily run
-# decides from the check's last green night and the status job names a red one like every other daily check. A manual
-# run of music-player-tests-on-windows-and-mac.yml keeps its Namespace machines.
+# The desktop player's Windows and macOS tests called from this workflow so the daily run decides from the check's last
+# green night and the status job names a red one like every other daily check. While PUSH_CHECKS_ON_GITHUB_MACHINES is
+# true the Windows job takes GitHub's windows-2025 and the Mac job is left out of the nightly schedule, so the night does
+# not wait for GitHub's Mac; a manual run of music-player-tests-on-windows-and-mac.yml takes GitHub's macos-15 for the Mac
+# while the variable is true and Namespace's machines while it is false.
     if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-tests-runs == 'true' }}
     permissions:
       contents: read
@@ -2768,7 +2773,9 @@ jobs:
       - choose-checks
       - music-player-desktop-tests-run
 # A job that calls a reusable workflow has no steps of its own, so this job reads the called jobs' result after they
-# finish, records its pass only when both systems passed, and hands the check's own answer to the status job.
+# finish, records its pass only when both systems passed, and hands the check's own answer to the status job. A night
+# whose Mac job was skipped while PUSH_CHECKS_ON_GITHUB_MACHINES is true fails here and records no pass, so the first
+# night after the variable is cleared runs both systems rather than trusting a green record that never tested the Mac.
     if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-tests-runs == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -2786,14 +2793,18 @@ jobs:
           sparse-checkout-cone-mode: false
           persist-credentials: false
           fetch-depth: 1
+      - name: Say why the desktop player tests did not run
+        if: ${{ vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule' }}
+        run: echo "::error::The macOS desktop tests did not run while PUSH_CHECKS_ON_GITHUB_MACHINES is true; no pass is recorded, and the first night after the variable is cleared runs both systems."
       - name: Judge the desktop player tests result
         id: music-player-desktop-tests
         continue-on-error: true
         env:
-          TESTS_RESULT: ${{ needs.music-player-desktop-tests-run.result }}
+# A skipped Mac at night counts as a failure, so the pass is not recorded and the next night after the variable is cleared runs both systems.
+          TESTS_RESULT: ${{ (vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule') && 'failure' || needs.music-player-desktop-tests-run.result }}
         run: test "$TESTS_RESULT" = success
       - name: record music-player-desktop-tests ci-push-checks-music-player-desktop-tests-v1
-        if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-tests-record == 'on-success' && needs.choose-checks.outputs.check-music-player-desktop-tests-runs == 'true' && steps.music-player-desktop-tests.outcome == 'success' }}
+        if: ${{ !cancelled() && needs.choose-checks.outputs.check-music-player-desktop-tests-record == 'on-success' && needs.choose-checks.outputs.check-music-player-desktop-tests-runs == 'true' && !(vars.PUSH_CHECKS_ON_GITHUB_MACHINES == 'true' && github.event_name == 'schedule') && steps.music-player-desktop-tests.outcome == 'success' }}
         run: echo The desktop player tests passed at this commit
       - name: End this job red when a check failed
         if: ${{ !cancelled() }}

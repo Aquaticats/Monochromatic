@@ -30,7 +30,7 @@ use tracing::info;
 /// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BackendKind {
-    /// A winit window inside the parent Wayland session (or X11 session),
+    /// A winit window inside the parent Wayland session,
     /// minimized on launch.
     NestedWinit,
     /// Surfaceless EGL on the DRM render node;
@@ -39,11 +39,11 @@ pub enum BackendKind {
     Headless,
 }
 
-/// Which parent display variables the process was started with.
+/// Which parent Wayland display variables the process was started with.
 ///
 /// What:
 ///      `pub struct ParentEnvironment { ... }`.
-///  Three booleans,
+///  Two booleans,
 /// true only for a variable that is set and not empty.
 /// Why:
 ///       Selection and the failure message take it as input,
@@ -54,9 +54,6 @@ pub struct ParentEnvironment {
     pub wayland_display: bool,
     /// `WAYLAND_SOCKET` hands over an already connected parent socket.
     pub wayland_socket: bool,
-    /// `DISPLAY` names a parent X11 server,
-    /// which winit falls back to when it is compiled in.
-    pub x11_display: bool,
 }
 
 /// Whether a parent display variable is set to a non-empty value.
@@ -77,7 +74,7 @@ fn is_present(value: Option<&OsStr>) -> bool {
 
 /// Reading and querying the parent display variables.
 impl ParentEnvironment {
-    /// Read the three variables from this process's environment.
+    /// Read the two Wayland variables from this process's environment.
     ///
     /// What:
     ///      `pub fn from_process() -> Self`.
@@ -89,31 +86,28 @@ impl ParentEnvironment {
         return Self::from_values(
             std::env::var_os("WAYLAND_DISPLAY").as_deref(),
             std::env::var_os("WAYLAND_SOCKET").as_deref(),
-            std::env::var_os("DISPLAY").as_deref(),
         );
     }
 
-    /// Build the record from the three raw values.
+    /// Build the record from the two raw values.
     ///
     /// What:
-    ///      `pub fn from_values(wayland_display: Option<&OsStr>, ...) -> Self`.
+    ///      `pub fn from_values(wayland_display: Option<&OsStr>, wayland_socket: Option<&OsStr>) -> Self`.
     ///  An empty value counts as absent,
-    /// as it does for libwayland and Xlib.
+    /// as it does for libwayland.
     /// Why:
     ///       Lets tests pass literals instead of mutating the process environment.
     pub fn from_values(
         wayland_display: Option<&OsStr>,
         wayland_socket: Option<&OsStr>,
-        x11_display: Option<&OsStr>,
     ) -> Self {
         return Self {
             wayland_display: is_present(wayland_display),
             wayland_socket: is_present(wayland_socket),
-            x11_display: is_present(x11_display),
         };
     }
 
-    /// Whether any parent display variable is present.
+    /// Whether any parent Wayland display variable is present.
     ///
     /// What:
     ///      `pub fn any_display(&self) -> bool`.
@@ -121,7 +115,7 @@ impl ParentEnvironment {
     ///       The nested window needs one of them;
     /// a headless session logs when one is left unused.
     pub fn any_display(&self) -> bool {
-        return self.wayland_display || self.wayland_socket || self.x11_display;
+        return self.wayland_display || self.wayland_socket;
     }
 }
 
@@ -179,15 +173,38 @@ pub fn select_backend(
     return choice;
 }
 
+/// Text for a nested window start with no Wayland session.
+///
+/// What:
+///      `pub fn missing_wayland_message() -> &'static str`.
+///  Returns two plain sentences:
+///      the nested window needs a Wayland desktop,
+///  and `--headless` renders without one.
+/// Why:
+///       A start with only `DISPLAY` set is not offered to an X11 server;
+///  winit is built with X11,
+///      so the program refuses before winit runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const missingWaylandMessage = (): string =>
+///   "This session needs a Wayland desktop ... pass --headless ...";
+/// ```
+pub fn missing_wayland_message() -> &'static str {
+    return "This session needs a Wayland desktop to open its window, and there is none: \
+            neither WAYLAND_DISPLAY nor WAYLAND_SOCKET is set. \
+            Start it from a Wayland desktop, or pass --headless to render without any display.";
+}
+
 /// Text for a failed nested window start.
 ///
 /// What:
 ///      `pub fn nested_failure_message(cause: &str, parent: ParentEnvironment) -> String`.
-///  Returns the cause plus the `--headless` option whether or not a parent display variable is present,
+///  Returns the cause plus the `--headless` option whether or not a parent Wayland display variable is present,
 ///  explaining the stale-display case when one is.
 /// Why:
-///       A machine with no display (CI,
-/// SSH) or a stale display variable otherwise sees only a winit connection error and no way forward.
+///       A machine with no Wayland display (CI,
+/// SSH) or a stale Wayland display variable otherwise sees only a winit connection error and no way forward.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -202,7 +219,7 @@ pub fn nested_failure_message(
     if parent.any_display() {
         return format!(
             "winit backend init failed: {cause}. \
-             A parent display variable is set, but the display it names may be stale or unreachable. \
+             A parent Wayland display variable is set, but the display it names may be stale or unreachable. \
              If so, pass --headless to render without any display, \
              which hosts the app on the GPU through EGL without opening a window \
              (see \"Headless mode\" in the README)"
@@ -210,9 +227,9 @@ pub fn nested_failure_message(
     }
     return format!(
         "winit backend init failed: {cause}. \
-         No parent display is set (WAYLAND_DISPLAY, WAYLAND_SOCKET and DISPLAY are all empty or unset), \
+         No parent Wayland display is set (WAYLAND_DISPLAY and WAYLAND_SOCKET are both empty or unset), \
          so the nested window has nothing to open on. \
-         Either start the session from a desktop or display session, \
+         Either start the session from a Wayland desktop, \
          or pass --headless to render without any display, \
          which hosts the app on the GPU through EGL without opening a window \
          (see \"Headless mode\" in the README)"

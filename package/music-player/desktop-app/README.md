@@ -1584,8 +1584,9 @@ The crate is a library plus a thin binary so the pure logic is unit-testable wit
   `src/ui_progress.rs` (the Windows counterpart to the Linux LauncherEntry signal);
    macOS has no dock progress API,
    so there the taskbar progress is genuinely a no-op.
-- `src/main.rs`:
-   builds the Slint window,
+- `src/main.rs` and `src/main_running_the_window.rs`:
+   `main.rs` is the entry point and the list of window modules,
+   and `main_running_the_window.rs` builds the Slint window,
    spawns the engine,
    and wires callbacks to commands and updates to properties.
    It installs the winit backend with the app-id hook before creating the window,
@@ -1896,6 +1897,9 @@ macOS 15 Sequoia;
 [D186](../design/decisions.md)),
 the `music-player-desktop` action runs the whole test suite before the release build,
 and a failure blocks the release.
+While the repository variable `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+the release's Mac leg takes GitHub's arm64 `macos-15` instead,
+free for this public repository and waited for because a person watches the release.
 
 The `music-player-windows-tests` action in `.github/workflows/music-player-release.yml` builds,
 tests and starts the program
@@ -1913,6 +1917,7 @@ the git database and the target directory.
 
 `.github/workflows/music-player-tests-on-windows-and-mac.yml` runs only these Windows x64 (MSVC) tests and the macOS
 suite for a branch on Namespace machines,
+or on GitHub's `windows-2025` and arm64 `macos-15` while `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
 with no release build or package.
 It has a job for each system,
 callable by another workflow (`workflow_call`) or started by hand:
@@ -1924,13 +1929,15 @@ gh workflow run music-player-tests-on-windows-and-mac.yml --ref <branch>
 Both jobs call the same `music-player-desktop` action with `tests_only`,
 so the Windows tests still go through `music-player-windows-tests` and the macOS tests keep their one set of steps.
 A new run for the same branch cancels the older one.
-By hand,
+By hand while `PUSH_CHECKS_ON_GITHUB_MACHINES` is false,
 the Windows job uses `nscloud-windows-2022-amd64-8x16`:
 it took 7.87 job minutes where the machine with 16 processors took 7.23 for twice the units,
 in one measurement each
 (**Written by Claude**,
 workflow comment and `doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md`),
 and the macOS job uses the release's Namespace Mac.
+While the variable is `true`,
+both take GitHub's `windows-2025` and arm64 `macos-15`.
 Each cache key names the machine kind,
 as the release's Mac cache does,
 so an entry built on one kind of machine never reaches another.
@@ -1944,6 +1951,13 @@ No push starts these tests.
 Each night they run on `main` when something they read changed since their last green night,
 as the check `music-player-desktop-tests` of `.github/workflows/push-checks.yml`.
 At night the Windows job takes GitHub's `windows-2025` and the Mac job stays on Namespace.
+While `PUSH_CHECKS_ON_GITHUB_MACHINES` is `true`,
+the night's Mac job does not start,
+because a job waiting for GitHub's Mac is not ended by `timeout-minutes`,
+and the check records no pass for it,
+so the first night after the variable is cleared runs both systems.
+Started by hand while the variable is `true`,
+the Mac takes GitHub's arm64 `macos-15` and waits for it.
 What the check reads is listed in
 [the planning record](../../../doc/planning/music-player-tests-on-windows-and-mac-for-a-branch.md).
 
@@ -2609,7 +2623,7 @@ A result row is 72 px high at least and measures its own lines:
 24 px of padding and the title and parent lines at 1.5 times their scaled sizes (D205,
 D207).
 The name and the parent folder take two lines at most,
-broken in Rust with the window's measuring (`ui_search_layout.rs`),
+broken in Rust with the window's measuring (`ui_search_layout/`),
 with the matched part never cut;
 a line that needs more ends in an ellipsis on the second,
 and the tooltip shows the full name only while a name is cut.
@@ -2711,7 +2725,7 @@ and on generated libraries.
 
 `scan_stream.rs` walks the root like `expand_paths` and reports every 5,000 tracks (the first after 150 ms) as
 `Update::ScanBatch`,
-which `main.rs` hands to the stream thread.
+which `main_running_the_window.rs` hands to the stream thread.
 Search therefore answers from the first batch,
 and results arrive in place while the scan continues.
 `apply_answer` in `ui_search_apply.rs` keeps the query,
