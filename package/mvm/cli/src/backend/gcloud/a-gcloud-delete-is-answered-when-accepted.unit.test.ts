@@ -25,6 +25,7 @@ import {
   destroyGcloudRunCommitMachine,
   GCLOUD_ANSWER_PAUSE_ENV,
   GCLOUD_ANSWER_WAIT_ENV,
+  GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
 } from '../../../dist/final/node/index.mjs';
 import { it, } from '../../fixture.test-limits.ts';
 import {
@@ -240,6 +241,7 @@ function machineStateOf(fixture: GcloudHttpsFixture,) {
     {
       bootDiskType: 'hyperdisk-balanced',
       diskName: TEMPLATE_DISK_NAME,
+      diskSizeGb: GCLOUD_RUN_COMMIT_DISK_SIZE_GB,
       diskWasCreatedThisRun: true,
       fullName: FULL_NAME,
       hostMark: '0123456789abcdef',
