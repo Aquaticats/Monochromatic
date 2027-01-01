@@ -27,6 +27,21 @@ mod file_sink_off;
 #[allow(dead_code)]
 mod gcloud_remove_template_support;
 
+/// Import the shared helpers.
+use gcloud_remove_template_support::{
+    BIN,
+    PROJECT,
+    TestServer,
+    WorldSeed,
+    ZONE,
+    ZONES_ENV,
+    cli_path_text,
+    empty_seed,
+    node_on_path,
+    reset_server,
+    start_server,
+    template_disk,
+};
 /// Import the comparison of two programs that take turns.
 use monochromatic_speed_comparison_in_turns::comparing_two_programs::{
     Rounds,
@@ -57,21 +72,6 @@ use std::time::{
 use tempfile::{
     Builder,
     TempDir,
-};
-/// Import the shared helpers.
-use gcloud_remove_template_support::{
-    BIN,
-    PROJECT,
-    TestServer,
-    WorldSeed,
-    ZONE,
-    ZONES_ENV,
-    cli_path_text,
-    empty_seed,
-    node_on_path,
-    reset_server,
-    start_server,
-    template_disk,
 };
 
 /// Unprefixed name of the template the timed removal removes.

@@ -29,15 +29,6 @@ mod file_sink_off;
 #[allow(dead_code)]
 mod gcloud_remove_template_support;
 
-/// Import the filesystem calls the lock cases use.
-use std::fs;
-/// Import the Unix symbolic link call that plants a live lock.
-use std::os::unix::fs::symlink;
-/// Import the borrowed and owned path types.
-use std::path::{
-    Path,
-    PathBuf,
-};
 /// Import the shared helpers.
 use gcloud_remove_template_support::{
     BIN,
@@ -61,6 +52,15 @@ use gcloud_remove_template_support::{
     start_server,
     template_disk,
 };
+/// Import the filesystem calls the lock cases use.
+use std::fs;
+/// Import the Unix symbolic link call that plants a live lock.
+use std::os::unix::fs::symlink;
+/// Import the borrowed and owned path types.
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// Write the lock link a live local run of one name would hold.
 /// What:
@@ -81,8 +81,11 @@ fn write_live_lock(
         .join("mvm")
         .join("run-commit-locks");
     fs::create_dir_all(directory.as_path()).expect("the lock folder must be creatable");
-    let stat: String = fs::read_to_string("/proc/self/stat").expect("this process's stat must be readable");
-    let close: usize = stat.rfind(')').expect("the stat line carries a process name");
+    let stat: String =
+        fs::read_to_string("/proc/self/stat").expect("this process's stat must be readable");
+    let close: usize = stat
+        .rfind(')')
+        .expect("the stat line carries a process name");
     let start: String = stat[close + 2..]
         .split_whitespace()
         .nth(19)
@@ -139,7 +142,8 @@ fn lock_entries(sandbox: &Sandbox) -> Vec<String> {
 #[test]
 fn removes_the_kept_template_disk_and_says_what_it_removed() {
     let mut seed: WorldSeed = empty_seed();
-    seed.disks.push(template_disk("mvm-wt-keep", ZONE, "wt-keep"));
+    seed.disks
+        .push(template_disk("mvm-wt-keep", ZONE, "wt-keep"));
     let compared = check_both(
         "one kept template disk",
         &["remove-template", "wt-keep"],
@@ -155,8 +159,12 @@ fn removes_the_kept_template_disk_and_says_what_it_removed() {
     );
     assert_eq!(count_requests(&compared.rust_server, "POST", "/wait"), 1);
     assert_eq!(count_requests(&compared.rust_server, "GET", "/disks"), 4);
-    assert_eq!(count_requests(&compared.rust_server, "GET", "/instances"), 1);
-    let stdout: String = String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
+    assert_eq!(
+        count_requests(&compared.rust_server, "GET", "/instances"),
+        1
+    );
+    let stdout: String =
+        String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
     assert!(
         stdout.contains(
             "removed the Google Cloud run-commit template disk mvm-wt-keep in us-central1-a (mvm-template=wt-keep)"
@@ -170,7 +178,8 @@ fn removes_the_kept_template_disk_and_says_what_it_removed() {
 #[test]
 fn refuses_a_disk_a_living_machine_still_holds() {
     let mut seed: WorldSeed = empty_seed();
-    seed.disks.push(template_disk("mvm-wt-busy", ZONE, "wt-busy"));
+    seed.disks
+        .push(template_disk("mvm-wt-busy", ZONE, "wt-busy"));
     let mut machine = labelled_instance("mvm-wt-e1a2b3c4", ZONE);
     machine.attached_disks.push("mvm-wt-busy".to_owned());
     seed.instances.push(machine);
@@ -188,7 +197,8 @@ fn refuses_a_disk_a_living_machine_still_holds() {
         0
     );
     assert_eq!(count_requests(&compared.rust_server, "POST", "/wait"), 0);
-    let stderr: String = String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
+    let stderr: String =
+        String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
     assert!(
         stderr.contains(
             "the run-commit template wt-busy is still used by Google Cloud machine mvm-wt-e1a2b3c4: disk mvm-wt-busy is attached to it, so nothing was removed; end that machine with `mvm --backend gcloud destroy wt-e1a2b3c4` first"
@@ -217,7 +227,8 @@ fn removes_a_leftover_disk_another_data_folder_left() {
     assert_eq!(compared.rust_output.status.code(), Some(0));
     assert!(!has_disk(&compared.rust_server, ZONE, "mvm-wt-left"));
     assert_eq!(lock_entries(&compared.sandbox), Vec::<String>::new());
-    let stdout: String = String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
+    let stdout: String =
+        String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
     assert!(
         stdout.contains(
             "removed the Google Cloud disk mvm-wt-left in us-central1-a, which a run-commit left before saving it (mvm-run-commit=wt-left)"
@@ -252,8 +263,14 @@ fn refuses_a_leftover_disk_a_live_run_locks() {
             .contains("mvm run-commit: machine wt-locked is already running another command")
     );
     assert!(has_disk(&compared.rust_server, ZONE, "mvm-wt-locked"));
-    assert_eq!(count_requests(&compared.rust_server, "DELETE", "/disks/"), 0);
-    assert_eq!(lock_entries(&compared.sandbox), vec!["wt-locked.lock".to_owned()]);
+    assert_eq!(
+        count_requests(&compared.rust_server, "DELETE", "/disks/"),
+        0
+    );
+    assert_eq!(
+        lock_entries(&compared.sandbox),
+        vec!["wt-locked.lock".to_owned()]
+    );
 }
 
 /// Two zones holding the template name are both removed.
@@ -279,8 +296,14 @@ fn removes_the_template_disk_in_every_zone_holding_the_name() {
         2
     );
     assert_eq!(count_requests(&compared.rust_server, "POST", "/wait"), 2);
-    let stdout: String = String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
-    assert_eq!(stdout.matches("removed the Google Cloud run-commit template disk").count(), 2);
+    let stdout: String =
+        String::from_utf8_lossy(compared.rust_output.stdout.as_slice()).into_owned();
+    assert_eq!(
+        stdout
+            .matches("removed the Google Cloud run-commit template disk")
+            .count(),
+        2
+    );
 }
 
 /// A name no disk holds is refused with today's sentence and deletes nothing.
@@ -300,8 +323,12 @@ fn refuses_when_no_disk_holds_the_name() {
         0
     );
     assert_eq!(count_requests(&compared.rust_server, "GET", "/disks"), 3);
-    assert_eq!(count_requests(&compared.rust_server, "GET", "/instances"), 1);
-    let stderr: String = String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
+    assert_eq!(
+        count_requests(&compared.rust_server, "GET", "/instances"),
+        1
+    );
+    let stderr: String =
+        String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
     assert!(
         stderr.contains(
             "no kept run-commit template named wt-missing exists in Google Cloud; nothing was removed"
@@ -327,7 +354,8 @@ fn refuses_a_disk_without_the_template_label() {
         count_requests(&compared.rust_server, "DELETE", "/disks/"),
         0
     );
-    let stderr: String = String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
+    let stderr: String =
+        String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
     assert!(
         stderr.contains(
             "no kept run-commit template named plain exists in Google Cloud: a disk named mvm-plain in us-central1-a is not labelled both mvm=true and mvm-template=plain, so it is not a run-commit template mvm made; nothing was removed"
@@ -353,7 +381,8 @@ fn refuses_a_name_a_machine_holds_and_names_destroy() {
         count_requests(&compared.rust_server, "DELETE", "/disks/"),
         0
     );
-    let stderr: String = String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
+    let stderr: String =
+        String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
     assert!(
         stderr.contains(
             "no kept run-commit template named dev exists in Google Cloud: a machine named mvm-dev stands instead, not a run-commit template, so nothing was removed; end that machine with `mvm --backend gcloud destroy dev`"
@@ -366,7 +395,8 @@ fn refuses_a_name_a_machine_holds_and_names_destroy() {
 #[test]
 fn reports_a_disk_delete_google_refuses() {
     let mut seed: WorldSeed = empty_seed();
-    seed.disks.push(template_disk("mvm-wt-keep", ZONE, "wt-keep"));
+    seed.disks
+        .push(template_disk("mvm-wt-keep", ZONE, "wt-keep"));
     seed.delete_actions.push(DeleteAction::Fail(403));
     let compared = check_both(
         "a disk delete Google refuses",
@@ -382,7 +412,8 @@ fn reports_a_disk_delete_google_refuses() {
         1
     );
     assert_eq!(count_requests(&compared.rust_server, "POST", "/wait"), 0);
-    let stderr: String = String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
+    let stderr: String =
+        String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
     assert!(
         stderr.contains(
             "deleting the Google Cloud disk mvm-wt-keep in us-central1-a failed: exited 1"
@@ -395,7 +426,8 @@ fn reports_a_disk_delete_google_refuses() {
 #[test]
 fn reports_a_disk_delete_whose_operation_never_ends() {
     let mut seed: WorldSeed = empty_seed();
-    seed.disks.push(template_disk("mvm-wt-keep", ZONE, "wt-keep"));
+    seed.disks
+        .push(template_disk("mvm-wt-keep", ZONE, "wt-keep"));
     seed.wait_polls = u32::MAX;
     let extra: [(&str, &str); 2] = [
         ("MVM_GCLOUD_ANSWER_WAIT_MS", "1"),
@@ -417,7 +449,8 @@ fn reports_a_disk_delete_whose_operation_never_ends() {
         1
     );
     assert!(count_requests(&compared.rust_server, "POST", "/wait") > 0);
-    let stderr: String = String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
+    let stderr: String =
+        String::from_utf8_lossy(compared.rust_output.stderr.as_slice()).into_owned();
     assert!(
         stderr.contains(
             "deleting the Google Cloud disk mvm-wt-keep in us-central1-a failed: the gcloud command did not finish before its deadline"
