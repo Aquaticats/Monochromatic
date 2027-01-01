@@ -147,15 +147,14 @@ import dev.monochromatic.musicplayer.generated.Fold
 import dev.monochromatic.musicplayer.generated.FirstRunPane
 import dev.monochromatic.musicplayer.generated.FirstRunPaneState
 
-// What:     `import dev.monochromatic.musicplayer.generated.PermissionsPage` and its state are the Permissions screen.
+// What:     `import dev.monochromatic.musicplayer.generated.PermissionsPage` is the Permissions screen.
 // Why:      Permissions is one of the generated pages that opens through the host.
 //
 // In TS you'd write (pseudocode):
 // ```ts
-// import { PermissionsPage, PermissionsPageState } from '../generated/PermissionsPage';
+// import { PermissionsPage } from '../generated/PermissionsPage';
 // ```
 import dev.monochromatic.musicplayer.generated.PermissionsPage
-import dev.monochromatic.musicplayer.generated.PermissionsPageState
 
 // What:     `import dev.monochromatic.musicplayer.generated.SettingsPage` and its state are the Settings screen.
 // Why:      Settings is one of the generated pages that opens through the host.
@@ -261,9 +260,9 @@ private const val ROBOTO_FLEX_NATURAL_LINE_RATIO: Float = 2400f / 2048f
 // ```ts
 // const FOLD_LEFT_PX = 150; const FOLD_RIGHT_PX = 162; const FOLD_BOTTOM_PX = 2100;
 // ```
-private const val FOLD_LEFT_PX: Float = 150f
-private const val FOLD_RIGHT_PX: Float = 162f
-private const val FOLD_BOTTOM_PX: Float = 2100f
+private const val FOLD_LEFT_PX: Int = 150
+private const val FOLD_RIGHT_PX: Int = 162
+private const val FOLD_BOTTOM_PX: Int = 2100
 
 // What:     `private const val TOLERANCE` is the float comparison allowance for computed factors.
 // Why:      the test and host compute the same values in float arithmetic.
@@ -376,7 +375,7 @@ private fun ReadProbe(
 // ```
 private fun verticalFold(): CreaseState = CreaseState(
     present = true,
-    reportedWidthPx = FOLD_RIGHT_PX - FOLD_LEFT_PX,
+    reportedWidthPx = (FOLD_RIGHT_PX - FOLD_LEFT_PX).toFloat(),
     fold = FoldReading(
         vertical = true,
         separating = true,
@@ -467,9 +466,9 @@ class GeneratedScreenHostFirstLayoutWiringTest {
         // Expected line-height factor from the app's own body-large Material text role.
         val expectedBodyLarge = lineHeightFactor(playerTypography.bodyLarge)
         // Expected vertical fold left edge in logical pixels from the reported pixels and window density.
-        val expectedFoldLeft = FOLD_LEFT_PX / density
+        val expectedFoldLeft = FOLD_LEFT_PX.toFloat() / density
         // Expected right fold edge in logical pixels.
-        val expectedFoldRight = FOLD_RIGHT_PX / density
+        val expectedFoldRight = FOLD_RIGHT_PX.toFloat() / density
         // Expected physical crease floor in logical pixels.
         val expectedCreaseFloor = CREASE_FLOOR_WIDTH_PX / density
         // Expected reduced-motion property from the window scale switched off in this class.
@@ -527,12 +526,8 @@ class GeneratedScreenHostFirstLayoutWiringTest {
         Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
         // The screen's own reduced-motion property as a generated page starts it.
         val motion = Prop(false)
-        // The generated Permissions page state with its notification row on.
-        val state = PermissionsPageState().apply {
-            notificationsRow.value = true
-            notificationsStatus.value = PERMISSION_ALLOWED_TEXT
-            notificationsExplanation.value = PermissionKind.NOTIFICATIONS.explanation
-        }
+        // The generated Permissions page state the Android page shows.
+        val state = generatedPermissionsState()
         openAndCheckFirstPass(motion) { PermissionsPage(state, Modifier.fillMaxSize()) }
     }
 
