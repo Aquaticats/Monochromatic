@@ -600,15 +600,17 @@ class SearchPageInTheAppWiringTest {
         /** Every title piece node of the first result row, in the order the page lays them out. */
         val pieces = composeTestRule.onAllNodesWithTag("title-text", useUnmergedTree = true)
             .fetchSemanticsNodes()
+        /** Pixels per logical pixel of this window. */
+        val density = composeTestRule.density.density
         /** Left edge in dp of the highlighted piece, empty when the page draws none. */
         val highlightedLeft = pieces.mapNotNull { node ->
             val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(separator = " ")
-            if (text == "Tra") node.boundsInRoot.left.value else null
+            if (text == "Tra") node.boundsInRoot.left / density else null
         }.minOrNull()
         /** Left edge in dp of the plain piece after the highlight. */
         val plainLeft = pieces.mapNotNull { node ->
             val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(separator = " ")
-            if (text == "ck 00") node.boundsInRoot.left.value else null
+            if (text == "ck 00") node.boundsInRoot.left / density else null
         }.minOrNull()
         assertTrue("the highlighted piece is drawn: $pieces", highlightedLeft != null && plainLeft != null)
         assertTrue(
@@ -619,10 +621,10 @@ class SearchPageInTheAppWiringTest {
         val bars = composeTestRule.onAllNodesWithTag("current-bar", useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue("the playing bar is drawn", bars.isNotEmpty())
         /** Width of the window in dp, which the bar's right edge must sit inside. */
-        val rootWidth = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot.width.value
+        val rootWidth = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot.width / density
         assertTrue(
             "the playing bar stands at the start edge in right-to-left reading",
-            bars.any { node -> node.boundsInRoot.right.value > rootWidth - 16f },
+            bars.any { node -> node.boundsInRoot.right / density > rootWidth - 16f },
         )
     }
 
