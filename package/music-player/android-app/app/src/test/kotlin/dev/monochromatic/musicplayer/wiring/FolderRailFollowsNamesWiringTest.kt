@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import dev.monochromatic.musicplayer.FOLDER_PICKER_TAG
 import dev.monochromatic.musicplayer.NAME_TARGET_MIN
 import dev.monochromatic.musicplayer.core.railFor
@@ -103,6 +105,14 @@ class FolderRailFollowsNamesWiringTest {
     private fun overlapsVertically(rect: Rect, viewport: Rect): Boolean =
         rect.height > 0f && rect.top < viewport.bottom && rect.bottom > viewport.top
 
+    /** Returns bounds of [node] before the viewport clips them, or null when the node was not placed. */
+    private fun drawnRect(node: SemanticsNode): Rect? {
+        if (!node.layoutInfo.isPlaced || node.size.height <= 0) {
+            return null
+        }
+        return Rect(offset = node.positionInRoot, size = node.size.toSize())
+    }
+
     /** Reads the visible letter set and every rail cell's drawn bounds from the rendered tree. */
     private fun drawnState(): DrawnState {
         /** Bounds of the whole picker row, in root pixels. */
@@ -139,10 +149,7 @@ class FolderRailFollowsNamesWiringTest {
                     return@mapNotNull null
                 }
                 /** Drawn bounds of the letter, whose semantics moved from the target onto the text. */
-                val letterBounds: Rect = node.boundsInRoot
-                if (letterBounds.height <= 0f) {
-                    return@mapNotNull letter to letterBounds
-                }
+                val letterBounds: Rect = drawnRect(node) ?: return@mapNotNull null
                 /** Top of the 48 dp target that centers the drawn letter. */
                 val targetTop: Float = letterBounds.top - (cellPx - letterBounds.height) / 2f
                 letter to Rect(
@@ -163,11 +170,8 @@ class FolderRailFollowsNamesWiringTest {
                 )
                 .fetchSemanticsNodes()
                 .any { node ->
-                    /** Drawn bounds of the heading text. */
-                    val textRect: Rect = node.boundsInRoot
-                    if (textRect.height <= 0f) {
-                        return@any false
-                    }
+                    /** Drawn bounds of the heading text before clipping. */
+                    val textRect: Rect = drawnRect(node) ?: return@any false
                     /** Bounds of the heading row that the rail rule measures. */
                     val rowRect: Rect = Rect(
                         left = textRect.left,
@@ -182,11 +186,8 @@ class FolderRailFollowsNamesWiringTest {
                 .onAllNodes(hasText("$letter folder"), useUnmergedTree = false)
                 .fetchSemanticsNodes()
                 .any { node ->
-                    /** Drawn bounds of the folder name text. */
-                    val textRect: Rect = node.boundsInRoot
-                    if (textRect.height <= 0f) {
-                        return@any false
-                    }
+                    /** Drawn bounds of the folder name text before clipping. */
+                    val textRect: Rect = drawnRect(node) ?: return@any false
                     /** Height of the target that centers the drawn text. */
                     val targetPx: Float = maxOf(nameTargetPx, textRect.height)
                     /** Vertical center of the drawn text and its target. */
